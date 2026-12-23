@@ -1,0 +1,175 @@
+"""Hero, the Wayfinder: a courier of the high roads. Auburn hair in one long braid, linen and leather, a tunic and a cowl in her
+player's own colour."""
+import os
+
+from _wear import *  # noqa: F403
+from build import Character
+from hair import Hair
+
+DYE = os.environ.get('DYE')
+SKIN, BLUSH, LIP, SHADE = '#E3AE88', '#CF7355', '#B5604F', '#8A5038'
+HAIR, HAIR2, HAIR3 = '#6A3119', '#8E4524', '#B36A3A'
+LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E2D4B8', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
+LEATHER, LEATHER2, STEEL, BRASS = '#7A4A2D', '#54331F', '#A9B0B5', '#A9853F'
+CLOTH = DYE or '#E4E4E6'
+TRIM = '#D9C7A0'
+DYED = ('tunic', 'cowl')
+
+
+def body():
+    return Human({'gender': 0.0, 'age': 0.44, 'muscle': 0.58, 'weight': 0.24, 'proportions': 1.0, 'race': {'caucasian': 0.7, 'asian': 0.2, 'african': 0.1}},
+                 {'eyes/*-eye-scale-incr': 0.30, 'eyes/*-eye-height2-decr': 0.45, 'eyes/*-eye-height1-decr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.10, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4,
+                  'nose/nose-scale-vert-decr': 0.3, 'nose/nose-point-up': 0.3, 'chin/chin-width-decr': 0.3}, tall=1.72)
+
+
+def make():
+    m = body()
+    A, k = m.at, marks(m)
+    r = m.rig()
+    neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
+    nape = V(0, neck + 0.055, -0.075)
+    path = [nape, V(0.01, neck - 0.02, -0.120), V(0.015, neck - 0.13, -0.150), V(0.01, neck - 0.25, -0.150), V(0.0, neck - 0.36, -0.140)]
+    r.chain('tail', 'head', path[1:], spring=(0.30, 0.22, 6))
+    sh = []
+    bare = lambda p: (p[:, 1] > neck - 0.12) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
+    sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, freckles=0.5, tris=7000))
+    sh += eyes(m, '#3E7A5C')
+    sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
+
+    legs = trousers(m, hem=1.30, ease=0.014, key='way')
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1500, follow=4))
+    linen = shirt(m, sleeve=1.46, ease=0.018, open_=0.11, wear=[legs], key='way')
+    under = lambda p: (m.down(p) < -0.5) & ~((p[:, 1] > neck - 0.27) & (p[:, 2] > 0.0) & (np.abs(p[:, 0]) < 0.12)) & (p[:, 1] < neck - 0.02)  # noqa: E731  the tunic has it
+    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=stitches, tris=2600, hide=under, follow=30))
+    # The tunic: sleeveless, belted, its skirts split at the sides.
+    hem = A['shin_L'][1] + 0.17
+    skirt = cone((0, waist, 0.0), (0, hem - 0.05, 0.01), 0.13, 0.27, flat=((0, 0, 1), 0.74))
+
+    def cut(p):
+        dn = m.down(p)
+        slit = (np.abs(p[:, 2] - 0.0) < 0.10 * np.clip((A['hips'][1] - p[:, 1]) / 0.3, 0, 1)) & (p[:, 1] < A['hips'][1])
+        neckline = np.hypot(p[:, 0], (p[:, 2] - 0.012) * 0.95) > 0.105 - 0.5 * np.maximum(0, neck - 0.05 - p[:, 1])
+        vee = (np.abs(p[:, 0]) < 0.42 * np.maximum(0, p[:, 1] - neck + 0.20)) & (p[:, 2] > 0.02)
+        return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee
+    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.022) - 0.01, frames=46, stiff=1.6, wear=[linen], form=skirt, key='way')
+    t = Cloth(m, 'tunic', tunic, CLOTH, relief=stitches, tris=3600, thick=0.007, follow=30)
+    t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.016, (0, 1, 0), 1.2), TRIM if DYE else '#FFFFFF', 0.002, 0.9)
+    sh.append(t)
+    # The cowl: a tube of cloth let fall round the neck.
+    def tube(u, v):
+        a = 2 * np.pi * u
+        w = 0.100 + 0.062 * v + 0.008 * np.sin(3 * a + 5 * v)
+        return np.stack([w * np.sin(a) * 1.12, neck + 0.070 - 0.035 * np.cos(a) - 0.200 * v * (1 - 0.15 * np.cos(a)), 0.004 + w * np.cos(a) + 0.018 * np.cos(a)], 1)
+    cowl = drape(m, None, cut=ring(26, 74, tube), tight=lambda p: 0 * p[:, 0] - 0.05, frames=46, wear=[tunic], stiff=0.6, key='way')
+    sh.append(Cloth(m, 'cowl', cowl, CLOTH, relief=stitches, tris=2600, thick=0.007, follow=60, bone={'chest': 0.75, 'neck': 0.25}, deep=0.09))
+
+    # Leather and metal. The baldric runs from the right shoulder to the left hip: a weapon rides on it behind.
+    lea = Straps(m, 'belts', [linen, tunic], tris=2000, ao=0.8)
+    sho, hip = V(-0.110, neck - 0.045, 0), V(0.150, waist - 0.02, 0)
+    lea.round((sho + hip) / 2, np.cross(hip - sho, (0, 0, 1)), 0.018, 0.005, LEATHER, n=72)
+    line, out = lea.round((0, waist - 0.004, 0), (0.03, 1, 0.05), 0.021, 0.006, LEATHER)
+    low, lout = lea.round((0, waist - 0.060, 0), (0.24, 1, 0.10), 0.012, 0.005, LEATHER2)
+    sh.append(lea)
+    gear = Worn(m, 'gear', 0.0030, 1700, follow=20, edge=0.001)
+    q, n = beside(line, out, (0, 0, 1))
+    q = q + n * 0.009
+    gear.add(both_(box(q, (0.028, 0.026, 0.004), 0.004), box(q, (0.019, 0.017, 0.02), 0.003)), BRASS, 'spine', 0)
+    gear.add(box(q + V(0.007, 0, 0.004), (0.022, 0.0028, 0.0028), 0.002), BRASS, 'spine', 0.001)
+    for way, w, h in (((-1, 0, 0.45), 0.040, 0.046), ((-1, 0, -0.65), 0.034, 0.040)):
+        q, n = beside(line, out, way)
+        q = q + n * 0.024 - V(0, h + 0.004, 0)
+        R = rot(0, np.degrees(np.arctan2(n[0], n[2])), 0)
+        gear.add(box(q, (w, h, 0.020), 0.012, R), LEATHER, 'hips', 0.0)
+        gear.add(box(q + R @ V(0, h * 0.50, 0.003), (w * 1.05, h * 0.55, 0.0215), 0.009, R), LEATHER2, 'hips', 0.0015)
+        gear.add(ball(q + R @ V(0, h * 0.10, 0.025), 0.0055), BRASS, 'hips', 0.001)
+    gear.within((-0.34, waist - 0.24, -0.34), (0.34, neck + 0.05, 0.36))
+    sh.append(gear)
+    sh.append(boots(m, BOOT, SOLE, BOOT2, top=1.22, strap=LEATHER2, metal=BRASS))
+    # Bracers over the sleeves, laced.
+    br = Worn(m, 'bracers', 0.0036, 1700, follow=6, edge=0.001)
+    for sd, sg in (('_L', 1), ('_R', -1)):
+        el, wr = A['fore' + sd], A['hand' + sd]
+        ax = (wr - el) / np.linalg.norm(wr - el)
+        c, half = el + (wr - el) * 0.70, 0.066
+        br.add(band(lambda p: m.plain(4)(p) - 0.010 - 0.004 * smooth(0.9, 0.5, m.down(p) - 1), c, ax, half, 0.006, reach=0.13, sink=0.010), LEATHER, 'fore' + sd, 0)
+        for u in (-0.052, 0.052):
+            br.add(band(lambda p: m.plain(4)(p) - 0.015, c + ax * u, ax, 0.007, 0.005, reach=0.10), LEATHER2, 'fore' + sd, 0.001)
+    lo = np.minimum(A['hand_L'], A['hand_R']) - 0.15
+    br.within((lo[0], lo[1], -0.16), (-lo[0], A['fore_L'][1] + 0.15, A['hand_L'][2] + 0.18))
+    sh.append(br)
+    sh.append(gloves(m, LEATHER2))
+
+    # --- Hair ---------------------------------------------------------------------------------------------------------
+    e = k['eye']
+    part = 0.018
+
+    def scalp(p):
+        y, z = p[:, 1] - k['mid'][1], p[:, 2]
+        line = 0.066 + 0.018 * np.abs(p[:, 0]) / 0.06 - 0.9 * np.maximum(0, np.abs(p[:, 0]) - 0.045)   # the hairline over the brow
+        front = (y > line) & (z > 0.0)
+        ear = (np.abs(p[:, 0]) > 0.055) & (y < 0.012) & (z > -0.018)
+        back = (z <= 0.0) & (y > -0.055 - 0.3 * np.maximum(0, z + 0.05))
+        return ((front | back) & ~ear & (m.down(p) < 0)).astype(float)
+
+    def back_(p, t, root):
+        """Off the parting, over the ears and into the tie."""
+        to = nape + V(0, 0.012, -0.012) - p
+        to = to / np.maximum(np.linalg.norm(to, axis=1, keepdims=True), 1e-6)
+        side = np.sign(root[:, 0] - part)
+        w = np.clip(t * 2.4, 0, 1)[:, None]
+        out = np.stack([side * 0.7, 0 * side - 0.05, -0.9 + 0 * side], 1)
+        return out * (1 - w) + to * w
+    cap = Skin(m, 'scalp', lambda p: scalp(p) > 0, HAIR, relief=lambda p: 0.0015 + 0 * p[:, 0], tris=700, ao=0.35)
+    sh.append(cap)
+    reach = lambda p: np.linalg.norm(p - nape, axis=1) * 1.08 + 0.015  # noqa: E731
+    sh.append(Hair('hair', m, scalp, 620, reach, back_, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.22, stiff=0.85, weight=0.05, off=0.0032, layers=3, wave=0.0012))
+    # Locks that got away, at the temples.
+    loose = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.052) < 0.012) & (p[:, 2] > 0.045) & (p[:, 1] > k['mid'][1] + 0.045) & (scalp(p) > 0)).astype(float)  # noqa: E731
+    fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.75 - 1.1 * t), -0.6 - t, 0.35 - 0.7 * t], 1)  # noqa: E731
+    sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004))
+    sh.append(brows(m, '#6B3820', 0.9))
+    plait = Worn(m, 'braid', 0.0042, 1700, edge=0.002)
+    P = curve_(path, 60)
+    for j in range(3):
+        a = np.linspace(0, 1, len(P)) * 2 * np.pi * 4.2 + j * 2 * np.pi / 3
+        wid = np.interp(np.linspace(0, 1, len(P)), (0, 0.12, 0.8, 1), (0.016, 0.022, 0.017, 0.010))
+        Q = P + np.stack([np.sin(a) * wid, 0 * a, 0.62 * np.sin(2 * a) * wid], 1)
+        for i in range(len(Q) - 1):
+            s_ = i / (len(Q) - 1)
+            b = min(int(s_ * 4), 3)
+            f = min(max(s_ * 4 - b, 0), 1)
+            bone = {'head': 1.0} if s_ < 0.10 else {f'tail{max(b - 1, 0)}': 1 - f, f'tail{b}': f} if b else {'head': 1 - f, 'tail0': f}
+            plait.add(cone(Q[i], Q[i + 1], wid[i] * 0.72, wid[i + 1] * 0.72), HAIR if j else HAIR2, bone, 0.002)
+    for at, w in ((P[3], 0.021), (P[-4], 0.014)):
+        plait.add(torus(at, w * 0.8, 0.0045, axis=(0, 1, 0.2)), LEATHER2, 'head' if w > 0.02 else 'tail3', 0.001)
+    plait.within(P.min(0) - 0.05, P.max(0) + 0.05)
+    sh.append(plait)
+    end = P[-1]
+    tuft = Hair('tuft', m, lambda p: (np.linalg.norm(p - nape, axis=1) < 0.05).astype(float), 40, 0.10, lambda p, t, root: np.stack([(root[:, 0]) * 5, -1 + 0 * t, 0 * t], 1), (HAIR2, HAIR3, HAIR3), width=0.013, steps=4,
+                lift=0.0, stiff=0.6, weight=0.3, off=-1, layers=2, seed=9, bones=lambda p, t, names: np.eye(len(names))[np.full(len(p), names.index('tail3'))])
+    walk = tuft.walk
+
+    def moved():
+        Pp, O, lay_ = walk()
+        root = Pp[:, :1]
+        c = np.random.default_rng(3).normal(0, 0.006, (len(Pp), 1, 3)) * [1, 0.6, 1]
+        return Pp - root + end + V(0, 0.012, 0) + c, np.broadcast_to((c / 0.006 * [1, 0, 1] + V(0, 0, -0.6)), O.shape) / 1.5, lay_
+    tuft.walk = moved
+    sh.append(tuft)
+    return Character('heroine', r, sh, [], scale=1.0, lift=0.0)
+
+
+def curve_(pts, n):
+    from sdf import bezier
+    return bezier(pts, n)
+
+
+def both_(a, b):
+    """a frame: a with b taken out of it"""
+    return Prim(lambda p: np.maximum(a(p), -b(p)), a.centre, a.radius)
+
+
+FAR_KEEPS = ()
+FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',
+          TROUSER: 'cloth', CLOTH: 'wool', TRIM: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'metal', '#1C1412': 'hair', '#E4DCCB': 'smooth', '*': 'wet'}

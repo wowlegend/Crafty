@@ -164,7 +164,7 @@ def _texels(job):
     else:
         N, colour = n.astype(float), colour.astype(float)
         M = of.nearest(np.clip(colour, 0, 1))
-    f = matter.tangent(N, CH.lie(p) if CH.lie else along(s, p, N) if carved(s) else np.tile([0.0, -1.0, -0.15], (len(p), 1)))
+    f = matter.tangent(N, CH.lie(p) if CH.lie else s.lay(p) if hasattr(s, 'lay') else along(s, p, N) if carved(s) else np.tile([0.0, -1.0, -0.15], (len(p), 1)))
     slope, tint = np.zeros_like(p), np.zeros_like(p)
     rough, metal, cav = np.zeros(len(p)), np.zeros(len(p)), np.zeros(len(p))
     for m, name in enumerate(of.names):
@@ -236,15 +236,18 @@ def lighter(m, tri, most, target):
     lock = m.pop('lock').astype(np.uint8)
     weights = np.array([0.4, 0.4, 0.4, 0.2, 0.2], np.float32)
 
-    def fewer(src, count, error):
+    def fewer(src, count, error, prune=True):
         dst = np.zeros_like(src)
-        n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, error, mo.SIMPLIFY_PRUNE, None)
+        n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, error, mo.SIMPLIFY_PRUNE if prune else 0, None)
         return dst[:n].copy()
-    whole = lock[near.reshape(-1, 3)[:, 0]] > 0
+    kind = lock[near.reshape(-1, 3)[:, 0]]
+    whole = kind == 1
     near, kept = near.reshape(-1, 3)[~whole].ravel(), near.reshape(-1, 3)[whole].ravel()
     if len(near) > most * 3.3:  # hand-made parts come with more edges than their share
         near = fewer(near, most, 0.01)
-    far = np.concatenate([fewer(near, target, 0.08), kept])
+    edge = lock[near.reshape(-1, 3)[:, 0]] == 2
+    main, bits = near.reshape(-1, 3)[~edge].ravel(), near.reshape(-1, 3)[edge].ravel()
+    far = np.concatenate([fewer(main, target, 0.08), *([fewer(bits, target // 3, 0.03, False)] if len(bits) else []), kept])
     near = np.concatenate([near, kept])
     out = np.zeros_like(far)
     mo.optimize_vertex_cache(out, far)
@@ -380,7 +383,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     k, up = ch.scale, np.array([0, ch.lift, 0])
     parts = {}
     for g, vm, ti, uv in pieces:
-        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 't': ti, 'lock': np.full(len(vm), ch.shells[g[0]].kind == 'glow' and len(ti) < 900)})
+        parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 0)})
         if dyed:
             parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = np.tile([1.0, 1, 1, 0 if ch.shells[g[0]].name in dyed else 1], (len(vm), 1))
     meshes = []
@@ -399,6 +402,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
                     m[a] = np.concatenate([m[a], x])
                 m['t'] = np.concatenate([m['t'], g[3] + b])
+                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: every other lock, whole
+                    m['far'] = np.concatenate([m['far'], g[3][(g[3][:, 0] // (2 * ch.shells[g[0]].steps + 2)) % 2 == 0] + b])
         meshes.append((ch.name + SUFFIX[kind], m))
     if lamps:
         base = np.cumsum([0] + [len(g[1]) for g in lamps])
