@@ -35,6 +35,9 @@ export function createOutlineNodeMaterial() {
     size: { value: new THREE.Vector2() },
   };
   material.name = 'ink outline (node)';
+  // Nothing wears a black line at rest (Kevin, 2026-12-23). A mob's hull shows only while it says something: a blow coming
+  // or a hit landing (render/feedbackGrammar.js applyMobLook).
+  material.visible = false;
   return material;
 }
 

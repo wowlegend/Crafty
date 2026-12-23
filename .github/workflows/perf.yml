@@ -12,9 +12,6 @@ on:
     branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
-    inputs:
-      what: { description: 'numbers, profile or places (what each part of the picture costs, standing still)', default: '["numbers","profile"]' }
-      also: { description: 'places: older commits to measure beside this one', default: 'bfe3b292cd' }
 
 permissions:
   contents: read
@@ -35,13 +32,13 @@ env:
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
-    concurrency: { group: "${{ matrix.what == 'places' && 'perf-places' || 'mac-other' }}", queue: max } # look.yml says why; places takes five minutes
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what || '["numbers","profile"]') }}
+        what: [numbers, profile]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,7 +51,6 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit and the base
-        if: matrix.what != 'places'
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: |
@@ -77,19 +73,3 @@ jobs:
         run: |
           sleep 40; uptime
           node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head
-      - name: What each part of the picture costs, at the watchtower and the cove
-        if: matrix.what == 'places'
-        shell: bash --noprofile --norc {0}
-        env: { ALSO: "${{ inputs.also }}" }
-        run: |
-          npm run build
-          for sha in $ALSO; do
-            git worktree add -q "../../at-$sha" "$sha" && ln -s "$PWD/node_modules" "../../at-$sha/frontend/node_modules"
-            (cd "../../at-$sha/frontend" && npx vite build --outDir "$OLDPWD/build-$sha" --emptyOutDir --logLevel error)
-          done
-          sleep 20; uptime
-          for tier in high med; do
-            node scripts/perf/play-perf.mjs --tier $tier --only places --parts --label head
-            for sha in $ALSO; do node scripts/perf/play-perf.mjs --tier $tier --only places --label $sha --build build-$sha; done
-            node scripts/perf/play-perf.mjs --tier $tier --only places --dpr 2 --label head-sharp
-          done
