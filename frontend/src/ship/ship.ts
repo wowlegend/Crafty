@@ -21,6 +21,8 @@ import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { eyeOf } from '../render/playerEye.ts';
 import type { DeckPlace } from '../net/codec.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
@@ -563,7 +565,8 @@ export const shipDoor = Object.freeze({
   deckPlace(): DeckPlace | null {
     if (!rider.on) return null;
     const { x, y, z } = rider.at;
-    return { x, y, z, yaw: (useGameStore.getState().gameCamera?.rotation.y ?? hull.yaw) - hull.yaw };
+    const camera = useGameStore.getState().gameCamera;
+    return { x, y, z, yaw: camera ? playerFight.facing(eyeOf(camera).rotation.y) - hull.yaw : 0 };
   },
   /** Her turn in the world. */
   turn,

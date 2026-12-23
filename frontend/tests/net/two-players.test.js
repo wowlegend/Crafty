@@ -1,5 +1,6 @@
 // Two whole copies of the game in one world (tests/_support/twoPlayers.js): what one player does, the other must see, and
 // nothing may be made, lost or done twice on the way.
+import { Vector3 } from 'three';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { twoPlayers } from '../_support/twoPlayers.js';
 import { dice } from '../_support/browserPage.js';
@@ -566,6 +567,20 @@ describe('each sees the other', () => {
     expect(w.both.map((p) => p.game.players.players().length)).toEqual([2, 2]);
   });
 
+  it('the way their body faces in a fight seen from behind, and not where the picture is taken from', async () => {
+    const { host, friend } = w, { camera } = host.page;
+    const { playerFight } = await host.page.load('/src/fight/playerFight.ts'), { seeFight, unseeFight } = await host.page.load('/src/fight/fightView.ts'), { eyeIs } = await host.page.load('/src/render/playerEye.ts');
+    const room = { sweep: () => null, ahead: () => null, face: () => null }, me = host.at(), feet = { x: me.x, y: me.y - 1.57, z: me.z };
+    playerFight.kit = { style: 'sword', moves: {} };
+    camera.rotation.set(0, 0, 0, 'YXZ');
+    // The Player's own frame, as far as the fight and its view go.
+    const fight = () => { unseeFight(); playerFight.afoot(true); playerFight.step(1 / 60, feet, camera.rotation.y + Math.PI, 0, 0, 0); eyeIs(camera); seeFight(camera, true, 1 / 60, 1, room); };
+    const told = async () => { await w.seconds(2, fight); return friend.friends()[0].yaw; };
+    try {
+      host.game.ecs.ecs.add({ isMob: true, id: 990, type: 'zombie', position: new Vector3(feet.x - 1.8, feet.y + 0.55, feet.z), rotation: 0, health: 100, maxHealth: 100, isStatic: true });
+      expect(await told()).toBeCloseTo(Math.PI / 2, 1); // the foe stands at the left hand
+    } finally { unseeFight(); playerFight.afoot(false); playerFight.kit = null; }
+  });
   it('health, a fall, the way back, and the beast they are', async () => {
     for (const p of w.both) p.store.setState({ isPlayerInvincible: () => false });
     await w.seconds(5); // nobody is hurt in the first five seconds
