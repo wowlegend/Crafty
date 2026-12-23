@@ -108,6 +108,7 @@ export function hasHostileEyes(entity, mobConfig) {
 export function featureColor(tone, baseColor) {
   if (tone === 'bone') return '#e6dcc4';
   if (tone === 'ember') return '#FF7A2A'; // an elite's crest and a captain's flag (src/night/eliteLook.js)
+  if (tone === 'blood') return '#C4122A'; // the blood moon's crystals (the same file)
   if (tone === 'dark') return _hexScale(baseColor, 0.55);
   return baseColor;
 }

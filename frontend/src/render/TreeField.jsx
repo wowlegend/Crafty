@@ -120,13 +120,14 @@ function TreeKind({ name, geometry, kind, sync }) {
   const cull = useMemo(() => createCull(geometry), [geometry]);
   useFrame(({ camera }) => {
     sync();
+    ref.current?.material.color.copy(skyFrameRef.current.leaf);
     if (ref.current && drawKind(ref.current, kind, camera, skyFrameRef.current.keyDir, cull)) markShadowCastersChanged();
   });
   return (
     // Each instance is culled by drawKind against the view, so three's whole-mesh test, which would hold every tree of
     // the kind in one sphere, is off.
     <instancedMesh name={`trees-${name}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
-      <MobToonMaterial color="#ffffff" vertexColors />
+      <MobToonMaterial color="#ffffff" vertexColors moonlit />
     </instancedMesh>
   );
 }
