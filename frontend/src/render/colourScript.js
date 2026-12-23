@@ -20,7 +20,7 @@
 // the neighbouring key where the body is up.
 //
 // THE VALUES ARE A LIGHT BALANCE, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The
-// sun is about five times the sky's fill and warm, the fill is the sky's blue, and what comes from below is the land's own
+// sun is about three times the sky's fill and warm (the finish deepens the shade from there), the fill is the sky's blue, and what comes from below is the land's own
 // colour, which render/skyAmbient.ts works out from the sun and the land under the player and lays over `hemi.ground`. The
 // flat `ambient` term is only a floor, so that a hall no sky reaches can still be read. Shade is therefore open and
 // coloured, never grey and never black, and form comes from the sun. By night the moon is the sun's place in the same
@@ -76,10 +76,10 @@ const AUTHORED = {
     stars: 0, motes: 0, exposure: 1.0,
   },
   day: {
-    sun: { color: '#FFF0D6', intensity: 3.9 },
+    sun: { color: '#FFF0D6', intensity: 3.8 },
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#C4D0D8', intensity: 0.12 },
-    hemi: { sky: '#BEDCFF', ground: '#A8B884', intensity: 0.92 },
+    hemi: { sky: '#B4D8FF', ground: '#A8B884', intensity: 1.4 },
     fog: { color: '#CFE3EC', density: 0.00045 },
     sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },

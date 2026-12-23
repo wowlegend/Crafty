@@ -38,7 +38,7 @@ export function coverReader(textures) {
  */
 export const landUnderGrass = (land, tip, shape, d) => {
   const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z));
-  return mix(land.mul(float(1).sub(thick.mul(0.34))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
+  return mix(land.mul(float(1).sub(thick.mul(0.44))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
 };
 
 /** The ground's normal from a packed shape texel. */
@@ -82,7 +82,7 @@ class CoverLighting extends PhongLightingModel {
   indirect(builder) {
     super.indirect(builder);
     const { reflectedLight } = builder.context;
-    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.46, 0.66, 0.5), coverVaryings.fx.x));
+    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.72, 0.98, 0.86), coverVaryings.fx.x));
   }
 
   direct({ lightDirection, lightColor, reflectedLight }) {

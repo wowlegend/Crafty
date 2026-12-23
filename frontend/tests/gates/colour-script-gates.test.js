@@ -136,10 +136,10 @@ describe('the look, as DISPLAYED', () => {
 const lum = (c, k) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * k;
 describe('the light balance', () => {
   const fill = (fr) => lum(fr.hemi.sky, fr.hemi.intensity) + lum(fr.ambient.color, fr.ambient.intensity);
-  it('by day the sun is four to seven times the sky, warm on blue', () => {
+  it('by day the sun is two and a half to seven times the sky, warm on blue', () => {
     const day = sampleScript(0.25);
     const ratio = lum(day.sun.color, day.sun.intensity) / fill(day);
-    expect(ratio).toBeGreaterThanOrEqual(4);
+    expect(ratio).toBeGreaterThanOrEqual(2.5); // the finish's own contrast (render/toneCurve.ts) deepens the shade from there
     expect(ratio).toBeLessThanOrEqual(7);
     expect(day.sun.color.r).toBeGreaterThan(day.sun.color.b);
     expect(day.hemi.sky.b).toBeGreaterThan(day.hemi.sky.r);
