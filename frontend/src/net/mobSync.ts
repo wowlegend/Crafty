@@ -16,7 +16,7 @@ import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { damageArgsForAttack } from '../game/mobDamage.ts';
+import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
@@ -502,11 +502,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q }) {
-      if (!isPlace(p) || !isPlace(q) || !may(from)) return;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q });
+    arrow(from, { p, q, i, d }) {
+      if (!isPlace(p) || !isPlace(q) || !isInt(i) || !isNumber(d) || !(d > 0) || !may(from)) return;
+      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, i, d });
       const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q);
+      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: Math.min(d, 500), key: mobLockoutKey({ id: i }) });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
@@ -544,7 +544,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q }); else send(0, { t: 'arrow', p, q }); };
+  net.arrow = (p, q, i, d) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q, i, d }); else send(0, { t: 'arrow', p, q, i, d }); };
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });

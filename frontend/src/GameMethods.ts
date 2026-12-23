@@ -36,7 +36,7 @@ interface Methods {
   cataclysm(kind: string, pos: { x: number; y: number; z: number }): void;
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
-  checkMobCollision(pos: Point, range?: number, excludeIds?: Iterable<EntityId> | null): Mob | null;
+  checkMobCollision(pos: Point, range?: number, excludeIds?: ReadonlySet<EntityId> | null): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
