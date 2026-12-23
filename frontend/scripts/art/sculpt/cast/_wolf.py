@@ -20,10 +20,11 @@ TAIL = [(0, .850, -.590), (0, .790, -.730), (0, .670, -.850), (0, .530, -.950), 
 FINE = {'head': .42, 'ears': .5, 'paws': .5, 'nose': .5}  # short hair on the face
 
 
-def look(back, side, belly, face, sock, eye, mane=None, coat=1.0, bulk=1.0, count=3300, tint=1.18, head=1.0, leg=1.0, long=1.0, paw=1.0, ear=1.0, muzzle=1.0, slim=1.0, sweet=0.0, **more):
+def look(back, side, belly, face, sock, eye, mane=None, coat=1.0, bulk=1.0, count=3300, tint=1.18, head=1.0, leg=1.0, long=1.0, paw=1.0, ear=1.0, muzzle=1.0, slim=1.0, sweet=0.0, neck=1.0, flop=0.0, curl=0.0, **more):
     """head, leg, long, paw, ear, muzzle: the build, 1 for a grown wolf (a pup has a big head and paws on short legs). slim: how
-    thick the legs are. sweet: a friend's face: round wet eyes in place of lit ones, no glower, and at 1 no fangs."""
-    return NS(sweet=sweet, head=head, leg=leg, long=long, paw=paw, ear=ear, muzzle=muzzle, slim=slim, back=back, side=side, belly=belly, face=face, sock=sock, eye=eye, mane=mane or back, coat=coat, bulk=bulk, count=count, tint=tint, **more)
+    thick the legs are. sweet: a friend's face: round wet eyes in place of lit ones, no glower, no fangs. neck: how high the head is carried. flop: how far the ears fold. curl: how far the tail
+    curls over the back."""
+    return NS(sweet=sweet, neck=neck, flop=flop, curl=curl, head=head, leg=leg, long=long, paw=paw, ear=ear, muzzle=muzzle, slim=slim, back=back, side=side, belly=belly, face=face, sock=sock, eye=eye, mane=mane or back, coat=coat, bulk=bulk, count=count, tint=tint, **more)
 
 
 def grain(p):
@@ -42,12 +43,113 @@ def grain(p):
     return d
 
 
-def make_wolf(name, L, scale=1.0, **kw):
+def hunter(L, H, C, at):
+    """The head of a wolf that hunts you, `at` in half-widths H of the skull about its middle C."""
+    # A broad skull, a stop, a long square muzzle.
+    head = Shell('head', .0065, 3600, soft=.012, edge=.006)
+    head.add(ell(C, H * V(1.0, .90, 1.02)), L.side, 'head', 0)
+    head.add(ell(at(.60, -.30, .05), H * V(.52, .62, .72)), L.belly, 'head', H * .3, sym=True)          # cheeks
+    head.add(cone(at(0, -.12, .55), at(0, -.26, 2.30), H * .66, H * .37, flat=((0, 1, 0), .90)), L.face, 'head', H * .34)
+    head.add(cone(at(0, .16, .72), at(0, .02, 2.32), H * .28, H * .20), L.back, 'head', H * .20)        # the bridge of the nose
+    head.add(cone(at(.30, .42, .80), at(.74, .34, .42), H * .20, H * .16), L.back, 'head', H * .20, sym=True)   # brows that glower
+    head.add(ell(at(0, .60, .10), H * V(.55, .36, .80)), L.back, 'head', H * .3)
+    head.add(ell(at(.26, -.44, 1.75), H * V(.24, .26, .72)), L.belly, 'head', H * .14, sym=True)        # flews
+    head.cut(ell(at(.50, .16, .99), H * V(.255, .17, .26)), H * .10, EYE, sym=True)
+    head.cut(both(box(at(0, -1.10, 1.70), H * V(2.0, .50, 1.04), H * .05), plane(at(0, -.565, 0), (0, 1, .05))), H * .05, MAW)
+    head.paint(ell(at(0, .75, .1), H * V(.70, .62, 1.3)), L.back, H * .5)
+    head.paint(ell(at(0, .06, 1.7), H * V(.26, .22, 1.1)), L.back, H * .25, .85)
+    head.paint(ell(at(.46, .44, .95), H * V(.20, .12, .24)), L.belly, H * .16, .8, sym=True)
+    jaw = Shell('jaw', .006, 900, soft=.010, edge=.006, ao=.8)
+    jaw.add(cone(at(0, -.62, .55), at(0, -.72, 2.05), H * .40, H * .24, flat=((0, 1, 0), .70)), L.belly, 'jaw', 0)
+    jaw.cut(plane(at(0, -.575, 0), (0, -1, -.05)), H * .04, MAW)
+    jaw.cut(ell(at(0, -.55, 1.30), H * V(.22, .10, .90)), H * .05, MAW)
+    jaw.add(ell(at(0, -.60, 1.35), H * V(.17, .07, .80)), TONGUE, 'jaw', H * .02)
+    nose = Shell('nose', .0045, 420, ao=.4)
+    nose.add(ell(at(0, -.08, 2.60), H * V(.27, .21, .20)), NAVY, 'head', 0)
+    nose.cut(ell(at(.13, -.10, 2.80), H * V(.070, .055, .09)), H * .03, '#07060A', sym=True)
+    teeth = Shell('teeth', .0035, 700, 'face', ao=.6)
+    for x, z, l, bone, w in ((.27, 2.36, .32, 'head', .070), (.22, 2.18, -.28, 'jaw', .062), (.10, 2.52, .13, 'head', .05), (.33, 1.90, .16, 'head', .06), (.37, 1.55, .17, 'head', .07), (.40, 1.2, .15, 'head', .07), (.28, 1.7, -.14, 'jaw', .06), (.31, 1.35, -.14, 'jaw', .06)):
+        y = -.52 if bone == 'head' else -.60
+        teeth.add(cone(at(x, y, z), at(x * .98, y - l, z + (.05 if abs(l) > .2 else 0)), H * w, H * .012), IVORY, bone, 0, sym=True)
+    eyes = Shell('eyes', .0032, 420, 'glow', ao=0)
+    eyes.add(ell(at(.485, .150, .90), H * V(.17, .125, .13)), L.eye, 'eyes', 0, sym=True)
+    eyes.paint(ell(at(.545, .150, 1.02), H * V(.036, .115, .12)), '#120608', H * .02, sym=True)
+
+    ear = Shell('ears', .0055, 1500, soft=.02, edge=.006)
+    e0 = at(.58, .62, -.22)
+    e1 = e0 + H * L.ear * V(.28, 1.16, -.14)
+    ear.add(cone(e0, e1, H * .40, H * .05, flat=((.25, 0, 1), .42)), L.back, 'ear_L', 0, sym=True)
+    ear.cut(cone(e0 + V(.006, .012, .034), e1 + V(-.004, -.022, .020), H * .26, H * .02, flat=((.25, 0, 1), .5)), H * .04, L.belly, sym=True)
+    return head, jaw, nose, teeth, eyes, ear
+
+
+def friend(L, H, C, at):
+    """The head of a hound you take home: a round skull over a short soft muzzle, big wet eyes set wide and low, ears too big
+    for it. The younger, the rounder (`sweet`, 1 for a pup)."""
+    k = L.sweet
+    m = lambda x, y, z: C + H * V(x, y, z)  # noqa: E731
+    tip = 1.30 + 1.15 * (1 - k)                                       # how far the muzzle reaches
+    head = Shell('head', .0060, 4200, soft=.016, edge=.004, ao=.7)
+    head.add(ell(C + H * V(0, .10, 0), H * V(1.06, 1.0, 1.02)), L.crown, 'head', 0)
+    head.add(ell(m(0, .42, .30), H * V(.80, .62, .70)), L.crown, 'head', H * .30)                     # the brow's dome
+    head.add(ell(m(.62, -.36, .16), H * V(.54, .56, .66)), L.white, 'head', H * .30, sym=True)        # cheeks
+    head.add(cone(m(0, -.30, .70), m(0, -.36, tip), H * (.56 - .02 * k), H * (.37 - .03 * k), flat=((0, 1, 0), .86)), L.white, 'head', H * .24)
+    head.add(ell(m(.17, -.44, tip - .02), H * V(.26, .24, .30)), L.white, 'head', H * .10, sym=True)  # the lips' two pads
+    head.add(cone(m(0, .02, .86), m(0, -.12, tip + .04), H * .22, H * .17), L.white, 'head', H * .18)
+    if k < .5:                                                         # a grown one's brows, over the eye
+        head.add(cone(m(.26, .28, .98), m(.80, .22, .60), H * .15, H * .11), L.crown, 'head', H * .10, sym=True)
+    head.cut(ell(m(.47, -.02, .98), H * V(.27, .29, .22)), H * .07, EYE, sym=True)                    # lined, as if with kohl
+    # The mask: the coat's own colour over the crown, down to a point between the eyes; white brows, white face.
+    face = both(ell(m(0, -.30, 1.0), H * V(1.25, .98, 1.15)), plane(m(0, 0, .15), (0, 0, -1)))
+    head.paint(face, L.white, H * .10)
+    head.paint(cone(m(0, .95, .75), m(0, .10, 1.05), H * .46, H * .05), L.crown, H * .10)
+    head.paint(ell(m(.44, .44, .92), H * V(.17, .11, .22)), L.white, H * .07, sym=True)
+    if k < .8:
+        head.paint(cone(m(0, .10, .80), m(0, .02, tip - .10), H * .30, H * .16), L.crown, H * .10)
+    slit = both(box(m(0, -1.0, tip), H * V(1.4, .42, tip - .72), H * .05), plane(m(0, -.61, 0), (0, 1, .04)))
+    head.cut(slit, H * .05, MAW)
+    head.cut(curve([m(.46, -.60, .84), m(.56, -.56, .66), m(.62, -.46, .54)], (H * .045, H * .03, H * .012), 4), H * .03, MAW, sym=True)  # its corners turn up
+    jaw = Shell('jaw', .0055, 900, soft=.010, edge=.006, ao=.6)
+    jaw.add(cone(m(0, -.66, .50), m(0, -.71, tip - .14), H * .36, H * .20, flat=((0, 1, 0), .62)), L.white, 'jaw', 0)
+    jaw.cut(plane(m(0, -.61, 0), (0, -1, -.04)), H * .03, MAW)
+    jaw.add(ell(m(0, -.62, tip * .62), H * V(.19, .06, tip * .42)), TONGUE, 'jaw', H * .02)
+    nose = Shell('nose', .0040, 420, ao=.4)
+    nose.add(ell(m(0, -.14, tip + .20), H * V(.215, .150, .14)), NAVY, 'head', 0)
+    nose.add(ell(m(0, -.24, tip + .19), H * V(.10, .12, .11)), NAVY, 'head', H * .06)
+    nose.cut(ell(m(.10, -.16, tip + .335), H * V(.050, .038, .06)), H * .02, '#07060A', sym=True)
+    teeth = Shell('teeth', .0035, 300, 'face', ao=.6)
+    for x, z in ((.20, tip - .06), (.27, tip - .30)) if k < 1 else ((.05, tip + .06),):
+        teeth.add(cone(m(x, -.56, z), m(x, -.70 - .06 * (1 - k), z), H * .050, H * .012), IVORY, 'head', 0, sym=True)
+    e, r_ = m(.455, -.02, .84), H * V(.270 - .05 * (1 - k), .300 - .06 * (1 - k), .215)
+    eyes = Shell('eyes', .0030, 1100, 'face', ao=0, edge=.0015)
+    eyes.add(ell(e, r_), '#1A1E33', 'eyes', 0, sym=True)
+    out = V(.05, -.01, 1.0)
+    eyes.paint(ell(e + r_ * out, r_ * V(.80, .80, .55)), L.eye, H * .03, sym=True)
+    eyes.paint(ell(e + r_ * (out + V(0, .30, 0)), r_ * V(.72, .55, .55)), L.deep, H * .10, .75, sym=True)   # darker under the lid
+    eyes.paint(ell(e + r_ * out, r_ * V(.44, .48, .60)), '#0C0E16', H * .02, sym=True)
+    for s_ in (1, -1):                                                 # both eyes catch the same light
+        c = e * V(s_, 1, 1)
+        eyes.paint(ball(c + r_ * V(s_ * .05 + .30, .34, .84), H * .082), '#FFFFFF', H * .010)
+        eyes.paint(ball(c + r_ * V(s_ * .05 - .28, -.36, .84), H * .042), '#FFFFFF', H * .010)
+    ear = Shell('ears', .0055, 1700, soft=.02, edge=.006)
+    e0 = m(.66, .66, -.12)
+    out = V(.34 + .30 * L.flop, 1.0 - .22 * L.flop, .02)
+    e1 = e0 + H * L.ear * .78 * out
+    e2 = e1 + H * L.ear * .50 * (out * (1 - L.flop) + V(.55, -.62, .62) * L.flop)
+    fl = ((.30, 0, 1), .40)
+    ear.add(cone(e0, e1, H * .46, H * .30, flat=fl), L.crown, 'ear_L', 0, sym=True)
+    ear.add(cone(e1, e2, H * .30, H * .12, flat=fl), L.crown, 'ear_L', H * .07, sym=True)
+    ear.cut(cone(e0 + H * V(.05, .10, .29), e1 + H * V(.02, 0, .20), H * .32, H * .15, flat=fl), H * .05, L.inner, sym=True)
+    return head, jaw, nose, teeth, eyes, ear
+
+
+def make_wolf(name, L, scale=1.0, lift=-.6, **kw):
     drop = .60 * (1 - L.leg)
     high = lambda y: y - drop if y > .60 else y * L.leg  # noqa: E731
     at_ = lambda x, y, z: V(x, high(y), z * L.long)  # noqa: E731    a grown wolf's place, on this one
-    H, C = .118 * L.head, at_(0, 1.125, .650) + V(0, .10 * (L.head - 1), .06 * (L.head - 1))
-    hips, spine, chest, neck, head_, tail_ = at_(*HIPS), at_(*SPINE), at_(*CHEST), at_(*NECK), at_(*HEAD), [at_(*t) if L.leg > .8 else at_(*TAIL[0]) + (V(t) - V(TAIL[0])) * V(1, -.25 if i else 1, .62) for i, t in enumerate(TAIL)]
+    n = 1 - L.neck
+    H, C = .118 * L.head, at_(0, 1.125 - .20 * n, .650 - .12 * n) + V(0, .10 * (L.head - 1), .06 * (L.head - 1))
+    hips, spine, chest, neck, head_, tail_ = at_(*HIPS), at_(*SPINE), at_(*CHEST), at_(*NECK) - V(0, .06, .05) * n, at_(*HEAD) - V(0, .19, .11) * n, [at_(*t) if L.leg > .8 else at_(*TAIL[0]) + (V(t) - V(TAIL[0])) * V(1, -.25 if i else 1, .62) for i, t in enumerate(TAIL)]
     at = lambda x, y, z: C + H * V(x, y, z if z < .9 else .9 + (z - .9) * L.muzzle)  # noqa: E731    on the head, in half-widths of the skull
 
     def extra(r):
@@ -60,56 +162,7 @@ def make_wolf(name, L, scale=1.0, **kw):
     r.springs += [(f'tail{i}', .46 - .06 * i, .25, 1) for i in range(1, len(TAIL))]
     A = r.at
 
-    # --- The head: a broad skull, a stop, a long square muzzle.
-    head = Shell('head', .0065, 3600, soft=.012, edge=.006)
-    head.add(ell(C, H * V(1.0, .90, 1.02)), L.side, 'head', 0)
-    head.add(ell(at(.60, -.30, .05), H * V(.52, .62, .72)), L.belly, 'head', H * .3, sym=True)          # cheeks
-    head.add(cone(at(0, -.12, .55), at(0, -.26, 2.30), H * .66, H * .37, flat=((0, 1, 0), .90)), L.face, 'head', H * .34)
-    head.add(cone(at(0, .16, .72), at(0, .02, 2.32), H * .28, H * .20), L.back, 'head', H * .20)        # the bridge of the nose
-    if not L.sweet:
-        head.add(cone(at(.30, .42, .80), at(.74, .34, .42), H * .20, H * .16), L.back, 'head', H * .20, sym=True)   # brows that glower
-    head.add(ell(at(0, .60, .10), H * V(.55, .36, .80)), L.back, 'head', H * .3)
-    head.add(ell(at(.26, -.44, 1.75), H * V(.24, .26, .72)), L.belly, 'head', H * .14, sym=True)        # flews
-    k = L.sweet
-    head.cut(ell(at(.50, .16 - .02 * k, .99 - .05 * k), H * V(.255 + .035 * k, .17 + .12 * k, .26)), H * (.10 - .03 * k), EYE, sym=True)
-    mouth = [at(0, -.50, 2.66), at(0, -.55, 2.0), at(0, -.62, 1.2), at(0, -.52, .72)]
-    head.cut(both(box(at(0, -1.10, 1.70), H * V(2.0, .50, 1.04), H * .05), plane(at(0, -.565, 0), (0, 1, .05))), H * .05, MAW)
-    head.paint(ell(at(0, .75, .1), H * V(.70, .62, 1.3)), L.back, H * .5)
-    head.paint(ell(at(0, .06, 1.7), H * V(.26, .22, 1.1)), L.back, H * .25, .85)
-    head.paint(ell(at(.46, .44, .95), H * V(.20, .12, .24)), L.belly, H * .16, .8, sym=True)
-    del mouth
-    jaw = Shell('jaw', .006, 900, soft=.010, edge=.006, ao=.8)
-    jaw.add(cone(at(0, -.62, .55), at(0, -.72, 2.05), H * .40, H * .24, flat=((0, 1, 0), .70)), L.belly, 'jaw', 0)
-    jaw.cut(plane(at(0, -.575, 0), (0, -1, -.05)), H * .04, MAW)
-    jaw.cut(ell(at(0, -.55, 1.30), H * V(.22, .10, .90)), H * .05, MAW)
-    jaw.add(ell(at(0, -.60, 1.35), H * V(.17, .07, .80)), TONGUE, 'jaw', H * .02)
-    nose = Shell('nose', .0045, 420, ao=.4)
-    nose.add(ell(at(0, -.08, 2.60), H * V(.27, .21, .20)), NAVY, 'head', 0)
-    nose.cut(ell(at(.13, -.10, 2.80), H * V(.070, .055, .09)), H * .03, '#07060A', sym=True)
-    teeth = Shell('teeth', .0035, 700, 'face', ao=.6)
-    for x, z, l, bone, w in ((.27, 2.36, .32, 'head', .070), (.22, 2.18, -.28, 'jaw', .062), (.10, 2.52, .13, 'head', .05), (.33, 1.90, .16, 'head', .06), (.37, 1.55, .17, 'head', .07), (.40, 1.2, .15, 'head', .07), (.28, 1.7, -.14, 'jaw', .06), (.31, 1.35, -.14, 'jaw', .06)):
-        if L.sweet >= 1 and abs(l) > .2:
-            continue
-        y = -.52 if bone == 'head' else -.60
-        teeth.add(cone(at(x, y, z), at(x * .98, y - l, z + (.05 if abs(l) > .2 else 0)), H * w, H * .012), IVORY, bone, 0, sym=True)
-    if L.sweet:
-        e = at(.490, .135, .83)
-        eyes = Shell('eyes', .0032, 900, 'face', ao=0, edge=.0015)
-        eyes.add(ell(e, H * V(.235, .265, .215)), '#171A26', 'eyes', 0, sym=True)
-        eyes.paint(ell(e + H * V(.04, -.01, .20), H * V(.165, .185, .10)), L.eye, H * .03, sym=True)
-        eyes.paint(ell(e + H * V(.045, -.005, .20), H * V(.095, .115, .12)), '#0C0E16', H * .02, sym=True)
-        eyes.paint(ball(e + H * V(.10, .10, .185), H * .060), '#FFFFFF', H * .012)     # both eyes catch the same light
-        eyes.paint(ball(e * V(-1, 1, 1) + H * V(.05, .10, .200), H * .060), '#FFFFFF', H * .012)
-    else:
-        eyes = Shell('eyes', .0032, 420, 'glow', ao=0)
-        eyes.add(ell(at(.485, .150, .90), H * V(.17, .125, .13)), L.eye, 'eyes', 0, sym=True)
-        eyes.paint(ell(at(.545, .150, 1.02), H * V(.036, .115, .12)), '#120608', H * .02, sym=True)
-
-    ear = Shell('ears', .0055, 1500, soft=.02, edge=.006)
-    e0 = at(.58, .62, -.22)
-    e1 = e0 + H * L.ear * V(.28, 1.16, -.14)
-    ear.add(cone(e0, e1, H * .40, H * .05, flat=((.25, 0, 1), .42)), L.back, 'ear_L', 0, sym=True)
-    ear.cut(cone(e0 + V(.006, .012, .034), e1 + V(-.004, -.022, .020), H * .26, H * .02, flat=((.25, 0, 1), .5)), H * .04, L.inner if hasattr(L, 'inner') else L.belly, sym=True)
+    head, jaw, nose, teeth, eyes, ear = (friend if L.sweet else hunter)(L, H, C, at)
 
     # --- Trunk and legs.
     q = L.bulk
@@ -183,14 +236,12 @@ def make_wolf(name, L, scale=1.0, **kw):
         sh += L.more(r, at, H, s, head, {x.name: x for x in sh})
     ex = {'walkMps': 1.35, 'runMps': 5.2, **kw.pop('extras', {})}
     ex = {k: round(v * scale, 3) if k.endswith('Mps') else v for k, v in ex.items()}
-    if 'seat' in ex:
-        ex['seat'] = [round(high(x) * scale - .6 if i == 1 else x * scale, 3) for i, x in enumerate(ex['seat'])]
-    return Character(name, r, sh, moves(b, ex['walkMps'] / scale, ex['runMps'] / scale, at_, L), scale=scale, lift=-.6, size=.9, extras=ex)
+    return Character(name, r, sh, moves(b, ex['walkMps'] / scale, ex['runMps'] / scale, at_, L), scale=scale, lift=lift, size=.9, extras=ex)
 
 
 def matter(L):
     fur = {c: 'fur' for c in {L.back, L.side, L.belly, L.face, L.sock, L.mane}}
-    return {**fur, NAVY: 'leather', '#07060A': 'smooth', EYE: 'leather', MAW: 'flesh', TONGUE: 'flesh', IVORY: 'bone', '#171A26': 'smooth', '#0C0E16': 'smooth', '#FFFFFF': 'smooth', **({L.eye: 'smooth'} if L.sweet else {}), '*': 'fur'}
+    return {**fur, NAVY: 'leather', '#07060A': 'smooth', EYE: 'leather', MAW: 'flesh', TONGUE: 'flesh', IVORY: 'bone', '#0C0E16': 'smooth', '#FFFFFF': 'smooth', '#1A1E33': 'smooth', **({L.eye: 'smooth', L.deep: 'smooth', L.white: 'down', L.crown: 'down', L.inner: 'skin'} if L.sweet else {}), '*': 'fur'}
 
 
 def moves(b, walk_mps, run_mps, at_, L):
@@ -210,6 +261,54 @@ def moves(b, walk_mps, run_mps, at_, L):
         b.nod(s, 'ear_L', x=-flat - l)
         b.nod(s, 'ear_R', x=-flat - r_)
         return s
+
+    def glad_idle(t):
+        """A friend at rest: head up, a tilt of it now and then, the tail never quite still."""
+        s = b.take('Idle_2_HeadLow', t, .30, 0)
+        s.hips = V(.008 * h * wave(t, 1), .010 * h * wave(t, 3), 0)
+        tilt = keys(t, (.30, 0), (.36, 1, ease), (.58, 1), (.64, 0, ease))
+        b.nod(s, 'chest', x=-1.8 * wave(t, 3, .1))
+        b.nod(s, 'neck', x=-6 - 5 * tilt, y=8 * wave(t, 1, .1))
+        b.nod(s, 'head', x=2 + 2 * wave(t, 3, .3), y=8 * wave(t, 1, .02), z=17 * tilt)
+        tail(s, 36 + 14 * L.curl, 15 + 12 * tilt, 7 * t, 4 + 22 * L.curl)
+        ears(s, 2, 18 * keys(t, (.10, 0), (.13, 1), (.19, 0)), -12 * tilt)
+        return show(s, (5 + 3 * wave(t, 6)) * max(0, L.sweet - .3))
+
+    def trot(s, t):
+        b.nod(s, 'hips', y=5 * wave(t, 1))
+        b.nod(s, 'chest', y=-4 * wave(t, 1))
+        b.nod(s, 'neck', x=-5)
+        b.nod(s, 'head', x=3 + 4 * wave(t, 2, .2), z=5 * wave(t, 1, .1))
+        s.hips = s.hips + V(0, .015 * h * wave(t, 2), 0)
+        tail(s, 34 + 14 * L.curl, 16, 2 * t, 4 + 22 * L.curl)
+        ears(s, 5 + 7 * wave(t, 2, .1))
+
+    def joy(t):
+        """Being petted: down on its elbows, up again, the whole back end wagging with the tail."""
+        bow = .5 - .5 * np.cos(2 * np.pi * t)
+        s = b.rest()
+        wag = wave(t, 4)
+        s.hips = V(.035 * h * wag, (.02 - .13 * bow) * h, -.05 * h * bow)
+        b.nod(s, 'hips', x=15 * bow, y=11 * wag, z=3 * wag)
+        b.nod(s, 'chest', y=-9 * wag)
+        b.nod(s, 'neck', x=-22 * bow - 4, y=-6 * wag)
+        b.nod(s, 'head', x=-8 * bow, y=4 * wag, z=15 * wave(t, 1, .1))
+        for k in (0, 1):
+            s.feet[k] = V(0, .07 * h * max(0, wave(t, 2, .5 * k)) * (1 - bow), .10 * h * bow)
+        tail(s, 46 + 10 * L.curl, 34, 4 * t, 4 + 20 * L.curl)
+        ears(s, 20 * bow)
+        return show(s, 12 + 5 * wave(t, 4))
+
+    def howl(t):
+        k = keys(t, (0, 0), (.22, 1, ease_out), (.80, 1), (1, 0, ease))
+        s = b.rest()
+        s.hips = V(0, -.03 * h * k, -.05 * h * k)
+        b.nod(s, 'hips', x=-5 * k)
+        b.nod(s, 'neck', x=-30 * k)
+        b.nod(s, 'head', x=-34 * k, y=4 * wave(t, 3) * k)
+        tail(s, 26 * (1 - k) + 8, 3 * k, 3 * t)
+        ears(s, 42 * k)
+        return show(s, 26 * k + 3 * wave(t, 6) * k)
 
     def idle(t):
         s = b.take('Idle_2_HeadLow', t, .55, 0)
@@ -233,11 +332,11 @@ def moves(b, walk_mps, run_mps, at_, L):
     def chase(s, t):
         b.nod(s, 'neck', x=10)
         b.nod(s, 'head', x=-8 - 5 * wave(t, 1, .1))
-        tail(s, -34, 5, t, 4)
+        tail(s, *((44, 9, t, 6) if L.sweet else (-34, 5, t, 4)))
         ears(s, 34 + 6 * wave(t, 1))
         s.hips = s.hips + V(0, .02 * h * (wave(t, 1, .02) - .8), 0)
 
-    walk = b.gait('Walk', walk_mps, .84, .60, .13 * h, .85, None, (0, 0), prowl)
+    walk = b.gait('Walk', walk_mps, .84, .60, .13 * h, .85, None, (0, 0), trot if L.sweet else prowl)
     run = b.gait('Gallop', run_mps, .48, .26, .26 * h, 1.0, None, (.06 * h, -.02 * h), chase)
 
     crouch = b.rest()
@@ -284,8 +383,9 @@ def moves(b, walk_mps, run_mps, at_, L):
         return show(s, 14 * ease(t))
     soles = np.array([A for n in ('hand_L', 'hand_R', 'foot_L', 'foot_R') for A in (r.at(n) * [1, 0, 1],)] + [at_(s_ * .15, .80, z) for s_ in (1, -1) for z in (-.4, 0, .25)] + [at_(s_ * .10, 1.1, .62) for s_ in (1, -1)])
     bones = ['hand_L', 'hand_R', 'foot_L', 'foot_R'] + ['hips', 'spine', 'chest'] * 2 + ['head'] * 2
-    return [bake(r, 'idle', 4.0, idle, loop=True), bake(r, 'walk', .84, walk, loop=True), bake(r, 'run', .48, run, loop=True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', .8, b.grounded(death, (soles, bones)))]
+    return [bake(r, 'idle', 4.0, glad_idle if L.sweet else idle, loop=True), bake(r, 'walk', .84, walk, loop=True), bake(r, 'run', .48, run, loop=True), bake(r, 'windup', .5, windup),
+            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', .8, b.grounded(death, (soles, bones))),
+            *([bake(r, 'joy', 1.1, joy, loop=True), bake(r, 'howl', .9, howl)] if L.sweet else [])]
 
 
 __all__ = ['FINE', 'make_wolf', 'look', 'matter', 'grain', 'back', 'curve', 'ball']

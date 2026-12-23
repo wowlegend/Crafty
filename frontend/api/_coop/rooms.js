@@ -179,7 +179,7 @@ export function createRooms({
         const held = await Promise.all(SLOTS.map((slot) => liveKnock(code, slot)));
         const free = SLOTS.filter((slot) => !held[slot] && !tried.has(slot));
         if (!free.length) break;
-        const slot = free[Math.floor((random(1)[0] / 256) * free.length)];
+        const slot = free.map((s) => [random(1)[0], s]).sort((a, b) => a[0] - b[0])[0][1];
         tried.add(slot);
         const at = now();
         await store.set(knockKey(code, slot), { id, at, name: who, offer }, KNOCK_TTL);

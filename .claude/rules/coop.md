@@ -16,7 +16,8 @@ world does; the others show it. Alone, every helper below is the single player's
    takes `player_data`, `progression` and `questState` home and leaves `world_data`, `chests` and `game_state` behind
    (`net/guestSave.js`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',
-   args)` at the press. The handler runs on the leader and checks `args`, which a friend's browser sent.
+   args)` at the press. The handler runs on the leader and checks `args`, which a friend's browser sent; `by`
+   is always a player, the leader's own on their press or when alone.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
    or `anyPlayerWithin(x, z, r)` (`net/players.js`), not `playerPosition` or the camera.
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as
@@ -26,10 +27,13 @@ world does; the others show it. Alone, every helper below is the single player's
 7. **What must match on every screen is derived from the world's seed and the place,** never `Math.random`: a room's
    layout, a map piece's spot, which door is real.
 8. **Terrain changes go where the pick's do:** the terrain worker's edit and `setWorldBlocks`. Friends receive the record.
-9. **Rewards are paid on each browser to its own player,** from the event (`mobKill`, a mission's stage changing), so
+9. **Rewards are paid on each browser to its own player,** from the event (`mobKill`, which
+   fires on every browser that shows the mob, or a mission's stage changing), so
    everyone who took part is paid. The leader never writes a friend's bag.
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
-11. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
-12. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
+11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is
+    told of the windup and judges the strike against its own player (`net/dragonFeed.js` and `render/BossEntity.jsx`).
+12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
+13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
     is an event listed in `SHARED_MOMENTS`.

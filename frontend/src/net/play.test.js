@@ -9,13 +9,14 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
+    import('../game/bossCombat.js'), import('./dragonFeed.js'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });
-  const b = { store: useGameStore, ...play, ecs, mobsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock };
+  const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
@@ -67,6 +68,12 @@ describe('two browsers in one world', () => {
     expect(host.play.friends[0].colour).not.toBe(0);
     expect(guest.players.players()).toHaveLength(2);
     expect(host.said).toContainEqual(['join', 1, undefined]);
+  });
+
+  it('a friend whose page falls behind is told less often, and one on a good link is not', () => {
+    const told = (rtt) => { let n = 0; const real = net.a.sendFast; net.a.rtt = rtt; net.a.sendFast = (b) => { n += 1; real(b); }; run(2000); net.a.sendFast = real; return n; };
+    expect(told(120)).toBeGreaterThan(28);
+    expect(told(3000)).toBeLessThan(7);
   });
 
   it('walks smoothly between packets', () => {
@@ -268,6 +275,81 @@ describe('two browsers in one world', () => {
     run(1000);
     expect(guest.find(14).crusted).toBe(false);
     expect(Math.abs(guest.find(14).waveAt + lead - e.waveAt)).toBeLessThan(250);
+  });
+
+  it('the dragon is one dragon: the friend has the leader\'s place for it, its health and what it winds up', () => {
+    host.store.setState({ bossActive: true, bossHealth: 420 });
+    Object.assign(host.bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.now() + 900 });
+    Object.assign(host.bossCombat.position, { x: 12.5, y: 33.25, z: -4 });
+    run(400);
+    expect(guest.store.getState()).toMatchObject({ bossActive: true, bossHealth: 420 });
+    expect(guest.dragonFeed.pose).toMatchObject({ x: 12.5, y: 33.25, z: -4 });
+    expect(guest.dragonFeed.pose.yaw).toBeCloseTo(1.2, 2);
+    expect(guest.dragonFeed.pose.stagger).toBeGreaterThan(300);
+    host.role.net.dragonMove('roar', [1, 2, 3], 900);
+    run(200);
+    expect(guest.dragonFeed.moves).toMatchObject([{ m: 'roar', a: [1, 2, 3], w: 900 }]);
+  });
+
+  it('a friend\'s squad walks beside them here, and is no mob or ally of this player\'s', () => {
+    const e = guest.mob('zombie', 1000050, 4, 0);
+    guest.ecs.remove(e);
+    delete e.isMob;
+    guest.ecs.add(Object.assign(e, { isAlly: true, lastAllyAttack: 3 }));
+    run(600);
+    const seen = [...host.companionsQuery.entities];
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ type: 'zombie', swung: true });
+    expect(seen[0]).not.toHaveProperty('isMob');
+    expect(seen[0]).not.toHaveProperty('isAlly');
+    e.position.x = 9;
+    run(1200);
+    expect(seen[0].position.x).toBeCloseTo(9, 1);
+    guest.ecs.remove(e);
+    run(400);
+    expect(host.companionsQuery.entities).toHaveLength(0);
+  });
+
+  it('a friend\'s spell flies here too, and a flood of them does not', () => {
+    const flown = [];
+    host.store.setState({ friendSpell: (...a) => flown.push(a) });
+    guest.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
+    run(200);
+    expect(flown).toEqual([['iceball', [1, 40, 2], [0, 0, -1]]]);
+    for (let i = 0; i < 50; i++) guest.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
+    run(200);
+    expect(flown.length).toBeLessThan(14);
+  });
+
+  it('a friendly battle: asked, agreed to, fought and won on both screens, with nobody hurt', () => {
+    const P = (b) => b.players.me();
+    const duel = (b) => b.store.getState().duel;
+    guest.camera.position.x = 3;
+    run(400);
+    guest.role.act('duel.ask', null, P(guest));
+    run(300);
+    expect(duel(host)).toMatchObject({ phase: 'ask', by: 1, asked: [0] });
+    host.role.act('duel.answer', true, P(host));
+    run(300);
+    expect(duel(guest)).toMatchObject({ phase: 'count', in: [1, 0] });
+    expect(guest.store.getState().sparring).toBe(true);
+    run(4000);
+    expect(duel(guest).phase).toBe('fight');
+    const real = guest.store.getState().playerHealth;
+    guest.store.getState().damagePlayer(30, 'a wolf');
+    expect(guest.store.getState().playerHealth).toBe(real);
+    const swing = (b, way) => { const at = P(b); return b.role.net.swing({ x: at.x, y: 39, z: 0 }, { x: way, y: 0, z: 0 }, 4.5, 1.6, 'heavy'); };
+    expect(swing(guest, 1)).toBe(false); // away from them
+    expect(swing(guest, -1)).toBe(true);
+    run(400);
+    expect(duel(host).hearts).toEqual({ 0: 76, 1: 100 });
+    for (let i = 0; i < 40 && duel(host)?.phase !== 'over'; i++) { swing(guest, -1); run(500); }
+    run(300);
+    expect(duel(guest)).toMatchObject({ phase: 'over', won: 1 });
+    expect(guest.store.getState().sparring).toBe(false);
+    run(8000);
+    expect([duel(host), duel(guest)]).toEqual([null, null]);
+    expect(guest.store.getState().playerHealth).toBe(real);
   });
 
   it('no friend is given a number another had', () => {

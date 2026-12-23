@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { skyLight } from '../../src/render/skyLight.js';
 import {
   VIEWMODEL, squashDepth, ViewmodelCamera, ViewmodelPass, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT, oneDepthCopy,
   FIST, installValueFloor, makeHeldMaterial, mirrorSkyLight,
@@ -234,10 +233,9 @@ describe('the value floor, run through three\'s own toon shader', () => {
     expect(m.customProgramCacheKey()).not.toBe(new THREE.MeshToonMaterial().customProgramCacheKey());
   });
 
-  it('the held block\'s material is a floored lit one with the sky on it, in the block\'s own colour', () => {
+  it('the held block\'s material is a floored lit one, in the block\'s own colour', () => {
     const m = makeHeldMaterial('#567C35');
     expect(m).toBeInstanceOf(THREE.MeshStandardMaterial);
-    expect(m.envMap).toBe(skyLight());
     expect(m.color.equals(new THREE.Color('#567C35'))).toBe(true);
     expect(m.userData.valueFloor?.value).toBe(HAND_VALUE_FLOOR);
     expect(compile(m).fragmentShader).toContain(FLOOR_LINE);

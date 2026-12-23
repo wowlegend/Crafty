@@ -37,6 +37,8 @@ export function blindRender(renderer) {
   if (!renderer || renderer.userData?.blind) return false;
   renderer.userData = renderer.userData || {};
   renderer.userData.blind = true;
+  const drawn = renderer.render;
+  renderer.userData.seeAgain = () => { renderer.render = drawn; renderer.userData.blind = false; };
   renderer.render = function blindFrame(scene, camera) {
     if (scene?.matrixWorldAutoUpdate !== false) scene?.updateMatrixWorld();
     if (camera && camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
@@ -46,9 +48,11 @@ export function blindRender(renderer) {
 
 /**
  * Lean now and once a second after, since the trees and the far field mount lazily once the world streams; returns
- * the first pass's result. Calling it again keeps the one timer. `blind` also stops every draw (blindRender).
+ * the first pass's result. Calling it again keeps the one timer. `blind` also stops every draw (blindRender), and `see`
+ * starts them again (scripts/play/film.mjs draws only the frames it shoots).
  */
-export function holdLean(scene, renderer, { everyMs = 1000, blind = false } = {}) {
+export function holdLean(scene, renderer, { everyMs = 1000, blind = false, see = false } = {}) {
+  if (see) renderer?.userData?.seeAgain?.();
   const first = applyLean(scene, renderer);
   if (!scene.userData.leanTimer) scene.userData.leanTimer = setInterval(() => applyLean(scene, renderer), everyMs);
   if (blind) blindRender(renderer);

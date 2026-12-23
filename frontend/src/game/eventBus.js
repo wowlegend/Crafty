@@ -33,6 +33,8 @@ export const EVENTS = Object.freeze({
   siegeBroken: 'siegeBroken',
   /** () — the cold Hearth took fire (W3-A D2, night/kindle.js). */
   kindle: 'kindle',
+  /** (tier: number) — the dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
+  dragonSlain: 'dragonSlain',
   /** (kind: 'lantern' | 'shrine', x: number, z: number) — the player rose after a death at the light at (x, z)
    *  (Components.jsx's respawn, game/spawnPlacement.js respawnAnchor); a rise at the origin spawn sends none. */
   risen: 'risen',
@@ -40,6 +42,10 @@ export const EVENTS = Object.freeze({
   forgeBought: 'forgeBought',
   /** (verb: string) — the player's verb went out (Components.jsx): one of game/feats.js VERBS. */
   verbUsed: 'verbUsed',
+  /** (x: number, z: number, radius: number, giant: boolean) — Everfrost let its frost go (arms/strike.js). */
+  frostNova: 'frostNova',
+  /** (weapon: string, rarity: string) — a weapon crate was opened (store openCrate). */
+  crateOpened: 'crateOpened',
 });
 
 const EMPTY = Object.freeze([]);

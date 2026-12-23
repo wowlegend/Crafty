@@ -10,6 +10,8 @@ import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
+import { isFrozen } from '../game/frost.js';
+import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -42,6 +44,7 @@ const MobModel = React.memo(({ entity }) => {
   const legRefs = useRef([]);
   const prevPos = useRef(null);
   const syncedOnce = useRef(false);
+  const tossed = useRef(false);
   const coverAuraRef = useRef();
   const modelRef = useRef();
   const hopRef = useRef();
@@ -145,7 +148,8 @@ const MobModel = React.memo(({ entity }) => {
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
       // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
       // exact-pose branch above, so baselines never see it.
-      if (entity.isAlly && entity.lastAllyAttack) {
+      if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.getElapsedTime(); } // a friend's
+      if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
         const since = state.clock.getElapsedTime() - entity.lastAllyAttack;
         if (since >= 0 && since < 0.2) {
           const p = 1 + 0.18 * Math.sin(Math.PI * (since / 0.2));
@@ -163,6 +167,13 @@ const MobModel = React.memo(({ entity }) => {
       groupRef.current.rotation.y = cur + dr * t;
     }
 
+    // A blow that lifts it (game/mobSlide.js): drawn off the ground, while the mob's own feet stay on it.
+    const lift = tossHeight(entity, wnow);
+    if (lift > 0 || tossed.current) {
+      groupRef.current.position.y = entity.position.y + lift;
+      tossed.current = lift > 0;
+    }
+
     // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
     if (coverAuraRef.current) coverAuraRef.current.visible = !!entity.isCoverSeeking;
 
@@ -177,6 +188,7 @@ const MobModel = React.memo(({ entity }) => {
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
       if (entity.dyingUntil) {
+        if (entity.inPieces) { modelRef.current.scale.setScalar(0.001); return; }
         // The corpse falls, lies a moment and fades into the ground (game/deathFx.js). An authored body falls in its own
         // clip; a box topples whole. Wins over flinch and windup.
         const dp = dissolvePose(windupRamp(performance.now(), entity.dyingUntil, DEATH_DISSOLVE_MS));
@@ -184,6 +196,7 @@ const MobModel = React.memo(({ entity }) => {
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }
+      if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
       if (hitElapsed < 250) {
         const t = hitElapsed / 250;

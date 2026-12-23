@@ -165,7 +165,7 @@ describe('StableMagicHands, stepped through R3F', () => {
     });
     expect(cores.length, 'SETUP: the two stones').toBe(2);
     expect(rims.length, 'SETUP: the two hands\' edges').toBe(2);
-    expect(held.length, 'SETUP: the wand\'s and the block\'s edges').toBe(2);
+    expect(held.length, 'SETUP: the block\'s edge').toBe(1);
     await r.step(2);
     expect(cores.every((m) => near(m.material.color, EMBER_CORE)), 'as a human the stones are not the ember').toBe(true);
     expect(rims.every((m) => near(m.uRimColor.value, EDGE)), 'as a human an edge is not plain').toBe(true);

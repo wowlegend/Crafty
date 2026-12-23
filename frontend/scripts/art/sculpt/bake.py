@@ -6,7 +6,7 @@ build.py's toon models carry colour in their vertices. Here every texel is put b
 surface's own normal, its paint, and the relief of what it is made of (matter.py), so nothing is lost between a high mesh and a
 low one. The character's file says what its paint is made of, `MATTER = {'#9EBEB2': 'stone', ...}` with '*' for the rest, and
 `grain(p)` which way its fur, hair or grain runs, and
-`FINE = {'head': 0.5}` which shells wear their detail smaller. `APART = True`: what glows stays a mesh of its own, in vertex
+`FINE = {'head': 0.5}` which shells wear their detail smaller. `DEPTH = 0.4`: how much darker the hairs of a coat are than its skin (1, less on a pale one). `APART = True`: what glows stays a mesh of its own, in vertex
 colour, for the game to light (the hands' stones, a blade's fire).
 
 The normal map's basis is the one three.js derives from the UVs when a mesh has no tangents."""
@@ -346,6 +346,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         px, tr, ba = raster(uv, ti, size)
         st = np.einsum('ij,ijk->ik', ba, (square[vm][:, :2] / side)[ti[tr]])
         a, light = fur.strands(1024)
+        light = 1 - getattr(cast, 'DEPTH', 1.0) * (1 - light)
         r, q = np.clip((st[:, 1] * 1024).astype(int), 0, 1023), np.clip((st[:, 0] * 1024).astype(int), 0, 1023)
         img['alpha'][px, 0], img['albedo'][px] = a[r, q], light[r, q, None]
         img['orm'][px], img['normal'][px], full[px] = [1, 0.82, 0], [0, 0, 1], True

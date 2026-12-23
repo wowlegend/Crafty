@@ -1,0 +1,289 @@
+// run.js — the Lost Pup in the running game: the storm and its gusts, the trail as it is walked, the pack round the pup, the
+// pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
+// `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
+import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
+import { missionKit } from '../kit.js';
+import type { MissionDeps, MissionKit } from '../types.ts';
+import type { PupStory } from './rules.ts';
+import type { Spot } from './trail.ts';
+import type { PupSite } from './where.ts';
+import { leadsWorld } from '../../net/role.js';
+import { me, players } from '../../net/players.js';
+import { groundForMover } from '../../game/mobFloor.js';
+import { newPup } from '../../pets/pup.ts';
+import { playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
+import { dismount, mount, riding } from '../../pets/ride.ts';
+
+/** What the story reads of the store past what the pup does. */
+interface PupGame extends PetGame {
+  playerRigidBodyRef?: { current?: { applyImpulse?(by: { x: number; y: number; z: number }): void } | null };
+  setWeatherMoodBoost?(by: number, owner: string): void;
+}
+interface Place extends Spot { y: number }
+/** A body the story moves: its mother, or the pup before it is anyone's. */
+interface Body { x: number; y: number; z: number; yaw: number; mps: number }
+interface Mother extends Body { placed: boolean; leaving: number; howlUntil: number }
+
+export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 200 } });
+/** The wind: a gust every `everyMs`, `forMs` long, that pushes at `mps`. A stone keeps it off for `lee` metres behind it. */
+export const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
+const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full at, and gone by
+const HOME_M = 24;
+const CRY_MS = 4200, CALL_REST_MS = 900;
+const PACK = 3;
+const MOTHER_MPS = 14;
+
+/** The way the wind blows over a leg: against whoever walks it, a little across. */
+export const windOver = (a: Spot, b: Spot) => { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, x = (a.x - b.x) / d, z = (a.z - b.z) / d; return { x: x * 0.94 - z * 0.34, z: z * 0.94 + x * 0.34 }; };
+/** The standing stones of a windy leg, each a dash from the last. */
+export const stonesOf = (a: Spot, b: Spot) => [0.3, 0.68].map((k, i) => ({ x: a.x + (b.x - a.x) * k + (i ? 1.2 : -1.2), z: a.z + (b.z - a.z) * k + (i ? -1 : 1) }));
+
+export type PupRun = ReturnType<typeof makePup>;
+
+export function makePup(deps: MissionDeps<PupGame>) {
+  const { getState, setState, now } = deps;
+  const id = 'pup';
+  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const { record, ask, site } = kit;
+  const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0, howlUntil: 0 };
+  const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
+  // Whether this browser's player has a part in the way home: they were on the trail when the pup came, or since.
+  let homeward = false;
+  let guarded = false, cryAt = 0, calledAt = 0, nameAt = 0, howlAt = 0, storm = 0, moody = false;
+  let cry = { at: -Infinity, x: 0, z: 0 };
+
+  const den = () => site()!;
+  const point = (n: number) => site()!.points[n];
+  const nook = () => point(LAST);
+  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true);
+  const toTrail = (p: Spot) => {
+    let best = Infinity;
+    const pts = site()!.points;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z;
+      const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+      best = Math.min(best, Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k));
+    }
+    return best;
+  };
+  const by = (p: Spot, q: Spot, m: number) => Math.hypot(p.x - q.x, p.z - q.z) < m;
+
+  function changedTo(before: PupStory, after: PupStory) {
+    const won = (f: keyof PupStory) => after[f] && !before[f];
+    if (won('heard') && !after.seen) getState().addNotification?.('mission.pup.heard', 'quest');
+    if (won('seen')) kit.card('mission.pup.card.seen');
+    if (after.way > before.way && LEGS[after.way + 1] !== LEGS[after.way] && !after.found) kit.say(`mission.pup.said.${LEGS[after.way + 1]}`);
+    if (won('found')) kit.card('mission.pup.card.found');
+    if (won('pack')) kit.say('mission.pup.said.pack');
+    if (after.calm > before.calm) { cub.happyUntil = now() + 900; sound('pupYip', cub, 1.35 - after.calm * 0.1); }
+    if (won('pet')) {
+      kit.pay(REWARD.pet);
+      sound('stormHowl', nook(), 0.7, 120);
+      kit.card('mission.pup.card.pet');
+      mother.placed = false;
+    }
+    if (won('done')) {
+      kit.pay(REWARD.home);
+      kit.card('mission.pup.card.done');
+      if (riding() === 'mother') dismount();
+      if (kit.here()) mother.leaving = now() + 14000;
+      sound('stormHowl', me(), 0.7, 200);
+    }
+  }
+  const sound = (name: string, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
+
+  /** How hard it storms where this browser's player is, 0 to 1. */
+  const stormAt = (p: Spot) => {
+    const r = record();
+    if (r.done || !site()) return 0;
+    const near = Math.max(0, Math.min(1, (STORM_OUT - toTrail(p)) / (STORM_OUT - STORM_IN)));
+    // It follows them some of the way home, and lets go as the Hearth comes near.
+    return r.pet ? Math.max(near, Math.min(0.75, Math.max(0, (Math.hypot(p.x, p.z) - 40) / 160)) * (kit.here() ? 1 : 0)) : near;
+  };
+  const gustNow = () => { const k = (now() % GUST.everyMs) / GUST.forMs; return k < 1 ? Math.sin(Math.PI * k) : 0; };
+  /** The leg being walked, if the wind is on it. */
+  const windyLeg = () => { const n = record().way + 1; return !record().found && LEGS[n] === 'wind' ? n : 0; };
+
+  const stepGust = (p: Spot & { alive: boolean }, dt: number) => {
+    const n = windyLeg(), g = n ? gustNow() : 0;
+    if (!g || !(dt > 0) || riding() || !p.alive) return;
+    const a = point(n - 1), b = point(n), w = windOver(a, b);
+    if (!by(p, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 26)) return;
+    // In a stone's lee: close behind it, down the wind from it.
+    for (const s of stonesOf(a, b)) {
+      const dx = p.x - s.x, dz = p.z - s.z, along = dx * w.x + dz * w.z;
+      if (along > -0.6 && along < GUST.lee && Math.abs(dx * -w.z + dz * w.x) < 1.5) return;
+    }
+    const k = GUST.mps * 8 * g * dt; // the shove runs down at 8 a second (Components.jsx), so this holds it at mps
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: w.x * k, y: 0, z: w.z * k });
+  };
+
+  const settle = (m: Mother, x: number, z: number, feet: number) => { const y = floorAt(x, z, feet); m.x = x; m.z = z; m.y = Number.isFinite(y) ? y : site()!.ground(x, z); m.placed = true; };
+  const face = (m: Body, q: Spot, k: number) => { const turn = Math.atan2(q.x - m.x, q.z - m.z) - m.yaw; m.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, k); };
+
+  const stepMother = (p: Place, dt: number) => {
+    const r = record();
+    if (riding() === 'mother') { mother.placed = false; mother.x = p.x; mother.y = p.y; mother.z = p.z; return; }
+    const follows = r.pet && !r.done;
+    const post = r.done && !mother.leaving ? den() : follows || r.done ? null : den();
+    if (post) {
+      if (!mother.placed || !by(mother, post, 1.5)) { settle(mother, post.x, post.z, site()!.ground(post.x, post.z) + 0.5); mother.yaw = Math.atan2(p.x - post.x, p.z - post.z); }
+      mother.mps = 0;
+      if (by(mother, p, 26)) face(mother, p, dt * 2);
+      if (!r.seen && now() > howlAt && by(mother, p, 120)) { howlAt = now() + 9000; mother.howlUntil = now() + 900; sound('stormHowl', mother, 0.62, 160); }
+      return;
+    }
+    // Hers to follow the player home, and then to run back to her den.
+    const to = follows ? p : den();
+    if (!mother.placed || (follows && !by(mother, p, 45))) {
+      const a = Math.atan2(to.x - p.x, to.z - p.z) || 0;
+      settle(mother, p.x + Math.sin(a + 2) * 7, p.z + Math.cos(a + 2) * 7, p.y);
+    }
+    if (r.done && now() > mother.leaving + 9000) { mother.leaving = 0; mother.placed = false; return; }
+    const waits = r.done && now() < mother.leaving;
+    const d = Math.hypot(to.x - mother.x, to.z - mother.z), stop = follows ? 5.5 : 1;
+    let went = 0;
+    if (!waits && d > stop) {
+      const s = Math.min(MOTHER_MPS * dt, d - stop);
+      const x = mother.x + ((to.x - mother.x) / d) * s, z = mother.z + ((to.z - mother.z) / d) * s, y = floorAt(x, z, mother.y);
+      if (Number.isFinite(y)) { mother.x = x; mother.z = z; mother.y += (y - mother.y) * Math.min(1, dt * 12); went = s; }
+    }
+    face(mother, waits ? p : to, dt * 5);
+    mother.mps += ((dt > 0 ? went / dt : 0) - mother.mps) * Math.min(1, dt * 10);
+  };
+
+  const stepCub = (p: Place, dt: number) => {
+    const r = record(), n = nook();
+    if (!r.found && !by(p, n, 60)) return;
+    // Each call brings it a third of the way to the hand.
+    const d = Math.hypot(p.x - n.x, p.z - n.z) || 1, k = by(p, n, 14) ? (Math.min(d, 5) - 1.4) * (r.calm / CALLS) : 0;
+    const x = n.x + ((p.x - n.x) / d) * k, z = n.z + ((p.z - n.z) / d) * k;
+    const step_ = Math.min(1, dt * 3), was = cub.x, wz = cub.z;
+    if (!by(cub, n, 20)) { cub.x = n.x; cub.z = n.z; }
+    cub.x += (x - cub.x) * step_; cub.z += (z - cub.z) * step_;
+    const y = floorAt(cub.x, cub.z, site()!.ground(cub.x, cub.z) + 0.5);
+    cub.y = Number.isFinite(y) ? y : site()!.ground(cub.x, cub.z);
+    cub.mps = dt > 0 ? Math.hypot(cub.x - was, cub.z - wz) / dt : 0;
+    face(cub, p, dt * 4);
+  };
+
+  const clearSky = () => { moody = false; storm = 0; getState().setWeatherMoodBoost?.(0, 'mission'); };
+
+  /** The mother near enough to climb on, once she is offering. */
+  const canClimb = (p: Place) => record().pet && !record().done && mother.placed && by(mother, p, 5.5) && Math.abs(mother.y - p.y) < 4;
+
+  return {
+    id, site, record, ask, changed: kit.changed, mother, cub,
+    cry: () => cry,
+    storm: () => storm,
+    gust: gustNow,
+    windyLeg,
+    wake: 118,
+    middle: () => { const s = site(); return s && { x: s.points.reduce((a, q) => a + q.x, 0) / s.points.length, z: s.points.reduce((a, q) => a + q.z, 0) / s.points.length }; },
+    /** The way home is the mission's ground wherever it goes, and so is where the mother takes her leave. */
+    holds: () => homeward && record().pet && (!record().done || mother.leaving > 0),
+    goal() {
+      const p = site() ? playerFeet() : null;
+      if (p && riding() !== 'mother' && canClimb(p)) return 'mission.pup.go.climb';
+      return objective(record());
+    },
+    use() {
+      if (!site()) return false;
+      const r = record(), p = playerFeet();
+      if (canClimb(p) && !riding() && !getState().beastFormActive) {
+        const e = getState().gameCamera?.matrixWorld.elements;
+        mount('mother', e ? Math.atan2(e[8], e[10]) : 0);
+        getState().addNotification?.('pup.ride.down', 'info');
+        sound('stormHowl', p, 0.8, 60);
+        return true;
+      }
+      if (!r.seen && by(p, den(), 8)) return ask('seen');
+      if (r.pack && !r.pet && by(p, cub, 4.5)) {
+        if (now() - calledAt < CALL_REST_MS) return true;
+        calledAt = now();
+        return ask('calm');
+      }
+      return false;
+    },
+    riseAt(fell: Spot) {
+      const r = record();
+      if (!site() || !r.seen || r.done || toTrail(fell) > 60) return null;
+      const w = point(Math.min(r.way, LAST - 1));
+      return { kind: 'mission', x: w.x, z: w.z, y: site()!.ground(w.x, w.z) };
+    },
+    mark() {
+      const s = site(), r = record();
+      if (!s || r.done) return null;
+      if (r.pet) return { x: 0, z: 0, key: 'compass.pupHome', hideWithin: HOME_M };
+      if (!r.seen) return { x: s.x, z: s.z, key: 'compass.pup', hideWithin: 8 };
+      // On the trail the eyes are for the prints; off it, the way back is to where they were lost.
+      const w = point(r.way), p = me();
+      return toTrail(p) > 40 ? { x: w.x, z: w.z, key: 'compass.pupTrail', hideWithin: 8 } : null;
+    },
+
+    tick() {
+      if (!site()) return;
+      const s = getState(), r = record(), t = now();
+      if (nameAt && t > nameAt) { nameAt = 0; if (s.pup && !s.pup.name && s.isAlive !== false) s.setShowPupName?.(true); }
+      // Each player in this world has the pup they saved, whenever they came: there on the trail, or later.
+      if (r.pet && !s.pup) {
+        setState({ pup: newPup() });
+        resetPet();
+        nameAt = t + 2600;
+      }
+      const mine = me();
+      if (r.pet && !r.done) {
+        if (toTrail(mine) < 90) homeward = true;
+        // A lone player who loaded on the way is still on it.
+        const going = homeward || players().length < 2;
+        if (going && mine.alive && Math.hypot(mine.x, mine.z) < HOME_M) { homeward = true; setState({ missionHere: id }); ask('home'); return; }
+      }
+      kit.hearOfIt();
+      if (!leadsWorld() || r.done) return;
+      const all = players().filter((p) => p.alive && toTrail(p) < 90);
+      if (r.pet) return;
+      const close = (q: Spot, m: number) => all.some((p) => by(p, q, m));
+      if (!all.length) { if (guarded) kit.sweep(() => true); guarded = false; return; }
+      if (!r.seen && close(den(), 7)) ask('seen');
+      if (r.seen && !r.found) for (let n = LAST - 1; n > r.way; n--) if (close(point(n), 9)) { ask('way', n); break; }
+      if (!r.found && close(nook(), 17)) ask('found');
+      if (r.found && !r.pack) {
+        if (guarded && !kit.mine().length) { guarded = false; ask('pack'); }
+        else if (!guarded && close(nook(), 34)) {
+          const n = nook();
+          for (let i = 0; i < PACK; i++) {
+            const a = (i / PACK) * Math.PI * 2 + 0.6;
+            const at = { x: n.x + Math.cos(a) * 5, z: n.z + Math.sin(a) * 5 };
+            kit.place('duskhound', kit.local(at.x, site()!.ground(at.x, at.z), at.z), {});
+          }
+          guarded = kit.mine().length > 0;
+        }
+      }
+    },
+
+    /** Each drawn frame, `dt` world seconds on: what this browser's own player meets. */
+    frame(dt: number) {
+      if (!site()) return;
+      const p = playerFeet(), r = record(), t = now();
+      storm += (stormAt(p) - storm) * Math.min(1, dt * 1.2);
+      // The sky darkens and the lightning comes with it (render/LightningDriver.jsx reads the same boost).
+      const dark = storm > 0.35;
+      if (dark !== moody) { moody = dark; getState().setWeatherMoodBoost?.(dark ? 0.8 : 0, 'mission'); }
+      stepGust(p, dt);
+      stepMother(p, dt);
+      if (!r.pet) stepCub(p, dt);
+      const n = r.way + 1;
+      if (r.seen && !r.found && LEGS[n] === 'cry' && t > cryAt && by(p, point(n), 60)) {
+        cryAt = t + CRY_MS;
+        cry = { at: t, x: point(n).x, z: point(n).z };
+        sound('whimper', { ...point(n), y: site()!.ground(point(n).x, point(n).z) }, 1, 60);
+      }
+    },
+    away: clearSky,
+    reset() {
+      clearSky(); homeward = false; guarded = false; cryAt = 0; calledAt = 0; nameAt = 0; howlAt = 0; mother.placed = false; mother.leaving = 0;
+      cub.x = cub.z = 0; cub.happyUntil = 0; cry = { at: -Infinity, x: 0, z: 0 };
+      kit.reset();
+    },
+  };
+}

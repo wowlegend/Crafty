@@ -17,6 +17,10 @@ import mossbruteUrl from './models/mob-mossbrute.glb?url';
 import siltwardenUrl from './models/mob-siltwarden.glb?url';
 import skitterlingUrl from './models/mob-skitterling.glb?url';
 import spiderUrl from './models/mob-spider.glb?url';
+import stormPupUrl from './models/pet-storm-pup.glb?url';
+import stormYouthUrl from './models/pet-storm-youth.glb?url';
+import stormGrownUrl from './models/pet-storm-grown.glb?url';
+import stormMotherUrl from './models/pet-storm-mother.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
 
@@ -33,6 +37,9 @@ export const MOB_MODEL_URLS = Object.freeze({
 
 /** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
 export const WARDEN_MODEL_URL = siltwardenUrl;
+
+/** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
+export const STORM_MODEL_URLS = Object.freeze({ pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl });
 
 /** The settlers met in the wild, each one or the other for life by its id. */
 export const SETTLER_MODEL_URLS = Object.freeze([settlerAUrl, settlerBUrl]);
