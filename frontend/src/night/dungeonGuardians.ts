@@ -91,11 +91,14 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, c
     room.at = now();
     const standing = new Set<EntityId | null>();
     for (const e of mobs()) if (e.health > 0) standing.add(e.id);
+    for (const post of room.posts) {
+      if (post.id === null || standing.has(post.id)) continue;
+      // One gone from under their eyes was not dropped by the world: it was bound, or a friend's browser runs it now.
+      if (watched) post.gone = true; else post.id = null;
+    }
     let stood = 0;
     for (const post of room.posts) {
-      // One gone from under their eyes was not dropped by the world: it was bound, or a friend's browser runs it now.
-      if (watched && post.id !== null && !standing.has(post.id)) post.gone = true;
-      if (post.gone || standing.has(post.id)) continue;
+      if (post.gone || post.id !== null) continue;
       const { x, z, member, tier, group } = post;
       const stats = scaledStats(member.type, tier, member.elite);
       const id = spawn(x, z, member.type, DUNGEON_FLOOR_Y, {
