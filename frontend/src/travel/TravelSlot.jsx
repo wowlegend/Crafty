@@ -25,7 +25,18 @@ function teach(name) {
 /** `part`: 'view' beside the hands, 'air' in the world. A chunk that fails to load costs the look, not the flight. */
 export function TravelSlot({ part }) {
   const [owned, setOwned] = useState(false);
-  useEffect(() => { if (owned && part === 'air' && hasPower('glider')) teach('glider'); }, [owned, part]);
+  // Each power is taught when it arrives, and they arrive hours apart.
+  useEffect(() => {
+    if (part !== 'air') return undefined;
+    const due = ['glider', 'hook'];
+    const ask = () => {
+      if (isCaptureMode()) return;
+      for (const name of [...due]) if (hasPower(name)) { due.splice(due.indexOf(name), 1); teach(name); }
+      if (!due.length) clearInterval(timer);
+    };
+    const timer = setInterval(ask, 500);
+    return () => clearInterval(timer);
+  }, [part]);
   // The power is granted outside React, once: asked twice a second until it is there.
   useEffect(() => {
     if (owned) return undefined;
