@@ -12,6 +12,8 @@
  *   node scripts/play/playtest.mjs rift --level 3 --from 1 --skill new,steady --runs 4
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
+ *            --family steel|weave|pull|wild|many|none (a duel in that family's runes, one in every open place; none: spells
+ *            and blade alone)  --ember 0 (how full the fire is at the start: 80 unless said, and 100 awakens)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
  *            --query '&fight' (the game behind a flag)  --url http://... (a server already up)  --quiet (the medians only)
  *
@@ -71,6 +73,8 @@ async function main() {
   if (arg('from')) opts.from = Number(arg('from'));
   if (arg('tier')) opts.tier = Number(arg('tier'));
   if (arg('form')) opts.form = arg('form');
+  if (arg('family')) opts.family = arg('family');
+  if (arg('ember')) opts.ember = Number(arg('ember'));
   if (arg('group')) opts.group = arg('group').split('+');
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
   if (arg('seconds')) opts.seconds = Number(arg('seconds'));
