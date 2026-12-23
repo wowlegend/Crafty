@@ -1,9 +1,9 @@
-import { afterEach, expect, it } from 'vitest';
-import { makeLink } from './link.js';
+import { afterEach, expect, it, vi } from 'vitest';
+import { BUSY_MS, SILENT_MS, makeLink } from './link.ts';
 
 const pipe = () => ({ readyState: 'open', bufferedAmount: 0, sent: [], send(d) { this.sent.push(d); this.bufferedAmount += d.byteLength ?? d.length; } });
 let link;
-afterEach(() => link.close());
+afterEach(() => { link.close(); vi.useRealTimers(); });
 
 it('a slow network gets the newest state, not a queue of old ones in front of the words that must arrive', () => {
   const safe = pipe(), fast = pipe();
@@ -27,4 +27,20 @@ it('a word that comes with the opening itself waits for whoever listens, in orde
   link.onMessage = (m) => heard.push(m.t);
   safe.onmessage({ data: '.{"t":"last"}' });
   expect(heard).toEqual(['hello', 'then', 'last']);
+});
+
+it('a friend whose page is busy is kept while their browser still answers, and one who is gone is not', () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  let wired = true, gone = 0;
+  link = makeLink({ safe: pipe(), fast: pipe(), wired: () => wired, now: Date.now });
+  link.onClose = () => { gone += 1; };
+  vi.advanceTimersByTime(SILENT_MS * 2);
+  expect(gone).toBe(0);
+  wired = false;
+  vi.advanceTimersByTime(2000);
+  expect(gone).toBe(1);
+  link = makeLink({ safe: pipe(), fast: pipe(), wired: () => true, now: Date.now });
+  link.onClose = () => { gone += 1; };
+  vi.advanceTimersByTime(BUSY_MS + 2000);
+  expect(gone).toBe(2);
 });
