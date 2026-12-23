@@ -27,6 +27,9 @@ import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
 import { groundAt } from '../../motion/ground.ts';
+import { isSwimming } from '../../game/swim.ts';
+import { openWaterFace } from '../../world/openWater.ts';
+import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
@@ -402,6 +405,7 @@ const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker betwee
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
 const SHADOW_M = 80; // past the sun's shadow at any tier
+const UP = { x: 0, y: 1, z: 0 };
 const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
@@ -537,7 +541,7 @@ function Friend({ f }: { f: Known }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null }>({ hero: null, style: '', now: null });
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
   const trail = useMemo(() => new BladeTrail(), []);
   useEffect(() => () => trail.dispose(), [trail]);
   const [element, setElement] = useState<Element | null>(null);
@@ -619,7 +623,10 @@ function Friend({ f }: { f: Known }) {
       }
       if (l.now) {
         hero.ready(m.cast, l.now.body.clasping);
-        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined);
+        const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
+        l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
+        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);

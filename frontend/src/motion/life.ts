@@ -23,6 +23,8 @@ export interface Told {
   look?: number;
   /** The ground's height at a place near `y`; null or Infinity where there is none to stand on. Without it the ground is level: a body far off needs no more. */
   floor?: (x: number, z: number, y: number) => number | null;
+  /** The height of the water's face at a place, for one who swims: it lies in the face, and goes up and down its waves. */
+  face?: (x: number, z: number) => number;
 }
 
 const LEGS = ['L', 'R'] as const;
@@ -35,6 +37,8 @@ const LEAN = 0.0085;
 const CLASP_S = 0.09;      // how long a second fist takes to close on the shaft, or to let it go
 /** What a body does with its legs alone: who carries a weapon in both hands keeps both on it. */
 const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
+/** How far under the water's face the hips are, metres: of one who lies in it, and of one who treads it; deeper than UNDER_M it dives. */
+const LIES_M = 0.13, TREADS_M = 0.5, UNDER_M = 1.75;
 const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
@@ -87,6 +91,10 @@ export class LivingBody extends BodyMotion {
   private sinkV = 0;
   private low = 0;
   private trail = 0;
+  /** How far the water has it, 0 to 1; where that holds its hips over `told.y`, metres; and how far it pitches ahead. */
+  private wet = 0;
+  private hipsUp = 0;
+  private pitch = 0;
   private deed: Clip | null = null;
   private deedMs = 0;
   private deedRate = 1;
@@ -163,7 +171,7 @@ export class LivingBody extends BodyMotion {
 
   /** One frame of `dt` seconds of its own time. */
   go(dt: number, now: Told): void {
-    const t = Object.assign(this.told, { fight: false, doing: '', look: 0, floor: undefined }, now);
+    const t = Object.assign(this.told, { fight: false, doing: '', look: 0, floor: undefined, face: undefined }, now);
     if (!this.placed) { this.placed = true; this.yaw = t.yaw; this.wasX = t.vx; this.wasZ = t.vz; }
     const v = Math.hypot(t.vx, t.vz);
     this.gaining = v > this.v + dt * 5;
@@ -189,10 +197,12 @@ export class LivingBody extends BodyMotion {
     this.quick = v > this.quick ? v : Math.max(v, this.quick - dt * 22);
     this.stood = v < 0.5 ? this.stood + dt : 0;
     if (t.doing) {
-      if (this.deed && t.doing !== 'ride') this.act(null); // its hands are taken
-      const want = t.doing === 'swim' && v < 1 ? 'tread' : t.doing;
+      if (this.deed && t.doing !== 'ride' && t.doing !== 'swim') this.act(null); // its hands are taken
+      const under = t.doing === 'swim' && !!t.face && t.face(t.x, t.z) - t.y > (name === 'dive' ? UNDER_M - 0.4 : UNDER_M);
+      const want = t.doing !== 'swim' ? t.doing : under ? 'dive' : this.deed || v < (name === 'swim' ? 0.8 : 1.4) ? 'tread' : 'swim';
       if (own && name !== want) { this.take(want, { blend: 260 }); this.kept = want; }
-      if (own && want === 'swim') this.rate = 0.7 + v * 0.13;
+      if (own && want === 'swim') this.rate = 0.62 + v * 0.07;
+      if (own && want === 'dive') this.rate = 0.7 + Math.hypot(v, t.vy) * 0.13;
       if (own && want === 'climb') this.rate = t.vy * 0.7;
       return;
     }
@@ -258,6 +268,22 @@ export class LivingBody extends BodyMotion {
     this.clasp(q, dt);
   }
 
+  /** In the water: the hips so far under its face, the body along its slope, or along the way it dives. */
+  private float(q: Float32Array, dt: number, s: number, c: number): void {
+    const { told: t, at } = this, P = this.J * 4 + 1, swims = t.doing === 'swim' && !!t.face, name = this.clip?.name;
+    this.wet += ((swims ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * 9));
+    if (this.wet < 0.01) { this.wet = 0; return; }
+    if (swims) {
+      const lies = name === 'swim', face = t.face!(t.x, t.z), k = 1 - Math.exp(-dt * 6);
+      const hips = name === 'dive' ? Math.min(face - 0.35, t.y + 0.75) : face - (lies ? LIES_M : TREADS_M);
+      const pitch = name === 'dive' ? Math.atan2(-t.vy, Math.max(1, this.v)) * 0.8 : lies ? Math.atan((t.face!(t.x - s * 0.8, t.z - c * 0.8) - t.face!(t.x + s * 0.8, t.z + c * 0.8)) / 1.6) * 0.8 : 0;
+      this.hipsUp = this.wet < 0.3 ? hips - t.y : this.hipsUp + (hips - t.y - this.hipsUp) * (1 - Math.exp(-dt * 11));
+      this.pitch += (pitch - this.pitch) * k;
+    }
+    q[P] += (this.hipsUp / this.size - q[P]) * this.wet;
+    this.lay(q, at.hips, this.pitch * this.wet, 0, 0);
+  }
+
   private stance(q: Float32Array, dt: number): void {
     const { told: t, at, legs, J } = this, P = J * 4, k = 1 - Math.exp(-dt * 9), s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const afoot = t.ground && !t.doing;
@@ -281,6 +307,8 @@ export class LivingBody extends BodyMotion {
       q[P + 1] = H + y * Math.cos(this.trail); q[P + 2] += y * Math.sin(this.trail);
       this.lay(q, at.neck, -this.trail * 0.4, 0, 0); this.lay(q, at.head, -this.trail * 0.4, 0, 0);
     }
+
+    this.float(q, dt, s, c);
 
     // It looks before it turns: the eyes first, then the shoulders, the feet last.
     const off = wrap(t.yaw - this.yaw), turning = this.clip?.yaw ? 0.5 : 1;

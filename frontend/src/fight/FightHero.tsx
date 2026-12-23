@@ -31,6 +31,7 @@ import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
+import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
@@ -122,6 +123,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside ? groundAt : undefined;
+    say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
     w.open += ((OPEN.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
@@ -149,6 +151,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
+    hero.stow.step(outside && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
     w.yaw = view; w.pitch = camera.rotation.x;
@@ -187,6 +190,9 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     </>
   );
 }
+/** Its hands are taken, and no blow of theirs is on its way. */
+const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
+const inPool = () => playerFight.pool ?? 0;
 /** What it does with an open hand. */
 const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();

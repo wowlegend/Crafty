@@ -44,3 +44,10 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
   along the shaft to where that arm reaches, so it never hovers beside it. Stops, turns and leaps are recorded with one hand: the two-handed rest is worn over them.
 - A blend turns each arm for itself, so between two blows a second fist left the shaft. A clip now says from when to when both fists hold (`both`), and the body puts
   the left one back where the clip has it as the right one sees it (`clasp` in `life.ts`); out of that arm's reach both hands come in.
+- **In the water** the body goes by the water's face, not by its soles: it treads with its shoulders at the face, lies in it to swim, along the slope of
+  the wave, and dives the way it goes. The front crawl and the treading are written (`scripts/art/motion/strokes.py`): there was no recording of either, and
+  a falling pose stood in. The breaststroke, a recording, is the diver's.
+- A swimmer now rides the waves (`src/game/swim.ts`). The water's hold lagged a wave by half a metre, so a crest threw a swimmer into the air and a trough
+  put them under; and once under, a gaze a little below level, as it is all the time from behind, kept them there. Only looking down to dive takes one under.
+- What the hands hold goes to the back to swim, climb and glide (`src/net/ui/stow.ts`), and comes back for a blow.
+- A block is set down with the free hand at arm's length. It was the press of a button with the sword hand, and from behind nothing showed.
