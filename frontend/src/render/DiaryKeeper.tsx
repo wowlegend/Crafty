@@ -25,12 +25,13 @@ export function DiaryKeeper({ playing }: { playing: boolean }) {
   useEffect(() => {
     const onVisibility = () => { diary.rest(); if (document.visibilityState === 'hidden') diary.keep(true); };
     const onHide = () => diary.keep(true);
-    const timer = setInterval(() => diary.keep(false), KEEP_MS);
+    const timer = setInterval(() => diary.keep(document.visibilityState === 'hidden'), KEEP_MS);
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
     window.addEventListener('pagehide', onHide);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      diary.keep(true); // the crash screen takes this down too, and a crash that was seen is no sudden end
       clearInterval(timer);
       window.removeEventListener('error', onError);
       window.removeEventListener('unhandledrejection', onRejection);

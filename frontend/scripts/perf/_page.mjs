@@ -176,8 +176,6 @@ export async function settle(p, most = 45000) {
   }
 }
 
-/** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
- *  `search`: more for the address, as '&powers=steel'. */
 /** IN THE PAGE, before its scripts: it always has the mouse and the focus. One browser gives them to one page at a time, so of two
  *  builds side by side the first in play lost its mouse to the second, opened its pause menu, and was timed at a menu's pace. */
 function neverLeft() {
@@ -190,6 +188,8 @@ function neverLeft() {
   window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
 }
 
+/** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
+ *  `search`: more for the address, as '&powers=steel'. */
 export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', before = null, ...page }) {
   const p = await openPage(browser, { ...page, before: [neverLeft, ...[before ?? []].flat()] });
   const errors = [];
