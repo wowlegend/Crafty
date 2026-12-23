@@ -1,0 +1,6 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+STOP first fight (18 s played in 7 s) {} {"steps":539,"swings":19,"casts":7,"dodges":1,"roars":1,"jumps":1,"metres":110}
+::error title=The robot stopped at "first fight" (touch)::touch-jump at 954,497 is covered by div.counter-body crate
+       and could not go on: nothing was saved yet
+
+robot (touch): 1 of 5 legs, 0 min of play in 0.2 min; stopped at "first fight"
