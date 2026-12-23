@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand';
 import type { Ally } from '../ecs/entity.ts';
 import type { CreatureId } from '../game/creatureIds.ts';
+import type { DamageKind } from '../GameMethods.ts';
 import type { Element, GameState } from '../store/gameState.ts';
 import { ecs, alliesQuery } from '../ecs/world.ts';
 import { subscribeMobKill } from '../game/mobKillBus.ts';
@@ -11,6 +12,8 @@ import { t } from '../i18n/i18n.js';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).
 export const ELEMENT_SPARK: Readonly<Record<Element, string>> = { fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' };
+/** What a creature of an element deals, which is also how its sparks fly (world/GPUSparkSystem.jsx). */
+export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /**
  * The ally a squad creature becomes when it evolves into `next`: the evolved type's body and stats where it stood, whole,
@@ -50,7 +53,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       const s = store.getState();
       s.addNotification?.('notice.creatureEvolved', 'reward', { vars: { from, to: t(`mob.${next}.one`) } });
       const el = CREATURES[next].element;
-      s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, el);
+      s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, HIT_TYPE[el]);
     }
     store.setState({ squad: rosterOf(alliesQuery.entities) });
   });
