@@ -117,10 +117,10 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     if (Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.x = p.x; w.z = p.z;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.target, foe = t && !t.dead ? t : null, wnow = worldNow();
-    // From behind, the body runs the way it goes, faces whom it fights or what its hands are at, and stands as it stopped.
+    // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
-    w.turn = !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (playerFight.clock - playerFight.busy < 0.6 ? 2.5 : 0.7) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge turns nobody
+    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (playerFight.clock - playerFight.busy < 0.6 ? 2.5 : 0.7) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
