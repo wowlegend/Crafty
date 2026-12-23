@@ -134,7 +134,10 @@ export function createSkyDomeNodeMaterial() {
     const b0 = horizonAirNode(dir);
     const air = mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
     // Under the horizon the dome is the colour the farthest land fades to along the same line, so no seam shows past its edge.
-    const col = mix(b0, skyGradientNode(dir), smoothstep(-0.012, 0.012, h)).toVar();
+    // Looking well down it is land seen through that air: where ground is still on its way, its place is green and not a
+    // white hole.
+    const down = mix(b0, vec3(dot(b0, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.2, 0.34, 0.13)).mul(smoothstep(-0.05, 0.3, sun.y).mul(0.7).add(0.3)), smoothstep(0.05, 0.3, h.negate()).mul(0.8));
+    const col = mix(down, skyGradientNode(dir), smoothstep(-0.012, 0.012, h)).toVar();
 
     // The sun: a wide warmth, a halo, and the disc.
     const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
