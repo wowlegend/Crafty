@@ -10,7 +10,7 @@ import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
-import { VERB_LEVELS } from '../../src/arms/verbGifts.ts';
+import { placesAt } from '../../src/game/soulbind.ts';
 import { CRATE } from '../../src/game/crates.ts';
 import { onBlow } from '../../src/fight/playerFight.ts';
 
@@ -77,7 +77,7 @@ const settle = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) awai
 
 // What a fight changes about the player. Kept from the page's first moment and put back before each duel, so the twelfth
 // is fought by the same level 1 as the first.
-const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'runeBook', 'inventory',
+const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'binds', 'runeBook', 'inventory',
   'maxHealth', 'playerHealth', 'maxMana', 'mana', 'ember', 'fieldGuide', 'questState', 'questSpine', 'damageLockouts', 'lastHurtAt',
   'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay'];
 let kept = null;
@@ -102,11 +102,9 @@ async function freshDuel(seed, stepMs) {
 async function outfit({ level, weapon, stepMs }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  useGameStore.setState({ binds: placesAt(level) });
   // By level eight the forge and the crates have dressed them.
   if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
-  // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
-  const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
-  if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
   await settle(4 * stepMs, stepMs); // what they wear is in their health a frame later
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   // A rune for each place their level has opened, the first of the three every time, so two runs at a level are one build.
@@ -121,7 +119,7 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
   await freshDuel(seed, stepMs);
   await outfit({ level, weapon, stepMs });
   useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
-  if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
+  if (form) useGameStore.setState({ activeSpell: SPELL_FOR[form], ember: 100 });
   const p = body();
   const ids = [];
   group.forEach((type, i) => {
@@ -244,7 +242,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   await freshDuel(seed, stepMs);
   await outfit({ level, weapon, stepMs });
   const p = body();
-  useGameStore.setState((q) => ({ unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 }, ember: 100 })); // the Hearth's gift, long since had
+  useGameStore.setState({ ember: 100 });
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
   await settle(100, stepMs);
   window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);

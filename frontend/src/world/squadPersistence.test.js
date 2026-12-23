@@ -6,7 +6,7 @@ import { installSquadPersistence, adoptCreature } from './squadPersistence.js';
 
 // A store with the fields installSquadPersistence reads, and zustand's subscribe(state, prev).
 function fakeStore(init) {
-  let state = { squad: [], playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
+  let state = { squad: [], binds: 2, playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
   const subs = new Set();
   return {
     getState: () => state,
@@ -47,7 +47,7 @@ describe('a loaded squad whose creatures come with the creature chunk', () => {
   it('asks for the chunk when any wait, and gives them back their slots from binds made meanwhile, newest first', () => {
     delete MOB_TYPES.frostkit;
     const saved = [{ type: 'skeleton' }, { type: 'frostkit' }];
-    const store = fakeStore({ squad: saved, getVerbMods: () => ({ squadCap: 2 }) });
+    const store = fakeStore({ squad: saved });
     const onWaiting = vi.fn();
     off = installSquadPersistence(store, { onWaiting });
     expect(onWaiting, 'a squad with a waiting creature did not ask for the chunk').toHaveBeenCalledTimes(1);

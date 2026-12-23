@@ -12,7 +12,7 @@ world does; the others show it. Alone, every helper below is the single player's
 2. **What the world has one of lives in the store** as plain JSON under its own key, replaced and never mutated, and the
    key is listed in `SHARED_STATE` (`net/shared.ts`): a mission's stage, a rung bell, a giant's health and position. Never
    in `useState`, a ref or a module variable: no friend could see it, and a late joiner would never learn it.
-3. **What belongs to a player stays theirs:** bag, gear, health, talents, pet, quest counts. Do not list those. A guest's save
+3. **What belongs to a player stays theirs:** bag, gear, health, powers, pet, quest counts. Do not list those. A guest's save
    takes `player_data`, `progression` and `questState` home and leaves `world_data`, `chests` and `game_state` behind
    (`net/guestSave.ts`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',

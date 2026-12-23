@@ -213,7 +213,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   }, []);
 
   const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
-  const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
+  const binds = useGameStore((s) => s.binds > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).

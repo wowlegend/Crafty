@@ -14,7 +14,7 @@ import { VIEWPORTS } from './_touchViewports.js';
  *
  * WHAT "VALID" MEANS HERE, per container and per angle (360 of them): the chevron's centre is ON the frame (one
  * coordinate on an edge, both inside it); its distance from the screen centre is at least 60 px along the axis it is
- * displaced on (the frame's edges stay 60 px clear of the crosshair and the imbue tell); and its 30 px box lies inside
+ * displaced on (the frame's edges stay 60 px clear of the crosshair); and its 30 px box lies inside
  * the container. Every edge is reached by some angle (presence, so the zeros are earned). Where the plan's insets fit,
  * the frame IS the plan's, unchanged (no regression on an iPad). The containers: the 24 viewports of the touch-layout
  * matrix (./_touchViewports.js, shared with touch-layout-gates), each less its safe-area insets as the chevron layer's

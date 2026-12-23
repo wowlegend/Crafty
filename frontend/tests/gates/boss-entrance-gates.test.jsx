@@ -28,7 +28,7 @@ const arm = (over = {}) => {
     playerPosition: atLair, gameWon: false, isCaptureMode: false,
     hitstopUntil: 0, screenShake: 0, bloomSpikeUntil: 0,
     bossHealth: 700, bossActive: false, bossDefeated: false,
-    unlockedTalents: {}, getMobGroundLevel: null, addNotification: vi.fn(),
+    getMobGroundLevel: null, addNotification: vi.fn(),
     ...over,
   });
 };
