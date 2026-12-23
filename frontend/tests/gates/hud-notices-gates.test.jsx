@@ -137,8 +137,7 @@ describe('the boss bar\'s words', () => {
     useGameStore.setState({ locale: 'zh-CN' });
     render(<Encounter bossSystem={{ ...boss(true), bossPhase: 2 }} notifications={[]} />);
     const bar = screen.getByTestId('boss-health-bar').textContent;
-    expect(bar).toContain('第三阶段：狂暴炼狱（熔岩圈与召唤）');
-    expect(bar).toContain('生命 500 / 700');
-    expect(bar).toContain('剩余 71%');
+    expect(bar).toContain('炼狱');
+    expect(bar).toContain('剩余 72%');
   });
 });

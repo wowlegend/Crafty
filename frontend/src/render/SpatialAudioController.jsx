@@ -4,18 +4,13 @@ import * as THREE from 'three';
 import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
-import { _audioDir, _rayStart } from './_sceneScratch';
+import { _audioDir } from './_sceneScratch';
 import { pickVoice } from '../audio/voicePick.js';
+import { wallsBetween } from '../audio/wallsBetween.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern
-// reverb delay-feedback network + recursive raycast audio-OCCLUSION (countVoxelIntersections) and an
-// underground low-pass muffle. Registers store.playSpatialSound. Returns null (NO visual render) ->
-// pixel-irrelevant. Extracted VERBATIM from GameScene.jsx (v6 de-monolith A2.6); behavior unchanged.
-// _audioDir/_rayStart are the shared zero-alloc scratch (./_sceneScratch, A2.0).
-// Module-scope, mirroring _sceneScratch's own shape: the Ray cannot be constructed at import time because
-// `rapier` is only available once the WASM module has loaded, so it is created on first use and reused.
-// Shared across every caller, which is safe because the march is synchronous and single-threaded.
-let _occlusionRay = null;
+// reverb delay-feedback network, the walls between a sound and the ear (audio/wallsBetween.ts) and an underground low-pass
+// muffle. Registers store.playSpatialSound. Draws nothing. _audioDir is the shared zero-alloc scratch (./_sceneScratch).
 const SpatialAudioController = () => {
   const { camera, scene } = useThree();
   const { audioContext, sounds, soundEnabled, volume, getMasterBus } = useSounds();
@@ -25,58 +20,6 @@ const SpatialAudioController = () => {
   const wetGainRef = useRef();
   const activeSpatialSoundsRef = useRef([]);
   const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
-
-  const countVoxelIntersections = (start, dir, maxDist) => {
-    if (!world || !rapier) return 0;
-    let intersections = 0;
-    let currentDist = 0.15; // start offset to bypass soundSource emitter collider
-    const playerRigidBody = playerRigidBodyRef?.current;
-    const playerHandle = playerRigidBody?.handle;
-
-    const filterPredicate = (collider) => {
-      if (collider.isSensor()) return false;
-      const parent = collider.parent();
-      if (!parent) return true;
-      if (playerHandle !== undefined && parent.handle === playerHandle) return false;
-      return parent.bodyType() === rapier.BodyType.Static;
-    };
-
-    while (currentDist < maxDist && intersections < 5) {
-      const rayStart = _rayStart.copy(start).addScaledVector(dir, currentDist); // == start + dir*currentDist, reused scratch
-      const remainingDist = maxDist - currentDist;
-
-      if (remainingDist <= 0.02) break;
-
-      // Reused scratch, matching the `_rayStart` hoist two lines up — this loop allocated a Ray per
-      // iteration while the line above it existed specifically to avoid that. Consistency with the
-      // file's own stated discipline; not claimed as a measured frame win.
-      const ray = (_occlusionRay ||= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }));
-      ray.origin.x = rayStart.x; ray.origin.y = rayStart.y; ray.origin.z = rayStart.z;
-      ray.dir.x = dir.x; ray.dir.y = dir.y; ray.dir.z = dir.z;
-
-      const hit = world.castRay(
-        ray,
-        remainingDist,
-        true,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        filterPredicate
-      );
-
-      if (hit) {
-        intersections++;
-        // #72 sweep fix: this rapier build exposes `timeOfImpact`; `hit.toi` is undefined ->
-        // NaN poisoned the march and ended it after one hit (occlusion under-counted).
-        currentDist += hit.timeOfImpact + 0.15;
-      } else {
-        break;
-      }
-    }
-
-    return intersections;
-  };
 
   useEffect(() => {
     if (!camera || !audioContext) return;
@@ -158,9 +101,8 @@ const SpatialAudioController = () => {
           sound.setFilter(filterNode);
 
           const soundSource = new THREE.Object3D();
-          if (Array.isArray(position)) soundSource.position.set(...position);
-          else if (position instanceof THREE.Vector3) soundSource.position.copy(position);
-          else if (position && position.x !== undefined) soundSource.position.set(position.x, position.y, position.z);
+          if ('x' in position) soundSource.position.copy(position);
+          else soundSource.position.fromArray(position);
 
           soundSource.add(sound);
           scene.add(soundSource);
@@ -249,7 +191,7 @@ const SpatialAudioController = () => {
 
         let intersections = 0;
         if (world && rapier) {
-          intersections = countVoxelIntersections(soundPos, dir, dist);
+          intersections = wallsBetween(rapier, world, soundPos, dir, dist, playerRigidBodyRef?.current);
         }
 
         let targetSoundFreq = 20000;

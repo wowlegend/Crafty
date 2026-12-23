@@ -5,7 +5,6 @@ import * as THREE from 'three';
 // SpatialAudioController + WeatherSystem can each be extracted while still reusing the SAME
 // module-singleton scratch (zero per-frame allocation in the hot loops). Behavior unchanged.
 export const _audioDir = new THREE.Vector3();
-export const _rayStart = new THREE.Vector3(); // audio-occlusion ray walk scratch (was new'd up to 5x/call/frame)
 // DELIBERATELY NOT EXPORTED. Reachable only through weatherDummy() below, so a consumer cannot obtain
 // the scratch in an inherited state — the export is what made the rotation leak possible.
 const _weatherDummy = new THREE.Object3D();
