@@ -1,8 +1,8 @@
 // musicScene.js: which music plays, and how loud, from where the player is and what is after them.
 
-/** Track by scene. Loops made with ACE-Step 1.5 (MIT), cut on the bar by scripts/audio/loop-music.py. */
+/** Track by scene. The .ogg loops are made and cut on the bar in scripts/audio/music/; the two .mp3 are ElevenLabs'. */
 export const MUSIC = Object.freeze({
-  day: '/music/day.ogg', night: '/music/night.ogg', fight: '/music/fight.ogg', boss: '/music/boss.ogg', temple: '/music/temple.ogg', pirate: '/music/pirate.ogg',
+  day: '/music/day.mp3', night: '/music/night.ogg', fight: '/music/fight.ogg', boss: '/music/boss.mp3', temple: '/music/temple.ogg', pirate: '/music/pirate.ogg',
 });
 
 /** A fight's music by how many hunt the player: one is a skirmish, three or more the whole band. */

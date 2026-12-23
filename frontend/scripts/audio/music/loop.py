@@ -48,6 +48,8 @@ def main():
     songs, takes, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
     for name, song in json.load(open(songs)).items():
+        if song['plays'] is None:
+            continue
         x, sr = loop(os.path.join(takes, f"{name}-{song['plays']}.wav"), song['bpm'])
         wav = os.path.join(takes, f'{name}.loop.wav')
         sf.write(wav, x, sr)
