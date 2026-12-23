@@ -79,11 +79,13 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - { name: 'boot, save, input', specs: 'smoke save-load input-live' }
-          - { name: 'gameplay flow', specs: 'gameplay-flow' }
-          - { name: 'melee, forge', specs: 'melee-string forge' }
-          - { name: 'panels, gear', specs: 'panels equip-roundtrip' }
-          - { name: 'build, death', specs: 'build-placement soft-death-protections' }
+          # Dealt by time, so they end together: the longest is what a landing waits for.
+          - { name: 'input', specs: 'input-live' }
+          - { name: 'panels', specs: 'panels' }
+          - { name: 'gameplay flow, death', specs: 'gameplay-flow soft-death-protections' }
+          - { name: 'forge, save', specs: 'forge save-load' }
+          - { name: 'boot, melee', specs: 'smoke melee-string' }
+          - { name: 'build, gear', specs: 'build-placement equip-roundtrip' }
     env:
       COVERAGE: '0'
     steps:
