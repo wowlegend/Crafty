@@ -17,6 +17,9 @@ export const SPELL: Readonly<Record<Cast, 'fireball' | 'iceball' | 'lightning' |
 const OF_SPELL: Readonly<Record<string, Cast>> = Object.freeze({ fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' });
 export const castOf = (spell: unknown): Cast => (typeof spell === 'string' && Object.hasOwn(OF_SPELL, spell) ? OF_SPELL[spell] : 'fire');
 
+/** What the quick spell of each takes from whom it strikes full on, as a share of the player's light blow; the gear page shows it. */
+export const QUICK_SHARE: Readonly<Record<Cast, number>> = Object.freeze({ fire: 1.15, frost: 1, storm: 0.95, void: 0.6 });
+
 /** Its light: `core` where it is hottest, `glow` round it, `deep` at its edge (linear colours are made from these). */
 export const LIGHT: Readonly<Record<Tint, { core: string; glow: string; deep: string }>> = Object.freeze({
   steel: { core: '#FFFFFF', glow: '#C9D6E6', deep: '#7C8CA3' },
@@ -35,14 +38,16 @@ export const elementOfArt = (art: Art | null | undefined): Cast | null => (art ?
 /** What a kind of monster is made of: an Emberhusk is a fire that walks. */
 export const bornOf = (e: Pick<Mob, 'type'>): Element | null => (e.type === 'emberhusk' ? 'fire' : null);
 
+type Ranked = Pick<Mob, 'maxHealth' | 'elite' | 'missionBoss' | 'keeper' | 'warden'>;
 /**
  * How much of a state one touch puts on it: 1 is a man's weight. Small ones fill at once, big ones slowly, and the
  * strongest most slowly, so no state decides the fight with them.
  */
-export function yields(e: Pick<Mob, 'maxHealth' | 'elite' | 'mission'>): number {
+export function yields(e: Ranked): number {
   if (isMighty(e)) return 0.2;
   if (e.elite) return 0.6;
   return Math.min(1.6, Math.max(0.35, 100 / Math.max(1, e.maxHealth || 100)));
 }
-/** A captain, a guardian, a body of a boss's health: slowed and cracked, never held or killed by a state. */
-export const isMighty = (e: Pick<Mob, 'maxHealth' | 'elite' | 'mission'>) => e.elite === 'captain' || !!e.mission || (e.maxHealth || 0) >= 600;
+/** Who leads a night, a mission's guardian, a body of a boss's health: slowed and cracked, never held or killed by a state. The rest of what a
+ *  mission places is a monster like any other. */
+export const isMighty = (e: Ranked) => e.elite === 'captain' || e.elite === 'bloodlord' || !!(e.missionBoss || e.keeper || e.warden) || (e.maxHealth || 0) >= 600;

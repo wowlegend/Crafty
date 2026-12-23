@@ -17,8 +17,8 @@ export const LOW = 0.3;
 export const DECOY = -1;
 
 /** `players` holds at least one. */
-export function pickPrey<P extends Prey>(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly P[]): P {
-  let nearest = players[0], held: P | null = null;
+export function pickPrey(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly Prey[]): Prey {
+  let nearest = players[0], held: Prey | null = null;
   if (players.length === 1) return players[0];
   let nearestSq = Infinity, heldSq = Infinity;
   for (const p of players) {

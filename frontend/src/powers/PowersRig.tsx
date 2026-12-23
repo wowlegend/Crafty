@@ -12,6 +12,8 @@ import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { CREATURE_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { getInput } from '../input/inputState.ts';
+import { isInputLive } from '../input/inputLive.ts';
 import { useHeldPowers } from './fx/held.ts';
 import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
@@ -19,7 +21,7 @@ import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
-import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
+import { arrived, awaken, clearMoments, dodging, done, down, dress, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
 import { awake, build, putOn, woken } from './build.ts';
@@ -36,7 +38,7 @@ import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
 import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
-import { carryStep, clearSpells, held, hooks, playerBody, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
+import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';
@@ -46,12 +48,13 @@ export interface PowersDoor {
   /** An element's key, 0 to 3; none is the last one cast. */
   press(n?: number): void;
   release(n?: number): void;
-  /** Every key let go: a panel opened, the window lost. */
+  /** Nothing is held any more, and nothing is thrown: a panel opened, the window lost. */
   releaseAll(): void;
   down(b: Blow): boolean;
-  meets(e: Mob, way: Way): void;
-  met(e: Mob, way: Way): void;
-  done(landed: boolean): void;
+  /** `b` is the blow, where it is not the last to have come down. */
+  meets(e: Mob, way: Way, b?: Blow): void;
+  met(e: Mob, way: Way, b?: Blow): void;
+  done(landed: boolean, b?: Blow): void;
   dodging(on: boolean): void;
   awaken(): boolean;
   /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
@@ -103,7 +106,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
+      releaseAll: callOff, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
@@ -125,13 +128,13 @@ export function PowersRig({ looks }: { looks: Looks }) {
 
   // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
   useEffect(() => {
-    const dress = (s: GameState, p?: GameState) => {
-      if (!powersAsked && s.runeBook !== p?.runeBook) putOn(s.runeBook);
+    const change = (s: GameState, p?: GameState) => {
+      if (!powersAsked && s.runeBook !== p?.runeBook) dress(() => putOn(s.runeBook));
       if (s.bossTier !== p?.bossTier || s.missions !== p?.missions || s.runeBook !== p?.runeBook) claim(s);
-      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) build.relic = wornRune(s);
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) dress(() => { build.relic = wornRune(s); });
     };
-    dress(useGameStore.getState());
-    return useGameStore.subscribe(dress);
+    change(useGameStore.getState());
+    return useGameStore.subscribe(change);
   }, []);
 
   // The pack's giants are fetched while its Heart is worn, and not as they are called.
@@ -141,6 +144,8 @@ export function PowersRig({ looks }: { looks: Looks }) {
   useFrame((_, delta) => {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();
     readEye(camera);
+    // The key's release may have gone to another window, so what is held goes with the input.
+    if (!isInputLive(s, getInput().active) || GameMethods.ship?.steering()) callOff();
     if (!s.isAlive && keep.current.wasAlive) { clearSpells(); clearMoments(); }
     keep.current.wasAlive = s.isAlive !== false;
     if (dt > 0) {
@@ -155,7 +160,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       runDue();
       keep.current.smoulder += dt;
       if (keep.current.smoulder > 0.2) {
-        for (const e of [...mobsQuery.entities]) if (alight(e, now) || e.type === 'emberhusk') smoulder(e, world, keep.current.smoulder);
+        for (const e of [...mobsQuery.entities]) if (alight(e, now)) smoulder(e, world, keep.current.smoulder);
         keep.current.smoulder = 0;
       }
       keep.current.sky += dt;

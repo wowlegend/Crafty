@@ -10,7 +10,7 @@ import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused 
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.ts';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.ts';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.ts';
-import { ANTICIPATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.ts';
+import { makeTransformState, decideTransform } from './game/beastTransform.ts';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.ts';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.ts';
@@ -206,7 +206,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   // S2-B1-M3: the transform state machine (charge + duration + cooldown) + roar edge-detection.
   const beastSMRef = useRef(makeTransformState());
   const prevRoarRef = useRef(false);
-  const roarAskedRef = useRef(0); // the verb clock's second a press on the full fire roars until; Infinity until the next frame has read it
+  const roarAskedRef = useRef(false); // a press asked for the roar, which is held until the change is made or refused
   const voidhandSMRef = useRef(makeVoidhandState()); // S2-B2-M1: the VOIDHAND grab SM state
   const soulbindSMRef = useRef(makeSoulbindState()); // S2-B3-M4: the SOULBIND snare SM state
   const _lastCdMirror = useRef(0); // W3 M-HUD.2: throttle clock for the ability-bar cooldown mirror
@@ -471,10 +471,12 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       velocityY.current = 0;
     };
-    // One press turns: the roar is held for as long as the change takes (game/beastTransform.ts), by the frame loop's own clock.
+    // One press turns: the roar is held for as long as the change takes (game/beastTransform.ts), however few frames that is. One more turns
+    // back, but not the second tap of the press that turned.
     const roar = () => {
-      if (useGameStore.getState().beastFormActive || useGameStore.getState().beastCharging) return false;
-      roarAskedRef.current = Infinity;
+      const { beastFormActive, beastCharging } = useGameStore.getState();
+      if (beastCharging || (beastFormActive && playNow() / 1000 - beastSMRef.current.activeSince < 1)) return false;
+      roarAskedRef.current = true;
       return true;
     };
     Object.assign(GameMethods, { loft, castPose, carry, roar });
@@ -593,7 +595,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
       // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); }
+      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyE') playerFight.guard(false);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -624,6 +626,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // build ray via the GameMethods registry (this file stays worker-token-free — gated).
     // #72 VERB ROUTER (unchanged logic): extracted to performVerb(button) so the touch overlay
     // (M1) reuses the identical ctx-build + routeMouseVerb dispatch (spec section 2 seam table).
+    let castHeld = false; // the second button's own press began a spell, so its release ends one
     const performVerb: NonNullable<GameState['performVerb']> = (button, by) => {
       if (button !== 0 && button !== 2) return;
       const store = useGameStore.getState();
@@ -653,7 +656,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         else triggerMeleeAttack();
       } else if (verb === 'cast') {
         if (store.voidhandHeld) voidhandVerbRef.current.cast = true;   // M3: HELD re-skin -> SM 'slam'
-        else if (GameMethods.powers) GameMethods.powers.press();
+        else if (GameMethods.powers) { castHeld = button === 2; GameMethods.powers.press(); }
         else triggerSpellCast(); // S2-B4-M5: the latch resolves INSIDE this call, before the spawn
       } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
@@ -715,7 +718,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // the window mouse listeners and pressed the primary AGAIN as 'mouse' — the touch action button swung twice per tap,
     // and a tap on any other touch control swung, mined or placed. An echo is not input: installPrimaryMouse is the
     // echo-filtered mousedown / mouseup pair, and a mouseup takes its mousedown's verdict.
-    const onSecondUp = (e: MouseEvent) => { if (e.button === 2) GameMethods.powers?.release(); };
+    const onSecondUp = (e: MouseEvent) => { if (e.button === 2 && castHeld) { castHeld = false; GameMethods.powers?.release(); } };
     window.addEventListener('mouseup', onSecondUp);
     const primaryMouse = installPrimaryMouse({ pressPrimary, releaseHeavySwing, now: () => performance.now() });
     // What a spec reads of the primary: the compatibility events dropped by type, the presses by source, and the verb
@@ -723,7 +726,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     registerTestHook('readCompatMouse', () => ({ dropped: primaryMouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     document.addEventListener('pointerlockerror', handlePointerLockError);
-    const letGo = (e: Event) => { if (e.type === 'blur' || (e as MouseEvent).button === 2) playerFight.guard(false); };
+    const letGo = (e: Event) => {
+      if (e.type === 'blur' || (e as MouseEvent).button === 2) playerFight.guard(false);
+      if (e.type === 'blur') GameMethods.powers?.releaseAll(); // the other window gets the key's release
+    };
     window.addEventListener('mouseup', letGo);
     window.addEventListener('blur', letGo);
     // B8: clear held movement intents on focus loss (alt-tab drops the keyup -> keys stuck ON).
@@ -833,8 +839,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // touch ring, which write the same intents, are told alike.
     let emberShort = false;
     {
-      if (roarAskedRef.current === Infinity) roarAskedRef.current = verbNow + ANTICIPATION_SEC + 0.25;
-      const roar = input.roar || verbNow < roarAskedRef.current;
+      const roar = input.roar || roarAskedRef.current;
       const roarEdge = roar && !prevRoarRef.current;
       prevRoarRef.current = roar;
       const st = useGameStore.getState();
@@ -853,6 +858,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         formDurationSec: st.getVerbMods().roarSec,
       });
       beastSMRef.current = sm;
+      if (!sm.charging) roarAskedRef.current = false;
       if (action === 'startCharge') {
         // M7a: begin the third-person transform-cam reveal — capture the facing NOW (horizontal) so the
         // behind-shot is a STABLE orbit, not mouse-jittered during the cinematic.
