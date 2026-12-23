@@ -3,7 +3,7 @@
 //
 // The sea is a disc of open water too wide to miss: it wants ground that is mostly sea already, so little land drowns, and
 // a dry walk from the Hearth to its cove. Every world gets one: the search scores each place and takes the best.
-import { missionSites, missionPlan, MISSION_SITES, toWorld } from '../missions/sites.js';
+import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.js';
 import { isLandmarkChunk } from '../world/landmarks.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.js';
@@ -55,7 +55,7 @@ export function findSea(noise2D, landAt) {
     if (!isWet(x, z)) shrines.push(x, z);
   }
   const sites = missionSites(noise2D, landAt);
-  const keepOff = MISSION_SITES.map(({ id }) => ({ ...sites[id], r: SEA_R + SHORE_WANDER + SHORE_EDGE + missionReach(id) }));
+  const keepOff = MISSION_SITES.slice(0, BEFORE_THE_SEA).map(({ id }) => ({ ...sites[id], r: SEA_R + SHORE_WANDER + SHORE_EDGE + missionReach(id) }));
 
   const first = (noise2D(311.7, 829.3) * 0.5 + 0.5) * BEARINGS;
   let best = null;

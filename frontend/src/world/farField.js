@@ -12,7 +12,7 @@
 // discards every fragment over a loaded chunk (world/loadedChunks.js, QUEUE R3.9). A fixed sink was tried first
 // and could not be right — the sink must be deep exactly where a chunk IS loaded, and that set moves.
 import * as THREE from 'three';
-import { BIOME_TINT, BIOME_ID } from './biomeTable.js';
+import { BIOME_TINT, BIOME_ID, groundBiomeId } from './biomeTable.js';
 import { BLOCK_ID } from './blockIds.js';
 import { BIOME_TINTED_BLOCKS } from './terrainTint.js';
 import { SEA_LEVEL, WAVES } from './oceanProfile.js';
@@ -139,7 +139,7 @@ export function farRiver(river, reach = 0) {
 export function farGround(s, means) {
   const c = means[s.surfaceBlock] || means[BLOCK_ID.stone];
   if (!TINTED.has(s.surfaceBlock)) return c;
-  const bi = (BIOME_ID[s.biome] ?? 0) * 3;
+  const bi = groundBiomeId(s.biome, s.surfaceBlock) * 3;
   return [c[0] * BIOME_TINT[bi], c[1] * BIOME_TINT[bi + 1], c[2] * BIOME_TINT[bi + 2]];
 }
 

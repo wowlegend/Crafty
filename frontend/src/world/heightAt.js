@@ -12,11 +12,13 @@
 // world's seed through worldNoise.js.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
-import { missionGrade } from '../missions/sites.js';
+import { keepOffSea, missionGrade } from '../missions/sites.js';
 import { climateFields, smooth01, wildness } from './wilds.js';
-import { seaAt, seaColumn, coastColumn, coastContinent } from '../sea/seaColumn.js';
+import { SEA_APART, seaAt, seaColumn, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.js';
 
 export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.js';
+
+keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
 // traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,

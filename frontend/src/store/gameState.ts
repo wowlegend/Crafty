@@ -8,6 +8,10 @@ import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Crates } from '../game/crates.ts';
+import type { LandWorker } from '../world/landMessages.ts';
+import type { Tombstone } from '../game/saveSchema.ts';
+import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { firstState } from './useGameStore.jsx';
 
@@ -77,6 +81,8 @@ interface Filled {
   // The world's slot, and what the page that loaded it says of it
   _sessionWorldId: string | null;
   _slotSavedAt: string | null;
+  /** What the loaded save held that this build does not write (game/saveSchema.ts). */
+  _tombstone: Tombstone;
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
@@ -85,7 +91,7 @@ interface Filled {
   resumeSpawn: Point | null;
 
   // The ground
-  terrainWorker: Worker | null;
+  terrainWorker: LandWorker | null;
   worldBlocks: Map<string, number>;
   /** The loaded chunks' keys, 'x_z'. */
   getGeneratedChunks: Published<() => Set<string>>;
@@ -113,6 +119,9 @@ interface Filled {
   // What they carry and have learnt
   equipment: Record<Slot, string | null>;
   relicTiers: Record<string, number>;
+  crates: Crates;
+  /** How far each giant weapon is tempered. */
+  weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
   unlockedTalents: Record<string, any>;
   activeBeastForm: Element | null;
@@ -145,6 +154,9 @@ interface Filled {
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
   missionViews: any;
+
+  /** The friendly battle, or null. */
+  duel: Duel | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
@@ -201,14 +213,126 @@ interface Filled {
   renderDistancePin: string | null;
 }
 
+/** A flag, or what turns the old one into it. */
+type Flag = [show: boolean | ((was: boolean) => boolean)];
+/** A number, or what turns the old one into it. */
+type Amount = [to: number | ((was: number) => number)];
+
+/** What each action takes; what it answers is read off the store. An action with no line here takes anything. */
+interface Takes {
+  setIsSpawnChunkLoaded: [loaded: boolean];
+  setCaptureMode: [on: boolean];
+  setHudHidden: [on: boolean];
+  setCaptureStudio: [on: boolean];
+  setQualityTier: [tier: string];
+  setDangerLevel: [level: number];
+  setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
+  setLocale: [locale: string];
+  setIsWebGLContextLost: [lost: boolean];
+  setActiveHostilesCount: [count: number];
+  setTerrainWorker: [worker: LandWorker | null];
+  setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
+  setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
+  setGetMobFloor: [fn: Filled['getMobFloor']];
+  setPlayerPosition: [at: Point];
+
+  addCoins: [coins: number];
+  spendCoins: [coins: number];
+  sellToMerchant: [item: string];
+  setFrostCharge: [charge: number];
+  forgeGiant: [weapon: string];
+  sellSpareWeapon: [weapon: string];
+  equipItem: [slot: Slot, item: string];
+  unequipItem: [slot: Slot];
+  addToInventory: [item: string, quantity?: number];
+  removeFromInventory: [item: string, quantity?: number];
+  consumeForPlacement: [block: string];
+  transferItem: [chest: string, item: string, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+  spendTalentPoint: [talent: string];
+  grantXP: [xp: number, reason?: string];
+  gainEmber: [ember: number];
+  spendEmber: [ember: number];
+  grantDawnReward: [night: number];
+  noteCreatures: [seen: string[], bound: string[]];
+
+  /** `weight` 1 is a blow; (dirX, dirZ) is the way it throws the view. */
+  triggerCameraShake: [weight?: number, dirX?: number, dirZ?: number];
+  decayCameraShake: [seconds: number];
+  triggerHitstop: [ms: number];
+  triggerSlowMo: [at: number];
+  triggerBloomSpike: [ms?: number];
+  setFrameCap: [fps: number];
+  setJuiceIntensity: [share: number];
+  applyReducedMotion: [reduced: boolean];
+  setSfxVolume: [share: number];
+  setMusicVolume: [share: number];
+  setMasterMuted: [muted: boolean];
+  setLookSensitivity: [times: number];
+
+  reachShrine: [key: ShrineKey];
+  rewardShrine: [key: ShrineKey];
+  lightShrine: [key: ShrineKey];
+  setGameTime: Amount;
+  setTimeOfDay: [share: number];
+  setWorldBlocks: [blocks: Map<string, number>];
+
+  setBeastFormActive: [on: boolean, form?: Element | null];
+  setBeastCharging: [on: boolean];
+  enterBeastForm: [element: Element];
+  setVoidhandHeld: [on: boolean];
+  setHeldPhantom: [phantom: Filled['heldPhantom']];
+  setImbueArmed: [on: boolean];
+  setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
+  setTargetEntity: [target: Filled['targetEntity']];
+  setActiveSpell: [spell: string];
+  getSpellStats: [spell: string];
+  setBuildingMode: [mode: string];
+  setBuildSize: [size: number];
+  setSelectedBlock: [block: string];
+
+  setPlayerHealth: Amount;
+  setMaxHealth: [health: number];
+  setMana: Amount;
+  setMaxMana: [mana: number];
+  setIsAlive: [alive: boolean];
+  /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
+  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | number | null];
+  healPlayer: [amount: number];
+  restoreMana: [amount: number];
+  useMana: [amount: number];
+
+  setShowInventory: Flag;
+  setShowQuestLog: Flag;
+  setShowCrates: [show: boolean];
+  setShowForge: Flag;
+  setShowMagic: Flag;
+  setShowSettings: Flag;
+  setShowBuildingTools: Flag;
+  setShowWorldManager: Flag;
+  setShowFriends: [show: boolean];
+  setShowCredits: Flag;
+  setShowSpellUpgrades: Flag;
+  setShowAchievements: Flag;
+  setShowFieldGuide: Flag;
+  setShowTradingInterface: Flag;
+  setShowChestInterface: [show: boolean];
+  setShowControls: [show: boolean];
+  setShowPupName: [show: boolean];
+  addControlsCardMs: [ms: number];
+  saveActiveWorld: [at: Point | null];
+}
+
 type First = ReturnType<typeof firstState>;
 type OnlyIn<All, Part extends keyof All> = Part;
 /** A line of `Filled` that names no field of the store is a mistake, and stops here. */
 type Named = OnlyIn<First, keyof Filled>;
+type Acts = OnlyIn<First, keyof Takes>;
+type Answers<F> = F extends (...args: any[]) => infer R ? R : never;
 
 /** A first value that is frozen (`Object.freeze({ opened: 0 })`) is read as holding 0 for ever: this gives it back its kind. */
 type Widened<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean
   : T extends ((...args: never[]) => unknown) | readonly unknown[] | Map<unknown, unknown> | Set<unknown> ? T : T extends object ? { -readonly [K in keyof T]: Widened<T[K]> } : T;
 
-export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named>, Filled {}
+type Actions = { [K in Acts]: (...args: Takes[K]) => Answers<First[K]> };
+export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named | Acts>, Filled, Actions {}
 export type GameStore = UseBoundStore<StoreApi<GameState>>;

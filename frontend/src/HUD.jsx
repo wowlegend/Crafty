@@ -419,6 +419,7 @@ const PlacedMinimap = () => {
   return <RadialMinimap position="top-[164px] right-2" />;
 };
 
+/** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function HUD({
   isPointerLocked,
   isWorldBuilt,

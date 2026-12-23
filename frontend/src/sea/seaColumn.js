@@ -22,6 +22,8 @@ const groundOf = (up) => SEA_LEVEL + up - FOOT;
 
 /** How far from the sea's middle its hand is felt: the shore at its furthest, and the land it lowers behind it. */
 const RIM = SEA_R + SHORE_WANDER + SHORE_EDGE + 60;
+/** How far from the sea's middle a mission placed after it keeps its own. */
+export const SEA_APART = RIM + 90;
 /** No sea is ever wider than this from the origin: past it no column asks. */
 const OUTERMOST = SEA_FAR + RIM + 1;
 /** The land behind the shore is a place of its own again by this far inland, metres. */

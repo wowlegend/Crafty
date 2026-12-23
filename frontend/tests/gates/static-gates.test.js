@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
 
 const SRC = resolve(process.cwd(), 'src');
-function walk(dir, exts = ['.js', '.jsx'], acc = []) {
+function walk(dir, exts = ['.js', '.jsx', '.ts', '.tsx'], acc = []) {
   for (const e of readdirSync(dir)) {
     const p = join(dir, e);
     if (statSync(p).isDirectory()) walk(p, exts, acc);
@@ -13,7 +13,7 @@ function walk(dir, exts = ['.js', '.jsx'], acc = []) {
 }
 const FILES = walk(SRC);
 // Same walk, widened to include CSS — the zero-emoji gate must cover stylesheets too.
-const CSS_AND_JS_FILES = walk(SRC, ['.js', '.jsx', '.css']);
+const CSS_AND_JS_FILES = walk(SRC, ['.js', '.jsx', '.ts', '.tsx', '.css']);
 // Emoji ranges (pictographic). Brand/HUD emoji are an AI-slop tell (S0 visual-quality#4).
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{2B00}-\u{2BFF}]/u;
 const HEX = /#[0-9A-Fa-f]{6}\b/g;

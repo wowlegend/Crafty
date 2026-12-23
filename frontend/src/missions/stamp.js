@@ -6,9 +6,10 @@ import { AIR, UNTOUCHED, planCell, wardOf } from './blueprint.js';
 import { missionSites, toLocal, MISSION_SITES } from './sites.js';
 import { bellPlan } from './bell/plan.js';
 import { mirrorPlan } from './mirror/plan.js';
+import { towerPlan } from './tower/plan.ts';
 
 /** Each mission's rooms, by id. */
-const PLANS = { bell: bellPlan, mirror: mirrorPlan };
+const PLANS = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
 
 /** A world column's and height's cell in the site's own frame. */
 function localCell(site, wx, y, wz) {
