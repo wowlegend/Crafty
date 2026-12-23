@@ -35,8 +35,8 @@ async function start() {
   const buttons = PLACES.map((p, i) => { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => { walker.go(i); show(false); }; foot.append(b); return b; });
   const other = document.createElement('button'); other.textContent = 'Blender\u2019s picture (C)'; other.onclick = () => show(blender.style.visibility !== 'visible'); foot.append(other);
   const hint = document.createElement('span'); hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb walks, right thumb looks' : 'WASD walks, drag looks, Shift runs'; foot.append(hint);
-  /** Blender drew these places from these very spots, so its picture lies over the live one point for point. */
-  function show(on: boolean) { paused = on || ask.has('still'); if (on) { walker.go(walker.place); blender.src = `${at}blender-${PLACES[walker.place].name}.webp`; } blender.style.visibility = on ? 'visible' : 'hidden'; other.setAttribute('aria-pressed', String(on)); }
+  /** Blender drew the first place from this very spot, so its picture lies over the live one point for point. */
+  function show(on: boolean) { paused = on || ask.has('still'); if (on) { walker.go(0); blender.src = `${at}blender-hero.webp`; } blender.style.visibility = on ? 'visible' : 'hidden'; other.setAttribute('aria-pressed', String(on)); }
   addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyC') show(blender.style.visibility !== 'visible'); else if (/^Digit[1-9]$/.test(e.code) && PLACES[Number(e.code[5]) - 1]) { walker.go(Number(e.code[5]) - 1); show(false); } });
 
   let last = performance.now(), before = '', shown = 0; const times: number[] = []; let scale = Number(ask.get('scale') ?? 0);
