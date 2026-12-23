@@ -50,7 +50,7 @@ jobs:
   together:
     name: two players · real GPU
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'look')
-    concurrency: { group: 'coop-together-${{ github.ref }}', cancel-in-progress: true } # not the live check: it can wait long for its Mac
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 20
     steps:
