@@ -7,6 +7,8 @@
  * that one changes seldom, so React may subscribe to it (useActiveInput.js).
  */
 
+import { joystickToMove } from './touchMath.ts';
+
 /**
  * Every intent. What is not plain from its name:
  *  - `roar`, `grab`, `snare`, `imbue`: the four Aspect verbs, read each frame by their own machines in the player's loop.
@@ -17,9 +19,9 @@
  */
 export const INTENT_KEYS = Object.freeze(['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'roar', 'grab', 'snare', 'imbue', 'forcePlace', 'kite', 'hook'] as const);
 export type Intent = typeof INTENT_KEYS[number];
-export type Input = { active: boolean } & Record<Intent, boolean>;
+export type Input = { active: boolean; stick: { x: number; y: number } | null } & Record<Intent, boolean>;
 
-const _state = { active: false, ...Object.fromEntries(INTENT_KEYS.map((k) => [k, false])) } as Input;
+const _state = { active: false, stick: null, ...Object.fromEntries(INTENT_KEYS.map((k) => [k, false])) } as Input;
 
 /** Who hears that `active` changed. */
 const _subs = new Set<() => void>();
@@ -37,6 +39,16 @@ export function setIntent(key: Intent, val: unknown) {
   _state[key] = !!val;
 }
 
+/** A stick, a thumb's or a controller's: `x` right and `y` ahead, no longer than 1. It raises the four ways it points in as well, for
+ *  whatever asks only for those. At rest it leaves the walk to the keys. */
+export function setStick(x: number, y: number) {
+  const rests = Math.hypot(x, y) < 0.05;
+  if (rests && !_state.stick) return;
+  _state.stick = rests ? null : { x, y };
+  const ways = joystickToMove(x, -y, 0.05);
+  for (const k of ['moveF', 'moveB', 'moveL', 'moveR'] as const) setIntent(k, ways[k]);
+}
+
 /** Whether `key` was pressed since the last call for it. */
 export const takePress = (key: Intent) => _pressed.delete(key);
 
@@ -50,7 +62,7 @@ const _frame = { ..._state };
  * once a frame, live or not, so that a tap made in a panel is spent there. The same object every time.
  */
 export function frameIntents(): Readonly<Input> {
-  _frame.active = _state.active;
+  _frame.active = _state.active; _frame.stick = _state.stick;
   for (const k of INTENT_KEYS) _frame[k] = _state[k];
   for (const k of TAPPED) if (_pressed.delete(k)) _frame[k] = true;
   return _frame;
@@ -85,6 +97,7 @@ export function resetInput() {
  */
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
+  _state.stick = null;
   _pressed.clear();
 }
 
