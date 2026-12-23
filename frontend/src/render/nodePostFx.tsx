@@ -423,14 +423,14 @@ export function buildNodePostChain(
   }
   let resolved = null;
   let frame = beauty, clear: Vec3 = beauty.rgb;
-  const crispness = uniform(0);
+  const crispness = pointsShare() === undefined ? null : uniform(0);
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
-    clear = mix(crisp(resolved.getTextureNode(), crispness).node, beauty.rgb, reactive);
+    clear = crispness ? mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive) : frame.rgb;
   }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
@@ -446,8 +446,9 @@ export function buildNodePostChain(
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
 
-/** Of the points a frame would shade (`?points=0.67`), how many it does: TAAU rebuilds the rest. All of them until that is known to look the same. */
-const SHARE = Math.min(1, Math.max(0.25, Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || 1));
+/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
+const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
+function pointsShare(): number | undefined { return window.__craftyShare ?? POINTS; }
 
 /** How much crisper for each part of the size that is rebuilt (crisp.ts). */
 const CRISP = 0.75;
@@ -455,9 +456,8 @@ const CRISP = 0.75;
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
  *  Only a chain with TAAU can rebuild it: any other stays whole. */
-export function applyRenderScale(chain: Pick<PostChain, 'temporal' | 'world' | 'ambient' | 'crispness'>, scale: number) {
+export function applyRenderScale(chain: Pick<PostChain, 'temporal' | 'world' | 'ambient'>, scale: number) {
   const s = chain.temporal ? scale : 1;
-  chain.crispness.value = globalThis.window?.__craftyCrisp ?? Math.min(1, (1 - s) * CRISP);
   if (chain.world.getResolutionScale() !== s) chain.world.setResolutionScale(s);
   if (!chain.ambient) return;
   if (chain.ambient.input.getResolutionScale() !== s) chain.ambient.input.setResolutionScale(s);
@@ -568,7 +568,9 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    applyRenderScale(chain, (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(window.__craftyShare ?? SHARE));
+    const share = Math.min(1, Math.max(0.25, pointsShare() ?? 1)), scale = (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(share);
+    applyRenderScale(chain, scale);
+    if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
