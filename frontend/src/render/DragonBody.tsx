@@ -1,18 +1,18 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
-import { MobRealMaterial } from './MobRealMaterial.jsx';
-import { dragonEdge } from './characterStyle';
-import { skyLevel } from './skyLight.js';
-import { drawAs, foldFar } from './characterInstance.js';
-import { worldDelta, worldNow } from '../game/worldClock.js';
-import { bossCombat } from '../game/bossCombat.js';
-import { lookbookDragonHold } from './lookbookState.js';
-import { makeDragonInstance, stepDragonBody } from './dragonInstance.js';
-import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dragonPose.js';
-import { useShadersBuilt } from './useShadersBuilt.js';
+import { MobRealMaterial } from './MobRealMaterial.tsx';
+import { dragonEdge } from './characterStyle.ts';
+import { skyLevel } from './skyLight.ts';
+import { drawAs, foldFar } from './characterInstance.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import { lookbookDragonHold } from './lookbookState.ts';
+import { makeDragonInstance, stepDragonBody } from './dragonInstance.ts';
+import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dragonPose.ts';
+import { useShadersBuilt } from './useShadersBuilt.ts';
 
 // The Shadow Dragon's authored body (render/models/boss-dragon.glb, scripts/art/sculpt/cast/dragon.py), drawn inside
 // BossEntity's group in place of the box body; the group still flies, turns and pitches it. Its pose is read each frame from
@@ -32,28 +32,35 @@ const SKY = 0.55;
 /** A dark dragon under a black sky: enough of its own light, in its own colours, that its shape is never lost. */
 const LIT_BY_ITSELF = 0.14;
 
-export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady }) => {
+/** What the fight writes for the fire inside it: how it should burn. */
+interface Burning { color: THREE.Color; emissive: THREE.Color; emissiveIntensity: number }
+interface DragonBodyProps {
+  gltf: GLTF; flashing: boolean; edgeColor: THREE.ColorRepresentation; bossPhase: number; glowIntensity: number;
+  headMatRef: RefObject<Burning | null>;
+  /** How far into a held tell the lookbook shows it. */
+  holdRamp: number; onReady?: () => void;
+}
+
+export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady }: DragonBodyProps) => {
   const inst = useMemo(() => {
     const i = makeDragonInstance(gltf);
     // The meshes are drawn below as JSX so they can wear their materials; their bones stay in the copied tree.
-    for (const m of i.meshes) {
-      m.mesh.removeFromParent();
-      const { geometry } = m.mesh;
-      if (m.part === 'body') { m.like = m.mesh.material.clone(); m.like.emissiveMap = m.like.map; }
-      m.near = () => drawAs(geometry, 'near');
-      m.far = () => drawAs(geometry, 'far');
-    }
-    return i;
+    const meshes = i.meshes.map(({ mesh, part }) => {
+      mesh.removeFromParent();
+      const { geometry } = mesh, like = part === 'body' ? mesh.material.clone() : undefined;
+      if (like) like.emissiveMap = like.map;
+      return { mesh, part, like, near: () => drawAs(geometry, 'near'), far: () => drawAs(geometry, 'far') };
+    });
+    return { ...i, meshes };
   }, [gltf]);
   // What glowHead writes: how the fire should burn, which this body puts on it in its own way below.
-  const told = useMemo(() => ({ color: new THREE.Color(), emissive: new THREE.Color(), emissiveIntensity: glowIntensity }), [glowIntensity]);
+  const told = useMemo<Burning>(() => ({ color: new THREE.Color(), emissive: new THREE.Color(), emissiveIntensity: glowIntensity }), [glowIntensity]);
   useEffect(() => { headMatRef.current = told; return () => { headMatRef.current = null; }; }, [headMatRef, told]);
-  const fire = useRef(null);
-  const rootRef = useRef(null);
+  const fire = useRef<THREE.MeshBasicMaterial>(null);
+  const rootRef = useRef<THREE.Group>(null);
   const built = useShadersBuilt(rootRef, inst, onReady, gltf);
-  const mem = useRef(null);
-  const pose = useRef(null);
-  if (!mem.current) { mem.current = makeDragonMemory(); pose.current = makeDragonPose(); }
+  const mem = useMemo(makeDragonMemory, []);
+  const pose = useMemo(makeDragonPose, []);
 
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
@@ -65,12 +72,13 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
     const downed = hold !== null ? hold === 'staggered' : bossCombat.staggerUntil > now || bossCombat.knockdownUntil > now;
     const { strength } = dragonEdge(bossPhase, downed);
     for (const child of root.children) {
-      const rim = child.material?.userData?.rim;
+      const material = (child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
+      const rim = material?.userData.rim;
       if (!rim) continue;
       rim.uRimStrength.value = strength;
       rim.uRimColor.value.set(edgeColor);
       rim.uFlash.value = flashing ? 0.55 : 0;
-      child.material.envMapIntensity = Math.max(0.35, skyLevel.value) * SKY;
+      material.envMapIntensity = Math.max(0.35, skyLevel.value) * SKY;
     }
     if (fire.current) {
       const k = Math.max(0, Math.min(1, (told.emissiveIntensity - glowIntensity) / 2));
@@ -78,11 +86,11 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
       fire.current.color.setScalar(FIRE * flicker).lerp(_to.copy(told.emissive).multiplyScalar(FIRE * 1.6), k);
     }
     if (hold !== null) {
-      stepDragonBody(inst, 0, heldTellPose(hold, holdRamp, pose.current));
+      stepDragonBody(inst, 0, heldTellPose(hold, holdRamp, pose));
       return;
     }
     root.getWorldPosition(_at);
-    stepDragonBody(inst, dt, dragonPose(bossCombat, mem.current, now, _at.x, _at.y, _at.z, dt, pose.current));
+    stepDragonBody(inst, dt, dragonPose(bossCombat, mem, now, _at.x, _at.y, _at.z, dt, pose));
   });
 
   return (
@@ -102,7 +110,7 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
           onBeforeShadow={far}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          {part === 'glow' ? <meshBasicMaterial ref={fire} vertexColors toneMapped={false} /> : <MobRealMaterial like={like} emissiveIntensity={LIT_BY_ITSELF} />}
+          {like ? <MobRealMaterial like={like} emissiveIntensity={LIT_BY_ITSELF} /> : <meshBasicMaterial ref={fire} vertexColors toneMapped={false} />}
         </skinnedMesh>
       ))}
     </group>
@@ -110,7 +118,7 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
 });
 
 /** Load the dragon model at `url`: the glTF, and this component to draw it (render/dragonModel.js caches the pair). */
-export async function loadDragon(url) {
+export async function loadDragon(url: string) {
   const gltf = foldFar(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
   return { gltf, Body: DragonBody };
 }
