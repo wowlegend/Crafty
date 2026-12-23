@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ACESFilmicToneMapping, NeutralToneMapping } from 'three';
+import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
+import { WebGPURenderer } from 'three/webgpu';
 
 const { isWebGPUSearch, isWebGLSearch, chooseWebGPU, chooseRenderer } = await import('./rendererBackend.js');
 const { configureCreatedRenderer } = await import('./createdRenderer.js');
@@ -67,10 +68,12 @@ describe('the renderer\'s code', () => {
 });
 
 describe('the created renderer', () => {
-  it('a WebGPURenderer tone maps with Neutral, over the ACESFilmic R3F wrote, since the post chain is not mounted', () => {
-    const gl = { isWebGPURenderer: true, toneMapping: ACESFilmicToneMapping };
+  it('three keeps no second buffer the size of the canvas under WebGPU, over what R3F asked of its renderer', () => {
+    const gl = new WebGPURenderer({ canvas: { width: 8, height: 8, style: {}, addEventListener() {} } });
+    Object.assign(gl, { toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace });
+    expect(gl.needsFrameBufferTarget, 'SETUP: three keeps none anyway').toBe(true);
     configureCreatedRenderer(gl);
-    expect(gl.toneMapping).toBe(NeutralToneMapping);
+    expect(gl.needsFrameBufferTarget).toBe(false);
   });
 
   it('a WebGLRenderer is left as R3F and the post chain set it', () => {
