@@ -66,7 +66,7 @@ function flameMaterial() {
     const belly = mix(float(0.62), float(0.08), smoothstep(0.08, 1.0, y)).mul(smoothstep(-0.12, 0.12, y));
     const body = float(1).sub(abs(x).div(belly.add(0.02)));
     // Tongues torn upward.
-    const tear = n2(vec2(x.mul(4.2).add(own.mul(3)), y.mul(2.6).sub(t.mul(2.7)))).mul(0.62).add(n2(vec2(x.mul(9), y.mul(6).sub(t.mul(4.4)))).mul(0.38)).toVar();
+    const tear = n2(vec2(x.mul(3.4).add(own.mul(3)), y.mul(2.2).sub(t.mul(2.5)))).mul(0.74).add(n2(vec2(x.mul(7), y.mul(4.4).sub(t.mul(4.0)))).mul(0.26)).toVar();
     const heat = body.add(tear.sub(0.55).mul(mix(float(0.7), float(2.3), y))).sub(y.mul(0.5)).toVar();
     const a = smoothstep(0.0, 0.42, heat).mul(smoothstep(0, 0.08, y)).mul(float(1).sub(smoothstep(0.86, 1, y))).toVar();
     const ember = vec3(1.0, 0.13, 0.015), orange = vec3(2.1, 0.62, 0.07), gold = vec3(3.0, 1.55, 0.32), white = vec3(3.6, 2.7, 1.15);
