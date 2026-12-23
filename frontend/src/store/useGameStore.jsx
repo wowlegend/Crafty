@@ -25,6 +25,7 @@ import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
 import { liveBook } from '../fishing/book.js';
+import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
@@ -133,6 +134,7 @@ const writtenSince = (disk, known) => {
 // The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
 const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
+const skyBoosts = { weather: 0, mission: 0 };
 export const useGameStore = create((set, get) => ({
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
@@ -214,7 +216,8 @@ export const useGameStore = create((set, get) => ({
     // by the Atmosphere driver so a daytime storm reads overcast/moody (not full night). Set by the
     // WeatherSystem on each weather transition; transient (not persisted).
     weatherMoodBoost: 0,
-    setWeatherMoodBoost: (n) => set({ weatherMoodBoost: Number(n) || 0 }),
+    // The weather and a mission's own storm each darken the sky: the darker of the two shows.
+    setWeatherMoodBoost: (n, from = 'weather') => { skyBoosts[from] = Number(n) || 0; set({ weatherMoodBoost: Math.max(skyBoosts.weather, skyBoosts.mission) }); },
 
     // UI locale (S1-C): 'en' default + togglable 'zh-CN'. The Chinese faces load by themselves at the first Chinese
     // character drawn (theme/cjkFonts.css).
@@ -1048,6 +1051,11 @@ export const useGameStore = create((set, get) => ({
     squad: [],
     // The creatures this world has seen and bound (game/fieldGuide.js), the Field Guide's record, saved beside the squad.
     fieldGuide: EMPTY_GUIDE,
+    // The storm pup the Lost Pup's mission gave this player (pets/pup.ts): { name, stage, wins }, or null before it.
+    pup: null,
+    // The panel it is named in (ui/PupNamePanel.jsx).
+    showPupName: false,
+    setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
     // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
@@ -1369,6 +1377,7 @@ export const useGameStore = create((set, get) => ({
             // The save's own Field Guide, and an empty one when it holds none, for the squad's reason.
             const fieldGuide = liveGuide(prog?.fieldGuide);
             const travelGear = liveGear(prog?.travelGear);
+            const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
             const missions = liveMissions(saveData.game_state?.missions);
@@ -1436,6 +1445,7 @@ export const useGameStore = create((set, get) => ({
                 fieldGuide,
                 travelGear,
                 travelHint: null,
+                pup,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,

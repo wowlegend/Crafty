@@ -23,7 +23,7 @@ describe('the order', () => {
       s = accept(s, world);
       expect(talkAction(s, beat.giver), `beat ${i} taken`).toBe('wait');
       expect(handIn(s), `beat ${i} handed in unmet`).toBe(s);
-      s = beat.standing ? onEvent(s, 'world', { litShrines: ['1_1'], bossDefeated: true }) : onEvent(s, beat.on, world);
+      s = beat.standing ? onEvent(s, 'world', { litShrines: ['1_1'], bossDefeated: true, questState: { stats: { kills: 1 } } }) : onEvent(s, beat.on, world);
       for (const r of ROLES) expect(talkAction(s, r), `beat ${i} hand-in to ${r}`).toBe(r === beat.giver ? 'handIn' : null);
       s = handIn(s);
       expect(s).toEqual({ index: i + 1, accepted: false, done: false });

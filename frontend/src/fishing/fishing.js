@@ -16,6 +16,7 @@ import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { registerTestHook } from '../devtest/testBridge.js';
+import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.js';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
 import { surfaceBlockAt } from '../world/climate.js';
@@ -67,7 +68,7 @@ function clear(eye, to) {
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
-const hands = (s) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !travelPose.mode && travelPose.line === 0;
+const hands = (s) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !riding() && !travelPose.mode && travelPose.line === 0;
 const free = (s) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
