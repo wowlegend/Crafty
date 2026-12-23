@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cost, shots]
+        what: [passes]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -114,7 +114,10 @@ jobs:
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
           places=field,open,jungle,lane; ways='thick grass,points 0.67,thick grass and points 0.67'
-          if [ ${{ matrix.what }} = cost ]; then
+          if [ ${{ matrix.what }} = passes ]; then
+            node scripts/perf/card-parts.mjs --by-pass --screens phone --tiers med --places field,night --rounds 3
+            node scripts/perf/card-parts.mjs --by-pass --screens laptop --tiers high --places field --rounds 2
+          elif [ ${{ matrix.what }} = cost ]; then
             node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places --rounds 2 --cases "$ways"
             node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places --rounds 2 --cases "$ways"
           else

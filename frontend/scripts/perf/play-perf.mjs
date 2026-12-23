@@ -249,7 +249,7 @@ function framesByHand() {
 }
 
 async function measureGrass(browser, url, report) {
-  const p = await openPlay(browser, url, '&grass=thick');
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&grass=thick' });
   const show = (how) => p.page.evaluate((h) => { window.__ppPutBack?.(); window.__ppPutBack = null; (window.__craftyPasses ??= new Set())[h === 'thick' ? 'delete' : 'add']('sward'); }, how).then(() => how === 'none' && p.page.evaluate(without, { part: 'grass', name: PARTS.grass }));
   const frame = (how) => p.page.evaluate((h) => window.__ppFrame(h), how);
   try {

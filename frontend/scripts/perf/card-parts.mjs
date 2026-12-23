@@ -3,6 +3,7 @@
 // without it, in turn, a few times over. The card alone, as card.mjs has it: frames are written with nothing sent, sent at once,
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
+//   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, and what is left when none is drawn
 //   --shots <dir> [--cases 'points 0.67']   no timing: the same moments drawn each way, in motion, as pictures
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,8 +30,23 @@ const CASES = {
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
+/** IN THE PAGE, before the game: a pass whose name is in `window.__leave` is written down and not drawn. */
+function leavePasses() {
+  if (typeof GPUDevice === 'undefined') return;
+  const of = new WeakMap(), nothing = new Proxy({}, { get: () => () => {}, set: () => true });
+  window.__leave = new Set(); window.__named = new Map();
+  const wrap = (proto, name, make) => { const own = proto[name]; proto[name] = make(own); };
+  wrap(GPUTexture.prototype, 'createView', (own) => function createView(d) { const v = own.call(this, d); of.set(v, [Math.max(1, this.width >> (d?.baseMipLevel ?? 0)), Math.max(1, this.height >> (d?.baseMipLevel ?? 0)), this.format]); return v; });
+  const go = (name) => { window.__named.set(name, (window.__named.get(name) ?? 0) + 1); return window.__leave.has(name) || window.__leave.has('*'); };
+  wrap(GPUCommandEncoder.prototype, 'beginRenderPass', (own) => function beginRenderPass(d) {
+    const to = [...(d.colorAttachments ?? [])].filter(Boolean), [w, h, format] = of.get(to[0]?.view ?? d.depthStencilAttachment?.view) ?? ['?', '?', '?'];
+    return go(`${w}x${h} ${to.length > 1 ? `${to.length} x ` : ''}${format}${to.length && d.depthStencilAttachment ? ' and depth' : ''}`) ? nothing : own.call(this, d);
+  });
+  wrap(GPUCommandEncoder.prototype, 'beginComputePass', (own) => function beginComputePass(d) { return go('compute') ? nothing : own.call(this, d); });
+}
+
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hide = null, frames = 3, rounds = 6 }) {
+async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hide = null, leave = [], frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -57,6 +73,7 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hi
       if (gone) scene.traverse((o) => { if ((o.isMesh || o.isPoints) && gone.test(o.name || '-') && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
       await queue.onSubmittedWorkDone();
     }
+    for (const name of leave) window.__leave.add(name);
     for (let k = 0; k < rounds; k++) {
       const held = [];
       queue.submit = (l) => { held.push(...l); };
@@ -69,7 +86,7 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hi
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; window.__leave.clear(); Object.assign(sward?.times ?? {}, usual); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
 async function on({ share = 1, grass = 'plain', frames = 30 }) {
@@ -96,7 +113,7 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: arg('--search', '&grass=thick&points=1') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, init: leavePasses, search: arg('--search', '&grass=thick&points=1') });
     for (const place of list('--places', 'field,night')) try {
       if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
@@ -111,7 +128,14 @@ try {
         continue;
       }
       const got = {}, whole = [];
-      for (let round = 0; round < Number(arg('--rounds', '3')); round++) for (const [name, how] of cases) {
+      let set = cases;
+      if (process.argv.includes('--by-pass')) {
+        await p.page.evaluate(() => window.__named.clear());
+        await p.page.evaluate(cardFrame, {});
+        const named = await p.page.evaluate(() => [...window.__named]), most = Math.max(...named.map(([, n]) => n));
+        set = [...named.filter(([, n]) => n > most / 40).map(([name]) => [name, { leave: [name] }]), ['all of it', { leave: ['*'] }]];
+      }
+      for (let round = 0; round < Number(arg('--rounds', '3')); round++) for (const [name, how] of set) {
         const was = await p.page.evaluate(cardFrame, how.from ?? {}), now = await p.page.evaluate(cardFrame, how);
         if (!how.from) whole.push(was);
         (got[name] ??= []).push(now - was);

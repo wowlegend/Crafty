@@ -147,8 +147,8 @@ export async function cardOf(browser, url, { software = false } = {}) {
 
 /** A fresh visitor's page. `line`: over LINE. `slow`: how many times slower than this machine the main thread runs. `clocks`:
  *  the processes' own clocks are read too (clocks). `passes`: each render pass is timed (_gpuPasses.mjs). `undrawn`: what a
- *  frame asks of the card is written and never sent, for the page's own work on a machine that has no card. */
-export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false }) {
+ *  frame asks of the card is written and never sent, for the page's own work on a machine that has no card. `init`: a script of the caller's own, before the game. */
+export async function openPage(browser, { viewport, dpr = 1, line = false, slow = 1, clocks = false, passes = false, undrawn = false, init = null }) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: dpr });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -161,6 +161,7 @@ export async function openPage(browser, { viewport, dpr = 1, line = false, slow 
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
   if (passes) await page.addInitScript(stampPasses);
+  if (init) await page.addInitScript(init);
   if (undrawn) await page.addInitScript(() => { if (window.GPUQueue) GPUQueue.prototype.submit = function submit() {}; });
   return { context, page, cdp, net, system: clocks ? await browser.newBrowserCDPSession() : null };
 }
