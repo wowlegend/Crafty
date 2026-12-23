@@ -1,0 +1,19 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+Start pressed at once: it could be pressed after 3869 ms, the world showed 5740 ms after the press; the picture stood still for 7790 ms at the longest and 26534 ms in all
+    7790 ms 5.0 s after Start; 1825 ms 16.8 s after Start; 1462 ms 0.2 s after Start; 1245 ms 3.7 s after Start; 1039 ms 29.5 s after Start
+::error title=A first visit, Start pressed at once::the world showed, after the press, in 5740 ms, and 4000 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still for 7790 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still, in all, for 26534 ms, and 5000 is as long as it may
+Start pressed after ten seconds: it could be pressed after 1414 ms, the world showed 6042 ms after the press; the picture stood still for 5157 ms at the longest and 21559 ms in all
+    5157 ms 20.5 s after Start; 4931 ms 1.0 s after Start; 1209 ms 15.2 s after Start; 1088 ms 19.2 s after Start; 1003 ms 6.5 s after Start
+::error title=A first visit, Start pressed after ten seconds::the world showed, after the press, in 6042 ms, and 4000 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 5157 ms, and 2500 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 21559 ms, and 5000 is as long as it may
+[9s] starting iPhone 17 Pro Max, iOS 26.5
+[209s] iPhone 17 Pro Max simulator, iOS 26.5
+[261s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[386s] in the world
+[386s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+::error title=In an iPhone's Safari::it could not be played to the end: open -a Simulator --args took over 30 s
+
+1 wrong in an iPhone's Safari

@@ -1,0 +1,5 @@
+{
+ "wrong": [
+  "it could not be played to the end: open -a Simulator --args took over 30 s"
+ ]
+}
