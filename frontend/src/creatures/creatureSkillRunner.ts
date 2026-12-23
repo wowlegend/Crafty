@@ -5,15 +5,13 @@ import type { StoreApi } from 'zustand';
 import type { EntityId } from '../ecs/entity.ts';
 import type { Element, GameState } from '../store/gameState.ts';
 import { mobsQuery, alliesQuery, lootDropsQuery } from '../ecs/world.ts';
-import { GameMethods, type DamageKind } from '../GameMethods.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 import { CREATURES } from '../game/creatures.ts';
 import { creatureSkillCasts, type Effect } from '../game/creatureSkills.ts';
-import { ELEMENT_SPARK } from '../world/creatureEvolution.ts';
+import { ELEMENT_SPARK, HIT_TYPE } from '../world/creatureEvolution.ts';
 
-// The damage type a creature's element deals (game/mobHitFx.js sparkFor colours its sparks by it).
-const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 type Of<Kind extends Effect['type']> = Extract<Effect, { type: Kind }>;
 const BURN_TICK_MS = 1000;
 
@@ -82,7 +80,7 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
         if (e.type === 'hit') hitFoe(e, element, now);
         else if (e.type === 'heal') heal(e, s);
         else if (e.type === 'blink') {
-          s.triggerGPUSparks?.({ x: ally.position.x, y: ally.position.y + 0.6, z: ally.position.z }, ELEMENT_SPARK[element], 18, element);
+          s.triggerGPUSparks?.({ x: ally.position.x, y: ally.position.y + 0.6, z: ally.position.z }, ELEMENT_SPARK[element], 18, HIT_TYPE[element]);
           const gy = setDown(s, e.x, e.z, ally.position.y - 0.5);
           ally.position.x = e.x;
           ally.position.z = e.z;
@@ -93,7 +91,7 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
           e.drop.position.z = e.z;
           e.drop.position.y = (gy ?? p.y - 1.5) + 0.6;
           e.drop.velocity.set(0, 0, 0);
-          s.triggerGPUSparks?.({ x: e.x, y: e.drop.position.y, z: e.z }, ELEMENT_SPARK[element], 12, element);
+          s.triggerGPUSparks?.({ x: e.x, y: e.drop.position.y, z: e.z }, ELEMENT_SPARK[element], 12, HIT_TYPE[element]);
         }
       }
     }
