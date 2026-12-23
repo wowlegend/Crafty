@@ -9,7 +9,11 @@ import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
-import { relightHearth } from './hearthFlame.js';
+import { relightHearth, RELIT_NOTICE } from './hearthFlame.js';
+import { act, leadsWorld, net, onAct } from '../net/role.js';
+import { me, nearestPlayer, players } from '../net/players.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
 import { startDawnPayoff } from './dawnPayoff.js';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
@@ -39,11 +43,12 @@ export function installNight() {
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
   // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
   useGameStore.setState({
+    // One Hearth for everyone: whoever presses, its leader lights it (net/role.js act).
     kindleHearth: () => {
       const dir = useGameStore.getState().gameCamera?.getWorldDirection?.(new Vector3());
-      return runKindle({ store: useGameStore, forward: { x: dir?.x ?? 0, z: dir?.z ?? -1 } });
+      return act('night.kindle', { x: dir?.x ?? 0, z: dir?.z ?? -1 });
     },
-    relightHearth: () => relightHearth(useGameStore),
+    relightHearth: () => act('night.relight'),
     ambientGroups: makeGroupPlacer({
       getState: useGameStore.getState,
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
@@ -52,13 +57,25 @@ export function installNight() {
     }),
   });
   // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
+  const atHearth = (by) => !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < KINDLE_RANGE * 3;
+  onAct('night.kindle', (f, by) => {
+    if (!atHearth(by)) return;
+    const forward = Number.isFinite(f?.x) && Number.isFinite(f?.z) ? { x: f.x, z: f.z } : { x: 0, z: -1 };
+    if (runKindle({ store: useGameStore, forward })) net.tell?.('notice.kindled', 'success');
+  });
+  onAct('night.relight', (a, by) => { if (atHearth(by) && relightHearth(useGameStore)) net.tell?.(RELIT_NOTICE, 'success'); });
+  // A room is guarded when anyone nears it: the watch looks from each player in turn.
+  let looking = null;
   const guardians = makeDungeonGuardians({
-    player: () => useGameStore.getState().playerPosition,
+    player: () => looking,
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
   });
-  setInterval(() => { if (!isWorldFrozenNow()) guardians.tick(); }, 1000);
+  setInterval(() => {
+    if (isWorldFrozenNow() || !leadsWorld()) return;
+    for (looking of players()) if (looking.alive) guardians.tick();
+  }, 1000);
   // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on
   // the world clock; its ring and bar mount through the boot chunk's slots.
   const hold = makeShrineHold({
@@ -67,9 +84,16 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     now: worldNow,
+    holder: (x, z) => { const { player } = nearestPlayer(x, z); return player ? { x: player.x, z: player.z, alive: true } : { x, z, alive: false }; },
   });
-  useGameStore.setState({ holdShrine: (site) => hold.begin(site), holdViews: { Ring: HoldRing, Bar: HoldBar } });
-  setInterval(() => { if (!isWorldFrozenNow()) hold.tick(); }, 250);
+  // The shrine is found again from where the player stands, never taken from their browser's word.
+  onAct('night.holdShrine', (a, by) => {
+    const at = by ?? me();
+    const site = unlitShrineNear(at.x, at.z, useGameStore.getState().litShrines);
+    if (site) hold.begin(site);
+  });
+  useGameStore.setState({ holdShrine: () => act('night.holdShrine'), holdViews: { Ring: HoldRing, Bar: HoldBar } });
+  setInterval(() => { if (!isWorldFrozenNow() && leadsWorld()) hold.tick(); }, 250);
   // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
   // its card and objective mount through the boot chunk's slots.
   const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });

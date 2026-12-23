@@ -132,7 +132,7 @@ export default [
   },
   // A crash in a probe or a CI script gives a false green as readily as one in the game.
   {
-    files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
+    files: ['api/**/*.js', 'scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
     languageOptions: language(Object.fromEntries(
       ['describe', 'it', 'test', 'expect', 'vi', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'].map((g) => [g, 'readonly']),
     )),

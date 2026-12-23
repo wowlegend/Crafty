@@ -17,6 +17,8 @@ import { makeSpawnMob } from './spawnMob.js';
 import { turnAwayFromCalm } from '../night/hearthCalm.js';
 import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
 import { simStream, pinSimRolls } from '../game/simRandom.js';
+import { leadsWorld, net } from '../net/role.js';
+import { me, anyPlayerWithin } from '../net/players.js';
 
 // DEV: pin every game roll (the no-crit e2e specs). Registered here, not in game/simRandom.js: a test-bridge import
 // in that shared module splits the boot chunk into seventeen and costs 1.4 KB of chunk overhead.
@@ -29,9 +31,12 @@ const SPAWN_PLACE = simStream('spawn-place');
 // through the door it publishes as store.spawnMob (systems/spawnMob.js).
 const BOOT = Object.freeze({ source: 'boot' });
 const AMBIENT = Object.freeze({ source: 'ambient' });
+/** Each player's browser numbers its mobs in its own range, so two friends' never share an id. */
+const MOB_IDS_EACH = 1_000_000;
+/** The living mobs this browser runs: a friend's are theirs to count. */
 const countLiving = (mobs) => {
   let n = 0;
-  for (const e of mobs) if (e.health > 0) n++;
+  for (const e of mobs) if (e.health > 0 && !e.remote) n++;
   return n;
 };
 
@@ -51,6 +56,7 @@ export const SpawnerSystem = () => {
       liveTypes: () => [...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type),
       player: () => playerPoint(camera.position),
       rng: simStream('spawn-roll'),
+      idBase: () => me().id * MOB_IDS_EACH,
     });
   }
   const { spawnMob } = door.current;
@@ -82,7 +88,7 @@ export const SpawnerSystem = () => {
       // capture is one getState() read every 500ms; it still self-clears at the end of a successful spawn.
       if (isCaptureMode() || isWorldFrozenNow()) return;
       if (state.getMobGroundLevel && state.getGeneratedChunks && state.getGeneratedChunks().size > 0 && state.isSpawnChunkLoaded) {
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < 20 && leadsWorld(); i++) {
           const angle = (i / 20) * Math.PI * 2;
           const distance = 30 + SPAWN_PLACE() * 20;
           const x = Math.cos(angle) * distance;
@@ -138,7 +144,7 @@ export const SpawnerSystem = () => {
       // spawner gate above. No-op in normal gameplay.
       // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js), and a shrine hold for
       // its whole length (night/shrineHoldRun.js): the room each cleared for its waves stays theirs.
-      if (!isCaptureMode() && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
+      if (!isCaptureMode() && (net.spawnsHere?.() ?? true) && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
         const activeMobs = countLiving(mobsQuery.entities);
         // M3b: the night siege raises the max-mob cap with nightCount (siegeParams);
         // day holds the calm baseline (siegeParams(0).maxMobs === DAY_MAX_MOBS).
@@ -185,7 +191,8 @@ export const SpawnerSystem = () => {
         if (entity.health <= 0) continue;
         if (entity.isStatic) continue; // hub NPCs hold their post — never distance-culled (no respawn path; mirrors the AI-tick + serializer isStatic skips)
         const dist = Math.sqrt((entity.position.x - playerX)**2 + (entity.position.z - playerZ)**2);
-        if (dist > maxDistance) {
+        // A remote mob comes and goes by its own browser's word, and none is dropped at a friend's feet.
+        if (dist > maxDistance && !entity.remote && !anyPlayerWithin(entity.position.x, entity.position.z, maxDistance)) {
           ecs.remove(entity);
         }
       }
