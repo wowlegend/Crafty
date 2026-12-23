@@ -22,6 +22,7 @@ import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
 import { compileWorld, createWarmGate } from './warmWorld.js';
 import { stageDraws } from './stagedDraws.ts';
+import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -122,6 +123,7 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
   this.scene.background = null;
   this.scene.backgroundNode = null;
+  const drawn = handOver(renderer, this.renderTarget);
   renderer.setRenderTarget(this.renderTarget);
   renderer.setMRT(this.transparentMRT);
   renderer.autoClear = false;
@@ -130,6 +132,7 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   try {
     renderer.render(this.scene, this.camera);
   } finally {
+    drawn();
     this.scene.background = was.background;
     this.scene.backgroundNode = was.backgroundNode;
     renderer.opaque = was.opaque;

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { dragonEdge } from './characterStyle';
 import { skyLevel } from './skyLight.js';

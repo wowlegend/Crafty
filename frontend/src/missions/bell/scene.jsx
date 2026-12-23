@@ -15,6 +15,7 @@ import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
+import { weathered } from '../stonework.ts';
 import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, LAND_H, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
 import { RISE, TOLL } from './run.js';
@@ -216,13 +217,15 @@ function Rings({ run }) {
   return <>{ring(toll, 0.9, '#FFE2A0', 0.5)}{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
 }
 
-const SANDSTONE = new THREE.Color('#FFCF85'), SEA_GLAZE = new THREE.Color('#5FE0CF'), CORAL_GLAZE = new THREE.Color('#FF8A73');
+const SANDSTONE = new THREE.Color('#E2D2B2'), SEA_GLAZE = new THREE.Color('#5FE0CF'), CORAL_GLAZE = new THREE.Color('#FF8A73');
 const tone = new THREE.Color();
 /** Warm sandstone where the sea never comes, sea-green below the high water, and a course of glazed stone over it. */
-const tideShade = ({ x, h, z, open, course, indoors, side }) => {
+const tideShade = (cell) => {
+  const { x, h, z, open, course, indoors, side } = cell;
   const wave = 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
   tone.copy(SANDSTONE).lerp(SEA_GLAZE, 0.75 * THREE.MathUtils.smoothstep(HIGH + 0.4 + wave - h, 0, 2.6));
   if (side && indoors && course === HIGH + 4) tone.copy(CORAL_GLAZE);
+  if (!indoors) weathered(tone, cell);
   return tone.multiplyScalar((0.4 + 0.6 * open) * (indoors ? 1.7 : 1)).toArray();
 };
 const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 }, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 };

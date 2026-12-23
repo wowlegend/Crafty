@@ -78,9 +78,14 @@ function HoldBarSlot() {
 }
 
 // A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
+// The light of a journey between two mended places is over everything the HUD shows.
 function MissionCardSlot() {
   const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
   return Card ? <Card /> : null;
+}
+function JourneySlot() {
+  const Light = useGameStore((s) => s.missionViews?.Journey);
+  return Light ? <Light /> : null;
 }
 
 // The ship's own lines (ship/ShipHud.tsx): how she sails. Boarding her and her wheel are ActPrompt's.
@@ -168,6 +173,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <ActPrompt />
             <SpineCardSlot />
             <MissionCardSlot />
+      <JourneySlot />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
