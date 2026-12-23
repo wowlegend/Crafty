@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LandMesh, createSpace } from '../../src/world/landMesh.js';
+import { LandMesh, createSpace, roomForView } from '../../src/world/landMesh.js';
 
 /** A chunk of `n` quads, the first `surface` of them under the sky, whose x of vertex i is i % 16. */
 function chunk(n, surface = n) {
@@ -39,6 +39,15 @@ describe('the land as one object', () => {
     const ranges = drawn(land).map((r) => readBack(land, r));
     expect(ranges.find((r) => r.colour[0] === 5)).toEqual({ x: [0, 15], colour: [5] });
     expect(ranges.find((r) => r.colour[0] === 7)).toEqual({ x: [-48, -33], colour: [7] });
+  });
+
+  it('holds a whole view of ordinary chunks without its buffers growing', () => {
+    const { vertices, indices } = roomForView(4);
+    const land = new LandMesh(new THREE.MeshBasicMaterial(), vertices, indices);
+    const { geometry } = land;
+    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) land.setChunk(x, z, chunk(800));
+    expect(land.chunks.size).toBe(121);
+    expect(land.geometry).toBe(geometry);
   });
 
   it('draws only what the camera sees, nearest first', () => {

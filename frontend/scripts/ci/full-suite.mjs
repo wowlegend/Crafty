@@ -63,7 +63,8 @@ async function main() {
   if (old.length) tryGit('push', '--quiet', 'origin', '--delete', ...old);
 
   if (spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: 'inherit' }).status !== 0) throw new Error('the e2e build failed');
-  const server = spawn('npx', ['vite', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'inherit', detached: true });
+  // Not through npx, and with no share in this step's output: a server that outlives its parent holds the step open.
+  const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'ignore' });
   for (let i = 0; !(await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)); i++) {
     if (i > 60) throw new Error('the build is not served');
     await sleep(500);
@@ -95,10 +96,10 @@ async function main() {
   try {
     await Promise.all(Array.from({ length: Number(process.env.E2E_WORKERS || 1) }, (_, n) => player(n)));
   } finally {
-    try { process.kill(-server.pid); } catch { /* it is gone */ }
+    server.kill('SIGKILL');
   }
   console.log(`${bad} pieces failed here, in ${Math.round((Date.now() - began) / 1000)} s`);
-  process.exitCode = bad ? 1 : 0;
+  process.exit(bad ? 1 : 0);
 }
 
 if (import.meta.main) await main();
