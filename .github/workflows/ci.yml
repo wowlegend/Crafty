@@ -79,13 +79,14 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          # Dealt by time, so they end together: the longest is what a landing waits for.
+          # Dealt so they end together, by tests as much as by time: each test loads the game anew, which on a slow machine
+          # is most of it. The longest group is what a landing waits for.
           - { name: 'input', specs: 'input-live' }
           - { name: 'panels', specs: 'panels' }
-          - { name: 'gameplay flow, death', specs: 'gameplay-flow soft-death-protections' }
-          - { name: 'forge, save', specs: 'forge save-load' }
-          - { name: 'boot, melee', specs: 'smoke melee-string' }
-          - { name: 'build, gear', specs: 'build-placement equip-roundtrip' }
+          - { name: 'gameplay flow', specs: 'gameplay-flow' }
+          - { name: 'forge, save, death', specs: 'forge save-load soft-death-protections' }
+          - { name: 'boot, melee, gear', specs: 'smoke melee-string equip-roundtrip' }
+          - { name: 'build', specs: 'build-placement' }
     env:
       COVERAGE: '0'
     steps:
