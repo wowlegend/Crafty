@@ -34,6 +34,9 @@ export function createTreeStage({ group, webgpu, grow }) {
       shapes.set(d.shape, null);
       const [kind, variant] = d.shape.split('-');
       grow({ type: 'shape', kind, variant: Number(variant) });
+      // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
+      const next = kind === 'coralbare' ? `coral-${variant}` : '';
+      if (next && !shapes.has(next)) { shapes.set(next, null); grow({ type: 'shape', kind: 'coral', variant: Number(variant) }); }
     }
     const grown = shapes.get(d.shape);
     if (!grown || !painter) return null;
