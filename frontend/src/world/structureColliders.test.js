@@ -8,6 +8,8 @@ import { HUB_BUILDINGS, standsAt } from './hubLayout.js';
 import { HEARTH_BRAZIER } from './homeAnchor.js';
 import { heightGridAt, findLocalPath, clampMove, snapMob, cellCentre, gridOrigin } from '../game/localPath.js';
 import { steerGoalCell } from '../game/mobSteering.js';
+import { makeChaseWays } from '../game/chaseWays.ts';
+import { blowLands, feetUnderEye } from '../combat/blowPath.ts';
 import { spawnGroundAt, floorUnderPoint } from '../game/mobFloor.js';
 import { castRayNearest } from './buildRay.js';
 
@@ -76,14 +78,17 @@ describe('the buildings at home stand in everyone\'s way', () => {
     index.setWalls(COLUMNS, TOP + WALL_FOOT_M, TOP + WALL_TOP_M);
     return index;
   };
-  /** One monster walked by the worker's own steps from (x, z) to the goal; the columns it stood in. */
-  const march = (index, x, z, goal) => {
+  /** One monster walked by the way it is given (game/chaseWays.ts) from (x, z) to whoever stands at the goal; the columns it stood in. */
+  const march = (index, x, z, goal, ways = makeChaseWays()) => {
     const e = { type: 'zombie', position: { x, y: TOP + 0.5, z } }, trod = new Set();
+    ways.update([{ id: 0, x: goal.x, y: TOP - feetUnderEye(0), z: goal.z }], 0, index.floorAt, index.rev());
     for (let i = 0; i < 1200 && Math.hypot(goal.x - e.position.x, goal.z - e.position.z) > 1; i++) {
       const p = e.position, heightGrid = heightGridAt(p.x, p.z, p.y - 0.5, index.floorAt);
-      const { gx, gz } = steerGoalCell(goal.x, goal.z, p.x, p.z);
-      const path = findLocalPath(heightGrid, 4, 4, gx, gz);
-      const to = path?.length > 1 ? { x: cellCentre(path[1][0], gridOrigin(p.x)), z: cellCentre(path[1][1], gridOrigin(p.z)) } : goal;
+      const near = () => { // out of the map's reach it feels its way (game/mobBrain.ts Walk.to)
+        const { gx, gz } = steerGoalCell(goal.x, goal.z, p.x, p.z), path = findLocalPath(heightGrid, 4, 4, gx, gz);
+        return path?.length > 1 ? { x: cellCentre(path[1][0], gridOrigin(p.x)), z: cellCentre(path[1][1], gridOrigin(p.z)) } : goal;
+      };
+      const to = ways.step(0, p.x, p.z, p.y - 0.5) ?? near();
       const d = Math.hypot(to.x - p.x, to.z - p.z) || 1, step = Math.min(0.15, d);
       const m = clampMove(heightGrid, p.x, p.z, p.x + ((to.x - p.x) / d) * step, p.z + ((to.z - p.z) / d) * step);
       p.x = m.x; p.z = m.z;
@@ -114,6 +119,23 @@ describe('the buildings at home stand in everyone\'s way', () => {
       if (left > 1.5) stuck.push(`from ${(a * 57.3).toFixed(0)} deg to (${goal.x.toFixed(1)}, ${goal.z.toFixed(1)}): ${left.toFixed(1)} m short`);
     }
     expect(stuck).toEqual([]);
+  });
+
+  it('no blow goes through a wall of the village, from either side', () => {
+    const index = home(), bare = createGroundIndex();
+    const through = [];
+    let n = 0;
+    for (const [x, z] of COLUMNS) for (const [dx, dz] of [[1, 0], [0, 1]]) {
+      if (walls.has(`${x + dx},${z + dz}`) || walls.has(`${x - dx},${z - dz}`)) continue; // a thin wall, open on both sides
+      n++;
+      const a = { x: x + 0.5 + dx * 1.1, z: z + 0.5 + dz * 1.1 }, b = { x: x + 0.5 - dx * 1.1, z: z + 0.5 - dz * 1.1 };
+      if (blowLands(index.floorAt, a, TOP, b, TOP) || blowLands(index.floorAt, b, TOP, a, TOP)) through.push([x, z]);
+      expect(blowLands(bare.floorAt, a, TOP, b, TOP)).toBe(true);
+    }
+    expect(n, 'SETUP: the village has no thin wall').toBeGreaterThan(3);
+    expect(through).toEqual([]);
+    const [x, z] = COLUMNS[0];
+    expect(blowLands(index.floorAt, { x: x - 1, z }, TOP + 4, { x: x + 1, z }, TOP + 4), 'over the roof').toBe(true);
   });
 
   it('a spider, which goes up any wall, is stopped by a house too', () => {
