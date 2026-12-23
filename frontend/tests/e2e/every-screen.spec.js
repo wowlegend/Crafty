@@ -15,7 +15,7 @@ test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the
 
 /** The flag each panel stands under; the menu's own pages are left by the strip's X, a counter by its own. */
 const PAGES = {
-  gear: 'showInventory', powers: 'showPowers', quests: 'showQuestLog', feats: 'showAchievements',
+  gear: 'showInventory', spells: 'showMagic', talents: 'showSpellUpgrades', quests: 'showQuestLog', feats: 'showAchievements',
   creatures: 'showFieldGuide', build: 'showBuildingTools', settings: 'showSettings', controls: 'showControls', worlds: 'showWorldManager',
   credits: 'showCredits', friends: 'showFriends', chest: 'showChestInterface', trade: 'showTradingInterface', forge: 'showForge',
   crates: 'showCrates', 'pup name': 'showPupName',
