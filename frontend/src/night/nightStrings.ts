@@ -1,4 +1,4 @@
-// nightStrings.js — the night chunk's own lines, and how they join the game's string tables (i18n/strings.js), which t()
+// nightStrings.ts — the night chunk's own lines, and how they join the game's string tables (i18n/strings.js), which t()
 // and tIn() read at the call. It lives in the night chunk, its only caller, so the boot chunk pays nothing for it
 // (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table before it
 // resolves the t() calls, so a key that lives only here resolves there as it will in the game.
@@ -171,21 +171,23 @@ export const NIGHT_STRINGS = {
   },
 };
 
+type Table = Record<string, string>;
 /**
  * Add `tables` (en and zh-CN with the same keys) to the game's tables, or throw, so a line never ships in one language
  * only. A key the tables already hold keeps its text: the same text is skipped (a chunk loaded again), a different one
  * throws. Nothing is added unless every key passes. Returns the keys added.
  */
-export function mergeStrings(tables) {
+export function mergeStrings(tables: Readonly<Record<string, Readonly<Table>>>): string[] {
+  const into: Record<string, Table> = STRINGS;
   const [en, zh] = LOCALES.map((loc) => tables[loc] || {});
   const keys = Object.keys(en);
   const bad = [...Object.keys(zh), ...keys].filter((k) => !(k in en && k in zh)
-    || (k in STRINGS.en && (STRINGS.en[k] !== en[k] || STRINGS['zh-CN'][k] !== zh[k])));
+    || (k in into.en && (into.en[k] !== en[k] || into['zh-CN'][k] !== zh[k])));
   if (bad.length) throw new Error(`mergeStrings: unpaired or clashing keys ${bad}`);
-  const added = keys.filter((k) => !(k in STRINGS.en));
+  const added = keys.filter((k) => !(k in into.en));
   for (const k of added) {
-    STRINGS.en[k] = en[k];
-    STRINGS['zh-CN'][k] = zh[k];
+    into.en[k] = en[k];
+    into['zh-CN'][k] = zh[k];
   }
   return added;
 }

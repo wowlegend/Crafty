@@ -1,4 +1,4 @@
-// shrineHoldViews.jsx — what the player sees of a hold at a shrine (W3-B R2): the ring on the ground and the bar on the
+// shrineHoldViews.tsx — what the player sees of a hold at a shrine (W3-B R2): the ring on the ground and the bar on the
 // HUD. They ride the night chunk; the boot chunk mounts them through two slots that read the store's holdViews and
 // render them only while a hold is live (world/Terrain.jsx HoldRingSlot, HUD.jsx HoldBarSlot).
 //
@@ -6,9 +6,9 @@
 // it ends; the bar's fill is written in a rAF from the world clock, a transform only, so nothing re-renders per frame.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.js';
-import { useT } from '../i18n/i18n.js';
-import { HOLD, holdProgress } from './shrineHold.js';
+import { worldNow } from '../game/worldClock.ts';
+import { useT } from '../i18n/i18n.ts';
+import { HOLD, holdProgress } from './shrineHold.ts';
 
 const EMBER = '#FFB347';
 const WARN = '#E0482E';
@@ -30,8 +30,8 @@ export function HoldRing() {
 export function HoldBar() {
   const t = useT();
   const hold = useGameStore((s) => s.shrineHold);
-  const fill = useRef(null);
-  const left = useRef(null);
+  const fill = useRef<HTMLElement>(null);
+  const left = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!hold) return undefined;
     let raf = 0;

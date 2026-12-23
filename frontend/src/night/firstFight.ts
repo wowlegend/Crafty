@@ -123,7 +123,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   return {
     stage: () => stage,
     /** Where the husk's fire is now, for whoever draws it, or null. */
-    sparkAt() {
+    sparkAt(): Triple | null {
       if (!spark) return null;
       const u = Math.min(1, (now() - spark.since) / SPARK_MS), k = u * u * (3 - 2 * u);
       return [

@@ -10,12 +10,13 @@ import { MOB_TYPES } from '../game/mobTypes.ts';
 
 /** The villager who gives a beat. */
 export type Giver = 'guide' | 'smith' | 'healer' | 'merchant';
+export type BeatId = 'gate' | 'forge' | 'siege' | 'shrine' | 'captain' | 'dragon';
 /** What meets a taken beat. */
 export type BeatEvent = 'kill' | 'buy' | 'dawn' | 'shrine' | 'captain' | 'dragon';
 /** What a beat may read of the world as it stands. */
 export type SpineWorld = Partial<Pick<GameState, 'questState' | 'litShrines' | 'bossDefeated'>>;
 export interface Beat {
-  readonly id: string;
+  readonly id: BeatId;
   readonly giver: Giver;
   readonly on: BeatEvent;
   readonly standing?: (world: SpineWorld) => boolean;

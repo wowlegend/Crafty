@@ -32,6 +32,7 @@ import type { Book } from '../fishing/book.ts';
 import type { CatchId } from '../fishing/fish.ts';
 import type { GiantName, Rarity, WeaponName } from '../game/weapons.ts';
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
+import type { Whereabouts } from '../night/questSpineViews.tsx';
 import type { Gear } from '../travel/gear.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
@@ -192,7 +193,7 @@ interface Filled {
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
   spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
-  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
+  spineViews: { Card: ComponentType; Objective: ComponentType; target(spine: QuestSpine | null): Whereabouts | null; open(spine: QuestSpine | null): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
   litShrines: ShrineKey[];
