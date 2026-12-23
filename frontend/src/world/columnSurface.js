@@ -32,12 +32,6 @@ export function aboveTreeLine(surfaceY, n) {
   return surfaceY >= wanderedLine(TREE_LINE, n);
 }
 
-/** One column's groundY alone, as columnSurface gives it: for a reader that needs the ground's shape and not its blocks. */
-export function columnGround(noise2D, worldX, worldZ) {
-  const { continent, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
-  return { groundY: continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight };
-}
-
 /**
  * One column's surface: { surfaceY, groundY (the unfloored height), surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
  * continent, moisture, temperature, river (heightAt.js riverAt) }. The beach override and the altitude lines are applied here, once.

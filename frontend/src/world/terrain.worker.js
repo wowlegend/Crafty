@@ -2,7 +2,7 @@ import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub, hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
-import { pickBiome, BIOME_ID, BIOME_TINT } from './biomeTable.js';
+import { pickBiome, BIOME_TINT } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
@@ -10,18 +10,18 @@ import { applyCaveCA } from './caveCA.js';
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
 import { computeHeight } from './heightAt.js';
-import { columnSurface, aboveTreeLine } from './columnSurface.js';
+import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { columnTops, GRASS_CODE } from './grassField.js';
-import { meadowClumps, blendedGround, meshGround } from './meadow.js';
+import { meadowClumps, standingGround } from './meadow.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
 import { groundHeight, APRON, SPAN } from './smoothMesher.js';
-import { chunkColumns, meshSmoothChunk, groundMask, clearGround, meadowGround } from './smoothChunk.js';
+import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, clearGround, meadowGround } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, layersUsed } from './chunkLayout.js';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.js's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;
@@ -59,6 +59,8 @@ function growCell(blocks, index, block) {
 let smoothGround = false;
 const groundChunks = new Map();
 const columnChunks = new Map();
+// Every chunk's own columns (world/smoothChunk.js chunkSurface), which its generation and its neighbours' aprons read.
+const surfaceChunks = new Map();
 const loadedKeys = new Set();
 // The `seq` of the last placement edit applied (world/placeAtHit.js numbers each through world/placedCellColliders.js).
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
@@ -81,6 +83,7 @@ function seedWorld(seed) {
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
+  surfaceChunks.clear();
   clearSmooth();
 }
 
@@ -183,6 +186,7 @@ self.onmessage = function(e) {
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
+    surfaceChunks.clear();
     clearSmooth();
 
     if (Array.isArray(modifications)) {
@@ -205,6 +209,7 @@ function dropChunk(key) {
   chunks.delete(key);
   biomeChunks.delete(key);
   treeChunks.delete(key);
+  surfaceChunks.delete(key);
   groundChunks.delete(key);
   columnChunks.delete(key);
 }
@@ -259,7 +264,7 @@ function postChunkMesh(cx, cz, key, chunkBlocksAll) {
   });
   const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
-  const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT);
+  const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, layersUsed(blocks));
   const meadow = chunkMeadow(cx, cz, key, blocks, topCodes, topYs, meshData);
   self.postMessage({
     type: 'chunk_mesh',
@@ -302,23 +307,12 @@ function treeFootY(cx, cz, key, rec) {
 /** The chunk's meadow (world/meadow.js): its clumps on every grass column. On the smooth ground a clump stands on the
  *  chunk's own surface where its mesh lies over the clump, and on the blended column centres along the seam where only
  *  the neighbour's does, keeping off edited columns there; on cubes it stands on its column's top face. */
-// A mesh height this far under the blended column centres is not the ground's surface (natural ground parts from the
-// blend by centimetres, the Hearth's eased ground by an eighth of a metre).
-const CAVE_UNDER = 1;
 function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
   const grass = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   for (let i = 0; i < grass.length; i++) grass[i] = topCodes[i] === GRASS_CODE ? 1 : 0;
   let groundAt;
   if (smoothGround) {
-    const heightOf = meadowGround({ columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key) });
-    // The smooth ground's triangles carry 1 in their colour's third channel (world/smoothMesher.js).
-    const onMesh = meshGround(mesh, (t) => mesh.colors[mesh.indices[t] * 3 + 2] === 1, CHUNK_SIZE);
-    groundAt = (lx, lz) => {
-      const y = onMesh(lx, lz), blend = blendedGround(heightOf, lx, lz);
-      // Within half a cell of the chunk's edge its own surface may stop short while a cave's floor or roof runs on under
-      // it, metres down: the highest smooth triangle there is the cave's, and the blend is the ground.
-      return Number.isFinite(y) && !(y < blend - CAVE_UNDER) ? y : blend;
-    };
+    groundAt = standingGround(mesh, meadowGround({ columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key) }), CHUNK_SIZE);
   } else {
     groundAt = (lx, lz) => topYs[Math.floor(lx) + Math.floor(lz) * CHUNK_SIZE] + 1;
   }
@@ -348,10 +342,23 @@ function smoothChunkMesh(cx, cz, key, blocks) {
 function columnsOf(cx, cz, key) {
   let columns = columnChunks.get(key);
   if (!columns) {
-    columns = chunkColumns(noise2D, cx, cz);
+    const around = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) around.push(surfaceOf(cx + dx, cz + dz));
+    columns = chunkColumns((dx, dz) => around[slotOf(dx, dz)]);
     columnChunks.set(key, columns);
   }
   return columns;
+}
+
+/** The chunk's own columns, kept while its blocks are. */
+function surfaceOf(cx, cz) {
+  const key = `${cx}_${cz}`;
+  let surface = surfaceChunks.get(key);
+  if (!surface) {
+    surface = chunkSurface(noise2D, cx, cz);
+    surfaceChunks.set(key, surface);
+  }
+  return surface;
 }
 
 /**
@@ -542,67 +549,52 @@ function spawnSupportBeams(blocks, cx, cz) {
   }
 }
 
+/** The blocks as the terrain pass left them, for the chunk being generated. */
+const terrainPassBuf = new Uint8Array(VOLUME);
+
 function generateChunkData(cx, cz) {
   const blocks = new Uint8Array(VOLUME);
-  // Q14 BIOME TINT: one id per COLUMN (not per voxel — biome is a 2D climate property, so a 16x16 byte
-  // array is the whole of it). Filled in the pass that already calls pickBiome, so it costs one array
-  // write per column and no extra noise sampling. The mesher bakes it into a free vertex channel.
-  const biomeIds = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   const startX = cx * CHUNK_SIZE;
   const startZ = cz * CHUNK_SIZE;
 
-  // 1. Raw Biome & Height Grid Generation
+  // 1. Raw Biome & Height Grid Generation. The columns' surfaces (height, climate biome, beach and the altitude lines) come
+  // from the shared world/columnSurface.js, which reads world/heightAt.js computeHeight: climate.js reads the SAME
+  // function, so the voxels and the main thread's sampler cannot drift (the heightat-single-source gate).
+  const surface = surfaceOf(cx, cz);
+  let highest = SEA_LEVEL;
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
       const worldX = startX + x;
       const worldZ = startZ + z;
-      
-      // The column's surface (height, climate biome, beach and the altitude lines) comes from the shared
-      // world/columnSurface.js, which reads world/heightAt.js computeHeight: climate.js reads the SAME function, so the
-      // voxels and the main thread's sampler cannot drift (the heightat-single-source gate).
-      const { surfaceY, surfaceBlock, secondaryBlock, biome: picked } = columnSurface(noise2D, worldX, worldZ);
-      // Recorded from the CLIMATE pick: the beach and the altitude lines swap the surface BLOCK, they do not move the
-      // column into a different biome. Tinting a beach by its parent biome is correct — a jungle beach and a snow beach
-      // should not read the same.
-      biomeIds[columnIndex(x, z)] = BIOME_ID[picked.name] ?? 0;
-
-      for (let y = 0; y < CHUNK_HEIGHT; y++) {
-        const index = getIndex(x, y, z);
-        
-        if (y > surfaceY) {
-          blocks[index] = seaFillsCell(y, surfaceY) ? 9 : 0; // Water up to the sea level, air above (oceanProfile.js)
-        } else {
-          // Swiss Cheese 3D Caves Noise carving
-          // Under the wild lands' ranges a column is up to 200 m of rock; caves stop at CAVE_TOP, so a mountain costs
-          // the generator no more 3D noise than the home valley's columns do.
-          const caveNoise = y < CAVE_TOP ? noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) : 0;
-          const caveThreshold = y < 20 ? 0.3 : 0.45;
-
-          // THE CELLS AT y 0 ARE THE WORLD'S FLOOR: nothing lies under them. Carved, a cave floor opened onto the void in
-          // about a fifth of the columns round the spawn (registry REVIEW:l4:caves-open-the-world-floor), and a player
-          // walking a cave fell out of the world (tests/gates/world-floor-gates.test.js).
-          if (y > 0 && y < surfaceY - 4 && y < CAVE_TOP && caveNoise > caveThreshold) {
-            blocks[index] = 0; // Cave hollow
-          } else {
-            if (y === surfaceY) {
-              blocks[index] = surfaceBlock;
-            } else if (y >= surfaceY - 3) {
-              blocks[index] = secondaryBlock;
-            } else {
-              // S6: deep solid voxels are mostly Stone (3) but deterministically seeded with depth-banded
-              // ores (10 coal .. 13 diamond) so mining has a payoff. Capture-safe (deep, position-hashed).
-              blocks[index] = oreCodeFor(worldX, y, worldZ, surfaceY);
-            }
-          }
-        }
+      const c = columnIndex(x, z);
+      const surfaceY = surface.topY[c];
+      if (surfaceY > highest) highest = surfaceY;
+      // The ground: its surface block, three of the block under it, then stone, deterministically seeded with depth-banded
+      // ores (10 coal .. 13 diamond) so mining has a payoff (S6; capture-safe: deep, position-hashed).
+      for (let y = 0; y < surfaceY - 3; y++) blocks[voxelIndex(x, y, z)] = oreCodeFor(worldX, y, worldZ, surfaceY);
+      for (let y = Math.max(0, surfaceY - 3); y < surfaceY; y++) blocks[voxelIndex(x, y, z)] = surface.second[c];
+      blocks[voxelIndex(x, surfaceY, z)] = surface.top[c];
+      // Water up to the sea level over it, air above.
+      for (let y = surfaceY + 1; seaFillsCell(y, surfaceY); y++) blocks[voxelIndex(x, y, z)] = 9;
+      // Swiss Cheese 3D Caves Noise carving. THE CELLS AT y 0 ARE THE WORLD'S FLOOR: nothing lies under them. Carved, a
+      // cave floor opened onto the void in about a fifth of the columns round the spawn (registry
+      // REVIEW:l4:caves-open-the-world-floor), and a player walking a cave fell out of the world
+      // (tests/gates/world-floor-gates.test.js). Under the wild lands' ranges a column is up to 200 m of rock; caves stop
+      // at CAVE_TOP, so a mountain costs the generator no more 3D noise than the home valley's columns do.
+      const caveTop = Math.min(surfaceY - 4, CAVE_TOP);
+      for (let y = 1; y < caveTop; y++) {
+        if (noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) > (y < 20 ? 0.3 : 0.45)) blocks[voxelIndex(x, y, z)] = 0;
       }
     }
   }
 
   // 2. Smooth Deep Caves via 3D Cellular Automata (below Y < 20)
   applyCellularAutomata(blocks);
-  // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.js).
-  const terrainPass = smoothGround ? blocks.slice() : null;
+  // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.js). It
+  // filled no cell over `highest`, so only the layers up to it are kept.
+  const terrainCells = (highest + 1) * CHUNK_AREA;
+  const terrainPass = smoothGround ? terrainPassBuf : null;
+  if (terrainPass) terrainPass.set(blocks.subarray(0, terrainCells));
 
   // 3. Stamp Asynchronous Blueprint Structures (Cobblestone Dungeon chambers)
   stampStructures(blocks, cx, cz, terrainPass);
@@ -618,6 +610,7 @@ function generateChunkData(cx, cz) {
       const worldX = startX + x;
       const worldZ = startZ + z;
       
+      if (!(vegRandom(worldX, worldZ, 1) < 0.02)) continue;
       let surfaceY = -1;
       for (let y = CHUNK_HEIGHT - 1; y >= 0; y--) {
         const type = blocks[voxelIndex(x, y, z)];
@@ -627,7 +620,7 @@ function generateChunkData(cx, cz) {
         }
       }
 
-      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
+      const fh = surfaceY > SEA_LEVEL && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
@@ -786,7 +779,7 @@ function generateChunkData(cx, cz) {
   stampHub(blocks, cx, cz);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
-  const ground = terrainPass ? groundMask(blocks, terrainPass) : null;
+  const ground = terrainPass ? groundMask(blocks, terrainPass, terrainCells) : null;
 
   // 6. Apply late player in-game block modifications over the chunk data
   const modKey = `${cx}_${cz}`;
@@ -798,7 +791,8 @@ function generateChunkData(cx, cz) {
     }
   }
 
-  biomeChunks.set(`${cx}_${cz}`, biomeIds);
+  // Q14 BIOME TINT: one id per COLUMN (biome is a 2D climate property). The mesher bakes it into a free vertex channel.
+  biomeChunks.set(`${cx}_${cz}`, surface.biome);
   treeChunks.set(`${cx}_${cz}`, trees);
   if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
