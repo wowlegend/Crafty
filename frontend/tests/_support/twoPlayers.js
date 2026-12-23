@@ -108,7 +108,7 @@ async function start(page, { land, night }) {
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
   if (land) {
-    const w = new page.window.Worker('/src/world/terrain.worker.js');
+    const w = new page.window.Worker('/src/world/terrain.worker.ts');
     await w.ready;
     page.heard = [];
     const edits = game.edits.createCellEdits((m) => w.postMessage(m), { onBroken: (b) => game.mine.creditBrokenBlock(b) });
