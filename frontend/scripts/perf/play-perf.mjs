@@ -1,0 +1,349 @@
+#!/usr/bin/env node
+// play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
+//
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night]
+//        [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
+//
+// LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
+// is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
+// a player calls it playable, whatever the flags say), and every chunk of the tier's view standing.
+// WALK, STREAM and NIGHT run on a second page with the tier pinned and the frame cap off, so a frame's length is its cost
+// and not the display's. For each: the frame interval (p50, p95, p99, worst), the main thread's own work in it (every
+// animation-frame callback, timed), long tasks and heap growth. STREAM glides the body 14 m/s (the base run) over new
+// land at a fixed height, so every run meets the same chunks; NIGHT puts NIGHT_MOBS hostiles round the player.
+//
+// An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
+// unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
+import { chromium } from '@playwright/test';
+import { createServer } from 'node:http';
+import { brotliCompressSync, constants } from 'node:zlib';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { standInPointerLock } from '../visual/_probe.mjs';
+import { profileSeed, seedStorage } from '../visual/_profile.mjs';
+import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
+import { probePort } from '../visual/_serve.mjs';
+import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
+
+const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const has = (k) => process.argv.includes(k);
+const BUILD = resolve(arg('--build', join(APP, 'build')));
+const TIER = arg('--tier', 'high');
+const RENDERER = arg('--renderer', 'webgpu');
+const ONLY = new Set(arg('--only', 'load,walk,stream,night').split(','));
+const PORT = probePort(import.meta.url);
+const [VW, VH] = arg('--size', '1280x800').split('x').map(Number);
+const VIEWPORT = { width: VW, height: VH };
+const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
+const SCENE_S = Number(arg('--seconds', '10'));
+const NIGHT_MOBS = 20;
+const STREAM_MPS = 14;
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+class CouldNotMeasure extends Error {}
+// A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
+const BLANK = '/__blank';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
+
+/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. */
+async function serveBuild() {
+  const packed = new Map();
+  const read = (path) => {
+    if (packed.has(path)) return packed.get(path);
+    const file = join(BUILD, normalize(path === '/' ? '/index.html' : path));
+    if (!file.startsWith(BUILD) || !existsSync(file) || !statSync(file).isFile()) return null;
+    const ext = extname(file);
+    const raw = readFileSync(file);
+    const br = SQUEEZED.has(ext);
+    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
+    packed.set(path, entry);
+    return entry;
+  };
+  const server = createServer((req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
+    const e = read(pathname);
+    if (!e) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
+    res.end(e.body);
+  });
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+  const html = readFileSync(join(BUILD, 'index.html'), 'utf8');
+  for (const m of html.matchAll(/"(\/assets\/[^"]+)"/g)) read(m[1]);
+  return { url: `http://localhost:${PORT}`, close: () => server.close() };
+}
+
+/** IN THE PAGE, before its scripts: every animation-frame callback timed, by frame, and the page's milestones. */
+function instrument() {
+  const P = window.__pp = { frames: null, long: [], marks: {} };
+  const mark = (k) => { if (!(k in P.marks)) P.marks[k] = performance.now(); };
+  P.mark = mark;
+  const native = window.requestAnimationFrame.bind(window);
+  let stamp = -1; let busy = 0;
+  window.requestAnimationFrame = (cb) => native((t) => {
+    if (t !== stamp) {
+      if (P.frames && stamp >= 0) P.frames.push([t - stamp, busy]);
+      stamp = t; busy = 0;
+    }
+    const s = performance.now();
+    try { cb(t); } finally { busy += performance.now() - s; }
+  });
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) P.long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* not exposed */ }
+  const watch = () => {
+    if (!('start' in P.marks)) {
+      const b = document.querySelector('[data-testid="title-start"], [data-testid="title-continue"]');
+      if (b) {
+        mark('startMounted');
+        let o = 1;
+        for (let el = b; el && el !== document.body; el = el.parentElement) o *= Number(getComputedStyle(el).opacity);
+        if (o > 0.5) mark('start');
+      }
+    }
+    const s = window.useGameStore?.getState?.();
+    if (s) {
+      mark('scriptsRan');
+      if (document.querySelector('canvas')) mark('canvas');
+      if (s.getGeneratedChunks?.().size) mark('firstLand');
+      if (s.isSpawnChunkLoaded) mark('worldBuilt');
+    }
+    if (!('playable' in P.marks) || !('viewFull' in P.marks)) native(watch);
+  };
+  native(watch);
+}
+
+/** IN THE PAGE: chunks standing round the camera, against the tier's square. */
+function viewReading() {
+  const s = window.useGameStore.getState();
+  const rb = s.playerRigidBodyRef?.current?.translation?.();
+  return { at: rb ? [rb.x, rb.y, rb.z] : null, chunks: s.getGeneratedChunks ? s.getGeneratedChunks().size : Object.keys(s.debugChunks || {}).length, tier: s.qualityTier };
+}
+
+async function launch() {
+  const custom = arg('--chromium', null);
+  const flags = [...WEBGPU_LAUNCH_ARGS, '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
+  return chromium.launch(custom
+    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+    : { channel: 'chromium', headless: true, args: flags });
+}
+
+async function openPage(browser, { line }) {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const net = { bytes: 0, files: 0 };
+  await cdp.send('Network.enable');
+  cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
+  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
+  await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
+  await page.addInitScript(instrument);
+  return { context, page, cdp, net };
+}
+
+const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
+
+async function measureLoad(browser, url) {
+  const { context, page, net } = await openPage(browser, { line: true });
+  try {
+    await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => 'start' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
+    const atStart = { ...net };
+    // The body's place before the click, so standing still is not read as movement.
+    await page.evaluate(() => {
+      const from = () => window.useGameStore.getState().playerRigidBodyRef?.current?.translation?.() ?? null;
+      let last = null;
+      const tick = () => {
+        const p = from();
+        if (p && last && Math.hypot(p.x - last.x, p.z - last.z) > 0.02) window.__pp.mark('playable');
+        else last = p ? { x: p.x, z: p.z } : last;
+        if (!('playable' in window.__pp.marks)) setTimeout(tick, 16);
+      };
+      tick();
+      window.__pp.mark('clicked');
+    });
+    await page.evaluate(() => { (document.querySelector('[data-testid="title-start"]') ?? document.querySelector('[data-testid="title-continue"]')).click(); });
+    await page.waitForFunction(() => 'worldBuilt' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
+    await delay(150);
+    await page.evaluate(standInPointerLock);
+    // A headless page refuses the game's own ask for the pointer, some time later on a slow machine, and the refusal drops
+    // the input gate: say it is locked again until the player moves.
+    await page.evaluate(() => { const say = () => { if ('playable' in window.__pp.marks) return; document.dispatchEvent(new Event('pointerlockchange')); setTimeout(say, 200); }; say(); });
+    await page.keyboard.down('KeyW');
+    try { await page.waitForFunction(() => 'playable' in window.__pp.marks, null, { timeout: 25000, polling: 50 }); } catch {
+      const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.titleCovering, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
+      throw new CouldNotMeasure(`the player never moved under a held W: ${JSON.stringify(why)}`);
+    }
+    const atPlay = { ...net };
+    await page.keyboard.up('KeyW');
+    // The view is full once the chunk count has stood still for 1.5 s.
+    let count = -1; let since = Date.now();
+    for (const until = Date.now() + 60000; Date.now() < until;) {
+      const n = (await page.evaluate(viewReading)).chunks;
+      if (n !== count) { count = n; since = Date.now(); await page.evaluate(() => { window.__pp.marks.viewFull = performance.now(); }); }
+      if (Date.now() - since > 1500) break;
+      await delay(50);
+    }
+    const r = await page.evaluate(() => ({ marks: window.__pp.marks, long: window.__pp.long, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null }));
+    const ms = (v) => (v == null ? null : Math.round(v));
+    const longTo = (t) => Math.round(r.long.filter(([s]) => s < t).reduce((a, [, d]) => a + d, 0));
+    return {
+      firstPaintMs: ms(r.fcp), scriptsRanMs: ms(r.marks.scriptsRan), startButtonMs: ms(r.marks.start), canvasMs: ms(r.marks.canvas), firstLandMs: ms(r.marks.firstLand), worldBuiltMs: ms(r.marks.worldBuilt), playableMs: ms(r.marks.playable),
+      viewFullMs: ms(r.marks.viewFull), chunks: count, longTasksToPlayableMs: longTo(r.marks.playable), longestTaskMs: Math.round(Math.max(0, ...r.long.map(([, d]) => d))),
+      kbToStart: Math.round(atStart.bytes / 1024), kbToPlayable: Math.round(atPlay.bytes / 1024), filesToPlayable: atPlay.files, tier: (await page.evaluate(viewReading)).tier,
+    };
+  } finally { await context.close(); }
+}
+
+async function openPlay(browser, url) {
+  const p = await openPage(browser, { line: false });
+  const errors = [];
+  p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
+  await p.page.goto(`${url}/?lookbook=1${rendererSearch ? `&${rendererSearch}` : ''}`, { waitUntil: 'commit' });
+  await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
+  await p.page.evaluate((tier) => { window.__craftyLookbook.pinTier(tier); window.useGameStore.setState({ frameCap: 0, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, TIER);
+  await p.page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 100 });
+  await delay(300);
+  await p.page.evaluate(standInPointerLock);
+  await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); window.useGameStore.setState({ takeDamage: () => {}, damagePlayer: () => {} }); });
+  // The view stands and the lazy models have drawn.
+  let count = -1; let since = Date.now();
+  for (const until = Date.now() + 90000; Date.now() < until && Date.now() - since < 4000;) {
+    const n = (await p.page.evaluate(viewReading)).chunks;
+    if (n !== count) { count = n; since = Date.now(); }
+    await delay(200);
+  }
+  return { ...p, errors };
+}
+
+async function scene(p, seconds, { profile = false } = {}) {
+  await p.page.evaluate(() => globalThis.gc?.());
+  if (profile) { await p.cdp.send('Profiler.enable'); await p.cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await p.cdp.send('Profiler.start'); }
+  const before = await p.page.evaluate(() => {
+    window.__pp.frames = [];
+    let last = performance.memory?.usedJSHeapSize ?? 0; let grown = 0;
+    window.__pp.heap = setInterval(() => { const n = performance.memory?.usedJSHeapSize ?? 0; if (n > last) grown += n - last; last = n; window.__pp.grown = grown; }, 100);
+    return { t: performance.now(), long: window.__pp.long.length };
+  });
+  await delay(seconds * 1000);
+  const raw = await p.page.evaluate((b) => { clearInterval(window.__pp.heap); const f = window.__pp.frames; window.__pp.frames = null; return { f, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown ?? 0, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
+  const out = { ...summarizeFrames(raw.f), longTasks: raw.long.length, longestTaskMs: Math.round(Math.max(0, ...raw.long)), allocMBps: +(raw.grown / 1048576 / raw.sec).toFixed(1) };
+  if (profile) out.hot = hotFunctions((await p.cdp.send('Profiler.stop')).profile, 45);
+  return out;
+}
+
+/** What one frame asks of the GPU, over about a second, apart from the timed scene because counting costs time too. */
+async function census(page) {
+  return page.evaluate(async () => {
+    if (!window.GPURenderPassEncoder) return null;
+    const n = { passes: 0, draws: 0, writes: 0, writeKB: 0, bundles: 0 };
+    const undo = [];
+    const wrap = (proto, name, count) => { const f = proto[name]; proto[name] = function counted(...a) { count(a); return f.apply(this, a); }; undo.push(() => { proto[name] = f; }); };
+    wrap(GPURenderPassEncoder.prototype, 'draw', () => { n.draws += 1; });
+    wrap(GPURenderPassEncoder.prototype, 'drawIndexed', () => { n.draws += 1; });
+    wrap(GPURenderPassEncoder.prototype, 'executeBundles', () => { n.bundles += 1; });
+    wrap(GPUCommandEncoder.prototype, 'beginRenderPass', () => { n.passes += 1; });
+    wrap(GPUQueue.prototype, 'writeBuffer', (a) => { n.writes += 1; n.writeKB += (a[4] ?? a[2]?.byteLength ?? 0) / 1024; });
+    let frames = 0;
+    const t0 = performance.now();
+    await new Promise((done) => { const tick = () => { frames += 1; if (performance.now() - t0 > 1200 && frames > 20) done(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    undo.forEach((f) => f());
+    return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, +(v / frames).toFixed(1)]));
+  });
+}
+
+async function measurePlay(browser, url, report) {
+  const p = await openPlay(browser, url);
+  const profile = has('--profile');
+  try {
+    report.play = { renderer: await p.page.evaluate(() => window.__craftyLookbook.info?.().gl ?? null), view: await p.page.evaluate(viewReading) };
+    if (ONLY.has('walk')) {
+      await p.page.evaluate(() => { window.__craftyLookbook.clearHostiles({ radius: 200 }); window.__craftyLookbook.look({ heading: 0, pitch: 0 }); });
+      await p.page.keyboard.down('KeyW');
+      report.walk = await scene(p, SCENE_S, { profile });
+      report.walk.perFrame = await census(p.page);
+      await p.page.keyboard.up('KeyW');
+      report.walk.end = (await p.page.evaluate(viewReading)).at;
+    }
+    if (ONLY.has('night')) {
+      await p.page.evaluate(() => window.__craftyLookbook.stand({ position: [0, 56, 6] }));
+      await delay(1500);
+      const n = await p.page.evaluate(({ want }) => {
+        const s = window.useGameStore.getState();
+        window.__craftyLookbook.setCycle(0.75);
+        window.__craftyLookbook.look({ heading: 0, pitch: -5 });
+        const b = s.playerRigidBodyRef.current.translation();
+        const types = ['zombie', 'skeleton', 'spider', 'zombie', 'skitterling'];
+        let made = 0;
+        for (let i = 0; i < want * 4 && made < want; i++) {
+          const a = i * 2.399963; const r = 7 + (i % 12);
+          const x = b.x + Math.cos(a) * r; const z = b.z + Math.sin(a) * r;
+          const y = s.getMobFloor?.(x, z, b.y - 1);
+          if (Number.isFinite(y) && s.spawnMob(x, z, types[made % types.length], y)) made += 1;
+        }
+        window.__ppHeal = setInterval(() => { const st = window.useGameStore.getState(); window.useGameStore.setState({ playerHealth: st.maxHealth }); }, 100);
+        return made;
+      }, { want: NIGHT_MOBS });
+      await delay(3000);
+      report.night = { spawned: n, ...(await scene(p, SCENE_S, { profile })) };
+      report.night.perFrame = await census(p.page);
+      report.night.mobsAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
+      report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
+    }
+    if (ONLY.has('stream')) {
+      await p.page.evaluate(() => { window.__craftyLookbook.clearHostiles({ radius: 500 }); window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.stand({ position: [400, 100, 400] }); window.__craftyLookbook.look({ heading: 90, pitch: -12 }); });
+      await delay(9000);
+      await p.page.evaluate((v) => {
+        const rb = window.useGameStore.getState().playerRigidBodyRef.current;
+        let x = 400; let t0 = performance.now();
+        const at = () => { const t = performance.now(); x += v * Math.min(0.25, (t - t0) / 1000); t0 = t; rb.setTranslation({ x, y: 100, z: 400 }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); if (window.__ppGlide) requestAnimationFrame(at); };
+        window.__ppGlide = true; at();
+      }, STREAM_MPS);
+      report.stream = await scene(p, SCENE_S * 1.5, { profile });
+      report.stream.view = await p.page.evaluate(viewReading);
+      await p.page.evaluate(() => { window.__ppGlide = false; });
+    }
+    report.play.errors = p.errors;
+  } finally { await p.context.close(); }
+}
+
+async function main() {
+  if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
+  const host = await serveBuild();
+  let browser = null;
+  const report = { build: arg('--label', BUILD), at: new Date().toISOString(), host: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, load: +os.loadavg()[0].toFixed(1) }, line: LINE, tier: TIER, viewport: VIEWPORT };
+  try {
+    browser = await launch();
+    const probe = await browser.newPage();
+    await probe.goto(`${host.url}${BLANK}`);
+    report.gpu = await probe.evaluate(async () => { const a = await navigator.gpu?.requestAdapter?.(); const gl = document.createElement('canvas').getContext('webgl2'); const e = gl?.getExtension('WEBGL_debug_renderer_info'); return { webgl: gl ? gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null, webgpu: a ? `${a.info?.vendor} ${a.info?.architecture}${a.info?.isFallbackAdapter ? ' (fallback)' : ''}` : null }; }).catch((e) => ({ error: String(e.message) }));
+    await probe.close();
+    if (classifyRenderer(report.gpu.webgl ?? '') !== 'hardware' && !has('--allow-software')) throw new CouldNotMeasure(`no hardware renderer (${JSON.stringify(report.gpu)})`);
+    if (ONLY.has('load')) {
+      const runs = [];
+      for (let i = 0; i < Number(arg('--loads', '3')); i++) {
+        try { runs.push(await measureLoad(browser, host.url)); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
+      }
+      runs.sort((a, b) => a.playableMs - b.playableMs);
+      if (runs.length) report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
+      if (runs.length) console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
+    }
+    if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    for (const s of ['walk', 'stream', 'night']) {
+      if (!report[s]) continue;
+      const { hot, ...rest } = report[s];
+      console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
+      if (hot) for (const h of hot) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`);
+    }
+    if (report.play) console.log(`play   ${JSON.stringify(report.play)}`);
+    console.log(`host   ${JSON.stringify({ ...report.host, gpu: report.gpu, tier: TIER })}`);
+  } finally {
+    await Promise.race([browser?.close().catch(() => {}), delay(8000)]);
+    host.close();
+  }
+  if (arg('--json', null)) writeFileSync(arg('--json', null), `${JSON.stringify(report, null, 2)}\n`);
+}
+
+main().then(() => process.exit(0), (e) => { console.error(e instanceof CouldNotMeasure ? `play-perf: COULD NOT MEASURE: ${e.message}` : e); process.exit(e instanceof CouldNotMeasure ? 3 : 2); });
