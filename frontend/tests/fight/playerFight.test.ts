@@ -113,6 +113,21 @@ describe('a blade', () => {
     f.press('light'); run(1);
     expect([struck, f.faces(3)]).toEqual([[], false]);
   });
+  it('is not for one in the cave below or behind the wall, and nor are the hero\'s eyes, until there is a way to them', () => {
+    const e = husk(2.4), { f, run } = fighter();
+    let wall = true;
+    f.behind = true;
+    f.books = { ...f.books!, reaches: () => !wall };
+    ecs.remove(e); run(0.05); ecs.add(e); run(1);
+    f.press('light'); run(0.05);
+    expect([f.target, f.focus(), f.me.target]).toEqual([null, null, null]);
+    run(1.5); wall = false; run(0.3);
+    expect(f.focus()?.id).toBe(e.id);
+    wall = true; run(0.4); // a trunk between them for a moment
+    expect(f.focus()?.id).toBe(e.id);
+    run(1);
+    expect(f.focus()).toBeNull();
+  });
   it('is wanted only for a foe before the eye, on the same floor', () => {
     const e = husk(1.6), { f, run } = fighter();
     f.behind = true;
