@@ -50,12 +50,14 @@ describe('SoundProvider audio-ready propagation (B8 spatial-audio init)', () => 
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('exposes the initialized audioContext + sounds to consumers immediately after mount', () => {
+  it('exposes the initialized audioContext + sounds to consumers right after mount, and the synth voices when they load', async () => {
     render(<SoundProvider><Probe /></SoundProvider>);
     // render() flushes mount effects (wrapped in act). After the audio init effect runs, the provider must
     // have re-rendered so the context value carries the populated refs -- not the stale first-render values.
     expect(captured, 'consumer must receive the context').toBeTruthy();
     expect(captured.audioContext, 'audioContext must be exposed after init (was undefined until an unrelated re-render — the "dead until first hostile" bug)').toBeTruthy();
-    expect(Object.keys(captured.sounds || {}).length, 'the synth sound buffers must be exposed after init').toBeGreaterThan(0);
+    // The voices are their own chunk; they fill the bank the consumer already holds.
+    const { sounds } = captured;
+    await vi.waitFor(() => expect(Object.keys(sounds).length, 'the synth voices never reached the bank').toBeGreaterThan(0));
   });
 });

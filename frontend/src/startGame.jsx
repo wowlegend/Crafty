@@ -5,7 +5,7 @@ import { useGameStore } from './store/useGameStore';
 import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { JOIN_CODE } from './net/coopFlag.js';
+import { invitedTo } from './net/invited.js';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.js says why the load comes
@@ -20,12 +20,12 @@ export function startGame(root) {
     </ErrorBoundary>
   );
   const own = () => {
-    if (JOIN_CODE !== null) history.replaceState(null, '', `${location.pathname}?coop`); // a refresh stays with it
+    if (invitedTo !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
     loadOwn();
     play();
   };
-  if (JOIN_CODE !== null && !bootNoteWaits(sessionStore())) {
-    import('./net/boot.jsx').then(({ joinFromInvite }) => joinFromInvite(root, JOIN_CODE, { play, home: own }), own);
+  if (invitedTo !== null && !bootNoteWaits(sessionStore())) {
+    import('./net/boot.jsx').then(({ joinFromInvite }) => joinFromInvite(root, invitedTo, { play, home: own }), own);
   } else own();
 }
 

@@ -16,3 +16,15 @@ it('a slow network gets the newest state, not a queue of old ones in front of th
   link.send({ t: 'hello' });
   expect([fast.sent.length, safe.sent]).toEqual([before + 1, ['.{"t":"hello"}']]);
 });
+
+it('a word that comes with the opening itself waits for whoever listens, in order', () => {
+  const safe = pipe(), fast = pipe();
+  link = makeLink({ safe, fast });
+  for (const t of ['hello', 'then']) safe.onmessage({ data: `.{"t":"${t}"}` });
+  const heard = [];
+  link.onMessage = (m) => { heard.push(m.t); if (m.t === 'hello') link.onMessage = null; };
+  expect(heard).toEqual(['hello']);
+  link.onMessage = (m) => heard.push(m.t);
+  safe.onmessage({ data: '.{"t":"last"}' });
+  expect(heard).toEqual(['hello', 'then', 'last']);
+});

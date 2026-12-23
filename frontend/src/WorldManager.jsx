@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { useT } from './i18n/i18n.js';
+import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
 import { goToWorld } from './game/worldSwitch.js';
@@ -38,7 +39,9 @@ export const WorldManager = ({ onClose }) => {
       // blob cloned the old world). The switch then saves the world in play and reloads into a new world in this slot
       // (game/worldBoot.js): a new world made in place kept the old one's dragon, quests, chests and squad.
       const meta = { name: name.trim(), created_at: new Date().toISOString(), is_public: false, is_owner: true };
-      writeWorld(id, meta, buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } }));
+      const blob = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
+      blob.game_state.worldSeed = mintWorldSeed(); // land nobody has seen (world/worldMint.ts)
+      writeWorld(id, meta, blob);
       if (goToWorld({ fresh: true, world: id })) return say(true, 'world.created');
       // The switch was refused (sessionStorage took no note): the new slot is taken back, so the list keeps no world this
       // tab cannot switch to, and the refusal's "nothing changed" is true.
