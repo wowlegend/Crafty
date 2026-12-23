@@ -12,7 +12,7 @@ import { RARITY_ORDER, RARITY_FILL } from '../../theme/tokens.ts';
 import { getAudioBridge } from '../../audio/audioBridge.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip, type Crates } from '../../game/crates.ts';
-import { CRATE_RARITIES, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
+import { CRATE_RARITIES, TEMPER_MAX, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
 import { Counter } from '../menu/Counter.tsx';
 import { itemName } from '../menu/names.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
@@ -124,7 +124,8 @@ function Reveal({ won }: { won: Won }) {
   const step = RARITY_ORDER.indexOf(weapon.rarity);
   const giant = giantOf(weapon.name);
   const hasGiant = useGameStore((s) => giant !== null && (s.equipment.weapon === giant || s.inventory.blocks[giant] > 0));
-  const note = isNew ? t('crate.new') : hasGiant ? t('crate.temper') : copies === 2 ? t('crate.pair') : t('crate.spare', { n: copies, price: weapon.resale });
+  const tempered = useGameStore((s) => giant !== null && (s.weaponTemper?.[giant] ?? 0) >= TEMPER_MAX);
+  const note = isNew ? t('crate.new') : hasGiant && !tempered ? t('crate.temper') : copies === 2 && !hasGiant ? t('crate.pair') : t('crate.spare', { n: copies, price: weapon.resale });
   return (
     <div className={`crate-reveal text-rarity-${weapon.rarity}`} data-testid="crate-won" data-weapon={weapon.name} data-rarity={weapon.rarity} style={{ '--step': step }}>
       <div className="crate-light" aria-hidden />

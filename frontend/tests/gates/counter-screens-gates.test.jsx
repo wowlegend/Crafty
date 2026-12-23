@@ -4,7 +4,8 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
-import { EMPTY_CRATES, ODDS } from '../../src/game/crates.js';
+import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
+import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
 import { VictoryScreen } from '../../src/ui/VictoryScreen.jsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -35,6 +36,17 @@ describe('the crate', () => {
     expect(useGameStore.getState().inventory.blocks[weapon], 'the weapon shown is not in the bag').toBe(1);
     fireEvent.click(screen.getByTestId('crate-equip'));
     expect(useGameStore.getState().equipment.weapon).toBe(weapon);
+  });
+
+  it('a copy of a weapon whose giant takes no more is told as one to sell, not one for Mara', () => {
+    const giants = CRATE_WEAPONS.map((w) => giantOf(w.name));
+    state({ inventory: { blocks: Object.fromEntries(giants.map((g) => [g, 1])) }, equipment: { weapon: null }, weaponTemper: Object.fromEntries(giants.map((g) => [g, TEMPER_MAX])) });
+    render(<SoundProvider><CratePanel onClose={NOOP} /></SoundProvider>);
+    fireEvent.click(screen.getByTestId('crate-open'));
+    if (screen.queryByTestId('crate-lid')) fireEvent.click(screen.getByTestId('crate-lid'));
+    fireEvent.click(screen.getByTestId('crate-reel'));
+    expect(forgeable(useGameStore.getState())).toEqual([]);
+    expect(screen.getByTestId('crate-note').textContent).toMatch(/^You have 1\. Bram buys spares/);
   });
 });
 
