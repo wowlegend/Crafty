@@ -2,6 +2,7 @@
 import { installSteppedClock } from '../../../scripts/play/_steppedClock.js';
 import { lendPointerLock, makeHands } from './hands.js';
 import { makePlayer } from './player.js';
+import { makeByHand } from './byHand.js';
 import * as see from './see.js';
 import { LEGS } from '../legs/index.js';
 
@@ -25,7 +26,7 @@ GL.getExtension = function ask(name) {
   return ext;
 };
 
-let player = null;
+let player = null, byHand = null;
 window.__robot = {
   legs: LEGS.map((l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload })),
   /** Take the clock once the page stands still enough to be played. */
@@ -46,6 +47,8 @@ window.__robot = {
     const did = Object.fromEntries(Object.entries(player.tally).map(([k, v]) => [k, Math.round(v - before[k])]).filter(([, v]) => v));
     return { name, ok: !error, error, out, game: (performance.now() - t0) / 1000, real: (window.__clock.realNow() - r0) / 1000, did, said: player.said.splice(0) };
   },
+  /** One line of scripts/play/by-hand.mjs. */
+  byHand: (line) => (byHand ??= makeByHand(player))(line),
   /** Stand here for `s` seconds, and answer what comes. */
   wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
