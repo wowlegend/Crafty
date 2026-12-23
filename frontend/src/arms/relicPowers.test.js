@@ -1,0 +1,148 @@
+// Each battle relic through the real monsters, events and store; where relics come from and where one goes.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { ecs, mobsQuery } from '../ecs/world';
+import { GameMethods } from '../GameMethods';
+import { useGameStore } from '../store/useGameStore';
+import { NAME_TO_ID } from '../data/items.js';
+import { EVENTS, emit } from '../game/eventBus.js';
+import { getItemSlot } from '../game/equipment.js';
+import { ALL_RELICS, BATTLE_RELICS, glassDealt, glassTaken } from '../game/relics.js';
+import { isFrozen } from '../game/frost.js';
+import { worldNow } from '../game/worldClock.js';
+import { relicEffectText } from '../ui/relicText.js';
+import { t } from '../i18n/i18n.js';
+import '../ui/crates/armsStrings.js';
+import { resetArms, stepArms } from './armsWorld.js';
+import { bringsRelic, pickRelic, resetRelics, SPARE_COINS, startRelics, stepRelics, takeRelic } from './relicPowers.ts';
+
+let id = 0;
+let stop;
+const s = () => useGameStore.getState();
+const stand = (x, z, health = 100) => ecs.add({ id: ++id, isMob: true, type: 'zombie', health, maxHealth: health, position: new THREE.Vector3(x, 1, z) });
+const wear = (relic, tier = 1) => useGameStore.setState({ equipment: { ...s().equipment, relic }, relicTiers: { [relic]: tier } });
+const hurt = () => mobsQuery.entities.filter((e) => e.health < e.maxHealth).map((e) => e.id).sort((a, b) => a - b);
+const kill = (e) => { e.health = 0; e.dyingUntil = 1; emit(EVENTS.mobKill, e.type, e.position.toArray(), 'player', e); };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['performance', 'Date'] });
+  resetArms();
+  resetRelics();
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  useGameStore.setState({ isAlive: true, playerRigidBodyRef: { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } } });
+  GameMethods.damageMob = (mobId, d) => { const e = mobsQuery.entities.find((m) => m.id === mobId); if (!e) return null; e.health -= d; return e; };
+  GameMethods.spawnLootDrop = vi.fn();
+  stop = startRelics();
+});
+afterEach(() => {
+  stop();
+  for (const e of [...mobsQuery.entities]) ecs.remove(e);
+  delete GameMethods.damageMob;
+  delete GameMethods.spawnLootDrop;
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('what a battle relic does', () => {
+  it('the Storm Anklet: a dodge strikes the nearest, as many as its tier says', () => {
+    const [near] = [stand(0, 2), stand(0, 3), stand(0, 4), stand(0, 5), stand(0, 30)];
+    emit(EVENTS.verbUsed, 'dodge');
+    expect(hurt()).toEqual([]);
+    wear('Storm Anklet');
+    emit(EVENTS.verbUsed, 'dodge');
+    expect(hurt()).toEqual([near.id, near.id + 1, near.id + 2]);
+  });
+
+  it('the Last Word: one kill bursts, and a pack brought low goes off in a chain', () => {
+    wear('Last Word');
+    const first = stand(0, 3), whole = stand(1, 5, 400);
+    kill(first);
+    vi.advanceTimersByTime(400);
+    stepArms(0.016, { x: 0, y: 1, z: 0 });
+    expect(whole.maxHealth - whole.health).toBe(40);
+  });
+
+  it('the Blood Cup: a kill heals', () => {
+    wear('Blood Cup', 2);
+    useGameStore.setState({ playerHealth: 10, maxHealth: 100 });
+    kill(stand(0, 3));
+    expect(s().playerHealth).toBe(21);
+  });
+
+  it('the Winter Heart: a perfect dodge freezes what is near, and an ordinary one nothing', () => {
+    wear('Winter Heart');
+    const near = stand(0, 3), away = stand(0, 20);
+    emit(EVENTS.verbUsed, 'dodge');
+    expect(isFrozen(near, worldNow())).toBe(false);
+    emit(EVENTS.verbUsed, 'perfectDodge');
+    expect(isFrozen(near, worldNow())).toBe(true);
+    expect(isFrozen(away, worldNow())).toBe(false);
+  });
+
+  it('the Glass Fang: more dealt, more taken', () => {
+    expect([glassDealt(s()), glassTaken(s())]).toEqual([1, 1]);
+    wear('Glass Fang', 3);
+    expect([glassDealt(s()), glassTaken(s())]).toEqual([2, 1.5]);
+  });
+
+  it('the Thorn Heart: the monster that struck takes it back, and no other', () => {
+    wear('Thorn Heart');
+    const it_ = stand(0, 2), other = stand(1, 2);
+    emit(EVENTS.playerHurt, `mob:${it_.id}`, 12);
+    emit(EVENTS.playerHurt, 'fall', 12);
+    expect([it_.health, other.health]).toEqual([76, 100]);
+  });
+
+  it('the Ghost Blades: they cut what stands where they pass, once a pass', () => {
+    wear('Ghost Blades');
+    const near = stand(0, 2.2, 1000), away = stand(0, 9);
+    let cuts = 0, was = near.health;
+    for (let i = 0; i < 130; i++) { vi.advanceTimersByTime(16); stepRelics(0.016); if (near.health < was) { cuts++; was = near.health; } }
+    expect(cuts).toBeGreaterThanOrEqual(2);
+    expect(cuts).toBeLessThanOrEqual(6);
+    expect(away.health).toBe(100);
+  });
+});
+
+describe('where relics come from and go', () => {
+  it('every relic is an item, goes in the slot, and says what it does', () => {
+    for (const name of Object.keys(ALL_RELICS)) {
+      expect(NAME_TO_ID[name], name).toBeTruthy();
+      expect(getItemSlot(name)).toBe('relic');
+      expect(relicEffectText(t, name, 1), name).toMatch(/ /);
+    }
+  });
+
+  it('the sixteenth kill brings the first one whatever the luck, and a captain always does', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    for (let i = 0; i < 15; i++) kill(stand(0, 3));
+    expect(GameMethods.spawnLootDrop).not.toHaveBeenCalled();
+    kill(stand(0, 3));
+    expect(GameMethods.spawnLootDrop).toHaveBeenCalledTimes(1);
+    expect(BATTLE_RELICS[GameMethods.spawnLootDrop.mock.calls[0][0]]).toBeTruthy();
+    expect(bringsRelic('zombie', { elite: 'captain' }, 1, true, 0.99)).toBe(true);
+    expect(bringsRelic('zombie', {}, 34, true, 0.99)).toBe(false);
+  });
+
+  it('they get each once before any comes again, and a verb\'s relic only once the verb is theirs', () => {
+    const names = Object.keys(BATTLE_RELICS);
+    for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));
+    for (const n of names) expect(s().equipment.relic === n || s().inventory.blocks[n] === 1, n).toBe(true);
+    useGameStore.setState({ unlockedTalents: { wildheart_roar: 1 } });
+    expect(pickRelic(s(), 0.5)).toBe('Ember Fang');
+  });
+
+  it('the first goes on, a second of it makes it stronger, and past the last tier it is coins', () => {
+    takeRelic('Blood Cup');
+    expect(s().equipment.relic).toBe('Blood Cup');
+    takeRelic('Blood Cup');
+    takeRelic('Blood Cup');
+    expect(s().relicTiers['Blood Cup']).toBe(3);
+    const coins = s().coins;
+    takeRelic('Blood Cup');
+    expect(s().coins).toBe(coins + SPARE_COINS);
+    takeRelic('Echo Bell');
+    expect(s().equipment.relic).toBe('Blood Cup');
+    expect(s().inventory.blocks['Echo Bell']).toBe(1);
+  });
+});

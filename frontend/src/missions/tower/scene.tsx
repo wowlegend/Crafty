@@ -11,14 +11,14 @@ import { WINDUP_MS } from '../../game/attackTelegraph.js';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { siteYaw } from '../sites.js';
 import { LAMPS } from './inside.ts';
-import { buildNext, groupOf, models, type Models } from './models.ts';
+import { buildNext, builtSoFar, groupOf, models, type Models } from './models.ts';
 import { sanitize, stoneHome } from './rules.ts';
 import { SLABBACK, type TowerRun } from './run.ts';
 import { STANDING, movingSolids } from './solids.ts';
 import type { Solid } from './shapes.ts';
 import { makeVeil } from './turn.ts';
 import {
-  COPIES, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
+  COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
 } from './plan.ts';
 
 interface RunProps { run: TowerRun }
@@ -94,7 +94,7 @@ function stand(root: THREE.Group, m: Models) {
   for (const h of ['library', 'works'] as const) put(m[h], middle(HATCHES[h].x), middle(HATCHES[h].n), middle(HATCHES[h].z));
   put(m.stone);
   put(m.gate, GATE.x, GATE.n, GATE.z);
-  put(m.door, middle(FRONT.x), FRONT.n[0], 10.4);
+  put(m.door, middle(FRONT.x), FRONT.n[0], DOOR_Z);
   put(m.chest, TREASURE.x, TREASURE.n, TREASURE.z);
 }
 
@@ -151,7 +151,7 @@ export function TowerScene({ run }: RunProps) {
   const camera = useThree((s) => s.camera), canvas = useThree((s) => s.gl.domElement);
   const { world } = useRapier();
   const root = useRef<THREE.Group>(null), free = useRef<THREE.Group>(null);
-  const lamps = useRef<(Request | null)[]>([]);
+  const lamps = useRef<(Request | null)[]>([]), stood = useRef(0);
   const shown = useRef<Copy | null>(null), ease = useRef({ library: 0, works: 0, gate: 0, door: 0, chest: 0, plate: 0, press: 0 });
   const veil = useMemo(() => makeVeil(canvas.parentElement), [canvas]);
   const tortoise = useTortoise(run);
@@ -180,8 +180,9 @@ export function TowerScene({ run }: RunProps) {
   useFrame((_, delta) => {
     if (!root.current || !free.current) return;
     const t = worldNow(), dt = worldDelta(delta), m = models(), r = run.record();
-    if (buildNext()) { stand(root.current, models()); if (shown.current) show(shown.current); }
-    if (!m.gate) stand(root.current, m);
+    buildNext();
+    // Most were built on the way here, or stood in this scene's last life.
+    if (stood.current !== builtSoFar()) { stood.current = builtSoFar(); stand(root.current, m); if (shown.current) show(shown.current); }
     const me = run.mine(), room = roomAt(me.at);
     if (me.copy !== shown.current) show(me.copy);
     run.frame();

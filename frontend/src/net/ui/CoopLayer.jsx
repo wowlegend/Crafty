@@ -176,7 +176,7 @@ export function CoopLayer() {
     );
   }
   const touch = isTouchDevice();
-  const no = knock?.again ? t('coop.block') : t('coop.notNow');
+  const no = knock?.refused ? t('coop.block') : t('coop.notNow');
   return (
     <>
       {/* The title and the pause panel each have their own line for it; on touch it stands in the open too. The greetings

@@ -12,7 +12,6 @@ import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
@@ -349,6 +348,11 @@ const MissionSlot = () => {
     const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
+// The player's ship (ship/ShipScene.tsx), once her chunk has come.
+const ShipSlot = () => {
+    const Scene = useGameStore((s) => s.shipViews?.Scene ?? null);
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
 // where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
 // light-shafts — cyan toward the NEAREST shrine, violet toward the Blight-Heart — DECOUPLED from chunk
@@ -468,7 +472,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
             // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
@@ -715,6 +719,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
+            <ShipSlot />
             <FarBeacon />
         </group>
     );

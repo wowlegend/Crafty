@@ -9,16 +9,16 @@
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { GameMethods } from '../GameMethods.ts';
 import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
-import { worldNow } from '../game/worldClock.js';
-import { damageArgsForAttack } from '../game/mobDamage.js';
+import { worldNow } from '../game/worldClock.ts';
+import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
-import { EVENTS, emit } from '../game/eventBus.js';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
@@ -62,7 +62,7 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
 const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];

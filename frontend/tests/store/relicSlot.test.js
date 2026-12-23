@@ -3,9 +3,6 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { RELICS } from '../../src/game/relics.js';
 import { VERB_BASE } from '../../src/game/verbMods.js';
 import { getItemSlot } from '../../src/game/equipment.js';
-import { LOOT_TABLES } from '../../src/data/lootTables.js';
-import { NAME_TO_ID, ITEMS } from '../../src/data/items.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // THE RELIC SLOT (DECISIONS 2026-10-28 W1-H item 6): loot brings relics, one slot holds one, and the one held changes its
@@ -61,16 +58,5 @@ describe('a relic in the slot', () => {
   it('is written to the save with the rest of the equipment', () => {
     s().equipItem('relic', 'Snare Knot');
     expect(JSON.parse(JSON.stringify(buildSaveData(s()))).progression.equipment.relic).toBe('Snare Knot');
-  });
-});
-
-describe('relics come from loot', () => {
-  it('every relic is a registered item that some hostile drops', () => {
-    const hostiles = Object.keys(MOB_TYPES).filter((t) => !MOB_TYPES[t].passive);
-    for (const name of NAMES) {
-      expect(ITEMS[NAME_TO_ID[name]], `${name} is not in the item registry`).toBeTruthy();
-      const droppers = hostiles.filter((t) => (LOOT_TABLES[t] || []).some((row) => row.item === name && row.chance > 0));
-      expect(droppers.length, `no hostile drops ${name}`).toBeGreaterThan(0);
-    }
   });
 });

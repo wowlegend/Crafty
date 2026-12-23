@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
 
-const wires = vi.hoisted(() => ({ n: 0, ends: new Map(), hostSilent: false }));
+const wires = vi.hoisted(() => ({ n: 0, ends: new Map(), hostSilent: false, straight: true }));
 vi.mock('./link.js', () => {
   const SDP = 'v=0\r\ns=';
   const end = () => {
@@ -20,8 +20,8 @@ vi.mock('./link.js', () => {
     return l;
   };
   return {
-    offerLink: async () => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { link.up(); link.other.up(); } }; },
-    answerLink: async (ice, offer) => { const link = end(); if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
+    offerLink: async (ice) => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight || (ice.length > 1 && link.other.relay)) { link.up(); link.other.up(); } } }; },
+    answerLink: async (ice, offer) => { const link = end(); link.relay = ice.length > 1; if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
   };
 });
 
@@ -46,7 +46,7 @@ async function browser(name) {
   return b;
 }
 const names = (b) => b.coop().friends.map((f) => f.name[0]);
-const atTheDoor = () => host.coop().requests.map((r) => [r.name[0], r.again]);
+const atTheDoor = () => host.coop().requests.map((r) => [r.name[0], r.refused]);
 const comeIn = async (b) => { b.join(); await pass(3000); host.letIn(host.coop().requests[0].id); await pass(3000); };
 
 let host;
@@ -55,8 +55,9 @@ beforeEach(async () => {
   calls = [];
   answers = null;
   wires.hostSilent = false;
+  wires.straight = true;
   vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => bytes.buffer); // the real one runs on a thread of its own
-  const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {} }), limit: () => true });
+  const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {}, mintTurn: async () => [{ urls: ['turn:relay'], username: 'a', credential: 'b' }] }), limit: () => true });
   vi.stubGlobal('fetch', async (path, init) => {
     const { op } = JSON.parse(init.body);
     calls.push(op);
@@ -191,6 +192,18 @@ it('a friend whose host goes away while the world is on its way is told at once'
   wires.ends.get(wires.n).other.close();
   await pass(500);
   expect(otter.coop()).toMatchObject({ status: 'idle', problem: 'lost' });
+});
+
+it('two whose networks let no straight link through meet by the relay, and the host is asked once', async () => {
+  wires.straight = false;
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  host.letIn(host.coop().requests[0].id);
+  const asked = host.coop().news;
+  await pass(30_000);
+  expect([names(host), host.coop().requests, otter.coop().status]).toEqual([[1], [], 'loading']);
+  expect(host.coop().news).toBe(asked);
 });
 
 it('two versions of the game do not share a world, and both are told why', async () => {

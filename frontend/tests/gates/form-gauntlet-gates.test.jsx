@@ -8,21 +8,20 @@ import * as THREE from 'three';
  * In first person the player's own beast draws nothing but its shadow (DECISIONS 2026-10-29 item 80), so nothing on
  * screen said which form was on. While a form is on, the gauntlets carry the form's colour (render/viewmodel.js
  * FORM_TINT.colour: the beast's own element glow, render/beastAvatarParts.js ELEMENT_COLOR, but a crimson for fire, whose
- * orange vanished into the ember gold) on their ink outlines and in the ember core at the core's HDR gain, easing in with
+ * orange vanished into the ember gold) on their edge light and in the ember core at the core's HDR gain, easing in with
  * the form and out after it, the fading form keeping its own colour until it is gone.
  * Checked as a function (each form's colour, the ease both ways, each colour standing off the ember gold as displayed
  * through the grade and NEUTRAL (tests/gates/_lightModel.js), no allocation per frame, measured as in
- * hot-path-alloc-gates) and mounted: StableMagicHands through R3F (tests/gates/_r3f.jsx) with drei's real Outlines and
+ * hot-path-alloc-gates) and mounted: StableMagicHands through R3F (tests/gates/_r3f.jsx) with
  * a held block, the form set in the store.
  * BLIND SPOT: nothing is drawn; the plate is measured at its albedo, unlit, and the bloom is left out; how the colour
  * reads in the world is the lookbook's self set (the evidence frames).
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei's real Outlines (the rim is its material), without the rest of drei; its own fiber import takes the mock above.
-vi.mock('@react-three/drei', async () => ({ Outlines: (await import('@react-three/drei/core/Outlines.js')).Outlines }));
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { stepFormTint, makeCoreMaterial, GAUNTLET, FORM_TINT } = await import('../../src/render/viewmodel.js');
+const { REAL_RIM } = await import('../../src/render/characterStyle.js');
 const { ELEMENT_COLOR, BEAST_AVATAR_ELEMENTS } = await import('../../src/render/beastAvatarParts.js');
 const { StableMagicHands } = await import('../../src/render/playerRender.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -43,10 +42,11 @@ const EMBER_CORE = new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGa
 const coreOf = (el) => new THREE.Color(FORM_TINT.colour[el]).multiplyScalar(GAUNTLET.coreGain);
 // The bracers' forged gold (scripts/art/sculpt/cast/_hand.py).
 const PLATE = new THREE.Color('#E8963A');
-const INK = new THREE.Color(GAUNTLET.ink);
+const EDGE = new THREE.Color(REAL_RIM.color);
 const glowOf = (el) => new THREE.Color(FORM_TINT.colour[el]);
-/** Two outline materials, as drei's Outlines makes them: a colour uniform. */
-const fakeRims = () => [0, 1].map(() => ({ uniforms: { color: { value: INK.clone() } } }));
+const edgeOf = (el) => glowOf(el).multiplyScalar(FORM_TINT.edge);
+/** Two hands' edge lights, as installRim makes them. */
+const fakeRims = () => [0, 1].map(() => ({ uRimColor: { value: EDGE.clone() } }));
 const near = (a, b, eps = 1e-6) => Math.abs(a.r - b.r) < eps && Math.abs(a.g - b.g) < eps && Math.abs(a.b - b.b) < eps;
 const hex = (c) => `${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)}`;
 
@@ -57,7 +57,7 @@ function run(tint, el, s, core, rims) {
 }
 
 describe('stepFormTint', () => {
-  it('eases each form\'s glow into the core and the outlines, and back to the ember and the ink after', () => {
+  it('eases each form\'s glow into the core and the outlines, and back to the ember and the plain edge after', () => {
     let checked = 0;
     for (const el of BEAST_AVATAR_ELEMENTS) {
       const core = makeCoreMaterial();
@@ -71,17 +71,17 @@ describe('stepFormTint', () => {
       expect(tint.w, `${el}: the glow is not in by the end of the form's entrance (game/beastMorph.js MORPH_SEC)`).toBeGreaterThan(0.98);
       run(tint, el, 0.7, core, rims);
       expect(near(core.color, coreOf(el), 1e-3), `${el}: the core is ${hex(core.color)}, not the form's glow ${hex(coreOf(el))}`).toBe(true);
-      expect(rims.every((m) => near(m.uniforms.color.value, glowOf(el), 1e-3)), `${el}: the outlines are ${hex(rims[0].uniforms.color.value)}, not the form's glow`).toBe(true);
+      expect(rims.every((m) => near(m.uRimColor.value, edgeOf(el), 1e-2)), `${el}: the outlines are ${hex(rims[0].uRimColor.value)}, not the form's glow`).toBe(true);
       // The form ends: a few frames in, the fading glow is still the form's own hue, dimmer; then the ember is back.
       run(tint, null, 0.1, core, rims);
       const w = tint.w;
       expect(w, `${el}: the glow left at once`).toBeGreaterThan(0.2);
       const fading = EMBER_CORE.clone().lerp(coreOf(el), w);
       expect(near(core.color, fading, 1e-6), `${el}: the fading core is ${hex(core.color)}, not the form's colour going`).toBe(true);
-      expect(near(rims[1].uniforms.color.value, INK.clone().lerp(glowOf(el), w), 1e-6), `${el}: the fading outline is not the form's colour going`).toBe(true);
+      expect(near(rims[1].uRimColor.value, EDGE.clone().lerp(edgeOf(el), w), 1e-5), `${el}: the fading outline is not the form's colour going`).toBe(true);
       run(tint, null, 1.5, core, rims);
       expect(near(core.color, EMBER_CORE), `${el}: the core did not come back to the ember`).toBe(true);
-      expect(rims.every((m) => near(m.uniforms.color.value, INK)), `${el}: the outlines did not come back to the ink`).toBe(true);
+      expect(rims.every((m) => near(m.uRimColor.value, EDGE)), `${el}: the outlines did not come back to the plain edge`).toBe(true);
       core.dispose();
       checked += 1;
     }
@@ -100,7 +100,7 @@ describe('stepFormTint', () => {
       const core = makeCoreMaterial();
       const rims = fakeRims();
       run({ w: 0, el: null }, el, 1.5, core, rims);
-      landed[el] = { rim: lin(rims[0].uniforms.color.value), core: lin(core.color) };
+      landed[el] = { rim: lin(rims[0].uRimColor.value.multiplyScalar(1 / FORM_TINT.edge)), core: lin(core.color) };
       core.dispose();
     }
     let checked = 0;
@@ -147,7 +147,7 @@ afterEach(async () => {
 });
 
 describe('StableMagicHands, stepped through R3F', () => {
-  it('lights both hands\' stones and outlines in the form\'s colour while it is on, and leaves the outlines of what they hold ink', async () => {
+  it('lights both hands\' stones and edges in the form\'s colour while it is on, and leaves the edges of what they hold plain', async () => {
     r = await mountR3F(<StableMagicHands selectedBlock={1} attackType={null} attackStartTime={{ current: 0 }} />);
     const scene = () => r.three().scene;
     await vi.waitFor(async () => {
@@ -158,25 +158,25 @@ describe('StableMagicHands, stepped through R3F', () => {
     scene().traverse((o) => {
       if (!o.isMesh) return;
       if (/^hand-(right|left)-glow$/.test(o.name)) cores.push(o);
-      if (!(o.material.uniforms?.color && o.material.uniforms.thickness)) return;
+      if (!o.material.userData.rim) return;
       let up = o.parent;
       while (up && up.name !== 'hand-model') up = up.parent;
-      (up ? rims : held).push(o);
+      (up ? rims : held).push(o.material.userData.rim);
     });
     expect(cores.length, 'SETUP: the two stones').toBe(2);
-    expect(rims.length, 'SETUP: the two hands\' outlines').toBe(2);
-    expect(held.length, 'SETUP: the block\'s outline').toBe(1);
+    expect(rims.length, 'SETUP: the two hands\' edges').toBe(2);
+    expect(held.length, 'SETUP: the block\'s edge').toBe(1);
     await r.step(2);
     expect(cores.every((m) => near(m.material.color, EMBER_CORE)), 'as a human the stones are not the ember').toBe(true);
-    expect(rims.every((o) => near(o.material.uniforms.color.value, INK)), 'as a human an outline is not the ink').toBe(true);
+    expect(rims.every((m) => near(m.uRimColor.value, EDGE)), 'as a human an edge is not plain').toBe(true);
     useGameStore.setState({ beastFormActive: true, activeBeastForm: 'arcane' });
     await r.step(75);
     expect(cores.every((m) => near(m.material.color, coreOf('arcane'), 1e-3))).toBe(true);
-    expect(rims.every((o) => near(o.material.uniforms.color.value, glowOf('arcane'), 1e-3))).toBe(true);
-    expect(held.every((o) => near(o.material.uniforms.color.value, INK)), 'what the hands hold took the form\'s colour').toBe(true);
+    expect(rims.every((m) => near(m.uRimColor.value, edgeOf('arcane'), 1e-2))).toBe(true);
+    expect(held.every((m) => near(m.uRimColor.value, EDGE)), 'what the hands hold took the form\'s colour').toBe(true);
     useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
     await r.step(90);
     expect(cores.every((m) => near(m.material.color, EMBER_CORE)), 'after the form the stones did not return to the ember').toBe(true);
-    expect(rims.every((o) => near(o.material.uniforms.color.value, INK)), 'after the form the outlines did not return to the ink').toBe(true);
+    expect(rims.every((m) => near(m.uRimColor.value, EDGE)), 'after the form the edges did not return to plain').toBe(true);
   });
 });

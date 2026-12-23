@@ -3,9 +3,10 @@
  * for what that state cannot say: a field that starts null, empty or as a bare list, and what it holds afterwards. Give yours
  * a line there and every reader of it is checked, in JavaScript too.
  */
-import type { RefObject } from 'react';
+import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
+import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
@@ -20,7 +21,9 @@ export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
 /** 'x_z', the chunk a shrine stands in (world/shrines.js). */
 export type ShrineKey = string;
 
-export type NoticeKind = 'info' | 'success' | 'warning' | 'error' | 'quest' | 'reward' | 'achievement' | (string & {});
+/** What a notice is, for its colour and its glyph (QuestSystem.jsx NOTIF_STATUS, ui/CombatLog.jsx). */
+export const NOTICE_KINDS = ['info', 'success', 'warn', 'warning', 'danger', 'quest', 'reward', 'achievement', 'loot'] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export interface NoticeOptions {
   /** What the words need: `{ title }`, `{ n }`. */
   vars?: Record<string, unknown>;
@@ -158,6 +161,11 @@ interface Filled {
   /** The friendly battle, or null. */
   duel: Duel | null;
 
+  // The player's ship (ship/ship.ts)
+  ship: { x: number; z: number; yaw: number } | null;
+  shipState: 'wheel' | 'near' | 'board' | null;
+  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
+
   // The night
   siege: Siege | null;
   lastNightfall: { night: number; gameTime: number } | null;
@@ -174,7 +182,8 @@ interface Filled {
   spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
-  damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
+  /** `mine` false: a friend's blow, already worth what their own gear makes it. */
+  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
@@ -186,13 +195,11 @@ interface Filled {
   // Spells, sounds and effects
   castSpell: Published<(spell?: string) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
-  playSpatialSound: Published<(name: string, at: Place, rate?: number, distance?: number, jitter?: boolean) => void>;
-  playAttackSounds: Published<() => void>;
+  playSpatialSound: PlaySpatial | null;
+  playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
-  spawnDeterministicCast: Published<(options?: any) => void>;
-  endDeterministicCast: Published<() => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
