@@ -15,7 +15,8 @@
 // it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
 // when it is named.
 //
-// FIGHT is six husks round a player who only swings, and again round one who also casts the storm at them with the Heart awake.
+// FIGHT is six husks round a player who only swings, in turns with one who also casts the storm at them with the Heart awake:
+// `more` is how many per cent longer the frame is with the powers.
 // It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
@@ -415,33 +416,45 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
-/** Six husks, always six, round a player who never stops: a swing every 0.4 s, and with the powers a bolt every 0.9 s and the Heart awake. */
+/** Six husks, always six, round a player who never stops: a swing every 0.4 s, and with the powers a bolt every 0.9 s and the
+ *  Heart awake. One page takes turns at the two, because a machine that warms up or is busy elsewhere moves two pages apart
+ *  by more than what is being asked. */
+const FIGHT_TURNS = 4;
 async function measureFight(browser, url, report) {
-  for (const [name, search] of [['blade', ''], ['powers', '&powers=steel']]) {
-    const p = await openPlay(browser, url, search);
-    try {
-      await p.page.evaluate((powers) => {
-        const lb = window.__craftyLookbook, store = window.useGameStore;
-        lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
-        const b = store.getState().playerRigidBodyRef.current.translation();
-        const key = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1), bubbles: true }));
-        let i = 0;
-        window.__ppFight = setInterval(() => {
-          const s = store.getState();
-          store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: powers ? 100 : 0 });
-          lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
-          for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
-          if (powers) { key('KeyR', 'keydown'); key('KeyR', 'keyup'); }
-        }, 250);
-        window.__ppSwing = setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
-        if (powers) window.__ppBolt = setInterval(() => { key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
-      }, name === 'powers');
-      await delay(4000);
-      const at = await scene(p, SCENE_S, { profile: has('--profile') });
-      (report.fight ??= {})[name] = { ...at, perFrame: await census(p.page), husks: await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length), errors: p.errors };
-      if (has('--shot')) await p.page.screenshot({ path: `${arg('--shot', 'fight')}-${name}.png` });
-    } finally { await p.context.close(); }
-  }
+  const p = await openPlay(browser, url, '&powers=steel');
+  const took = { blade: [], powers: [] };
+  try {
+    await p.page.evaluate(() => {
+      const lb = window.__craftyLookbook, store = window.useGameStore;
+      lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
+      const b = store.getState().playerRigidBodyRef.current.translation();
+      const key = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1), bubbles: true }));
+      let i = 0;
+      setInterval(() => {
+        const s = store.getState(), powers = window.__ppPowers;
+        store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: powers ? 100 : 0 });
+        lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
+        for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
+        if (powers) { key('KeyR', 'keydown'); key('KeyR', 'keyup'); }
+      }, 250);
+      setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
+      setInterval(() => { if (!window.__ppPowers) return; key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
+    });
+    for (let turn = 0; turn < FIGHT_TURNS * 2; turn++) {
+      const name = turn % 2 ? 'powers' : 'blade', last = turn >= FIGHT_TURNS * 2 - 2;
+      await p.page.evaluate((on) => { window.__ppPowers = on; }, name === 'powers');
+      await delay(turn < 2 ? 4000 : 2500);
+      took[name].push({ ...await scene(p, SCENE_S / 2, { profile: last && has('--profile') }), perFrame: await census(p.page) });
+      if (last && has('--shot')) await p.page.screenshot({ path: `${arg('--shot', 'fight')}-${name}.png` });
+    }
+    const middle = (list) => list.toSorted((a, b) => a - b)[list.length >> 1], of = (name, read) => middle(took[name].map(read));
+    report.fight = {};
+    for (const name of ['blade', 'powers']) report.fight[name] = { p50: of(name, (r) => r.frameMs.p50), p95: of(name, (r) => r.frameMs.p95), main50: of(name, (r) => r.mainMs.p50), main95: of(name, (r) => r.mainMs.p95), each: took[name].map((r) => r.frameMs.p50), perFrame: took[name].at(-1).perFrame, hot: took[name].at(-1).hot, gpu: took[name].at(-1).gpu };
+    // Each turn against the one before it, so that a slow minute counts on both sides.
+    report.fight.powers.more = +(middle(took.powers.map((r, i) => r.frameMs.p50 / took.blade[i].frameMs.p50)) * 100 - 100).toFixed(1);
+    report.fight.powers.moreMain = +(middle(took.powers.map((r, i) => r.mainMs.p50 / took.blade[i].mainMs.p50)) * 100 - 100).toFixed(1);
+    report.fight.powers.errors = p.errors;
+  } finally { await p.context.close(); }
 }
 
 const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };

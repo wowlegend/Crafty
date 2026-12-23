@@ -221,7 +221,7 @@ export const CombatSystem = () => {
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
-      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, of: entity });
+      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, slow: source === 'player-dot', of: entity });
 
       // spawnRing=false from spell-projectile hits, which render their own SpellImpactPop ring
       // (EnhancedMagicSystem.createSpellImpact).
