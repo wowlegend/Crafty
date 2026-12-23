@@ -25,6 +25,12 @@ function rngFrom(seed) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+/** What the page is told of whether anyone can see it. */
+function sight(state) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => state === 'hidden' });
+}
+
 export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const k = SKILLS[skill];
   const rng = rngFrom(seed);
@@ -32,6 +38,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const said = [];
   const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
+  /** A fault that has its owner and not yet its fix: said at every run, and red for nobody. The fix turns it into a `fail`. */
+  const known = (what) => { log(`KNOWN ${what}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
@@ -53,6 +61,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const alive = S().isAlive;
       if (wasAlive && !alive) { tally.falls += 1; log(`fell: ${JSON.stringify(state())}`); }
       wasAlive = alive;
+      if (S().isWebGLContextLost) fail('the browser took the graphics away');
       if (byId('error-boundary')) fail(`the game crashed: ${byId('error-stack')?.textContent?.slice(0, 600) ?? byId('error-boundary').textContent.slice(0, 200)}`);
       if (clock.realNow() > stopAt) fail('this leg ran out of real time');
     }
@@ -287,12 +296,52 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (faults.length) fail(`the phone was turned ${way} ${name}: ${faults.join('; ')}`);
     }
   }
+  /** The phone is locked, or another app comes to the front, for `minutes` in the middle of `name`, with a thumb on the stick: no frame
+   *  and no timer runs. Whoever comes back finds the moment they left, and it was saved, since a phone may close the page behind them. */
+  async function away(name, minutes = 20) {
+    const running = !openPanel().length && S().shipState !== 'wheel' && S().isAlive;
+    if (running) { hands.move({ f: 1 }); await seconds(0.3); }
+    const near = () => new Map(foes(30, 12).filter((f) => !f.boss).map((f) => [f.e.id ?? f.e, { ...f.at, health: f.e.health }]));
+    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near() });
+    const was = keep();
+    sight('hidden');
+    window.dispatchEvent(new Event('blur'));
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.dispatchEvent(new Event('visibilitychange'));
+    for (let i = 0; i < 4; i++) await clock.breathe();
+    const save = JSON.parse(localStorage.getItem(`crafty_world_save_${localStorage.getItem('crafty_active_world')}`) ?? 'null');
+    clock.sleep(minutes * 60000);
+    last = null;
+    sight('visible');
+    hands.forget?.();
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    await step(2);
+    const is = keep(), faults = [];
+    const moved = far(was.at, is.at);
+    if (moved > 1.5) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
+    if (!is.alive) faults.push('the hero died');
+    else if (is.health < was.health - S().maxHealth / 4) faults.push(`${was.health.toFixed(0)} health became ${is.health.toFixed(0)}`); // more than the one blow that was on its way
+    if (Math.abs(is.hour - was.hour) > 15) faults.push(`the day went on from ${was.hour.toFixed(0)} to ${is.hour.toFixed(0)}`);
+    const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 5); // a leap that was in the air lands
+    if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
+    if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
+    if (!save) faults.push('nothing was saved as the page went out of sight');
+    else if ((save.progression?.coins ?? S().coins) !== S().coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game ${S().coins}`);
+    if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
+    if (running) {
+      const a = body(); await seconds(1); const d = far(a, body());
+      if (d > 2.5 && !foes(8).length) faults.push(`the hero ran on with nobody at the stick, ${d.toFixed(1)} m in a second`);
+    }
+    if (faults.length) fail(`the phone was put away for ${minutes} minutes ${name}: ${faults.join('; ')}`);
+    log(`put away for ${minutes} minutes ${name}, and all stood as it was left`);
+  }
   /** A picture of this moment, while the leg goes on. */
   const picture = async (name) => { await window.__robotPicture?.(name); };
 
   return {
-    turn, picture,
-    hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
+    turn, away, picture,
+    hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };
 }

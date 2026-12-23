@@ -128,8 +128,35 @@ const wake = async ({ use, store }) => {
   const [{ wakeFight }, { worldNow }] = await Promise.all(['/src/missions/giant/brain.ts', '/src/game/worldClock.ts'].map(use));
   store.setState({ giantFight: wakeFight(worldNow(), 0, 0) });
 };
-/** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
+/** A fight on the path below the village, from behind the hero: what the player does, by the millisecond. */
 const duel = async ({ S, store, use, clock }) => {
+  const { mobsQuery, ecs } = await use('/src/ecs/world.ts');
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, playerHealth: s.maxHealth, mana: s.maxMana }));
+  const rb = S().playerRigidBodyRef.current, y = S().getMobGroundLevel(-26, 44);
+  rb.setTranslation({ x: -26, y: y + 1.6, z: 44 }, true);
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.04, -0.46, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__foes = [['zombie', -23.9, 39.6], ['zombie', -25.8, 37.4], ['zombie', -24.2, 34.6], ['moss_brute', -21.6, 34.4]].map(([type, x, z]) => { const id = S().spawnMob(x, z, type); return [[...mobsQuery.entities].find((e) => e.id === id), x, z]; }).filter(([m]) => m);
+  const key = (code, down) => () => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.slice(-1), bubbles: true }));
+  const down = (s) => s.pressPrimary(0, 'mouse'), up = (s) => s.releasePrimary('mouse');
+  // Storm thrown into them, three cuts, a heavy that breaks what they hold. The next blow that comes is met with the guard as it lands (`fighting`); then fire, and in again.
+  window.__now = (await use('/src/game/worldClock.ts')).worldNow;
+  window.__do = [[250, key('Digit3', true)], [330, key('Digit3', false)], [1000, down], [1080, up], [1450, down], [1530, up], [1950, down], [2030, up], [2450, down], [3200, up]];
+  window.__guard = (ms) => { window.__guard = null; window.__do.push([ms, key('KeyE', true)], [ms + 420, key('KeyE', false)], [ms + 560, key('Digit1', true)], [ms + 640, key('Digit1', false)], [ms + 1050, down], [ms + 1130, up], [ms + 1450, down], [ms + 1530, up]); };
+};
+const fighting = ({ S, ms }) => {
+  if (ms < 1) { window.__did = 0; for (const [m, x, z] of window.__foes ?? []) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-26 - x, 44 - z); } return; }
+  const soon = window.__foes.some(([m]) => { const left = (m.windupUntil ?? 0) - window.__now(); return m.health > 0 && left > 0 && left < 180; });
+  if (window.__guard && ms > 3250 && (soon || ms > 4100)) window.__guard(ms);
+  while (window.__do[window.__did]?.[0] <= ms) window.__do[window.__did++][1](S());
+  // The player looks at whoever is nearest, as a player does.
+  const cam = S().gameCamera, at = S().playerRigidBodyRef.current.translation();
+  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0 && !m.dying).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
+  if (near) { const off = Math.atan2(at.x - near.position.x, at.z - near.position.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * 0.03; }
+};
+/** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
+const battle = async ({ S, store, use, clock }) => {
   const [{ mobsQuery, ecs }, { playerFight, onBlow }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/playerFight.ts'].map(use));
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 240, playerHealth: 240, mana: s.maxMana }));
@@ -209,7 +236,8 @@ const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 -
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export const SHOTS = {
-  fight: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: duel, each: dueller, begin: () => {}, wait: 2500 },
+  fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
+  battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
   ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
