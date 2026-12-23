@@ -38,17 +38,18 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
   // The swing in the player's own hand: what the next blow is struck with, and the air that stops on whom it meets.
   let own: { weapon: Weapon; weight: Weight; air: Playing } | null = null;
   const contact = (blow: { kind: BlowKind; force: Force }, material: Material, result: Result, at: At, size = 1) => {
-    // Unless swing and blow began together, and there has been no air to hear yet.
-    if (own && clock.currentTime - own.air.since > 0.06) own.air.hush();
+    // A swing and a blow that began together have had no air yet: it goes on, well under the hit.
+    own?.air.hush(12, clock.currentTime - own.air.since > 0.06 ? 0 : 0.3);
     mixer.play(contactSound(blow, material, result, size), at, { blow: true });
   };
   return {
     /**
      * A swing: somebody else's takes a place, the player's own is `at` null. Start it about 70 ms before the edge can hurt,
-     * when its air is loudest.
+     * when its air is loudest, and say in `landsIn` how many ms that is: the air drops out for the breath before the hit,
+     * which is what a hit is heard against.
      */
-    swing(weapon: Weapon, weight: Weight, at: At = null) {
-      const air = mixer.play(swingSound(weapon, weight), at);
+    swing(weapon: Weapon, weight: Weight, at: At = null, landsIn: number | null = null) {
+      const air = mixer.play(swingSound(weapon, weight), at, { gapAt: landsIn });
       if (!at) own = { weapon, weight, air };
     },
     /** A blow that met a body, a guard or a parry. */
