@@ -105,6 +105,8 @@
 .hud:not([data-hud='keys']) .belt-slots { gap: 6px; }
 .hud[data-hud='phone'] .belt { transform: translateX(-50%) scale(0.72); }
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-xp { bottom: calc(100% + 7px); }
+/* between the stick and the fire button, which a notch moves in by its own width */
+.hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.84); }
 @media (max-width: 920px) { .hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.72); } }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .belt { transform: translateX(-50%) scale(0.86); } }
 /* The elements over the vitals are as wide as the bars: they stand clear of the belt, or over it. */

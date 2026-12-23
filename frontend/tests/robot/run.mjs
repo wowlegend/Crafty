@@ -39,6 +39,16 @@ const HELD = {
   touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
   phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 440 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, upright: { top: 62, right: 0, bottom: 34, left: 0 } }, // iPhone 16 Pro Max
 };
+/** A page in the hands asked for, with the edge its screen takes of it. */
+export async function openPage(browser, hands) {
+  const { safe, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
+  const context = await browser.newContext({ serviceWorkers: 'block', ...held });
+  const page = await context.newPage();
+  const cdp = safe && await context.newCDPSession(page);
+  const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
+  if (safe) await edges(safe);
+  return { page, held, safe, upright, edges };
+}
 /** What of the game's screen is looked at when the phone is turned. */
 const SCREEN = '.hud, [data-touch-layer], .news, [role="dialog"], [role="alertdialog"], .menu-head, [data-testid="mission-card"], [data-testid="act-prompt"], [data-testid="ship-hud"]';
 
@@ -94,12 +104,7 @@ async function main() {
   let browser, reached = 0, names = [];
   try {
     browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-    const { safe, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
-    const context = await browser.newContext({ serviceWorkers: 'block', ...held });
-    const page = await context.newPage();
-    const cdp = safe && await context.newCDPSession(page);
-    const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
-    if (safe) await edges(safe);
+    const { page, held, safe, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
     const save = arg('save'), from = arg('from');
