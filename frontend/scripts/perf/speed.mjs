@@ -22,8 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import os from 'node:os';
-import { git, setStatus, sh, tryGit, api, REPO, sleep } from '../ci/_gh.mjs';
-import { carried, landings } from '../ci/guard.mjs';
+import { git, setStatus, sh, tryGit, sleep } from '../ci/_gh.mjs';
 import { CouldNotMeasure, cardOf, census, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
 import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
@@ -208,11 +207,19 @@ async function timeAll(was, now) {
   return { all, found, crept, missing, gpu: gpu.name };
 }
 
-/** The landings of main from one commit to another that changed what is drawn, oldest first. */
+/** The landings of main from one commit to another that changed what is drawn, oldest first, each on top of the one before. From the
+ *  history itself: GitHub lists the last hundred pushes, which is less than a day. */
 function between(from, to) {
-  let units;
-  try { units = landings(api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`), from, to)?.flatMap(carried); } catch (e) { log(`GitHub does not list the landings: ${e.message.split('\n')[0]}`); }
-  units ??= carried({ before: from, after: to });
+  const all = git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%s', `${from}..${to}`).split('\n').map((l) => l.split('\t'));
+  const units = [];
+  let at = from;
+  for (const [sha, subject] of all) {
+    const pr = /^Land #(\d+)/.exec(subject)?.[1];
+    if (!pr || tryGit('merge-base', '--is-ancestor', at, sha) === null) continue;
+    units.push({ before: at, after: sha, pr: Number(pr) });
+    at = sha;
+  }
+  if (at !== to) units.push({ before: at, after: to, pr: null });
   return units.filter((u) => tryGit('diff', '--quiet', u.before, u.after, '--', ...DRAWN) === null);
 }
 
@@ -250,24 +257,9 @@ async function keep(ref, before, state, subject) {
   for (let left = 3; ; left--) try { return git('push', '--quiet', 'origin', `${commit}:${ref}`); } catch (e) { if (!left) throw e; await sleep(10_000); }
 }
 
-/** main's landings from one commit to another, oldest first, each on top of the one before. */
-function chain(from, to) {
-  const all = git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%s', `${from}..${to}`).split('\n').map((l) => l.split('\t'));
-  const units = [];
-  let at = from;
-  for (const [sha, subject] of all) {
-    const pr = /^Land #(\d+)/.exec(subject)?.[1];
-    if (!pr || tryGit('merge-base', '--is-ancestor', at, sha) === null) continue;
-    units.push({ before: at, after: sha, pr: Number(pr) });
-    at = sha;
-  }
-  if (at !== to) units.push({ before: at, after: to, pr: null });
-  return units.filter((u) => tryGit('diff', '--quiet', u.before, u.after, '--', ...DRAWN) === null);
-}
-
 /** Which landing made one scene slower, and what every build on the way took. */
 async function find(range) {
-  const [from, to] = range.split('..').map((r) => git('rev-parse', r)), [tier] = TIERS, [scene] = WANT, units = chain(from, to);
+  const [from, to] = range.split('..').map((r) => git('rev-parse', r)), [tier] = TIERS, [scene] = WANT, units = between(from, to);
   log(`${scene} on ${tier}: ${units.map(nameOf).join(' ')}`);
   const was = await serveBuild(buildOf(from));
   const at = async (sha) => {
