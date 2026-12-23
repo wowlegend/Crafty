@@ -31,20 +31,34 @@ try {
   const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/live-${name}.png` }); } };
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
-  // Whether friends can reach this machine: a network that shows every server another port lets nobody in without a relay.
+  // Every link the game makes, kept to be asked how it went.
+  await page.addInitScript(() => {
+    const Real = window.RTCPeerConnection;
+    window.__links = [];
+    window.RTCPeerConnection = class extends Real { constructor(...a) { super(...a); window.__links.push(this); } };
+  });
+  const told = async () => console.log(`[${side}] links:`, await page.evaluate(async () => JSON.stringify(await Promise.all(window.__links.map(async (pc) => {
+    const all = [...(await pc.getStats()).values()];
+    const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
+    return { state: pc.connectionState, ice: pc.iceConnectionState, pairs: all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`) };
+  })))).catch(String));
+
+  // What the network outside makes of this machine: one port for every server lets friends in, a new one for each does not.
   await page.goto(`${SITE}/api/coop`);
   console.log(`[${side}] network:`, await page.evaluate(async () => {
     const { iceServers } = await (await fetch('/api/coop')).json();
-    const pc = new RTCPeerConnection({ iceServers });
-    pc.createDataChannel('x');
-    const found = [];
-    const done = new Promise((ok) => { pc.onicecandidate = (e) => { if (!e.candidate) ok(); else found.push(e.candidate); }; setTimeout(ok, 6000); });
-    await pc.setLocalDescription(await pc.createOffer());
-    await done;
-    pc.close();
-    const outside = found.filter((c) => c.type === 'srflx').map((c) => ({ from: c.relatedPort, to: c.port, six: c.address.includes(':') }));
-    const ports = Map.groupBy(outside, (c) => `${c.from}`);
-    return JSON.stringify({ kinds: found.map((c) => c.type), servers: iceServers.flatMap((s) => s.urls).length, strict: [...ports.values()].some((l) => new Set(l.map((c) => c.to)).size > 1), ports: outside.map((c) => `${c.from}>${c.to}`) });
+    const urls = iceServers.flatMap((s) => s.urls);
+    const seen = async (list) => {
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: list }] });
+      pc.createDataChannel('x');
+      const found = [];
+      const done = new Promise((ok) => { pc.onicecandidate = (e) => { if (!e.candidate) ok(); else if (e.candidate.type === 'srflx') found.push(`${e.candidate.url} saw port ${e.candidate.port}`); }; setTimeout(ok, 6000); });
+      await pc.setLocalDescription(await pc.createOffer());
+      await done;
+      pc.close();
+      return found;
+    };
+    return JSON.stringify({ alone: await Promise.all(urls.map((u) => seen([u]))), together: await seen(urls) });
   }));
   if (side === 'nat') process.exit(0);
   if (side === 'host') {
@@ -61,15 +75,18 @@ try {
     await page.keyboard.press('KeyO'); // the mouse is the game's while it plays
   } else {
     let code = null;
-    for (let i = 0; i < 60 && !code; i++) {
+    for (let i = 0; i < 120 && !code; i++) {
       try { git('fetch', '-q', 'origin', REF); code = git('cat-file', '-p', 'FETCH_HEAD'); } catch { await sleep(5000); }
     }
     if (!code) throw new Error('no world was opened');
     await page.goto(`${SITE}/?join=${code}`);
     await page.getByTestId('join-knock').click({ timeout: 60000 });
-    await play().catch(async (e) => { await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
+    await play().catch(async (e) => { await told(); await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
   }
-  await page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 3 * 60000 });
+  const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 90000 });
+  await sleep(15000);
+  await told();
+  await beside;
   await sleep(6000);
   await shot(side);
   console.log(`[${side}] beside: ${await page.getByTestId('coop-party').innerText()}`);
