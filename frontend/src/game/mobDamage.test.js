@@ -27,15 +27,4 @@ describe('damageArgsForAttack — the damagePlayer call shape', () => {
   it('carries damage, display source, position and the entity-scoped key, in that order', () => {
     expect(damageArgsForAttack(attack)).toEqual([7, 'melee', [1, 2, 3], 'mob:42']);
   });
-
-  it('keeps `type` as the DISPLAY source and the id as the KEY — they are different jobs', () => {
-    const [, source, , key] = damageArgsForAttack(attack);
-    expect(source).toBe('melee'); // what the hit log and death screen read
-    expect(key).toContain('42'); // what the lockout is keyed on
-    expect(key).not.toBe(source);
-  });
-
-  it('produces four arguments — a three-arg call is the pre-fix shape that lost the id', () => {
-    expect(damageArgsForAttack(attack)).toHaveLength(4);
-  });
 });
