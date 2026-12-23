@@ -107,6 +107,8 @@
 /* Settings */
 .settings { grid-template-columns: 270px minmax(0, 760px); gap: 56px; justify-content: center; }
 .settings-dials { display: grid; gap: 26px; align-content: start; }
+.ran { display: grid; gap: 14px; padding: 14px 4px 4px; font-size: 15px; line-height: 1.4; color: rgb(var(--ui-text-muted)); font-variant-numeric: tabular-nums; }
+.ran > :not(.btn) { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } .ran b { color: rgb(var(--ui-text)); font-size: 16px; }
 
 @media (max-width: 760px) {
   .build, .settings { grid-template-columns: minmax(0, 1fr); gap: 18px; }

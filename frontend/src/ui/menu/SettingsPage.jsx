@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n.js';
 import { Button, Icon, Slider, Toggle } from '../primitives/index.js';
 import { replayOnboardingTips } from '../../game/onboardingTips.js';
 import { MenuPage, Heading } from './MenuPage.jsx';
+import { HowItRan } from './HowItRan.tsx';
 
 const Row = ({ name, what, children }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
 
@@ -54,6 +55,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             <Heading>{t('set.picture')}</Heading>
             <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
             <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
+            <HowItRan />
           </section>
         </div>
       </div>
