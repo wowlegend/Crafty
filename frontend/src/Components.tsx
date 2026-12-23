@@ -107,7 +107,7 @@ import { SquadAISystem } from './world/SquadAISystem.tsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.tsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.ts';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.ts';
-import { groundUnder, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.ts';
+import { groundUnder, Wedge, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.ts';
 import { routeMouseVerb, routeUse } from './input/verbRouter.ts';
 import { aimContext, aimedMobs } from './input/aimContext.ts';
 import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
@@ -174,6 +174,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const loftRef = useRef<number | null>(null); // a speed up or down that a power asked for, taken by the next frame's fall
   const wetRef = useRef({ at: -9, stroke: 0, face: NaN, on: false, dives: false }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming; the face over it then, and whether it went under by choice
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
+  const wedge = useRef(new Wedge());
   const haulsRef = useRef(false);       // whether the controller is set to climb one
   const underRef = useRef(false);       // whether the player's eye was last left under open water (store.submerged)
   const planarVelRef = useRef<Flat>({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
@@ -1244,8 +1245,11 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // Out of the water the player hauls up a bank a walker could not climb, and keeps that grip till the ground is level enough.
     const hauling = !aboard && nowSec < haulRef.current;
     const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
-    const isGrounded = walkable || ground !== null;
-    if (isGrounded && !walkable) haulRef.current = nowSec + HAUL_OUT_S;
+    // Hanging from the hook, on a ladder, flying or in the water is no jam: only who is about nothing of the kind should be falling.
+    const falls = !aboard && !walkable && ground === null && !dodge.isActive && velocityY.current < 0 && (playerFight.doing === '' || playerFight.doing === 'ride');
+    const wedged = wedge.current.held(currentTrans, worldDelta(frameDelta), falls);
+    const isGrounded = walkable || ground !== null || wedged;
+    if (isGrounded && !walkable && !wedged) haulRef.current = nowSec + HAUL_OUT_S;
     if (hauling !== haulsRef.current) {
       haulsRef.current = hauling;
       controllerRef.current?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
