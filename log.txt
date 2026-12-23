@@ -1,0 +1,31 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (35 s played in 8 s) {"weapon":"Militia Sword"} {"steps":1061,"swings":31,"casts":6,"dodges":3,"roars":1,"metres":185}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":69,"at":"10","left":16} {"steps":39,"metres":7}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":278,"metres":51}
+ok   watchtower (22 s played in 5 s) {"metres":181,"steps":529,"health":215} {"steps":680,"metres":215}
+STOP first night (218 s played in 34 s) {} {"steps":6605,"swings":128,"casts":23,"dodges":28,"heavies":1,"roars":3,"jumps":4,"falls":1,"metres":686}
+       312s fell: {"at":[-21.6,49.7,0.2],"health":"0/255","alive":false,"level":5,"coins":183,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 0.6 m","zombie 1.6 m","zombie 2.8 m","zombie 3.4 m"],"panel":[]}
+::error title=The robot stopped at "first night" (keys)::dawn came and the dawn errand is not met | {"at":[1.4,52.8,3.2],"health":"275/275","alive":true,"level":6,"coins":227,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-194,18],"roseAt":[2,2],"coinsLost":0,"mobs":4} {"steps":104,"falls":1,"metres":3}
+       14s fell: {"at":[-193.7,28.1,18.1],"health":"0/215","alive":false,"level":3,"coins":69,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (58 s played in 8 s) {"metres":113,"level":4} {"steps":1749,"swings":6,"casts":6,"dodges":1,"roars":1,"metres":161}
+ok   bell (166 s played in 30 s) {"walked":184,"level":6,"picks":2,"falls":2} {"steps":5035,"swings":42,"casts":7,"dodges":7,"heavies":1,"roars":2,"jumps":21,"falls":1,"metres":609}
+       120s walked 184 m to the bell
+       154s fell: {"at":[152.9,41,60.5],"health":"0/235","alive":false,"level":4,"coins":83,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[3.5,10.1,-13.9],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 0.5 m","zombie 3.2 m"],"panel":[]}
+ok   mirror (61 s played in 11 s) {"walked":167,"level":7,"falls":2} {"steps":1835,"swings":11,"casts":6,"dodges":4,"jumps":12,"metres":363}
+       296s walked 167 m to the mirror
+ok   pup (106 s played in 19 s) {"metres":329,"rode":276,"rodeFor":17} {"steps":3214,"swings":15,"casts":9,"dodges":8,"roars":2,"jumps":8,"metres":911}
+ok   tower (114 s played in 19 s) {"walked":405,"level":8,"falls":2} {"steps":3449,"swings":6,"casts":1,"jumps":11,"metres":603}
+       503s walked 405 m to the tower
+STOP captain (53 s played in 10 s) {} {"steps":1597,"swings":4,"dodges":1,"jumps":5,"metres":433}
+       635s talking to the merchant opened showTradingInterface
+       637s talking to the merchant opened showTradingInterface
+       639s talking to the merchant opened showTradingInterface
+       642s talking to the merchant opened showTradingInterface
+       643s talking to the merchant opened showTradingInterface
+       645s talking to the merchant opened showTradingInterface
+::error title=The robot stopped at "captain" (keys)::talked to the merchant six times without the captain errand | {"at":[-11.8,53,-5.6],"health":"315/315","alive":true,"level":8,"coins":1160,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (232 s played in 44 s) {"tries":1,"level":9,"weapon":"Militia Sword"} {"steps":7045,"swings":290,"casts":42,"dodges":40,"heavies":3,"roars":4,"jumps":8,"metres":1788}
+
+robot (keys): 13 of 15 legs, 18 min of play in 3.4 min; stopped at "first night", "captain"
