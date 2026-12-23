@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
 import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS, spellOnDragon, SPELL_DRAGON_REACH } from '../../src/game/bossCombat.js';
 import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
-import { squadOrders } from '../../src/game/squadAI.ts';
+import { squadOrders, ATTACK_RANGE } from '../../src/game/squadAI.ts';
 import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.ts';
 import { SPELL_TYPES } from '../../src/game/spells';
 
@@ -98,6 +98,16 @@ describe("a creature's skill beside the dragon", () => {
   it('lands on the dragon on the ground, with its burn', () => {
     const { damage, burn } = CREATURE_SKILLS.scorchnewt;
     expect(hits({})).toEqual([[BOSS_TARGET_ID, damage, burn]]);
+  });
+
+  it('reaches it from where the squad stands to strike it, whatever the skill', () => {
+    for (const [type, skill] of Object.entries(CREATURE_SKILLS)) {
+      if (!skill.damage && !skill.burn) continue;
+      if (skill.pick === 'weakest') continue; // the record does not say how much health the dragon had
+      const rec = dragonAt(ATTACK_RANGE + BOSS_BODY_RADIUS, 0, 0);
+      const casts = creatureSkillCasts([{ ...newt, type }], [], { now: 10, playerPos: { x: 1, y: 0, z: 0 } }, rec);
+      expect(casts.flatMap((c) => c.effects.map((e) => e.id)), type).toContain(BOSS_TARGET_ID);
+    }
   });
 
   it('does not land on it in the air, or on one not fighting', () => {

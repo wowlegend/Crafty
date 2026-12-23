@@ -88,9 +88,10 @@ export function engagedFoes(hostiles: readonly Target[], playerPos: Flat): Targe
   return hostiles.filter((h) => h && !h.passive && h.health > 0 && h.position && dist2(h.position, playerPos) <= r2);
 }
 
-const nearestTo = <T extends { position: Flat }>(from: Flat, foes: readonly T[], range: number): T[] => foes
+// The dragon is reached at its edge, where the squad stops to strike it (game/squadAI.js), not at its middle.
+const nearestTo = <T extends { position: Flat; bodyRadius?: number }>(from: Flat, foes: readonly T[], range: number): T[] => foes
   .map((f) => ({ f, d: dist2(from, f.position) }))
-  .filter((x) => x.d <= range * range)
+  .filter((x) => x.d <= (range + (x.f.bodyRadius ?? 0)) ** 2)
   .sort((a, b) => a.d - b.d)
   .map((x) => x.f);
 
@@ -129,7 +130,7 @@ function pickTargets(skill: Attack, self: Flat, foes: readonly Target[], playerP
       return foes.filter((f) => {
         const px = f.position.x - self.x, pz = f.position.z - self.z;
         const along = px * ux + pz * uz;
-        return along >= 0 && along <= skill.range && Math.abs(px * uz - pz * ux) <= skill.width;
+        return along >= 0 && along <= skill.range + (f.bodyRadius ?? 0) && Math.abs(px * uz - pz * ux) <= skill.width + (f.bodyRadius ?? 0);
       });
     }
     default:
