@@ -87,6 +87,15 @@ describe('a mission\'s story', () => {
     expect([g.host.got.coins, g.guest.got.coins]).toEqual([0, 0]);
   });
 
+  it('that a friend goes through with a power from home gives the host all it proves', () => {
+    g.guest.stand(...YARD);
+    g.run(600);
+    g.guest.run('mirror').ask('lit', 'court');
+    g.run(300);
+    expect(g.host.store.getState().missions.mirror).toMatchObject({ court: true, power: true });
+    expect(g.host.hasPower('mirror')).toBe(true);
+  });
+
   it('is moved by a friend who is there, and by no word from one who is not or of what only the leader sees', () => {
     const ask = (id, event, arg = null) => { g.guest.role.act(`missions.${id}`, { event, arg }); g.run(200); };
     const story = (id) => g.host.store.getState().missions?.[id] ?? {};

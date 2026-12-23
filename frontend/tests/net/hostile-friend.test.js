@@ -70,6 +70,14 @@ it('brings so many monsters and no more, whoever is made to run them, and none s
   expect(g.host.mobsQuery.entities.some((e) => e.id === 1002000)).toBe(true);
 });
 
+it('a creature this page has not met yet is as strong as its kind, once that is known', () => {
+  g.send({ t: 'mob', m: mob(1000400, { maxHealth: 60000, speed: 3, damage: 18 }, 'latecomer'), p: [5, 40, 0] });
+  g.run(300);
+  g.host.kinds.latecomer = { ...g.host.kinds.zombie, health: 200, speed: 3, damage: 18 };
+  g.run(300);
+  expect(g.host.mobsQuery.entities.find((e) => e.id === 1000400)).toMatchObject({ health: 200, maxHealth: 200, speed: 3, damage: 18 });
+});
+
 it('makes no guardian, and one the host lent comes back as strong as it was', () => {
   g.send({ t: 'mob', m: mob(1000300, { mission: 'bell', warden: true, crusted: true }), p: [5, 40, 0] });
   g.run(300);

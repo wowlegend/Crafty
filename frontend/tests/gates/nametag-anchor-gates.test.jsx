@@ -20,6 +20,8 @@ const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { mergeStrings } = await import('../../src/night/nightStrings.js');
+const { MISSION_STRINGS } = await import('../../src/missions/strings.js');
 const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
 
 const added = [];
@@ -55,6 +57,22 @@ describe('the mounted nametag faces the camera', () => {
       const back = camera.getWorldDirection(new THREE.Vector3()).negate();
       expect(face.distanceTo(back), `seen from ${from}`).toBeCloseTo(0, 5);
     }
+    await h.unmount();
+  });
+});
+
+describe('the mounted nametag\'s words', () => {
+  it('a guardian on a friend\'s screen is called by its own name, though that reaches it after its tag is up', async () => {
+    mergeStrings(MISSION_STRINGS);
+    useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+    const e = addMob('moss_brute', 0);
+    const h = await mountR3F(<Nametags />);
+    const words = () => tagOf(h, e)[0].children.map((o) => o.text).find(Boolean);
+    await h.step(1);
+    expect(words(), 'the brute it is drawn as').not.toBe('The Silt Warden');
+    e.nameKey = 'rematch.bell';
+    await h.step(1);
+    expect(words()).toBe('The Silt Warden');
     await h.unmount();
   });
 });
