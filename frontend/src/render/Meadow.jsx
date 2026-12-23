@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { collectBendSources } from '../game/grassBend.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.js';
@@ -74,7 +73,7 @@ export function MeadowDriver() {
     const { uniforms } = currentMeadowMaterial().userData.shader;
     const { qualityTier, renderDistancePin, playerPosition } = useGameStore.getState();
     const row = meadowRow(qualityTier, renderDistancePin);
-    uniforms.time.value = frameElapsed(state.clock.elapsedTime);
+    uniforms.time.value = state.clock.elapsedTime;
     uniforms.meadowFade.value.set(row.layers, row.near, row.end);
     const slots = collectBendSources(playerPosition, mobsQuery);
     const positions = uniforms.entityPositions.value;
