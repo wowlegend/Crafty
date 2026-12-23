@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+/**
+ * film.mjs: a blow, frame by frame. The real game on the stepped clock (_steppedClock.js), drawn, with chosen monsters in
+ * front of the player and one thing done to them, shot every few milliseconds of game time into one contact sheet. A
+ * swing lasts a fifth of a second: this is how to see it on a machine that draws two frames a second.
+ *
+ *   node scripts/play/film.mjs --weapon "Everfrost" --do heavy --group zombie+zombie+moss_brute --at 0,60,120,200,300,500
+ *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night
+ *            --set '{"frostCharge":1}' (store fields)  --look -8 (pitch, degrees)  --size 640x400  --cols 3  --out sheet.jpg
+ *            --url http://... (a server already up)
+ * `--do "js"` runs with { S, store, methods, mobs, clock } in scope. Times are from the press; a heavy's from its release.
+ */
+import { chromium } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { installSteppedClock } from './_steppedClock.js';
+import { serveVite } from '../visual/_serve.mjs';
+
+const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const [W, H] = arg('size', '640x400').split('x').map(Number);
+const at = arg('at', '0,50,100,150,220,320,450,600,900').split(',').map(Number);
+const cols = Number(arg('cols', 3));
+const out = arg('out', '/tmp/film.jpg');
+
+let server = null, browser = null, code = 0;
+try {
+  let url = arg('url');
+  if (!url) { server = serveVite(Number(arg('port', 4392))); await server.waitReady(); url = server.url; }
+  const launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+  const eyes = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
+  if (!existsSync(chromium.executablePath()) && existsSync(eyes)) Object.assign(launch, { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } });
+  browser = await chromium.launch(launch);
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
+  await page.addInitScript(installSteppedClock);
+  await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); localStorage.setItem('crafty_onboarded', '1'); window.__e2eLean = 'blind'; });
+  await page.goto(`${url}/?renderer=webgl&seed=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
+  await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
+  await page.waitForFunction(() => {
+    window.__craftyTest.call('forcePlay');
+    const b = window.useGameStore.getState().playerRigidBodyRef?.current?.translation();
+    return b && b.y < 100 && b.y > 20;
+  }, null, { timeout: 60000, polling: 200 });
+  const shots = await page.evaluate(async (o) => {
+    const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
+      ['/src/ecs/world.js', '/src/store/useGameStore.jsx', '/src/ecs/world.js', '/src/GameMethods.js', '/src/input/inputState.js'].map((u) => {
+        // The copy the game runs: a server that saw an edit serves it under ?t=, and the bare path would load a second one.
+        const live = performance.getEntriesByType('resource').map((r) => r.name).findLast((n) => new URL(n).pathname === u);
+        return import(live ?? u);
+      }));
+    const clock = window.__clock;
+    clock.take();
+    document.documentElement.style.display = '';
+    const S = () => useGameStore.getState();
+    const run = async (ms) => { for (let t = 0; t < ms; t += 33) await clock.step(33); };
+    setActive(true);
+    useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon: o.weapon ?? s.equipment.weapon }, hearthLit: true, hearthFlame: 1, ambientGroups: { place: () => null }, _spawnTime: 0, playerHealth: s.maxHealth }));
+    if (o.night) window.__craftyTest.call('setTimeOfDay', 0.75);
+    for (const e of [...mobsQuery.entities]) if (!e.isStatic) ecs.remove(e);
+    const rb = S().playerRigidBodyRef.current;
+    // Open ground, away from the Hearth's walls.
+    rb.setTranslation({ x: o.x, y: rb.translation().y + 6, z: o.z }, true);
+    await run(1500);
+    const cam = S().gameCamera;
+    cam.rotation.order = 'YXZ';
+    const yaw = o.yaw * Math.PI / 180;
+    cam.rotation.set(o.look * Math.PI / 180, yaw, 0);
+    const p = rb.translation();
+    const mobs = o.group.map((type, i, all) => {
+      const a = yaw + ((all.length > 1 ? i / (all.length - 1) - 0.5 : 0) * o.spread * Math.PI) / 180;
+      const d = o.dist + (i % 2) * o.stagger;
+      const id = S().spawnMob(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d, type);
+      return mobsQuery.entities.find((e) => e.id === id);
+    }).filter(Boolean);
+    for (const e of mobs) { e.rotation = yaw; e.speed = 0; } // they stand for their picture
+    if (o.set) useGameStore.setState(o.set);
+    await run(o.settle);
+    cam.rotation.set(o.look * Math.PI / 180, yaw, 0);
+    const press = (type) => (type === 'mousedown' ? S().pressPrimary(0, 'mouse') : S().releasePrimary('mouse'));
+    if (o.act === 'light' || o.act === 'string') press('mousedown');
+    else if (o.act === 'heavy') { press('mousedown'); await run(260); for (const e of mobs) { e.staggerUntil = 0; } await run(560); press('mouseup'); }
+    else if (o.act !== 'none') await new (Object.getPrototypeOf(async () => {}).constructor)('S', 'store', 'methods', 'mobs', 'clock', o.act)(S, useGameStore, GameMethods, mobs, clock);
+    if (o.act === 'light') press('mouseup');
+    const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const frames = [];
+    let t = 0, next = 0;
+    for (const due of o.at) {
+      while (t < due) {
+        const dt = Math.min(16, due - t);
+        await clock.step(dt);
+        t += dt;
+        if (o.act === 'string' && t > next) { next = t + 120; press('mouseup'); press('mousedown'); }
+      }
+      window.__craftyTest.call('leanScene', { see: true });
+      const step = clock.step(17);
+      t += 17;
+      frames.push(canvas.toDataURL('image/jpeg', 0.86));
+      window.__craftyTest.call('leanScene', { blind: true });
+      await step;
+    }
+    return { frames, mobs: mobs.map((e) => `${e.type} ${Math.round(e.health)}/${e.maxHealth} at ${[e.position.x - p.x, e.position.y - p.y, e.position.z - p.z].map((v) => v.toFixed(1))}`), charge: S().frostCharge };
+  }, {
+    weapon: arg('weapon'), act: arg('do', 'light'), group: arg('group', 'zombie').split('+').filter(Boolean), dist: Number(arg('dist', 3)), spread: Number(arg('spread', 60)), stagger: Number(arg('stagger', 0.8)),
+    look: Number(arg('look', -6)), yaw: Number(arg('yaw', 180)), x: Number(arg('x', 0)), z: Number(arg('z', 8)), night: process.argv.includes('--night'), at, settle: Number(arg('settle', 700)), set: arg('set') ? JSON.parse(arg('set')) : null,
+  });
+  // The sheet, laid out by the browser itself.
+  const sheet = await browser.newPage({ viewport: { width: W * cols, height: H * Math.ceil(at.length / cols) } });
+  await sheet.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${W}px)">${shots.frames.map((f, i) => `<div style="position:relative;height:${H}px"><img src="${f}" width="${W}" height="${H}"><b style="position:absolute;left:8px;top:6px;font:16px sans-serif;color:#fff;text-shadow:0 0 4px #000">${at[i]} ms</b></div>`).join('')}</body>`);
+  await sheet.screenshot({ path: out, type: 'jpeg', quality: 84 });
+  console.log(JSON.stringify({ out, mobs: shots.mobs, charge: shots.charge }));
+} catch (e) { console.error(e); code = 1; } finally {
+  await browser?.close().catch(() => {});
+  await server?.shutdown();
+}
+process.exit(code);

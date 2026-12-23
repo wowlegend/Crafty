@@ -62,6 +62,8 @@ export const selectHudState = (state) => ({
   // pointer-lock relock on the next line never ran. HUD_CALLABLE_KEYS omitted the same key, so the
   // guard written to catch this class never examined it.
   setSelectedVillager: state.setSelectedVillager,
+  showCrates: state.showCrates,
+  setShowCrates: state.setShowCrates,
   // Chest interface: gate + payload + setter. MenuSystem.jsx:100 mounts ChestInventoryPanel on
   // showChestInterface, which was never selected, so the panel could not render at all — while
   // Terrain.jsx's open(h) faithfully set the flag. A live write path feeding a dead read.
@@ -108,6 +110,7 @@ export const HUD_CALLABLE_KEYS = [
   'setShowBuildingTools',
   'setShowSettings',
   'setShowTradingInterface',
+  'setShowCrates',
   'setShowQuestLog',
   'setShowControls',
   'setShowWorldManager',

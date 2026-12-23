@@ -1,23 +1,29 @@
 import { describe, it, expect } from 'vitest';
-import { afterRed, boarding } from '../../scripts/ci/train.mjs';
+import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { failedSpecs, landings, unplayable } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
 
-describe('the train after a red round', () => {
-  it('stops a lone rider, stops the riders red on their own, and otherwise splits them', () => {
-    expect(afterRed([4], [])).toEqual({ stop: [4], next: [] });
-    expect(afterRed([4, 5, 6], [5])).toEqual({ stop: [5], next: [4, 6] });
-    expect(afterRed([4, 5, 6], [])).toEqual({ stop: [], next: [4, 5] });
+describe('the train', () => {
+  const job = (name, conclusion) => ({ name, conclusion });
+  it('calls a car red at its first failed job, slow when only time limits were hit, and green only whole', () => {
+    expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
+    expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
+    expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
+    expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
+    expect(word(undefined)).toBe(null);
   });
-});
-
-describe('who boards the train', () => {
-  it('keeps a PR that is red on its own back while a sound one waits, and lets it ride when alone', () => {
-    expect(boarding([4, 5, 6], [4])).toEqual([5, 6]);
-    expect(boarding([4], [4])).toEqual([4]);
+  it('moves main to the furthest green car, past a red one it holds', () => {
+    expect(reach([null, 'green', 'red'])).toBe(1);
+    expect(reach(['red', 'green', null])).toBe(1);
+    expect(reach(['red', null])).toBe(-1);
+  });
+  it('after a red head stops the PRs red on their own, or a lone one, and otherwise makes the cars smaller', () => {
+    expect(afterRed([4, 5, 6], [5])).toEqual({ stop: [5], seats: 0 });
+    expect(afterRed([4], [])).toEqual({ stop: [4], seats: 0 });
+    expect(afterRed([4, 5, 6], [])).toEqual({ stop: [], seats: 1 });
   });
 });
 
