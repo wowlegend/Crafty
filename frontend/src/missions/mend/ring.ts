@@ -5,8 +5,8 @@
 // Which pieces have joined is the world's, in the missions' records' `mend`, as `ring`. Going somewhere is each player's own.
 import { act, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
-import { HOME_RING } from '../../world/hubLayout.js';
-import { blockingSurfaceUp } from '../../input/inputLive.js';
+import { HOME_RING } from '../../world/hubLayout.ts';
+import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import { film } from '../shot.ts';

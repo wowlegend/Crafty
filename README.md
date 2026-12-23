@@ -21,7 +21,7 @@ Progress saves in your browser. There is no account and nothing to download.
 
 Click into the game to capture the mouse, then move the mouse to look. Esc releases it and opens the menu.
 
-<!-- BEGIN CONTROLS (generated from frontend/src/game/keyMap.js: node frontend/scripts/ci/controls-table.mjs --write) -->
+<!-- BEGIN CONTROLS (generated from frontend/src/game/keyMap.ts: node frontend/scripts/ci/controls-table.mjs --write) -->
 | | Key | What it does |
 |---|---|---|
 | **Move** | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Move |

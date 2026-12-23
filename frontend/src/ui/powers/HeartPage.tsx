@@ -15,7 +15,7 @@ import '../../theme/powers.css'; // after the boot's own sheets, in the page's c
 mergeStrings(POWER_STRINGS);
 
 type Looked = { kind: 'place'; id: Place } | { kind: 'heart' } | { kind: 'element'; id: ElementId };
-type T = (key: string, vars?: Record<string, unknown>) => string;
+type T = ReturnType<typeof useT>;
 
 const tone = (c: string) => ({ '--tone': c }) as CSSProperties;
 /** Where a place stands on the wheel, in hundredths: the blow at the top, on round the way a clock goes. */
