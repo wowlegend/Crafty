@@ -80,6 +80,8 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  /** When it last cried out (audio/voicePick.ts). */
+  criedAt?: number;
   wanderRoll?: number;
 
   // The night: where the siege sends it, and what the Hearth's light does to it

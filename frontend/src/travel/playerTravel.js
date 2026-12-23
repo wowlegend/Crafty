@@ -150,6 +150,7 @@ const frame = {
   follow: followAnchor,
 };
 
+/** @type {Record<string, import('../audio/voiceNames.ts').VoiceName>} */
 const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
 
 /**

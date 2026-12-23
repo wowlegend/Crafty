@@ -6,6 +6,7 @@
 import type { RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
+import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
@@ -186,8 +187,8 @@ interface Filled {
   // Spells, sounds and effects
   castSpell: Published<(spell?: string) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
-  playSpatialSound: Published<(name: string, at: Place, rate?: number, distance?: number, jitter?: boolean) => void>;
-  playAttackSounds: Published<() => void>;
+  playSpatialSound: PlaySpatial | null;
+  playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
