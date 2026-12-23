@@ -125,7 +125,7 @@ interface Filled {
   performVerb: Published<(button: 0 | 2) => Verb | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;

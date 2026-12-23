@@ -67,7 +67,7 @@ export function installSteppedClock() {
     constructor(...a) {
       super(...a);
       this.addEventListener('message', (e) => {
-        if (e.data?.type === 'TICK_RESULT') answered += 1;
+        if (e.data?.type === 'TICK_RESULT') answered = Math.min(asked, answered + 1);
         else if (e.data?.type === 'chunk_mesh') land.delete(`${e.data.payload.cx}_${e.data.payload.cz}`);
       });
     }
@@ -126,6 +126,7 @@ export function installSteppedClock() {
       await breathe();
       const until = real.now() + 250;
       while (answered < asked && real.now() < until) await breathe();
+      answered = Math.max(answered, asked); // an answer that has not come by now is not waited for at every step after
     },
     seed(n) { roll = n | 0; },
   };

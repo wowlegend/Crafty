@@ -11,14 +11,19 @@ lendPointerLock();
 // would ever end. Without this door it plays them itself, frame by frame.
 delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels.
+// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
+// title is, since what the game paints once for good (the light on every material) is painted there.
 let blind = false;
-for (const C of [window.WebGL2RenderingContext]) {
-  for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) {
-    const real = C.prototype[name];
-    C.prototype[name] = function draw(...a) { if (!blind) real.apply(this, a); };
-  }
-}
+const mute = (gl, names) => { for (const name of names) { const real = gl[name]; gl[name] = function draw(...a) { if (!blind) real.apply(this, a); }; } };
+const GL = window.WebGL2RenderingContext.prototype;
+mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer']);
+// The land is one BatchedMesh (world/landMesh.js), and that is drawn through an extension.
+const getExtension = GL.getExtension;
+GL.getExtension = function ask(name) {
+  const ext = getExtension.call(this, name);
+  if (name === 'WEBGL_multi_draw' && ext && !ext.muted) { mute(ext, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']); ext.muted = true; }
+  return ext;
+};
 
 let player = null;
 window.__robot = {
@@ -29,7 +34,8 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  blind(on) { blind = on; },
+  // The page is not painted either, though it is laid out and takes a press where it always did.
+  blind(on) { blind = on; document.documentElement.style.opacity = on ? '0' : ''; },
   async play(name) {
     const leg = LEGS.find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);

@@ -290,7 +290,7 @@ export const useQuestSystem = () => {
             if (progressOf(currentStats, ach) >= ach.target) {
                 unlockedRef.current = new Set([...unlockedRef.current, ach.id]); // claim it BEFORE the side effects
                 setUnlockedAchievements(prev => new Set([...prev, ach.id]));
-                addNotification('notice.achievementUnlocked', 'achievement', { vars: { title: ach.title }, each: true });
+                addNotification('notice.achievementUnlocked', 'achievement', { vars: { title: { key: `feat.${ach.id}`, or: ach.title } }, each: true });
                 emit(EVENTS.reward);
             }
         });

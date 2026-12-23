@@ -14,7 +14,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
   const s = useGameStore(useShallow((g) => ({
     look: g.lookSensitivity ?? 1, setLook: g.setLookSensitivity, juice: g.juiceIntensity ?? 1, setJuice: g.setJuiceIntensity, cap: g.frameCap ?? 60, setCap: g.setFrameCap,
     sfx: g.sfxVolume ?? 1, setSfx: g.setSfxVolume, music: g.musicVolume ?? 1, setMusic: g.setMusicVolume, muted: g.masterMuted, setMuted: g.setMasterMuted,
-    locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted,
+    still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted,
   })));
   const pct = (v) => `${Math.round(v * 100)}%`;
   const dial = (value, set, label, { min = 0, max = 1, step = 0.05, say = pct } = {}) => <>
@@ -48,7 +48,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
             </Row>
             <Row name={t('panel.lookSensitivity')}>{dial(s.look, s.setLook, t('a11y.lookSensitivity'), { min: 0.3, max: 2.5, step: 0.1, say: (v) => v.toFixed(1) })}</Row>
             <Row name={t('panel.feedbackIntensity')} what={t('set.feedback.what')}>{dial(s.juice, s.setJuice, t('a11y.feedbackIntensity'))}</Row>
-            <Row name={t('panel.reducedMotion')} what={t('set.motion.what')}><Toggle on={s.juice === 0} onChange={(on) => s.setJuice(on ? 0 : 1)} label={t('panel.reducedMotion')} /></Row>
+            <Row name={t('panel.reducedMotion')} what={t('set.motion.what')}><Toggle on={s.still} onChange={s.setStill} label={t('panel.reducedMotion')} /></Row>
           </section>
           <section>
             <Heading>{t('set.picture')}</Heading>

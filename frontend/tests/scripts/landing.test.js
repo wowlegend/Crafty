@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { broke, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { broke, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -91,6 +91,13 @@ describe('the guard', () => {
     expect(spare(unit, ['x'], 'c', on(['b']))).toMatch(/past it/);
     expect(spare(unit, ['x'], 'c', on(['c']))).toMatch(/unsteady/);
     expect(spare(unit, ['x'], 'c', on(['a', 'b', 'c']))).toMatch(/unsteady/);
+  });
+  it('splits a push into the cars\' PRs, and a landing by hand from the cars it took in', () => {
+    const c = (sha, parent, subject) => ({ sha, parent, subject });
+    const cars = [c('b', 'a', 'Land #1: x'), c('q', 'p', 'a commit of #2'), c('d', 'b', 'Land #2: y')];
+    expect(split({ before: 'a', after: 'd' }, cars)).toEqual([{ before: 'a', after: 'b', pr: 1 }, { before: 'b', after: 'd', pr: 2 }]);
+    const hand = [...cars, c('h', 'g', 'my change'), c('m', 'h', 'Merge')];
+    expect(split({ before: 'a', after: 'm' }, hand).at(-1)).toEqual({ before: 'd', after: 'm', pr: null });
   });
   it('lists main\'s landings from the last good commit to the head, oldest first, and nothing when they do not meet', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];
