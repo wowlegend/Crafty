@@ -152,4 +152,19 @@ describe('a great spell held', () => {
     release(VOID);
     expect(flights).toEqual([]);
   });
+
+  it('a stream that runs out of mana goes out once, and waits for a new press', () => {
+    press(FIRE);
+    run(400);
+    expect([held.el, heard('dragonBreath')]).toEqual(['fire', 1]);
+    useGameStore.setState({ mana: 1 });
+    for (let i = 0; i < 40; i++) { run(50); act(() => S().restoreMana(0.5)); }
+    expect([held.el, heard('dragonBreath')]).toEqual([null, 1]);
+    release(FIRE);
+    act(() => S().restoreMana(100));
+    press(FIRE);
+    run(400);
+    expect(held.el).toBe('fire');
+    release(FIRE);
+  });
 });
