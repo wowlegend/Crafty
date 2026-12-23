@@ -9,14 +9,14 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
-    import('../game/bossCombat.js'), import('./dragonFeed.js'),
+    import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });
-  const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed };
+  const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed, bus };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
@@ -384,6 +384,17 @@ describe('two browsers in one world', () => {
       run(1500);
       expect(host.play.friends[0].weapon, String(weapon)).toBe(weapon);
     }
+  });
+
+  it('a friend hears each moment the world shares, with what it carries: the dragon falls for both', () => {
+    const heard = [];
+    for (const name of ['siegeWave', 'siegeBroken', 'kindle', 'dragonSlain']) guest.bus.on(name, (...a) => heard.push([name, ...a.filter((v) => v !== undefined)]));
+    host.bus.emit('siegeWave', 1, 2, [3, 4]);
+    host.bus.emit('siegeBroken', 1, 7);
+    host.bus.emit('kindle');
+    host.bus.emit('dragonSlain', 0);
+    run(200);
+    expect(heard).toEqual([['siegeWave', 1, 2, [3, 4]], ['siegeBroken', 1, 7], ['kindle'], ['dragonSlain', 0]]);
   });
 
   it('nonsense from a friend changes nothing', () => {
