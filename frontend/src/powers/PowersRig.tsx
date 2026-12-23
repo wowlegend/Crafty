@@ -26,6 +26,7 @@ import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFl
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';
+import { openWaterFace } from '../world/openWater.ts';
 
 export interface PowersDoor {
   /** An element's key, 0 to 3; none is the last one cast. */
@@ -130,7 +131,7 @@ function soak() {
   for (const e of mobsQuery.entities) {
     if (!mayHold(e) || e.dyingUntil) continue;
     const { x, y, z } = e.position;
-const face = GameMethods.mission?.waterFace(x, y, z) ?? GameMethods.ship?.waterFace(x, y, z) ?? null;
+    const face = GameMethods.mission?.waterFace(x, y, z) ?? openWaterFace(x, y, z, (up) => (GameMethods.castWorldRay?.({ x, y: y + 0.5, z }, { x: 0, y: 1, z: 0 }, up) ?? null) !== null);
     const wade = face !== null && face > y - 0.2;
     const roofed = () => (GameMethods.castWorldRay?.({ x, y: y + 1.6, z }, { x: 0, y: 1, z: 0 }, 24) ?? null) !== null;
     if (wade || (rain && Math.random() < 0.35 && !roofed())) touch(e, 'water', world, 'world');

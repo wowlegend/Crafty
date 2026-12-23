@@ -11,7 +11,8 @@ import { net } from '../net/role.ts';
 import type { Point } from '../types/place.ts';
 import { isStaggered } from './perfectDodge.ts';
 import type { FloorAt } from './mobFloor.ts';
-import { spellSlowFactor } from './freeze.js';
+import { heldByIce } from './freeze.ts';
+import { blowLands } from '../combat/blowPath.ts';
 
 export type HazardKind = 'slam' | 'lob' | 'fire' | 'line';
 
@@ -173,9 +174,8 @@ export type Blocked = (a: Readonly<Point>, b: Readonly<Point>) => boolean;
 export interface HazardWorld {
   /** Where this browser's player stands. */
   feet: Point;
-  /** The world's clock, and the wall's, which a spell's slow runs on (game/freeze.js). */
+  /** The world's clock. */
   now: number;
-  wall: number;
   mob: (id: number) => Mob | null;
   floorAt: FloorAt | null;
   blocked: Blocked | null;
@@ -198,7 +198,7 @@ function calledOff(h: Hazard, world: HazardWorld) {
   const e = world.mob(h.owner);
   if (!e) return h.seen;
   h.seen = true;
-  return isDefeated(e) || !!e.gripped || isStaggered(e, world.now) || spellSlowFactor(e, world.wall) === 0;
+  return isDefeated(e) || !!e.gripped || isStaggered(e, world.now) || heldByIce(e, world.now);
 }
 
 /** Whether the player's feet are over the ground `h` lies on, within `r` across and under `up` metres above it. */
@@ -211,6 +211,9 @@ function reaches(h: Hazard, world: HazardWorld, up: number) {
   // The mark climbs with the ground it is drawn on (render/groundDrape.ts) and no further: a wall's top is not in it.
   return Math.abs(ground - h.y) <= DRAPE_STEP + d && y - ground < up;
 }
+
+/** Whether nothing solid stands between the middle of `h` and the player: a slam and a burst go through no wall. */
+const open = (h: Hazard, { floorAt, feet }: HazardWorld) => blowLands(floorAt, h, h.y, feet, feet.y);
 
 /** The mark sits on the floor under the place it was cast at, whatever height the caller knew. */
 function settle(h: Hazard, world: HazardWorld) {
@@ -279,11 +282,11 @@ function advance(h: Hazard, ms: number, world: HazardWorld, sink: HazardSink) {
   if (h.kind === 'line') { sink.ended(h, false); return false; }
   if (h.kind === 'slam') {
     sink.struck(h);
-    if (reaches(h, world, CLEAR_M)) sink.hurt(h);
+    if (reaches(h, world, CLEAR_M) && open(h, world)) sink.hurt(h);
     return false;
   }
   sink.landed(h, false);
-  if (reaches(h, world, BURST_UP_M)) sink.hurt(h);
+  if (reaches(h, world, BURST_UP_M) && open(h, world)) sink.hurt(h);
   if (h.ttlMs > 0) kindle(h, h.age - h.warnMs);
   return false;
 }

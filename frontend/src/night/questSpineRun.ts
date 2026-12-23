@@ -5,8 +5,9 @@ import type { StoreApi } from 'zustand';
 import type { GameState, QuestSpine } from '../store/gameState.ts';
 import type { EVENTS, on as listen } from '../game/eventBus.ts';
 import {
-  currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill, type BeatEvent,
+  currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill, type BeatEvent, type SpineWorld,
 } from './questSpine.ts';
+import { leadsWorld } from '../net/role.ts';
 
 /** How long after an offer a second Talk to the same giver takes the beat on, ms on the page clock. Long enough to read
  *  the line, short enough that a Talk minutes later reads the offer again instead of taking it unseen. */
@@ -23,20 +24,28 @@ export interface SpineDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
 export function makeQuestSpine({ getState, setState, on, events, now }: SpineDeps) {
   const spine = () => getState().questSpine;
   const write = (next: QuestSpine) => { if (next !== spine()) setState({ questSpine: next }); };
+  // What a beat may stand on. In a friend's world the shrines lit and the dragon slain before this player came are not their
+  // story: only what changed since they arrived meets it.
+  let before: { lit: readonly string[]; slain: boolean } = { lit: [], slain: false };
+  const world = (): SpineWorld => {
+    const { questState, litShrines, bossDefeated, hearthLit, hearthFlame } = getState();
+    return { hearthLit, hearthFlame, questState, litShrines: litShrines.filter((k) => !before.lit.includes(k)), bossDefeated: bossDefeated && !before.slain };
+  };
   const card = (mode: 'offer' | 'taken' | 'done' | 'wait', index: number, who: string) => setState({ spineCard: { mode, index, who, at: now() } });
 
   /** The saved record made safe, from the loaded quest log's claims for a save that predates the spine. */
   const settle = () => {
     const s = getState();
+    before = leadsWorld() ? { lit: [], slain: false } : { lit: s.litShrines, slain: s.bossDefeated };
     write(sanitizeSpine(s.questSpine, s.questState?.completedQuestIds));
   };
 
   /** An event that may meet the taken beat; says so once when it does. */
   const meet = (event: BeatEvent | 'world') => {
-    const before = spine();
-    if (!before || !before.accepted || before.done) return;
-    const next = onEvent(before, event, getState());
-    if (next === before) return;
+    const was = spine();
+    if (!was || !was.accepted || was.done) return;
+    const next = onEvent(was, event, world());
+    if (next === was) return;
     write(next);
     getState().addNotification?.('spine.met', 'quest', { vars: { who: { key: `spine.who.${currentBeat(next)!.giver}` } } });
   };
@@ -50,12 +59,12 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
     const beat = currentBeat(s);
     if (!action || !beat) return null;
     // Already done when it is asked for: it is thanked for, not asked.
-    if (action === 'offer' && beat.standing?.(getState())) { s = accept(s, getState()); action = 'handIn'; }
+    if (action === 'offer' && beat.standing?.(world())) { s = accept(s, world()); action = 'handIn'; }
     const shown = getState().spineCard;
     if (action === 'offer') {
       const seen = shown && shown.mode === 'offer' && shown.index === s.index && now() - shown.at < OFFER_TAKE_MS;
       if (!seen) { card('offer', s.index, who); return 'took'; }
-      write(accept(s, getState()));
+      write(accept(s, world()));
       card('taken', s.index, who);
       return 'took';
     }
@@ -82,6 +91,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
   /** A store change: a load re-settles the record; a lit shrine or a slain dragon may meet a beat that stands on them. */
   const onStore = (st: GameState, prev: GameState) => {
     if (st.worldLoadedAt !== loadedAt) { loadedAt = st.worldLoadedAt; settle(); return; }
+    if (!st.bossDefeated) before.slain = false; // awake again: slain together, it counts
     if (st.litShrines !== prev.litShrines || st.bossDefeated !== prev.bossDefeated) meet('world');
   };
 

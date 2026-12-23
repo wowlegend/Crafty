@@ -31,7 +31,7 @@ export interface ZoneSpec { kind: ZoneKind; pos: Point; radiusMult?: number }
 export interface Zone { id: number; kind: ZoneKind; pos: Point; radius: number; expiresAt: number; amplified: boolean }
 export interface ZoneRegistry { zones: Zone[]; nextId: number }
 /** What a zone acts on: a mob, or the dragon's record. */
-type Body = { id: EntityId; health: number; position: Flat; bodyRadius?: number } & Pick<Mob, 'zoneSlowMult'> & { isAggro?: boolean };
+type Body = { id: EntityId; health: number; position: Point; bodyRadius?: number } & Pick<Mob, 'zoneSlowMult' | 'spellSlowMult' | 'spellSlowUntil' | 'remote'> & { isAggro?: boolean };
 type DamageFn = (id: EntityId, damage: number, type: DamageKind, source: DamageSource) => unknown;
 
 const OPPOSED: Partial<Record<ZoneKind, ZoneKind>> = { burning: 'frozen', frozen: 'burning' };
@@ -188,6 +188,23 @@ export function clearZones(reg: ZoneRegistry) {
 export const BURN_TICK = 4;   // burning DoT per FX tick (~13 dps in-zone at ~3.3Hz)
 export const SHOCK_TICK = 6;  // conductive pulse per FX tick
 export const SLOW_MULT = 0.4; // frozen: mobs crawl at 40% (the mobsData speed line consumes)
+const TOLD_SLOW_MS = 900, RETELL_MS = 350;
+/** The browser that runs a friend's mob hears of a slow, not of a zone (net/mobSync.ts): one it holds a while, told again
+ *  before it ends, and never in place of a colder one. */
+function tellSlow(e: Body, now: number) {
+  const left = (e.spellSlowUntil || 0) - now;
+  if (left > RETELL_MS || (left > 0 && (e.spellSlowMult ?? 1) < SLOW_MULT)) return;
+  e.spellSlowMult = SLOW_MULT;
+  e.spellSlowUntil = now + TOLD_SLOW_MS;
+}
+
+/** A zone lies on the ground at the height it was cast, and reaches this far up and down from there, metres. */
+const ZONE_REACH_UP_M = 3;
+/** Whether `e` stands in zone `z`: a body with a bodyRadius (the dragon) in one that reaches its edge, not only its centre. */
+function inZone(e: Pick<Body, 'position' | 'bodyRadius'>, z: Zone) {
+  const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z, r = z.radius + (e.bodyRadius || 0);
+  return dx * dx + dz * dz <= r * r && Math.abs(e.position.y - z.pos.y) <= ZONE_REACH_UP_M + (e.bodyRadius || 0);
+}
 
 /**
  * applyZoneEffects(zones, mobs, damageFn) — one FX tick of chemistry-on-combat.
@@ -203,26 +220,19 @@ export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], 
   for (const z of zones) {
     if (z.kind !== 'frozen') continue;
     for (const e of mobs) {
-      if (!e || e.health <= 0) continue;
-      const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z;
-      const r = z.radius + (e.bodyRadius || 0);
-      if (dx * dx + dz * dz <= r * r) frozenIds.add(e.id);
+      if (e && e.health > 0 && inZone(e, z)) frozenIds.add(e.id);
     }
   }
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
-    if (frozenIds.has(e.id)) e.zoneSlowMult = SLOW_MULT;
+    if (frozenIds.has(e.id)) { e.zoneSlowMult = SLOW_MULT; if (e.remote) tellSlow(e, performance.now()); }
     else if (e.zoneSlowMult !== undefined && e.zoneSlowMult !== 1) e.zoneSlowMult = 1;
   }
   for (const e of mobs) {
     if (!e || e.health <= 0) continue;
     let burning = false, conductive = false, resonant = false;
     for (const z of zones) {
-      if (z.kind === 'frozen') continue;
-      // A body with a bodyRadius (the dragon) stands in a zone that reaches its edge, not only its centre.
-      const dx = e.position.x - z.pos.x, dz = e.position.z - z.pos.z;
-      const r = z.radius + (e.bodyRadius || 0);
-      if (dx * dx + dz * dz > r * r) continue;
+      if (z.kind === 'frozen' || !inZone(e, z)) continue;
       if (z.kind === 'burning') burning = true;
       else if (z.kind === 'conductive') conductive = true;
       else if (z.kind === 'resonant') resonant = true;

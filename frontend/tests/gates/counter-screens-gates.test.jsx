@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
@@ -54,8 +54,9 @@ describe('victory', () => {
 
 describe('the chest', () => {
   it('moves one at a press, a stack with the stack choice, and takes everything out again', () => {
-    useGameStore.setState({ chests: new Map(), inventory: { blocks: { stone: 9 } } });
-    render(<SoundProvider><ChestInventoryPanel coords="0_0_0" onClose={NOOP} /></SoundProvider>);
+    useGameStore.setState({ chests: new Map([['0_0_0', { inventory: {} }]]), inventory: { blocks: { stone: 9 } } });
+    const close = vi.fn();
+    render(<SoundProvider><ChestInventoryPanel coords="0_0_0" onClose={close} /></SoundProvider>);
     const bag = () => useGameStore.getState().inventory.blocks.stone ?? 0;
     const inBag = () => screen.getByTestId('chest-bag').querySelector('[data-item="stone"]');
     fireEvent.click(inBag());
@@ -65,6 +66,9 @@ describe('the chest', () => {
     expect(bag()).toBe(0);
     fireEvent.click(screen.getByTestId('chest-take-all'));
     expect(bag()).toBe(9);
+    expect(close).not.toHaveBeenCalled();
+    act(() => useGameStore.setState({ chests: new Map() }));
+    expect(close, 'open on a chest a friend has broken').toHaveBeenCalled();
   });
 });
 
