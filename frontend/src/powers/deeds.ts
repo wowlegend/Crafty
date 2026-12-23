@@ -10,7 +10,7 @@ import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { playerBlow } from '../utils/combat.js';
+import { mindOf, playerBlow } from '../utils/combat.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
@@ -60,6 +60,7 @@ export const world: World = {
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
+    if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
     const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || (h.force ?? 1) < 3 ? tick : blow, false);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();
@@ -124,7 +125,7 @@ export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   if (!pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage), KIND[el], 'player', false);
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player', false);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);

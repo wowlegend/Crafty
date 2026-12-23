@@ -1,5 +1,6 @@
 import { simStream } from '../game/simRandom.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
+import { levelAttributes } from '../game/progression.ts';
 import type { Stats } from '../game/gearCompare.ts';
 import type { GameState } from '../store/gameState.ts';
 
@@ -19,11 +20,11 @@ export const solveMeleeDamage = (attackerStats: Stats, baseWeaponDmg = 5): { dam
     };
 };
 
-/** What a spell of base damage `base` hits for before a crit, at the caster's intellect. */
-export const spellHit = (stats: Stats, base: number): number => Math.round(base * (1.0 + (stats.intellect || 10) * 0.02));
-
 /** What the light blow of the player of store state `s` is worth now with no critical: what a power scales with. */
 export const playerBlow = (s: Pick<GameState, 'equipment' | 'weaponTemper' | 'getEffectiveAttributes'>): number => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
+
+/** How much harder a spell of theirs hits for the mind they wear: a crown's 10 of intellect is a fifth more. What a level adds is in the blow already. */
+export const mindOf = (s: Pick<GameState, 'getEffectiveAttributes' | 'level'>): number => 1 + Math.max(0, (s.getEffectiveAttributes?.().intellect ?? 0) - levelAttributes(s.level).intellect) * 0.02;
 
 export const mitigateDamage = (targetStats: Stats, incomingDmg: number): number => {
     const armor = targetStats.armor || 0;
