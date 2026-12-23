@@ -49,6 +49,10 @@ export function stepOutBetweenFrames(): () => void {
   return () => { for (const f of off) f(); unseeFight(); seen = null; };
 }
 
+/** Turns the way the hero's eye looks into the way ahead on the screen: the walk, the dodge and the ledge go by what the player sees. */
+export const aheadOnScreen = (way: Vector3) => way.applyAxisAngle(UP, fightLook.round * fightLook.out);
+const UP = new Vector3(0, 1, 0);
+
 interface P3 { x: number; y: number; z: number }
 /** What is asked of the world: how far a ball goes from a point one way before it meets rock, and how far off what the player aims at is. */
 export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ahead(from: P3, dir: P3, far: number): number | null }
@@ -101,7 +105,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
   playerFight.behind = fightLook.out > 0.5;
-  if (!on && !fightLook.out) { moveSight(0, 0); camera.updateProjectionMatrix(); return; }
+  if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
   const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
   let right = o.x - h.x * near, up = o.y + h.y * near, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 

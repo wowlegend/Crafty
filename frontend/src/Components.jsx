@@ -47,7 +47,7 @@ import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
 import { eyeIs } from './render/playerEye.ts';
-import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
 import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
@@ -1618,7 +1618,7 @@ export const Player = ({ isWorldBuilt }) => {
       camera.getWorldDirection(cameraDir);
       // A diver's stroke goes the way they look, so straight down leaves little of it along the ground.
       const along = diving && input.moveF ? Math.max(0.3, Math.hypot(cameraDir.x, cameraDir.z)) : 1;
-      if (fightLook.round) cameraDir.applyAxisAngle(camera.up, fightLook.round); // ahead is ahead on the screen
+      aheadOnScreen(cameraDir);
       const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED * along : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
