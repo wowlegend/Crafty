@@ -40,7 +40,9 @@
 }
 .btn:active { transform: translateY(2px); }
 .btn:disabled { opacity: 0.42; pointer-events: none; }
-.btn:focus-visible, .toggle:focus-visible, .lit-row:focus-visible, .bf-slider:focus-visible, a:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: 3px; }
+.btn:focus-visible, .toggle:focus-visible, .lit-row:focus-visible, .bf-slider:focus-visible, a:focus-visible, [data-pad-held] :is(button, input, select, [role='tab'], [tabindex]):focus { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: 3px; }
+/* With a controller in the hands nothing on the glass is a button. */
+[data-pad-held] :is([data-touch-layer], .fight-pad) { visibility: hidden; }
 .btn-primary {
   color: rgb(var(--ui-text-inverse));
   --edge: linear-gradient(180deg, #FFE2C2, #C9601F);
@@ -118,9 +120,10 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 .scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--ui-line)) transparent; overscroll-behavior: contain; }
 
 /* The fire: three tongues of cut flame and the cubes that leave it (ui/title/Flame.jsx) */
-.flame-tongue { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.1s ease-in-out infinite alternate; }
-.flame-tongue:nth-child(2) { animation-duration: 0.83s; animation-delay: -0.4s; }
-.flame-tongue:nth-child(3) { animation-duration: 0.61s; animation-delay: -0.2s; }
+.flame:not(.absolute) { position: relative; }
+.flame-tongue { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; will-change: transform; animation: flame 1.1s ease-in-out infinite alternate; }
+.flame-tongue:nth-child(2) { transform-origin: 48.75% 100%; animation-duration: 0.83s; animation-delay: -0.4s; }
+.flame-tongue:nth-child(3) { transform-origin: 48.75% 100%; animation-duration: 0.61s; animation-delay: -0.2s; }
 @keyframes flame {
   0% { transform: scale(1, 0.94) skewX(-2.5deg); }
   35% { transform: scale(0.95, 1.05) skewX(1.5deg); }
@@ -146,10 +149,14 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
    mark stands in the sky and the list at the thumb. */
 .title { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body'); }
 .meadow { position: absolute; inset: 0; overflow: hidden; }
-.meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; background: #7FA6C4 center / cover; user-select: none; animation: meadow-settle 6s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
-/* It comes to rest and stays there: a title left open must not keep a phone or a laptop warm. */
+.meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; background: #7FA6C4 center / cover; user-select: none; }
+.meadow-land { position: absolute; inset: 0; animation: meadow-settle 6s cubic-bezier(0.16, 0.6, 0.3, 1) both; }
+.meadow-alive { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.meadow-alive[data-up] { opacity: 1; transition: opacity 400ms; }
+/* It comes to rest and stays there, and what moves in it (ui/title/living.ts) slows and then stops: a title left open must
+   not keep a phone or a laptop warm. */
 @keyframes meadow-settle { from { transform: scale(1.055); } to { transform: none; } }
-[data-calm] .meadow img, .meadow-rest img { animation: none; }
+[data-calm] .meadow-land, .meadow-rest .meadow-land { animation: none; }
 .title-shade { position: absolute; inset: 0; background:
   linear-gradient(90deg, rgb(5 14 20 / 0.74), rgb(5 14 20 / 0.48) 20%, rgb(5 14 20 / 0.16) 36%, transparent 52%),
   linear-gradient(0deg, rgb(5 14 20 / 0.5), transparent 16%); }

@@ -4,7 +4,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { slideMob } from '../../game/mobSlide.ts';
 import { again, hang, isLoose } from '../bodies.ts';
 import { bladeHolds } from '../caster.ts';
-import { nearest, world } from '../deeds.ts';
+import { nearest, ringsRound, world } from '../deeds.ts';
 import { mantle, open, orbs, type Orb } from '../fields.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -69,6 +69,7 @@ export const pull: Record<Place, Deed> = {
       return true;
     },
     down(b) { if (b.heavy) orbs.splice(0).forEach(send); },
+    clear() { orbs.splice(0, orbs.length, ...orbs.filter((o) => o.rock)); },
   },
   /** Mantle: you wear it, and whoever comes close is touched. */
   great: {
@@ -76,7 +77,7 @@ export const pull: Record<Place, Deed> = {
     sent(el, _on, n) {
       const p = me();
       Object.assign(mantle, { el, until: worldNow() + 6000 + 2000 * n, next: 0, n });
-      if (p) { show('ring', el, { x: p.x, y: p.y - 0.85, z: p.z }, 700, 4); show('burst', el, p, 400, 1.4); }
+      if (p) { show('ring', el, { x: p.x, y: p.y - 0.85, z: p.z }, 700, 4); show('burst', el, p, 400, 1.4); ringsRound({ x: p.x, y: p.y - 0.9, z: p.z }, 2.6, 3); }
       sound('rune', eye.hand, 0.7, 24);
     },
     clear() { mantle.el = null; },
@@ -89,7 +90,7 @@ export const pull: Record<Place, Deed> = {
       const p = me(), now = worldNow();
       if (!p) return;
       const ms = 1500 + 500 * n;
-      for (const e of nearest(p, 8, undefined, 5)) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; e.stillUntil = now + ms; }
+      for (const e of nearest(p, 8, undefined, 5)) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; }
       show('ring', 'void', { x: p.x, y: p.y - 0.85, z: p.z }, 800, 8);
       sound('rune', p, 0.4, 40);
       world.show('grow', p, { size: 2 });
@@ -103,6 +104,7 @@ export const pull: Record<Place, Deed> = {
       sound('blockBreak', e.position, 0.7, 24);
     },
     down(b) { if (b.heavy) for (const [i, o] of orbs.splice(0).entries()) send(o, i); },
+    clear() { orbs.splice(0, orbs.length, ...orbs.filter((o) => !o.rock)); },
   },
 };
 export { bladeHolds };

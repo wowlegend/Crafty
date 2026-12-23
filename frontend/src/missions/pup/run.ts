@@ -172,7 +172,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       const dx = p.x - s.x, dz = p.z - s.z, along = dx * w.x + dz * w.z;
       if (along > -0.6 && along < GUST.lee && Math.abs(dx * -w.z + dz * w.x) < 1.5) return;
     }
-    const k = GUST.mps * 8 * g * dt; // the shove runs down at 8 a second (Components.jsx), so this holds it at mps
+    const k = GUST.mps * 8 * g * dt; // the shove runs down at 8 a second (player/stride.ts), so this holds it at mps
     getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: w.x * k, y: 0, z: w.z * k });
   };
 

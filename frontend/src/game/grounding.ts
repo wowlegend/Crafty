@@ -1,4 +1,4 @@
-// grounding.ts — whether the player stands on ground (Components.jsx's isGrounded, which arms the jump, the coyote time
+// grounding.ts — whether the player stands on ground (player/footing.ts's isGrounded, which arms the jump, the coyote time
 // and the glue; the chaos harness's Player frame reads it too).
 //
 // THE CONTROLLER'S GROUNDED FLAG COUNTS A WALL. rapier3d-compat 0.19.2's character controller reads grounded from any
@@ -56,4 +56,19 @@ export function groundUnder(kcc: KinematicCharacterController, world: World, bod
   }
   const hit = world.castShape(body.nextTranslation(), UPRIGHT, DOWN, collider.shape, 0, 2 * kcc.offset(), false, flags, undefined, undefined, body, filter);
   return hit && hit.normal1.y >= walkableY ? hit.collider : null;
+}
+
+const WEDGED_S = 0.25, WEDGED_M = 0.02;
+/** A body held up by no floor and falling nowhere: jammed between two walls closer together than it is wide, such as a barrel and
+ *  a house. Nothing bears it, so it would never walk or jump again; to be held is to stand. */
+export class Wedge {
+  private at = { x: 0, y: 0, z: 0 };
+  private for = 0;
+  /** `loose`: nothing bears it this frame and it should be falling. Says whether it is held. */
+  held(p: { x: number; y: number; z: number }, dt: number, loose: boolean) {
+    const { at } = this;
+    if (!loose || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > WEDGED_M) { at.x = p.x; at.y = p.y; at.z = p.z; this.for = 0; return false; }
+    this.for += dt;
+    return this.for >= WEDGED_S;
+  }
 }

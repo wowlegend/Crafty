@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * SWIMMING IN THE SEA AND IN A RIVER (src/Components.jsx, game/swim.js, world/openWater.ts): the Player's own loop over real
+ * SWIMMING IN THE SEA AND IN A RIVER (src/player/Player.tsx, game/swim.js, world/openWater.ts): the Player's own loop over real
  * Rapier on the coast and the river the real terrain worker makes, where they lie on the default seed.
  */
 
@@ -29,14 +29,11 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');
@@ -51,6 +48,8 @@ const { freezeSea, stepIce, resetIce, ICE_TOP } = await import('../../src/arms/i
 const { mount, dismount } = await import('../../src/pets/ride.ts');
 const { surfaceBlockUnderfoot } = await import('../../src/world/climate.js');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
+const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { fightLook } = await import('../../src/fight/fightView.ts');
 const { loadTerrainWorker, workerVerbIo } = await import('../_support/terrainWorker.js');
 
 const STEP = 1 / 60;
@@ -313,4 +312,27 @@ it('two quick presses at the water hop, and do not throw the kite open an arm ov
     flew ||= !!travelPose.mode;
   }
   expect(flew).toBe(false);
+});
+
+it('from behind the hero, the sea looks and sounds as from where the picture is taken, over it or under it', () => {
+  playerFight.kit = { style: 'sword', moves: {} };
+  try {
+    dropIn(SEA);
+    const wrong = [];
+    let under = 0, over = 0;
+    const see = (sec) => {
+      for (let i = 0; i < sec * 60; i++) {
+        frame();
+        const { x, y, z } = h.camera.position, wet = y < seaFaceAt(x, z);
+        if (wet) under++; else over++;
+        if (useGameStore.getState().submerged !== wet) wrong.push([i, y.toFixed(2), wet]);
+      }
+    };
+    look(SEAWARD, -0.9); see(1); // up, at the sky
+    expect([fightLook.out, under], 'the lens went under behind a swimmer').toEqual([1, 0]);
+    setIntent('moveF', true); look(SEAWARD, 0.7); see(3); // down, and under
+    setIntent('moveF', false); see(4);
+    expect([under > 60, over > 60], 'SETUP: no dive').toEqual([true, true]);
+    expect(wrong).toEqual([]);
+  } finally { playerFight.afoot(false); playerFight.kit = null; }
 });

@@ -231,7 +231,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     for (const e of mine()) {
       const p = localOf(e.position);
       if (overRock(p.x, p.z, -0.3) && p.h > -2) {
-        if (!met.has(e.id)) { met.add(e.id); show('flash', 520, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z, r: e.missionBoss ? 7 : 2.6, color: '#FFC04A' }); show('quake', 620, { x: e.position.x, y: e.position.y - 0.4, z: e.position.z, r: e.missionBoss ? 6 : 2.4, color: '#FFC04A', seed: Math.random() }); }
+        if (!met.has(e.id)) { met.add(e.id); show('flash', 520, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z, r: e.missionBoss ? 7 : 2.6, color: '#FFC04A', told: true }); show('quake', 620, { x: e.position.x, y: e.position.y - 0.4, z: e.position.z, r: e.missionBoss ? 6 : 2.4, color: '#FFC04A', seed: Math.random(), told: true }); }
       } else if (!e.remote) GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player');
     }
   }
@@ -367,7 +367,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
         return true;
       }
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
-      setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false, voidhandHeld: false, heldPhantom: null });
+      setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
       s.exitBeastForm?.();
       finish('fell');
       thrown = true;

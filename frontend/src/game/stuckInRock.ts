@@ -1,6 +1,6 @@
 // stuckInRock.ts — the stuck-in-rock recovery: a body whose centre, or the point just above its lowest point, is inside
 // solid ground, or whose capsule reaches into it sideways, is stood on the nearest clear spot, wherever it is
-// (Components.jsx, on every frame in play, after the spawn branch).
+// (player/place.ts, on every frame in play, after the spawn branch).
 //
 // A chunk's trimesh is hollow (world/mesher.js closes each chunk), so a body that clipped into the ground (a chunk that
 // landed round it, a drop onto ground still streaming in) touches no face from inside and falls through the rock until
@@ -22,7 +22,7 @@
 // face above it, and in play, where that cell is clear, as many again up the lowest point's cell, then one capsule query
 // against the trimeshes: two scans and a query a reading, each allocating Rapier's ray, hit and shape objects; the fit
 // runs only when the body is moved.
-import type * as Rapier from '@dimforge/rapier3d-compat';
+import type Rapier from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import { pointSolid, fitLoadedSpot } from './formFit.ts';
 import { carrierOf } from './movingGround.ts';

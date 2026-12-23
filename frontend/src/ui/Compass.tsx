@@ -21,6 +21,7 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
   boss: { color: 'rgb(var(--ui-danger))', icon: 'dragon' },
   home: { color: 'rgb(var(--ui-accent-raise))', icon: 'hearth' },
   mission: { color: 'rgb(var(--ui-ember))', icon: 'scroll' },
+  tale: { color: 'rgb(var(--ui-accent-raise))', icon: 'rune' },
   shrine: { color: 'rgb(var(--ui-magic))', icon: 'shrine' },
   blight: { color: '#C89BFF', icon: 'dragon' },
   npc: { color: 'rgb(var(--ui-accent-raise))', icon: 'talk' },
@@ -29,7 +30,7 @@ const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>
 const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' as const })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' as const })),
-  ...(['hearth', 'boss', 'home', 'mission', 'shrine', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
+  ...(['hearth', 'boss', 'home', 'mission', 'tale', 'shrine', 'blight', 'npc'] as const).map((kind) => ({ id: kind, kind })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 
@@ -101,8 +102,10 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
       // a tenth of a pixel, or a centimetre: a breath and a body at rest are no move
       if (Math.abs(heading - still.heading) < 5e-4 && Math.abs(pp.x - still.x) + Math.abs(pp.z - still.z) < 0.01 && now - still.at < STILL_MS) return;
       still = { x: pp.x, z: pp.z, heading, at: now };
-      const at = `${(strip / 2 - (heading / FOV) * strip).toFixed(1)}px`;
-      if (at !== ticksAt && ticksRef.current) { ticksAt = at; ticksRef.current.style.setProperty('--at', at); }
+      // On whole dots of the screen: each part is a picture the browser slides, and between two dots its letters would blur.
+      const dots = window.devicePixelRatio || 1, slide = (x: number) => `translateX(${Math.round(x * dots) / dots}px)`;
+      const step = strip / TICKS, at = slide((((strip / 2 - (heading / FOV) * strip) % step) + step) % step - step);
+      if (at !== ticksAt && ticksRef.current) { ticksAt = at; ticksRef.current.style.transform = at; }
 
       const markers = markersNow(state, pp, propsRef.current, cache);
       const place = (list: readonly Marker[]) => new Map(layoutCompass(list, { heading, fov: FOV, stripPx: strip }).map((p) => [p.id, p]));
@@ -136,8 +139,8 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
         if (!s?.pip) continue; // the strip is leaving: React has let its nodes go before this tick is unsubscribed
         const w = written[id] || (written[id] = {});
         const p = placed.get(id);
-        const pip = p ? `translateX(${p.x.toFixed(1)}px)` : null;
-        const label = p?.labelVisible ? `translateX(${(p.labelX - (w.width || 0) / 2).toFixed(1)}px)` : null;
+        const pip = p ? slide(p.x) : null;
+        const label = p?.labelVisible ? slide(p.labelX - (w.width || 0) / 2) : null;
         if (pip && w.pip !== pip) { w.pip = pip; s.pip.style.transform = pip; }
         if (w.pipShown !== !!pip) { w.pipShown = !!pip; s.pip.style.visibility = pip ? 'visible' : 'hidden'; }
         if (label && w.label !== label) { w.label = label; s.label!.style.transform = label; }

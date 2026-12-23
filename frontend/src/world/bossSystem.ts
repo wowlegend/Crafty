@@ -19,9 +19,10 @@ import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
-import { anyPlayerWithin } from '../net/players.ts';
+import { anyPlayerWithin, players } from '../net/players.ts';
+import { blowsOf } from '../night/might.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { bossCombat, bossDamage, BOSS_HIDE, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
+import { bossCombat, bossDamage, bossHide, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
 import { preloadDragon } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
@@ -94,6 +95,7 @@ function slain(tier: number): Effect[] {
     return [
         ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
+        ['heart', () => GameMethods.powers?.won('dragon')],
         ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
         ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],
@@ -309,7 +311,7 @@ export const useBossSystem = (playerLevel: number) => {
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
         if (!leadsWorld()) { act('dragon.hit', { d: amount, s: isPlayerSource(source) ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
-        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / BOSS_HIDE;
+        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / bossHide(blowsOf(s, players().filter((p) => p.alive)));
         const was = phaseForHealth(s.bossHealth, max);
         const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
         if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, dealt / max, worldNow()); }

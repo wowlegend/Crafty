@@ -11,6 +11,7 @@
 import type { CoverName } from '../world/coverKinds.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
+import { twigWords } from './sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -408,12 +409,16 @@ const broadleaf = () => both((m, near) => {
 });
 
 /** A leafy mound: a dark heart, and leafy twigs standing out of a handful of round lumps, each lit as part of the mound. */
+/** While it is a list, near leafy mounds tell their twigs to it and leave them out of their model. */
+let apart: number[] | null = null;
 function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V3; r: number }[], twigs: number, { size = 0.34, dark = lin('#2F6A2C'), light = lin('#8FBE45'), lift = 0, layers = [LAYER.broad2] } = {}) {
   const r = dice(seed);
   const whole = lumps.reduce<V3>((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
   const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
+  // Afar the heart shows between fewer twigs, so it takes some of their light, or the bush is a black dot on the sand.
+  const heart = near ? mul(dark, 0.62) : mix3(dark, light, 0.1), over = near ? dark : mix3(dark, light, 0.45), lit = near ? 0 : 0.14;
   for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : 0.62)), (v: V3) => mix3(mul(dark, 0.55), dark, smooth(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : 0.62)), (v: V3) => mix3(heart, over, smooth(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -426,7 +431,12 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
       const way = unit(add(add(d, UP, 0.35), r.way(), 0.45));
       if (foot[1] + way[1] * long < 0.06 || lumps.some((o) => o !== l && len(sub(add(foot, way, long * 0.6), o.at)) < o.r * 0.7)) continue;
       const right = unit(cross(way, add(UP, r.way(), 0.9))), face = cross(right, way);
-      const shade = clamp01(0.55 * smooth(0, top, foot[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.05, 0.2)), layer = r.pick(layers), first = m.count;
+      const shade = clamp01(0.55 * smooth(0, top, foot[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.05, 0.2) + lit), layer = r.pick(layers), first = m.count;
+      if (near && apart) {
+        const p = add(foot, way, long * 0.6);
+        twigWords(apart, { at: foot, stem: way, face, size: long * 1.15, bow: 0.2, col: mix3(dark, light, clamp01(shade + 0.08)), ao: clamp01(0.35 + 0.65 * smooth(0, top, p[1]) * (0.6 + 0.4 * d[1])), crown: unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), hue: r.in(-0.6, 0.6), layer, sway: [Math.max(0, p[1] - lift) * 0.4, 0.2, 0, r()], through: 0.9 });
+        continue;
+      }
       for (const [v, half] of CARD) for (const u of [-1, 1]) {
         const p = add(add(add(foot, way, long * v), right, u * half * long), sub([0, -0.7, 0], mul(face, 0.3)), long * (0.2 * v * v + 0.12 * half));
         m.v(p, unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), mix3(dark, light, clamp01(shade + 0.25 * v - 0.1)), 1,
@@ -573,7 +583,9 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     cutBy.push(by);
     // Lit as the face that cut it, so a facet reads flat and its edge is a worn, narrow turn.
     faces.push(face && unit([face[0] / size[0], face[1] / size[1], face[2] / size[2]]));
-    return [q[0] * size[0], (q[1] + 1 - sink * 2) * size[1] * 0.5 / 0.5, q[2] * size[2]];
+    // It stands as broad as it is: under its middle a ball draws in, and a stone that does so hangs over the ground.
+    const broad = q[1] < 0 ? 1 / Math.sqrt(1 - Math.min(0.55, q[1] * q[1] * 1.25)) : 1;
+    return [q[0] * broad * size[0], (q[1] + 1 - sink * 2) * size[1], q[2] * broad * size[2]];
   });
   // How far each corner stands out from its neighbours' mean: an edge or a crease.
   const first = m.count;
@@ -759,3 +771,10 @@ const BUILDERS: Record<CoverName, () => CoverModel> = {
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
 export const coverModel = (name: CoverName) => BUILDERS[name]();
+/** The kinds that are leafy mounds. */
+export const LEAFY_KINDS: readonly CoverName[] = ['bush', 'rosebush', 'sapling'];
+/** One's near model with its leafy twigs told apart (sward/twigs.ts). */
+export function leafyModel(name: CoverName) {
+  apart = [];
+  try { return { near: BUILDERS[name]().near, twigs: new Uint32Array(apart) }; } finally { apart = null; }
+}

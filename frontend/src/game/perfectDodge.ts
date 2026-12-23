@@ -5,7 +5,7 @@
 // it is STAGGERED for STAGGER_MS of world time, and it takes RIPOSTE_MULT damage meanwhile. The 380 ms windup
 // (game/attackTelegraph.js) was already the tell; this is what reading it well earns.
 //
-// Pure: the dodge start (Components.jsx) calls perfectDodgeTargets, the worker and the strike filter read
+// Pure: the dodge start (player/dodge.ts) calls perfectDodgeTargets, the worker and the strike filter read
 // isStaggered, CombatSystem.damageMob applies riposteDamage. All times are the WORLD clock (game/worldClock.js),
 // the one the worker stamps windupUntil in — so a hitstop holds the window and the stagger alike.
 import type { Mob } from '../ecs/entity.ts';
@@ -32,7 +32,7 @@ export const RIPOSTE_MULT = 1.5;
 export const PERFECT_HITSTOP_MS = HITSTOP.heavy;
 
 /** What a dodge can answer: a mob, or the dragon's record (game/bossCombat.ts). */
-type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ'>> & { position: Point };
+type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ'>> & { position: Point; bodyRadius?: number };
 /** How long until a monster already flying at the player gets to them, ms; none where it is not, or has gone by. */
 function arrives(m: Foe, player: Point) {
   if (!m.rushing || m.actPhase !== 'go' || m.actHit || !m.act) return NaN;
@@ -51,7 +51,7 @@ export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | un
     const due = m.windupUntil ? m.windupUntil - now : arrives(m, player);
     if (!(due > 0 && due <= PERFECT_WINDOW_MS)) continue;
     const dx = m.position.x - player.x, dz = m.position.z - player.z;
-    if (Math.hypot(dx, dz) > PERFECT_RANGE) continue;
+    if (Math.hypot(dx, dz) > PERFECT_RANGE + (m.bodyRadius ?? 0)) continue; // a big body is met at its edge
     if (Math.abs(m.position.y - player.y) > PERFECT_RANGE) continue;
     out.push(m);
   }
@@ -59,7 +59,7 @@ export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | un
 }
 
 /**
- * The dodge start's step (Components.jsx): stagger every mob this press perfectly answers and cancel the strike it
+ * The dodge start's step (player/dodge.ts): stagger every mob this press perfectly answers and cancel the strike it
  * was winding up. Mutates their staggerUntil and windupUntil; returns them — empty is an ordinary dodge.
  */
 export function applyPerfectDodge<T extends Foe>(mobs: Iterable<T> | null | undefined, player: Point, now: number): T[] {

@@ -144,11 +144,11 @@ describe('the hold is read on the input\'s own time when the caller has it', () 
 });
 
 // A CHARGED RELEASE IS NOT EATEN BY THE LIGHT SWING'S COOLDOWN (review round 3, item 3). The melee cooldown (300 ms in
-// Components) runs on the HANDLER clock, while the charge is read on the input's: a press handled late behind a stall
+// the player) runs on the HANDLER clock, while the charge is read on the input's: a press handled late behind a stall
 // and lifted soon after is a full charge on the finger, but its light swing (at the press) and the heavy (at the release)
 // land inside one cooldown on the handler clock, and the heavy was dropped silently. The heavy's own gate is the charge
 // — at least HEAVY_HOLD_MS + HEAVY_CHARGE_MS of hold, longer than the cooldown — so it is refused by neither rule.
-// BLIND SPOT: that Components' triggerMeleeAttack hands meleeRefusal the HEAVY flag is checked by nothing.
+// BLIND SPOT: that the player's triggerMeleeAttack hands meleeRefusal the HEAVY flag is checked by nothing.
 describe('meleeRefusal: the light swing\'s cooldown and the drawn-back arm refuse light swings, never a charged release', () => {
   const CD = 300;
   it('a light swing inside the cooldown is refused; at its edge and past it, it goes', () => {

@@ -48,9 +48,9 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
   };
 });
 // What the player would hear, see and be told, as the systems call it. The sound is a Proxy so any other sound is a no-op.
-const feel = vi.hoisted(() => ({ chimes: 0, texts: [], pops: [], notices: [] }));
+const feel = vi.hoisted(() => ({ chimes: 0, pops: [], notices: [] }));
 vi.mock('../../src/SoundManager', () => ({
-  useGameSounds: () => new Proxy({}, { get: (_t, name) => (name === 'playPickup' ? () => { feel.chimes += 1; } : () => {}) }),
+  useGameSounds: () => new Proxy({}, { get: (_t, name) => (['playPickup', 'playWisp', 'playCoin'].includes(name) ? () => { feel.chimes += 1; } : () => {}) }),
   useSounds: () => ({}),
 }));
 
@@ -129,14 +129,14 @@ function runSecond() {
 
 // The XP and items a kill puts in the world, counted once each as they appear.
 function harvest() {
-  for (const e of xpOrbsQuery.entities) if (!seenPickups.has(e)) { seenPickups.add(e); owed.xp += e.amount; owed.orbXP += e.amount; }
+  for (const e of xpOrbsQuery.entities) if (!seenPickups.has(e)) { seenPickups.add(e); if (!e.coin) { owed.xp += e.amount; owed.orbXP += e.amount; } }
   for (const e of lootDropsQuery.entities) if (!seenPickups.has(e)) { seenPickups.add(e); owed.xp += e.xp; owed.loot += 1; }
 }
 // A kill by the player's fireball, through the real damage path: the orbs from CombatSystem, the loot from the kill bus.
 function killAt(x, z) {
   const id = nextMobId++;
   const mob = ecs.add({ isMob: true, id, type: 'zombie', position: { x, y: GROUND + 1.5, z }, health: 100, maxHealth: 100, speed: 2, passive: false, damage: 10, rotation: 0, knockback: null, lastHit: 0 });
-  act(() => { GameMethods.damageMob(id, 999, 'fireball', 'player', false); });
+  act(() => { GameMethods.damageMob(id, 999, 'fireball', 'player'); });
   ecs.remove(mob);
   harvest();
 }
@@ -146,8 +146,8 @@ function ringOfKills(n, cx, cz, radius) {
 
 const hDist = (p, x, z) => Math.hypot(p.x - x, p.z - z);
 const pickupCounts = () => ({ orbs: xpOrbsQuery.entities.length, loot: lootDropsQuery.entities.length });
-// What the player has been given so far: chimes, floating numbers, pops, and the lines the notification channel carried.
-const feelNow = () => ({ chimes: feel.chimes, texts: feel.texts.length, pops: feel.pops.length, notices: feel.notices.length });
+// What the player has been given so far: chimes, pops, and the lines the notification channel carried.
+const feelNow = () => ({ chimes: feel.chimes, pops: feel.pops.length, notices: feel.notices.length });
 const lootLines = () => feel.notices.filter((n) => /^Looted: /.test(n.text)).map((n) => n.text);
 const xpLines = () => feel.notices.filter((n) => /^\+\d+ XP$/.test(n.text)).map((n) => n.text);
 const strandedBeyond = (x, z, range) =>
@@ -159,8 +159,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(rnd);
   for (const e of [...ecs.entities]) ecs.remove(e);
   xpGranted = 0; probes = 0; owed = { xp: 0, loot: 0, orbXP: 0 }; seenPickups = new Set(); nextMobId = 9e6;
-  feel.chimes = 0; feel.texts = []; feel.pops = []; feel.notices = [];
-  GameMethods.spawnXPText = (amount) => { feel.texts.push(amount); };
+  feel.chimes = 0; feel.pops = []; feel.notices = [];
   GameMethods.spawnLootPop = (_pos, color) => { feel.pops.push(color); };
   GameMethods.grantXP = (n) => { xpGranted += n; };
   useGameStore.setState({
@@ -200,9 +199,9 @@ describe('pickups: the ones in reach are collected, and the ones out of it are b
     expect(pickupCounts(), 'pickups beside the player were not collected').toEqual({ orbs: 0, loot: 0 });
     expect(xpGranted, 'the magnet collects delivered a different XP than the kills dropped').toBe(owed.xp);
     expect(lootInBag() - lootAtStart, 'the items the kills dropped did not all reach the bag').toBe(5);
-    // Each pickup in hand gave its chime, its number, and (a drop) its pop and its line: the pickup feedback is live.
-    expect(feelNow(), 'a pickup in the player\'s hands did not give its chime, number and pop').toEqual({
-      chimes: spawned.orbs + spawned.loot, texts: spawned.orbs + spawned.loot, pops: spawned.loot, notices: spawned.loot,
+    // Each pickup in hand gave its chime and (a drop) its pop and its line: the pickup feedback is live.
+    expect(feelNow(), 'a pickup in the player\'s hands did not give its chime and pop').toEqual({
+      chimes: spawned.orbs + spawned.loot, pops: spawned.loot, notices: spawned.loot,
     });
     expect(lootLines()).toHaveLength(5);
   });
@@ -224,7 +223,7 @@ describe('pickups: the ones in reach are collected, and the ones out of it are b
   it('a pickup left more than the cull range behind is banked at once', () => {
     mountSystems();
     ringOfKills(6, 0, 0, 20);
-    runFrames(60); // the 0.8 s burst is over; a pickup is not culled mid-scatter
+    runFrames(60);
     const before = pickupCounts();
     expect(before.orbs, 'the pickups did not wait for the player: nothing below is meaningful').toBeGreaterThan(0);
     expect(xpGranted, 'XP was banked before the player left').toBe(0);
@@ -247,15 +246,15 @@ describe('pickups: the ones in reach are collected, and the ones out of it are b
     expect(after.loot).toBeLessThanOrEqual(LOOT_BOUND);
     expect(after.orbs, 'the cut took more than the overflow').toBeGreaterThan(ORB_BOUND - 8);
     // What was banked is exactly what is missing; the rest is still in the world.
-    const inWorld = [...xpOrbsQuery.entities].reduce((s, e) => s + e.amount, 0) + [...lootDropsQuery.entities].reduce((s, e) => s + e.xp, 0);
+    const inWorld = [...xpOrbsQuery.entities].reduce((s, e) => s + (e.coin ? 0 : e.amount), 0) + [...lootDropsQuery.entities].reduce((s, e) => s + e.xp, 0);
     expect(xpGranted + inWorld, 'the cut lost XP').toBe(owed.xp);
     expect(lootInBag() - lootAtStart + after.loot, 'the cut lost items').toBe(40);
   });
 
-  it('FRAME COST AT THE BOUND: one floor probe a frame per pickup, never more than the bound', () => {
+  it('FRAME COST AT THE BOUND: a pickup that lies still asks for its floor twice a second, not every frame', () => {
     mountSystems();
     ringOfKills(40, 0, 0, 20);
-    runFrames(120); // the burst's 0.8 s scatter is over and the cap has cut the pool to its bound
+    runFrames(180); // all of it has come down, and the cap has cut the pool to its bound
     const at = pickupCounts();
     expect(at.orbs, 'the pool is not at the orb bound: this reading is not of the bound').toBe(ORB_BOUND);
     expect(at.loot, 'the pool is not at the loot bound: this reading is not of the bound').toBe(LOOT_BOUND);
@@ -266,13 +265,13 @@ describe('pickups: the ones in reach are collected, and the ones out of it are b
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     const perFrame = probes / N;
     console.log(`[L9] frame cost at the bound: ${at.orbs} orbs + ${at.loot} loot: ${perFrame.toFixed(2)} floor probes a frame, ${(ms / N).toFixed(4)} ms a frame (both pickup systems, a stub floor)`);
-    expect(perFrame, 'the pickup systems probed for fewer pickups than the pool holds: the reading is not of a pool at its bound').toBe(ORB_BOUND + LOOT_BOUND);
-    expect(perFrame, 'the floor probes a frame grew past the bound').toBeLessThanOrEqual(ORB_BOUND + LOOT_BOUND);
+    expect(perFrame, 'nothing asked for its floor: one dug away under a pickup would leave it in the air').toBeGreaterThan(0);
+    expect(perFrame).toBeLessThanOrEqual((ORB_BOUND + LOOT_BOUND) / 25);
   });
 });
 
 describe('what the player sees and hears: a pickup in their hands is felt, a pickup banked out of reach is told in one line', () => {
-  it('in hand gives the chime, the number and the pop; an expired pickup out of reach gives none, and one line says what banked', () => {
+  it('in hand gives the chime and the pop; an expired pickup out of reach gives none, and one line says what banked', () => {
     mountSystems();
     // PRESENCE first, in the same run: three kills at the player's feet are collected in hand and the instrument sees it.
     ringOfKills(3, 0, 0, 4);
@@ -280,7 +279,7 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     runFrames(300);
     expect(LOOT_XP, 'the loot row carries no XP: the number below is not exercised').toBeGreaterThan(0);
     expect(feelNow(), 'the instrument did not see a pickup in hand: nothing below is meaningful').toEqual({
-      chimes: near.orbs + near.loot, texts: near.orbs + near.loot, pops: near.loot, notices: near.loot,
+      chimes: near.orbs + near.loot, pops: near.loot, notices: near.loot,
     });
     const inHand = feelNow();
     // ABSENCE: ten kills out of reach wait out their lifetime. They expire in one frame, and the player is told once.
@@ -292,7 +291,7 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     expect(pickupCounts(), 'the far pickups outlived their lifetime').toEqual({ orbs: 0, loot: 0 });
     expect(xpGranted, 'an expired pickup lost the XP it carried').toBe(owed.xp);
     const after = feelNow();
-    expect({ chimes: after.chimes, texts: after.texts, pops: after.pops }, 'a banked pickup chimed, showed a number or popped').toEqual({ chimes: inHand.chimes, texts: inHand.texts, pops: inHand.pops });
+    expect({ chimes: after.chimes, pops: after.pops }, 'a banked pickup chimed or popped').toEqual({ chimes: inHand.chimes, pops: inHand.pops });
     expect(lootLines().slice(near.loot), 'what ten drops banked in one frame is not told in one line').toEqual(['Looted: 10 items']);
     expect(xpLines(), 'what the banked orbs carried is not told in one line').toEqual([`+${orbXPFar} XP`]);
   });
@@ -302,7 +301,7 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     ringOfKills(30, 0, 0, 20);
     runFrames(60);                       // the burst is over; the bound has cut the orbs that overflowed it
     expect(pickupCounts().loot, 'the drops did not wait for the player: nothing below is meaningful').toBe(30);
-    const orbXPLeft = [...xpOrbsQuery.entities].reduce((a, e) => a + e.amount, 0);
+    const orbXPLeft = [...xpOrbsQuery.entities].reduce((a, e) => a + (e.coin ? 0 : e.amount), 0);
     expect(orbXPLeft, 'no orbs left to bank on the trip: the XP line below is not exercised').toBeGreaterThan(0);
     feel.notices.length = 0;             // only the move's own frame is read
     placePlayer(CULL_RANGE + 60, 0);
@@ -310,12 +309,12 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     expect(pickupCounts(), 'the pickups did not all bank in the frame the player left their range').toEqual({ orbs: 0, loot: 0 });
     expect(lootLines(), 'thirty banked drops flooded the notification channel').toEqual(['Looted: 30 items']);
     expect(xpLines()).toEqual([`+${orbXPLeft} XP`]);
-    expect(feel.notices, 'something other than the two banking lines was raised').toHaveLength(2);
+    expect(feel.notices, 'something other than one line each for the items, the XP and the coins was raised').toHaveLength(3);
     expect(xpGranted).toBe(owed.xp);
     expect(lootInBag() - lootAtStart).toBe(30);
   });
 
-  it('a burst out of reach past the bound is cut back quietly: no chime, number or pop, and the cut is told in one line each', () => {
+  it('a burst out of reach past the bound is cut back quietly: no chime or pop, and the cut is told in one line each', () => {
     mountSystems();
     ringOfKills(2, 0, 0, 4);             // presence: two in hand
     runFrames(300);
@@ -331,9 +330,10 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     const cutOrbs = orbsBefore.filter((e) => !xpOrbsQuery.entities.includes(e));
     expect(cutOrbs, 'the cut took more or fewer orbs than the overflow').toHaveLength(burst.orbs - ORB_BOUND);
     const after = feelNow();
-    expect({ chimes: after.chimes, texts: after.texts, pops: after.pops }, 'a pickup the bound cut out of reach chimed, showed a number or popped').toEqual({ chimes: inHand.chimes, texts: inHand.texts, pops: inHand.pops });
+    expect({ chimes: after.chimes, pops: after.pops }, 'a pickup the bound cut out of reach chimed or popped').toEqual({ chimes: inHand.chimes, pops: inHand.pops });
     expect(lootLines(), 'the cut drops are not told in one line').toEqual([`Looted: ${burst.loot - LOOT_BOUND} items`]);
-    expect(xpLines(), 'the cut orbs are not told in one line').toEqual([`+${cutOrbs.reduce((a, e) => a + e.amount, 0)} XP`]);
+    const cut = (coin) => cutOrbs.reduce((a, e) => a + (!!e.coin === coin ? e.amount : 0), 0), told = [cut(false) && `+${cut(false)} XP`, cut(true) && `+${cut(true)} coins`].filter(Boolean);
+    expect(feel.notices.map((n) => n.text).filter((t) => /^\+/.test(t)).sort(), 'the cut orbs are not told in one line each').toEqual(told.sort());
   });
 
   it('pickups the player is standing in are collected, not banked: the bound cuts the ones out of reach first, and the rest are felt', () => {
@@ -346,7 +346,7 @@ describe('what the player sees and hears: a pickup in their hands is felt, a pic
     expect(pickupCounts()).toEqual({ orbs: 0, loot: 0 });
     expect(xpGranted).toBe(owed.xp);
     expect(feelNow(), 'a pickup the player was standing in was banked in silence').toEqual({
-      chimes: burst.orbs + burst.loot, texts: burst.orbs + burst.loot, pops: burst.loot, notices: burst.loot,
+      chimes: burst.orbs + burst.loot, pops: burst.loot, notices: burst.loot,
     });
     expect(xpLines(), 'a pickup in reach was told as banked').toEqual([]);
     expect(lootLines().filter((t) => / items$/.test(t)), 'a drop in reach was told as banked').toEqual([]);
@@ -370,12 +370,10 @@ describe('the audit gate: the player 600 m away for ten simulated minutes', () =
 
     const zones = makeZoneRegistry();
     let zoneNow = 0;
-    const kinds = ['burning', 'frozen', 'conductive', 'resonant'];
     let zoneCasts = 0;
     const castZone = () => {
-      // Positions spread far apart so the dedupe does not merge them, and kinds that do not annihilate each other:
-      // the registry is filled to its cap and held there by casts, evicting.
-      spawnZone(zones, { kind: kinds[zoneCasts % 3 === 0 ? 0 : 2], pos: { x: (zoneCasts % 40) * 9, y: 50, z: 0 } }, zoneNow);
+      // Far enough apart that none renews another: the registry is filled to its cap and held there, evicting.
+      spawnZone(zones, { x: (zoneCasts % 40) * 9, y: 50, z: 0 }, zoneNow);
       zoneCasts += 1;
     };
     for (let i = 0; i < ZONE_BOUND + 2; i++) { castZone(); zoneNow += 1; }

@@ -1,11 +1,11 @@
 /**
  * beasts.ts — S2-B1 WILDHEART: the per-element beast-form collider profiles (pure data).
  *
- * The transactional collider hot-swap (Components.jsx) reads `BEAST_FORMS[element]` and calls
+ * The transactional collider hot-swap (player/roar.ts) reads `BEAST_FORMS[element]` and calls
  * `collider.setShape(new rapier.Capsule(halfHeight, radius))` in-place (handle preserved, no
  * re-bind, ZERO voxel edits). `BASE_CAPSULE` is the human form restored on EVERY exit path
  * (the no-permanent-beast invariant) and matches the live `<CapsuleCollider args={[0.5,0.4]}>`
- * in Components.jsx (Rapier arg order is [halfHeight, radius]).
+ * in player/Player.tsx (Rapier arg order is [halfHeight, radius]).
  *
  * The 4 forms are deliberately distinct MASS-SHAPES (content-variety, not recolors — S2 spec §7.7):
  *   comet (fire)      — small, thin, short          -> glass-cannon dash
@@ -29,6 +29,8 @@ export interface BeastForm extends CapsuleSize {
   readonly id: 'comet' | 'bull' | 'hawk' | 'golem';
   readonly damageMult: number;
   readonly cooldownMult: number;
+  /** From the press to the blow, ms: a horn or a fist of stone has a way to come. */
+  readonly landMs: number;
   /** The share of a blow it still feels. */
   readonly hide: number;
   readonly moveMult: number;
@@ -39,16 +41,16 @@ export interface BeastForm extends CapsuleSize {
 type Worn = Element | null | undefined;
 export type SpellName = Exclude<DamageKind, 'physical'>;
 
-// Base human capsule — restored on form-exit/death/load. Matches Components.jsx CapsuleCollider args.
+// Base human capsule — restored on form-exit/death/load. Matches player/Player.tsx CapsuleCollider args.
 export const BASE_CAPSULE: CapsuleSize = { halfHeight: 0.5, radius: 0.4 };
 
 // element -> collider mass-shape (id/halfHeight/radius) + M5 combat (damageMult/cooldownMult) +
 // M5 locomotion (moveMult/gravityMult/jumpMult). Distinct per axis = the two-axis sampler-trap defense.
 export const BEAST_FORMS: Readonly<Record<Element, BeastForm>> = {
-  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
-  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
-  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
-  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
+  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, landMs: 0, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
+  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, landMs: 130, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
+  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, landMs: 0, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
+  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, landMs: 130, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
 };
 
 /** getBeastForm(element) -> the form object, or null for an unknown/missing element. */
@@ -136,13 +138,11 @@ export function spellForElement(element: Worn): SpellName | null {
  * edit can't silently un-wire it (the M4 silently-dead-param lesson, one layer up). The spark derives
  * from the LOCKED form element, NOT the live activeSpell: spell-switching mid-form (Digit1-4 is not
  * gated in-form) must not desync the spark from the body. Human (null element) -> the identity:
- * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'. `beastMult` (game/verbMods.js
- * beastMeleeMult, Apex Predator) scales a form's swing on top of its element's multiplier and never a human swing.
+ * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'.
  */
-export function resolveFormMelee(rawDamage: number, element: Worn, beastMult = 1): { dealt: number; sparkType: DamageKind } {
-  const extra = getBeastForm(element) && Number.isFinite(beastMult) && beastMult > 0 ? beastMult : 1;
+export function resolveFormMelee(rawDamage: number, element: Worn): { dealt: number; sparkType: DamageKind } {
   return {
-    dealt: Math.round(rawDamage * formDamageMult(element) * extra),
+    dealt: Math.round(rawDamage * formDamageMult(element)),
     sparkType: spellForElement(element) || 'physical',
   };
 }

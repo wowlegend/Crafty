@@ -40,8 +40,8 @@ export function sideOf(x: number, z: number, turn: number): { side: 'F' | 'B' | 
   return { side, x: left, z: ahead };
 }
 
-/** One frame: `dt` world seconds, at `mps` over the ground. now and wnow are the wall's clock and the world's, ms. Says whether it is dead. */
-export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps: number, now: number, wnow: number): boolean {
+/** One frame: `dt` world seconds, at `mps` over the ground ahead and `left` of it aside. now and wnow are the wall's clock and the world's, ms. Says whether it is dead. */
+export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps: number, now: number, wnow: number, left = 0): boolean {
   const { body } = me;
   if (entity?.dyingUntil) {
     if (!me.dead) { me.dead = true; body.play('die', { blend: 90 }); }
@@ -67,7 +67,7 @@ export function stepRecorded(me: Recorded, entity: Told | null, dt: number, mps:
     if (!reeling) { stamp(me, entity, wnow); feel(me, entity, wnow); }
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
-  body.step(dt, mps);
+  body.step(dt, mps, left);
   me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(me) || me.ahead * Math.exp(-dt * 5);
   if (Math.abs(me.ahead) < 1e-3) me.ahead = 0;
   me.root.position.z = me.ahead;

@@ -1,20 +1,31 @@
-"""The player's own hands, seen from behind their eyes: a fingerless leather glove, a forged ember-gold bracer, a rolled
-sleeve. Sculpted as a right hand, palm down, fingers along -Z, thumb at -X; `mirror` turns the finished character into a
+"""The player's own hands, seen from behind their eyes, dressed as the hero they belong to (`dress`): a fingerless leather glove,
+a leather bracer, a sleeve or the linen on a bare arm. Sculpted as a right hand, palm down, fingers along -Z, thumb at -X; `mirror` turns the finished character into a
 left. The skin weights are laid along each finger's own bones, since neighbouring fingers stand closer than any
 distance blend can tell apart."""
 import numpy as np
 
-from _facets import Facets
 from build import Character
 from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
-from sdf import MIRROR, Prim, Shell, V, ball, both, box, cone, ell, noise, plane, rot, shift, srgb, torus, without
+from sdf import MIRROR, Prim, Shell, V, ball, both, box, cone, ell, noise, plane, rot, shift, torus, without
 
-SKIN, NAIL, KNUCKLE = '#DFA06C', '#F6D2B2', '#C97D50'
-LEATHER, LEATHER2, THREAD = '#8E5532', '#553222', '#F0D6A0'
-GOLD, GOLD2, RIM = '#E99A3A', '#8A4C1E', '#FFC766'
-CLOTH, CLOTH2 = '#3F8090', '#64A9B2'
-LINEN = '#EADCBC'
-EMBER, EMBER2 = '#FF9A2E', '#FFE08A'
+STEEL, THREAD = '#A9B0B5', '#C9AE86'
+# Each hero's own: skin, knuckle, glove, its rolled edge, bracer, its edge, sleeve and its cuff (none: a bare arm wound in linen).
+HEROES = {
+    'warden': ('#C99570', '#B0744F', '#6B4A34', '#4A3224', '#7A5238', '#5A3E2C', '#55648A', '#414C6B'),
+    'wayfinder': ('#E3AE88', '#CC8560', '#6A4229', '#452A1A', '#7A4A2D', '#54331F', '#E2D4B8', '#CDBC9A'),
+    'spellblade': ('#8A5636', '#6E4028', '#6B4129', '#47291C', '#6B4129', '#47291C', None, '#D8CBB0'),
+}
+
+
+def dress(who):
+    """The hero whose hands these are. Gives what each colour is made of (matter.py)."""
+    global SKIN, KNUCKLE, NAIL, TIP, LEATHER, LEATHER2, BRACER, EDGE, SLEEVE, CUFF
+    SKIN, KNUCKLE, LEATHER, LEATHER2, BRACER, EDGE, SLEEVE, CUFF = HEROES[who]
+    mixed = lambda c, k: '#%02X%02X%02X' % tuple(int(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k) for a, b in [(SKIN[1:], c[1:])] for i in (0, 2, 4))
+    NAIL, TIP = mixed('#F6D2B2', 0.55), mixed('#D8705A', 0.4)
+    cloth = {c: 'cloth' for c in (THREAD, SLEEVE, CUFF) if c}
+    return {SKIN: 'skin', NAIL: 'smooth', KNUCKLE: 'skin', STEEL: 'metal', **cloth, '*': 'leather'}
+
 
 # name: knuckle, yaw toward the thumb, lengths of the three bones, radius
 FINGERS = {
@@ -107,18 +118,6 @@ class HandShell(Shell):
         return c, finger_weights(p, bones, self.finger)
 
 
-class Ember(HandShell):
-    """The stone is unlit, so its cut is painted: each facet by the way it faces."""
-
-    def attributes(self, p, bones):
-        W = np.zeros((len(p), len(bones)))
-        W[:, bones.index(self.ops[0][4])] = 1
-        n, _ = self.normal(p)
-        f = np.clip(n @ (V(-0.45, 0.75, 0.48)), 0, 1)[:, None]
-        low, mid, hot = srgb('#E2560F'), srgb(EMBER), srgb(EMBER2)
-        return np.where(f < 0.6, low + (mid - low) * f / 0.6, mid + (hot - mid) * (f - 0.6) / 0.4), W
-
-
 def on(shell, p, lift=0.0, up=(0, 1, 0)):
     """The place on a shell's surface that p falls to along -up, lifted off it."""
     p, up = V(p), V(up) / np.linalg.norm(up)
@@ -162,16 +161,16 @@ def fingers():
         if thumb:
             s.add(cone(b - (b - a) * 0.12, c, r * 0.98, r * 0.92), SKIN, 'thumb1', 0.006)
         else:
-            s.add(cone(a + (b - a) * 0.35, b, r * 0.94, r * 0.90), SKIN, n + '0', 0.006)
-            s.add(cone(b, c, r * 0.90, r * 0.86), SKIN, n + '1', 0.006)
+            s.add(cone(a + (b - a) * 0.35, b, r * 0.96, r * 0.93), SKIN, n + '0', 0.006)
+            s.add(cone(b, c, r * 0.93, r * 0.89), SKIN, n + '1', 0.008)
         last = n + ('2' if thumb else '1')
         s.add(cone(c, d, r * 0.90, r * (0.84 if thumb else 0.76)), SKIN, last, 0.006)
         s.add(ell(c + (d - c) * 0.62 - U3 * r * 0.20, (r * 0.77, r * 0.76, r * 1.30), _look(d - c, U3)), SKIN, last, 0.008)     # the pad
         for q, u, w in ((b, U1 + U2, 1.0), (c, U2 + U3, 0.45)) if not thumb else ((c, U2 + U3, 1.0),):                          # knuckles
             u = u / np.linalg.norm(u)
-            s.add(ell(q + u * r * 0.30, (r * 0.92, r * 0.80 * w, r * 0.86)), SKIN, last, 0.007)
+            s.add(ell(q + u * r * 0.30, (r * 0.84, r * 0.52 * w, r * 0.92)), SKIN, last, 0.007)
             s.paint(ball(q + u * r * 1.05, r * 0.72), KNUCKLE, r * 0.9, 0.55)
-        s.paint(ball(d, r * 1.1), '#E6936C', r, 0.5)
+        s.paint(ball(d, r * 1.1), TIP, r, 0.5)
         out.append(s)
         k = HandShell(n + ' nail', 0.0018, 30, 'face', soft=0.006, edge=0.003, ao=0.3)
         k.finger = n
@@ -197,7 +196,7 @@ def glove():
         g.add(cone((p[0] * 0.52, 0.001, 0.036), p, 0.0235, r + 0.0045), LEATHER, 'wrist', 0.013)
         g.add(ell(p + V(0, 0.0085, 0.001), (r * 1.0, r * 0.80, r * 1.15)), LEATHER, 'wrist', 0.009)     # knuckle
         g.add(cone(p, a + (b - a) * HEM, r + 0.0032, r + 0.0030), LEATHER, n + '0', 0.005)
-        g.paint(ell(p + V(0, 0.012, 0.001), (r * 0.9, r * 0.8, r * 1.1)), '#B87A48', 0.006, 0.75)            # worn pale
+        g.paint(ell(p + V(0, 0.012, 0.001), (r * 0.9, r * 0.8, r * 1.1)), '#9A6E4C', 0.006, 0.55)            # worn pale
     g.add(ell((0.036, -0.012, 0.012), (0.0185, 0.0190, 0.040)), LEATHER, 'wrist', 0.018)                 # heel of the hand
     g.add(cone(THUMB[0], THUMB[1], 0.0245, 0.0215), LEATHER, 'thumb0', 0.016)
     g.add(cone(THUMB[1], V(THUMB[1]) * 0.42 + V(THUMB[2]) * 0.58, 0.0208, 0.0194), LEATHER, 'thumb1', 0.010)
@@ -232,79 +231,61 @@ def thread(g):
     return t
 
 
-def setting(g):
-    """The ember's setting: a kite of forged gold bent to the back of the hand, a raised collar, and the stone."""
-    c = V(0, 0, -0.010)
-    top = on(g, c)
-    u = np.linspace(0, 1, 5)[:-1]
-    x, z = np.concatenate([(1 - u) ** 1.35, -u ** 1.35, -(1 - u) ** 1.35, u ** 1.35]), np.concatenate([u ** 1.35, (1 - u) ** 1.35, -u ** 1.35, -(1 - u) ** 1.35])
-    x, z = x * 0.0320, np.where(z > 0, z * 0.0440, z * 0.0350)
-
-    def row(k, lift):
-        return np.array([on(g, c + V(a * k, 0, b * k), lift) for a, b in zip(x[::-1], z[::-1])])
-    k = Facets('setting', bone='wrist', ao=0.5, light=0.3)
-    k.turn([row(1, -0.002), row(1, 0.0046), row(0.80, 0.0058), row(0.75, 0.0036), row(0.35, 0.0040)], [GOLD2, RIM, GOLD2, GOLD])
-    k.add(ell(top, (0.024, 0.003, 0.030)), GOLD, 'wrist', 0)
-    s = HandShell('collar', 0.0024, 130, soft=0.01, edge=0.002, light=1.2)
-    s.add(torus(top + V(0, 0.004, 0), 0.0152, 0.0042), RIM, 'wrist', 0)
-    gem = Ember('ember', 0.0022, 80, 'glow', soft=0.01)
-    gem.add(ell(top + V(0, 0.0055, 0), (0.0140, 0.0125, 0.0140)), EMBER, 'wrist', 0)
-    for i in range(6):
-        a = np.radians(i * 60 + 15)
-        gem.cut(plane(top + V(0.0108 * np.cos(a), 0.0105, 0.0108 * np.sin(a)), (-np.cos(a), -0.9, -np.sin(a))), 0)
-    gem.cut(plane(top + V(0, 0.0160, 0), (0, -1, 0)), 0)
-    return [k, s, gem]
-
-
 def bracer():
-    """Forged plate: a raised rim that climbs over the wrist in a tongue, one chased chevron, a spark of the same stone."""
-    R = lambda z: 0.0420 + (z - 0.060) * 0.105
-    a = np.linspace(-1, 1, 33)[:-1]
-    th = -np.pi * np.sign(a) * np.abs(a) ** 1.35                                                             # closer set at the tongue
-    tongue = np.exp(-(th / 0.42) ** 2) - 0.32 * np.exp(-((np.abs(th) - 1.0) / 0.42) ** 2)
-
-    def row(z, lift, climb):
-        zs = z + climb * tongue
-        r = R(zs) + lift
-        return np.stack([r * np.sin(th), r * 0.90 * np.cos(th), zs], 1)
-    F, B, C = -0.027, -0.024, 0.010
-    rows = [row(0.0960, -0.0050, F), row(0.0925, 0.0030, F), row(0.0945, 0.0052, F), row(0.1010, 0.0052, F), row(0.1030, 0.0004, F),
-            row(0.1330, 0.0004, B), row(0.1350, 0.0034, B), row(0.1395, 0.0034, B), row(0.1415, 0.0004, B),
-            row(0.1650, 0.0004, C), row(0.1670, 0.0050, C), row(0.1750, 0.0050, C), row(0.1775, -0.0040, C)]
-    b = Facets('bracer', bone='fore', ao=0.55, light=0.3)
-    b.turn(rows, [GOLD2, RIM, RIM, GOLD2, GOLD, GOLD2, RIM, GOLD2, GOLD, GOLD2, RIM, GOLD2])
-    b.add(cone((0, 0, 0.100), (0, 0, 0.165), R(0.100), R(0.165), flat=((0, 1, 0), 0.9)), GOLD, 'fore', 0)
-    seat = V(0, R(0.0965) * 0.90 + 0.0010, 0.0990)
-    s = Shell('seat', 0.0024, 110, edge=0.002, light=1.2)
-    s.add(torus(seat, 0.0090, 0.0034, (0, 1, -0.1)), RIM, 'fore', 0)
-    e = Ember('spark', 0.0020, 56, 'glow')
-    e.add(ell(seat + V(0, 0.0010, 0), (0.0084, 0.0072, 0.0084)), EMBER, 'fore', 0)
-    return [b, s, e]
+    """Leather, laced along the back of the arm, its edges rolled and a strap drawn over each end."""
+    # What it lies on is a forearm: wider than deep, and swelling toward the elbow.
+    R = lambda z: 0.0405 + (z - 0.080) * 0.115  # noqa: E731
+    b = Shell('bracer', 0.0040, 620, soft=0.012, edge=0.003)
+    skin = lambda z0, z1, off: cone((0, 0, z0), (0, 0, z1), R(z0) + off, R(z1) + off, flat=((0, 1, 0), 0.90))  # noqa: E731
+    slab = lambda z, w: Prim(lambda p: np.abs(p[:, 2] - z) - w, (0, 0, z), 0.10)  # noqa: E731
+    worn = lambda p: 0.0011 * noise(p * V(1, 1, 0.6), 0.022, 5) + 0.0005 * noise(p, 0.008, 6)  # noqa: E731
+    b.add(shift(both(skin(0.06, 0.24, 0.0030), slab(0.139, 0.056)), worn), BRACER, 'fore', 0)
+    for z in (0.0850, 0.1930):
+        b.add(both(skin(0.06, 0.24, 0.0062), slab(z, 0.0045)), EDGE, 'fore', 0.002)
+    groove = Prim(lambda p: np.maximum(np.abs(p[:, 0]) - 0.0045 - 0.0012 * np.sin(p[:, 2] * 260), -p[:, 1]), (0, 0.04, 0.14), 0.08)
+    b.cut(both(groove, slab(0.139, 0.050)), 0.002)
+    s = Shell('straps', 0.0030, 520, soft=0.010, edge=0.002)
+    for z in (0.1040, 0.1740):
+        s.add(both(skin(0.06, 0.24, 0.0064), slab(z, 0.0068)), EDGE, 'fore', 0)
+    top = lambda x, z: on(b, (x, 0, z), 0.0014)  # noqa: E731
+    k = Shell('lace', 0.0022, 420, 'face', soft=0.010, edge=0.002, ao=0.5)
+    zs = np.linspace(0.1165, 0.1615, 5)
+    for i, z in enumerate(zs):
+        if i + 1 < len(zs):
+            for g in (-1, 1):
+                k.add(cone(top(g * 0.0125, z), top(-g * 0.0125, zs[i + 1]), 0.0017), THREAD, 'fore', 0)
+        for g in (-1, 1):
+            k.add(torus(top(g * 0.0135, z), 0.0026, 0.0010, (g * 0.3, 1, 0)), STEEL, 'fore', 0)
+    u = Shell('buckles', 0.0024, 260, 'face', soft=0.010, edge=0.002)
+    for z in (0.1040, 0.1740):
+        r = R(z) + 0.0070
+        for a in (-52,):
+            c, T = V(r * np.sin(np.radians(a)), r * 0.9 * np.cos(np.radians(a)), z), rot(0, 0, -a)
+            u.add(without(box(c, (0.0088, 0.0020, 0.0100), 0.0018, T), box(c, (0.0052, 0.02, 0.0064), 0.001, T)), STEEL, 'fore', 0)
+            u.add(cone(c + T @ V(-0.008, 0.0014, 0), c + T @ V(0.007, 0.0014, 0), 0.0014), STEEL, 'fore', 0)
+    return [b, s, k, u]
 
 
 def sleeve():
-    s = Shell('sleeve', 0.0070, 200, soft=0.03, edge=0.006)
-    wr = lambda p: 0.0045 * noise(p * V(1, 1, 1.7), 0.045, 4) + 0.0015 * noise(p, 0.02, 9)
-    s.add(shift(cone((0, 0, 0.225), (0, -0.004, 0.62), 0.0600, 0.0740), lambda p: wr(p) + 0.0055 * noise(p * V(1, 1, 0.55) + 3, 0.060, 7)), CLOTH, 'fore', 0.01)
-    s.add(cone((0, 0, 0.158), (0, 0, 0.235), 0.0440, 0.0520), CLOTH, 'fore', 0.004)                         # what shows under the plate
-    r = Shell('roll', 0.0050, 310, soft=0.03, edge=0.004)
-    r.add(shift(torus((0, 0, 0.196), 0.0505, 0.0150, (0.06, 0.05, 1)), wr), CLOTH2, 'fore', 0.004)
-    r.add(shift(torus((0, 0, 0.219), 0.0560, 0.0155, (-0.05, -0.03, 1)), wr), CLOTH, 'fore', 0.004)
-    return [r, s]
-
-
-def wraps(g):
-    """The off hand's wrist: linen wound twice, its tail tucked, and a plain gold ring."""
-    s = HandShell('linen', 0.0032, 240, soft=0.01, edge=0.002)
-    ball_ = Prim(lambda p: np.linalg.norm(p - V(0, 0, 0.056), axis=1) - 0.062, (0, 0, 0.056), 0.062)
-    for z, tilt, thick in ((0.040, 0.10, 0.0066), (0.0535, -0.12, 0.0082), (0.066, 0.08, 0.0070)):
-        band = Prim(lambda p, z=z, k=tilt: np.abs(p[:, 2] - z - k * p[:, 0]) - 0.0075, (0, 0, z), 0.07)
-        s.add(over(g, thick, both(band, ball_)), LINEN, 'wrist', 0.001)
-    a, b = BONES['middle'][0], BONES['middle'][1]
-    r = HandShell('ring', 0.0022, 90, soft=0.006, edge=0.002, light=1.2)
-    r.finger = 'middle'
-    r.add(torus(a + (b - a) * 0.70, FINGERS['middle'][3] * 0.98, 0.0030, b - a), GOLD, 'middle0', 0)
-    return [s, r]
+    """What comes out of the bracer: the shirt or coat, gathered; on a bare arm, the arm and the linen wound up it."""
+    s = Shell('sleeve', 0.0066, 760, soft=0.03, edge=0.005)
+    if not SLEEVE:
+        s.add(cone((0, 0, 0.158), (0, -0.004, 0.62), 0.0455, 0.0640, flat=((0, 1, 0), 0.92)), SKIN, 'fore', 0.01)
+        w = Shell('wound', 0.0040, 620, soft=0.012, edge=0.002)
+        for i in range(5):
+            z, tilt = 0.206 + 0.034 * i, 0.16 * (-1) ** i
+            turn = Prim(lambda p, z=z, k=tilt: np.abs(p[:, 2] - z - k * p[:, 0]) - 0.0195, (0, 0, z), 0.10)
+            w.add(over(s, 0.0034 + 0.0012 * (i % 2), both(turn, ball((0, 0, z), 0.095))), CUFF, 'fore', 0.001)
+        return [s, w]
+    # Cloth pushed up a forearm lies in rings that lean one way and another, close at the bracer and longer up the arm.
+    def rings(p):
+        a = np.arctan2(p[:, 0], p[:, 1])
+        z = p[:, 2] + 0.007 * np.sin(a + 0.6) + 0.005 * np.sin(2 * a + 2.0) + 0.010 * noise(p, 0.05, 3)
+        k = np.exp(-np.maximum(z - 0.20, 0) / 0.085)
+        return 0.0052 * k * np.sin((z - 0.19) * (210 - 260 * np.clip(z - 0.2, 0, 0.3))) + 0.0055 * noise(p * V(1, 1, 0.5), 0.055, 7) + 0.0012 * noise(p, 0.016, 9)
+    s.add(shift(cone((0, 0, 0.268), (0, -0.004, 0.62), 0.0640, 0.0780, flat=((0, 1, 0), 0.95)), rings), SLEEVE, 'fore', 0.01)
+    s.add(cone((0, 0, 0.180), (0, 0, 0.225), 0.0470, 0.0530, flat=((0, 1, 0), 0.90)), CUFF, 'fore', 0.016)
+    return [s]
 
 
 def strap(g):
@@ -314,15 +295,15 @@ def strap(g):
     k = HandShell('buckle', 0.0024, 130, soft=0.01, edge=0.002)
     c = on(g, (0.014, 0, 0.0485), 0.0045)
     R = rot(0, -6, -14)
-    k.add(without(box(c, (0.0115, 0.0030, 0.0125), 0.0022, R), box(c, (0.0066, 0.02, 0.0076), 0.001, R)), GOLD, 'wrist', 0)
-    k.add(cone(c + R @ V(-0.010, 0.0022, 0), c + R @ V(0.009, 0.0022, 0), 0.0018), GOLD, 'wrist', 0)
+    k.add(without(box(c, (0.0115, 0.0030, 0.0125), 0.0022, R), box(c, (0.0066, 0.02, 0.0076), 0.001, R)), STEEL, 'wrist', 0)
+    k.add(cone(c + R @ V(-0.010, 0.0022, 0), c + R @ V(0.009, 0.0022, 0), 0.0018), STEEL, 'wrist', 0)
     return [s, k]
 
 
-def make_right(name='hand-right', off=False):
+def make_right(name):
     r = hand_rig()
     g = glove()
-    shells = [g, hems(g), thread(g), *setting(g), *(wraps(g) if off else strap(g)), *bracer(), *sleeve(), *fingers()]
+    shells = [g, hems(g), thread(g), *strap(g), *bracer(), *sleeve(), *fingers()]
     return Character(name, r, shells, clips(r), size=0.40)
 
 
@@ -400,9 +381,7 @@ def mirror(ch, name):
     for s in ch.shells:
         s.ops = [(o, p.mirrored(), k, c, b) for o, p, k, c, b in s.ops]
         s.paints = [(p.mirrored(), c, f, w) for p, c, f, w in s.paints]
-        if isinstance(s, Facets):
-            s.v, s.n = [(np.array(v) * MIRROR)[::-1] for v in s.v], [(np.array(n) * MIRROR)[::-1] for n in s.n]
-        elif isinstance(s, HandShell) and not isinstance(s, Ember):
+        if isinstance(s, HandShell):
             s.__class__ = LeftShell
     ch.rig.pos = [p * MIRROR for p in ch.rig.pos]
     ch.clips = [(n, t, {j: M @ R @ M for j, R in rs.items()}, {j: m * MIRROR for j, m in ms.items()}) for n, t, rs, ms in ch.clips]
@@ -416,7 +395,5 @@ class LeftShell(HandShell):
         return c, finger_weights(p * MIRROR, bones, self.finger)
 
 
-# What each colour is made of (matter.py); the stones are the game's to light.
-MATTER = {SKIN: 'skin', NAIL: 'smooth', KNUCKLE: 'skin', LEATHER: 'leather', LEATHER2: 'leather', THREAD: 'cloth', GOLD: 'metal', GOLD2: 'metal', RIM: 'metal', CLOTH: 'cloth', CLOTH2: 'cloth', LINEN: 'cloth', '*': 'leather'}
 APART = True
 FINE = {'*': .55}

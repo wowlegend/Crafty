@@ -1,7 +1,7 @@
 /**
  * blurReset.ts — clear held input intents when the window loses focus (B8, 18-domain review).
  *
- * The keyboard listeners (Components.jsx) set movement intents on keydown and clear them on keyup. But
+ * The keyboard listeners (player/keys.ts) set movement intents on keydown and clear them on keyup. But
  * when the window loses focus — alt-tab, cmd-tab, clicking another window — the browser delivers the
  * KEYDOWN while focused and then DROPS the KEYUP (it fires while another window owns focus). So a held
  * movement intent sticks ON and the player keeps running after you return to the game. Clearing held

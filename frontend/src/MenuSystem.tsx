@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState, type ComponentProps } from 'react';
+import React, { Suspense, useEffect, useState, type ComponentProps } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -18,6 +18,7 @@ import {
   AchievementsPanel,
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
+  CoopPanel,
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
@@ -32,8 +33,6 @@ import { useGameStore } from './store/useGameStore.jsx';
 import type { HudState } from './store/hudState.ts';
 import { TitleScreen } from './ui/title/TitleScreen.tsx';
 import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
-
-const CoopPanel = lazy(() => import('./net/ui/CoopPanel.tsx').then((m) => ({ default: m.CoopPanel })));
 
 interface MenuProps {
   gameState: HudState;
@@ -91,7 +90,7 @@ export function MenuSystem({
   if (isPointerLocked && !played) setPlayed(true);
 
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
-  // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
+  // (player/keys.ts's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
   // menu hides ONLY when active -- so without a direct bridge, tapping "Start Adventure" did nothing and
   // touch was stuck on the title screen. On touch we set the
   // active gate ourselves (single-active-authority still holds -- touch owns setActive on this path).
@@ -101,7 +100,7 @@ export function MenuSystem({
     requestGameLock(useGameStore.getState());
     if (isTouchDevice()) setIsPointerLocked(true);
     // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
-    // re-latches via Components' pointer-lock writer -- idempotent).
+    // re-latches via player/keys.ts's pointer-lock writer -- idempotent).
     useGameStore.getState().markGameStarted();
   };
   // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.

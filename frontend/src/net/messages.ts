@@ -19,7 +19,7 @@ export interface Card { name: NamePair; colour: number }
 export type CellEntry = [key: string, block: number | null];
 /** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
 export interface PackedMob { id: number; y: string; f: Record<string, unknown> }
-export type PackMember = [type: string, at: Triple, yaw: number, struck?: number];
+export type PackMember = [type: string, at: Triple, yaw: number, struck?: number, /** How much larger than its kind, when a Heart has made it so. */ size?: number];
 export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {
@@ -35,11 +35,14 @@ export interface Messages {
   bye: { r: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
-  look: { i?: PlayerId; w: string | null; l: number; b: string | null };
+  look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
-  cast: { i: PlayerId; s: string; p: Triple; d: Triple };
+  /** Somebody has just come in: say again what stands and is worn. */
+  again: object;
+  /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */
+  fx: { i: PlayerId; o: Triple; a: (readonly number[])[] };
 
   // The world
   /** Do `n` to it, on the leader (net/role.ts act). */
@@ -70,8 +73,9 @@ export interface Messages {
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
    *  `a` when it was made to turn on someone. */
   hit: { id: number; d: number; y: DamageKind; o?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
-  /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, and which way it was thrown, if it was. */
-  holds: { id: number; h: number[]; z: number; f: [x: number, z: number, size: number] | null };
+  /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, the share of its health its ice takes when it
+   *  breaks, and which way it was thrown, if it was. */
+  holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
@@ -82,6 +86,8 @@ export interface Messages {
    *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   bound: { id: number };
+  /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
+  take: { id: number; b?: PlayerId };
 }
 
 export type Kind = keyof Messages;

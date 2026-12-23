@@ -1,6 +1,7 @@
 // weave.ts: the family of meetings: one element after another, and everything is where two of them touch.
 import type { Mob } from '../../ecs/entity.ts';
 import { startCataclysm } from '../../arms/cataclysm.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { heightOf } from '../bodies.ts';
 import { build } from '../build.ts';
@@ -76,7 +77,8 @@ export const weave: Record<Place, Deed> = {
     sent(el, on, n) {
       const p = me();
       if (!p) return;
-      const at = on ? { ...on.position } : { x: p.x + eye.dir.x * 11, y: p.y, z: p.z + eye.dir.z * 11 };
+      const far = on ? 0 : GameMethods.castWorldRay?.(eye.at, eye.dir, 28)?.toi ?? 11;
+      const at = on ? { ...on.position } : { x: p.x + eye.dir.x * far, y: p.y, z: p.z + eye.dir.z * far };
       startCataclysm(ZONE[el], onFloor(at));
       later(el === 'fire' ? 640 : 60, () => { wave(onFloor(at), 6, 0, el, { touch: 1 }); if (el === 'fire') lay('fire', onFloor(at), 2.6, 5000, 'player'); });
       if (n > 1) for (let i = 1; i < n; i++) later(500 * i, () => { const o = nearest(at, 14, undefined, 7)[i] ?? null; const q = o ? o.position : { x: at.x + 5 * Math.cos(i * 2.4), y: at.y, z: at.z + 5 * Math.sin(i * 2.4) }; startCataclysm(ZONE[el], onFloor(q)); later(640, () => wave(onFloor(q), 5, 0, el)); });
@@ -111,7 +113,7 @@ export const weave: Record<Place, Deed> = {
       const el = holding(e) ?? bladeHolds();
       if (!el) return;
       const from = middle(e, heightOf(e));
-      nearest(e.position, 9, e, 5).filter((o) => flat(o.position, e.position) > 0.1).slice(0, 1 + n).forEach((o, i) => later(90 + i * 60, () => {
+      nearest(e.position, 9, e, 5).filter((o) => flat(o.position, e.position) > 0.1).slice(0, 2 + n).forEach((o, i) => later(90 + i * 60, () => {
         show('bolt', el === 'storm' ? 'storm' : el, from, 280, 0.7, middle(o, heightOf(o)));
         world.hurt(o, world.blow('player') * 0.3, { el, by: 'player', quiet: true });
         lightUp(o, el);

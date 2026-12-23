@@ -16,26 +16,27 @@ import { Ocean } from './render/Ocean.jsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
-import { Player } from './Components';
+import { Player } from './player/Player.tsx';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
-import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
-import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { DiaryKeeper } from './render/DiaryKeeper.tsx';
+import { FrameStats } from './ui/panels/lazyPanels.js';
+import { lazySlot } from './utils/late.ts';
+import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
+import { packWith } from './render/packer.ts';
 import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
@@ -50,13 +51,12 @@ import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.ts';
-import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
+import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
-// Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
-const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
+// What flies about waits for the world, as the arms' pictures do.
+const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
+const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -122,6 +122,7 @@ export const GameScene = React.memo(function GameSceneRender({
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
+  const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
   const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
@@ -281,11 +282,13 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
-          // A real WebGPU device fires no canvas event when it is lost: three r187 reports it only through
-          // renderer.onDeviceLost, and never restores it. Without this the game froze with no panel; with it the same
-          // panel offers its save and reload into this world. There is no restore leg, as three has none to hear.
-          watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
+          // A WebGPU device fires no canvas event when it is lost: three reports it only through renderer.onDeviceLost.
+          watchDeviceLoss(gl, useGameStore, { lost: () => {
+            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
+              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
+          } });
           configureCreatedRenderer(gl);
+          packWith(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
           if (import.meta.env.DEV) {
@@ -312,9 +315,11 @@ export const GameScene = React.memo(function GameSceneRender({
               return true;
             });
             // DEV-only: the device-loss e2e reports a lost WebGPU device the way three's WebGPU backend does
-            // (device.lost resolving into renderer.onDeviceLost). A browser gives a page no way to lose its own device.
+            // (device.lost resolving into renderer.onDeviceLost). The page's own destroy() really takes the device away, but
+            // three leaves that one unsaid.
             registerTestHook('loseWebGPUDevice', () => {
               if (!gl.isWebGPURenderer) return false;
+              gl.backend?.device?.destroy();
               gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });
@@ -370,7 +375,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
           // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
-          governorSamples(pace, frameCap) && (
+          drawn && governorSamples(pace, frameCap) && (
             <PerformanceMonitor
               // Keyed on the tier: a step mounts a fresh monitor, and its first window — the step's own cost — is warm-up
               // (governorStep ignores it; render/tierGovernor.js rule 4).
@@ -412,7 +417,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
+        <WeatherSystem />
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -421,15 +426,14 @@ export const GameScene = React.memo(function GameSceneRender({
             (element-match-fragile + drei/three version-drift prone) AND was untestable in the headless
             harness, so a dead camera slipped with no gate. Ours is lenient (rotates while ANY lock is held)
             + reuses the tested applyLook math + has a unit test. Lock requests target the canvas
-            (requestPointerLock above); lock-state tracking (active/menu) stays in Components' pointerlock
+            (requestPointerLock above); lock-state tracking (active/menu) stays in player/keys.ts's pointerlock
             listeners; the prior drei auto-lock-on-click problem (KEVIN-FIX C4) is gone with drei removed. */}
         <PointerLook />
 
         <PositionTracker />
 
         <Suspense fallback={null}>
-          <GPUSparkSystem />
-          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
+          <ScatterView />
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             <SpatialAudioController />
             <MinecraftWorld />
@@ -439,13 +443,12 @@ export const GameScene = React.memo(function GameSceneRender({
             {/* After the world and the player: the boot's attempt is taken back on the world's first frame. */}
             <BootSettle />
 
-            <EnhancedMagicSystemInWorld />
             <ArmsSlot />
             <PowersSlot />
 
             <NPCSystem />
 
-            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <CoopScene />}
 
             <Nametags />
 

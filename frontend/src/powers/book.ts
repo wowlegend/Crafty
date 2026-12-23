@@ -25,6 +25,9 @@ export const ELEMENT_AT: Readonly<Record<Cast, number>> = Object.freeze({ fire: 
 export const PLACE_AT: Readonly<Record<Place, number>> = Object.freeze({ spell: 2, heavy: 3, dodge: 4, blow: 5, guard: 6, great: 7, kill: 8 });
 export const isOpen = (p: Place, level: number) => level >= PLACE_AT[p];
 
+/** How many choices can be made now. An old save of level 1 may be owed one before any place is open: it waits for the first. */
+export const choicesNow = (b: Book, level: number) => (b.owed[0] !== 'any' || PLACES.some((p) => isOpen(p, level)) ? b.owed.length : 0);
+
 /** How many runes of each family are worn, and so which Hearts can wake. */
 export function heartsOf(b: Book): Heart[] {
   const n = (f: string) => PLACES.filter((p) => b.worn[p] && familyOf(b.worn[p]!) === f).length;
@@ -42,6 +45,9 @@ export function wearRune(b: Book, place: Place, rune: Rune | null): Book {
 }
 export const wearHeart = (b: Book, heart: Heart): Book => (heartsOf(b).includes(heart) ? { ...b, heart } : b);
 
+/** A Heart won from a boss: kept for good. It is worn by choice, so nothing changes in the hand. */
+export const winHeart = (b: Book, heart: Heart): Book => (b.won.includes(heart) ? b : { ...b, won: [...b.won, heart] });
+
 /** A rune found or taken: a second copy makes it greater. It goes into its place at once if the place is open and bare. */
 export function gain(b: Book, rune: Rune, level: number, tiers = 1): Book {
   const had = b.owned[rune] ?? 0, next = { ...b, owned: { ...b.owned, [rune]: Math.min(TIERS, had + tiers) } }, p = placeOf(rune);
@@ -57,6 +63,9 @@ export function atLevel(b: Book, from: number, to: number): Book {
   }
   return { ...b, open, owed };
 }
+
+/** A choice of runes from the world itself: for any open place, or for the first one while none is open yet. */
+export const owe = (b: Book, level: number): Book => ({ ...b, owed: [...b.owed, PLACES.some((p) => isOpen(p, level)) ? 'any' : 'spell'] });
 
 /** Three runes for the first choice that is owed: for its place, or for any open place, never one that can grow no further. */
 export function offerOf(b: Book, level: number, random: () => number = Math.random): Rune[] {
@@ -77,7 +86,7 @@ export function offerOf(b: Book, level: number, random: () => number = Math.rand
 }
 /** The first choice, with its three runes thrown if they are not yet. A place whose runes are all as great as they get gives none. */
 export function offered(b: Book, level: number, random?: () => number): Book {
-  if (b.offer || !b.owed.length) return b;
+  if (b.offer || !choicesNow(b, level)) return b;
   const offer = offerOf(b, level, random);
   return offer.length ? { ...b, offer } : offered({ ...b, owed: b.owed.slice(1) }, level, random);
 }

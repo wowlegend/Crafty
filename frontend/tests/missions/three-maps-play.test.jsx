@@ -30,7 +30,6 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
@@ -155,10 +154,15 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
   it('the beach leads up to the open jaw, and what rattles in the cave can be reached and beaten', () => {
     const w = spots(), out = p.site().cove.yaw, skull = w.isle('skull');
     land(skull.land.shore);
+    // Straight at the jaw is a cliff, so the compass points up the path, corner by corner, and then into the cave.
+    const pointed = () => { const m = p.run().mark(); return [m.x, m.z]; }, flat = (v) => [v.x, v.z];
+    expect(pointed(), 'from the beach').toEqual(flat(skull.spots.turn));
+    expect(goal()).toBe('mission.maps.go.path');
     // The way a foot would take: the trodden path, up the east side and in along the ledge.
     goTo(...local(skull.spots.path), { within: 2.2, limit: 14 });
     const c = Math.cos(out), n = Math.sin(out);
     for (const [a, b] of [[20, 22], [15.5, 16.5], [5, 15.5]]) goTo(...local({ x: skull.x + a * c + b * n, z: skull.z - a * n + b * c }), { within: 1.6, limit: 14 });
+    expect(pointed(), 'on the ledge').toEqual(flat(w.caveBox));
     goTo(...local(skull.spots.cave), { within: 2.2, limit: 8 });
     goTo(...local(w.gate), { within: 1.5, limit: 8 });
     seconds(0.6);
@@ -273,6 +277,8 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
   it('the secret islands: each hoard opens once, dyes the sails, and a player left ashore can whistle for the ship', () => {
     const w = spots();
     for (let i = 0; i < 5; i++) {
+      // The two nearest the giant are sailed to from its sand, where its own story has the player.
+      if (i === 1 || i === 2) { land(w.isle('sleeper').land.shore, 1.2); expect(S().missionHere).toBe('giant'); }
       land(w.hoards[i], 1.5);
       expect(Math.hypot(me().x - w.hoards[i].x, me().z - w.hoards[i].z)).toBeLessThan(3.4);
       const coins = S().coins;
@@ -281,13 +287,14 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
       expect(S().coins).toBeGreaterThan(coins);
       expect(record().sail).toBe(i + 1);
     }
-    const isle = w.isle('secret5');
-    land(isle.land.shore, 1.2);
-    expect(goal()).toBe('mission.maps.go.whistle');
-    expect(p.methods.mission.offer()).toBe('act.whistle');
-    use();
-    seconds(0.3);
-    expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z)).toBeLessThan(25);
+    for (const id of ['secret5', 'sleeper', 'secret5']) {
+      land(w.isle(id).land.shore, 1.2);
+      if (id !== 'sleeper') expect(goal()).toBe('mission.maps.go.whistle');
+      expect(p.methods.mission.offer(), id).toBe('act.whistle');
+      use();
+      seconds(0.3);
+      expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z), id).toBeLessThan(25);
+    }
     expect(goal(), 'nothing is left to say').toBe(null);
     // Whatever she wears, the captain will change it, and she is brought home to him if she is not there.
     const c = w.captain;

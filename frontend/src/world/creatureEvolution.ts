@@ -12,7 +12,7 @@ import { t } from '../i18n/i18n.ts';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).
 export const ELEMENT_SPARK: Readonly<Record<Element, string>> = { fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' };
-/** What a creature of an element deals, which is also how its sparks fly (world/GPUSparkSystem.jsx). */
+/** What a creature of an element deals, which is also how its sparks fly (scatter/scatter.ts). */
 export const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /**
@@ -36,11 +36,11 @@ export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
  */
 export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
-    if (isCreature(e.type)) store.getState().noteCreatures?.([], [e.type]);
+    if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type]);
   });
   const offKill = subscribeMobKill((_type, _position, source) => {
     if (source !== 'player' && source !== 'ally') return;
-    const squad = alliesQuery.entities.filter((a) => a && a.health > 0 && isCreature(a.type));
+    const squad = alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
     if (!squad.length) return;
     for (const a of squad) {
       a.creatureWins = (a.creatureWins || 0) + 1;

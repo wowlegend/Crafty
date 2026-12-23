@@ -8,11 +8,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { NodeMaterial, UniformNode, WebGPURenderer } from 'three/webgpu';
 import WaterMapWorker from '../world/waterMap.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { sea, rideSwell } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { skyFrameRef } from './mood.ts';
@@ -23,7 +25,6 @@ import { renderDistanceFor } from './tierGovernor.ts';
 import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
 import { water } from './waterNodes.ts';
 import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
-import { createSplash } from './waterSplash.ts';
 import { createWaterMaterial } from './waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from './underwaterMaterial.js';
 
@@ -75,7 +76,7 @@ interface MapState { at: { seed: number; x: number; z: number } | null; asked: b
 /** Keeps the two maps round the eye. A build is asked of the worker; the one on screen stays until the new one is whole. */
 function createMaps(): { follow(x: number, z: number): void; dispose(): void } {
   if (typeof Worker === 'undefined') return { follow() {}, dispose() {} };
-  const worker = new WaterMapWorker();
+  const worker = sureWorker(() => new WaterMapWorker());
   const levels: Record<Level, MapLevel> = {
     near: { step: WATER_NEAR_STEP, shape: water.nearShape, origin: water.nearOrigin, ready: water.nearReady },
     far: { step: WATER_FAR_STEP, shape: water.farShape, kind: water.farKind, origin: water.farOrigin, ready: water.farReady },
@@ -142,7 +143,7 @@ const _stirs: Stir[] = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
 const _was = new WeakMap<object, { x: number; y: number; z: number; dry: number }>();
 const PATCH = 24;
 
-function stir(n: number, key: object, x: number, y: number, z: number, delta: number, radius: number, eye: THREE.Vector3, splash: ReturnType<typeof createSplash>) {
+function stir(n: number, key: object, x: number, y: number, z: number, delta: number, radius: number, eye: THREE.Vector3) {
   if (n >= WAKE_MAX || Math.abs(x - eye.x) > PATCH || Math.abs(z - eye.z) > PATCH || y > SEA_LEVEL + 0.35 || y < SEA_LEVEL - 2.2) return n;
   let p = _was.get(key);
   if (!p) { p = { x, y, z, dry: 0 }; _was.set(key, p); return n; }
@@ -154,7 +155,7 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
   // Drops at a run, two or three times a second, and a crown of them on a fall. A swimmer below only rings the surface.
   p.dry -= delta;
   if (p.dry <= 0 && y > SEA_LEVEL - 1.5 && (speed > 2.6 || fell > 3)) {
-    splash.throwAt(x, z, fell > 3 ? Math.min(2, fell * 0.22) : Math.min(1, speed * 0.12));
+    GameMethods.scatter?.splash(x, SEA_LEVEL, z, fell > 3 ? Math.min(2, fell * 0.22) : Math.min(1, speed * 0.12));
     p.dry = 0.32;
   }
   const s = _stirs[n];
@@ -171,7 +172,6 @@ export function WaterSurface() {
   const sheet = useMemo(() => waterSheet(tier === 'low' ? 96 : 160), [tier]);
   const screen = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
   const wakes = useMemo(() => createWakes(), []);
-  const splash = useMemo(() => createSplash(), []);
   const top = useMemo(() => createWaterMaterial({ wakes, tier }), [wakes, tier]);
   const below = useMemo(() => createUndersideMaterial(), []);
   const depths = useMemo(() => createDepthsMaterial(), []);
@@ -183,7 +183,7 @@ export function WaterSurface() {
   useEffect(() => { rideSwell(true); return () => rideSwell(false); }, []);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
-  useEffect(() => () => { screen.dispose(); wakes.dispose(); splash.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, splash, below, depths]);
+  useEffect(() => () => { screen.dispose(); wakes.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, below, depths]);
 
   useFrame((_, frameDelta) => {
     const delta = realDelta(frameDelta);
@@ -197,7 +197,7 @@ export function WaterSurface() {
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = renderDistanceFor(tier, useGameStore.getState().renderDistancePin) * 16;
-    // As the body and the sound have it (Components.jsx): a cave, a room on the sea bed and a storm's trough are dry.
+    // As the body and the sound have it (player/footing.ts): a cave, a room on the sea bed and a storm's trough are dry.
     const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     if (depthsRef.current) depthsRef.current.visible = under;
     for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
@@ -212,12 +212,11 @@ export function WaterSurface() {
     const body = useGameStore.getState().playerRigidBodyRef?.current;
     if (body) {
       const b = body.translation();
-      n = stir(n, player.current, b.x, b.y - 0.9, b.z, delta, 0.42, camera.position, splash);
+      n = stir(n, player.current, b.x, b.y - 0.9, b.z, delta, 0.42, camera.position);
     }
     for (const q of [mobsQuery, alliesQuery]) {
-      for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position, splash);
+      for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position);
     }
-    splash.advance(delta);
     if (tier !== 'low') wakes.advance(gl as unknown as WebGPURenderer /* nothing else mounts this */, Math.min(delta, 0.1), x, z, _stirs, n);
   });
 
@@ -225,7 +224,6 @@ export function WaterSurface() {
     <>
       <mesh name="depths" ref={depthsRef} geometry={screen} material={depths} renderOrder={0.9} frustumCulled={false} visible={false} />
       <mesh name="water" ref={topRef} geometry={sheet} material={top} renderOrder={1} frustumCulled={false} />
-      <primitive object={splash.mesh} />
       <mesh name="water-underside" ref={belowRef} geometry={sheet} material={below} renderOrder={1} frustumCulled={false} visible={false} />
     </>
   );

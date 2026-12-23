@@ -22,7 +22,7 @@ import { seedClimate } from '../../src/world/climate.js';
 // click) and the worker's edit (smooth-ground-worker-gates digs and places through it).
 
 const SEED = 12345;
-const CX = 2, CZ = -3;
+const CX = 5, CZ = 2;
 let mesh;
 let world;
 let groundCollider;

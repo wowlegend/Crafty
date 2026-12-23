@@ -18,15 +18,16 @@ const LEFT_DAYS = 3;
 const DAY = 86400000;
 
 /** What a frame asks of the card, in deviceTest.ts's units (millions of pixel rounds): whatever its size, and for each
- *  million pixels shaded. Set from the game's own frames on an M1 (decisions.d/2026-12-23-the-card-is-asked.md). */
-const ASKS: Record<'med' | 'high', readonly [fixed: number, perMpx: number]> = { med: [60, 60], high: [130, 130] };
+ *  million pixels shaded. Estimates, until scripts/perf/card.mjs has timed the card alone on an M1
+ *  (decisions.d/2026-12-23-the-card-is-asked.md). */
+const ASKS: Record<'med' | 'high', readonly [fixed: number, perMpx: number]> = { med: [12, 9], high: [35, 30] };
 /** The part of a 60 Hz frame the card may be busy: less on battery and with no fan. */
 const SHARE = { touch: 0.4, desk: 0.6 };
 const FRAME_MS = 1000 / 60;
 
 const below = { high: 'med', med: 'low', low: 'low' } as const;
 const rank = { low: 0, med: 1, high: 2 };
-const lower = (a: Tier, b: Tier): Tier => (rank[a] <= rank[b] ? a : b);
+const lower = (a: Tier, b: Tier): Tier => (rank[a] <= rank[b] ? a : b), higher = (a: Tier, b: Tier): Tier => (rank[a] > rank[b] ? a : b);
 
 /** PURE. How long a frame of `tier` keeps a card of this speed busy, ms. */
 export function cardMs(tier: 'med' | 'high', speed: number, screen: Screen): number {
@@ -64,8 +65,9 @@ export const cardSpeed = (storage = own()): number | null => kept(storage)?.spee
 /** The tier to open on, and whether it was measured rather than guessed. */
 export function openingTier(storage = own(), now = Date.now(), screen = readScreen()): { tier: Tier; measured: boolean } {
   const k = kept(storage);
-  if (!k) return { tier: selectTier(readDeviceSignals()), measured: false };
-  let tier = tierFor(k.speed, screen);
+  const guess = selectTier(readDeviceSignals());
+  if (!k) return { tier: guess, measured: false };
+  let tier = higher(tierFor(k.speed, screen), guess); // the guess has been played on, the estimate has not
   if (k.left && now < (k.until ?? 0)) tier = lower(tier, below[k.left]);
   const lost = graphicsLostAt();
   return { tier: lost ? lower(tier, below[lost]) : tier, measured: true };

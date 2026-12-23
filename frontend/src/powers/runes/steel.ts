@@ -4,25 +4,35 @@ import type { Mob } from '../../ecs/entity.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { slashSweep } from '../../game/meleeString.js';
 import { bodyRadius } from '../../game/mobSlide.ts';
+import { deeds as feet } from '../../game/playerDeeds.ts';
+import { playerFight } from '../../fight/playerFight.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
-import { breakIt, grow, lightUp, nearest, woundDragon, world } from '../deeds.ts';
-import type { Cast, Element } from '../elements.ts';
+import { along, breakIt, grow, inOpen, lightUp, nearest, rings, woundDragon, world } from '../deeds.ts';
+import type { Cast, Element, Tint } from '../elements.ts';
 import { eye } from '../eye.ts';
 import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
 import { S, me, shake, type Blow, type Deed } from './kit.ts';
 import type { Place } from '../runes.ts';
+import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
 const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
 /** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
 export const air = { on: false, slam: false, from: 0 };
-/** How far the player's feet are off the ground. */
-export const high = () => { const b = me(); if (!b) return 0; const g = floorAt(b.x, b.z, b.y); return g === null ? 9 : b.y - 0.9 - g; };
+const DOWN = { x: 0, y: -1, z: 0 };
+/** How far the player's feet are off what is under them: the land, which the ground index knows, or a tower, a deck, a giant's back, which only
+ *  their body does. In water they are on it. */
+export const high = () => {
+  const b = me();
+  if (!b || feet.grounded || playerFight.doing === 'swim') return 0;
+  const g = floorAt(b.x, b.z, b.y), under = GameMethods.castWorldRay?.(b, DOWN, 9);
+  return Math.min(g === null ? 9 : b.y - g, under?.toi ?? 9.9) - 0.9;
+};
 
 /** A crescent of light leaves the blade the way it cut. */
 export function crescent(b: Blow, r: number, worth: number, el: Element | null = bladeHolds()) {
@@ -30,7 +40,7 @@ export function crescent(b: Blow, r: number, worth: number, el: Element | null =
   const up = cut.cut === 'down' ? 1.25 : cut.cut === 'across' ? 0.12 : 0.55;
   flights.push({
     kind: 'crescent', el: el ?? 'steel', x: b.from.x + b.dir.x * 1.1, y: b.from.y - 0.25, z: b.from.z + b.dir.z * 1.1, vx: b.dir.x * v, vy: eye.dir.y * v * 0.7, vz: b.dir.z * v,
-    born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: up * -cut.dir,
+    born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: b.slant ?? up * -cut.dir,
   });
   slash(b.heavy ? 2.4 : 1.4, b.from);
 }
@@ -58,17 +68,18 @@ function slamDown() {
 const sheath: { el: Cast | null; left: number } = { el: null, left: 0 };
 
 // ---- the great blade
-export const great: { el: Cast | null; at: number; dir: THREE.Vector3; side: 1 | -1 } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1 };
 export const GREAT_MS = 340, GREAT_M = 8;
+/** `reach` metres long, `over` the player's middle. */
+export const great: { el: Tint | null; at: number; dir: THREE.Vector3; side: 1 | -1; reach: number; over: number } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1, reach: GREAT_M, over: 0 };
 /** One huge weapon of the element, all the way across. */
 export function swingGreat(el: Cast, n: number) {
   const b = me();
   if (!b) return;
-  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1 });
+  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1, reach: GREAT_M, over: 0 });
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
   slash(3, b);
   let met = 0;
-  for (const e of nearest(b, GREAT_M, undefined, 5)) {
+  for (const e of inOpen(b, GREAT_M, 5)) {
     const x = e.position.x - b.x, z = e.position.z - b.z, d = Math.hypot(x, z) || 1;
     // It reaches each when the edge does.
     const side = ((x * -d0.z + z * d0.x) / d) * great.side, ahead = (x * d0.x + z * d0.z) / d;
@@ -82,6 +93,7 @@ export function swingGreat(el: Cast, n: number) {
   }
   later(GREAT_MS * 0.5, () => {
     shake(met ? 1.9 : 0.8);
+    along(b, d0, GREAT_M, rings);
     woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el);
     if (el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
   });
@@ -96,7 +108,6 @@ export const steel: Record<Place, Deed> = {
   /** Riser: up they go and you with them; fight up there, and end it with a slam. */
   heavy: {
     down(b) {
-      if (air.on && !b.heavy) GameMethods.loft?.(3.1);
       if (!b.heavy || high() <= 1.3) return false;
       air.on = air.slam = true;
       GameMethods.loft?.(SLAM);
@@ -109,13 +120,15 @@ export const steel: Record<Place, Deed> = {
       e.thrownUp = true;
       dash(e, 0, 11, 0);
     },
+    // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
+    met(_e, _way, b) { if (air.on && !air.slam && !b.heavy) GameMethods.loft?.(3.1); },
     done(b, landed) {
       if (!b.heavy || !landed || high() > 1.3) return;
       Object.assign(air, { on: true, slam: false, from: worldNow() });
       GameMethods.loft?.(LEAP);
     },
     step() {
-      if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 250)) return;
+      if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 500)) return; // on a slow machine the first frame of the leap still reads the ground
       if (air.slam) slamDown(); else air.on = false;
     },
     clear() { air.on = air.slam = false; },
@@ -160,14 +173,14 @@ export const steel: Record<Place, Deed> = {
   },
   /** Return: what was parried goes back where it came from. */
   guard: {
-    parried(by, n) {
-      const b = me(), el = bladeHolds();
-      if (!b || !by) return;
-      const x = by.position.x - b.x, z = by.position.z - b.z, d = Math.hypot(x, z) || 1;
+    parried(by, n, from) {
+      const b = me(), el = bladeHolds(), to = by?.position ?? from;
+      if (!b || !to) return;
+      const x = to.x - b.x, z = to.z - b.z, d = Math.hypot(x, z) || 1;
       flights.push({ kind: 'crescent', el: el ?? 'steel', x: b.x, y: b.y + 0.2, z: b.z, vx: (x / d) * 26, vy: 0, vz: (z / d) * 26, born: worldNow(), life: 750, r: 1.5 + 0.25 * n, hit: new Set(), worth: 1 + 0.4 * n, by: 'player', size: 1, tilt: 1.3 });
       slash(2, b);
     },
   },
-  /** Thirst: a kill heals. */
-  kill: { killed(_e, n) { S().healPlayer?.(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
+  /** Thirst: a kill heals, and what is too much becomes a shield. */
+  kill: { killed(_e, n) { drink(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
 };

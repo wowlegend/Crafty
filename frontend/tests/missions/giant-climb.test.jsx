@@ -25,7 +25,6 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
@@ -34,6 +33,9 @@ const { addCarrier } = await import('../../src/game/movingGround.ts');
 const { addHolds } = await import('../../src/travel/climb.ts');
 const { shellMesh, vineHolds } = await import('../../src/missions/giant/shell.ts');
 const { STAND, VINES, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
+const { travelPose } = await import('../../src/travel/travel.ts');
+const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { dirFromBody } = await import('../../src/game/movingGround.ts');
 
 const p = makeGiantPlayer(h);
 let giant, pose;
@@ -107,7 +109,15 @@ describe.each([60, 120])('on a %i Hz screen', (hz) => {
     p.seconds(0.3);
     Object.assign(pose, MARCH, { turn: -0.1 });
     const height = () => p.on(giant).y;
-    const vine = (v, high) => p.go(shell(v.to[0] - 0.6, 0, v.a), { limit: 10, on: giant, until: () => height() > high });
+    // Whoever is on a vine looks into it, however the giant turns under them, and climbs it rather than hangs.
+    let faced = 1, climbed = 0;
+    const looks = (v) => {
+      if (travelPose.mode !== 'climb') return;
+      const n = dirFromBody(giant, { x: Math.sin(v.a), y: 0, z: Math.cos(v.a) });
+      climbed += playerFight.doing === 'climb' ? 1 : 0;
+      faced = Math.min(faced, (Math.sin(travelPose.heading) * n.x + Math.cos(travelPose.heading) * n.z) / Math.hypot(n.x, n.z));
+    };
+    const vine = (v, high) => p.go(shell(v.to[0] - 0.6, 0, v.a), { limit: 10, on: giant, until: () => { looks(v); return height() > high; } });
     expect(vine(legs[0], 0.5), `boarded, at ${JSON.stringify(p.on(giant))}`).toBe(true);
     p.seconds(0.5);
     const beach = p.on(giant);
@@ -120,6 +130,8 @@ describe.each([60, 120])('on a %i Hz screen', (hz) => {
     expect(p.go(shell(3, 0, legs[2].a), { limit: 8, within: 1, on: giant }), JSON.stringify(p.on(giant))).toBe(true);
     p.seconds(0.5);
     expect(height()).toBeGreaterThan(15.6);
+    expect(climbed).toBeGreaterThan(30);
+    expect(faced).toBeGreaterThan(0.8);
   });
 
   it('it sits down with a player on its beach, and they are neither left in the air nor pressed into the sand', () => {

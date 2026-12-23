@@ -60,6 +60,15 @@ export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
     ],
 };
 
+/** What a wild creature leaves, by how much of a fight it was: what killing it is worth (game/creatures.ts), at least. */
+const CREATURE_LOOT: readonly (readonly [xp: number, drops: readonly MobLoot[]])[] = [
+    [300, [{ item: 'Star Fragment', chance: 0.5, xp: 100 }, { item: 'Diamond', chance: 1, xp: 60 }, { item: 'Emerald', chance: 1, xp: 25 }, { item: 'Health Potion', chance: 1, xp: 5 }]],
+    [70, [{ item: 'Leather', chance: 0.8, xp: 5 }, { item: 'Iron Nugget', chance: 0.7, xp: 10 }, { item: 'Emerald', chance: 0.25, xp: 25 }, { item: 'Mana Potion', chance: 0.25, xp: 5 }]],
+    [35, [{ item: 'Leather', chance: 0.6, xp: 4 }, { item: 'Iron Nugget', chance: 0.35, xp: 8 }, { item: 'Mana Potion', chance: 0.1, xp: 5 }]],
+    [0, [{ item: 'Leather', chance: 0.4, xp: 3 }, { item: 'String', chance: 0.4, xp: 3 }]],
+];
+export const creatureLoot = (xp: number) => CREATURE_LOOT.find(([least]) => xp >= least)![1];
+
 // Treasure-chest loot. Each row: { item, chance (0..1], effect, value }.
 export interface ChestLoot { readonly item: ItemName; readonly chance: number; readonly effect: 'heal' | 'mana' | 'xp'; readonly value: number }
 export const CHEST_LOOT: readonly ChestLoot[] = [

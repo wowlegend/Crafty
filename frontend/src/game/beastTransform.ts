@@ -3,19 +3,16 @@
  *
  * The roar verb's logic: hold-roar -> ANTICIPATION (charge) -> commit -> ACTIVE(beast, for a fixed
  * duration) -> EXIT -> cooldown. Kept pure (no React/store/Rapier) so the charge/cancel/duration/
- * cooldown/edge logic is unit-testable. Components.jsx holds the state in a ref, reads the abstract
+ * cooldown/edge logic is unit-testable. player/roar.ts holds the state in a ref, reads the abstract
  * `roar` intent transiently in useFrame, and APPLIES the returned action (enter/exitBeastForm — the
  * M1 store authority). "Am I a beast" is the store's single source of truth (`isBeast` in ctx), not
  * a flag duplicated here — the SM only owns the charge + the duration/cooldown timers.
  *
- * Tunable (Kevin — KEVIN-REVIEW-BATCH §8 #2; M4 may scale duration by talent/ferocity):
+ * Tunable (Kevin — KEVIN-REVIEW-BATCH §8 #2):
  */
 export const ANTICIPATION_SEC = 0.45; // hold-roar charge window before the transform commits
 export const FORM_DURATION_SEC = 14;  // how long a beast form lasts before auto-exit
 export const COOLDOWN_SEC = 1.5;      // after exit, before roar can charge again
-// Each Primal Endurance rank lengthens the form by this much (its `mod` in game/talentTree.js); the form's length for
-// a build is game/verbMods.js roarSec, passed in as ctx.formDurationSec.
-export const ENDURANCE_SEC_PER_RANK = 3;
 
 /** The SM's own state (charge + timers), in seconds. The active/human truth lives in the store, not here. */
 export interface TransformState { charging: boolean; chargeStart: number; activeSince: number; cooldownUntil: number }
@@ -42,8 +39,8 @@ const formLength = ({ formDurationSec }: TransformTick) => (formDurationSec !== 
 /**
  * formDurationSec (default FORM_DURATION_SEC) is the form's length as the build stands this tick, read every tick, so a
  * relic taken off mid-form takes its seconds with it and one slot never lends one relic's roar to the next relic's verb.
- *   - 'enter'  -> Components reads activeSpell -> enterBeastForm(element), and spends ROAR_COST
- *   - 'exit*'  -> Components calls exitBeastForm()
+ *   - 'enter'  -> player/roar.ts reads activeSpell -> enterBeastForm(element), and spends ROAR_COST
+ *   - 'exit*'  -> player/roar.ts calls exitBeastForm()
  * `canEnter` is every gate but the price; `canPay` is the ember bar holding ROAR_COST on the
  * frame it is read. One bar pays every Aspect verb, so the price is the reducer's to judge at both ends: a press that
  * would start the charge but for it is 'short', and a charge whose price another verb spent before it committed is

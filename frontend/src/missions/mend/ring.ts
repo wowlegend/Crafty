@@ -3,6 +3,7 @@
 // on one whose mission is done goes there, and Talk by a mended place comes home.
 //
 // Which pieces have joined is the world's, in the missions' records' `mend`, as `ring`. Going somewhere is each player's own.
+import { GameMethods } from '../../GameMethods.ts';
 import { act, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
 import { HOME_RING } from '../../world/hubLayout.ts';
@@ -101,6 +102,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         leaving = at;
       }
       if (getState().beastFormActive) getState().exitBeastForm?.(); // the landing fits a person
+      GameMethods.powers?.rest();
       setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
       getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);
       return true;
@@ -111,7 +113,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
       if (j && leaving && now() - j.at > LEAVE_MS) {
         const { yaw, ...at } = leaving;
         leaving = null;
-        // The load's own way to stand a player somewhere far off: held there until its ground has come (Components.jsx).
+        // The load's own way to stand a player somewhere far off: held there until its ground has come (player/place.ts).
         setState({ resumeSpawn: at });
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });

@@ -3,7 +3,9 @@ import { describe, it, expect } from 'vitest';
 import { think } from './mobBrain.ts';
 import { KINDS } from './mobMoves.ts';
 import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
+import { DECOY } from './mobPrey.ts';
 import { MOB_TYPES } from './mobTypes.ts';
+import { registerSworn } from '../missions/secrets/knight.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { STANCE_CAPS, pursuers } from './combatStance.js';
 
@@ -40,6 +42,7 @@ const hurts = (blows) => blows.filter((b) => HURT.has(b.type) && b.damage > 0);
 const off = (m, at = { x: 0, z: 0 }) => Math.hypot(m.position.x - at.x, m.position.z - at.z);
 const KINDS_FOUGHT = Object.keys(KINDS);
 
+registerSworn();
 describe('every kind fights', () => {
   it.each(KINDS_FOUGHT)('a %s hurts a player who only stands there, and says so at least a quarter of a second before', (type) => {
     const m = mob(type, 9, 0);
@@ -90,6 +93,14 @@ describe('a crowd takes turns', () => {
     let most = 0;
     fight(mobs, { seconds: 12, turns: 3, each: () => { most = Math.max(most, at(mobs)); } });
     expect(most).toBe(3);
+  });
+
+  it('one fewer at a player who is nearly down', () => {
+    const mobs = ring('zombie', 8);
+    let most = 0;
+    const blows = fight(mobs, { seconds: 20, at: { x: 0, y: EYE, z: 0, low: true }, each: () => { most = Math.max(most, at(mobs)); } });
+    expect(most).toBe(1);
+    expect(hurts(blows).length, 'and still they come').toBeGreaterThan(3);
   });
 
   it('no two tells begin in the same moment', () => {
@@ -236,4 +247,15 @@ describe('walls and heights', () => {
 it('the same tick gives the same answer: two browsers never disagree', () => {
   const run = () => { const mobs = [mob('zombie', 6, 1, { id: 1 }), mob('skeleton', -7, 2, { id: 2 }), mob('spider', 1, 8, { id: 3 })]; const b = fight(mobs, { seconds: 6 }); return JSON.stringify([b, mobs]); };
   expect(run()).toBe(run());
+});
+
+it('a decoy is struck where it stands, and when it is gone the monster turns on the player again', () => {
+  const lureAt = { x: 5, y: EYE, z: 5 }, until = 100_000 + 3000;
+  const m = mob('zombie', 5.5, 2, { id: 1, lureUntil: until, lureAt });
+  const blows = fight([m], { seconds: 9 });
+  const early = blows.filter((b) => b.t < 2.9), late = blows.filter((b) => b.t > 4);
+  expect(early.map((b) => b.prey)).toContain(DECOY);
+  expect(early.every((b) => b.prey === DECOY)).toBe(true);
+  expect(late.length).toBeGreaterThan(0);
+  expect(late.every((b) => b.prey === 0)).toBe(true);
 });

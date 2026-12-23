@@ -93,7 +93,7 @@ describe('switch on: natural ground is one smooth surface', () => {
   beforeAll(fresh);
 
   it('natural ground is smooth vertices, and no cube face is drawn for it; what grows on it stays cubes', () => {
-    for (const [cx, cz] of [[2, -3], [-16, 25], [3, 153]]) {
+    for (const [cx, cz] of [[5, 2], [-16, 25], [3, 153]]) {
       const m = generate(cx, cz);
       const { colors: c } = m;
       let smooth = 0, cube = 0;
@@ -186,9 +186,9 @@ describe('switch on: natural ground is one smooth surface', () => {
 
   it('a re-mesh leaves out the cover and the trees the edit did not touch, and a chunk asked for again has everything', () => {
     fresh();
-    const first = generate(2, -3);
+    const first = generate(5, 2);
     expect(first.kept).toEqual([]);
-    const edit = (x, y, z, blockType) => meshesOf(() => send('update_block', { cx: 2, cz: -3, x, y, z, blockType }))[0];
+    const edit = (x, y, z, blockType) => meshesOf(() => send('update_block', { cx: 5, cz: 2, x, y, z, blockType }))[0];
     // Down in the rock: no grass stands on it and no tree holds it.
     const deep = edit(7, 8, 7, 14);
     expect(deep.kept).toEqual(['cover', 'trees', 'treeShape']);
@@ -196,19 +196,19 @@ describe('switch on: natural ground is one smooth surface', () => {
     // The top of a grass column: its grass goes.
     const { shape } = first.cover.tile, c = shape.findIndex((v, i) => i % 4 === 3 && v > 100 && (i >> 2) % CHUNK_SIZE > 2 && (i >> 2) >= CHUNK_SIZE * 3) >> 2;
     const lx = c % CHUNK_SIZE, lz = Math.floor(c / CHUNK_SIZE);
-    const dug = edit(lx, topOf(2, -3, lx, lz), lz, 0);
+    const dug = edit(lx, topOf(5, 2, lx, lz), lz, 0);
     expect(dug.kept).toContain('trees');
     expect(dug.kept).not.toContain('cover');
     expect(dug.cover.tile.shape[c * 4 + 3]).toBe(0);
     // A tree's trunk: it falls, and is drawn as blocks.
     const [tx, , tz] = first.trees;
-    const cut = edit(Math.floor(tx) - 32, topOf(2, -3, Math.floor(tx) - 32, Math.floor(tz) + 48) + 1, Math.floor(tz) + 48, 0);
+    const cut = edit(Math.floor(tx) - 80, topOf(5, 2, Math.floor(tx) - 80, Math.floor(tz) - 32) + 1, Math.floor(tz) - 32, 0);
     expect(cut.trees.length).toBe(first.trees.length - 5);
     expect(cut.treeShape.indices.length).toBeLessThan(first.treeShape.indices.length);
     // The game dropped the chunk and asks again, so it holds nothing of it.
-    send('unload', { cx: 2, cz: -3 });
-    expect(generate(2, -3).kept).toEqual([]);
-    expect(generate(2, -3).kept, 'asked for twice, as a remounted world asks').toEqual([]);
+    send('unload', { cx: 5, cz: 2 });
+    expect(generate(5, 2).kept).toEqual([]);
+    expect(generate(5, 2).kept, 'asked for twice, as a remounted world asks').toEqual([]);
   });
 
   it('a dig on a seam re-meshes only chunks the game has loaded, and none after it unloads them', () => {
@@ -310,8 +310,8 @@ describe('switch on: natural ground is one smooth surface', () => {
     const K = COVER_KIND.saguaro;
     const cacti = (m) => m.cover.props.starts[K + 1] - m.cover.props.starts[K];
     let found = null;
-    for (let cx = -5; cx < -1 && !found; cx++) for (let cz = -2; cz < 3 && !found; cz++) { const m = generate(cx, cz); if (cacti(m) > 0) found = m; }
-    expect(found, 'SETUP: a cactus west of the Hearth').toBeTruthy();
+    for (let cx = -13; cx < -5 && !found; cx++) for (let cz = -14; cz < -8 && !found; cz++) { const m = generate(cx, cz); if (cacti(m) > 0) found = m; }
+    expect(found, 'SETUP: a cactus in the desert by the cove').toBeTruthy();
     const drawn = new Set();
     for (let v = 0; v < found.colors.length; v += 3) drawn.add(found.colors[v]);
     expect(drawn.has(8), 'cactus cells drawn beside the model').toBe(false);

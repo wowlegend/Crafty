@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createDiary, trimmed, DIARY_KEY, KEPT } from '../../src/render/runDiary.ts';
+import { createDiary, keptRuns, suddenEnds, trimmed, DIARY_KEY, KEPT } from '../../src/render/runDiary.ts';
 import type { Facts, Run } from '../../src/render/runDiary.ts';
 import { diaryText, runWords } from '../../src/ui/menu/runText.ts';
 import { mergeStrings } from '../../src/night/nightStrings.js';
@@ -166,5 +166,19 @@ describe('what is kept', () => {
       'Drawn at 1912 x 880 (pixel ratio 2.00) on a 440 x 956 screen (pixel ratio 3), touch.',
       'Frame limit: 60 FPS. Best picture for this card: High. Card speed: 413.', '1:40 RangeError: too deep',
     ]);
+  });
+});
+
+describe('a page that was ended without a word', () => {
+  it('leaves what was going on for the speed test to show, and one that was closed leaves nothing', () => {
+    const storage = box();
+    const over = page(storage);
+    over.play(16, 60); over.diary.keep(true);
+    const diary = createDiary({ storage: () => storage, facts: () => FACTS, losses: () => 0, doing: () => 'night, 9 foes near', wall: () => NOON + 1e6 });
+    for (let i = 0; i < 600; i++) diary.drawn(1000 + i * 16, 'med');
+    diary.keep(false);
+    const ends = suddenEnds(keptRuns(() => storage));
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toMatch(/after 10 s, picture med, graphics lost 0, errors 0, night, 9 foes near$/);
   });
 });

@@ -5,7 +5,7 @@
 import type { Tier } from './tierGovernor.ts';
 
 export const DIARY_KEY = 'crafty_run_diary';
-export const KEEP_MS = 20_000;
+export const KEEP_MS = 5000; // what a page that is ended without a word can be behind by
 /** Visits kept. */
 export const KEPT = 8;
 /** Away this long and the next frame opens a new record: a phone keeps a page for days. */
@@ -36,6 +36,8 @@ export interface Run {
   losses: number; errors: number; said: [what: string, at: number][];
   /** False once the page is gone without having said so: a phone that ran out of memory says nothing. */
   closed: boolean;
+  /** What was going on when this was last written, in English: for whoever looks for the cause. */
+  doing: string;
   device: Facts;
 }
 
@@ -76,14 +78,14 @@ function slowest1(t: Tally) {
 
 const round = (n: number, places = 1) => Math.round(n * 10 ** places) / 10 ** places;
 
-function runOf(t: Tally, device: Facts): Run {
+function runOf(t: Tally, device: Facts, doing: string): Run {
   const compare = t.minute >= 5 && t.earlyN > 0;
   return {
     start: t.start, played: Math.round(t.ms), frames: t.frames, avg: t.frames ? round(t.ms / t.frames, 2) : 0, p99: round(slowest1(t)),
     worst: round(t.worst), worstAt: Math.round(t.worstAt / 1000), long: t.long,
     early: compare ? round(t.earlyMs / t.earlyN, 2) : null,
     late: compare ? round((t.lateMs[0] + t.lateMs[1] + t.lateMs[2]) / (t.lateN[0] + t.lateN[1] + t.lateN[2]), 2) : null,
-    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, device,
+    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, doing, device,
   };
 }
 
@@ -106,24 +108,30 @@ function bounded(runs: Run[]) {
   return runs;
 }
 
-interface World { storage: () => Storage | undefined; facts: () => Facts; losses: () => number; wall?: () => number }
+/** The visits `storage` holds, oldest first. */
+export function keptRuns(storage: () => Storage | null | undefined): Run[] {
+  try {
+    const v = JSON.parse(storage()?.getItem(DIARY_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter(isRun) : [];
+  } catch { return []; }
+}
+/** The visits that ended without a goodbye, newest first, in a line each: the speed test's result carries them. */
+export const suddenEnds = (runs: readonly Run[]) => runs.filter((r) => !r.closed).reverse()
+  .map((r) => `ended without a goodbye: ${new Date(r.start).toISOString().slice(0, 16)}Z after ${Math.round(r.played / 1000)} s, picture ${r.moves.at(-1)?.[0] ?? r.tier}, graphics lost ${r.losses}, errors ${r.errors}${r.doing ? `, ${r.doing}` : ''}`);
+
+interface World { storage: () => Storage | undefined; facts: () => Facts; losses: () => number; doing?: () => string; wall?: () => number }
 
 /** The diary of one page. `storage` is asked for at each use: a browser that blocks it throws at the asking. */
-export function createDiary({ storage, facts, losses, wall = Date.now }: World) {
+export function createDiary({ storage, facts, losses, doing = () => '', wall = Date.now }: World) {
   let tally = newTally(wall(), losses());
   let last = NaN; // the play clock at the last frame; NaN = the next gap is no frame
   let restedAt = tally.start;
 
-  const kept = (): Run[] => {
-    try {
-      const v = JSON.parse(storage()?.getItem(DIARY_KEY) ?? '[]');
-      return Array.isArray(v) ? v.filter(isRun) : [];
-    } catch { return []; }
-  };
+  const kept = () => keptRuns(storage);
   const worth = () => tally.ms >= WORTH_MS || tally.errors > 0 || tally.losses > 0;
   const seeLosses = () => { const n = losses() - tally.lossesBefore; if (n !== tally.losses) { tally.losses = n; tally.dirty = true; } };
   // Read again at each write: another tab keeps its visits in the same place.
-  const withThis = () => [...kept().filter((r) => r.start !== tally.start), ...(worth() ? [runOf(tally, facts())] : [])];
+  const withThis = () => [...kept().filter((r) => r.start !== tally.start), ...(worth() ? [runOf(tally, facts(), doing())] : [])];
 
   /** Write it down, if there is anything new. `closed`: the page is going away and says so. */
   function keep(closed: boolean) {

@@ -8,7 +8,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
-import { heldBlade } from '../../render/heldItems.js';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
@@ -20,9 +19,9 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
-import { cleanName, colourHex, nameText } from '../names.ts';
-import type { Friend as Known } from '../play.ts';
-import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { colourHex, nameText } from '../names.ts';
+import { deckOf, type Friend as Known } from '../play.ts';
+import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
@@ -31,8 +30,14 @@ import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
-import { BladeTrail } from '../../render/BladeTrail.ts';
+import { FriendFight } from '../../fight/friendFight.ts';
+import { fightEffects } from '../../fight/effects.ts';
+import { kitOf } from '../../fight/heroKit.ts';
+import { weaponMoves } from '../../game/weapons.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
+import { TALL } from '../../powers/form.ts';
+import { axeAway } from '../../arms/armsWorld.ts';
+import { WornDragon, type Flown } from '../../powers/fx/WornDragon.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
@@ -46,10 +51,6 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const num = (v: unknown, d = 0) => (Number.isFinite(v) ? v as number : d);
 const wrap = (a: number) => a - 2 * PI * floor((a + PI) / (2 * PI));
 
-/** The colour a swing leaves behind: the blade's own, or the wand's. */
-const swingLight = (weapon: string | null) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
-/** From where to where along it each kind of weapon cuts, m from the fist. */
-const EDGE: Readonly<Record<Style, readonly [number, number]>> = { sword: [0.2, 0.95], knives: [0.06, 0.42], spear: [0.9, 1.6], axe: [0.45, 0.95], great: [0.3, 1.5], hammer: [0.7, 1.25] };
 const B = BONES;
 
 /** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
@@ -58,11 +59,8 @@ const beastLift = (el: Element) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M 
 // ---------------------------------------------------------------------------------------------------------------------
 // The motion.
 
-const SWING_S = [0.44, 0.44, 0.6]; // the string's steps, on past the 0.3 s cooldown so the next swing takes it over
-const HEAVY_S = 0.75;
 const CAST_S = 0.5;
 const HURT_S = 0.35;
-const ROLL_S = 0.4; // the dodge's own length (Components.jsx)
 const FALL_S = 0.6;
 const SINK_FROM_S = 1.8;
 const SINK_S = 0.9;
@@ -76,7 +74,7 @@ export function makeMotion() {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
-    rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
+    downAt: 0, down: 0, sunk: 0,
     cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
@@ -267,7 +265,7 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 
   let hop = 0;
   const emote = f.emote;
-  if (alive && emote && !m.rolling) {
+  if (alive && emote) {
     const at = since(emote.at, now);
     if (at >= 0 && at * 1000 < EMOTE_MS) hop = gesture(emote.kind as EmoteKind, at, B, mix); // a kind a newer page has moves nothing here
   }
@@ -283,79 +281,6 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
     mix(B.spine, 0.12, lerp(0.35, -0.38, push), 0, w);
     mix(B.armR, 0.45, 0, -0.5, w);
     m.cast = w;
-  }
-
-  // --- The sword. Each swing starts from where the last one ends, so the string reads as one line.
-  const swingT = since(f.swingAt, now);
-  const step = f.swingStep === 2 ? 2 : f.swingStep === 3 ? 3 : 1;
-  const heavy = f.heavy === true;
-  const swingS = heavy ? HEAVY_S : SWING_S[step - 1];
-  if (alive && swingT >= 0 && swingT < swingS) {
-    const w = envelope(swingT, 0.045, 0.16, swingS);
-    if (heavy) {
-      // Up over the head on the toes, then down into the ground with the whole back.
-      const cut = ease((swingT - 0.17) / 0.12);
-      mix(B.armR, lerp(-3.0, -0.75, cut), lerp(0, 0.35, cut), 0, w);
-      mix(B.foreR, lerp(-0.9, -0.05, cut), 0, 0, w);
-      mix(B.handR, lerp(0.3, 0.8, cut), 0, 0, w);
-      mix(B.armL, lerp(-2.7, -0.7, cut), lerp(0, -0.5, cut), 0, w);
-      mix(B.foreL, lerp(-0.9, -0.4, cut), 0, 0, w);
-      mix(B.spine, lerp(-0.35, 0.75, cut), 0, 0, w);
-      mix(B.head, lerp(-0.1, -0.35, cut), 0, 0, w);
-      mix(B.legL, lerp(-0.7, -0.95, cut), 0, 0, w); mix(B.shinL, lerp(1.0, 0.95, cut), 0, 0, w);
-      mix(B.legR, lerp(0.2, 0.6, cut), 0, 0, w); mix(B.shinR, lerp(0.5, 0.5, cut), 0, 0, w);
-      hop += (0.3 * sin(PI * clamp01(swingT / 0.29)) - 0.16 * cut) * w;
-    } else if (step === 3) {
-      // The finisher: a full turn with the blade held out.
-      const turn = ease(swingT / 0.36);
-      const inOut = envelope(swingT, 0.07, 0.2, swingS);
-      add(B.hips, 0, 2 * PI * turn, 0);
-      mix(B.armR, -1.5, lerp(-1.5, -0.7, turn), 0, inOut);
-      mix(B.foreR, -0.05, 0, 0, inOut);
-      mix(B.handR, 1.45, 0, PI / 2, inOut);
-      mix(B.armL, -0.6, 0, 1.25, inOut);
-      mix(B.foreL, -0.3, 0, 0, inOut);
-      mix(B.spine, 0.22, lerp(-0.45, 0.5, turn), 0, inOut);
-      mix(B.legL, -0.5, 0, 0.18, inOut); mix(B.shinL, 0.75, 0, 0, inOut);
-      mix(B.legR, 0.15, 0, -0.2, inOut); mix(B.shinR, 0.45, 0, 0, inOut);
-      mix(B.cape, 1.25, 0, 0, inOut); mix(B.hem, 0.4, 0, 0, inOut);
-      hop += 0.1 * sin(PI * clamp01(swingT / 0.36)) * inOut;
-    } else {
-      // Right to left and down, then back up the other way.
-      const cut = ease((swingT - 0.03) / 0.17);
-      const a = step === 1 ? cut : 1 - cut;
-      mix(B.armR, step === 1 ? lerp(-2.05, -1.05, a) : lerp(-1.95, -1.1, a), lerp(-1.45, 0.95, a), 0, w);
-      mix(B.foreR, lerp(-0.5, -0.12, sin(PI * cut)), 0, 0, w);
-      mix(B.handR, 1.3, 0, PI / 2, w);
-      mix(B.spine, 0.2, lerp(-0.7, 0.75, a), lerp(0.08, -0.08, a), w);
-      mix(B.head, 0, -lerp(-0.5, 0.55, a), 0, w * 0.8);
-      mix(B.armL, 0.35, 0, 0.55, w);
-      mix(B.foreL, -0.9, 0, 0, w);
-      const lunge = w * (1 - m.move) * (1 - m.air);
-      mix(B.legL, -0.6, 0.1, 0.06, lunge); mix(B.shinL, 0.62, 0, 0, lunge);
-      mix(B.legR, 0.42, -0.2, -0.08, lunge); mix(B.shinR, 0.22, 0, 0, lunge);
-      m.hipY -= 0.07 * lunge;
-      m.hipZ += 0.12 * lunge;
-    }
-  }
-
-  // --- The dodge: a forward roll the way they are going.
-  if (f.dodging === true && !m.rolling) { m.rollAt = now; m.rollYaw = speed > 1 ? atan2(left, ahead) : 0; }
-  m.rolling = f.dodging === true || since(m.rollAt, now) < ROLL_S;
-  const rollT = since(m.rollAt, now);
-  if (alive && rollT < ROLL_S) {
-    const w = envelope(rollT, 0.05, 0.16, ROLL_S);
-    const around = lerp(clamp01(rollT / 0.34), ease(rollT / 0.34), 0.5); // on the feet as the body opens
-    P[B.hips * 3] = 2 * PI * around;
-    P[B.hips * 3 + 1] = m.rollYaw * w;
-    P[B.hips * 3 + 2] = 0;
-    mix(B.spine, 1.15, 0, 0, w); mix(B.head, 0.75, 0, 0, w);
-    mix(B.legL, -2.1, 0, 0.1, w); mix(B.shinL, 2.2, 0, 0, w);
-    mix(B.legR, -1.9, 0, -0.1, w); mix(B.shinR, 2.0, 0, 0, w);
-    mix(B.armL, -1.3, 0, 0.1, w); mix(B.foreL, -1.7, 0, 0, w);
-    mix(B.armR, -0.9, 0, -0.5, w); mix(B.foreR, -1.2, 0, 0, w); mix(B.handR, 1.0, 0, 0, w);
-    mix(B.cape, 0.15, 0, 0, w); mix(B.hem, 0.6, 0, 0, w); mix(B.cap, 0.2, 0, 0, w);
-    m.hipY = lerp(m.hipY, 0.56, w);
   }
 
   // --- Struck: the body jolts back and whitens on its lit side, as a mob does.
@@ -518,6 +443,8 @@ const _p = new THREE.Vector3();
 const _tilt = new THREE.Quaternion(), _level = new THREE.Quaternion(), _none = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 /** How much of the deck's slope whoever stands on it takes on: the rest they lean against. */
 const LEANS = 0.55;
+/** Turn a body to face `yaw` in the world, `onDeck` laid on her slope (_tilt): the two make one turn, whose y alone is not to be set after. */
+const turnTo = (o: THREE.Object3D, yaw: number, onDeck: boolean) => { o.quaternion.setFromAxisAngle(_up, yaw); if (onDeck) o.quaternion.premultiply(_tilt); };
 const _danger = new THREE.Color(UI.color.danger);
 
 type Quad = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -531,28 +458,28 @@ const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Textur
 });
 
 /** A friend who struck this lately still swings, and their shadow with them, ms. */
-const SWING_MS = 700;
 
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
-  const name = cleanName(f.name);
-  const look = (name[0] * 7 + name[1]) % LOOKS;
   const parts = sharedParts();
-  const gltf = useHero(look);
+  const [who, setWho] = useState(f.hero ?? 0);
+  const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
-  const trail = useMemo(() => new BladeTrail(), []);
-  useEffect(() => () => trail.dispose(), [trail]);
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
+  const fight = useMemo(() => new FriendFight(f.id), [f.id]);
+  useEffect(() => () => fightEffects().drops(fight.f), [fight]);
+  const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });
   const [element, setElement] = useState<Element | null>(null);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
-  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null });
+  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null, size: 1, wings: 0 });
+  const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
+  const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
-  const weapon = useCallback(() => f.weapon, [f]);
-  const charged = useCallback(() => f.held === true, [f]);
+  const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   const built = useShadersBuilt(body, hero, null, gltf);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
@@ -571,12 +498,12 @@ function Friend({ f }: { f: Known }) {
     const s = shown.current;
     // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
     // are now, after she has moved, so they stand as still on her as she does under them.
-    const ship = f.deck ? GameMethods.ship : null;
+    const ship = deckOf(f.deck);
     let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
     if (ship && f.deck) {
       const hull = ship.hull();
       sailor.x = f.deck.x; sailor.y = f.deck.y; sailor.z = f.deck.z;
-      sailor.steers = useGameStore.getState().helm === f.id;
+      sailor.steers = !f.deck.on && useGameStore.getState().helm === f.id;
       sailor.yaw = sailor.steers ? 0 : f.deck.yaw;
       sailor.rudder = hull.rudder;
       ship.onShip(f.deck, _p);
@@ -591,28 +518,35 @@ function Friend({ f }: { f: Known }) {
     const alive = f.alive !== false;
 
     root.current.position.set(x, feet, z);
-    root.current.rotation.set(0, facing + PI, 0); // the camera looks down -Z, the body faces +Z
     if (ship) {
       _level.setFromAxisAngle(_up, ship.hull().yaw);
       _tilt.copy(ship.turn).multiply(_level.invert()).slerp(_none, 1 - LEANS);
-      root.current.quaternion.premultiply(_tilt);
     }
+    turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
-    if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
+    if (dist < SHADOW_M) { if (f.act) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
+    if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
-    body.current.visible = built && !!hero && !form && m.sunk < 0.999;
+    // Grown as tall as the trees, or a dragon (powers/form.ts).
+    const giant = alive && f.beast === 'giant', dragon = alive && f.beast === 'dragon';
+    s.size += ((giant ? TALL : 1) - s.size) * (1 - exp(-dt * 6));
+    s.wings += ((dragon ? 1 : 0) - s.wings) * (1 - exp(-dt * 6));
+    if (dragon && !winged) setWinged(true);
+    root.current.scale.setScalar(s.size);
+    body.current.visible = built && !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
+    flown.on = s.wings;
+    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
     if (form) {
-      const yaw = num(f.yaw), v = m.speed, d = beast.deed;
+      const yaw = num((ship ? sailor : f).yaw), v = m.speed, d = beast.deed;
       d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
       d.ahead = v > 0.1 ? (-m.vx * sin(yaw) - m.vz * cos(yaw)) / v : 1;
       beast.side = v > 0.1 ? (-m.vx * cos(yaw) + m.vz * sin(yaw)) / v : 0;
       beast.flash = m.flash;
     } else if (hero && dist < DRAW_BODY_M) {
       hero.far = dist > DETAIL_M;
-      hero.flash = m.flash;
       hero.light = 1 - 0.5 * m.away;
       const l = life.current, style = styleOf(f.weapon);
       if (l.hero !== hero || l.style !== style) {
@@ -621,24 +555,32 @@ function Friend({ f }: { f: Known }) {
         // Until its moves have come, or if they never do, the puppet's poses stand in.
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
       }
-      if (l.now) {
-        hero.ready(m.cast, l.now.body.clasping);
+      const h = holds.current;
+      if (h.weapon !== f.weapon) { h.weapon = f.weapon; const w = weaponMoves(f.weapon ?? undefined); fightEffects().wields(fight.f, w.trail, w.art); }
+      if (gltf && (h.hero !== hero || h.style !== style)) {
+        h.hero = hero; h.style = style; fight.kit = null;
+        kitOf(gltf.scene, style).then((kit) => { if (h.hero === hero && h.style === style) fight.kit = kit; }, () => {});
+      }
+      // Aboard, the body lives in the ship's own space, its feet on her planks: what turns with her does not turn on her.
+      if (l.now && l.aboard !== !!ship) { l.now.body.yaw += (ship ? -1 : 1) * (GameMethods.ship?.hull().yaw ?? 0); l.aboard = !!ship; }
+      if (l.now && ship && sailor.steers && alive) {
+        // Both hands are the wheel's.
+        hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, 0);
+        hero.stow.step(true, styleOf(f.weapon), dt);
+        l.now.body.yaw = PI;
+      } else if (l.now) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
-        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
+        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
         hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
-        root.current.rotation.y = l.now.body.yaw;
+        turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
-
-    // The light the blade leaves, through where it has been.
-    if (hero && !form && dist < LOOSE_M * 2) {
-      const [from, to] = EDGE[styleOf(f.weapon)];
-      trail.mesh.material.color.set(swingLight(f.weapon));
-      trail.step(hero.fistR, from, to, dt);
-    } else trail.mesh.visible = false;
+    fight.rest();
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
@@ -666,7 +608,7 @@ function Friend({ f }: { f: Known }) {
     }
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
-    const tall = form ? form.height + 0.6 : 2.35;
+    const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size;
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
@@ -732,12 +674,12 @@ function Friend({ f }: { f: Known }) {
     <group name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} charged={charged} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
-      <primitive object={trail.mesh} />
+      {winged && <WornDragon read={() => flown} />}
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </mesh>

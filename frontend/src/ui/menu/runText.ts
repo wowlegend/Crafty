@@ -59,6 +59,7 @@ export function diaryText(runs: Run[], browser: string, reader: Reader): string 
         head, says.join(' '),
         t('ran.screen', { w: canvas[0], h: canvas[1], dpr: dpr.toFixed(2), sw: screen[0], sh: screen[1], ratio: screen[2], touch: touch ? t('ran.touch') : t('ran.noTouch') }),
         t('ran.limits', { cap: cap ? t('diag.capFps', { fps: cap }) : t('ran.noCap'), ceiling: tierName(ceiling, t), speed: speed === null ? t('ran.unmeasured') : speed.toPrecision(3) }),
+        ...(run.closed || !run.doing ? [] : [run.doing]),
         ...run.said.map(([what, at]) => `${clock(at)} ${what}`),
       ].join('\n');
     }),

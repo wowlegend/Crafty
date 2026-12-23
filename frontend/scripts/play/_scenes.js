@@ -10,8 +10,9 @@ import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
-import { VERB_LEVELS } from '../../src/arms/verbGifts.ts';
+import { placesAt } from '../../src/game/soulbind.ts';
 import { CRATE } from '../../src/game/crates.ts';
+import { onBlow } from '../../src/fight/playerFight.ts';
 
 const clock = window.__clock;
 const now = () => performance.now();
@@ -23,12 +24,15 @@ const DEATH_SCREEN_MS = 3000;
 
 /** Everything that happens to the player in a run, counted as it happens. */
 function watch() {
-  const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
+  const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, by: {}, met: {}, landed: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
   let hp = S().playerHealth, alive = S().isAlive;
   const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
+  // What became of each blow at the player: hit, guarded, guardBroke, parried, dodged.
+  // And of the player's own: how many bodies its blade met.
+  const offBlow = onBlow((l) => { if (l.to.id === 'me') w.met[l.answer] = (w.met[l.answer] || 0) + 1; else if (l.by.id === 'me') w.landed += 1; });
   const offTell = on(EVENTS.windupStart, () => { w.told += 1; });
   const offStore = useGameStore.subscribe((s) => {
-    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; }
+    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; const by = s.lastDamageSource || 'hit'; w.by[by] = Math.round((w.by[by] || 0) + hp - s.playerHealth); }
     hp = s.playerHealth;
     w.lowest = Math.min(w.lowest, hp / (s.maxHealth || 1));
     if (alive && !s.isAlive) w.deaths += 1;
@@ -43,8 +47,9 @@ function watch() {
   w.end = () => {
     offKill?.();
     offTell?.();
+    offBlow();
     offStore();
-    return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, coins: S().coins - w.coins,
+    return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, by: w.by, met: w.met, landed: w.landed, coins: S().coins - w.coins,
       engaged: r1(w.engaged), longestLull: r1(w.longestLull), meanNear: w.nearTicks ? r1(w.nearSum / w.nearTicks) : 0,
       firstKill: w.kills[0]?.t ?? null, lastKill: w.kills.at(-1)?.t ?? null, killTimes: w.kills.map((x) => x.t) };
   };
@@ -72,7 +77,7 @@ const settle = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) awai
 
 // What a fight changes about the player. Kept from the page's first moment and put back before each duel, so the twelfth
 // is fought by the same level 1 as the first.
-const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'inventory',
+const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'binds', 'runeBook', 'inventory',
   'maxHealth', 'playerHealth', 'maxMana', 'mana', 'ember', 'fieldGuide', 'questState', 'questSpine', 'damageLockouts', 'lastHurtAt',
   'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay'];
 let kept = null;
@@ -94,15 +99,16 @@ async function freshDuel(seed, stepMs) {
   await settle(1300, stepMs);
 }
 
-function outfit({ level, weapon }) {
+async function outfit({ level, weapon, stepMs }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  useGameStore.setState({ binds: placesAt(level) });
   // By level eight the forge and the crates have dressed them.
   if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
-  // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
-  const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
-  if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
+  await settle(4 * stepMs, stepMs); // what they wear is in their health a frame later
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
+  // A rune for each place their level has opened, the first of the three every time, so two runs at a level are one build.
+  for (let i = 0; i < 60 && S().runeBook.owed.length; i++) { S().offerRunes(); const o = S().runeBook.offer; if (!o?.length) break; S().takeRune(o[0]); }
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
@@ -111,9 +117,9 @@ const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', ar
 /** A group stands up round the player on open ground and is fought to the end. */
 async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
-  if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
+  if (form) useGameStore.setState({ activeSpell: SPELL_FOR[form], ember: 100 });
   const p = body();
   const ids = [];
   group.forEach((type, i) => {
@@ -169,8 +175,9 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
       if (spine?.accepted) beat('errand taken');
       if (spine?.done) beat('errand done');
       if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
-      if (doing !== 'idle') return;
+      // The world stands still behind the crate's screen, so whatever was upon the player waits for it.
       if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
+      if (doing !== 'idle') return;
       const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
       if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
       if (S().hearthLit === false || first) return;
@@ -190,14 +197,14 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
 }
 
 /** Night `n`, from just before the horn to dawn, by a player who holds the Hearth. */
-async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null }) {
+async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, weapon = null }) {
   setSimSeed(seed);
   clock.seed(seed);
   const waves = [];
   let broken = null;
   await loadNight();
   useGameStore.setState({ hearthLit: true, hearthFlame: 1, nightCount: n - 1 });
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   S().setGameTime(HALF_CYCLE_UNITS - 6);
   const t0 = now();
   const offs = [
@@ -215,17 +222,27 @@ async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = nul
       if (Math.floor(t / 10) >= health.length) health.push(+(S().playerHealth / S().maxHealth).toFixed(2));
     },
   });
+  // The nights after it, rested by day: what a player meets who comes back each evening.
+  const row = [`${n}: ${out.lowest}${out.deaths ? ` died ${out.deaths}` : ''}`];
+  for (let k = 1; k < nights; k++) {
+    await settle(3000, stepMs);
+    useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, hearthLit: true, hearthFlame: 1 }));
+    S().setGameTime((t) => (Math.floor(t / HALF_CYCLE_UNITS) + 1) * HALF_CYCLE_UNITS - 6); // the end of this same day: crossing a half turns it
+    fell = false;
+    const next = await run({ bot, seconds: 300, stepMs, until: () => { if (!S().isDay) fell = true; return fell && S().isDay; } });
+    row.push(`${n + k}: ${next.lowest}${next.deaths ? ` died ${next.deaths}` : ''}`);
+  }
   offs.forEach((f) => f?.());
-  return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
+  return { ...(nights > 1 ? { row } : null), night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
 }
 
 /** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how
  *  long it lasted, how much of it the dragon was in a sword's reach, and which moves it made. */
 async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', tier = 0, seconds = 240 }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   const p = body();
-  useGameStore.setState((q) => ({ unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 }, ember: 100 })); // the Hearth's gift, long since had
+  useGameStore.setState({ ember: 100 });
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
   await settle(100, stepMs);
   window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
@@ -264,7 +281,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
  *  the first power there is, anything else the golden one or one already begun. */
 async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   const { missionRuns } = await import('../../src/missions/live.ts');
   const { toWorld } = await import('../../src/missions/sites.ts');
   for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }

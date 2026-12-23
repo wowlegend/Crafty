@@ -13,10 +13,9 @@
 //   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 import type { Line } from '../i18n/i18n.ts';
-import type { TalentId } from './talentTree.ts';
 
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
-export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
+export type AspectVerb = 'snare' | 'roar';
 export interface KeyRow {
   readonly key: string;
   readonly code?: string;
@@ -25,12 +24,11 @@ export interface KeyRow {
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
   readonly verb?: AspectVerb;
-  readonly talent?: TalentId;
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }
 export const KEY_MAP: readonly KeyRow[] = [
-  // --- Move (continuous intents, Components keydown) ---
+  // --- Move (continuous intents, player/keys.ts) ---
   { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
   { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
   { key: 'Space, Space', label: 'In the air: open or fold the Ember Kite', labelKey: 'controls.glide', group: 'Move', power: 'glider' },

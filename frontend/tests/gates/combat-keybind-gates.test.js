@@ -15,7 +15,7 @@ import { KEY_MAP } from '../../src/game/keyMap.js';
 //
 // The thing worth protecting is a MAPPING with exactly one dangerous confusion in it — F firing melee
 // instead of cast — and a mapping is a function. It lives in input/expressVerbs.js now, so this asks it
-// directly. What no pure test can see (that Components calls it, and dispatches each verb to the right
+// directly. What no pure test can see (that the player calls it, and dispatches each verb to the right
 // trigger) stays textual and is anchored to the call form rather than to a proximity window.
 const LIVE = { active: true, isAlive: true };
 
@@ -40,19 +40,6 @@ describe('the express bindings route the right verb', () => {
       checked++;
     }
     expect(checked).toBe(13);
-  });
-});
-
-describe('a held voidhand block re-skins the express keys as it does the clicks', () => {
-  it('with a block held, T hurls it and F slams it: neither swings the sword nor casts (2 of 2)', () => {
-    const held = { ...LIVE, voidhandHeld: true };
-    expect(routeExpressVerb('KeyT', held), 'T swung the sword through a full hand').toBe('hurl');
-    expect(routeExpressVerb('KeyF', held), 'F cast through a full hand').toBe('slam');
-    expect(routeExpressVerb('KeyT', { ...LIVE, voidhandHeld: false }), 'an empty hand still melees').toBe('melee');
-  });
-
-  it('a held block does not wake a dead player\'s keys', () => {
-    expect(routeExpressVerb('KeyT', { active: true, isAlive: false, voidhandHeld: true })).toBeNull();
   });
 });
 

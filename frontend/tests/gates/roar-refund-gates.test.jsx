@@ -6,11 +6,11 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A ROAR WHOSE FORM LOSES ITS ROOM BEFORE THE SWAP COSTS NOTHING (src/Components.jsx roarPaidRef; game/formRefusal.js).
+ * A ROAR WHOSE FORM LOSES ITS ROOM BEFORE THE SWAP COSTS NOTHING (src/player/roar.ts roarPaidRef; game/formRefusal.js).
  *
  * The roar's commit asks whether the form has room before it spends the bar (game/formFit.js formHasRoom), but the swap
  * runs on a later frame, after React's activeBeastForm effect, and a block placed in between can take the room: the swap is
- * refused there, and the bar the roar spent for that form is given back (refuseFormSwap). Components.jsx carries the price
+ * refused there, and the bar the roar spent for that form is given back (refuseFormSwap). player/roar.ts carries the price
  * from the spend to the swap in roarPaidRef; the unit (game/formRefusal.test.js) is handed the price, so nothing proved the
  * Player hands it over (registry REVIEW:chaos-play:roar-refund-wiring-unit-only).
  *
@@ -42,13 +42,10 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
@@ -94,7 +91,7 @@ afterEach(() => {
   resetInput();
   delete GameMethods.placedCells;
   useGameStore.setState({
-    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember, unlockedTalents: saved.unlockedTalents,
+    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
     activeSpell: saved.activeSpell, beastFormActive: false, activeBeastForm: null, beastCharging: false,
   });
 });
@@ -104,7 +101,7 @@ describe('a roar whose form loses its room between the commit and the swap gives
     render(<Player isWorldBuilt />);
     for (let i = 0; i < 30; i++) frame();
     expect(h.body.translation().y, 'SETUP: the player does not stand on the floor').toBeCloseTo(50.95, 1);
-    useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST, activeSpell: 'arcane' });
+    useGameStore.setState({ ember: ROAR_COST, activeSpell: 'arcane' });
     setActive(true);
     setIntent('roar', true);
     let committed = null;

@@ -6,7 +6,7 @@ import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
 import { isGround, type Columns } from './smoothChunk.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
-import { climateFields, landBeforeMissions } from './heightAt.ts';
+import { climateAt, landBeforeMissions } from './heightAt.ts';
 import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
 import { SEAL_M, sealDistance } from '../missions/sites.ts';
 import { pupSealDistance } from '../missions/pup/where.ts';
@@ -51,6 +51,8 @@ function groundMix(columns: Columns, x: number, z: number, out: Float32Array) {
 
 const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i])) as Record<BiomeName, number>;
 const mix4 = new Float32Array(4);
+/** Rime on a blade, and the snow on a stone (sRGB). */
+const FROST = [0.89, 0.93, 0.98];
 const shares = new Float32Array(BIOME_NAMES.length);
 const grass = newGrass();
 
@@ -90,13 +92,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       shape[o] = byte(-gx * ny * 0.5 + 0.5);
       shape[o + 1] = byte(-gz * ny * 0.5 + 0.5);
       const c = (z + APRON) * SPAN + (x + APRON);
-      const { moisture, temperature } = climateFields(noise2D, wx, wz);
+      const { moisture, temperature } = climateAt(noise2D, wx, wz);
       biomeShares(temperature, moisture, noise2D(wx * 0.0011, wz * 0.0011), shares);
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       // So is all the sand of the pirate sea's islands and its cove, however high it lies.
       const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
-      for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
       const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
@@ -108,6 +109,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       const room = Math.max(0, 1 - mix4[0]) / Math.max(1e-3, mix4[1] + mix4[2] + mix4[3]);
       if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
       for (let k = 0; k < 4; k++) mat[o + k] = byte(mix4[k]);
+      // Under snow the blades that still stand are frosted, and what lies on a stone there is snow and not moss.
+      const frost = smoothstep(0.35, 0.9, mix4[0]);
+      for (let k = 0; k < 3; k++) {
+        tip[o + k] = byte(g.tip[k] + (FROST[k] - g.tip[k]) * frost * 0.6);
+        root[o + k] = byte(g.ground[k] + (FROST[k] - g.ground[k]) * frost * 0.85);
+      }
       wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
       wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa] * (1 - shore));
       wild[o + 2] = byte(shares[I.mesa] * (1 - shore)); // no beach is rust
@@ -123,7 +130,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }: {
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * clear) * (1 - 0.6 * steep);
-      const density = g.density * stone * (1 - 0.85 * steep) * Math.min(1, clear * 1.6);
+      const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, clear * 1.6);
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
       if (density > 0) any = true;

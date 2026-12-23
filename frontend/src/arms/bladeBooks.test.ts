@@ -1,0 +1,58 @@
+// The player's own blade and the powers (powers/moments.ts): one swing is one blow for them, from the moment its edge goes live until
+// it has gone through everyone.
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import * as THREE from 'three';
+import type { Mob } from '../ecs/entity.ts';
+import { ecs, mobsQuery } from '../ecs/world.ts';
+import type { Move } from '../fight/types.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { mobEntity } from '../game/mobTypes.ts';
+import { worldNow } from '../game/worldClock.ts';
+import * as moments from '../powers/moments.ts';
+import { clearStage } from '../powers/stage.ts';
+import { burning } from '../powers/states.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { damageBy } from './bladeBooks.ts';
+
+const body = { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } };
+const books = damageBy(body as never, (_d: unknown, r: number) => r);
+const way = { x: 0, y: 0, z: -1 };
+const heavy = { clip: 'charged', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { least: 'stagger', damage: 2, dir: way } } as unknown as Move;
+const light = { clip: 'light1', live: [[100, 200]], edge: [0, 1], path: [[0, 0, 1, 0, 1, 0, 0], [300, 0, 1, 0, -1, 0, 0]], blow: { damage: 1, dir: way } } as unknown as Move;
+let calls: string[] = [];
+let id = 0;
+const husk = (z: number): Mob => ecs.add(mobEntity('zombie', ++id, new THREE.Vector3(0, 1, z)));
+
+beforeEach(() => {
+  calls = [];
+  useGameStore.setState({ playerRigidBodyRef: body as never, gameCamera: { getWorldDirection: (v: THREE.Vector3) => v.set(0, 0, -1), position: new THREE.Vector3(0, 1.6, 0), rotation: { y: 0 } } as never, bossActive: false });
+  GameMethods.damageMob = ((mob: number, damage: number) => { const e = mobsQuery.entities.find((m) => m.id === mob); if (e) e.health -= damage; return e ?? null; }) as never;
+  GameMethods.powers = { ...moments,
+    done: (landed: boolean) => { calls.push(`done ${landed}`); moments.done(landed); } } as never;
+});
+afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); clearStage(); delete GameMethods.damageMob; delete GameMethods.powers; });
+
+it('a heavy breaks what a body holds, on each one the blade goes through', () => {
+  const both = [husk(-1.5), husk(-2)];
+  for (const e of both) { e.health = e.maxHealth = 1e4; e.burnUntil = worldNow() + 5000; }
+  expect(books.swung(heavy)).toBe(false);
+  for (const e of both) books.hurt(e, 1, { ...heavy.blow, dir: way } as never, heavy);
+  expect(both.map((e) => burning(e, worldNow()))).toEqual([false, false]);
+  expect(calls).toEqual([]);
+  books.over();
+  expect(calls).toEqual(['done true']);
+});
+
+it('a swing that meets nobody is over too, and says so once', () => {
+  books.swung(light);
+  books.over();
+  books.over();
+  expect(calls).toEqual(['done false']);
+});
+
+it('a blow that a rune takes for its own goes through nobody besides', () => {
+  GameMethods.powers = { down: () => true, done: () => calls.push('done') } as never;
+  expect(books.swung(heavy)).toBe(true);
+  books.over();
+  expect(calls).toEqual([]);
+});

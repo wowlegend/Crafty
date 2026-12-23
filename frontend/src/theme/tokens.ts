@@ -82,7 +82,6 @@ export const UI = {
     warn:    '#FFC857',
     info:    '#62C4F4',
     ember:'#FF8A2B',      // the one Aspect meter's bar (game/ember.js): ember-gold, between spell.fire and warn
-    resonance:'#F5E3A1',  // ELEMANCER — white-gold catalyst (the armed imbue reticle)
     // rarity: a colour and, everywhere it shows, a row of cubes that counts it (RARITY_ORDER, ui/primitives/Rarity.jsx)
     rarity: {
       common:    '#A9BAC0',

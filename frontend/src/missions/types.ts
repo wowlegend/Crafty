@@ -1,7 +1,10 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
+import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
+import type { Quaternion, Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import type { DeckPlace } from '../net/codec.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
@@ -91,10 +94,12 @@ export interface MissionRun {
   goal?(): Line | null;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
-  /** A spell reached `p`. True when something of the mission stopped it. */
-  struckBySpell?(p: Point): boolean;
+  /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
+  struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;
+  /** This player cast a spell from `at` along `dir`, whatever it reaches. */
+  cast?(at: Point, dir: Point): void;
   /** The player swung. True when the blow landed on the mission. */
   swing?(at: Point, dir: Point, heavy?: boolean): boolean;
   /** A blow met a guardian nothing gets through yet. */
@@ -116,8 +121,21 @@ export interface MissionRun {
   changed?(): void;
   /** Another world was loaded. */
   reset?(): void;
+  /** The height of what it has laid on the land and a creature may walk on, Infinity for a wall, null for nothing there. */
+  stepsAt?(x: number, z: number, feet: number): number | null;
+  /** Itself, where it is something that moves with players on its back. */
+  deck?: Deck;
   /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
   rematch?: Rematch;
+}
+
+/** What carries players, as the ship does (ship/ship.ts shipDoor): friends are drawn by their place on it. */
+export interface Deck {
+  /** Where this browser's player is on it, or null. */
+  deckPlace(): DeckPlace | null;
+  onShip(p: Readonly<Point>, out: Vector3): Vector3;
+  hull(): { readonly yaw: number; readonly rudder: number };
+  readonly turn: Quaternion;
 }
 
 /** A boss that can be fought again, in its own place. */
@@ -148,7 +166,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** Whether the day waits for the players. */
   holdsDay(): boolean;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
-  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number): boolean;
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number, turned?: Point): boolean;
   sheds(x: number, y: number, z: number): Shed | null;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
@@ -159,8 +177,20 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   mend: Mend;
   /** The great ring at the Hearth, and the ways between mended places. */
   ring: HomeRing;
-  /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
-  stepsAt(x: number, z: number): number | null;
+  /** What the statues between the missions hold. */
+  secrets: Secrets;
+  /** This player cast a spell of `el` from `at` along `dir`. */
+  cast: Secrets['cast'];
+  /** How fast the air rises at a point, m/s, where something of the missions breathes. */
+  air: Secrets['air'];
+  /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
+  tell: Secrets['tales']['talk'];
+  /** Where the village story under way leads. */
+  tale: Secrets['tales']['leads'];
+  /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
+   *  is too high to step up from `feet`, null off them. */
+  stepsAt(x: number, z: number, feet: number): number | null;
+  deck(): Deck | null;
   mark(): CompassMark | null;
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */

@@ -9,7 +9,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, setIntent, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
@@ -20,7 +20,7 @@ const { loadTerrainWorker, workerVerbIo } = await import('./terrainWorker.js');
 const { castBuildRay } = await import('../../src/world/buildRay.js');
 const { mineAtHit } = await import('../../src/world/mineAtHit.js');
 const { raycastFloor, raycastTop } = await import('./rapierGroundProbes.js');
-const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.js');
+const { floorUnderPoint } = await import('../../src/game/mobFloor.js');
 const { makeMissions } = await import('../../src/missions/missions.ts');
 const { missionRuns } = await import('../../src/missions/live.ts');
 const { growPet } = await import('../../src/pets/petBrain.ts');
@@ -135,14 +135,18 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     frames(verb === 'attack' ? 30 : 2);
     return verb;
   };
-  /** A spell from the eye at a point: the press is a cast, and the flight is EnhancedMagicSystem's. */
+  /** A spell from the eye at a point: the press is a cast, and the flight is the powers'. */
   const shoot = (p) => {
     expect(press(p, 2)).toBe('cast');
     const pos = h.camera.position.clone();
     const vel = p.clone().sub(pos).normalize().multiplyScalar(25);
     const { getMobFloor, getMobGroundLevel } = S();
-    let landed = false;
-    for (let i = 0; i < 180 && !landed; i++) landed = advanceProjectile(pos, vel, 1 / 60, (q) => projectileGrounded(q, getMobFloor, getMobGroundLevel) || GameMethods.mission.struckBySpell(q));
+    // As a ball flies (powers/spells.ts stepFlights): short steps, until the ground or a thing of the mission's takes it.
+    for (let i = 0; i < 540; i++) {
+      pos.addScaledVector(vel, 1 / 180);
+      const g = floorUnderPoint(getMobFloor, getMobGroundLevel, pos.x, pos.z, pos.y);
+      if ((g !== null && pos.y <= g + 0.15) || GameMethods.mission.struckBySpell(pos)) break;
+    }
     frames(2);
     return pos;
   };

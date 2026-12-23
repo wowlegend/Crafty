@@ -5,6 +5,7 @@
 // She is one of the world's things (.claude/rules/coop.md): where she was left is the store's `ship`, and who has her wheel is
 // `helm`. Her motion between two saves of that is here, a module record read every frame: worked out by the browser of
 // whoever steers her, and told to the others (crew.ts).
+import { reshaped } from '../powers/form.ts';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent, takePress } from '../input/inputState.js';
@@ -21,16 +22,18 @@ import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { act, leadsWorld, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { eyeOf } from '../render/playerEye.ts';
 import type { DeckPlace } from '../net/codec.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { NOBODY, askWheel, count, helm, lastShot, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
-import { showBall, showShot, stepSeen } from './shots.ts';
-import { BELL } from '../sea/dock.ts';
+import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
+import { showShot, stepSeen } from './shots.ts';
+import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
-import { seaToWorld } from '../sea/pirateSea.js';
+import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
@@ -106,7 +109,7 @@ function settle() {
   // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
   if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
-  Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+  put(at);
   rider.on = rider.steering = false;
   if (fresh && leadsWorld()) setHelm(NOBODY);
   const cove = seaHere().cove as { x: number; z: number };
@@ -147,19 +150,21 @@ function leaveWheel(tell = true) {
   if (!rider.steering) return;
   rider.steering = rider.sure = false;
   rider.asked = performance.now();
-  if (tell) askWheel(false);
+  if (tell && !runsOn()) askWheel(false);
   travelPose.mode = null;
   travelPose.speed = travelPose.vx = travelPose.vz = 0;
   save();
   publish();
 }
+/** Let go of under way with the leader's page out of sight, she runs on here until she lies still, and only then is given back. */
+const runsOn = () => leaderAway() && Math.hypot(hull.vx, hull.vz) > 0.5;
 /** What the leader says of the wheel, against what this player's hands are doing. */
 function keepWheel() {
   mindTheWheel();
   const mine = helm() === me().id, waited = performance.now() - rider.asked;
   if (!rider.steering) {
     // Given back, and the word of it lost or crossed.
-    if (mine && (leadsWorld() || waited > 1500)) { rider.asked = performance.now(); askWheel(false); }
+    if (mine && !runsOn() && (leadsWorld() || waited > 1500)) { rider.asked = performance.now(); askWheel(false); }
     return;
   }
   if (mine) rider.sure = true;
@@ -222,7 +227,10 @@ function comeTo(by: Actor) {
   save();
 }
 const GLIDE = { from: 11, at: 9 };
-const put = (at: Berth) => Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+function put(at: Berth) {
+  Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+  turn.setFromEuler(_e.set(0, hull.yaw, 0)); // whoever is looked for on her before she is next stepped is looked for as she lies
+}
 function arrived() {
   splashes.push({ kind: 'land', power: 1 });
   sound('splash', hull, 0.6, 90);
@@ -247,17 +255,23 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   settle();
   const s = useGameStore.getState();
-  const input = getInput() as Record<string, boolean>;
-  const live = isInputLive(s, input.active) as boolean;
+  const input = getInput();
+  const live = isInputLive(s, input.active);
   keepWheel();
 
   // A world saved at sea is loaded at sea: whoever stood on her then stands on her now. Her code comes after the world, so by
-  // now they may have sunk through where her deck will be.
+  // now they may have sunk through where her deck will be. The dock beside her comes with it, and its planks a moment later.
   if (woke && body && ready && !s.resumeSpawn) {
-    woke = false;
-    const p = body.translation();
-    fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
-    if (!rider.on && s.isAlive !== false && aboard(_d, 9)) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
+    const p = body.translation(), feet = p.y - FEET_M, up = !rider.on && s.isAlive !== false, dock = up ? dockOver(p) : null;
+    fromShip({ x: p.x, y: feet, z: p.z }, _d);
+    const hers = up && aboard(_d, 9), sunk = !hers && dock !== null && feet < dock - 0.3;
+    woke = sunk && !planks.up;
+    if (sunk && planks.up) {
+      const y = dock + FEET_M + 0.25;
+      camera.position.y += y - p.y;
+      placeBody(physics, body, { x: p.x, y, z: p.z });
+    }
+    if (hers) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
   }
 
   // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world.
@@ -284,7 +298,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     stepGun(dt, camera, rider.steering && live);
     stepSeen(dt);
     // Where she drifts to with nobody at the wheel is kept too, and once more when she has come to rest.
-    const under = Math.hypot(hull.vx, hull.vz) > 0.25;
+    const under = Math.hypot(hull.vx, hull.vz) > 0.25 || Math.abs(hull.spin) > 0.02; // turned on the spot she goes nowhere, and lies another way
     if (leadsWorld() && (under ? worldNow() - savedAt > SAVE_MS : drifting)) save();
     drifting = under;
     if (rider.on) {
@@ -319,6 +333,11 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     publish(near, calls);
   } else publish();
   if (rider.on) publish();
+}
+/** The height of the cove's dock over a place in the world, or null beside it. */
+function dockOver(p: Vec) {
+  const l = worldToSea(seaHere(), p.x, p.z);
+  return plankAt(l.x, l.z);
 }
 /** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. */
 let ashore = true;
@@ -470,7 +489,7 @@ function use() {
     Object.assign(rider.at, OFF_WHEEL);
     return true;
   }
-  if (s.beastFormActive || s.beastCharging || s.isAlive === false) return false;
+  if (s.beastFormActive || s.beastCharging || s.isAlive === false || reshaped()) return false;
   if (rider.on) return atWheel(rider.at) && takeWheel();
   if (shown === 'bell' || shown === 'call') {
     const p = me();
@@ -507,10 +526,8 @@ function verb() {
   hull.vx += Math.sin(hull.yaw) * 0.8; hull.vz += Math.cos(hull.yaw) * 0.8;
   boom();
   if (leadsWorld()) return true;
-  // A friend's own ball is only seen; the leader flies the true one.
+  // The leader flies a friend's as the true one.
   const ball = gun.balls.reduce((a, b) => (b.on && (!a.on || b.left > a.left) ? b : a));
-  ball.on = false;
-  showBall(ball.at, ball.v, ball.left);
   act('ship.fire', { at: ball.at.toArray(), v: ball.v.toArray(), left: ball.left });
   return true;
 }
@@ -554,6 +571,8 @@ export const shipDoor = Object.freeze({
   begin, mark, footing, move, leave: getOff, film, use, verb, seenFromOutside,
   steering: () => rider.steering,
   aboard: () => rider.on,
+  /** Whether a player, a friend's too, stands on her. */
+  bears: isAboard,
   /** Where she is and how she lies, for the compass, the missions and the map. Read it, never keep it. */
   hull: shipHull,
   headway: () => headway(hull),
@@ -563,7 +582,14 @@ export const shipDoor = Object.freeze({
   deckPlace(): DeckPlace | null {
     if (!rider.on) return null;
     const { x, y, z } = rider.at;
-    return { x, y, z, yaw: (useGameStore.getState().gameCamera?.rotation.y ?? hull.yaw) - hull.yaw };
+    const camera = useGameStore.getState().gameCamera;
+    return { x, y, z, yaw: camera ? playerFight.facing(eyeOf(camera).rotation.y) - hull.yaw : 0 };
+  },
+  /** How high her planks stand under a place in the world that is over them, or null beside her: no ray of the world's meets them. */
+  planksUnder(p: Vec): number | null {
+    fromShip(p, _d);
+    const y = floorAt(_d.x, _d.z, _d.y);
+    return Number.isFinite(y) ? onShip({ x: _d.x, y, z: _d.z }, _d).y : null;
   },
   /** Her turn in the world. */
   turn,
@@ -573,9 +599,10 @@ export const shipDoor = Object.freeze({
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });
 shareShip({
-  hull, gun, call: comeTo,
+  hull, gun, call: comeTo, keep: save,
+  flies(dt) { stepGun(dt, null, false); },
   fly(at, v, left) {
     const b = gun.balls.find((x) => !x.on);
-    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.on = true; }
+    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.told = false; b.on = true; }
   },
 });

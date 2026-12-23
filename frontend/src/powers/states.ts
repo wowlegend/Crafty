@@ -6,6 +6,7 @@
 // gives it in the game and a test gives it in a test.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
+import { iceShareOf } from '../game/frost.ts';
 import { bornOf, isMighty, yields, type Element } from './elements.ts';
 
 /** Who is behind it: a world's fire pays nobody. */
@@ -157,7 +158,10 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
       if (wet(e, now)) { e.wetUntil = 0; steam(e, w, by, 0.9 * Math.min(1, amount), 2.4); return 'steam'; }
       e.chill = 0;
       if (charged(e, now)) { blast(e, w, by); return 'blast'; }
-      if (burning(e, now)) { if (holds(e.burnUntil, now)) e.burnUntil = now + BURN_MS; return null; }
+      if (burning(e, now)) {
+        if (holds(e.burnUntil, now)) { e.burnUntil = now + BURN_MS; if ((e.burnBy ?? 'world') === 'world') e.burnBy = by; }
+        return null;
+      }
       if (!fill(e, el, amount, now)) return null;
       begin(e, w, now, el);
       e.burnUntil = now + BURN_MS;
@@ -194,7 +198,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
     case 'void': {
       if (hanging(e, now) || holds(e.steadyUntil, now)) return null;
       if (!fill(e, el, amount, now)) return null;
-      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { e.looseUntil = now + 5000; w.show('lift', e, { size: 0 }); return null; }
+      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { w.show('lift', e, { size: 0 }); return null; }
       if (!lit(e, now)) e.stateSize = 1;
       e.liftedUntil = now + HANG_MS;
       e.steadyUntil = e.liftedUntil + FIRM_MS;
@@ -259,7 +263,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     e.frozenUntil = 0;
     e.staggerUntil = 0;
     w.show('burst:frost', e, { r, size: n, by });
-    const share = e.iceShare ?? 1;
+    const share = iceShareOf(e);
     e.iceShare = undefined;
     w.hurt(e, (e.maxHealth || 60) * share * (0.8 + 0.2 * n) + blow * 0.6, { el: 'frost', by, force: 4 });
     if (e.health <= 0) e.inPieces = true; // the shards are the body
@@ -308,7 +312,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     w.show('burst:void', e, { size: n, by });
     w.fling(e, way, by, n);
   }
-  if (holds(e.crackedUntil, now)) { e.crackedUntil = 0; e.pressed = (e.pressed ?? 0) + 1e6; }
+  if (holds(e.crackedUntil, now)) { e.crackedUntil = 0; e.pressed = (e.pressed ?? 0) + 1e6; e.pressedAt = now; }
   if (out.length) e.stateSize = 1;
   return out;
 }
@@ -318,6 +322,7 @@ export function smoulder(e: Mob, w: World, dt: number) {
   const now = w.now();
   // A friend's fire wounds on the friend's screen, and the world's where the monster is run.
   if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
-  // Rule one, on legs: what burns lights what it brushes against.
-  if (burning(e, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
+  // Rule one, on legs: what burns lights what it brushes against. An Emberhusk's own fire does not: it burnt its pack to death on the way to
+  // the player, who was paid nothing for it. Where it is run and nowhere else, or two screens would each set it off.
+  if (!e.remote && holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
 }

@@ -61,6 +61,11 @@ const GAME = [
     selector: "NewExpression[callee.property.name='CanvasTexture'], NewExpression[callee.name='CanvasTexture']",
     message: 'paint a PaintedTexture (src/render/paintedTexture.ts): a CanvasTexture holds the page until the graphics card is idle',
   },
+  // React.lazy keeps its failure for good: one lost request took a player's magic away until they reloaded the page.
+  {
+    selector: "CallExpression[callee.name='lazy'], CallExpression[callee.object.name='React'][callee.property.name='lazy']",
+    message: 'fetch it with lazySlot() (src/utils/late.ts), which asks again; a panel goes in ui/panels/lazyPanels.ts',
+  },
   // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
   {
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
