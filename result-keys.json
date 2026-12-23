@@ -1,0 +1,97 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.066899999999994,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 26.004,
+   "real": 7.932099999999991,
+   "did": {
+    "steps": 788,
+    "swings": 15,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 119
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "10",
+    "left": 16
+   },
+   "game": 1.881,
+   "real": 0.5471999999999971,
+   "did": {
+    "steps": 57,
+    "metres": 17
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 10.428,
+   "real": 2.2266000000000057,
+   "did": {
+    "steps": 316,
+    "jumps": 1,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 31,
+    "steps": 61,
+    "health": 225
+   },
+   "game": 6.996,
+   "real": 1.3563999999999943,
+   "did": {
+    "steps": 212,
+    "metres": 65
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ]
+}
