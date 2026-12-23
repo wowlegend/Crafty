@@ -18,6 +18,13 @@ import { heldBlade } from '../render/heldItems.js';
 import { t } from '../i18n/i18n.js';
 import { flights, pictures, stepArms, resetArms } from './armsWorld.js';
 import { FROST_FILL_S } from './strike.js';
+import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
+import { GameMethods } from '../GameMethods';
+import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
+import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
+import { giveVerbs } from './verbGifts.ts';
+import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
+import { isTouchUIMode } from '../input/touchDevice.js';
 
 const SHARDS = 220;
 const ROCKS = 90;
@@ -107,6 +114,23 @@ function iceGeometry() {
   return g;
 }
 
+/** A sword of light, its point along +Y: white down the middle, blue at its edges, two planes crossed. */
+function ghostBlade() {
+  const pos = [], col = [], index = [];
+  // Along the blade: where, how wide, how bright. The last is its point; the bar low down is its guard.
+  const rows = [[-0.62, 0.03, 0.2], [-0.42, 0.03, 0.7], [-0.4, 0.17, 0.9], [-0.34, 0.17, 0.9], [-0.32, 0.075, 1.2], [0.35, 0.065, 1.5], [0.62, 0.002, 1.8]];
+  for (const [ax, az] of [[1, 0], [0, 1]]) {
+    const o = pos.length / 3;
+    for (const [y, w, l] of rows) { pos.push(-ax * w, y, -az * w, 0, y, 0, ax * w, y, az * w); col.push(0.02, 0.2 * l, 0.6 * l, 0.6 * l, l, 1.1 * l, 0.02, 0.2 * l, 0.6 * l); }
+    for (let i = 0; i < rows.length - 1; i++) for (const k of [0, 1]) { const a = o + i * 3 + k; index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(index);
+  return g;
+}
+
 const BOLT_POINTS = 9;
 function boltGeometry() {
   const g = new THREE.BufferGeometry();
@@ -131,7 +155,7 @@ function writeBolt(geometry, p, flick) {
     const loose = Math.sin(u * Math.PI) * Math.min(0.7, len * 0.12);
     const j = Math.sin(i * 12.9 + p.seed * 80 + flick * 7.1) * loose, k = Math.sin(i * 7.7 + p.seed * 50 + flick * 3.3) * loose;
     const x = _a.x + _d.x * u + _s.x * j, y = _a.y + _d.y * u + k, z = _a.z + _d.z * u + _s.z * j;
-    const w = 0.05 * (1 - 0.6 * u);
+    const w = (p.wide ?? 0.05) * (1 - 0.6 * u);
     pos.setXYZ(i * 4, x, y - w, z);
     pos.setXYZ(i * 4 + 1, x, y + w, z);
     pos.setXYZ(i * 4 + 2, x - _s.x * w, y, z - _s.z * w);
@@ -155,6 +179,7 @@ function build() {
   const ring = ringGeometry(0.34), thin = ringGeometry(0.16), wall = wallGeometry(), whirl = whirlGeometry();
   const white = light('#ffffff');
   const kinds = {
+    flash: mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 3),
     nova: mesh(ring, light('#8FE6FF', 2.2), 2), cold: mesh(wall, light('#8FE6FF', 1.3), 2),
     quake: mesh(thin, white, 3), whirl: mesh(whirl, white, 2), gust: mesh(thin, white, 2),
     thrust: mesh(lanceGeometry(), white, 3), wave: mesh(crescentGeometry(), light('#FFC85A', 2.6), 3),
@@ -189,7 +214,46 @@ function build() {
     root.add(g);
     return g;
   });
-  return { root, kinds, ice, shards, rocks, axes };
+  const ghosts = instanced(ghostBlade(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false }), 6);
+  return { root, kinds, ice, shards, rocks, axes, ghosts, ...skyPieces(root) };
+}
+
+/** A burning rock, a thundercloud and a hole in the world, one of each, hidden until a spell calls it (cataclysm.ts). */
+function skyPieces(root) {
+  const add = (o) => { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); root.add(o); return o; };
+  /** A ball made uneven: each corner in or out by a noise of its place. */
+  const lump = (r, detail, rough, squash = 1) => {
+    const g = new THREE.IcosahedronGeometry(r, detail);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r;
+      const n = 1 + rough * (Math.sin(x * 5.1 + y * 3.7) + Math.sin(z * 6.3 - y * 4.9 + x * 2.2) + 0.6 * Math.sin(x * 11 + z * 9));
+      p.setXYZ(i, p.getX(i) * n, p.getY(i) * n * squash, p.getZ(i) * n);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const glow = (color, gain, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide });
+  // The rock flies along +Y of its group, its fire streaming behind.
+  const meteor = new THREE.Group();
+  meteor.add(new THREE.Mesh(lump(1.5, 2, 0.09), new THREE.MeshStandardMaterial({ color: '#3A2118', emissive: '#FF4A08', emissiveIntensity: 0.32, roughness: 1, flatShading: true })));
+  for (const [w, l, o, c] of [[1.75, 7, 0.55, '#FF9A30'], [2.3, 11, 0.3, '#FF5A14']]) {
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(w, l, 14, 1, true).rotateX(Math.PI).translate(0, -l / 2, 0), glow(c, 1.6, o));
+    meteor.add(tail);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(w, 14, 7, 0, TAU, 0, Math.PI / 2), glow(c, 1.6, o));
+    meteor.add(cap);
+  }
+  const cloud = new THREE.Group();
+  const grey = new THREE.MeshStandardMaterial({ color: '#59607C', emissive: '#1B2240', emissiveIntensity: 0.6, roughness: 1 });
+  for (const [x, y, z, r] of [[0, 0, 0, 5.4], [5.2, -0.2, 1.8, 3.9], [-5, 0.1, -1.2, 4.1], [1.6, -0.3, 5, 3.6], [-2, 0.2, -5, 3.7]]) {
+    const puff = new THREE.Mesh(lump(r, 4, 0.05, 0.36), grey);
+    puff.position.set(x, y, z);
+    cloud.add(puff);
+  }
+  const hole = new THREE.Group();
+  hole.add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#05010C' })));
+  for (const [r, o] of [[1.12, 0.9], [1.4, 0.35]]) hole.add(new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#A95CFF').multiplyScalar(1.7), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })));
+  return { meteor: add(meteor), cloud: add(cloud), hole: add(hole) };
 }
 
 /** The axe's own model on its flight, fetched once. */
@@ -224,6 +288,21 @@ function lumps(mesh, n, cap, p, age, count, { out, up, size, ring = 0, base = 0 
 
 export function ArmsVfx() {
   const kit = useMemo(build, []);
+  // A beast form's power, and what it is called the first two times each form is worn.
+  useEffect(() => {
+    GameMethods.beastPower = startBeastPower;
+    const told = {};
+    const stopRelics = startRelics();
+    const stopGifts = giveVerbs();
+    GameMethods.voidGrip = { seize, release, drop };
+    GameMethods.cataclysm = startCataclysm;
+    const stop = useGameStore.subscribe((s, was) => {
+      const f = s.activeBeastForm;
+      if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
+      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
+    });
+    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.cataclysm; delete GameMethods.beastPower; resetBeastPower(); };
+  }, []);
   useEffect(() => () => {
     resetArms();
     kit.root.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
@@ -234,8 +313,12 @@ export function ArmsVfx() {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
     stepArms(dt, playerPoint(state.camera.position));
+    stepBeastPower(dt, state.camera);
+    stepRelics(dt);
+    stepGrip(dt, state.camera);
+    stepCataclysms(dt);
 
-    const { kinds, ice, shards, rocks, axes } = kit;
+    const { kinds, ice, shards, rocks, axes, ghosts, meteor, cloud, hole } = kit;
     for (const k in kinds) for (const m of kinds[k]) m.visible = false;
     const used = {};
     const next = (k) => { const m = kinds[k][used[k] = used[k] ?? 0]; used[k]++; if (m) m.visible = true; return m; };
@@ -252,6 +335,7 @@ export function ArmsVfx() {
       }
       if (p.kind === 'nova') {
         const m = next('nova'), c = next('cold');
+        m?.material.color.set('#8FE6FF').multiplyScalar(2.2);
         for (const o of [m, c]) if (o) { o.position.set(p.x, p.y + 0.15, p.z); o.material.opacity = (1 - u) ** 1.3; }
         m?.scale.set(p.r * ease, 1, p.r * ease);
         c?.scale.set(p.r * ease, 2.4 * (1 - u) + 0.2, p.r * ease);
@@ -268,6 +352,9 @@ export function ArmsVfx() {
         m.position.y += 0.12;
         m.scale.set(p.r * ease, 1, p.r * ease);
         nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: 0.15, ring: p.r * 0.8 });
+      } else if (p.kind === 'flash') {
+        m.scale.setScalar(p.r * (0.25 + 0.75 * ease));
+        m.material.opacity = 0.6 * (1 - u) ** 1.6;
       } else if (p.kind === 'whirl') {
         m.scale.set(p.r, 1, p.r);
         m.rotation.y = -ease * TAU * 1.15;
@@ -279,6 +366,30 @@ export function ArmsVfx() {
         m.rotation.y = Math.atan2(p.dx, p.dz);
         const out = Math.min(1, u * 2.4);
         m.scale.set(1 + u, 1 + u, p.r * out);
+      }
+    }
+
+    // What an imbued spell brings down (arms/cataclysm.ts): the last of each kind is the one drawn.
+    meteor.visible = cloud.visible = hole.visible = false;
+    for (const c of sky) {
+      if (c.kind === 'burning') {
+        const u = c.u * c.u;
+        meteor.visible = true;
+        meteor.position.set(c.x + 11 * (1 - u), c.y + 30 * (1 - u), c.z - 8 * (1 - u));
+        meteor.quaternion.setFromUnitVectors(_up, _d.set(-11, -30, 8).normalize());
+        meteor.children[0].rotation.set(now * 0.006, now * 0.004, 0);
+        useGameStore.getState().triggerGPUSparks?.(_a.copy(meteor.position), '#FF9A3A', 16, 'fireball', _b.set(0.4, 0.9, -0.3));
+        const m = next('nova');
+        if (m) { m.position.set(c.x, c.y + 0.15, c.z); m.scale.set(6.5 * (1.4 - 0.4 * c.u), 1, 6.5 * (1.4 - 0.4 * c.u)); m.material.opacity = 0.25 + 0.5 * c.u; m.material.color.set('#FF6A20').multiplyScalar(1.6); }
+      } else if (c.kind === 'conductive') {
+        cloud.visible = true;
+        cloud.position.set(c.x, c.y + 13.5, c.z);
+        cloud.rotation.y = now * 0.0003;
+        cloud.scale.setScalar(Math.min(1, c.u * 9, (1 - c.u) * 9));
+      } else if (c.kind === 'resonant') {
+        hole.visible = true;
+        hole.position.set(c.x, c.y + 1.7, c.z);
+        hole.scale.setScalar((0.5 + 1.1 * Math.min(1, c.u * 5)) * (1 + Math.sin(now * 0.03) * 0.05) * (c.u > 0.92 ? (1 - c.u) * 12.5 : 1));
       }
     }
 
@@ -313,6 +424,15 @@ export function ArmsVfx() {
       _p.set(e.position.x + shake, e.position.y - 0.55, e.position.z);
       ice.setMatrixAt(nIce++, _m.compose(_p, _q.setFromEuler(_e.set(0, (e.id * 1.7) % TAU, 0)), _k.set(wide * 1.3, h * 1.25 + 0.65, wide * 1.3)));
     }
+    // The Ghost Blades, points leading, each a little trail of light behind it.
+    let nBlade = 0;
+    for (const b of blades) {
+      _p.set(b.x, b.y, b.z);
+      ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, -b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9)));
+    }
+    ghosts.count = nBlade;
+    ghosts.visible = nBlade > 0;
+    if (nBlade) ghosts.instanceMatrix.needsUpdate = true;
     ice.count = nIce;
     ice.visible = nIce > 0;
     if (nIce) ice.instanceMatrix.needsUpdate = true;
