@@ -450,7 +450,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         {rightModel && <rightModel.kit.Hand gltf={rightModel.gltf} core={core} onHand={onRight} />}
         {/* The transforms and userData.rest come from HELD_REST, so the authored pose and the frame loop's resets agree. */}
         <group key={blade ? 'weapon' : 'wand'} ref={wandRef} position={rest.position} rotation={rest.rotation} userData={{ rest }}>
-          {heldModel && <heldModel.kit.Held gltf={heldModel.gltf} />}
+          {heldModel && <group scale={blade?.scale || 1}><heldModel.kit.Held gltf={heldModel.gltf} /></group>}
           {heldModel && !blade && <heldModel.kit.WandGem material={gemMat} />}
         </group>
       </group>
