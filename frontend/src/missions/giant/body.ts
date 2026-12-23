@@ -339,8 +339,8 @@ export async function loadGiantBody(): Promise<GiantBody> {
     crown(open) {
       if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, shining); }
       for (let i = 0; i < PETALS; i++) {
-        const a = (i + 0.5) / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R, b = get(`petal${i}`);
-        b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 1.75)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
+        const a = i / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R, b = get(`petal${i}`);
+        b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 2.4)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
         wrote(b);
       }
       shine('hollow', open * 0.5, open * 0.5, open * 0.5);

@@ -47,7 +47,7 @@ def paint(P, N, scale, out, dark=None, cream=None, horn=None, ivory=None, moss=0
     under = np.clip(cream, 0, 1)
     col = mix(col, ramp(np.clip(0.62 + 0.2 * mid + 0.14 * big + 0.08 * fine - 0.2 * pit, 0, 1), CREAM), under)
     # The rose where cream meets coral.
-    col = mix(col, lin('#ef8f5c'), 0.5 * under * (1 - under) * 4 * 0.5)
+    col = mix(col, lin('#f08a52'), 0.75 * (under * (1 - under) * 4) ** 0.8)
     rough = 0.36 + 0.1 * mid + 0.08 * fine - 0.05 * knob + 0.12 * under
     # Joints: a soft dark skin in folds.
     fold = np.sin((P[..., 1] + 0.22 * mid) * 11.0)
@@ -162,7 +162,7 @@ def limb(atlas, key, lo, density, rows, cols, seed, collar, end, marks=(), cream
     near = np.exp(-np.maximum(lo.y - collar, 0) / 1.1)[:, None] + np.exp(-np.maximum(end - lo.y, 0) / 1.1)[:, None]
     for g in marks:
         near = near + np.exp(-np.abs(lo.y - g) / 0.7)[:, None]
-    belly = step(-0.62, -1.10, lo.out + 0.45 * n1 + 0.10 * noise(Q, 0.4, 2, 62)) * cream / 0.55 * 0.9
+    belly = step(-0.42, -1.04, lo.out + 0.24 * n1 + 0.05 * noise(Q, 0.4, 2, 62)) * cream / 0.55 * 0.9
     belly = np.clip(belly, 0, 1) * (1 - np.clip(near, 0, 1) * 0.8)
     horn = None if tip is None else step(tip[0], tip[1], lo.y[:, None] + 0.5 * n1)
     color, relief, rough = paint(P, N, lo.long / H, lo.out, dark=np.clip(dark, 0, 1), cream=belly, horn=horn if tip and tip[2] == 'horn' else None,

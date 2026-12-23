@@ -76,8 +76,8 @@ def main():
     glow.light_sheet(light, crack, out)
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')
-    chitin.save(out)
-    ground.save(out)
+    half = (int(1024 * q),) * 2
+    total = chitin.save(out, quality=(80, 78, 70), sizes={'orm': half}) + ground.save(out, quality=(72, 80, 70), sizes={'normal': half, 'orm': half})
     kit.save_parts(parts, tmp, {})
     solids(hill.solids)
     subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)
