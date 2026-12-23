@@ -8,21 +8,21 @@ Friends join by a private invite and play in one world (`frontend/src/net/`). On
 world does; the others show it. Alone, every helper below is the single player's answer, so use them always.
 
 1. **Direct the world only on its leader.** Anything that places a wave, moves a boss, advances a mission or runs a
-   world timer starts with `if (!leadsWorld()) return;` (`net/role.js`).
+   world timer starts with `if (!leadsWorld()) return;` (`net/role.ts`).
 2. **What the world has one of lives in the store** as plain JSON under its own key, replaced and never mutated, and the
-   key is listed in `SHARED_STATE` (`net/shared.js`): a mission's stage, a rung bell, a giant's health and position. Never
+   key is listed in `SHARED_STATE` (`net/shared.ts`): a mission's stage, a rung bell, a giant's health and position. Never
    in `useState`, a ref or a module variable: no friend could see it, and a late joiner would never learn it.
 3. **What belongs to a player stays theirs:** bag, gear, health, talents, pet, quest counts. Do not list those. A guest's save
    takes `player_data`, `progression` and `questState` home and leaves `world_data`, `chests` and `game_state` behind
-   (`net/guestSave.js`), so save a new field on the side it belongs to.
+   (`net/guestSave.ts`), so save a new field on the side it belongs to.
 4. **A press on a shared thing is a request.** `onAct('missions.ringBell', (args, by) => ...)` once, `act('missions.ringBell',
    args)` at the press. The handler runs on the leader and checks `args`, which a friend's browser sent; `by`
    is always a player, the leader's own on their press or when alone.
 5. **There is no "the player" in the world's rules.** A trigger, target or spawn reads `players()`, `nearestPlayer(x, z)`
-   or `anyPlayerWithin(x, z, r)` (`net/players.js`), not `playerPosition` or the camera.
+   or `anyPlayerWithin(x, z, r)` (`net/players.ts`), not `playerPosition` or the camera.
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as
    plain fields on the entity. No mob holds a reference to a player or a closure. A friend's browser may be the one running it
-   (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.js` names it, or its name starts with `quest` or
+   (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.ts` names it, or its name starts with `quest` or
    `mission`. Take one out with no kill through `retireMob` (`game/retireMob.js`), and count `!e.remote` for a budget.
 7. **What must match on every screen is derived from the world's seed and the place,** never `Math.random`: a room's
    layout, a map piece's spot, which door is real.
@@ -33,7 +33,7 @@ world does; the others show it. Alone, every helper below is the single player's
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is
-    told of the windup and judges the strike against its own player (`net/dragonFeed.js` and `render/BossEntity.jsx`).
+    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.jsx`).
 12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
 13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
     is an event listed in `SHARED_MOMENTS`.

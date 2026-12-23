@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { side: [host, join] }
-    runs-on: macos-26 # GitHub's Linux and Windows machines let no one in without a relay: seen five times, asked 73 times, heard nothing
+    runs-on: macos-26 # two of these met, 2026-12-23; two Windows machines, and some Linux ones, cannot without a relay
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
