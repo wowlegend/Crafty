@@ -3,16 +3,14 @@
 // sink into a wall. No JSX here, so the projection, the value floor and the anchors are node-testable
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
-import type { Element } from './beastForms.ts';
+
 import type { ViewmodelPass } from './viewmodelPass.ts';
 import type { makeSkyFrame } from './mood.js';
 import type { Triple } from '../types/place.ts';
-import { REAL_RIM, type RimUniforms } from './characterStyle.ts';
 import { realMaterial } from './realMaterial.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { ELEMENT_COLOR } from './beastForms.ts';
 import { installValueFloor } from './valueFloor.js';
 import { asSkyLight } from './skyLightSlot.ts';
 
@@ -225,65 +223,12 @@ export function handAnchors(aspect: number, fov: number = VIEWMODEL.fov, out: Re
 
 export { installValueFloor };
 
-/** The ember stone set in the back of each gauntlet: unlit, over Bloom's threshold. */
-export const GAUNTLET = { core: '#FF9A2E', coreGain: 3 } as const;
-
 /** The closed hand's box in its own frame (scripts/art/sculpt/cast/_hand.py), which the gestures keep in frame. */
 export const FIST: Readonly<Record<'pos' | 'size', Triple>> = { pos: [-0.012, -0.003, -0.095], size: [0.17, 0.15, 0.18] };
 
 /** Each hand's rest rotation (Euler XYZ): the forearm runs back and down toward the camera, the right turned to show the
- *  back of the glove and its stone, the left with its palm up for what it carries. */
+ *  back of the glove, the left with its palm up for what it carries. */
 export const HAND_REST_ROT: Readonly<Record<Side, Triple>> = { right: [-0.1, 0.2, 0.2], left: [0.32, -0.3, -0.15] };
-
-/** A fresh material for the ember stones of one pair of hands; the caller disposes it. */
-export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _emberCore });
-
-const byElement = <V,>(of: (el: Element) => V) => Object.fromEntries((Object.keys(ELEMENT_COLOR) as Element[]).map((el) => [el, of(el)])) as Record<Element, V>;
-
-/**
- * The form's colour on the gauntlets (DECISIONS 2026-10-29 item 87). In first person the player's own beast draws
- * nothing but its shadow, so while a form is on the gauntlets carry the form's element glow
- * (render/beastForms.ts ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
- * rim that runs round every edge the player sees, and in the ember core at the core's gain, which the bloom carries. Not
- * on the plates: added to their ember gold, a cool glow reads salmon or pink, not the form. It eases toward the form with
- * time constant `tauS`, in and out. `colour` is each form's colour on the gauntlets: the beast's own glow, but for fire,
- * whose orange glow (#FF6A2C) stands 24 degrees of OKLCH hue and 0.04 of lightness off the plates and 21 degrees and
- * 0.07 off the ember core, so it vanished into them; a crimson stands 41 degrees and 0.19 under the plates and 38
- * degrees and 0.22 under the ember core.
- */
-export const FORM_TINT = {
-  tauS: 0.12,
-  edge: 16, // how many times the plain edge light a form's own burns
-  colour: { ...byElement((el) => ELEMENT_COLOR[el].glow), fire: '#D4142C' },
-} as const;
-
-const _emberCore = new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGain);
-const _edge = new THREE.Color(REAL_RIM.color);
-const _formGlow = byElement((el) => new THREE.Color(FORM_TINT.colour[el]));
-const _formCore = new THREE.Color();
-const _formEdge = new THREE.Color();
-
-/**
- * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' edge lights
- * `rims` (each a material's `userData.rim`, characterStyle.js installRim): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
- * while the form `el` is on and toward 0 when `el` is null, over `dtS` seconds, keeping the colour of the form that is
- * fading until it has faded. Writes in place; allocates nothing.
- */
-export function stepFormTint(tint: { w: number; el: Element | null }, el: Element | null, dtS: number, core: { color: THREE.Color }, rims: readonly Pick<RimUniforms, 'uRimColor'>[]) {
-  const glow = el ? _formGlow[el] : null;
-  if (glow) tint.el = el;
-  const k = 1 - Math.exp(-(dtS > 0 ? dtS : 0) / FORM_TINT.tauS);
-  tint.w += ((glow ? 1 : 0) - tint.w) * k;
-  if (!glow && tint.w < 1e-3) { tint.w = 0; tint.el = null; }
-  const shown = tint.el ? _formGlow[tint.el] : null;
-  if (shown) core.color.copy(_emberCore).lerp(_formCore.copy(shown).multiplyScalar(GAUNTLET.coreGain), tint.w);
-  else core.color.copy(_emberCore);
-  for (let i = 0; i < rims.length; i++) {
-    const c = rims[i].uRimColor.value.copy(_edge);
-    if (shown) c.lerp(_formEdge.copy(shown).multiplyScalar(FORM_TINT.edge), tint.w);
-  }
-  return tint;
-}
 
 /** A lit material with the floor, for anything else the hands hold (the selected block). */
 export function makeHeldMaterial(hex: string) {

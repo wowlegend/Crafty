@@ -5,7 +5,7 @@ import type { Flat, Point } from '../types/place.ts';
 /** How tall the giant stands where nothing is over them: the hero is 1.8 m. */
 export const TALL = 5.6;
 /** The dragon the player becomes is a young one. */
-export const WINGS = 0.72;
+export const WINGS = 0.68;
 
 export const form = {
   /** How many times their own height the hero stands, eased; 1 with no giant. */

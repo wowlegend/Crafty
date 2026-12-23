@@ -8,6 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import FarWorker from './farLand.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import type { FromFar, LevelMap, ToFar, TreesTile } from './farLand.worker.ts';
 import { getClimateSeed } from './climate.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.ts';
@@ -78,7 +79,7 @@ function tellEdits(s: FarSource) {
 }
 
 function createSource() {
-  const worker = new FarWorker();
+  const worker = sureWorker(() => new FarWorker());
   const state: FarSource = {
     worker, generation: 0, world: null, edits: NONE, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
     spare: FAR_LEVELS, inbox: [], arriving: null, trees: new Map(), treesVersion: 0, timings: [],

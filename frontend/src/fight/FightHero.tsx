@@ -13,12 +13,13 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
+import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { weaponMoves, type Moves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
@@ -41,8 +42,6 @@ import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
 
-const COLOUR = '#2F93A8'; // the teal of the player's own sleeves (ship/Sailor.tsx)
-const SKY = 0.42;
 const HELD_SIZE = 1.15;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
@@ -51,22 +50,22 @@ const IDENTITY = new THREE.Matrix4();
 
 interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt'] }
 export default function FightHero({ body, wallAt }: Props) {
-  const gltf = useHero(0);
-  return gltf && <Traveller gltf={gltf} body={body} wallAt={wallAt} />;
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own);
+  return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} />;
 }
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
-function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
-  const hero = useMemo(() => makeHero(gltf, COLOUR), [gltf]);
+function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
+  const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = useMemo(() => { const f = new Effects(); f.trailOf(playerFight.me); return f; }, []);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -160,8 +159,6 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
-    w.open += ((OPEN.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
-    hero.ready(w.open, rec.body.clasping);
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
     const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
@@ -195,7 +192,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
     handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
     stepLoose(hero, own_dt);
-    for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
+    for (const r of [whole, arms]) lightHero(r.current!.material);
 
     // A blow on its way glints on the hand that will land it.
     for (const e of mobsQuery.entities as readonly Mob[]) {
@@ -230,8 +227,6 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 /** Whether the player is walking it somewhere, and it is not only being moved. */
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
-/** What it does with an open hand. */
-const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
