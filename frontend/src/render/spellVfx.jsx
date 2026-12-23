@@ -685,4 +685,4 @@ EnhancedSpellProjectile.displayName = 'crafty:spell-vfx';
 
 export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc };
 // The ground's half of an impact (the mark, the ring, the debris), lazy with the rest of the spell look.
-export { ImpactPools, spawnImpact, impactPoolsLive, advanceImpactPools } from './ImpactPools.jsx';
+export { ImpactPools, spawnImpact, advanceImpactPools } from './ImpactPools.jsx';

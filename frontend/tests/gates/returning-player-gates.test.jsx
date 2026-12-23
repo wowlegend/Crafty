@@ -19,7 +19,7 @@ import PRE_CUT from '../fixtures/pre-cut-save.json';
  * counts it and the test runs the next page load itself.
  *
  * BLIND SPOT: that index.jsx calls startGame, and the hold on the loaded spot in a real world, are the e2e's
- * (tests/e2e/continue.spec.js).
+ * (tests/e2e/save-load.spec.js).
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
  *   R1 startGame renders without the boot's load                                -> RED expected

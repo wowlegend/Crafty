@@ -7,7 +7,7 @@
 // WORLD ms, so a hitstop holds a flash, the next strike and a thunder in flight like the rest of the world. Under
 // capture the flash is RESET to 0 and every pending strike and thunder dropped (a declared reset, never an early
 // return: capture is entered after boot, mid-storm possibly).
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
@@ -15,7 +15,6 @@ import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.js';
 import { lightningFlashRef, moodRef } from './mood';
 import { skyWeather, strikeNow } from './skyWeather.js';
 import { surfaceBlockAt } from '../world/climate.js';
-import { registerTestHook } from '../devtest/testBridge.js';
 import { isCaptureMode } from '../devtest/captureMode.js';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
@@ -38,24 +37,6 @@ export function LightningDriver() {
   const thunder = useRef([]); // [{ at, dir: [x, z], rate }] — cracks in flight
   const nextSheet = useRef(0);
   const sheetAt = useRef(-Infinity);
-  const force = useRef(null); // DEV: the e2e's strike-now seam — ms the strike is planted in the past (null: none)
-
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    // `agoMs` plants the strike that far in the past, so a spec that freezes the world clock can hold the flash at
-    // its peak: a 360 ms flash is shorter than one screenshot round trip.
-    registerTestHook('strikeLightning', (agoMs = 0) => { force.current = Number(agoMs) || 0; });
-    // `holdMs` puts the storm's next natural strike that far off in world time, so a spec's shot after it releases a
-    // freeze cannot meet one: released, the world runs on wall time, and a renderer drawing a frame every few seconds
-    // lets the 4-18 s schedule come due inside one shot.
-    registerTestHook('holdNextStrike', (holdMs) => { nextAt.current = worldNow() + Number(holdMs); });
-    registerTestHook('readLightning', () => ({
-      flash: lightningFlashRef.current,
-      nextIn: nextAt.current === null ? null : nextAt.current - worldNow(),
-      thunderPending: thunder.current.length,
-      sinceStrike: worldNow() - lastStrike.current,
-    }));
-  }, []);
 
   useFrame(() => {
     const st = useGameStore.getState();
@@ -66,17 +47,15 @@ export function LightningDriver() {
       strikeNow.sheet.flash = 0;
       nextAt.current = null;
       thunder.current.length = 0;
-      force.current = null;
       return;
     }
     const storm = skyWeather.lightning > 0.45;
     if (!storm) nextAt.current = null;
     else if (nextAt.current === null) nextAt.current = now + nextStrikeIn(Math.random, { storm, capture: false });
 
-    if (force.current !== null || (nextAt.current !== null && now >= nextAt.current)) {
-      lastStrike.current = now - (force.current ?? 0);
-      force.current = null;
-      if (storm) nextAt.current = now + nextStrikeIn(Math.random, { storm, capture: false });
+    if (nextAt.current !== null && now >= nextAt.current) {
+      lastStrike.current = now;
+      nextAt.current = now + nextStrikeIn(Math.random, { storm, capture: false });
       const dist = STRIKE_NEAR_M + Math.random() * (STRIKE_FAR_M - STRIKE_NEAR_M);
       const look = camera.matrixWorld.elements;
       const a = Math.random() < SEEN_SHARE
