@@ -23,7 +23,11 @@ import { inSession, leadsWorld } from '../net/role.js';
 //   - the page is shown   -- a hidden page has no clock (dayNight.js shouldAdvanceClock says why)
 export function useDayNightClock({ isWorldBuilt, isAlive } = {}) {
   useEffect(() => {
+    let last = null;
     const id = setInterval(() => {
+      // A tick covers the time since the one before it: a machine that ticks late keeps the same day.
+      const now = performance.now(), seconds = last === null ? 1 : Math.min((now - last) / 1000, 5);
+      last = null; // until this one counts
       // getInput().active + isCaptureMode() are read LIVE each tick; isWorldBuilt + isAlive
       // are captured per-effect and refresh via the dep array (both rare-change -> correct).
       // The pause-gate decision is the pure shouldAdvanceClock (exhaustively unit-tested).
@@ -32,7 +36,8 @@ export function useDayNightClock({ isWorldBuilt, isAlive } = {}) {
       if (!leadsWorld()) return;
       if (!inSession() && !shouldAdvanceClock({ isWorldBuilt, active: getInput().active, isAlive, captureMode: isCaptureMode(), hidden })) return;
       if (isWorldFrozenNow()) return; // a hitstop holds the sky with the rest of the world
-      const step = clockStep(useGameStore.getState()); // the dawn rush's 60 units after the captain falls (W3-A N6a)
+      const step = clockStep(useGameStore.getState(), seconds); // the dawn rush's 60 units after the captain falls (W3-A N6a)
+      last = now;
       useGameStore.getState().setGameTime((t) => t + step);
     }, 1000);
     return () => clearInterval(id);

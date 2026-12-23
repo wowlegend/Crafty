@@ -34,6 +34,7 @@ import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { withBossTarget } from './game/bossCombat.js';
+import { HEARTH_BRAZIER } from './world/homeAnchor.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
@@ -1726,7 +1727,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Force horizontal camera on first frame
     if (!cameraInitialized.current && translation.y > 0) {
-      camera.rotation.set(0, 0, 0);
+      // A new player opens facing the cold brazier, which the first fight comes over (night/firstFight.js).
+      camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
 
