@@ -30,10 +30,10 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
-const { addCarrier } = await import('../../src/game/movingGround.js');
-const { addHolds } = await import('../../src/travel/climb.js');
-const { shellMesh, vineHolds } = await import('../../src/missions/giant/shell.js');
-const { STAND, VINES, shellPoint, shellTop } = await import('../../src/missions/giant/plan.js');
+const { addCarrier } = await import('../../src/game/movingGround.ts');
+const { addHolds } = await import('../../src/travel/climb.ts');
+const { shellMesh, vineHolds } = await import('../../src/missions/giant/shell.ts');
+const { STAND, VINES, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const p = makeGiantPlayer(h);
 let giant, pose;
@@ -107,17 +107,17 @@ describe.each([60, 120])('on a %i Hz screen', (hz) => {
     p.seconds(0.3);
     Object.assign(pose, MARCH, { turn: -0.1 });
     const height = () => p.on(giant).y;
-    const vine = (v, high) => p.go(shell(v.to[0] - 0.6, 0, v.a), { limit: 10, until: () => height() > high });
+    const vine = (v, high) => p.go(shell(v.to[0] - 0.6, 0, v.a), { limit: 10, on: giant, until: () => height() > high });
     expect(vine(legs[0], 0.5), `boarded, at ${JSON.stringify(p.on(giant))}`).toBe(true);
     p.seconds(0.5);
     const beach = p.on(giant);
     expect(Math.abs(beach.y - shellTop(beach.x, beach.z))).toBeLessThan(0.5);
     // Round the beach to the first cliff's vine, up it, across the terrace, up the second, and up the step to the crown.
-    expect(p.go(shell(23, 0, legs[1].a), { limit: 8, within: 1 }), JSON.stringify(p.on(giant))).toBe(true);
+    expect(p.go(shell(23, 0, legs[1].a), { limit: 8, within: 1, on: giant }), JSON.stringify(p.on(giant))).toBe(true);
     expect(vine(legs[1], 7.4), JSON.stringify(p.on(giant))).toBe(true);
-    expect(p.go(shell(15, 0, legs[2].a), { limit: 8, within: 1 }), JSON.stringify(p.on(giant))).toBe(true);
+    expect(p.go(shell(15, 0, legs[2].a), { limit: 8, within: 1, on: giant }), JSON.stringify(p.on(giant))).toBe(true);
     expect(vine(legs[2], 13.3), JSON.stringify(p.on(giant))).toBe(true);
-    expect(p.go(shell(3, 0, legs[2].a), { limit: 8, within: 1 }), JSON.stringify(p.on(giant))).toBe(true);
+    expect(p.go(shell(3, 0, legs[2].a), { limit: 8, within: 1, on: giant }), JSON.stringify(p.on(giant))).toBe(true);
     p.seconds(0.5);
     expect(height()).toBeGreaterThan(15.6);
   });

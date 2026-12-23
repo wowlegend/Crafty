@@ -17,7 +17,7 @@
 // trimesh is passed through by the sweep until the next step (world/placedCellColliders.js). Those colliders come in as
 // `unindexed`, and the swept movement is cut where the capsule would meet one, short of it by the controller's offset.
 
-import { carryOf, rideDue } from './movingGround.js';
+import { carryOf, rideDue } from './movingGround.ts';
 
 /** The gap the player's controller keeps between its capsule and every collider (Components.jsx creates it with this). */
 export const CONTROLLER_OFFSET = 0.05;

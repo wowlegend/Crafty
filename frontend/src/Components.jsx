@@ -99,7 +99,7 @@ import { isPointInCone } from './combat/cone.js';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { groundUnder, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
-import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.js';
+import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
 import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
 import { aimContext } from './input/aimContext.js';
 import { reticleState, setReticle } from './input/reticle.js';
