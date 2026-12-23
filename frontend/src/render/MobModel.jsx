@@ -87,7 +87,7 @@ const MobModel = React.memo(({ entity }) => {
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
-  recorded.current = bodyReady && !!bodyModel?.motion;
+  recorded.current = bodyReady && !!(bodyModel?.motion || bodyModel?.crawls);
 
   const [dialogue, setDialogue] = useState(null);
 
