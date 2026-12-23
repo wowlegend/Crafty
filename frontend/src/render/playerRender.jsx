@@ -42,19 +42,23 @@ export const HELD_REST = Object.freeze({
 
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
- * in the boot chunk: they arrive while the world is still building.
+ * in the boot chunk: they arrive while the world is still building. A hand stays on for the whole session, so nothing else
+ * would ask again for one that failed: it is asked for until it comes.
  * @param {string} url
  */
 export function useHeldModel(url) {
   const [model, setModel] = useState(/** @type {null | { kit: typeof import('./handModel.jsx'), gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, url: string }} */ (null));
   useEffect(() => {
-    let live = true;
-    if (url) {
-      import('./handModel.jsx')
-        .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
-        .catch((err) => console.warn(`[hands] ${url} did not load`, err));
-    }
-    return () => { live = false; };
+    if (!url) return undefined;
+    let live = true, again = null;
+    const load = (wait) => import('./handModel.jsx')
+      .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
+      .catch((err) => {
+        console.warn(`[hands] ${url} did not load`, err);
+        if (live) again = setTimeout(() => load(Math.min(60000, wait * 2)), wait);
+      });
+    load(2000);
+    return () => { live = false; clearTimeout(again); };
   }, [url]);
   return model && model.url === url ? model : null;
 }

@@ -90,6 +90,8 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  /** How high its drawn body and what it wears stand over its own point, metres (render/CharacterBody.jsx). */
+  bodyTop?: number;
   /** When it last cried out (audio/voicePick.ts). */
   criedAt?: number;
   wanderRoll?: number;

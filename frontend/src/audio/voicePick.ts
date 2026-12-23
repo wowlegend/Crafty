@@ -33,9 +33,24 @@ export function pickVoice(bank: Bank | null | undefined, name: string, random = 
   if (own) return { buffer: own, rate: 1 };
   const base = name.split(':')[0];
   if (base === name) return null;
+  const cry = base === 'death' && pickVoice({ hurt: bank?.[`hurt:${name.slice(6)}`] }, 'hurt', random); // no last breath of its own: its cry, lower
+  if (cry) return { ...cry, rate: 0.8 };
   const synth = SYNTH_BASE[base] ?? base;
   const fallback = pickVoice(bank, synth, random);
   return fallback && { buffer: fallback.buffer, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };
+}
+
+/** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three
+ *  copies nothing is louder to the ear; only the limiter bites, and takes every other sound down with it. */
+const AT_ONCE = 3, ONCE_MS = 60;
+const bursts = new WeakMap<object, Map<string, { at: number; n: number }>>();
+/** Whether `name` may start in `mix`, its audio context, at `now` (ms), counting it when it may. */
+export function roomFor(mix: object, name: string, now = performance.now()) {
+  let started = bursts.get(mix);
+  if (!started) bursts.set(mix, (started = new Map()));
+  const b = started.get(name);
+  if (!b || now - b.at >= ONCE_MS) { started.set(name, { at: now, n: 1 }); return true; }
+  return b.n < AT_ONCE && !!++b.n;
 }
 
 const BONE = new Set(['skeleton', 'spider', 'skitterling']);
