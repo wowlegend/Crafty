@@ -96,6 +96,8 @@ describe('a guard', () => {
   it('breaks under what is too great for it, and has no say in what seeps', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
+    const { f } = guarding(0.05); // the dragon's breath burns on for a second and more: no blade turns that away
+    expect([blow(f, 'Shadow Dragon Fire', 'Shadow Dragon Fire'), f.me.guard.up, f.me.reaction]).toEqual([null, true, null]);
   });
   it('gives way to a blow asked for behind it, and only a fresh press turns blows away', () => {
     const e = husk(1.4), { f, struck, run } = guarding(0.5);
