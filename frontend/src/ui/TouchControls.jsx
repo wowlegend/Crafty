@@ -22,6 +22,7 @@ import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
 import { powersOn } from '../powers/on.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
+import { GuardPad } from './touch/GuardPad.tsx';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -281,6 +282,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
+      <GuardPad live={active && !panelOpen} />
       {powersOn && <PowerPad live={active && !panelOpen} />}
       {active && !powersOn && (
         <button data-touch-btn onPointerUp={() => dispatch(2)} aria-label={t('a11y.cast')} data-testid="touch-cast"

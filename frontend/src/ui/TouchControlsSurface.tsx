@@ -14,6 +14,7 @@ import { useSpellAnchorRight } from '../input/useSpellAnchor.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.ts';
 import { useHookButton } from './useHookButton.ts';
 import { Icon } from './primitives/index.ts';
+import { useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { viewIcon } from './viewChoice.tsx';
 import { useView } from '../fight/viewPick.ts';
@@ -67,7 +68,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
   const aspects = unlockedAspectVerbs(unlockedTalents) as Aspect[]; // the live subset: only these can be cooling down
   const ringPositions = fanLayout(ring.length);
   const spellPositions = fanLayout(SPELL_ORDER.length);
-  const hookAt = useHookButton(), view = useView();
+  const hookAt = useHookButton(), view = useView(), open = useOpening();
   const spellAnchor = useSpellAnchorRight(); // the same anchor the hit-targets read (TouchControls)
   const activeSpell = useGameStore((st) => st.activeSpell);
 
@@ -142,7 +143,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
         style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
-      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon="sword" size={50} kind="tb-main">
+      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={open ? 'finisher' : 'sword'} size={50} kind={open ? 'tb-main fp-finish' : 'tb-main'}>
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="tb-charge" />
       </Round>
       {!powersOn && <Round data-testid="touch-cast-glyph" at={THUMB_CLUSTER.cast} icon={inHand} size={38} kind="tb-spell" spell={inHand} />}

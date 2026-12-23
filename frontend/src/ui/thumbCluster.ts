@@ -12,6 +12,8 @@ export const THUMB_CLUSTER = Object.freeze({
   action: Object.freeze({ right: fromRight(26), bottom: '11%', width: 84, height: 84 }),
   cast: Object.freeze({ right: fromRight(124), bottom: '9%', width: 64, height: 64 }),
   dodge: Object.freeze({ right: fromRight(124), bottom: 'calc(9% + 86px)', width: 60, height: 60 }),
+  /** While a foe is near. */
+  guard: Object.freeze({ right: fromRight(122), bottom: 'calc(9% + 156px)', width: 62, height: 62 }),
   jump: Object.freeze({ right: fromRight(40), bottom: 'calc(11% + 96px)', width: 60, height: 60 }),
 });
 

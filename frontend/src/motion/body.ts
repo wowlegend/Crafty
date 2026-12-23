@@ -4,7 +4,7 @@
 // top (inertialisation), so a blow keeps its snap and an arm never stops dead. Over that: a second clip on the upper body alone
 // (a guard held while walking), a struck body's jolt, and a flinch laid on whatever plays. Allocates nothing once it runs.
 import type { Object3D } from 'three';
-import type { Clip, Motion } from './pack.ts';
+import { clasps, type Clip, type Motion } from './pack.ts';
 
 /** The share of an upper clip each joint takes; the legs and hips keep walking. */
 const UPPER: Readonly<Record<string, number>> = {
@@ -36,7 +36,7 @@ export class BodyMotion {
   private readonly hips: Object3D | undefined;
   /** The loop it stands in. */
   protected rest: Clip;
-  private readonly pose: Float32Array;
+  protected readonly pose: Float32Array;
   private readonly over: Float32Array;
   private readonly shown: Float32Array;
   private readonly last: Float32Array;
@@ -161,6 +161,15 @@ export class BodyMotion {
     this.finish(shown, dt);
     for (let j = 0; j < J; j++) { const b = this.bones[j]; if (b) b.quaternion.set(shown[j * 4], shown[j * 4 + 1], shown[j * 4 + 2], shown[j * 4 + 3]); }
     this.hips?.position.set(shown[n - 3], shown[n - 2], shown[n - 1]);
+  }
+
+  /** Are both fists on the weapon in the pose the clips give now? */
+  protected get clasped(): boolean {
+    if (this.upper && this.upperWant) return clasps(this.upper, this.upperMs);
+    if (this.clip) return clasps(this.clip, this.ms);
+    let going = 0, two = true;
+    for (const l of this.loops) { going += l.weight; if (l.weight > 0.05 && !l.clip.two) two = false; }
+    return going > 0.5 ? two : two && clasps(this.rest, this.idleMs);
   }
 
   /** The last word on the pose before the bones take it (motion/life.ts). */

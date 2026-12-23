@@ -19,7 +19,7 @@ function hero(moves = motion) {
   for (const n of nodes) if (!n.parent) root.add(n);
   const body = new LivingBody(root, moves), at = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
   return {
-    body, at,
+    body, at, root,
     go(seconds, each = null, dt = 1 / 60) {
       for (let i = 0; i < Math.round(seconds / dt); i++) {
         at.x += at.vx * dt; at.z += at.vz * dt;
@@ -34,6 +34,8 @@ function hero(moves = motion) {
   };
 }
 const FEET = ['foot_L', 'foot_R'];
+/** How a weapon lies in each fist, as the model says. */
+function fists() { const glb = read('render/models/hero-a.glb'); return JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))).scenes[0].extras.fists; }
 
 it('has a bone for every joint its moves turn, and every move the game calls by name', () => {
   const { body } = hero();
@@ -180,6 +182,25 @@ it('never turns an arm or a leg half round about itself from one frame to the ne
     });
   }
   expect(spins).toEqual([]);
+});
+
+it('keeps the second fist on the shaft from one blow into the next, and at a hit', () => {
+  const h = hero(joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-hammer')));
+  h.at.fight = true;
+  h.go(0.6);
+  // Where the left hand is in the right one's eyes: it may slide along the shaft, never leave it.
+  const shaft = new Vector3(0, 0, 0), off = [];
+  const see = () => {
+    const R = h.root.getObjectByName('hand_R'), l = R.worldToLocal(h.where('grip_L')).sub(R.getObjectByName('grip_R').position);
+    off.push(l.addScaledVector(shaft, -l.dot(shaft)).length());
+  };
+  shaft.fromArray(fists().R.shaft).normalize();
+  h.go(0.2, see);
+  h.body.play('light1', { blend: 85 }); h.go(0.5, see);
+  h.body.play('light2', { blend: 85 }); h.go(0.5, see);
+  h.body.flinch('hurtF', 1); h.go(0.2, see);
+  h.body.play('light3', { blend: 85 }); h.go(0.6, see);
+  expect(Math.max(...off)).toBeLessThan(0.06);
 });
 
 describe('a move played by name', () => {
