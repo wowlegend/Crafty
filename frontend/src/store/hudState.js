@@ -49,6 +49,8 @@ export const selectHudState = (state) => ({
   showControls: state.showControls,
   showFieldGuide: state.showFieldGuide,
   setShowFieldGuide: state.setShowFieldGuide,
+  showPupName: state.showPupName,
+  setShowPupName: state.setShowPupName,
   showWorldManager: state.showWorldManager,
   showFriends: state.showFriends,
   setShowFriends: state.setShowFriends,
@@ -60,6 +62,8 @@ export const selectHudState = (state) => ({
   // pointer-lock relock on the next line never ran. HUD_CALLABLE_KEYS omitted the same key, so the
   // guard written to catch this class never examined it.
   setSelectedVillager: state.setSelectedVillager,
+  showCrates: state.showCrates,
+  setShowCrates: state.setShowCrates,
   // Chest interface: gate + payload + setter. MenuSystem.jsx:100 mounts ChestInventoryPanel on
   // showChestInterface, which was never selected, so the panel could not render at all — while
   // Terrain.jsx's open(h) faithfully set the flag. A live write path feeding a dead read.
@@ -106,6 +110,7 @@ export const HUD_CALLABLE_KEYS = [
   'setShowBuildingTools',
   'setShowSettings',
   'setShowTradingInterface',
+  'setShowCrates',
   'setShowQuestLog',
   'setShowControls',
   'setShowWorldManager',
@@ -115,7 +120,7 @@ export const HUD_CALLABLE_KEYS = [
   'setShowChestInterface',
   'setActiveChestCoords',
   'setShowCredits',
-  'setShowFieldGuide',
+  'setShowFieldGuide', 'setShowPupName',
   // requestPointerLock is deliberately NOT here. This list means "called UNCONDITIONALLY, so it must be
   // a function"; GameScene installs requestPointerLock on mount and every caller guards with
   // `if (gameState.requestPointerLock)`, so undefined is a supported state. Adding it made the existing

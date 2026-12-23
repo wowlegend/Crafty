@@ -1,11 +1,16 @@
 // What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
+import { readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
+import { CRATE_WEAPONS } from '../../src/game/weapons.js';
+import { heldParts, makeHeldSky, stirHeld } from '../../src/render/heldLook.js';
+import { sampleMood } from '../../src/render/mood.js';
 import { makeHand } from '../../src/render/handModel.jsx';
 import { makeSway, stepSway } from '../../src/render/handSway.js';
+import { itemPicture } from '../../src/ui/panels/itemPictures.ts';
 
 modelsFromDisk();
 const load = (url) => new GLTFLoader().loadAsync(url);
@@ -15,8 +20,11 @@ const box = (gltf) => {
   return b;
 };
 
+// The ones with a file of their own; the rest borrow a sword until theirs comes.
+const ARMS = CRATE_WEAPONS.map((w) => [w.name, heldBlade(w.name)]).filter(([, b]) => /arm-/.test(b.model));
+
 describe('what the hand holds', () => {
-  it.each(Object.entries(BLADES))('%s is gripped at its origin, and its trail runs from its guard to its point', async (name, b) => {
+  it.each([...Object.entries(BLADES), ...ARMS])('%s is gripped at its origin, and its trail runs from its guard to its point', async (name, b) => {
     const { min, max } = box(await load(b.model));
     expect(min.y, 'no grip below the hand').toBeLessThan(-0.05);
     expect(Math.abs(max.y - b.edge[1]), `the trail ends at ${b.edge[1]}, the point is at ${max.y.toFixed(2)}`).toBeLessThan(0.05);
@@ -24,9 +32,49 @@ describe('what the hand holds', () => {
     expect(heldBlade(name)).toBe(b);
   });
 
+  it('a sword of ice keeps its pieces adrift by the blade, and a sword of coal breathes', async () => {
+    const ice = heldParts(await load(heldBlade('Everfrost').model));
+    expect(ice.drift.length).toBeGreaterThan(4);
+    const meshes = ice.parts.map(() => new THREE.Object3D());
+    const far = ice.parts.map(() => 0);
+    for (let t = 0; t < 30; t += 0.25) {
+      stirHeld(ice, meshes, t);
+      ice.parts.forEach((p, i) => { if (ice.drift.includes(p.node)) far[i] = Math.max(far[i], meshes[i].position.distanceTo(new THREE.Vector3(...ice.at[p.node]))); });
+    }
+    const loose = ice.parts.map((p, i) => [p, far[i]]).filter(([p]) => ice.drift.includes(p.node));
+    expect(Math.min(...loose.map(([, d]) => d))).toBeGreaterThan(0.001);
+    expect(Math.max(...loose.map(([, d]) => d))).toBeLessThan(0.012);
+    expect(heldParts(await load(heldBlade('Emberbrand').model)).alive).toBe(true);
+  });
+
   it('the wand holds its gem inside its claw', async () => {
     const { max } = box(await load(WAND.model));
     expect(WAND.gem[1] + WAND.gemRadius).toBeLessThan(max.y);
+  });
+});
+
+describe('what the bag shows', () => {
+  // A missing picture falls back to a plain glyph with nothing said.
+  it('has a picture of every weapon there is a model for, by the name the bag gives it', () => {
+    const arms = readdirSync(new URL('../../src/render/models', import.meta.url)).filter((f) => /^arm-.*\.glb$/.test(f)).map((f) => f.slice(4, -4));
+    expect(arms.length).toBeGreaterThan(15);
+    for (const slug of arms) expect(itemPicture(slug.replaceAll('-', ' ')), slug).toBeTruthy();
+    for (const name of [...Object.keys(BLADES), "Watchman's Pike", 'Giant Everfrost', 'Weapon Crate', 'sword']) expect(itemPicture(name), name).toBeTruthy();
+    expect(itemPicture('Bone')).toBe(null);
+  });
+});
+
+describe('the sky that metal mirrors', () => {
+  const at = (sky, x, y) => { const { data, width } = sky.texture.image; return [0, 1, 2].map((i) => THREE.DataUtils.fromHalfFloat(data[(y * width + x) * 4 + i])); };
+  it('is bright at noon and dim at midnight, sky over land, and is repainted only when it has changed', () => {
+    const sky = makeHeldSky();
+    const top = (s) => at(s, 10, s.texture.image.height - 4).reduce((a, b) => a + b);
+    expect(sky.paint(sampleMood(0, 0.25))).toBe(true);
+    const noon = top(sky);
+    expect(noon).toBeGreaterThan(at(sky, 10, 4).reduce((a, b) => a + b));
+    expect(sky.paint(sampleMood(0, 0.25))).toBe(false);
+    expect(sky.paint(sampleMood(0, 0.75))).toBe(true);
+    expect(top(sky)).toBeLessThan(noon * 0.6);
   });
 });
 

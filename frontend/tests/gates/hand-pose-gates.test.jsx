@@ -21,7 +21,6 @@ vi.mock('@react-three/drei', () => ({ Outlines: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
-const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;
@@ -240,7 +239,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     }
   });
 
-  it('an equipped blade is its own carved model, drawn with the hands\' value floor', async () => {
+  it('an equipped blade is its own forged model, never black at midnight', async () => {
     const saved = useGameStore.getState().equipment;
     try {
       for (const [weapon, model] of [['Iron Sword', 'sword-iron'], ['Diamond Sword', 'sword-diamond'], ['sword', 'sword-iron']]) {
@@ -249,10 +248,45 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
         await vi.waitFor(async () => { await r.step(1); if (!r.three().scene.getObjectByName(model)) throw new Error(`${model} has not loaded`); }, { timeout: 10000 });
         const mesh = r.three().scene.getObjectByName(model);
         expect(mesh, `${weapon} is not drawn as ${model}`).toBeTruthy();
-        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without the value floor`).toBe(HAND_VALUE_FLOOR);
+        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without a value floor`).toBeGreaterThan(0.1);
         await r.unmount();
         r = null;
       }
+    } finally {
+      useGameStore.setState({ equipment: saved });
+    }
+  });
+
+  it('a pair of knives is one in each fist, and the left one takes the string\'s second cut', async () => {
+    const saved = useGameStore.getState().equipment;
+    try {
+      useGameStore.setState({ equipment: { ...saved, weapon: 'Twin Knives' } });
+      const attackStartTime = { current: 0 };
+      r = await mountR3F(<StableMagicHands selectedBlock={1} attackType="melee" attackStartTime={attackStartTime} />, { width: 1280, height: 800 });
+      const hands = () => findHands(r.three().scene);
+      const knives = () => hands().map((h) => h.getObjectByName('twin-knives'));
+      await vi.waitFor(async () => { await r.step(1); if (!knives().every(Boolean)) throw new Error('the knives have not loaded'); }, { timeout: 10000 });
+      knives()[1].updateWorldMatrix(true, false);
+      expect(knives()[1].matrixWorld.determinant(), 'the left knife is not the right one in a mirror').toBeLessThan(0);
+      await r.step(30);
+      const clock = r.three().clock;
+      const reach = async (step) => {
+        _resetStringForTest();
+        const now = performance.now();
+        if (step === 2) pressSwing(now - 400);
+        expect(pressSwing(now - 20).step, 'SETUP').toBe(step);
+        const from = hands().map((h) => h.position.clone());
+        attackStartTime.current = clock.elapsedTime - 0.07;
+        await r.step(1);
+        return hands().map((h, i) => h.position.distanceTo(from[i]));
+      };
+      const [r1, l1] = await reach(1);
+      expect(r1, 'step 1 is the right hand\'s').toBeGreaterThan(l1);
+      attackStartTime.current = 0;
+      _resetStringForTest();
+      await r.step(60);
+      const [r2, l2] = await reach(2);
+      expect(l2, 'step 2 is the left hand\'s').toBeGreaterThan(r2);
     } finally {
       useGameStore.setState({ equipment: saved });
     }
