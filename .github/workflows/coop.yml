@@ -2,8 +2,9 @@ name: coop (two real browsers)
 
 # Two players in one world over a real WebRTC link (tests/e2e/coop.spec.js), for a change that could break it: once on a
 # real GPU, with pictures of the two together, and once with the link made slow and lossy. The full suite plays the spec
-# after every landing, so a change to the rest of the game does not start this. The cloud sessions have no browser, so
-# the pictures go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
+# after every landing on a real GPU, so a change to the rest of the game does not start this, and the pictures are taken only
+# on a pull request with the label `look`: the account has five Macs. The cloud sessions have no browser, so the pictures
+# go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
 on:
   pull_request:
     branches: [main]
@@ -28,9 +29,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
-      matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+      matrix: { side: [host, join] }
+    runs-on: macos-26 # GitHub's Linux and Windows machines let no one in without a relay: seen five times, asked 73 times, heard nothing
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,7 +49,7 @@ jobs:
 
   together:
     name: two players · real GPU
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'look')
     concurrency: { group: 'coop-together-${{ github.ref }}', cancel-in-progress: true } # not the live check: it can wait long for its Mac
     runs-on: macos-26
     timeout-minutes: 20

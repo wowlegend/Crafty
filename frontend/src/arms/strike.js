@@ -105,7 +105,7 @@ function nova(s, store) {
   show('nova', 1100, { x, y: y - 0.9, z, r: f.radius });
   store.setFrostCharge(0);
   store.playSpatialSound?.('freeze', [x, y, z], 1.4, 60);
-  store.playSpatialSound?.('slam', [x, y, z], 0.7, 40);
+  store.playSpatialSound?.('freezeShatter', [x, y, z], 0.8, 60);
   store.triggerCameraShake?.(1.8);
   store.triggerBloomSpike?.(160);
   store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));

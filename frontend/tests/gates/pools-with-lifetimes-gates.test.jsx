@@ -60,7 +60,7 @@ vi.spyOn(performance, 'now').mockImplementation(() => clock);
 import { CombatSystem } from '../../src/systems/CombatSystem.jsx';
 import { XPOrbSystem } from '../../src/systems/XPOrbSystem.jsx';
 import { LootSystem } from '../../src/systems/LootSystem.jsx';
-import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
+import { xpOrbsQuery, lootDropsQuery } from '../../src/ecs/world.ts';
 import { ecs } from '../../src/ecs/world.js';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

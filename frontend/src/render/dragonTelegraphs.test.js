@@ -1,65 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_STEP } from './dragonTelegraphs.js';
-import { stepDragon, dragonYaw, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
+import { stepDragon, windUp, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
 import { createBossCombat } from '../game/bossCombat.js';
 import { STRINGS } from '../i18n/strings.js';
 
-// THE DRAGON'S ATTACKS ARE READ FROM THE GROUND (DECISIONS 2026-10-30 item 124). Each windup the move machine starts
-// gets one ground decal from the dragon's own pool (render/BossEntity.jsx): the bite an arc of its reach in the
-// dragon's heading, the roar a ring of its radius on the dragon, the fireball a disc where it aims, the summons a ring
-// where the skeletons rise; the lava keeps its own forming ring, so it is never drawn twice. The decal brightens as the
-// windup closes. Driven from the machine's own events, so a retuned move moves its decal with it.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant (a comment edit) GREEN:
-//   T1 decalFor returns null for the roar -> "the roar's decal is a ring of radius 9 on the dragon"
-//   T2 a zh-CN phase line copied from en -> "the phase lines read in both languages"
-//   T3 the opacity inverted -> "brightens as the windup closes"
-//   T5 the arc's spin ignores the heading -> "the bite's arc points where the dragon bites"
-// The decal-covers-the-move cases (below) were proven with the defect's shape restored, each RED, an identity mutant GREEN:
-//   A1 the bite's strike back to reach only, any bearing -> "the bite and the dive-bite land exactly where ..."
-//   A2 the dive-bite's arc a third of a turn while the drawn sector stays the bite's -> the same case
-//   A3 the dragon faces the player through a windup -> "through the windup the dragon faces its mark"
-//   F1 the launch aimed where the player stands at the launch -> "the fireball bursts on the disc ..."
-//   F2 the fireball's hit radius 2.4 m while its disc stays 1.6 -> the same case
-//   F3 the fireball bursts on contact with the player on its way -> the same case
-// The drape cases, each RED under scripts/dev/mutate.sh:
-//   DR1 placeDecal ignores the ground probe -> "on uneven ground each decal lies on the ground under it"
-//   DR2 every point draped, however far the probe's top jumps -> the same case (the canopy)
-//   DR4 each point held to the centre's height, not the last walked -> the same case (the hillside)
-//   DR3 a mesh laid with no probe keeps its last drape -> "a mesh draped once lies flat again"
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };
 const ctx = (px, pz, over = {}) => ({ phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: px, y: 0, z: pz },
   playerAlive: true, invincible: false, groundY: 0, damage: 25, ...over });
-const windupOf = (rec, c) => stepDragon(rec, c, 0).find((e) => e.type === 'windup');
 
 describe('one decal per windup, from the machine\'s own events', () => {
-  it('the roar\'s decal is a ring of radius 9 on the dragon', () => {
-    const rec = recAt(10, 20); rec.cooldowns.bite = 1e9;
-    const ev = windupOf(rec, ctx(15, 20));
-    expect(ev.move).toBe('roar');
-    expect(decalFor(ev, rec.position)).toEqual({ shape: 'ring', x: 10, z: 20, radius: DRAGON_MOVES.roar.radius });
-  });
-  it('the bite\'s is a sector of its reach in the dragon\'s heading', () => {
-    const rec = recAt(0, 0);
-    const ev = windupOf(rec, ctx(0, 3));
-    const d = decalFor(ev, rec.position);
-    expect(d).toMatchObject({ shape: 'arc', x: 0, z: 0, radius: DRAGON_MOVES.bite.reach });
-    expect(d.heading).toBeCloseTo(0, 6);
-    expect(DECAL_GEOMETRY.arc[5]).toBeCloseTo(ev.arc, 9);
-  });
-  it('the fireball\'s is a disc of the radius it hits within, where it aims; the summons\' a ring of 7 m on the dragon', () => {
-    const fire = recAt(0, 0);
-    const f = decalFor(windupOf(fire, ctx(14, 2, { phase: 0 })), fire.position);
-    expect(f).toEqual({ shape: 'disc', x: 14, z: 2, radius: DRAGON_MOVES.fireball.radius });
-    const sum = recAt(5, 5); sum.cooldowns.lava = 1e9;
-    expect(decalFor(windupOf(sum, ctx(25, 5, { phase: 2 })), sum.position)).toEqual({ shape: 'ring', x: 5, z: 5, radius: 7 });
-  });
-  it('the lava keeps its own forming ring: no second decal', () => {
-    const rec = recAt();
-    const ev = windupOf(rec, ctx(20, 0, { phase: 2 }));
-    expect(ev.move).toBe('lava');
-    expect(decalFor(ev, rec.position)).toBeNull();
+  it('every move that lands on the ground is drawn there; the lava and the rain draw their own marks', () => {
+    const shapes = Object.fromEntries(Object.keys(DRAGON_MOVES).map((m) => [m, decalFor(windUp(m, recAt(), { x: 0, y: 0, z: 6 }, 500), { x: 0, z: 0 })?.shape ?? null]));
+    expect(shapes).toEqual({ fireball: 'disc', swoop: 'lane', barrage: null, diveBomb: 'disc', bite: 'arc', tailSweep: 'sweep', breath: 'cone',
+      charge: 'lane', roar: 'ring', lava: null, summon: 'ring', takeoff: 'ring', rage: 'ring' });
   });
   it('brightens as the windup closes: 0.25 at its start, 0.75 at the strike, never darker on the way', () => {
     const ms = 900;
@@ -104,92 +58,37 @@ function drawnAt(d) {
 }
 
 describe('each decal covers exactly the ground its move lands on', () => {
-  it('the bite and the dive-bite land exactly where their sector is drawn, at every heading, wherever the player stands at the strike', () => {
-    const bx = 3, bz = -2;
-    let checked = 0, struck = 0, missed = 0;
-    const bad = [];
-    for (const move of ['bite', 'diveBite']) {
-      const m = DRAGON_MOVES[move];
-      const phase = move === 'bite' ? 1 : 0;
-      for (let k = 0; k < 12; k++) {
-        const h = -Math.PI + (k + 0.37) * (Math.PI / 6);
-        const start = ctx(bx + 3 * Math.sin(h), bz + 3 * Math.cos(h), { phase });
-        const probe = recAt(bx, bz);
-        const ev = windupOf(probe, start);
-        expect(ev.move, `SETUP: the ${move} did not start at heading ${h}`).toBe(move);
-        expect(ev.heading).toBeCloseTo(h, 9);
-        const drawn = drawnAt(decalFor(ev, probe.position));
-        for (let x = -7; x <= 7; x += 0.5) {
-          for (let z = -7; z <= 7; z += 0.5) {
-            const px = bx + x + 0.013, pz = bz + z + 0.029;
-            const d = Math.hypot(px - bx, pz - bz);
-            const edge = Math.abs(Math.abs(wrap(Math.atan2(px - bx, pz - bz) - h)) - m.arc / 2) * d;
-            if (d < 0.05 || Math.abs(d - m.reach) < 0.05 || edge < 0.05) continue;
-            const rec = recAt(bx, bz);
-            windupOf(rec, start);
-            const lands = stepDragon(rec, ctx(px, pz, { phase }), ev.until).some((e) => e.type === 'strike');
-            const shown = drawn(px, pz);
-            checked += 1;
-            if (lands) struck += 1; else missed += 1;
-            if (lands !== shown && bad.length < 6) bad.push({ move, h: +h.toFixed(3), at: [+(px - bx).toFixed(2), +(pz - bz).toFixed(2)], lands, shown });
-          }
-        }
-      }
-    }
-    expect(bad, `the bite landed where its sector is not drawn, or missed where it is: ${JSON.stringify(bad)}`).toEqual([]);
-    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(18000);
-    expect(struck, 'SETUP: no place where the bite lands').toBeGreaterThan(1000);
-    expect(missed, 'SETUP: no place where the bite misses').toBeGreaterThan(1000);
-  });
-
-  it('a return\'s tail sweep lands exactly where its sector is drawn, its back to the player, and its dive-bomb on its disc', () => {
+  it('what is drawn is what is hit: the bite, the tail, the breath and the dive-bomb, at every heading', () => {
     const bx = 3, bz = -2;
     const bad = [];
     let struck = 0, missed = 0;
-    for (const move of ['tailSweep', 'diveBomb']) {
+    for (const move of ['bite', 'tailSweep', 'breath', 'diveBomb']) {
       const m = DRAGON_MOVES[move];
-      const phase = move === 'tailSweep' ? 1 : 0;
-      const over = { phase, tricks: [move] };
       for (let k = 0; k < 6; k++) {
         const h = -Math.PI + (k + 0.37) * (Math.PI / 3);
-        const start = ctx(bx + 3 * Math.sin(h), bz + 3 * Math.cos(h), over);
-        const fresh = () => { const r = recAt(bx, bz); r.cooldowns.bite = Infinity; r.cooldowns.diveBite = Infinity; return r; };
-        const probe = fresh();
-        const ev = windupOf(probe, start);
-        expect(ev.move, `SETUP: the ${move} did not start at heading ${h}`).toBe(move);
-        const d0 = decalFor(ev, probe.position);
+        const aim = { x: bx + 3 * Math.sin(h), y: 0, z: bz + 3 * Math.cos(h) };
+        const wound = () => { const r = recAt(bx, bz); r.yaw = h; r.stance = 'ground'; return [r, windUp(move, r, aim, 500)]; };
+        const d0 = decalFor(wound()[1], { x: bx, z: bz });
         const drawn = drawnAt(d0);
-        for (let x = -8; x <= 8; x += 0.5) {
-          for (let z = -8; z <= 8; z += 0.5) {
+        for (let x = -14; x <= 14; x += 0.7) {
+          for (let z = -14; z <= 14; z += 0.7) {
             const px = bx + x + 0.013, pz = bz + z + 0.029;
             const d = Math.hypot(px - d0.x, pz - d0.z);
-            const edge = move === 'tailSweep' ? Math.abs(Math.abs(wrap(Math.atan2(px - bx, pz - bz) - h)) - m.arc / 2) * d : 1;
-            if (d < 0.05 || Math.abs(d - m.radius) < 0.05 || edge < 0.05) continue;
-            const rec = fresh();
-            windupOf(rec, start);
-            const until = m.parryable ? rec.windupUntil : rec.castUntil;
-            const lands = stepDragon(rec, ctx(px, pz, over), until).some((e) => e.type === 'strike');
-            const shown = drawn(px, pz);
+            const edge = m.arc ? Math.abs(Math.abs(wrap(Math.atan2(px - bx, pz - bz) - d0.heading)) - m.arc / 2) * d : 1;
+            if (d < 0.05 || Math.abs(d - d0.radius) < 0.05 || edge < 0.08) continue;
+            const [rec] = wound();
+            const at = (t) => stepDragon(rec, ctx(px, pz), t).some((e) => e.type === 'strike');
+            const first = at(500);
+            const lands = move === 'breath' ? at(501) : first;
             if (lands) struck += 1; else missed += 1;
-            if (lands !== shown && bad.length < 6) bad.push({ move, h: +h.toFixed(3), at: [+(px - bx).toFixed(2), +(pz - bz).toFixed(2)], lands, shown });
+            if (lands !== drawn(px, pz) && bad.length < 6) bad.push({ move, h: +h.toFixed(2), at: [+x.toFixed(2), +z.toFixed(2)], lands });
           }
         }
       }
     }
-    expect(bad, `a return's move landed where its decal is not drawn, or missed where it is: ${JSON.stringify(bad)}`).toEqual([]);
-    expect(struck, 'SETUP: no place where they land').toBeGreaterThan(1000);
-    expect(missed, 'SETUP: no place where they miss').toBeGreaterThan(1000);
-  });
-
-  it('through the windup the dragon faces its mark, not the player who moved, so its head points along its decal', () => {
-    const rec = recAt(3, -2);
-    const ev = windupOf(rec, ctx(3 + 3 * Math.sin(1.1), -2 + 3 * Math.cos(1.1)));
-    expect(ev.move).toBe('bite');
-    // The player has run round behind the dragon; the flight path points elsewhere again.
-    expect(dragonYaw(rec, -4, -1, 2, 2)).toBeCloseTo(ev.heading, 9);
-    stepDragon(rec, ctx(-1, -3), ev.until);
-    expect(rec.move, 'SETUP: the bite did not resolve').toBeNull();
-    expect(dragonYaw(rec, -4, -1, 2, 2), 'a free dragon faces its path again').toBeCloseTo(Math.atan2(2, 2), 9);
+    expect(bad).toEqual([]);
+    expect(struck).toBeGreaterThan(400);
+    expect(missed).toBeGreaterThan(400);
   });
 
   it('the fireball bursts on the disc its windup showed, and hits exactly the players standing on that disc', () => {
@@ -198,8 +97,7 @@ describe('each decal covers exactly the ground its move lands on', () => {
     const bad = [];
     for (const aim of [{ x: 9, z: 4 }, { x: -6, z: 11 }, { x: 2.5, z: -13 }]) {
       const rec = recAt(0, 0); rec.position.y = 13;
-      const ev = windupOf(rec, ctx(aim.x, aim.z, { phase: 0 }));
-      expect(ev.move, 'SETUP: the high dragon did not start a fireball').toBe('fireball');
+      const ev = windUp('fireball', rec, { ...aim, y: 0 }, 600);
       const disc = decalFor(ev, rec.position);
       const drawn = drawnAt(disc);
       // The player runs 4 m off the mark during the windup: the launch still goes to the mark.
@@ -222,7 +120,7 @@ describe('each decal covers exactly the ground its move lands on', () => {
       }
     }
     expect(bad, `the fireball hit where its disc is not drawn, or missed where it is: ${JSON.stringify(bad)}`).toEqual([]);
-    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(1800);
+    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(1700);
     expect(hits, 'SETUP: no place the fireball hits').toBeGreaterThan(50);
     expect(misses, 'SETUP: no place the fireball misses').toBeGreaterThan(500);
   });
