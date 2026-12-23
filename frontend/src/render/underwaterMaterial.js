@@ -52,10 +52,10 @@ export function createDepthsMaterial() {
       const onTop = at.xz.add(sunDown.mul(float(SEA_LEVEL).sub(at.y)));
       const beam = texture(water.webs, onTop.div(17).add(vec2(t.mul(0.011), t.mul(-0.008)))).level(3).a
         .mul(texture(water.webs, onTop.div(11).sub(vec2(t.mul(0.009), t.mul(0.012)))).level(3).a);
-      shafts.addAssign(smoothstep(0.12, 0.42, beam).mul(exp(s.mul(-0.07))).mul(exp(float(SEA_LEVEL).sub(at.y).max(0).mul(-0.06))));
+      shafts.addAssign(smoothstep(0.16, 0.36, beam).mul(exp(s.mul(-0.07))).mul(exp(float(SEA_LEVEL).sub(at.y).max(0).mul(-0.06))));
     }
     const toward = pow(max(dot(dir, normalize(vec3(water.keyDir.x, max(water.keyDir.y, 0.4).mul(1.4), water.keyDir.z))), 0), 3).mul(1.1).add(0.22);
-    const color = seen.mul(through).add(glow.mul(vec3(1).sub(through))).add(water.sunLight.mul(vec3(0.42, 0.8, 0.78)).mul(shafts.div(STEPS)).mul(toward).mul(0.8).mul(float(1).sub(kind.z.mul(0.7))));
+    const color = seen.mul(through).add(glow.mul(vec3(1).sub(through))).add(water.sunLight.mul(vec3(0.42, 0.8, 0.78)).mul(shafts.div(STEPS)).mul(toward).mul(1.7).mul(float(1).sub(kind.z.mul(0.7))));
     return vec4(gradable(color), 1);
   });
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false });
