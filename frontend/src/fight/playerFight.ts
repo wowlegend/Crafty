@@ -3,6 +3,7 @@
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
+import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -101,6 +102,8 @@ export class PlayerFight {
   /** The height of the water it swims in where that is no open sea: a flooded room's. */
   pool: number | null = null;
   grounded = true;
+  /** The moving body that carries it, a giant's shell. */
+  shell: RigidBody | null = null;
   /** How fast it rises, m/s. */
   rises = 0;
   /** On its own feet, or off them: whatever it was about is let go. */

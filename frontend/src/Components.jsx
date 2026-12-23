@@ -1651,7 +1651,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering && !GameMethods.fishing?.out();
     playerFight.afoot(fights);
-    playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.grounded = isGrounded; playerFight.shell = ride.on; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
     playerFight.doing = swimming ? 'swim' : travelRef.current.ladder?.on ? 'climb' : trip?.on ? 'hang' : mounted ? 'ride' : '';
     if (fights) {
