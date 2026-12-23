@@ -1,4 +1,4 @@
-// hurl.ts — S2-B2-M3: the PURE hurl/slam core (twin of enemyProjectiles.js — no React/Three/
+// hurl.ts — S2-B2-M3: the PURE hurl/slam core (twin of enemyProjectiles.ts — no React/Three/
 // Rapier/store, node-testable, gate-clean). Mobs are COLLIDER-LESS, so impact is proximity math
 // over the caller's mob snapshot, never physics contacts. The hit event carries pos + normalized
 // flight dir — the seam M4's base-as-anvil wall ray consumes (this module stays wall-agnostic).
