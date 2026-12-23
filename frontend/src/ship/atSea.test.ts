@@ -5,6 +5,9 @@ import { GameMethods } from '../GameMethods';
 import { setActive, setIntent } from '../input/inputState.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { shipDoor } from './ship.ts';
+import { dockSolids, planks } from '../sea/dock.ts';
+import { seaHere } from '../sea/seaHere.js';
+import { seaToWorld } from '../sea/pirateSea.js';
 
 const camera = new THREE.PerspectiveCamera();
 const at = { x: 0, y: 0, z: 0 };
@@ -38,4 +41,65 @@ it('a world saved in full sail is loaded with her where she was, and its sailor 
   frame(); frame();
   expect(shipDoor.aboard()).toBe(true);
   expect(at.y).toBeGreaterThan(shipDoor.hull().y + 1);
+});
+
+it.each([0.8, 1.6, 2.4, 3.1, -1.5])('and whichever way she lay, the sailor wakes where they stood: at %s', (yaw) => {
+  shipDoor.moor({ ...shipDoor.hull(), yaw: 0 });
+  frame();
+  const ship = { x: shipDoor.hull().x, z: shipDoor.hull().z, yaw };
+  useGameStore.setState({ ship, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  // At the wheel, 5.5 m aft of her middle, and sunk by the time her code has come.
+  Object.assign(at, { x: ship.x + Math.sin(yaw) * 5.5, y: 26, z: ship.z + Math.cos(yaw) * 5.5 });
+  frame();
+  expect(shipDoor.aboard()).toBe(true);
+  const place = shipDoor.deckPlace()!;
+  expect(Math.hypot(place.x, place.z - 5.5)).toBeLessThan(0.3);
+});
+
+it('a player saved on the cove\'s dock wakes on it, though they had sunk before its planks came; one saved in the water beside it swims', () => {
+  const sea = seaHere(), load = (lx: number, y: number) => {
+    const p = seaToWorld(sea, lx, 410);
+    shipDoor.moor({ x: sea.x, z: sea.z, yaw: 0 });
+    Object.assign(at, { x: p.x, y, z: p.z });
+    useGameStore.setState({ worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  };
+  const deck = dockSolids[0].at[1] + dockSolids[0].half[1];
+  planks.up = false;
+  load(0.6, 27);
+  frame(); frame();
+  expect(at.y, 'nothing to stand on yet').toBe(27);
+  planks.up = true;
+  frame();
+  expect(at.y).toBeGreaterThan(deck + 0.9);
+  expect(at.y).toBeLessThan(deck + 1.4);
+  at.y = 27; // and once: whoever dives in after that has dived in
+  frame();
+  expect(at.y).toBe(27);
+  load(4, 27);
+  frame();
+  expect(at.y).toBe(27);
+  expect(shipDoor.aboard()).toBe(false);
+});
+
+it('turned about where she lies, and nowhere else, she is kept as she lies now', () => {
+  const { berth } = seaHere().cove;
+  shipDoor.moor({ x: berth.x - 60, z: berth.z - 170, yaw: 0 });
+  at.x += 400; // and nobody aboard
+  useGameStore.setState({ worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  frame();
+  const hull = shipDoor.hull();
+  Object.assign(at, { x: hull.x, y: hull.y + 4, z: hull.z + 5.5 });
+  camera.position.set(at.x, at.y, at.z);
+  frame(); frame();
+  expect(shipDoor.aboard(), 'SETUP: on her deck').toBe(true);
+  expect(shipDoor.use(), 'SETUP: at her wheel').toBe(true);
+  const kept = () => Math.abs(st().ship!.yaw - hull.yaw);
+  setIntent('moveL', true);
+  for (let i = 0; i < 50; i++) frame();
+  expect(hull.yaw, 'SETUP: she turned').toBeGreaterThan(0.6);
+  st().saveActiveWorld({ ...at });
+  expect(kept()).toBeLessThan(0.02);
+  setIntent('moveL', false);
+  for (let i = 0; i < 80; i++) frame();
+  expect(kept(), 'and when she has come to rest').toBeLessThan(0.02);
 });

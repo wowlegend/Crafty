@@ -520,6 +520,8 @@ const _p = new THREE.Vector3();
 const _tilt = new THREE.Quaternion(), _level = new THREE.Quaternion(), _none = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 /** How much of the deck's slope whoever stands on it takes on: the rest they lean against. */
 const LEANS = 0.55;
+/** Turn a body to face `yaw` in the world, `onDeck` laid on her slope (_tilt): the two make one turn, whose y alone is not to be set after. */
+const turnTo = (o: THREE.Object3D, yaw: number, onDeck: boolean) => { o.quaternion.setFromAxisAngle(_up, yaw); if (onDeck) o.quaternion.premultiply(_tilt); };
 const _danger = new THREE.Color(UI.color.danger);
 
 type Quad = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -543,7 +545,7 @@ function Friend({ f }: { f: Known }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; aboard: boolean }>({ hero: null, style: '', now: null, swims: false, aboard: false });
   const trail = useMemo(() => new BladeTrail(), []);
   useEffect(() => () => trail.dispose(), [trail]);
   const [element, setElement] = useState<Element | null>(null);
@@ -595,12 +597,11 @@ function Friend({ f }: { f: Known }) {
     const alive = f.alive !== false;
 
     root.current.position.set(x, feet, z);
-    root.current.rotation.set(0, facing + PI, 0); // the camera looks down -Z, the body faces +Z
     if (ship) {
       _level.setFromAxisAngle(_up, ship.hull().yaw);
       _tilt.copy(ship.turn).multiply(_level.invert()).slerp(_none, 1 - LEANS);
-      root.current.quaternion.premultiply(_tilt);
     }
+    turnTo(root.current, facing + PI, !!ship); // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
     if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
 
@@ -617,7 +618,7 @@ function Friend({ f }: { f: Known }) {
     flown.on = s.wings;
     if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
     if (form) {
-      const yaw = num(f.yaw), v = m.speed, d = beast.deed;
+      const yaw = num((ship ? sailor : f).yaw), v = m.speed, d = beast.deed;
       d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
       d.ahead = v > 0.1 ? (-m.vx * sin(yaw) - m.vz * cos(yaw)) / v : 1;
       beast.side = v > 0.1 ? (-m.vx * cos(yaw) + m.vz * sin(yaw)) / v : 0;
@@ -633,13 +634,21 @@ function Friend({ f }: { f: Known }) {
         // Until its moves have come, or if they never do, the puppet's poses stand in.
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
       }
-      if (l.now) {
+      // Aboard, the body lives in the ship's own space, its feet on her planks: what turns with her does not turn on her.
+      if (l.now && l.aboard !== !!ship) { l.now.body.yaw += (ship ? -1 : 1) * (GameMethods.ship?.hull().yaw ?? 0); l.aboard = !!ship; }
+      if (l.now && ship && sailor.steers && alive) {
+        // Both hands are the wheel's.
+        hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, 0);
+        hero.stow.step(true, styleOf(f.weapon), dt);
+        l.now.body.yaw = PI;
+      } else if (l.now) {
         hero.ready(m.cast, l.now.body.clasping);
         const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
-        l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now);
+        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
         hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
-        root.current.rotation.y = l.now.body.yaw;
+        turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
