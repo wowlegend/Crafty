@@ -19,6 +19,7 @@ import { makeRig } from './rig.ts';
 import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
+import { missionRuns } from '../live.ts';
 import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Line } from '../../i18n/i18n.ts';
@@ -418,15 +419,27 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (!f || f.act !== 'slam' || f.held || s > looseAt(f) - 0.15 || !near(by, NEAR_M) || recent.slice(0, 4).filter((a) => a === 'slam').length > 0) return;
     write({ ...f, held: true, len: f.len + 3.6 });
   });
-  onAct('giant.wake', (_a, by) => {
+  onAct('giant.wake', (_a, by) => { if (!mapped() && near(by, 40)) wakeUp(); });
+  function wakeUp() {
     const r = record();
-    if (fight() || r.open || !site() || !near(by, 40) || !rested()) return;
+    if (fight() || r.open || !site() || !rested()) return;
     recent = []; aloneSince = now(); deadSince = 0;
     // Nothing else is left on the island: it is about to come up through the sand.
     for (const e of [...deps.mobs()]) if (!e.isAlly && !e.isNPC && near(e.position, 80)) deps.remove(e);
     ask('woke');
     write(wakeFight(now(), r.beaten, r.broken, Math.max(1, players().filter((p) => near(p, NEAR_M)).length)));
-  });
+  }
+  const mapDug = () => (getState().missions?.maps as { done?: unknown } | undefined)?.done === true;
+  /** The pirate's map has still to lead here: its X is on this crown, and the last spade of it is what wakes the giant
+   *  (missions/maps). Till then the hill is a hill. */
+  const mapped = () => !record().woke && !!missionRuns().maps && !mapDug();
+  let dug: boolean | null = null;
+  function changed() {
+    kit.changed();
+    const was = dug;
+    dug = mapDug();
+    if (dug && was === false && leadsWorld() && !record().woke && players().some((p) => p.alive && near(p, 40))) wakeUp();
+  }
   const rested = () => giantAwakens({ beaten: record().beaten, lastNight: record().lastNight ?? undefined, nightCount: getState().nightCount ?? 0 });
 
   function changedTo(before: GiantStory, after: GiantStory) {
@@ -512,10 +525,12 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   }
 
   const chestAt = () => (record().open ? { x: 0, y: 14.72, z: 0 } : CHEST);
-  const byChest = (m: Mine) => { const c = chestAt(); return !fight() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
+  const byChest = (m: Mine) => { const c = chestAt(); return !fight() && !mapped() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
 
   return {
-    id, site, record, ask, changed: kit.changed, wake: WAKE_M, pose, rig, fight, puffs, spits, swell, chestAt,
+    id, site, record, ask, changed, mapped, wake: WAKE_M,
+    /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea. */
+    claims: () => !!site() && !mapped() && near(me(), kit.here() ? WAKE_M + 45 : WAKE_M), pose, rig, fight, puffs, spits, swell, chestAt,
     clock, bodyWorld,
     into: () => { const f = fight(); return f ? into(f, clock()) : 0; },
     marks: () => { const f = fight(); return f ? marksOf(f, marks) : (marks.length = 0, marks); },
@@ -615,7 +630,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       kit.hearOfIt();
       if (winAt && onWin && now() > winAt) { winAt = 0; onWin(); }
       if (!leadsWorld()) return;
-      if (!record().seen && players().some((p) => p.alive && near(p, 95))) ask('seen');
+      if (!record().seen && !mapped() && players().some((p) => p.alive && near(p, 95))) ask('seen');
       // The leader is somewhere else and a friend fights it: its scene is not up here, and it is directed all the same.
       if (fight() && !phys) step(0.25);
     },
@@ -624,6 +639,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
       kit.reset();
+      dug = mapDug();
     },
   };
 }

@@ -10,7 +10,7 @@
 // key needs its row here: only the EXPRESS_VERBS keys are checked against this table.
 //   • `code` rows are keydown-handled — each must have a live handler.
 //   • Move / mouse / wheel rows are informational (no `code`).
-//   • a row with `power` is taught once the player owns that way to travel (src/travel/powers.js).
+//   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 import type { Line } from '../i18n/i18n.ts';
@@ -24,7 +24,7 @@ export interface KeyRow {
   readonly label: string;
   readonly labelKey: Line;
   readonly group: KeyGroup;
-  readonly power?: 'glider' | 'hook';
+  readonly power?: 'glider' | 'hook' | 'map';
   readonly verb?: AspectVerb;
   readonly talent?: TalentId;
   /** Not on the controls panel. */
@@ -55,6 +55,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'J',   code: 'KeyJ',   label: 'Journal: quests, achievements',           labelKey: 'controls.journal',   group: 'Panels' },
   { key: 'B',   code: 'KeyB',   label: 'Build',                            labelKey: 'controls.build',     group: 'Panels' },
   { key: 'G',   code: 'KeyG',   label: 'Talk (Mara: the Forge) / open chest', labelKey: 'controls.talk',   group: 'Panels' },
+  { key: 'M',   code: 'KeyM',   label: 'Treasure map',                     labelKey: 'controls.map',       group: 'Panels', power: 'map' },
   { key: 'H',   code: 'KeyH',   label: 'Controls',                         labelKey: 'controls.controls',  group: 'Panels' },
   { key: 'F3',  code: 'F3',     label: 'Show stats',                       labelKey: 'controls.stats',     group: 'Panels', panelHide: true },
   { key: 'ESC', code: 'Escape', label: 'Settings / pause',                 labelKey: 'controls.pause',     group: 'Panels' },

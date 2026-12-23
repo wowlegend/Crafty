@@ -18,7 +18,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel, PupNamePanel,
+  FieldGuidePanel, PupNamePanel, SeaMapPanel,
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
@@ -206,6 +206,16 @@ export function MenuSystem({
             <PupNamePanel
               onClose={() => {
                 gameState.setShowPupName(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showSeaMap && (
+          <Suspense key="SeaMapPanel" fallback={null}>
+            <SeaMapPanel
+              onClose={() => {
+                gameState.setShowSeaMap(false);
                 leavePanel();
               }}
             />
