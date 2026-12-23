@@ -10,7 +10,7 @@ import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused 
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.ts';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.ts';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.ts';
-import { ANTICIPATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.ts';
+import { makeTransformState, decideTransform } from './game/beastTransform.ts';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.ts';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.ts';
@@ -50,7 +50,7 @@ import { Follow } from './fight/follow.ts';
 import { padPlay } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
-import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
 import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.ts';
@@ -103,6 +103,9 @@ function sweepCamera(world: Rapier.World, rapier: typeof Rapier, from: Point, di
   }
   return toi;
 }
+/** The height of the water in the column at `p`: a mission room's, or the sea's and the rivers' where no rock roofs them; null for none. */
+const waterAt = (world: Rapier.World, rapier: typeof Rapier, p: Point, body: RapierRigidBody | undefined, filter: Sees) => GameMethods.mission?.waterFace(p.x, p.y, p.z) ?? openWaterFace(p.x, p.y, p.z,
+  (up) => !!world.castRay(new rapier.Ray(p, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, body, filter));
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world.ts';
@@ -203,7 +206,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   // S2-B1-M3: the transform state machine (charge + duration + cooldown) + roar edge-detection.
   const beastSMRef = useRef(makeTransformState());
   const prevRoarRef = useRef(false);
-  const roarAskedRef = useRef(0); // the verb clock's second a press on the full fire roars until; Infinity until the next frame has read it
+  const roarAskedRef = useRef(false); // a press asked for the roar, which is held until the change is made or refused
   const voidhandSMRef = useRef(makeVoidhandState()); // S2-B2-M1: the VOIDHAND grab SM state
   const soulbindSMRef = useRef(makeSoulbindState()); // S2-B3-M4: the SOULBIND snare SM state
   const _lastCdMirror = useRef(0); // W3 M-HUD.2: throttle clock for the ability-bar cooldown mirror
@@ -371,11 +374,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     landStrike(s, { camera, body, wallAt });
   }, [camera, wallAt]);
 
-  // The new fight (fight/playerFight.ts) times its own string and lands its own blows; the game hears of a swing as it always did.
+  // The new fight (fight/playerFight.ts) times its own string and lands its own blows.
   const fightPress = useCallback((heavy: boolean) => {
     playerFight.press(heavy ? 'heavy' : 'light');
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
-    noteSwing(heavy ? 0 : 1, heavy);
     lastAttackTime.current = performance.now();
   }, []);
 
@@ -469,10 +471,12 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       velocityY.current = 0;
     };
-    // One press turns: the roar is held for as long as the change takes (game/beastTransform.ts), by the frame loop's own clock.
+    // One press turns: the roar is held for as long as the change takes (game/beastTransform.ts), however few frames that is. One more turns
+    // back, but not the second tap of the press that turned.
     const roar = () => {
-      if (useGameStore.getState().beastFormActive || useGameStore.getState().beastCharging) return false;
-      roarAskedRef.current = Infinity;
+      const { beastFormActive, beastCharging } = useGameStore.getState();
+      if (beastCharging || (beastFormActive && playNow() / 1000 - beastSMRef.current.activeSince < 1)) return false;
+      roarAskedRef.current = true;
       return true;
     };
     Object.assign(GameMethods, { loft, castPose, carry, roar });
@@ -591,7 +595,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
       // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); }
+      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyE') playerFight.guard(false);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -622,6 +626,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // build ray via the GameMethods registry (this file stays worker-token-free — gated).
     // #72 VERB ROUTER (unchanged logic): extracted to performVerb(button) so the touch overlay
     // (M1) reuses the identical ctx-build + routeMouseVerb dispatch (spec section 2 seam table).
+    let castHeld = false; // the second button's own press began a spell, so its release ends one
     const performVerb: NonNullable<GameState['performVerb']> = (button, by) => {
       if (button !== 0 && button !== 2) return;
       const store = useGameStore.getState();
@@ -651,7 +656,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         else triggerMeleeAttack();
       } else if (verb === 'cast') {
         if (store.voidhandHeld) voidhandVerbRef.current.cast = true;   // M3: HELD re-skin -> SM 'slam'
-        else if (GameMethods.powers) GameMethods.powers.press();
+        else if (GameMethods.powers) { castHeld = button === 2; GameMethods.powers.press(); }
         else triggerSpellCast(); // S2-B4-M5: the latch resolves INSIDE this call, before the spawn
       } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
@@ -713,7 +718,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // the window mouse listeners and pressed the primary AGAIN as 'mouse' — the touch action button swung twice per tap,
     // and a tap on any other touch control swung, mined or placed. An echo is not input: installPrimaryMouse is the
     // echo-filtered mousedown / mouseup pair, and a mouseup takes its mousedown's verdict.
-    const onSecondUp = (e: MouseEvent) => { if (e.button === 2) GameMethods.powers?.release(); };
+    const onSecondUp = (e: MouseEvent) => { if (e.button === 2 && castHeld) { castHeld = false; GameMethods.powers?.release(); } };
     window.addEventListener('mouseup', onSecondUp);
     const primaryMouse = installPrimaryMouse({ pressPrimary, releaseHeavySwing, now: () => performance.now() });
     // What a spec reads of the primary: the compatibility events dropped by type, the presses by source, and the verb
@@ -721,7 +726,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     registerTestHook('readCompatMouse', () => ({ dropped: primaryMouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     document.addEventListener('pointerlockerror', handlePointerLockError);
-    const letGo = (e: Event) => { if (e.type === 'blur' || (e as MouseEvent).button === 2) playerFight.guard(false); };
+    const letGo = (e: Event) => {
+      if (e.type === 'blur' || (e as MouseEvent).button === 2) playerFight.guard(false);
+      if (e.type === 'blur') GameMethods.powers?.releaseAll(); // the other window gets the key's release
+    };
     window.addEventListener('mouseup', letGo);
     window.addEventListener('blur', letGo);
     // B8: clear held movement intents on focus loss (alt-tab drops the keyup -> keys stuck ON).
@@ -757,6 +765,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const followRef = useRef(new Follow());
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
+  const steppedRef = useRef(false); // this frame's step went all the way: nobody died, and no world is waited for
   const stepPlayer = (state: RootState, frameDelta: number) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (bodyDt), so the blow lands without the view seizing up.
@@ -830,8 +839,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // touch ring, which write the same intents, are told alike.
     let emberShort = false;
     {
-      if (roarAskedRef.current === Infinity) roarAskedRef.current = verbNow + ANTICIPATION_SEC + 0.25;
-      const roar = input.roar || verbNow < roarAskedRef.current;
+      const roar = input.roar || roarAskedRef.current;
       const roarEdge = roar && !prevRoarRef.current;
       prevRoarRef.current = roar;
       const st = useGameStore.getState();
@@ -850,6 +858,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         formDurationSec: st.getVerbMods().roarSec,
       });
       beastSMRef.current = sm;
+      if (!sm.charging) roarAskedRef.current = false;
       if (action === 'startCharge') {
         // M7a: begin the third-person transform-cam reveal — capture the facing NOW (horizontal) so the
         // behind-shot is a STABLE orbit, not mouse-jittered during the cinematic.
@@ -1044,7 +1053,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       // target WINS; with none, holding X by two bound creatures braids them into a hybrid.
       // The channel only STARTS when fusion CAN complete (a recipe for the pair near the player) and the bar pays.
       let fusePair = null;
-      if (!snareTargetId && alliesQuery.entities.length >= 2) {
+      if (!snareTargetId && bound(alliesQuery.entities).length >= 2) {
         const pp = stv.playerPosition;
         if (pp) {
           const near = bound(alliesQuery.entities)
@@ -1120,6 +1129,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       endString(); // and so does the light string, with any buffered press
       blowsRef.current.length = 0; // and a heavy blade still on its way down
       resetStance(); // and so does the stance: no fight carries across a respawn
+      playerFight.afoot(false); // nor the blow that killed, half felt
       dropMotion(); // every dead frame: the blow that killed shoves after it has
       transformCamRef.current.active = false; // a form's view behind the body ends with it
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -1305,7 +1315,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         // Dodge direction (pure — game/dodge.js): planar basis from the camera + the move intents,
         // forward when no directional input. Byte-equivalent to the prior inline THREE math.
         const cameraDir = new THREE.Vector3();
-        camera.getWorldDirection(cameraDir);
+        aheadOnScreen(camera.getWorldDirection(cameraDir));
         const dodgeDir = dodgeDirection(cameraDir.x, cameraDir.z, {
           moveF: isLocked && input.moveF,
           moveB: isLocked && input.moveB,
@@ -1492,7 +1502,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // Phase 23: Ledge Parkour Climb/Vault System
     if (!isGrounded && !aboard && isLocked && input.moveF && velocityY.current <= 2.0 && controllerRef.current) {
       const cameraDir = new THREE.Vector3();
-      camera.getWorldDirection(cameraDir);
+      aheadOnScreen(camera.getWorldDirection(cameraDir));
       const lookDir = new THREE.Vector3(cameraDir.x, 0, cameraDir.z).normalize();
       
       const chestRayStart = { x: currentTrans.x, y: currentTrans.y - 0.2, z: currentTrans.z };
@@ -1637,7 +1647,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       camera.getWorldDirection(cameraDir);
       // A diver's stroke goes the way they look, so straight down leaves little of it along the ground.
       const along = diving && input.moveF ? Math.max(0.3, Math.hypot(cameraDir.x, cameraDir.z)) : 1;
-      if (fightLook.round) cameraDir.applyAxisAngle(camera.up, fightLook.round); // ahead is ahead on the screen
+      aheadOnScreen(cameraDir);
       const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED * along : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
@@ -1666,7 +1676,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering && !GameMethods.fishing?.out();
     playerFight.afoot(fights);
-    playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.grounded = isGrounded; playerFight.shell = ride.on; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
     playerFight.doing = swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
     if (fights) {
@@ -1675,7 +1685,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       if (!isLocked) playerFight.forget();
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
       if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
-      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
+      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ,
+        delta > 0 ? bodyDt / delta : 1); // what freezes the world, the dragon struck, holds the swing with it
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }
     }
@@ -1937,6 +1948,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       cameraInitialized.current = true;
     }
     // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
+    steppedRef.current = true;
+    fightLook.staged = tc.active;
     afootRef.current = playerFight.able && !asBeast && !aboard?.steering && !tc.active && !GameMethods.fishing?.out();
 
     // Sync attackStartTime at-action-time in game loop
@@ -1955,6 +1968,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
+    steppedRef.current = false;
     stepPlayer(state, frameDelta);
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
@@ -1964,11 +1978,15 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     eyeIs(eye);
     if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine: Sees = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
+      const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(world, rapier, at, body ?? undefined, mine));
       if (filmed || !body) skipFight(eye);
       else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
         ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
+        face,
       });
+      // Under water is where the picture is taken, which may be over a diver's head.
+      if (steppedRef.current && !filmed && fightLook.out) underRef.current = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
     }
     // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) go by
     // it. The title's and a film's are not, wherever the player's own eye is.
