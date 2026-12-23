@@ -74,10 +74,11 @@ const SCREENS = {
     await store(page, CLOSED); await play(page);
     await page.waitForFunction(() => window.useGameStore.getState().missionViews, null, { timeout: 60000 });
     await page.evaluate(() => {
-      window.useGameStore.getState().addNotification?.('notice.bossDefeated', 'danger', { vars: { boss: { key: 'boss.dragon' }, xp: 600 }, boss: true });
       window.useGameStore.setState({ missionCard: { id: 'mission.dragon.fellFirst', at: performance.now(), grand: true } });
     });
-    await page.waitForTimeout(2200);
+    await page.waitForFunction(() => { const c = document.querySelector('[data-grand]'); return c && getComputedStyle(c).opacity > 0.97; }, null, { timeout: 20000 });
+    // Held as it stands: a slow machine's screenshot outlives the card.
+    await page.evaluate(() => { document.querySelector('[data-grand]').getAnimations().forEach((a) => a.pause()); const s = window.useGameStore; s.setState({ missionCard: { ...s.getState().missionCard } }); });
   },
   'ending-dragon': (page) => ending(page, { missions: { bell: { done: true } } }),
 };
