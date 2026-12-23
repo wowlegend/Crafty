@@ -52,7 +52,7 @@ export function isHostile(e: Maybe) {
  * `ecs.with('isMob','position','type')`, which carries no health component, so corpses stay in the very
  * list every targeter walks. For most of that window the model is scaled to 0.001, i.e. INVISIBLE.
  */
-export function isDefeated(e: Maybe) {
+export function isDefeated(e: Partial<Pick<Mob, 'health' | 'dyingUntil'>> | null | undefined) {
   return !!(e && ((typeof e.health === 'number' && e.health <= 0) || e.dyingUntil));
 }
 

@@ -93,17 +93,17 @@ export function screenFaults({ root, touch, zh, keep }) {
       if (size < 9.95) out.add(`small: ${size.toFixed(1)} px letters, ${label(el)}`);
       let stands = false;
       for (const r of rects) {
-        const b = left(el, r, el);
+        const slack = r.height * 0.22; // a line's box is taller than its letters
+        const b = left(el, { left: r.left, right: r.right, top: r.top + slack, bottom: r.bottom - slack }, el);
         if (b.cut) {
           const dots = b.cut !== 'the screen' && (getComputedStyle(b.cut).textOverflow === 'ellipsis' || Number(getComputedStyle(b.cut).webkitLineClamp) > 0);
           out.add(dots ? `short: ${label(el)}` : `cut: ${label(el)} by ${b.cut === 'the screen' ? b.cut : label(b.cut)}`);
         }
         if (b.gone) continue;
-        const by = over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
+        const by = b.b - b.t > r.height * 0.35 && over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
         if (by) { out.add(`covered: ${label(el)} by ${label(by)}`); continue; }
         stands = true;
-        const trim = (b.b - b.t) * 0.22; // a line's box is taller than its letters
-        lines.push({ el, l: b.l, r: b.r, t: b.t + trim, b: b.b - trim });
+        lines.push({ el, l: b.l, r: b.r, t: b.t, b: b.b });
       }
       if (stands && !el.closest('[disabled], [aria-disabled="true"]') && cs.webkitTextFillColor === cs.color) {
         const ink = rgba(cs.color);
@@ -112,6 +112,7 @@ export function screenFaults({ root, touch, zh, keep }) {
           const ps = getComputedStyle(p);
           alpha *= Number(ps.opacity);
           if (ps.backgroundImage !== 'none') break; // a picture or a gradient: for an eye
+          if (['::before', '::after'].some((q) => { const s = getComputedStyle(p, q); return s.content !== 'none' && (s.backgroundImage !== 'none' || (rgba(s.backgroundColor)?.[3] ?? 0) > 0.05); })) break; // painted by a part of it that has no box of its own
           const bg = rgba(ps.backgroundColor);
           if (bg && bg[3] > 0.92) { ground = bg; break; }
           if (bg && bg[3] > 0.05) break;
@@ -144,7 +145,7 @@ export function screenFaults({ root, touch, zh, keep }) {
       if (b.gone) continue;
       const by = over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
       if (by) out.add(`covered: the button ${label(el)} by ${label(by)}`);
-      if (touch && Math.min(r.width, r.height) < 24) out.add(`small: a ${Math.round(r.width)}x${Math.round(r.height)} button, ${label(el)}`);
+      if (touch && Math.min(r.width, r.height) < 24 && !(el.tagName === 'A' && getComputedStyle(el).display === 'inline')) out.add(`small: a ${Math.round(r.width)}x${Math.round(r.height)} button, ${label(el)}`);
     }
     return [...out];
   } finally {

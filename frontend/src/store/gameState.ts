@@ -11,19 +11,25 @@ import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
+import type { SpellId } from '../game/spells.ts';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
 import type { RiftPowers } from '../game/relics.ts';
+import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
-import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
+import type { Book } from '../fishing/book.ts';
+import type { CatchId } from '../fishing/fish.ts';
+import type { Rarity } from '../game/weapons.ts';
+import type { Gear } from '../travel/gear.ts';
+import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -50,6 +56,8 @@ export type AddNotification = (message: string, kind?: NoticeKind, options?: Not
 /** The input a press or a release came from: only the one that pressed can release. */
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
+/** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
+export type Pressed = Verb | 'ship' | 'fish';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
@@ -127,6 +135,8 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
+  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.js rev). */
+  getGroundRev: Published<() => number>;
   /** The loaded chunks by key, for the debug overlay. */
   debugChunks: Record<string, unknown> | null;
 
@@ -136,8 +146,8 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
-  performVerb: Published<(button: 0 | 2) => Verb | undefined>;
-  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
+  performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
+  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
   targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
@@ -162,7 +172,8 @@ interface Filled {
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   chests: Map<string, Chest>;
-  activeChestCoords: Point | null;
+  /** The open chest's key in `chests`, 'x_y_z'. */
+  activeChestCoords: string | null;
   selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
   /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
   treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
@@ -188,6 +199,8 @@ interface Filled {
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
+  /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
+  coach: string | null;
   /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
   havens: readonly { x: number; y: number; z: number }[];
   riftPowers: RiftPowers | null;
@@ -201,6 +214,16 @@ interface Filled {
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+
+  /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
+  travelGear: Gear;
+  travelHint: LookoutWord | null;
+
+  // Fishing (fishing/fishing.js): the player's catches, and what its chunk shows
+  fishBook: Book;
+  /** What came up, while its card shows: `coins` what it paid, `cm` 0 for what has no length. */
+  fishCard: { id: CatchId; rarity: Rarity; cm: number; coins: number; first: boolean; record: boolean; flotsam: boolean } | null;
+  fishViews: Record<'Air' | 'View' | 'Card' | 'Prompt' | 'Gauge', ComponentType> | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
@@ -224,28 +247,32 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
-  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
+  /** An archer at `from`, a mob's place, looses at `at`: false when solid ground stands in the way or the air is full of arrows. */
+  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot?: ArrowShot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
-  friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
+  friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
-  getBossPosition: Published<() => any>;
+  getBossPosition: Published<() => Triple | null>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
   /** The creature that turns up here now, or null; the roster's chunk brings these three. */
   creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
   creatureSkillStep: Published<() => void>;
-  legendCrest: Published<(element: string, bound: string[] | undefined) => readonly object[] | null>;
+  /** The colour a form of this element burns with while its legendary is bound. */
+  legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
-  castSpell: Published<(spell?: string) => boolean | undefined>;
+  activeSpell: SpellId;
+  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
+  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind | 'death', dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
@@ -282,8 +309,11 @@ interface Takes {
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
   setGetMobFloor: [fn: Filled['getMobFloor']];
+  setGetGroundRev: [fn: Filled['getGroundRev']];
   setPlayerPosition: [at: Point];
 
+  /** The whole of it; the tier and the night of the kill only when given, so no other write moves them. */
+  setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
   sellToMerchant: [item: string];
@@ -332,8 +362,8 @@ interface Takes {
   setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
-  setActiveSpell: [spell: string];
-  getSpellStats: [spell: string];
+  setActiveSpell: [spell: SpellId];
+  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: string];
   setBuildSize: [size: number];
   setSelectedBlock: [block: string];

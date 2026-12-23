@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
@@ -7,7 +7,7 @@ import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
-import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
+import { PanelBoundary } from './ui/panels/lazyPanels.js';
 import { SpawnerSystem } from './systems/SpawnerSystem';
 import { isRenderableMob } from './systems/corpseSweep.js';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
@@ -16,6 +16,8 @@ import { useEntities } from './systems/_npcShared';
 import { XPOrbSystem } from './systems/XPOrbSystem';
 import { LootSystem } from './systems/LootSystem';
 import { CombatSystem } from './systems/CombatSystem';
+
+const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -38,7 +40,7 @@ import { CombatSystem } from './systems/CombatSystem';
 // CombatSystem extracted -> src/systems/CombatSystem.jsx (v6 de-monolith A1.8).
 
 // --- ORCHESTRATOR ---
-// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.jsx (v6 de-monolith A1.2).
+// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.tsx (v6 de-monolith A1.2).
 
 // XPOrbSystem extracted -> src/systems/XPOrbSystem.jsx (v6 de-monolith A1.6).
 
@@ -126,7 +128,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem setDamageNumbers={setDamageNumbers} setShockwaves={setShockwaves} damageId={damageId} />
-      <EnemyProjectileSystemInWorld />
+      <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
       <XPOrbSystem />
       <LootSystem />
 

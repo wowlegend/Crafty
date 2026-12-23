@@ -30,7 +30,7 @@ const NOTICES = {
 const PANEL = '[role="dialog"], [role="alertdialog"], .menu-head';
 
 // Names and units that are the same in Chinese.
-const KEEP = ['Crafty', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', 'Lv', 'Esc', 'Tab', 'Shift', 'Space', 'Ctrl', 'Enter', 'WASD', 'EN', 'English'];
+const KEEP = ['Crafty', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', 'Lv', 'Esc', 'ESC', 'Tab', 'Shift', 'Space', 'Ctrl', 'Enter', 'WASD', 'EN', 'English'];
 
 const HANDS = [
   { name: 'a keyboard', touch: false, sizes: [[1280, 720], [1024, 768], [1920, 1080]] },
@@ -42,8 +42,9 @@ const HANDS = [
 const still = (page) => page.waitForFunction((sel) => {
   if (!document.querySelector(sel)) { window.__upAt = 0; return false; }
   window.__upAt ||= performance.now();
-  const now = [innerWidth, innerHeight, ...[...document.querySelectorAll(`:is(${sel}) *`)].slice(0, 400).map((el) => { const r = el.getBoundingClientRect(); return `${r.x | 0},${r.y | 0},${r.width | 0}`; })].join(' ');
-  const same = now === window.__stillBefore || performance.now() - window.__upAt > 2000;
+  const now = [innerWidth, innerHeight, ...[...document.querySelectorAll(`:is(${sel}) *`)].slice(0, 400).map((el) => { const r = el.getBoundingClientRect(); return `${r.x | 0},${r.y | 0},${r.width | 0}`; }), ...[...document.querySelectorAll(sel)].map((el) => getComputedStyle(el).opacity)].join(' ');
+  const coming = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime < 5000); // it slides or fades in
+  const same = (now === window.__stillBefore && !coming) || performance.now() - window.__upAt > 2000;
   window.__stillBefore = now;
   if (same) window.__upAt = 0;
   return same;
@@ -71,7 +72,8 @@ for (const { name, touch, sizes } of HANDS) {
         for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
           if (!await still(page).then(() => true, () => false)) { faults.set(`${screen}, ${lang}: it never came up`, [`${width}x${height}`]); return; }
-          const found = await page.evaluate(screenFaults, { root: PANEL, touch, zh: lang !== 'en', keep: KEEP });
+          const found = await page.evaluate(screenFaults, { root: PANEL, touch, zh: lang !== 'en' && screen !== 'credits', // people's and typefaces' names
+            keep: KEEP });
           for (const f of found) {
             const key = `${screen}, ${lang}: ${f}`;
             faults.set(key, [...(faults.get(key) ?? []), `${width}x${height}`]);

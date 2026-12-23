@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
 import { CRATE } from '../game/crates.js';
+import { hushed, toNotification, waits } from '../ui/notifications.js';
 
 let t, state, mobs, fight, drops, id;
 const player = { x: 0, y: 51, z: 0, dx: 0.7, dz: 0.7 };
@@ -17,12 +18,44 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (item, at) => drops.push({ item, at }),
+    kindle: () => { state.hearthLit = true; }, drop: (item, at) => drops.push({ item, at }), coach: (line) => { state.coach = line; },
   });
 };
 beforeEach(() => start());
 
 describe('the first fight', () => {
+  it('asks one thing at a time, and nothing once it is over', () => {
+    run(1500);
+    expect(state.coach).toBe('coach.husk');
+    kill(mobs[0]);
+    state.ember = 100;
+    run(SPARK_MS + 500);
+    expect(state.coach).toBe('coach.roar');
+    state.beastFormActive = true;
+    run(250);
+    expect(state.coach).toBe('coach.beast');
+    for (let i = 0; i < 30 && fight.stage() === 'pack'; i++) { run(1000); for (const e of [...mobs]) if (e.type !== 'moss_brute') kill(e); }
+    run(3000);
+    expect(state.coach).toBe('coach.brute');
+    kill(mobs.find((e) => e.type === 'moss_brute'));
+    run(500);
+    expect(state.coach).toBe('coach.crate');
+    state.inventory.blocks[CRATE] = 1;
+    run(4000);
+    state.showCrates = false;
+    run(4000);
+    expect([fight.stage(), state.coach]).toEqual(['done', null]);
+  });
+
+  it('holds back what can be told later, and lets the rest be heard', () => {
+    const of = (key, type) => { const n = toNotification(key, type); return [hushed(n, 'coach.pack'), waits(n, 'coach.pack')]; };
+    expect(of('notice.achievementUnlocked', 'achievement')).toEqual([true, false]);
+    expect(of('notice.questComplete', 'quest')).toEqual([false, true]);
+    expect(of('notice.aspect.grab', 'success')).toEqual([false, true]);
+    expect(of('a plain line', 'success')).toEqual([false, false]);
+    expect(waits(toNotification('notice.aspect.grab'), null)).toBe(false);
+  });
+
   it('one husk comes at once from where the player looks, and nothing more until it falls', () => {
     run(8000);
     expect(mobs).toHaveLength(1);
