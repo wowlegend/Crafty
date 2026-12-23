@@ -1,6 +1,6 @@
 import { NodeMaterial, LightingModel } from 'three/webgpu';
 import {
-  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, float, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
+  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
   cameraViewMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
 } from 'three/tsl';
@@ -193,8 +193,9 @@ export class TreeNodeMaterial extends NodeMaterial {
   setupOutput(builder, outputNode) {
     const out = super.setupOutput(builder, outputNode);
     // An opaque surface's alpha says how much of the screen's occlusion it takes (render/coverNodes.js): to that pass a crown
-    // is a cloud of splinters and goes black in dots. Its own hollows are grown into it.
-    return vec4(out.rgb, float(1).sub(this.surface.leaf.mul(0.9)));
+    // is a cloud of splinters and goes black in dots. Its own hollows are grown into it. Bark takes
+    // less than its share too, or the leaves before it dot it black.
+    return vec4(out.rgb, mix(0.4, 0.1, this.surface.leaf));
   }
 }
 
