@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
 import { CRATE } from '../game/crates.js';
+import { hushed, toNotification, waits } from '../ui/notifications.js';
 
 let t, state, mobs, fight, drops, id;
 const player = { x: 0, y: 51, z: 0, dx: 0.7, dz: 0.7 };
@@ -44,6 +45,15 @@ describe('the first fight', () => {
     state.showCrates = false;
     run(4000);
     expect([fight.stage(), state.coach]).toEqual(['done', null]);
+  });
+
+  it('holds back what can be told later, and lets the rest be heard', () => {
+    const of = (key, type) => { const n = toNotification(key, type); return [hushed(n, 'coach.pack'), waits(n, 'coach.pack')]; };
+    expect(of('notice.achievementUnlocked', 'achievement')).toEqual([true, false]);
+    expect(of('notice.questComplete', 'quest')).toEqual([false, true]);
+    expect(of('notice.aspect.grab', 'success')).toEqual([false, true]);
+    expect(of('a plain line', 'success')).toEqual([false, false]);
+    expect(waits(toNotification('notice.aspect.grab'), null)).toBe(false);
   });
 
   it('one husk comes at once from where the player looks, and nothing more until it falls', () => {

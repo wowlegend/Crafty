@@ -33,13 +33,16 @@ import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from 
 import { hitDirection } from '../game/damageDirection.js';
 import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.js';
+import { fightHurts } from '../fight/hurts.ts';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { seedClimate } from '../world/climate.js';
+import { climateNoise, seedClimate } from '../world/climate.js';
+import { landBeforeMissions } from '../world/heightAt.js';
+import { findRing, liveRing, ringSpot, standRing } from '../world/ringSpot.ts';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';
@@ -111,9 +114,10 @@ function verbModsFor(unlockedTalents, relic, relicTiers) {
 /**
  * @param {Map<string, number>} worldBlocks
  * @param {number} seed
+ * @param {import('../world/ringSpot.ts').RingSpot} ring
  * @returns {import('../world/landMessages.ts').ToLand}
  */
-function loadModificationsMessage(worldBlocks, seed) {
+function loadModificationsMessage(worldBlocks, seed, ring) {
   /** @type {[cx: number, cz: number, index: number, block: number][]} */
   const modifications = [];
   for (const [key, blockType] of worldBlocks.entries()) {
@@ -130,7 +134,7 @@ function loadModificationsMessage(worldBlocks, seed) {
 
     modifications.push([cx, cz, index, blockType]);
   }
-  return { type: 'load_modifications', payload: { modifications, seed } };
+  return { type: 'load_modifications', payload: { modifications, seed, ring } };
 }
 
 // The saved_at the save index holds for slot `id`, or null: a slot never saved in play, or a save from before the field.
@@ -268,7 +272,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
-            worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed));
+            worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed, get().ringAt));
             set({ _worldEditsPending: false });
         }
     },
@@ -291,6 +295,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
+    getGroundRev: null,
+    setGetGroundRev: (fn) => set({ getGroundRev: fn }),
 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
@@ -667,7 +673,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnMob: null, // systems/SpawnerSystem.jsx
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
-    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
@@ -911,6 +917,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     controlsCardDone: readControlsCardDone(),
     markControlsCardDone: () => { writeControlsCardDone(); set({ controlsCardDone: true }); },
     controlsCardMs: 0,
+    // The keys of that card this session has used: each leaves it.
+    controlsUsed: [],
+    markControlUsed: (key) => set((st) => (key && !st.controlsUsed.includes(key) ? { controlsUsed: [...st.controlsUsed, key] } : st)),
     addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),
 
     selectedBlock: 'grass',
@@ -924,6 +933,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The open world's terrain seed (world/worldSeed.js). A first visit plays 12345; New World draws
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
+    // Where the great ring stands in this world (world/ringSpot.ts): [x, y, z].
+    ringAt: ringSpot(),
 
     /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
@@ -1265,6 +1276,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const lockouts = state.damageLockouts || {};
         if (now - (lockouts[key] || 0) < DAMAGE_LOCKOUT_MS) return;
 
+        // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
+        const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
+        if (through !== null) amount *= through;
+        if (through === 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
+
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
         const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
@@ -1284,11 +1300,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
         // armour never makes the screen stutter more as it absorbs more.
-        const stopMs = hurtStopMs(finalDamage, state.maxHealth);
+        const stopMs = through === null ? hurtStopMs(finalDamage, state.maxHealth) : 0;
         set({
             damageLockouts: { ...lockouts, [key]: now },
             damageFlash: true,
-            screenShake: finalDamage / 10,
+            screenShake: through === null ? finalDamage / 10 : 0,
             // `lastHitDir.t` is the HIT SIGNAL the per-frame camera controller edge-detects for its kick, so lastHitDir is
             // stamped on every accepted hit, not only when an attacker position was supplied. A hit with none (a
             // projectile, the dragon's fireball impact, lava) has no direction: its angle is null, so the kick goes
@@ -1452,7 +1468,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // No worker yet (a load at boot, before the world mounted): the edits wait for setTerrainWorker to deliver
             // them. Sending only when a worker existed is how a resumed save came back with its coins and without the
             // blocks its player placed (review 2026-10-27, steady-cool HIGH 2).
-            if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(worldBlocks, worldSeed));
+            // A save from before the great ring, or before its place was kept, names none: it keeps clear of what they built.
+            const ringAt = liveRing(saveData.game_state?.ringAt) ?? findRing(worldBlocks, landBeforeMissions(climateNoise()));
+            standRing(ringAt);
+            if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(worldBlocks, worldSeed, ringAt));
 
             return {
                 _worldEditsPending: !state.terrainWorker,
@@ -1469,6 +1488,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,
+                ringAt,
                 inventory,
                 selectedBlock,
                 activeSpell,

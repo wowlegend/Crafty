@@ -94,7 +94,7 @@ function slain(tier: number): Effect[] {
 // The leader hears the blows and the staggers its friends land.
 const nearDragon = (by: Flat) => Math.hypot(by.x - bossCombat.position.x, by.z - bossCombat.position.z) < 120;
 onAct('dragon.hit', (a, by) => {
-    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally', false);
+    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' || a.s === 'player-blade' ? a.s : 'ally', false);
 });
 let staggeredFrom = -Infinity;
 onAct('dragon.stagger', (a, by) => {
@@ -272,7 +272,7 @@ export const useBossSystem = (playerLevel: number) => {
         if (!s.bossActive || !(s.bossHealth > 0)) return;
         if (mine && isPlayerSource(source)) amount *= glassDealt(s);
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
-        if (!leadsWorld()) { act('dragon.hit', { d: amount, s: source === 'player' || source === 'player-dot' ? source : 'ally' }); return; }
+        if (!leadsWorld()) { act('dragon.hit', { d: amount, s: isPlayerSource(source) ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
         const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / BOSS_HIDE;
         const was = phaseForHealth(s.bossHealth, max);

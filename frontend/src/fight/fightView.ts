@@ -67,6 +67,14 @@ let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, s
 const FAR = 60;
 const _p = new Vector3(), _at = new Vector3();
 
+/** Someone else has the camera, for a film or a title: nothing of the fight's is on it. */
+export function skipFight(camera: PerspectiveCamera) {
+  if (fightLook.out) camera.updateProjectionMatrix();
+  fightLook.out = fightLook.round = roundV = 0; tight = false;
+  playerFight.behind = false;
+  moveSight(0, 0);
+}
+
 /** Lays this frame's on. `on`: the player is on foot. */
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;

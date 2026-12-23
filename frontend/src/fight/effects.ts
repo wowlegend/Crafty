@@ -115,14 +115,15 @@ export class Effects {
   private bits: Bit[] = [];
   private flashes: Flash[] = [];
   private trails = new Map<Fighter, Trail>();
-  readonly lamp = new THREE.PointLight('#fff1dc', 0, 5, 1.8);
+  /** The flash's light: a wish, which the game's pool of lights grants (render/lightPool.jsx), since a light of its own would come and go. */
+  readonly lamp = { anchor: new THREE.Object3D(), world: new THREE.Vector3(), color: new THREE.Color('#fff1dc'), intensity: 0, distance: 5, decay: 1.8, score: 0, lightsHands: true };
   lit: Lit = { level: 1 };
   private random: () => number;
 
   constructor(random: () => number = Math.random) {
     this.random = random;
     this.group.name = 'fight-effects';
-    this.group.add(this.thing.mesh, this.light.mesh, this.lamp);
+    this.group.add(this.thing.mesh, this.light.mesh);
   }
 
   /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
@@ -168,7 +169,7 @@ export class Effects {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });
       if (big === 1) this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.24, size: 0.95, wide: 1, r: 0.55, g: 0.75, b: 1, face: true });
       this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
-      this.lamp.color.set('#cfe8ff'); this.lamp.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
+      this.lamp.color.set('#cfe8ff'); this.lamp.anchor.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 5 * big;
       return;
     }
     // The cut itself: a line of light through the body the way the edge went, gone before the eye can hold it.
@@ -186,7 +187,7 @@ export class Effects {
         r: _c.r, g: _c.g, b: _c.b, a: 1, drag: 2.6, fall: 6.5, spin: (R() - 0.5) * 26, turn: R() * 6.3, tilt: R() * 6.3, kind: 'bit' });
     }
     for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.1 + R() * 0.09 * f, k.dust, 0.42, 0.6);
-    this.lamp.color.set('#ffdcb0'); this.lamp.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+    this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
   }
 
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */
