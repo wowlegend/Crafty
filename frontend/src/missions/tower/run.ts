@@ -37,7 +37,7 @@ interface TowerGame {
 export interface Keeper {
   id: number; mission?: string; keeper?: boolean; position: Vector3; rotation: number; health: number; maxHealth: number; dyingUntil?: number;
   crusted?: boolean; staggerUntil?: number; windupUntil?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
-  missionAsleep?: boolean; snapSync?: boolean; clangAt?: number; speed?: number;
+  missionAsleep?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
 }
 interface Body { translation(): Xyz }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
@@ -51,8 +51,9 @@ export const SAND_MS = 1900, HALL_SAND_MS = 11000;
  *  landing sends over the floor. */
 export const SLABBACK = Object.freeze({
   health: 560, perLevel: 40, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 7.5,
-  waveMps: 8, waveReach: 17, waveDamage: 15,
+  waveMps: 8, waveReach: 17, waveDamage: 15, shellM: 1.75, standsM: 2.5, tallM: 2.5,
 });
+const SHELL = Object.freeze([3.4, 2.4, 3.4]);
 const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
 export const SLIDE_MS = 380;
@@ -80,7 +81,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   let carry: { from: Copy; at: number } | null = null;
   let turnedAt = -Infinity, ledAt = -Infinity, dimAt: number | null = null, pushedAt = -Infinity, stoneFrom: Own | null = null;
   let roll: { at: number; side: number } | null = null; // the view on its way back upright
-  let struck = { id: '', at: -Infinity };
+  let struck = { id: '', at: -Infinity }, shovedAt = 0;
   let thornAt = -Infinity, landed = true, waveHit: number | null = null;
   let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
@@ -263,6 +264,22 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
     return { ...rest, n: top + Math.sign(rest.n - top) * drop, fallen: false };
   }
 
+  /** The tortoise is as solid as it looks: whoever its shell comes against is pushed out of its way. */
+  function shove(copy: Copy) {
+    const e = keeper();
+    const t = now(), dt = Math.min(0.05, Math.max(0, (t - shovedAt) / 1000));
+    shovedAt = t;
+    if (!e) return;
+    e.bodySize ??= SHELL;
+    const m = me(), feet = m.y - EYE_HEIGHT_M - 0.9 - (e.position.y - 0.5);
+    if (ownOf(e.position).copy !== copy || feet > SLABBACK.tallM || feet < -1) return;
+    const dx = m.x - e.position.x, dz = m.z - e.position.z, d = Math.hypot(dx, dz), deep = SLABBACK.shellM + 0.4 - d;
+    if (deep <= 0) return;
+    // A shove dies away at 8 a second (Components.jsx), so this much a frame holds it at `mps`.
+    const mps = Math.min(11, 2 + deep * 14), by = mps * (1 - Math.exp(-8 * dt));
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (d > 0.05 ? dx / d : 1) * by, y: 0, z: (d > 0.05 ? dz / d : 0) * by });
+  }
+
   /** The wave of the tortoise's landing as it runs, or null: read off its own fields, which every browser holds. */
   function wave() {
     const e = keeper();
@@ -348,7 +365,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
       if (!e) {
         const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
         const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
-        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 2.1 });
+        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
         overUntil = 0;
         return;
       }
@@ -371,7 +388,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
         getState().playSpatialSound?.('tortoiseStomp', [e.position.x, e.position.y, e.position.z], 1, 60);
         getState().triggerCameraShake?.(1.6);
       }
-      e.speed = 2.1 + 1.5 * (1 - e.health / e.maxHealth);
+      e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
     },
 
     /** The head of the frame, before the lights, the player and the picture: a turn heard of is made here. */
@@ -424,6 +441,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
           }
         }
       }
+      if (room === 'hall') shove(copy);
       const w = wave();
       if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
         const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;

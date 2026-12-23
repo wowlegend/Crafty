@@ -419,10 +419,10 @@ export interface TortoisePose {
   t?: number; dt?: number; speed?: number; gait?: number; side?: number;
   windup?: number; strike?: number; asleep?: number; hurt?: number; over?: number; rise?: number; dead?: number;
 }
-export interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; head: THREE.Object3D; heart: THREE.Object3D }
+export interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
 /** The keeper. `pose(p)` takes { t, dt, speed, gait } and, each 0..1, { windup, strike, asleep, hurt, over, rise, dead };
  *  `side` (1 or -1, 1 if left out) says which way it falls over. `head` and `heart` move with the body: their world places
- *  are where it bites from and where it is hit. */
+ *  are where it bites from and where it is hit; `shade` lies on the floor under it, for the scene to stand there. */
 export function buildTortoise(): Tortoise {
   const own = (name: SurfaceName, more: { roughness?: number } = {}) => { const m = surface(name, { vertexColors: true }).clone(); m.color.set('#FFFFFF'); return Object.assign(m, more); };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
@@ -534,5 +534,11 @@ export function buildTortoise(): Tortoise {
     for (const m of [mats.stone, mats.moss, mats.skin, mats.leaf]) m.color.lerpColors(white, grey, dead * 0.75); mats.gold.color.lerpColors(goldTint, grey, dead * 0.6);
   }
   pose({});
-  return { group, pose, head: bones[BONE.head], heart };
+
+  // No sun comes in at the hall to throw its shadow, so a soft one lies on the floor under it.
+  const disc = new THREE.CircleGeometry(1, 40).rotateX(-PI / 2).translate(0, 0.02, 0), n = disc.attributes.position.count;
+  disc.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i === 3 ? 1 : 0)), 4)); // the middle alone is dark
+  const shade = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+  shade.scale.set(2.5, 1, 2.5); shade.name = 'slabback-shade';
+  return { group, pose, shade, head: bones[BONE.head], heart };
 }
