@@ -346,10 +346,10 @@ describe('the dragon arena: the dragon held in each pose at each time, framed si
 
 describe('serving a build kept elsewhere (the power A/B\'s other arm: --build-dir)', () => {
   it('vite preview gets --outDir <dir>; without one, or for the dev server, nothing changes', () => {
-    expect(viteArgv(4238, true, '/tmp/arm-A/build')).toEqual(['vite', 'preview', '--port', '4238', '--strictPort', '--no-open', '--outDir', '/tmp/arm-A/build']);
-    expect(viteArgv(4238, true)).toEqual(['vite', 'preview', '--port', '4238', '--strictPort', '--no-open']);
+    expect(viteArgv(4238, true, '/tmp/arm-A/build')).toEqual(['vite', 'preview', '--port', '4238', '--strictPort', '--no-open', '--bypass-lock', '--outDir', '/tmp/arm-A/build']);
+    expect(viteArgv(4238, true)).toEqual(['vite', 'preview', '--port', '4238', '--strictPort', '--no-open', '--bypass-lock']);
     // The dev server has no outDir to serve; a stray flag there would be a silent misconfiguration.
-    expect(viteArgv(4238, false, '/tmp/arm-A/build')).toEqual(['vite', '--port', '4238', '--strictPort', '--no-open']);
+    expect(viteArgv(4238, false, '/tmp/arm-A/build')).toEqual(['vite', '--port', '4238', '--strictPort', '--no-open', '--bypass-lock']);
   });
 });
 

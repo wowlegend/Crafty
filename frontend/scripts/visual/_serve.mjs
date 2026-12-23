@@ -51,13 +51,17 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
  * the frozen table below) took the other branch and passed the flag. The asymmetry WAS the bug.
  *
  * Never let a managed server open a browser. The harness brings its own; anything else is the operator's.
+ *
+ * `--bypass-lock`: Vite 8.4 refuses a second server for the same project and tells a live one by its PID. A server killed
+ * here in a container stays a zombie, so its PID still answers and every second run died at start; and two tools may run
+ * side by side, each on its own port (--strictPort is what keeps them apart).
  */
 export function viteArgv(port, preview = false, outDir = null) {
   const base = preview ? ['vite', 'preview'] : ['vite'];
   // `outDir` (preview only): serve a build kept elsewhere — the power A/B's other arm (scripts/dev/power-ab.sh
   // --build-dir) — instead of build/. `vite preview --outDir <dir>` (vite 8.4.0 `vite preview --help`).
   const out = preview && outDir ? ['--outDir', String(outDir)] : [];
-  return [...base, '--port', String(port), '--strictPort', '--no-open', ...out];
+  return [...base, '--port', String(port), '--strictPort', '--no-open', '--bypass-lock', ...out];
 }
 
 export function serveVite(port, { cwd, preview = false, outDir = null } = {}) {
