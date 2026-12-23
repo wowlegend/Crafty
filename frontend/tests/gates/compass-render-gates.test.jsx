@@ -11,6 +11,8 @@ import { SIEGE_SLOTS, NPC_SLOTS, CHEST_SLOTS } from '../../src/ui/compassMarkers
 // childList writes on <g>, standing still). The slots are now a memoized child with a stable ref setter.
 //
 // NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
+const SLOTS_WITH_ICONS = 19; // every marker but the cardinals has one
+
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {
     const props = () => ({ treasureChests: { chests: [], openedChestIds: new Set() }, bossSystem: { bossActive: false } });
@@ -18,7 +20,7 @@ describe('the compass strip under a re-render', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); }); // the game icons' chunk arrives
     const track = container.querySelector('[data-testid="compass-track"]');
     expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(27);
-    expect(track.querySelectorAll('[data-compass-label] svg g').length, 'SETUP: the game icons were never drawn').toBe(18);
+    expect(track.querySelectorAll('[data-compass-label] svg:has(path)').length, 'SETUP: the game icons were never drawn').toBe(SLOTS_WITH_ICONS);
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));
     mo.observe(track, { childList: true, subtree: true, attributes: true, characterData: true });

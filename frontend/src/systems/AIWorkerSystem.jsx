@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { isCaptureMode } from '../devtest/captureMode';
-import { routinePositionInto, npcFollowT } from '../game/npcRoutine.js';
+import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.js';
 import { mobGridsAt, snapMob } from '../game/localPath.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.js';
@@ -17,6 +17,7 @@ const _target = { x: 0, y: 0, z: 0 };
 // castRay PER NPC PER RENDER FRAME and allocated two object literals per NPC per frame, for a lerp that
 // moves each NPC a few centimetres.
 const _npcTarget = { x: 0, z: 0 };
+const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.js';
 // `?worker` — Vite's worker import, the SAME construction src/world/Terrain.jsx has always used for
@@ -143,15 +144,15 @@ export const AIWorkerSystem = () => {
   }, []);
 
   // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
-  // Each isNPC lerps toward routinePosition (a slow daytime patrol around its post; retreat home at
-  // night) and re-raycasts ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
+  // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.js), stops and turns
+  // to a player who comes near, and re-raycasts ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
   // class). Capture-suppressed -> NPCs freeze + don't even spawn in capture, so baselines are byte-stable.
   const npcProbeFrame = useRef(0);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
-    const gameTime = store.gameTime || 0;
+    const seconds = worldNow() / 1000;
     const capture = isCaptureMode();
     // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
     // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the
@@ -159,17 +160,28 @@ export const AIWorkerSystem = () => {
     // no-op today (SpawnerSystem never spawns the hub NPCs under capture, so the query is empty), which
     // is exactly why it was safe to leave wrong and why fixing it costs no baseline.
     const frame = npcProbeFrame.current++;
+    const player = store.playerPosition;
     const follow = npcFollowT(delta); // per SECOND, not per frame: the pace no longer depends on the refresh rate
     let i = 0;
     for (const e of mobsQuery.entities) {
       if (!e || !e.isNPC) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, gameTime, isDay);
+      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay);
       if (capture) {
         e.position.x = _npcTarget.x;
         e.position.z = _npcTarget.z;
       } else {
-        e.position.x += (_npcTarget.x - e.position.x) * follow;
-        e.position.z += (_npcTarget.z - e.position.z) * follow;
+        const px = player ? player.x - e.position.x : 0;
+        const pz = player ? player.z - e.position.z : 0;
+        e.met = !!player && px * px + pz * pz < NPC_GREET_M * NPC_GREET_M;
+        let face = e.met ? Math.atan2(px, pz) : e.facing ?? 0;
+        if (!e.met) {
+          const dx = _npcTarget.x - e.position.x;
+          const dz = _npcTarget.z - e.position.z;
+          e.position.x += dx * follow;
+          e.position.z += dz * follow;
+          if (dx * dx + dz * dz > 0.01) face = Math.atan2(dx, dz);
+        }
+        e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
       }
       // The ground probe is a Rapier castRay, and it ran PER NPC PER RENDER FRAME. At a 0.04 lerp an NPC
       // moves a few centimetres a frame, so a 60Hz ray answers the same question sixty times a second.

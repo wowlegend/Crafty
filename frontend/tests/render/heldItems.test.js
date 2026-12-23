@@ -1,0 +1,61 @@
+// What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { modelsFromDisk } from './_modelsFromDisk.js';
+import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
+import { makeHand } from '../../src/render/handModel.jsx';
+import { makeSway, stepSway } from '../../src/render/handSway.js';
+
+modelsFromDisk();
+const load = (url) => new GLTFLoader().loadAsync(url);
+const box = (gltf) => {
+  const b = new THREE.Box3();
+  gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); } });
+  return b;
+};
+
+describe('what the hand holds', () => {
+  it.each(Object.entries(BLADES))('%s is gripped at its origin, and its trail runs from its guard to its point', async (name, b) => {
+    const { min, max } = box(await load(b.model));
+    expect(min.y, 'no grip below the hand').toBeLessThan(-0.05);
+    expect(Math.abs(max.y - b.edge[1]), `the trail ends at ${b.edge[1]}, the point is at ${max.y.toFixed(2)}`).toBeLessThan(0.05);
+    expect(b.edge[0]).toBeGreaterThan(0.05);
+    expect(heldBlade(name)).toBe(b);
+  });
+
+  it('the wand holds its gem inside its claw', async () => {
+    const { max } = box(await load(WAND.model));
+    expect(WAND.gem[1] + WAND.gemRadius).toBeLessThan(max.y);
+  });
+});
+
+describe('the hands', () => {
+  it.each(['right', 'left'])('the %s hand has the grips and gestures the game plays, and its fingers close', async (side) => {
+    const hand = makeHand(await load(`/src/render/models/hand-${side}.glb`));
+    expect(Object.keys(hand.grips).sort()).toEqual(['grip', 'hold', 'rest']);
+    expect(Object.keys(hand.gestures).sort()).toEqual(['cast', 'punch', 'reach']);
+    const finger = hand.root.getObjectByName('index1');
+    for (let i = 0; i < 90; i++) hand.step(1 / 60, 'rest');
+    const open = finger.quaternion.clone();
+    for (let i = 0; i < 90; i++) hand.step(1 / 60, 'grip');
+    expect(finger.quaternion.angleTo(open)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('the hands\' sway', () => {
+  const walk = (s, n, v, yawRate = 0, amount = 1) => { let p = { x: 0, y: 0, z: 0 }, yaw = 0, most = 0; for (let i = 0; i < n; i++) { p = { x: p.x + v / 60, y: 0, z: 0 }; yaw += yawRate / 60; const o = stepSway(s, 1 / 60, yaw, 0, p, amount); most = Math.max(most, Math.hypot(o.x, o.y)); } return most; };
+  it('trails a turn, bobs with a walk, only breathes at rest, and is nothing with motion turned down', () => {
+    const still = walk(makeSway(), 120, 0);
+    expect(still).toBeLessThan(0.006);
+    expect(walk(makeSway(), 120, 5)).toBeGreaterThan(still * 2);
+    expect(walk(makeSway(), 120, 0, 3)).toBeGreaterThan(0.04);
+    expect(walk(makeSway(), 120, 5, 3, 0)).toBe(0);
+  });
+  it('a jump of the camera (a respawn) does not throw the hands', () => {
+    const s = makeSway();
+    stepSway(s, 1 / 60, 0, 0, { x: 0, y: 0, z: 0 });
+    const o = stepSway(s, 1 / 60, 0, 0, { x: 400, y: 90, z: 0 });
+    expect(Math.hypot(o.x, o.y)).toBeLessThan(0.01);
+  });
+});

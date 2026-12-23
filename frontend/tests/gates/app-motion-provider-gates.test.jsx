@@ -20,8 +20,6 @@ vi.stubGlobal('Worker', class { postMessage() {} addEventListener() {} removeEve
 window.HTMLMediaElement.prototype.play = () => Promise.resolve();
 window.HTMLMediaElement.prototype.pause = () => {};
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-// The title's 3D vista is a second R3F Canvas, which needs a ResizeObserver jsdom lacks and unmounts the whole tree without.
-vi.mock('../../src/render/TitleDiorama', () => ({ TitleDiorama: () => null }));
 
 afterEach(() => { cleanup(); });
 
@@ -30,8 +28,8 @@ describe('App renders the provider that gives every m component its features', (
     const { default: App } = await import('../../src/App.jsx');
     render(<App />);
     const start = screen.getByRole('button', { name: /start adventure/i });
-    const overlay = start.closest('[style*="z-index: 9999"]');
-    expect(overlay, 'SETUP: the title overlay (z-index 9999) was not found around Start Adventure').toBeTruthy();
+    const overlay = start.closest('[data-testid="title-screen"]');
+    expect(overlay, 'SETUP: the title overlay was not found around Start Adventure').toBeTruthy();
     const seen = [Number(overlay.style.opacity)];
     const deadline = performance.now() + 5000;
     while (performance.now() < deadline && seen[seen.length - 1] !== 1) {

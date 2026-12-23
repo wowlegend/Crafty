@@ -30,25 +30,21 @@ describe('palette tokens', () => {
   });
 });
 
-import { UI, RARITY_FILL } from '../../src/theme/tokens.js';
+import { UI, RARITY_FILL, RARITY_ORDER } from '../../src/theme/tokens.js';
 
-describe('UI design-system tokens (S1-C bold-flat)', () => {
+describe('the tokens of the interface (Firelight)', () => {
   const HEX6 = /^#[0-9A-Fa-f]{6}$/;
 
-  it('ink is the warm near-black', () => {
-    expect(UI.color.ink).toBe('#120E0B');
-  });
-
-  it('the surface ladder is warm charcoal (DECISIONS 2026-10-29 item 95), each step warmer than it is blue', () => {
-    expect(UI.color.panel).toBe('#2A2420');
-    expect(UI.color.slot).toBe('#3D342C');
-    expect(UI.color.panelFrame).toBe('#302924');
-    expect(UI.color.control).toBe('#4A3F35');
-    expect(UI.color.track).toBe('#100D0B');
+  // Night stone under one fire: the surfaces are cool and dark, so the only warm things on screen are the live ones.
+  it('every surface is cooler than it is warm, and darker than the text by far', () => {
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     for (const k of ['ink', 'panel', 'panelRaise', 'panelFrame', 'panelInset', 'well', 'slot', 'control', 'track']) {
       const [r, , b] = rgb(UI.color[k]);
-      expect(r, `${k} ${UI.color[k]} is not warm (red above blue)`).toBeGreaterThan(b);
+      expect(b, `${k} ${UI.color[k]} is not cool (blue above red)`).toBeGreaterThan(r);
+    }
+    for (const k of ['accent', 'accentRaise', 'accentDeep', 'ember']) {
+      const [r, , b] = rgb(UI.color[k]);
+      expect(r, `${k} ${UI.color[k]} is not warm`).toBeGreaterThan(b);
     }
   });
 
@@ -58,10 +54,10 @@ describe('UI design-system tokens (S1-C bold-flat)', () => {
     walk(UI.color);
   });
 
-  it('rarity has the 4 locked tiers and legendary is distinct from the trim gold', () => {
-    expect(Object.keys(UI.color.rarity).sort())
-      .toEqual(['common', 'epic', 'legendary', 'rare']);
-    expect(UI.color.rarity.legendary).not.toBe(UI.color.accent);
+  it('every rarity has a colour, a tile and a place in the order', () => {
+    expect(RARITY_ORDER).toEqual(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']);
+    expect(Object.keys(UI.color.rarity)).toEqual(RARITY_ORDER);
+    expect(new Set(Object.values(UI.color.rarity)).size, 'two rarities share a colour').toBe(RARITY_ORDER.length);
   });
 
   it('spell colors mirror the MAGIC elements (fire-dominant; arcane present-but-single)', () => {
@@ -70,16 +66,6 @@ describe('UI design-system tokens (S1-C bold-flat)', () => {
     }
   });
 
-  it('radii are capped at the locked <=14px', () => {
-    for (const r of Object.values(UI.radius)) expect(r).toBeLessThanOrEqual(14);
-  });
-
-  it('elevation shadows are blur-0 hard offsets referencing the ink var', () => {
-    for (const s of Object.values(UI.elevation)) {
-      expect(s).toMatch(/^\d+px \d+px 0 0 /);
-      expect(s).toContain('var(--ui-ink)');
-    }
-  });
 
   it('the z-index stack is strictly increasing in render order', () => {
     const order = ['scene', 'hud', 'panel', 'modal', 'toast', 'tooltip', 'devOverlay'];
@@ -88,19 +74,17 @@ describe('UI design-system tokens (S1-C bold-flat)', () => {
   });
 
   it('type scale + font stacks + motion tokens exist', () => {
-    expect(UI.type.family.display).toContain('Lilita One');
-    expect(UI.type.family.body).toContain('Space Grotesk');
-    expect(UI.type.family.displayCjk).toMatch(/Smiley Sans|得意黑/);
-    expect(UI.type.family.bodyCjk).toMatch(/PuHuiTi|阿里巴巴普惠体/);
-    expect(UI.type.size.base).toBe(16);
-    expect(UI.border.chrome).toBe(4);
+    // One stack for both languages: the Latin face first, then the Chinese ones, so digits stay in ours.
+    expect(UI.type.family.display).toMatch(/^'Grenze', 'XiaoWei Core', 'XiaoWei Rest'/);
+    expect(UI.type.family.body).toMatch(/^'Alegreya Sans', 'PuHuiTi Core', 'PuHuiTi Rest'/);
+    expect(Math.min(...Object.values(UI.type.size)), 'a size too small to read').toBeGreaterThanOrEqual(13);
     expect(UI.motion.duration.base).toBeGreaterThan(0);
     expect(UI.motion.easing.standard).toMatch(/cubic-bezier/);
   });
 
-  it('RARITY_FILL has the 5 tiers, each a 2-stop hex gradient + ring + icon', () => {
+  it('RARITY_FILL has every tier and gear, each a 2-stop hex gradient + ring + icon', () => {
     expect(Object.keys(RARITY_FILL).sort())
-      .toEqual(['common', 'epic', 'gear', 'legendary', 'rare']);
+      .toEqual([...RARITY_ORDER, 'gear'].sort());
     for (const [tier, fill] of Object.entries(RARITY_FILL)) {
       expect(fill.from, `${tier}.from`).toMatch(HEX6);
       expect(fill.to, `${tier}.to`).toMatch(HEX6);

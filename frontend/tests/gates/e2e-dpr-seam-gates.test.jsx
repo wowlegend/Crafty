@@ -4,9 +4,9 @@ import React from 'react';
 import { render, cleanup } from '@testing-library/react';
 
 /**
- * BOTH CANVASES HAND R3F THE E2E SUITE'S CAPPED PIXEL RATIO (src/devtest/e2eDpr.js, written on the page by
+ * THE CANVAS HANDS R3F THE E2E SUITE'S CAPPED PIXEL RATIO (src/devtest/e2eDpr.js, written on the page by
  * tests/e2e/_fixtures.js). src/devtest/e2eDpr.test.js drives the arithmetic; it cannot see the call sites. This mounts
- * the real GameScene and TitleDiorama with R3F's Canvas stubbed to record the `dpr` prop it receives, so a canvas that
+ * the real GameScene with R3F's Canvas stubbed to record the `dpr` prop it receives, so a canvas that
  * stops wrapping its dpr, or wraps only one leg of it, goes red here instead of showing only as a slower e2e suite. The
  * control case pins that nothing changes without the cap.
  *
@@ -22,8 +22,6 @@ import { render, cleanup } from '@testing-library/react';
  *   S2b plausible-wrong: GameScene wraps only the budget leg (capture leg bare)         -> RED
  *   S2c plausible-wrong: GameScene wraps only the capture leg (budget leg bare)         -> RED
  *   S2d plausible-wrong: GameScene keeps the tier range [1, q.dprCap] under the cap     -> RED
- *   S3 TitleDiorama's e2eDpr wrapper removed                                            -> RED
- *   S4 plausible-wrong: TitleDiorama wraps only the capture leg                         -> RED
  *
  * BLIND SPOT: the Canvas is a stub, so that R3F resolves the capped value into the renderer's pixel ratio and the drawing
  * buffer really shrinks is the e2e's (tests/e2e/smoke.spec.js reads the live canvas's drawing buffer against its CSS box,
@@ -46,7 +44,6 @@ vi.mock('../../src/world/Terrain', () => ({ MinecraftWorld: () => null }));
 vi.mock('../../src/Components', () => ({ Player: () => null }));
 
 const { GameScene } = await import('../../src/GameScene.jsx');
-const { TitleDiorama } = await import('../../src/render/TitleDiorama.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { pixelBudgetDpr } = await import('../../src/render/pixelBudget.js');
 
@@ -65,11 +62,7 @@ const mountedDprs = () => {
   render(<GameScene isWorldBuilt showStats={false} />);
   const game = h.dprs[0];
   cleanup();
-  h.dprs.length = 0;
-  render(<TitleDiorama />);
-  const title = h.dprs[0];
-  cleanup();
-  return { game, title };
+  return { game };
 };
 
 beforeEach(() => {
@@ -83,28 +76,25 @@ afterEach(() => {
   useGameStore.setState({ qualityTier: 'low', isCaptureMode: false });
 });
 
-describe('the e2e pixel-ratio cap reaches both R3F canvases', () => {
-  it('CONTROL: without the cap GameScene hands R3F the tier budget and the title its [1, 2] range', () => {
+describe('the e2e pixel-ratio cap reaches the R3F canvas', () => {
+  it('CONTROL: without the cap GameScene hands R3F the tier budget ', () => {
     // The scenario itself: the budget is not 1 and not the tier cap, or the cases below could not separate the readings.
     expect(budget('high'), 'SETUP: the high budget on this window').toBeCloseTo(1.475, 3);
     expect(budget('med'), 'SETUP: the med budget on this window').toBeCloseTo(1.2044, 3);
     const d = mountedDprs();
     expect(d.game, 'the GameScene Canvas stub never rendered — nothing below is measured').toBe(budget('high'));
-    expect(d.title, 'the TitleDiorama Canvas stub never rendered — nothing below is measured').toEqual([1, 2]);
   });
 
-  it('under the suite cap 0.5 GameScene hands R3F 0.5 and the title [0.5, 0.5]', () => {
+  it('under the suite cap 0.5 GameScene hands R3F 0.5', () => {
     globalThis.__craftyE2eDprCap = 0.5;
     const d = mountedDprs();
     expect(d.game, 'GameScene ignored the e2e cap').toBe(0.5);
-    expect(d.title, 'TitleDiorama ignored the e2e cap').toEqual([0.5, 0.5]);
   });
 
   it('the cap applies after the budget: below the budget it binds, above it the budget stands', () => {
     globalThis.__craftyE2eDprCap = 1.25;
     const below = mountedDprs();
     expect(below.game, 'a cap of 1.25 under a 1.475 budget').toBe(1.25);
-    expect(below.title).toEqual([1, 1.25]);
     globalThis.__craftyE2eDprCap = 1.6;
     expect(mountedDprs().game, 'a cap of 1.6 above the 1.475 budget (and under the tier cap 1.75)').toBe(budget('high'));
   });

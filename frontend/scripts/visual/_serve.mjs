@@ -131,7 +131,9 @@ export const PROBE_PORTS = Object.freeze({
   'run-scenarios.mjs': 4217,
   'media.mjs': 4218,
   'first-night.mjs': 4219,
-  'local-eyes.mjs': 4220
+  'local-eyes.mjs': 4220,
+  'play-perf.mjs': 4221,
+  'ui-eyes.mjs': 4222,
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */
@@ -145,5 +147,5 @@ export function probePort(metaUrl) {
       `port makes the second one die on bind and look broken.`
     );
   }
-  return port;
+  return port + (Number(process.env.PROBE_PORT_SHIFT) || 0); // a second run of one probe beside the first
 }

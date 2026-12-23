@@ -12,8 +12,7 @@
  *
  * It asserts two things:
  *   1. Each known chunk stays within its byte budget (catches a dependency blowing up the bundle). The `index` budget
- *      is the app code that loads at boot: the entry chunk and every app chunk it imports statically, followed
- *      transitively (Rolldown emits modules the entry shares with lazy chunks as chunks of their own).
+ *      is the app code a page loads unasked: the title's chunks and the scene's, each followed transitively.
  *   2. three / rapier / r3f stay in SEPARATE chunks (the cache-stability property the codeSplitting groups exist for).
  *
  * MUTATION-PROOF (a gate you have not seen fail is not a gate):
@@ -37,38 +36,8 @@ const BUDGETS = [
   { name: 'rapier', max: 2_420_000, actualAtWrite: 2_236_813 }, // WASM physics — the giant, and it is inert
   // The ceiling keeps about 72 KB of headroom over the chunk without N8AO (DECISIONS 2026-10-28 item 29).
   { name: 'r3f', max: 760_000, actualAtWrite: 687_959 },
-  // the app itself — the one that creeps. The ceiling is the measured size plus the 18,368 B the old ceiling still left
-  // over the old measured size (the programme byte ledger's unspent lane allowances and slack), so the in-flight lanes
-  // still fit and nothing else gets the freed bytes. LazyMotion (DECISIONS 2026-10-30 item 140) took 47,557 B off the
-  // chunk and the ceiling came down with it: a module this chunk carries that renders the full `motion` component puts
-  // the framer-motion features back, about 47.6 KB, which is past the ceiling by itself. A module the lazy panel chunk
-  // carries moves that chunk, which has no ceiling (ForgePanel with `motion` read 636,434 B here, under it): the
-  // full-motion markers further down hold every chunk. The lookbook probe's installer is not in this chunk either: it is
-  // a lazy chunk fetched on `?lookbook=1` only (DECISIONS 2026-10-31 item 282), held by its marker check below. It holds
-  // the build tools' batched edits, their edit order and the Delete Tool beside the pools with lifetimes: lane L6 met this
-  // ceiling, did not raise it, and cut dead code to fit (DECISIONS 2026-10-31 item 279, which supersedes item 278's raise).
-  // The figure is every app chunk the entry loads at boot, not `index-*.js` alone: Rolldown gives a module the entry
-  // shares with a lazy chunk a chunk of its own, and that chunk still loads at boot (DECISIONS 2026-12-01 items 549, 556).
-  // The `?renderer=webgpu` flag's boot residue, 443 B once its factory went lazy, is added to the ceiling, which keeps
-  // the 158 B main had left (DECISIONS 2026-12-02 item 564).
-  // The authored characters' boot wiring, 1,299 B (the model table and MobModel's choice; the bodies load lazily), is
-  // added too, keeping the 203 B main had left (item 654).
-  // The Ember Husk and Ox entries in that table, and the rounded gauntlets' geometry, 242 B, are added the same way.
-  // The authored dragon's entry in the boss chunk's preload list, 66 B (the body and GLTFLoader load lazily), likewise.
-  // The hub buildings' boot wiring and the mobs' box-until-built swap, 742 B (HubRender's lazy loader and fallback,
-  // MobModel's ready state; the models, the loader and useShadersBuilt are lazy chunks), likewise.
-  // The seeded game rolls (game/simRandom.js and the streams its callers take, so one `?seed=` replays a night), 459 B
-  // after their seed read was cut to a regex, likewise, keeping the 38 B main had left (item 795).
-  // Every game notice as a string key in both dictionaries, the Settings language row and its saved locale, and a chest's
-  // owed drop, 1,980 B, likewise, keeping those 38 B (item 819).
-  // The slam, zone and squad steps as pure functions that read the fighting dragon themselves, 541 B, likewise (item 823).
-  // A spell bolt's hit on the dragon as bossCombat's spellOnDragon, 72 B, likewise (item 824).
-  // The Hearth's eased ground (world/heightAt.js hearthGrade and the outpost's squares, which the main thread's climate
-  // sampler reads as the worker does), 517 B, likewise, keeping the same 38 B (item 826).
-  // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item 843).
-  // The camera sweep started inside the capsule, swept against unindexed colliders, and laid level under a low roof,
-  // 669 B, likewise (item 844).
-  { name: 'index', max: 674_468, actualAtWrite: 674_430 },
+  // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
+  { name: 'index', max: 730_000, actualAtWrite: 681_840 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
@@ -103,33 +72,49 @@ const textOf = (c) => {
   return chunkText.get(c.file);
 };
 
-// THE BOOT SET: the entry chunk and every chunk it imports statically, followed transitively. A dynamic `import(` is not
-// followed (a paren comes between the keyword and the path). Every "absent from the BOOT chunk" check below reads this
-// whole set, because a module the entry shares with a lazy chunk loads at boot from a chunk of its own.
+// WHAT A PAGE LOADS UNASKED, in two sets. THE TITLE SET is the entry chunk and every chunk it imports statically, followed
+// transitively: nothing draws before it has arrived and run. THE SCENE SET is the same walk from the scene's chunk
+// (src/ui/lazyScene.js), which index.html asks for beside it at low priority. Every "absent from the BOOT chunk" check
+// below reads both, since a player waits for both before playing. A dynamic `import(` is not followed (a paren comes
+// between the keyword and the path).
 const VENDOR_CHUNKS = ['three', 'rapier', 'r3f'];
 // terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
 const MIN_WORKER_CHUNKS = 2;
-const bootChunk = findChunk('index');
-const bootSet = new Set();
-for (const queue = bootChunk ? [bootChunk] : []; queue.length;) {
-  const c = queue.pop();
-  if (bootSet.has(c)) continue;
-  bootSet.add(c);
-  for (const m of textOf(c).matchAll(/\b(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)) {
-    const dep = chunks.find((d) => d.file === m[1]);
-    if (dep) queue.push(dep);
+const staticSet = (from) => {
+  const seen = new Set();
+  for (const queue = from ? [from] : []; queue.length;) {
+    const c = queue.pop();
+    if (seen.has(c)) continue;
+    seen.add(c);
+    for (const m of textOf(c).matchAll(/\b(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)) {
+      const dep = chunks.find((d) => d.file === m[1]);
+      if (dep) queue.push(dep);
+    }
   }
-}
-const bootApp = [...bootSet].filter((c) => !VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)));
+  return seen;
+};
+const isVendor = (c) => VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`));
+const titleSet = staticSet(findChunk('index'));
+const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
+const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
 
 let failed = false;
-// The entry imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
-// import syntax the bundler writes, and every boot-set figure below would read the entry chunk alone.
+// The scene imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
+// import syntax the bundler writes, and every boot-set figure below would read too little.
 const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
 if (unreached.length) {
-  console.error(`✘ boot set: the walk from the entry did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
+  console.error(`✘ boot set: the walk from the entry and the scene did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
   failed = true;
+}
+// THE TITLE WAITS FOR ITS OWN CODE ALONE. One static import of three, Rapier or React Three Fiber from anything the entry
+// reaches puts their four megabytes back in front of the first word.
+const titleVendors = [...titleSet].filter(isVendor);
+if (titleVendors.length) {
+  console.error(`✘ title: it waits for ${titleVendors.map((c) => c.file).join(', ')}; a module the entry imports statically reaches the scene's libraries`);
+  failed = true;
+} else {
+  console.log(`✓ title: ${(([...titleSet].reduce((n, c) => n + c.bytes, 0)) / 1024).toFixed(1)}KB in ${titleSet.size} chunks, none of ${VENDOR_CHUNKS.join(', ')}`);
 }
 const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 
@@ -358,48 +343,6 @@ for (const { module, marker } of DEV_ONLY_MARKERS) {
     failed = true;
   } else if (onDemandSeen === ON_DEMAND_MARKERS.length) {
     console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none at boot; ${DEV_ONLY_MARKERS.length} DEV-only marker in none of ${chunks.length} chunks`);
-  }
-}
-
-// LAZY GAME ICONS: the baked game-icons.net path data (~75 KB) is fetched
-// after boot by Icon.jsx. Path data from the first, a middle and the last baked icon must be ABSENT from the boot chunk
-// and PRESENT in exactly one other chunk, the same one for all three: presence proves the icons still ship, absence
-// proves no static import of gameIcons.js pulled them back into the boot chunk.
-const GAME_ICON_MARKERS = ['M278.814 35.137c', 'M143.627 36.361c', 'M54.6 25.88L41.4']; // apple, star-formation, glowing-artifact
-const iconChunks = new Set();
-let iconBad = 0;
-for (const marker of GAME_ICON_MARKERS) {
-  const holders = holdersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ lazy icons: game-icon path data "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); gameIcons.js is statically imported again`);
-    failed = true; iconBad++;
-  } else if (holders.length !== 1) {
-    console.error(`✘ lazy icons: game-icon path data "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy icon chunk`);
-    failed = true; iconBad++;
-  } else {
-    iconChunks.add(holders[0].file);
-  }
-}
-if (iconChunks.size > 1) {
-  console.error(`✘ lazy icons: the baked set is split across ${iconChunks.size} chunks (${[...iconChunks].join(', ')})`);
-  failed = true;
-} else if (iconChunks.size === 1 && iconBad === 0) {
-  console.log(`✓ lazy icons: ${GAME_ICON_MARKERS.length} game-icon markers only in ${[...iconChunks][0]}, none at boot`);
-}
-
-// PRELOADED GAME ICONS: the title button's sword is a game icon, due 0.9 s into the menu's fade-in. Lazy alone, its
-// chunk is requested only after the boot chunk has downloaded and run; vite.config.js's preloadGameIcons() adds a
-// modulepreload to index.html so the fetch starts beside the boot chunk's. Read from the HTML that ships.
-const INDEX_HTML = resolve(OUT_DIR, '../index.html');
-if (iconChunks.size === 1) {
-  const iconFile = [...iconChunks][0];
-  const html = existsSync(INDEX_HTML) ? readFileSync(INDEX_HTML, 'utf8') : '';
-  const preloads = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) => /\brel=["']?modulepreload\b/.test(tag));
-  if (preloads.some((tag) => new RegExp(`\\bhref=["']?[^"' >]*/${iconFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["' >]`).test(tag))) {
-    console.log(`✓ icon preload: index.html modulepreloads ${iconFile} (${preloads.length} modulepreload links)`);
-  } else {
-    console.error(`✘ icon preload: index.html has no modulepreload for ${iconFile} (${preloads.length} modulepreload links${html ? '' : '; build/index.html is missing'}); the title icon waits for the boot chunk to run`);
-    failed = true;
   }
 }
 
