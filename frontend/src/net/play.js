@@ -21,6 +21,7 @@ import { createWorldSync } from './worldSync.js';
 
 export const MAX_PLAYERS = 4;
 const SEND_MS = 50;
+const SLOWEST_MS = 400;
 const ROLL_MS = 250;
 const SETTLE_MS = 1000;
 /** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
@@ -136,8 +137,13 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const mine = selfPacket();
     const at = me();
     const state = (peer, players) => {
+      const link = links.get(peer.id)?.link;
+      // A page drawing a few frames a second hears about one message between two of them: told twenty times a second it
+      // fell further behind with each, until its friend stood where they had been ten seconds ago. Told less, it keeps up.
+      if (!link || now - (link.toldAt ?? -Infinity) < Math.min(link.rtt / 4, SLOWEST_MS) - 4) return;
+      link.toldAt = now;
       const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)), boss });
-      links.get(peer.id)?.link.sendFast(buf);
+      link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
     if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, [mine]); return; }
