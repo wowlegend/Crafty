@@ -161,7 +161,7 @@ describe('wired: Terrain feeds it, the far field reads it (weak, structural)', (
     // ...and the streamer and the block edits index chunks the same way (review #4, R5.8).
     // (chunkOf moved to world/chunkLayout.js with the rest of the layout — R7.2; loadedChunks re-exports it.)
     expect(carriersOf(/Math\.floor\([^)]*\/ CHUNK_SIZE\)/), 'a second chunk-index definition is back').toEqual(['world/chunkLayout.js']);
-    expect(carriersOf(/const playerCx = chunkOf\(camera\.position\.x\);/)).toEqual(['world/Terrain.jsx']);
+    expect(carriersOf(/const ccx = chunkOf\(x\), ccz = chunkOf\(z\);/)).toEqual(['world/chunkStreamer.js']);
     // ...and no literal chunk size anywhere (review #5, R6.7: boss voxel destruction, the save's block replay and
     // the Blight-Heart chunk each divided by a typed 16). The one /16 left is a music arpeggio step, not a chunk.
     expect(carriersOf(/Math\.floor\([^)]*\/\s*16\)/), 'a literal /16 chunk index is back').toEqual(['SoundManager.jsx']);
