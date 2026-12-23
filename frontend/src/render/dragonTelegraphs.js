@@ -9,16 +9,21 @@ import { DRAGON_MOVES } from '../game/dragonMoves.js';
  *  the summons' ring an outline a tenth of its radius wide, the fireball's mark a filled disc, the bite's a filled sector
  *  of its arc from the dragon out, centred on its local +X. The filled shapes are rings from the centre in eight bands,
  *  not three's CircleGeometry fan, so the vertices they drape over the ground (placeDecal) lie inside them too. */
+const sector = (arc, segments) => Object.freeze([0, 1, segments, 8, -arc / 2, arc]);
+/** A lane's width over its length: a dash's reach to either side of its line. */
+const LANE = (DRAGON_MOVES.charge.touch * 2) / DRAGON_MOVES.charge.length;
 export const DECAL_GEOMETRY = Object.freeze({
   ring: Object.freeze([0.9, 1, 64, 1]),
   disc: Object.freeze([0, 1, 40, 8]),
-  arc: Object.freeze([0, 1, 32, 8, -DRAGON_MOVES.bite.arc / 2, DRAGON_MOVES.bite.arc]),
-  // The tail sweep's: a sector of its (wider) arc, centred the same way.
-  sweep: Object.freeze([0, 1, 48, 8, -DRAGON_MOVES.tailSweep.arc / 2, DRAGON_MOVES.tailSweep.arc]),
+  arc: sector(DRAGON_MOVES.bite.arc, 32),
+  sweep: sector(DRAGON_MOVES.tailSweep.arc, 48),
+  cone: sector(DRAGON_MOVES.breath.arc, 24),
+  // A plane, not a ring: length, width, and its segments along and across, from the dragon out along local +X.
+  lane: Object.freeze([1, LANE, 26, 2]),
 });
 
-/** How far above the ground a decal is drawn. */
-export const DECAL_LIFT = 0.06;
+/** How far above the ground a decal is drawn: over the grass, which hid it. */
+export const DECAL_LIFT = 0.32;
 /** How far the ground may rise or fall between two drape samples beyond the samples' own spacing (two blocks and a
  *  little): a step inside a bite reads red on its top, while a canopy or a cliff top over the mark (the ground probe
  *  reads a column's topmost face) is a jump past it and leaves that point at the last ground walked. A slope of any
@@ -27,27 +32,19 @@ export const DRAPE_STEP = 2.2;
 /** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
 const DRAPE_SAMPLES = 8;
 
-/**
- * The decal for a windup event from game/dragonMoves.js windUp, with the dragon at `boss` ({ x, z }): the bite and
- * dive-bite a sector of their reach about their heading, the roar and the summons a ring of their radius on the dragon,
- * the fireball a disc of the radius it hits within on its mark. The lava gets none: its zone's own forming ring is its
- * tell.
- */
+/** The decal for a windup event from game/dragonMoves.js windUp, with the dragon at `boss` ({ x, z }), or null. */
 export function decalFor(ev, boss) {
+  const at = { x: boss?.x, z: boss?.z, radius: ev.radius };
   switch (ev.move) {
-    case 'bite':
-    case 'diveBite':
-      return { shape: 'arc', x: boss.x, z: boss.z, radius: ev.radius, heading: ev.heading };
-    case 'roar':
-    case 'summon':
-      return { shape: 'ring', x: boss.x, z: boss.z, radius: ev.radius };
-    case 'tailSweep':
-      return { shape: 'sweep', x: boss.x, z: boss.z, radius: ev.radius, heading: ev.heading };
-    case 'fireball':
-    case 'diveBomb':
-      return { shape: 'disc', x: ev.at.x, z: ev.at.z, radius: ev.radius };
-    default:
-      return null;
+    case 'bite': return { shape: 'arc', ...at, heading: ev.heading };
+    case 'tailSweep': return { shape: 'sweep', ...at, heading: ev.heading };
+    case 'breath': return { shape: 'cone', ...at, heading: ev.heading };
+    case 'swoop':
+    case 'charge': return { shape: 'lane', ...at, heading: ev.heading };
+    case 'roar': case 'summon': case 'takeoff': case 'rage': return { shape: 'ring', ...at };
+    case 'fireball': case 'diveBomb': return { shape: 'disc', x: ev.at.x, z: ev.at.z, radius: ev.radius };
+    // The lava's own forming ring is its tell, and each ember of the rain shows its own mark.
+    default: return null;
   }
 }
 
@@ -74,7 +71,7 @@ export function decalSpin(heading) {
 export function placeDecal(obj, d, y, groundAt) {
   obj.position.set(d.x, y, d.z);
   obj.scale.setScalar(d.radius);
-  const spin = d.shape === 'arc' || d.shape === 'sweep' ? decalSpin(d.heading) : 0;
+  const spin = d.heading === undefined ? 0 : decalSpin(d.heading);
   obj.rotation.set(-Math.PI / 2, 0, spin);
   const pos = obj.geometry?.attributes?.position;
   if (!pos) return;

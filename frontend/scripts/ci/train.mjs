@@ -166,7 +166,7 @@ function depart(ready) {
       waits.set(pr.sha, no.wait);
     }
   }
-  if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return;
+  if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
   const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, at: Date.now() };
   git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${car.branch}`);
   dispatch('ci.yml', car.branch);
@@ -174,6 +174,7 @@ function depart(ready) {
   departed = Date.now();
   log(`car ${n}: ${names(riders)} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead`);
   for (const p of riders) status(p.sha, 'pending', `in car ${n} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead of it`);
+  return true;
 }
 const waits = new Map(); // sha: what it was last said to wait for
 
@@ -297,8 +298,9 @@ async function round() {
   const fresh = go.filter((p) => tryGit('merge-base', '--is-ancestor', p.sha, 'origin/main') === null);
   fresh.sort((a, b) => seats.has(a.number) - seats.has(b.number));
   // One whose own checks still run rides apart from those that passed: a red one takes its whole car off the line.
+  // The sound ones may all wait for a car ahead, and then hold no one.
   const sound = fresh.filter((p) => p.sound);
-  if (fresh.length) depart(sound.length ? sound : fresh);
+  if (!sound.length || !depart(sound)) depart(fresh.filter((p) => !p.sound));
   return true;
 }
 

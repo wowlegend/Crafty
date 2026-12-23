@@ -32,6 +32,7 @@ env:
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
