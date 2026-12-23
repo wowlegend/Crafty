@@ -14,6 +14,8 @@ export function body() {
   return t ? { x: t.x, y: t.y, z: t.z, feet: t.y - 0.9 } : null;
 }
 export const eye = () => { const c = S().gameCamera.position; return { x: c.x, y: c.y, z: c.z }; };
+/** Which way the view looks, degrees: round, and up. */
+export const looks = () => { const r = S().gameCamera.rotation; return [r.y, r.x].map((v) => Math.round((v * 1800) / Math.PI) / 10); };
 export const mobs = () => [...eyes().mobs.entities];
 export const villager = (role) => mobs().find((e) => e.isNPC && e.role === role);
 

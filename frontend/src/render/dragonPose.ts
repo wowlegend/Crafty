@@ -4,7 +4,7 @@
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
 import type { BossCombat } from '../game/bossCombat.ts';
-import { DRAGON_MOVES, type DragonMove } from '../game/dragonMoves.ts';
+import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_DEATH_S } from '../game/slowMo.ts';
 import type { DragonHeld, DragonLoop } from './dragonInstance.ts';
@@ -131,7 +131,7 @@ export function dragonPose(rec: Fight, mem: DragonMemory, now: number, x: number
   const told = rec.move && TELL[rec.move];
   if (rec.move && told && until > 0) {
     const clip = told[0];
-    const ramp = windupRamp(now, until, DRAGON_MOVES[rec.move].windupMs);
+    const ramp = windupRamp(now, until, tellMs(rec));
     out.held = clip;
     out.t = ramp * (clip === 'roar' ? ROAR_PEAK_S : DRAGON_CLIP_S[clip]);
     return out;

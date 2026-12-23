@@ -98,7 +98,7 @@ const thePowers = ({ progression, ...rest }) => ({
   ...rest,
   progression: {
     ...progression, talentPoints: 0, runeBook: fromOld(progression.level, progression.unlockedTalents, progression.talentPoints),
-    unlockedTalents: progression.unlockedTalents.soulbind_snare ? { soulbind_snare: 1 } : {},
+    unlockedTalents: Object.fromEntries(Object.entries(progression.unlockedTalents).filter(([id]) => id.startsWith('soulbind_'))), // its places for bound creatures
   },
 });
 /** What a save comes back as, where that is not what it says. */
