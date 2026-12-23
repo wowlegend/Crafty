@@ -1,0 +1,11 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (36 s played in 8 s) {"weapon":"Twin Knives"} {"steps":1087,"swings":21,"casts":9,"dodges":4,"heavies":1,"roars":2,"jumps":4,"metres":175}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"9","left":17} {"steps":40,"metres":11}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":294,"metres":53}
+  page error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+
+STOP powers (214 s played in 30 s) {"casts":22,"lit":11,"blows":1,"grown":6,"greats":9,"burst":1} {"steps":6499,"casts":23,"jumps":1,"metres":87}
+::error title=The robot stopped at "powers" (keys)::the page threw: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+ok   watchtower (11 s played in 4 s) {"metres":31,"steps":65,"health":215} {"steps":334,"jumps":3,"metres":78}
+
+robot (keys): 5 of 6 legs, 5 min of play in 0.8 min; stopped at "powers"
