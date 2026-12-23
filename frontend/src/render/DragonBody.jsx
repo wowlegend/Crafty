@@ -82,7 +82,7 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
       return;
     }
     root.getWorldPosition(_at);
-    stepDragonBody(inst, dt, dragonPose(bossCombat, mem.current, now, _at.x, _at.y, _at.z, dt, pose.current));
+    stepDragonBody(inst, dt, dragonPose(bossCombat, mem.current, now, _at.x, _at.y, _at.z, dt, pose.current, bossCombat.active ? 0 : bossCombat.dyingAt));
   });
 
   return (
