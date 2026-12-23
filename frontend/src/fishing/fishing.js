@@ -33,6 +33,7 @@ import { CatchCard, FishingPrompt, LineGauge } from './hud.jsx';
 const STRAY_M = 5; // walking this far from where the cast was made pulls the line in
 const CARD_MS = 5200;
 const LOOK_S = 0.25;
+const SLAM_HURT = 14;
 const SUPPER = 0.15, SUPPER_XP = 2;
 const XP = Object.freeze({ common: 4, uncommon: 10, rare: 25, epic: 40, legendary: 90, mythic: 200 });
 
@@ -65,9 +66,9 @@ function clear(eye, to) {
   return !hit || hit.toi > d - 0.5;
 }
 
-/** Whether the player has the hands and the peace to fish. */
-const free = (s) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !travelPose.mode && travelPose.line === 0
-  && isCalm(getStance(), s.lastHurtAt, worldNow());
+/** Whether the player has the hands to fish, and (free) the peace. */
+const hands = (s) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !travelPose.mode && travelPose.line === 0;
+const free = (s) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
   const s = state(), cam = s.gameCamera;
@@ -92,14 +93,14 @@ function stop() {
   at = null;
   held = false;
   fishPose.cast = null;
-  useGameStore.setState({ fishing: false });
+  useGameStore.setState({ fishing: false, fishMonster: false });
 }
 
 function pay(caught) {
   const s = state();
   const { book, first, record } = writeCatch(s.fishBook, caught);
   // The find is what pays: the twentieth of a kind is supper, or a beach would out-earn the nights.
-  const news = first || record;
+  const news = first || record || caught.monster;
   const coins = news ? caught.coins : Math.max(1, Math.round(caught.coins * SUPPER));
   useGameStore.setState({ fishBook: book, fishCard: { id: caught.id, rarity: caught.rarity, cm: caught.cm ?? 0, coins, first, record, flotsam: !!caught.flotsam } });
   s.addCoins?.(coins);
@@ -115,12 +116,12 @@ function press(hold = true) {
   if (!line) return false;
   if (hold) held = true;
   const did = pressLine(line, Math.random);
-  if (did === 'hooked') say('strike', floatPlace());
+  if (did === 'hooked') { say('strike', floatPlace()); if (line.prey.monster) useGameStore.setState({ fishMonster: true }); }
   if (did === 'in') { say('lineIn', floatPlace()); stop(); }
   return true;
 }
 
-const HEARD = { splash: 'floatDown', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishOut', away: 'lineIn' };
+const HEARD = { splash: 'floatDown', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishOut', rear: 'wyrmRear', slam: 'wyrmSlam', away: 'lineIn' };
 const TOLD = { snapped: 'fish.snapped', away: 'fish.away' };
 
 /** One frame of world time. */
@@ -138,10 +139,14 @@ function step(dt) {
   }
   const p = cam.position;
   // A fish already out of the water is caught, whatever comes at its angler.
-  if (line.phase !== 'land' && (Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !free(s))) { say('lineIn', floatPlace()); stop(); return; }
+  if (line.phase !== 'land' && (Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !(line.prey.monster && line.phase === 'fight' ? hands(s) : free(s)))) { say('lineIn', floatPlace()); stop(); return; }
   const what = stepLine(line, held || keyHeld, dt, Math.random);
   if (what && HEARD[what]) say(HEARD[what], floatPlace(), 1, 34);
   if (what && TOLD[what]) s.addNotification?.(TOLD[what], 'info');
+  if (what === 'slam' && deeds.grounded) { // the wave it throws goes under a jump
+    line.tension = Math.min(0.95, line.tension + 0.2);
+    s.damagePlayer?.(SLAM_HURT, 'tidewyrm', { x: fishPose.fx, y: fishPose.fy, z: fishPose.fz });
+  }
   if (what === 'caught') pay(line.prey);
   if (line.phase === 'done') stop();
 }

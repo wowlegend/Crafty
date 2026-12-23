@@ -39,7 +39,7 @@ export function LineGauge() {
       const biting = c?.phase === 'bite', fighting = c?.phase === 'fight';
       root.current.style.opacity = biting || fighting ? '1' : '0';
       if (!biting && !fighting) { say(''); return; }
-      say(biting ? 'fish.now' : c.running && c.tension > 0.3 ? 'fish.ease' : 'fish.reel');
+      say(biting ? 'fish.now' : c.pullOut ? 'fish.hold' : c.rear > 0 ? 'fish.jump' : c.running && c.tension > 0.3 ? 'fish.ease' : 'fish.reel');
       const k = fighting ? Math.min(1, c.tension) : 0;
       bar.current.style.transform = `scaleX(${k.toFixed(3)})`;
       bar.current.style.background = k > 0.7 ? TAUT : WARM;

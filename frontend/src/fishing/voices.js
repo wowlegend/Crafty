@@ -30,6 +30,9 @@ export const FISHING_VOICES = Object.freeze({
   lineSnap: (ctx) => synth(ctx, 0.5, (t, noise) => noise(0.8) * Math.exp(-t * 90) + 0.7 * Math.sin(TAU * (520 - 700 * t) * t) * Math.exp(-t * 16)),
   lineIn: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.6) * Math.pow(Math.max(0, Math.sin(TAU * (26 + 30 * t) * t)), 10) + plip(t, 0.02, 600, 0.3)),
   fishOut: (ctx) => synth(ctx, 0.9, (t, noise) => 1.1 * noise(0.5) * Math.exp(-t * 7) + plip(t, 0.12, 700, 0.3) + plip(t, 0.22, 940, 0.25) + plip(t, 0.34, 820, 0.2)),
+  // The Tidewyrm out of the water: a low call with the sea running off it; and down again, the whole bay at once.
+  wyrmRear: (ctx) => synth(ctx, 1.6, (t, noise) => { const f = 74 + 40 * Math.sin(Math.min(1, t / 0.9) * Math.PI); return 0.5 * bump(t, 0.6, 0.45) * Math.sign(Math.sin(TAU * f * t)) * (0.6 + 0.4 * Math.sin(TAU * 23 * t)) * 0.6 + 0.5 * bump(t, 0.6, 0.5) * Math.sin(TAU * f * 0.5 * t) + 0.5 * noise(0.3) * Math.exp(-t * 2); }),
+  wyrmSlam: (ctx) => synth(ctx, 1.5, (t, noise) => 0.9 * Math.sin(TAU * (70 - 26 * t) * t) * Math.exp(-t * 5) + 1.5 * noise(0.28) * Math.exp(-t * 3)),
   catchSmall: (ctx) => synth(ctx, 0.9, (t) => note(t, 0, 587, 0.4) + note(t, 0.1, 740, 0.4) + note(t, 0.2, 880, 0.5, 4)),
   catchGreat: (ctx) => synth(ctx, 2, (t) => note(t, 0, 440, 0.35, 3) + note(t, 0.12, 587, 0.35, 3) + note(t, 0.24, 740, 0.4, 3) + note(t, 0.4, 1174, 0.5, 2) + note(t, 0.52, 880, 0.3, 2)),
 });

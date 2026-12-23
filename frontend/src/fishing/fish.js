@@ -23,6 +23,9 @@ export const FISH = Object.freeze([
 ]);
 export const FISH_BY_ID = Object.freeze(Object.fromEntries(FISH.map((x) => [x.id, x])));
 
+/** What the deep holds. It is fought like a fish, only it is forty metres long and hits back (line.js `slam`). */
+export const TIDEWYRM = Object.freeze({ id: 'tidewyrm', rarity: 'mythic', cm: [3200, 5600], coins: 250, chance: 0.08, pull: 0.85, stamina: 4 });
+
 /** What is not a fish and comes up all the same. */
 export const FLOTSAM = Object.freeze([
   Object.freeze({ id: 'soggyboot', rarity: 'common', coins: 2, chance: 0.05 }),
@@ -47,9 +50,14 @@ export function shares(water) {
   return here.map(([x, w]) => [x, w / sum]);
 }
 
-/** What takes the hook, with its size: { id, rarity, cm, coins, fish } or { id, rarity, coins, flotsam: true }. `roll()` is 0 to 1. */
+/** What takes the hook, with its size: { id, rarity, cm, coins, fish } { id, rarity, coins, flotsam: true }, or the Tidewyrm with `monster: true`. `roll()` is 0 to 1. */
 export function takeBait(water, roll) {
   let r = roll();
+  if (water.depth >= SEASONED_DEEP_M && r < TIDEWYRM.chance) {
+    const long = TIDEWYRM.cm[0] + (TIDEWYRM.cm[1] - TIDEWYRM.cm[0]) * roll();
+    return { id: TIDEWYRM.id, rarity: TIDEWYRM.rarity, cm: Math.round(long), coins: TIDEWYRM.coins, fish: TIDEWYRM, monster: true };
+  }
+  r = roll();
   for (const x of FLOTSAM) { if (r < x.chance) return { id: x.id, rarity: x.rarity, coins: x.coins, flotsam: true }; r -= x.chance; }
   r = roll();
   const list = shares(water);

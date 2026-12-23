@@ -19,6 +19,9 @@ export const CAST = Object.freeze({
   landS: 0.85,
   farthest: 26,       // metres: it has taken all the line
 });
+/** A line on the Tidewyrm: it is hooked far out, fought across more water, and never comes to the hand. */
+export const WYRM = Object.freeze({ hookedAt: 25, farthest: 46, landAt: 12, landS: 3.4, rearS: 1.5, reel: 4.6 });
+
 
 /** A cast to a float `dist` metres off, with what will take it already on its way. `roll()` is 0 to 1. */
 export function cast(dist, prey, roll) {
@@ -28,7 +31,7 @@ export function cast(dist, prey, roll) {
   for (let i = 0; i < teases; i++) { nibbles.push(t); t += 0.9 + 1.5 * roll(); }
   return {
     phase: 'out', t: 0, eta: Math.max(0.35, dist / CAST.speed), dist, cast: dist, prey, nibbles, biteAt: t + 0.4 + 1.4 * roll(),
-    tension: 0, running: false, left: 0, runs: prey.fish?.stamina ?? 0, sway: roll() * 6.28, dip: 0, end: null, second: true,
+    tension: 0, rear: 0, pullOut: 0, running: false, left: 0, runs: prey.fish?.stamina ?? 0, sway: roll() * 6.28, dip: 0, end: null, second: true,
   };
 }
 
@@ -47,6 +50,7 @@ export function pressLine(c, roll) {
   if (c.phase === 'bite') {
     if (c.prey.flotsam) { to(c, 'fight'); c.runs = 0; return 'hooked'; }
     to(c, 'fight');
+    if (c.prey.monster) c.pullOut = WYRM.hookedAt;
     startRun(c, roll);
     return 'hooked';
   }
@@ -59,7 +63,7 @@ export function pressLine(c, roll) {
   return null;
 }
 
-/** `dt` seconds on, `held` the button down. Returns what just happened: 'splash', 'nibble', 'bite', 'away', 'run', 'tired', 'snapped', 'land', 'caught' or null. */
+/** `dt` seconds on, `held` the button down. Returns what just happened: 'splash', 'nibble', 'bite', 'away', 'run', 'tired', 'snapped', 'land', 'caught', the Tidewyrm's 'rear' and 'slam', or null. */
 export function stepLine(c, held, dt, roll) {
   c.t += dt;
   c.dip = Math.max(0, c.dip - dt * 4);
@@ -85,27 +89,40 @@ export function stepLine(c, held, dt, roll) {
     return 'nibble';
   }
   if (c.phase === 'fight') {
-    const pull = c.prey.fish?.pull ?? 0;
+    const pull = c.prey.fish?.pull ?? 0, wyrm = !!c.prey.monster;
     let said = null;
+    if (c.pullOut) { // it goes, and the line with it
+      c.dist = Math.min(c.pullOut, c.dist + 15 * dt);
+      if (c.dist >= c.pullOut) c.pullOut = 0;
+      return null;
+    }
+    if (c.rear > 0) { // out of the water over its angler: nothing gives until it comes down
+      c.rear -= dt;
+      if (!held) c.tension = Math.max(0, c.tension - CAST.ease * dt);
+      if (c.rear > 0) return null;
+      c.rear = 0;
+      return 'slam';
+    }
     if (c.running) {
       c.left -= dt;
-      if (c.left <= 0) { c.running = false; c.runs -= 1; c.left = 1.3 + 1.2 * roll(); said = 'tired'; }
+      if (c.left <= 0) { c.running = false; c.runs -= 1; c.left = 1.3 + 1.2 * roll(); said = 'tired'; if (wyrm) { c.rear = WYRM.rearS; said = 'rear'; } }
     } else if (c.runs > 0) {
       c.left -= dt;
       if (c.left <= 0) { startRun(c, roll); said = 'run'; }
     }
     c.sway += dt * (c.running ? 2.6 : 1);
     if (held) {
-      c.dist -= (c.running ? CAST.reelRun : CAST.reel) * dt;
+      c.dist -= (c.running ? CAST.reelRun : wyrm ? WYRM.reel : CAST.reel) * dt;
       c.tension += (c.running ? CAST.tight * (0.3 + 0.7 * pull) : CAST.steady) * dt;
     } else {
       c.dist += (c.running ? CAST.run * pull : 0) * dt;
       c.tension = Math.max(0, c.tension - CAST.ease * dt);
     }
-    if (c.tension >= 1 || c.dist > CAST.farthest) { over(c, 'snapped'); return 'snapped'; }
-    if (c.dist <= CAST.landAt) { c.dist = CAST.landAt; to(c, 'land'); return 'land'; }
+    if (c.tension >= 1 || c.dist > (wyrm ? WYRM.farthest : CAST.farthest)) { over(c, 'snapped'); return 'snapped'; }
+    const landAt = wyrm ? WYRM.landAt : CAST.landAt;
+    if (c.dist <= landAt) { c.dist = landAt; to(c, 'land'); return 'land'; }
     return said;
   }
-  if (c.phase === 'land' && c.t >= CAST.landS) { over(c, 'caught'); return 'caught'; }
+  if (c.phase === 'land' && c.t >= (c.prey.monster ? WYRM.landS : CAST.landS)) { over(c, 'caught'); return 'caught'; }
   return null;
 }

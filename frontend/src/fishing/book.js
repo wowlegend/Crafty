@@ -19,7 +19,7 @@ export function liveBook(raw) {
   if (!raw || typeof raw !== 'object') return out;
   for (const [id, r] of Object.entries(raw).slice(0, MOST)) {
     const n = Math.floor(Number(r?.n));
-    if (/^[a-z]{2,24}$/.test(id) && n > 0) out[id] = { n: Math.min(n, 1e6), best: Math.min(1000, Math.max(0, Number(r.best) || 0)) };
+    if (/^[a-z]{2,24}$/.test(id) && n > 0) out[id] = { n: Math.min(n, 1e6), best: Math.min(9999, Math.max(0, Number(r.best) || 0)) };
   }
   return out;
 }
