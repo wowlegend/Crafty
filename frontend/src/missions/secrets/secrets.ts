@@ -1,117 +1,116 @@
-// secrets.ts: what the statues between the missions hold (owl.ts), in the running game. No card, no needle on the compass:
-// a player finds one by looking. How far each has been found is the world's, in the missions' records' `secrets` by the
-// statue's place; what it gives is each player's own.
+// secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts). No
+// needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
+// missions' records' `secrets` by the statue's place; what it gives is each player's own.
 import { act, leadsWorld, onAct } from '../../net/role.ts';
-import { anyPlayerWithin, me, players } from '../../net/players.ts';
+import { me, players } from '../../net/players.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { owe } from '../../powers/book.ts';
+import type { Cast } from '../../powers/elements.ts';
 import type { GameState } from '../../store/gameState.ts';
-import type { Flat } from '../../types/place.ts';
+import type { Flat, Point } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
-import type { Line, Vars } from '../../i18n/i18n.ts';
-import { BURROW, EYES, HOME, OPEN, RISE_MS, STARTLE_M, foundOf, fromOwl, hidesOf, mouseAt } from './owl.ts';
-import { statuesNear, type Statue } from './statues.ts';
+import type { Line } from '../../i18n/i18n.ts';
+import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
+import { foundOf, OPEN, type Kind, type Shared } from './kind.ts';
+import { makeKing } from './king.ts';
+import { makeOwl } from './owl.ts';
+import { statueAt, statuesNear, type Statue } from './statues.ts';
 
-/** How far off an owl's eyes are drawn; how near one is watched for a player at the mouse; who is told and paid; the chest's reach. */
-const SEEN_M = 240, WATCH_M = 60, HERE_M = 70, ASLEEP_M = 15, OPEN_M = 2.6;
-/** How far a player goes before the owls about them are looked for again. */
+/** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
+const SEEN_M = 240, WATCH_M = 60, HERE_M = 70;
+/** How far a player goes before the statues about them are looked for again. */
 const AGAIN_M = 24;
-/** How long the mouse sits before it can be startled again. */
-const CATCH_BREATH_MS = 600;
 const COINS = 60, XP = 80;
-
-export interface Owl extends Statue { hides: Flat[]; burrow: Flat }
 
 export type Secrets = ReturnType<typeof makeSecrets>;
 export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>) {
-  const known = new Map<string, Owl>(), hinted = new Set<string>();
-  let from: Flat | null = null, near: readonly Owl[] = [];
+  const once = new Set<string>();
+  let from: Flat | null = null, near: readonly Statue[] = [];
   let told: Record<string, number> = {}; // what this browser has shown of each
   let moved: Record<string, number> = {}; // when it saw each last move, on the world's clock
+  let due: { at: number; then: () => void }[] = [];
 
   const record = () => (getState().missions?.secrets ?? {}) as Readonly<Record<string, unknown>>;
-  const found = (key: string) => foundOf(record()[key]);
-  const awake = () => { const s = getState(); return s.isDay === false || isDuskApproaching(s.gameTime, true); };
-  const owlOf = (s: Statue): Owl => {
-    let o = known.get(s.key);
-    if (!o) known.set(s.key, o = { ...s, hides: hidesOf(s), burrow: fromOwl(s, BURROW) });
-    return o;
+  const shared: Shared = {
+    found: (key) => foundOf(record()[key]),
+    since: (key) => now() - (moved[key] ?? -1e9),
+    move: (key, n) => setState({ missions: { ...getState().missions, secrets: { ...record(), [key]: n } } }),
+    ask: (s, step) => act('missions.secrets', { key: s.key, step }),
+    last: (kind) => (Object.keys(record()).some((key) => record()[key] === OPEN && statueAt(key)?.kind === kind) ? OPEN + 1 : OPEN),
+    away: (p, q) => Math.hypot(p.x - q.x, p.z - q.z),
+    say: (key, vars) => getState().addNotification?.(key, 'quest', vars && { vars }),
+    sound: (name, p, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach),
+    once: (what) => !once.has(what) && !!once.add(what),
+    later: (ms, then) => { due.push({ at: now() + ms, then }); },
+    night: () => { const s = getState(); return s.isDay === false || isDuskApproaching(s.gameTime, true); },
   };
-  const owls = (at: Flat, reach: number) => statuesNear(at, reach, ['owl']).map(owlOf);
-  const since = (key: string) => now() - (moved[key] ?? -1e9);
-  const away = (p: Flat, q: Flat) => Math.hypot(p.x - q.x, p.z - q.z);
-  const say = (key: Line, vars?: Vars) => getState().addNotification?.(key, 'quest', vars && { vars });
-  const mouse = (o: Owl) => mouseAt(o.hides, o.burrow, Math.min(found(o.key), HOME), since(o.key));
-  /** The owl whose chest is up, shut and in reach of the player. */
-  const chestHere = () => near.find((o) => found(o.key) === HOME && since(o.key) > RISE_MS && away(me(), o.burrow) < OPEN_M) ?? null;
+  const { found, away, say } = shared;
+  const owl = makeOwl(shared), king = makeKing(shared);
+  const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king };
+  const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
-  const move = (key: string, n: number) => setState({ missions: { ...getState().missions, secrets: { ...record(), [key]: n } } });
   onAct('missions.secrets', (args, by) => {
-    const key = args?.key;
-    if (typeof key !== 'string' || found(key) !== HOME) return;
-    if (!statuesNear(by, WATCH_M, ['owl']).some((s) => s.key === key && away(by, fromOwl(s, BURROW)) < OPEN_M + 5)) return;
-    // The first owl a world gives up keeps a rune, those after it coins.
-    move(key, Object.values(record()).some((n) => n === OPEN) ? OPEN + 1 : OPEN);
+    const s = typeof args?.key === 'string' ? statueAt(args.key) : null;
+    if (!s || !kinds[s.kind]) return;
+    const n = of(s).asked(s, found(s.key), by, typeof args?.step === 'string' ? args.step : undefined);
+    if (n !== null) shared.move(s.key, n);
   });
 
-  const pay = (n: number) => {
+  const pay = ({ rune, coins }: Kind['prize'], n: number) => {
     const s = getState();
-    if (n === OPEN) { setState({ runeBook: owe(s.runeBook, s.level) }); say('secret.owl.rune'); say('notice.rune', { key: 'K' }); } else { s.addCoins?.(COINS); say('secret.owl.coins', { coins: COINS }); }
+    if (n === OPEN) { setState({ runeBook: owe(s.runeBook, s.level) }); say(rune); say('notice.rune', { key: 'K' }); } else { s.addCoins?.(COINS); say(coins, { coins: COINS }); }
     s.grantXP?.(XP, 'Quest');
   };
 
   return {
-    awake, found, since, mouse,
-    /** The owls in sight: a new list when one comes or goes. */
+    owl, king, found, since: shared.since, night: shared.night,
+    /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
-    use() { const o = chestHere(); return !!o && act('missions.secrets', { key: o.key }); },
-    offer: (): Line | null => (chestHere() ? 'act.chest' : null),
+    use: () => near.some((s) => of(s).use?.(s)),
+    offer: (): Line | null => { for (const s of near) { const line = of(s).offer?.(s); if (line) return line; } return null; },
+    /** The player cast a spell. */
+    cast(el: Cast, at: Point, dir: Point) { for (const s of near) of(s).cast?.(s, el, at, dir); },
     /** Four times a second. */
     tick() {
       const p = me();
       if (!from || away(p, from) > AGAIN_M) {
         from = { x: p.x, z: p.z };
-        const next = owls(p, SEEN_M);
-        if (next.length !== near.length || next.some((o, i) => o !== near[i])) near = next;
+        const next = statuesNear(p, SEEN_M, names);
+        if (next.length !== near.length || next.some((s, i) => s.key !== near[i].key)) near = next;
       }
-      if (!near.length && players().length < 2) return;
-      const up = awake();
-      for (const o of near) {
-        const d = away(p, o), n = found(o.key), hint = `${o.key} ${up}`;
-        if (n >= HOME || hinted.has(hint) || (up ? n > 0 || d > WATCH_M : d > ASLEEP_M)) continue;
-        hinted.add(hint);
-        say(up ? 'secret.owl.awake' : 'secret.owl.asleep');
-        if (up) getState().playSpatialSound?.('owlCall', [o.x, o.y + EYES.up, o.z], 1, 90);
+      if (due.length) {
+        const ready = due.filter((d) => d.at <= now());
+        due = due.filter((d) => d.at > now());
+        for (const d of ready) d.then();
       }
-      if (!up || !leadsWorld()) return;
+      for (const s of near) of(s).tick(s, away(p, s));
+      if (!leadsWorld()) return;
+      const led = new Set<string>();
       for (const who of players()) {
-        for (const o of who.id === p.id ? near : owls(who, WATCH_M)) {
-          const n = found(o.key), at = n < HOME ? mouse(o) : null;
-          if (at && at.sat > CATCH_BREATH_MS && anyPlayerWithin(at.x, at.z, STARTLE_M)) move(o.key, n + 1);
+        for (const s of who.id === p.id ? near : statuesNear(who, WATCH_M, names)) {
+          if (led.has(s.key) || away(who, s) > WATCH_M) continue;
+          led.add(s.key);
+          of(s).lead?.(s);
         }
       }
     },
     /** The record moved, here or on the leader. */
     changed() {
       for (const key of Object.keys(record())) {
-        const n = found(key), was = told[key] ?? 0;
-        if (n === was) continue;
+        const n = found(key), was = told[key] ?? 0, s = n === was ? null : statueAt(key);
+        if (!s || !kinds[s.kind]) continue;
         told[key] = n;
         moved[key] = now();
-        const o = near.find((x) => x.key === key), here = !!o && away(me(), o) < HERE_M, s = getState();
-        if (o && here && n <= HOME) {
-          const at = o.hides[n - 1];
-          s.playSpatialSound?.('mouseRun', [at.x, o.y + 0.5, at.z], 1, 40);
-          s.playSpatialSound?.('owlCall', [o.x, o.y + EYES.up, o.z], 0.94 + 0.05 * n, 70);
-          if (n === 1) say('secret.owl.ran');
-          if (n === HOME) { say('secret.owl.home'); s.playSpatialSound?.('gateOpen', [o.burrow.x, o.y, o.burrow.z], 1.5, 40); }
+        const here = away(me(), s) < HERE_M, kind = of(s);
+        kind.changed(s, n, here);
+        if (n >= OPEN && was < OPEN && (here || leadsWorld())) {
+          if (kind.prizeIn) shared.later(kind.prizeIn, () => pay(kind.prize, n)); else pay(kind.prize, n);
         }
-        if (n >= OPEN && was < OPEN && (here || leadsWorld())) pay(n);
       }
     },
     /** Another world was loaded: what it has already given is not given again. */
     reset() {
-      known.clear(); hinted.clear(); from = null; near = [];
+      once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
     },

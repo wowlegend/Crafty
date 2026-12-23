@@ -10,3 +10,7 @@ times, the owl's eyes follow, and it goes to ground where a chest comes up.
 - **Nothing is stored but a count** (`missions.secrets`, by the statue's chunk). Where the mouse hides comes from the
   world's seed, so friends chase one mouse. The leader counts; each browser pays its own player.
 - Code: `src/missions/secrets/`. The next statue is a file beside `owl.ts`.
+
+The second is the fallen king: he asks three riddles, and the answer to each is a spell cast at his face (fire, frost,
+storm). He says when a player has not the power yet, so he is a reason to come back. An answer is read off where the player
+aims at the cast, not off what the spell hits: storm hits nothing on its way, and a thumb is not that exact.
