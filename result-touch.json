@@ -1,0 +1,40 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.109399999999965,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "walking to the crate (14, 3) took over 40 s | {\"at\":[13.3,55,4.7],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 58.839,
+   "real": 10.671700000000012,
+   "did": {
+    "steps": 1783,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 33,
+    "metres": 212
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ]
+}
