@@ -15,10 +15,10 @@ const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
 const PLACE: Readonly<Partial<Record<Step, Track>>> = { bell: 'temple', mirror: 'temple', tower: 'temple', maps: 'pirate' };
 
 /** PURE. `{ track, level }` for the store's state. */
-export function musicScene({ bossActive, fightSize = 0, missionHere, isDay }: Partial<Pick<GameState, 'bossActive' | 'fightSize' | 'missionHere' | 'isDay'>>): { track: Track; level: number } {
+export function musicScene({ bossActive, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'bossActive' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
   if (bossActive) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
-  return { track: PLACE[missionHere as Step] ?? (isDay ? 'day' : 'night'), level: 1 };
+  return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
 }
 
 /** The fight goes on this long after the last hunter fell or lost the player, so one kill in a pack does not stop the band. */
