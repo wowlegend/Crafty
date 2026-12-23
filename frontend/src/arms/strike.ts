@@ -62,6 +62,10 @@ export interface Strike {
   first?: boolean;
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
+  /** Which of the string's cuts it is, from 1, where the shape doesn't say. */
+  step?: number;
+  /** How it leans, where the blade's own path is known (fight/contact.ts slantOf). */
+  slant?: number;
   /** The blow as the powers know it, while an axe is out with it. */
   power?: Blow;
 }
@@ -261,7 +265,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
   turned = way !== undefined;
   if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
-  const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from.clone(), dir: _flat.clone() };
+  const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
   if (GameMethods.powers?.down(power)) return 'taken';
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
