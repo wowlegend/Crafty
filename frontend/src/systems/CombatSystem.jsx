@@ -268,9 +268,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
     // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
-    // feature; deleting the merchant is not.
+    // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos, lookDir, range = 4.5, angleRad = Math.PI / 2) =>
-      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad);
+      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad, useGameStore.getState().getMobFloor);
 
     // The zustand MIRROR of these was deleted 2026-08-11: it was write-only. All eleven live consumers
     // read the GameMethods singleton (Components, EnhancedMagicSystem, App, SquadAISystem, HurlSystem,

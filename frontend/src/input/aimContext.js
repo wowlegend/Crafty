@@ -7,6 +7,7 @@ import { isPointInCone } from '../combat/cone.js';
 import { peekStep, swingShape } from '../game/meleeString.js';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
+import { reachesDragon } from '../arms/armsWorld.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
 
 /**
@@ -35,7 +36,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }) {
   }
   if (!meleeHit && store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
-    if (bp) {
+    if (bp && reachesDragon(store.getMobFloor, playerPos)) {
       meleeHit = bossCombat.active
         ? bossHitByCone(bossCombat, playerPos, lookDir, reach, meleeArc)
         : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, reach, meleeArc);

@@ -38,6 +38,9 @@ import { noticeVoice } from '../audio/voicePick.js';
 import { simSeed } from '../game/simRandom.js';
 import { net } from '../net/role.js';
 import { players } from '../net/players.js';
+import { pickPrey } from '../game/mobPrey.js';
+import { LEAP_RANGE } from '../game/mobSenses.js';
+import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
 // knockback main-thread, and runs the ambient hub-NPC routine. Extracted VERBATIM from
@@ -50,6 +53,19 @@ const AI_TICK_SEC = 1 / 15;
 // Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
 const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
 let _lastAggroGrowl = -Infinity;
+
+/** The mob's side of pickPrey, which reads a flat record: scratch. */
+const _seeker = { x: 0, y: 0, z: 0, prey: 0, isAggro: false };
+/** Whether a wall keeps this mob from the player it would strike. Beyond every blow's reach nobody asks. */
+function walledOff(e, prey, floorAt) {
+  if (e.passive) return false;
+  _seeker.x = e.position.x; _seeker.y = e.position.y; _seeker.z = e.position.z;
+  _seeker.prey = e.prey ?? 0;
+  _seeker.isAggro = e.isAggro;
+  const p = pickPrey(_seeker, prey);
+  if (Math.hypot(p.x - e.position.x, p.z - e.position.z) > LEAP_RANGE) return false;
+  return !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
+}
 
 export const AIWorkerSystem = () => {
   const tickAccumRef = useRef(0);
@@ -245,6 +261,12 @@ export const AIWorkerSystem = () => {
 
     const store = useGameStore.getState();
     const getMobFloor = store.getMobFloor;
+    // The worker measures every sense and reach test from this point, and the combat stance reads the same one
+    // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
+    const sense = playerSensePoint(camera, _sense);
+    const everyone = players();
+    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
+    const prey = (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z }));
     const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
       let grids = { heightGrid: null, sightGrid: null };
       if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
@@ -256,18 +278,14 @@ export const AIWorkerSystem = () => {
       return buildMobPayload(e, {
         speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, performance.now()), // zone slow + iceball spell-freeze (separate channels)
         ...grids,
+        walled: walledOff(e, prey, getMobFloor),
       });
     });
 
-    // The worker measures every sense and reach test from this point, and the combat stance reads the same one
-    // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
-    const sense = playerSensePoint(camera, _sense);
-    const everyone = players();
-    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
     workerRef.current.postMessage({
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
-      players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
+      players: prey,
       now,
       delta: tickDelta,
       mobs: mobsData,

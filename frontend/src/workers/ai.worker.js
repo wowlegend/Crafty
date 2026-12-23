@@ -80,7 +80,7 @@ self.onmessage = function(e) {
       let {
         id, passive, x, y, z, targetX, targetZ, isMoving, isAggro,
         lastAttackTime, windupUntil, damage, type, moveTimer, speed, rotation, health, maxHealth, heightGrid, sightGrid,
-        wanderRoll,
+        wanderRoll, walled = false,
         chargeX = 0, chargeZ = 0, chargeAt = 0, chargeReadyAt = 0,
       } = entity;
       let charging = false; // the shoulder charge is under way this tick (game/mobMovement.js)
@@ -212,15 +212,15 @@ self.onmessage = function(e) {
             }
           }
         } else if (type === 'spider') {
-          // Leaping / Charging Logic
+          // Leaping / Charging Logic. A wall between them stops the leap and the bite (combat/blowPath.ts): it climbs over.
           isMoving = true;
           targetX = playerX;
           targetZ = playerZ;
           // B4: a leap may cover as much height as it does ground — a spider springing up a 6-block face is
           // a fair threat and keeps a low wall from being an auto-win. A swing may not.
-          if (canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
+          if (!walled && canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
             pendingAttack = { id, type: 'leap', damage: 8, position: [x, y, z] };
-          } else if (canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
+          } else if (!walled && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }
         } else {
@@ -246,7 +246,7 @@ self.onmessage = function(e) {
           isMoving = goal.phase !== 'brace' && !winded;
           // The brace is the TELL: plant and face the committed line, so a player reads where it will run.
           if (goal.phase === 'brace') rotation = Math.atan2(chargeX - x, chargeZ - z);
-          if (!winded && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
+          if (!winded && !walled && canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }
         }
@@ -324,8 +324,9 @@ self.onmessage = function(e) {
       }
       
       if (staggered) isMoving = false; // reeling: it does not advance while staggered
-      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js).
-      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging, entity.standoff)) isMoving = false;
+      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js), and one with a
+      // wall in the way walks on round it.
+      if (isAggro && !walled && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging, entity.standoff)) isMoving = false;
 
       // --- Step 4: Velocity Interpolation & Angle Rotation System ---
       if (isMoving) {

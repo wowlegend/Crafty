@@ -27,6 +27,7 @@
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
 import { bodySizeOf } from '../game/mobSlide.js';
+import { blowLands, feetOf, feetUnderSwing } from './blowPath.ts';
 import { isPointInCone } from './cone.js';
 
 /** The hub questgivers. Nothing may damage these — the hard invariant. */
@@ -77,11 +78,13 @@ export function isAutoTargetable(e) {
 
 const girth = (e) => { const [w, , d] = bodySizeOf(e); return Math.max(0, (w + d) / 4 - 0.35); };
 
-/** Everything the player's swing may legitimately connect with, inside the cone. */
-export function damageableInCone(entities, playerPos, lookDir, range, angleRad) {
+/** Everything the player's swing may legitimately connect with, inside the cone, with no wall of the ground `floorAt`
+ *  reads (the store's getMobFloor) between their chest at `playerPos` and it. */
+export function damageableInCone(entities, playerPos, lookDir, range, angleRad, floorAt = null) {
   return (entities || []).filter(
     // To its near side: a brute's arm in reach is a brute in reach.
     (e) => canPlayerDamage(e) && e.position && isPointInCone(playerPos, lookDir, e.position, range + girth(e), angleRad)
+      && blowLands(floorAt, playerPos, feetUnderSwing(playerPos.y), e.position, feetOf(e))
   );
 }
 
