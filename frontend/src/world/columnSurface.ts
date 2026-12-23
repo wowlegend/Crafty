@@ -5,8 +5,8 @@
 import { pickBiome, type Biome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
-import { inMissionBowl, missionIsle } from '../missions/sites.ts';
-import type { BlockId } from './blockIds.ts';
+import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
+import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import type { Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
@@ -64,6 +64,9 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
+  } else if (underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+    surfaceBlock = BLOCK_ID.dirt;
+    secondaryBlock = BLOCK_ID.dirt;
   } else if (snowCap) {
     surfaceBlock = SNOW;
     secondaryBlock = STONE;
