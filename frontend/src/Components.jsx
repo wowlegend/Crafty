@@ -6,7 +6,7 @@ import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale } from './game/hitstop.js';
-import { realDelta, worldDelta, worldNow, playNow, isWorldPaused } from './game/worldClock.js';
+import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
@@ -161,6 +161,7 @@ export const Player = ({ isWorldBuilt }) => {
   const { rapier, world } = useRapier();
 
   const velocityY = useRef(0);
+  const loftRef = useRef(null); // a speed up or down that a power asked for, taken by the next frame's fall
   const wetRef = useRef({ at: -9, stroke: 0 }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
   const haulsRef = useRef(false);       // whether the controller is set to climb one
@@ -423,6 +424,24 @@ export const Player = ({ isWorldBuilt }) => {
     }
   }, [camera, landBlow]);
 
+  // What the powers ask of the body and the hand (powers/PowersRig.tsx).
+  useEffect(() => {
+    const loft = (speed) => { loftRef.current = speed; };
+    const castPose = () => {
+      const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.cast));
+      setAttackType('spell');
+      endAttackAfter(150);
+    };
+    const carry = (p) => {
+      if (!rigidBodyRef.current) return;
+      placeBody(world, rigidBodyRef.current, p);
+      rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      velocityY.current = 0;
+    };
+    Object.assign(GameMethods, { loft, castPose, carry });
+    return () => { if (GameMethods.loft === loft) for (const k of ['loft', 'castPose', 'carry']) delete GameMethods[k]; };
+  }, [camera, world]);
+
   const triggerSpellCast = useCallback(() => {
     const now = performance.now();
     if (now - lastCastTime.current < CAST_COOLDOWN) return;
@@ -503,7 +522,8 @@ export const Player = ({ isWorldBuilt }) => {
       // S2-B1-M3: roar -> the abstract 'roar' intent (consumed by the transform SM in useFrame).
       // A locked Aspect verb teaches the unlock path at the press, once: a held key's auto-repeat says nothing more. An
       // unlocked verb the bar cannot pay for is told by the frame loop, where its reducer sees every other gate.
-      if (e.code === 'KeyR') {
+      if (e.code === 'KeyR' && GameMethods.powers) { if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) GameMethods.powers.awaken(); }
+      else if (e.code === 'KeyR') {
         setIntent('roar', true);
         if (!e.repeat) denyAspectPress('roar', useGameStore.getState());
       }
@@ -539,7 +559,8 @@ export const Player = ({ isWorldBuilt }) => {
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
       const express = titleViewOn() ? null : routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express && !e.repeat && GameMethods.ship?.verb()) return;
-      if (express === 'cast') triggerSpellCast();
+      if (express === 'cast' && GameMethods.powers) { if (!e.repeat) GameMethods.powers.press(); }
+      else if (express === 'cast') triggerSpellCast();
       else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
       else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
       else if (express === 'melee' && !e.repeat) { // a held T CHARGES a heavy now; its key-repeat used to spam taps
@@ -550,6 +571,8 @@ export const Player = ({ isWorldBuilt }) => {
       }
     };
     const handleKeyUp = (e) => {
+      if (e.code === 'KeyF') GameMethods.powers?.release();
+      else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
       // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
       if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); }
@@ -619,6 +642,7 @@ export const Player = ({ isWorldBuilt }) => {
         else triggerMeleeAttack();
       } else if (verb === 'cast') {
         if (store.voidhandHeld) voidhandVerbRef.current.cast = true;   // M3: HELD re-skin -> SM 'slam'
+        else if (GameMethods.powers) GameMethods.powers.press();
         else triggerSpellCast(); // S2-B4-M5: the latch resolves INSIDE this call, before the spawn
       } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
@@ -677,6 +701,8 @@ export const Player = ({ isWorldBuilt }) => {
     // the window mouse listeners and pressed the primary AGAIN as 'mouse' — the touch action button swung twice per tap,
     // and a tap on any other touch control swung, mined or placed. An echo is not input: installPrimaryMouse is the
     // echo-filtered mousedown / mouseup pair, and a mouseup takes its mousedown's verdict.
+    const onSecondUp = (e) => { if (e.button === 2) GameMethods.powers?.release(); };
+    window.addEventListener('mouseup', onSecondUp);
     const primaryMouse = installPrimaryMouse({ pressPrimary, releaseHeavySwing, now: () => performance.now() });
     // What a spec reads of the primary: the compatibility events dropped by type, the presses by source, and the verb
     // each source's last press was routed to.
@@ -687,6 +713,7 @@ export const Player = ({ isWorldBuilt }) => {
     const removeBlurReset = installBlurReset();
     return () => {
       primaryMouse.remove();
+      window.removeEventListener('mouseup', onSecondUp);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
@@ -1394,6 +1421,7 @@ export const Player = ({ isWorldBuilt }) => {
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     deeds.grounded = isGrounded;
     deeds.dodging = dodge.isActive;
+    GameMethods.powers?.dodging(dodge.isActive);
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
     // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or else the sea's or a river's.
     // The body's own lower end is what the water holds, whatever shape it wears. Nobody dives in a mission's room: its doors
@@ -1494,7 +1522,13 @@ export const Player = ({ isWorldBuilt }) => {
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
     const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
-    if (swimming) {
+    // A blow's own freeze holds the leap it gives until the body can move.
+    const lofted = isWorldFrozen() ? null : loftRef.current;
+    if (lofted !== null) loftRef.current = null;
+    if (lofted !== null && !swimming) {
+      velocityY.current = lofted;
+      lastGroundedAtRef.current = 0;
+    } else if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
       velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt)
         : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
@@ -1512,7 +1546,7 @@ export const Player = ({ isWorldBuilt }) => {
       velocityY.current = GLUE_VELOCITY;
     } else {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
-      velocityY.current = applyGravity(velocityY.current, loco.gravityMult, bodyDt);
+      velocityY.current = applyGravity(velocityY.current, loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1), bodyDt);
     }
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
