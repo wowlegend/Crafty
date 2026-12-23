@@ -438,7 +438,6 @@ interface Takes {
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
   setShowSeaMap: [show: boolean];
-  setShowHomeScreen: [show: boolean];
   addControlsCardMs: [ms: number];
   saveActiveWorld: [at: Point];
   /** A save as it was stored, and the slot it is from. */

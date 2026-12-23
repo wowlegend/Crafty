@@ -18,7 +18,7 @@ import {
   AchievementsPanel,
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
-  CoopPanel, HomeScreenPage,
+  CoopPanel,
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
@@ -28,9 +28,6 @@ import type { Quest } from './QuestSystem.tsx';
 import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice.ts';
 import { requestGameLock } from './input/pointerLock.ts';
-import { fillForPlay, watchFullScreen } from './input/fullScreen.ts';
-import { isInputLive } from './input/inputLive.ts';
-import { getInput } from './input/inputState.ts';
 import { useT } from './i18n/i18n.ts';
 import { useGameStore } from './store/useGameStore.jsx';
 import type { HudState } from './store/hudState.ts';
@@ -105,17 +102,12 @@ export function MenuSystem({
     // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
     // re-latches via player/keys.ts's pointer-lock writer -- idempotent).
     useGameStore.getState().markGameStarted();
-    fillForPlay();
   };
-  useEffect(() => watchFullScreen({
-    playing: () => isInputLive(useGameStore.getState(), getInput().active),
-    left: () => { useGameStore.getState().addNotification?.(t('notice.fullLeft'), 'info'); },
-  }), [t]);
   // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.
   const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
-  const openFromTitle = (panel: 'worlds' | 'friends' | 'settings' | 'homeScreen') => {
+  const openFromTitle = (panel: 'worlds' | 'friends' | 'settings') => {
     useGameStore.setState({ titleNotice: null });
-    ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends, settings: gameState.setShowSettings, homeScreen: gameState.setShowHomeScreen }[panel])(true);
+    ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends, settings: gameState.setShowSettings }[panel])(true);
   };
 
   // A tab in the strip opens its page and closes every other (ui/panelGroups.js).
@@ -285,7 +277,6 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowFriends(true);
               } : null}
-              onOpenHomeScreen={() => selectTab('showHomeScreen')}
               onOpenCredits={() => {
                 gameState.setShowSettings(false);
                 gameState.setShowCredits(true);
@@ -315,17 +306,6 @@ export function MenuSystem({
             <CoopPanel
               onClose={() => {
                 gameState.setShowFriends(false);
-                leavePanel();
-              }}
-            />
-          </Suspense>
-        )}
-        {gameState.showHomeScreen && (
-          <Suspense key="HomeScreenPage" fallback={null}>
-            <HomeScreenPage
-              onBack={toSettings}
-              onClose={() => {
-                gameState.setShowHomeScreen(false);
                 leavePanel();
               }}
             />

@@ -31,8 +31,6 @@ export const selectHudState = (state: GameState) => ({
   setShowPupName: state.setShowPupName,
   showSeaMap: state.showSeaMap,
   setShowSeaMap: state.setShowSeaMap,
-  showHomeScreen: state.showHomeScreen,
-  setShowHomeScreen: state.setShowHomeScreen,
   showWorldManager: state.showWorldManager,
   showFriends: state.showFriends,
   setShowFriends: state.setShowFriends,

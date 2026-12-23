@@ -71,9 +71,6 @@ export function useInputManager(gameSystems: { isAlive: boolean } | null) {
       if (event.code === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
-        // The browser lent the game its Esc (input/fullScreen.ts), so it did not take the mouse back itself: done here, which
-        // opens the pause page as any unlock does.
-        if (!anyPanelOpen && document.pointerLockElement) { releasePointerLock(); return; }
         // Every panel, from the one list (ui/panelGroups.js closeAllPanels over PANEL_FLAGS): a panel added later closes.
         if (anyPanelOpen) closeAllPanels(state);
         // Back into the game (under a lock the browser takes the Esc itself: App opens the pause panel on the unlock). The
