@@ -198,7 +198,6 @@ export const ZH_STRINGS = {
   'notice.rune': '有符文可选：按 {key}',
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚',
-  'combat.wallHit': '撞墙！',
   'combat.perfectDodge': '完美闪避！',
   'combat.counter': '反击！',
   

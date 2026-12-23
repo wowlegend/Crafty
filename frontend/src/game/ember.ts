@@ -1,7 +1,7 @@
 /**
- * ember.ts — the one Aspect meter (DECISIONS 2026-10-28 W1-H item 5). Pure: no store, no React.
+ * ember.ts — the fire the player carries (DECISIONS 2026-10-28 W1-H item 5). Pure: no store, no React.
  *
- * Day kills by the player's own hand and building by day fill it; the four Aspect verbs spend it at the prices below;
+ * Day kills by the player's own hand and building by day fill it; a full one wakes the Heart, or turns into the beast;
  * dawn empties it (the store's setGameTime). Building is capped per day because, with placement
  * costed, a place-and-break loop costs nothing but clicks. Kills are not capped: each one is a fight with a live mob.
  */
@@ -11,15 +11,10 @@ import { isPlainObject } from './saveSchema.ts';
 export const EMBER_MAX = 100;
 
 export const ROAR_COST = 100; // the roar takes a full bar
-export const GRAB_COST = 25;
-export const SNARE_COST = 35;
-export const FUSE_COST = 50;
-export const IMBUE_COST = 30;
 
 export const PLACE_GAIN = 2; // per placement action, not per cell: a footprint is one action
 
-// At least the dearest of the cheap verbs, so a day of building alone pays for any one grab, bind or imbue; below the
-// fuse and the roar, so the free loop can never pay for those.
+// Well below a full bar, so the free loop can never pay for the Heart.
 export const DAILY_BUILD_CAP = 40;
 
 /** Rounded and clamped to [0, EMBER_MAX]; anything that is not a finite number reads 0. */

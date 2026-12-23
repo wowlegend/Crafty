@@ -14,7 +14,7 @@
  *  - pressPrimary(button, source, at): the press runs the verb (the light swing, a mine, a cast — performVerb), and a
  *    left press that ATTACKED starts the heavy's charge for `source`, counted from `at` (the press event's own time)
  *    when the caller has it. Not in a beast form (R9.2: the form drops `heavy`, so a charge there only slowed the walk
- *    and threw a free light swing) and not with the voidhand full (R9.3).
+ *    and threw a free light swing).
  *  - releasePrimary(source, at): the input `source` came up. With input dead (paused, a panel, death) the charge is
  *    CANCELLED, never thrown; otherwise a release that finds the charge ready throws the heavy, the hold read on `at`
  *    (the lift event's own time) when the caller has it, so a tap whose lift is handled late is still a tap.
@@ -32,7 +32,7 @@ interface Deps {
   /** What a click of the mouse's `button` does here (Components.jsx). With no `by` it is a tap that nobody will let go of. */
   performVerb(button: number, by?: PressSource | 'use'): Pressed | undefined;
   setState(patch: Partial<GameState>): void;
-  getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
+  getState(): Partial<Pick<GameState, 'beastFormActive'>>;
   isInputLive(): boolean;
   throwHeavy(): void;
   now(): number;
@@ -62,7 +62,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
     verbs[source] = verb ?? null;
     const st = getState();
     // A beast's power (arms/beastPower.ts) is worth letting go at what claws cannot reach yet.
-    if (button === 0 && (verb === 'attack' || st.beastFormActive) && !st.voidhandHeld) pressHeavy(now(), source, at);
+    if (button === 0 && (verb === 'attack' || st.beastFormActive)) pressHeavy(now(), source, at);
     return verb;
   };
   // `source` is the input coming up: only the one holding the charge can release it (R9.3 — T's keyup used to end a
@@ -70,16 +70,12 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   const releasePrimary: PrimaryInput['releasePrimary'] = (source, at) => {
     const t = now();
     rod()?.release();
-    // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
-    if (!isInputLive() || getState().voidhandHeld) { cancelHeavy(); return; }
+    if (!isInputLive()) { cancelHeavy(); return; }
     if (releaseHeavy(t, source, at)) throwHeavy();
   };
   // T, the melee key (Kevin 2026-06-28), has no verb router: Components swings at its keydown, and the charge is the
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).
-  const pressKey: PrimaryInput['pressKey'] = (at) => {
-    const st = getState();
-    if (!st.voidhandHeld) pressHeavy(now(), 'key', at);
-  };
+  const pressKey: PrimaryInput['pressKey'] = (at) => { pressHeavy(now(), 'key', at); };
   setState({ performVerb, pressPrimary, releasePrimary });
   return {
     pressPrimary,

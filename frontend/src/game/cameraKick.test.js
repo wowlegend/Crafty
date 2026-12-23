@@ -31,8 +31,8 @@ describe('cameraKick', () => {
     expect(Number.isNaN(o.x)).toBe(false);
   });
 
-  it('exposes per-verb profiles (melee/cast/slam/land) + a sane decay', () => {
-    for (const v of ['melee', 'cast', 'slam', 'land']) {
+  it('exposes per-verb profiles (melee/cast/land) + a sane decay', () => {
+    for (const v of ['melee', 'cast', 'land']) {
       expect(Array.isArray(KICK_PROFILES[v]) && KICK_PROFILES[v].length === 3).toBe(true);
     }
     expect(KICK_DECAY).toBeGreaterThan(4);   // recovers in well under a second

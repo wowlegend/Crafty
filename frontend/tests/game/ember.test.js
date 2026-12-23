@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP,
+  EMBER_MAX, ROAR_COST, PLACE_GAIN, DAILY_BUILD_CAP,
   clampEmber, canAfford, emberForKill, emberForPlace, dailyCap, accrueBuild, readBuildDay, migrateBanks, emberFromSave,
   duskNotice,
 } from '../../src/game/ember.js';
@@ -11,7 +11,7 @@ import { KEY_MAP } from '../../src/game/keyMap.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 
 // EMBER (DECISIONS 2026-10-28 W1-H item 5; plan docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar
-// replaces the four Aspect banks: day kills and building fill it, the four verbs spend it at their old prices, and an
+// replaces the four Aspect banks: day kills and building fill it, the beast and the Heart spend it, and an
 // old save's four banks are added into it.
 //
 // WHAT THIS DOES NOT CHECK: the store's actions (tests/store/ember.test.js), the kill bus and the place executor
@@ -31,17 +31,16 @@ describe('the bar and its prices', () => {
     for (const bad of [NaN, Infinity, -Infinity, undefined, null, '40', {}]) expect(clampEmber(bad), `clampEmber(${String(bad)})`).toBe(0);
   });
 
-  it('keeps the four verbs at the prices their own meters charged', () => {
-    // The roar spent a full Ferocity bank (100); a grab 25 Kinetic; a bind 35 and a fuse 50 Soul; an imbue 30 Resonance.
-    expect({ ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST }).toEqual({ ROAR_COST: 100, GRAB_COST: 25, SNARE_COST: 35, FUSE_COST: 50, IMBUE_COST: 30 });
+  it('the roar takes a full bar', () => {
+    expect(ROAR_COST).toBe(EMBER_MAX);
   });
 
   it('canAfford is true exactly from the price up', () => {
-    for (const cost of [ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST]) {
+    for (const cost of [ROAR_COST, 25]) {
       expect(canAfford(cost - 1, cost), `one short of ${cost}`).toBe(false);
       expect(canAfford(cost, cost), `exactly ${cost}`).toBe(true);
     }
-    expect(canAfford(NaN, GRAB_COST)).toBe(false);
+    expect(canAfford(NaN, 25)).toBe(false);
   });
 });
 
@@ -69,11 +68,9 @@ describe('what fills it', () => {
 });
 
 describe('the daily build cap', () => {
-  // Building alone pays for any one grab, bind or imbue a day, never a fuse or the roar.
-  it('sits between the dearest cheap verb and the fuse', () => {
+  it('is well short of a full bar, so building alone never pays for the Heart or the roar', () => {
     expect(DAILY_BUILD_CAP).toBe(40);
-    expect(DAILY_BUILD_CAP).toBeGreaterThanOrEqual(Math.max(GRAB_COST, SNARE_COST, IMBUE_COST));
-    expect(DAILY_BUILD_CAP).toBeLessThan(FUSE_COST);
+    expect(DAILY_BUILD_CAP).toBeLessThan(ROAR_COST);
   });
 
   it('twenty placements in one day fill the allowance, and the twenty-first adds nothing', () => {

@@ -232,7 +232,6 @@ export const STRINGS = {
     'notice.rune': 'A rune to choose: press {key}',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll',
-    'combat.wallHit': 'Wall slam!',
     'combat.perfectDodge': 'Perfect!',
     'combat.counter': 'Counter!',
     'a11y.pause': 'Pause',

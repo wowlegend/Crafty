@@ -15,12 +15,11 @@ export const KICK_DECAY = 14;
 
 /**
  * Per-verb impulse in camera-local axes [right(+x), up(+y), forward(+z)] -- kept small (a few cm).
- * melee = a down+back thunk (recoil); cast = a slight up+forward push; slam = hard down; land = down bob.
+ * melee = a down+back thunk (recoil); cast = a slight up+forward push; land = down bob.
  */
-export const KICK_PROFILES: Readonly<Record<'melee' | 'cast' | 'slam' | 'land' | 'hurt', Triple>> = {
+export const KICK_PROFILES: Readonly<Record<'melee' | 'cast' | 'land' | 'hurt', Triple>> = {
   melee: [0, -0.07, -0.09], // down + BACK (recoil away from look-dir)
   cast: [0, 0.03, 0.10],    // up + forward push
-  slam: [0, -0.16, 0.06],   // hard down + slight forward
   land: [0, -0.12, 0],      // straight down
   // E-ter: being HIT. Down + BACK, and deliberately the largest profile here: it is the only one the player
   // does not choose, so it has to register as something happening TO them rather than by them. Its back push is

@@ -8,9 +8,6 @@ import type { Verb } from '../store/gameState.ts';
 
 /** What the aim is at, built once per click (aimContext.ts). */
 export interface ClickAim {
-  /** voidhandHeld (M3's SM re-skins attack/cast to HURL/SLAM downstream — this router is UNCHANGED at M3; held also
-   *  short-circuits terrain: you AIM at your own wall for the 3x anvil hurl, it must never mine). */
-  held: boolean;
   /** A mob/boss is in the LIVE melee cone (the same call damage uses -> router-says-attack ≡ swing-lands). */
   meleeHit: boolean;
   /** Nearest mob/boss in the narrow aim cone (mobs are COLLIDER-LESS — the Rapier ray passes through them, so this
@@ -38,7 +35,7 @@ export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide
 // feel preserved)" and "ranged projectile needs no surface", which reads as though they handle a click at
 // nothing. They do not: with no target at all, both distances are Infinity, `Infinity <= Infinity` is
 // true, and the through-mob guard above already returns the combat verb. Measured by exhaustive sweep
-// over {0, 1, 5, 23.9, 24, 100, Infinity}² × held × meleeHit × chestTargeted — 392 combinations per
+// over {0, 1, 5, 23.9, 24, 100, Infinity}² × meleeHit × chestTargeted — 196 combinations per
 // button, and the final return is reached in ZERO of them.
 //
 // They ARE reachable when a distance arrives as NaN (9 of the 64 NaN-admitting distance pairs), because
@@ -54,9 +51,8 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 }
 
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { held, meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
   if (button === 0) {
-    if (held) return 'attack';                       // -> HURL at M3; never mines the anvil wall
     if (meleeHit) return 'attack';
     if (aimedMobDist <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
     // A LOADED CHEST IS NOT TERRAIN. `button === 0` had no chest branch, so a left-click on a chest fell
@@ -72,7 +68,6 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
     return 'attack';                                 // unreachable for well-formed numbers; NaN fallback
   }
   if (button === 2) {
-    if (held) return 'cast';                          // -> SLAM at M3; hands full, chest ignored
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
     if (aimedMobDist <= terrainDist) return 'cast';   // tie -> combat (never place onto a mob); ALSO whiff

@@ -177,7 +177,6 @@ interface Filled {
   takeRune?: (rune: Rune) => void;
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
-  heldPhantom: { color: string } | null;
   abilityCooldowns: { snare: AbilityCooldown | null };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
@@ -372,8 +371,6 @@ interface Takes {
   setBeastFormActive: [on: boolean, form?: Element | null];
   setBeastCharging: [on: boolean];
   enterBeastForm: [element: Element];
-  setVoidhandHeld: [on: boolean];
-  setHeldPhantom: [phantom: Filled['heldPhantom']];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];

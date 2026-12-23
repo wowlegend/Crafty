@@ -107,7 +107,7 @@ export const leaderNow = () => worldNow() + leaderAhead();
 
 /**
  * The PLAY clock, ms, in performance.now()'s units: a pause holds it, a hitstop does not. The Aspect verbs read it (the
- * roar's charge and form, the grab's hold, the snare and fuse channels, their cooldowns): a pause must hold the form
+ * roar's charge and form, the snare and fuse channels, their cooldowns): a pause must hold the form
  * the player left, but a hitstop freezes the world the hands act on, not the hands, so a roar held through a perfect
  * dodge's freeze or the dragon's tell still commits. Before the first tick it is the wall clock.
  */

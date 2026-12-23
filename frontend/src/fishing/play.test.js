@@ -57,8 +57,8 @@ describe('fishing by the key and the button, as the game drives it', () => {
     expect(state().fishBook.thunderfin?.n).toBe(2);
   });
   it('a hit while the fish is in the air does not lose it', () => {
-    play({ ...byButton, each: (c) => { if (c.phase === 'land') useGameStore.setState({ isAlive: true, voidhandHeld: true }); } });
-    useGameStore.setState({ voidhandHeld: false });
+    play({ ...byButton, each: (c) => { if (c.phase === 'land') useGameStore.setState({ isAlive: true, beastCharging: true }); } });
+    useGameStore.setState({ beastCharging: false });
     expect(state().fishBook.thunderfin?.n).toBe(1);
   });
   it('the first of a kind pays, the next is supper', () => {

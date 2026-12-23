@@ -31,8 +31,6 @@ interface Methods {
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
-  /** Voidhand's hand on a monster (arms/voidGrip.ts); each answers false when there is none to take or to let go. */
-  voidGrip: { seize(camera: unknown): boolean; release(camera: unknown, slam?: boolean): boolean; drop(): void };
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
   checkMobCollision(pos: Point, range?: number): Mob | null;
@@ -46,7 +44,6 @@ interface Methods {
   spawnXPText(amount: number, position: Point): void;
   /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
   spawnCoinText(coins: number, at: Triple): void;
-  spawnAnvilText(position: Point): void;
   spawnPerfectText(position: Point): void;
   spawnLootPop(position: Point, color: Tint): void;
   spawnDeathFx(position: Triple, flashY: number, color: Tint): void;

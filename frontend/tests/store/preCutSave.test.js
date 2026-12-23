@@ -261,16 +261,6 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     expect(useGameStore.getState().runeBook.was, 'SETUP: an unrecorded save with attributes was not refunded').toEqual({ talents: {}, points: 1 + 3 + 2 });
   });
 
-  it('every load ends a held grab: the refund\'s respec, and any other world', () => {
-    for (const blob of [fixture(), postCut()]) {
-      useGameStore.setState({ voidhandHeld: true, heldPhantom: { color: '#8A8E94' } });
-      useGameStore.getState().loadWorldData(blob);
-      const s = useGameStore.getState();
-      expect(s.voidhandHeld, 'a grabbed block was carried through a load').toBe(false);
-      expect(s.heldPhantom).toBe(null);
-    }
-  });
-
   it('the notice counts the runes to choose after the load paid a retired quest\'s XP, and is said once', () => {
     const f = fixture();
     const q = f.questState.quests.find((e) => e.id === 'builder');

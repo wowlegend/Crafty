@@ -17,15 +17,15 @@ const words = () => said.filter((w) => !/^[0-9+!]$/.test(w));
 describe('what a blow leaves in the air', () => {
   it('reads in the player\'s language', async () => {
     const { showWord } = await load(), { t } = await import('../i18n/i18n.js');
-    const all = () => { showWord('xp', [0, 0, 0], 25); showWord('wall', [0, 0, 0]); showWord('perfect', [0, 0, 0]); showWord('counter', [0, 0, 0]); };
+    const all = () => { showWord('xp', [0, 0, 0], 25); showWord('perfect', [0, 0, 0]); showWord('counter', [0, 0, 0]); };
     all();
-    expect(words()).toHaveLength(4);
+    expect(words()).toHaveLength(3);
     expect(words().join()).toContain('Perfect');
     said.length = 0;
     (await import('../store/useGameStore.jsx')).useGameStore.setState({ locale: 'zh-CN' });
     all();
     expect(t('combat.perfectDodge')).toMatch(/[\u4e00-\u9fff]/);
-    expect(words()).toHaveLength(4);
+    expect(words()).toHaveLength(3);
     for (const w of words()) expect(w, 'English in a Chinese game').not.toMatch(/[A-Za-z]/);
   });
 

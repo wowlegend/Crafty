@@ -4,7 +4,6 @@
 //
 // Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
 // vertex colour, black being nothing, so one basic material reads the same on both renderers.
-import { eyeOf } from '../render/playerEye.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -25,7 +24,6 @@ import { flights, pictures, stepArms, resetArms } from './armsWorld.js';
 import { FROST_FILL_S } from './strike.js';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods';
-import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
@@ -319,13 +317,12 @@ export function ArmsVfx() {
     const told = {};
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
-    GameMethods.voidGrip = { seize, release, drop };
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
       s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
     });
-    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.beastPower; resetBeastPower(); };
+    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
   useEffect(() => () => {
     resetArms();
@@ -339,7 +336,6 @@ export function ArmsVfx() {
     stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
-    stepGrip(dt, eyeOf(state.camera));
     stepCataclysms(dt);
     const held = useGameStore.getState();
     const body = held.playerRigidBodyRef?.current?.translation?.();

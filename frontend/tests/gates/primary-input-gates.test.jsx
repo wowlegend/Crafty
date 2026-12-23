@@ -24,11 +24,11 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 //   K12 the store's releasePrimary drops the lift's time (the review's wrapper)   K12b the store's pressPrimary drops
 //   the press's time   K13a pressHeavy's now / at swapped   K13b releaseHeavy's now / at swapped   K13c pressHeavy's
 //   source / at swapped   K13d releaseHeavy's source / at swapped   K14 dead input leaves the charge held
-//   K15 plausible-wrong: dead input throws the heavy   K16 the beast-form check dropped   K17 the voidhand check dropped
+//   K15 plausible-wrong: dead input throws the heavy   K16 the beast-form check dropped
 //   K18 any button charges   K19 any verb charges   K20 remove() leaves releasePrimary   K21 presses not counted
 //   K0 identity (a comment edit) SURVIVED, as it must.
 // T's charge (pressKey; 13 tests), each observed RED: P1 pressKey ignores the keydown's time   P2 plausible-wrong: T
-//   charges as 'mouse'   P3 pressKey's beast-form check dropped   P4 pressKey's voidhand check dropped
+//   charges as 'mouse'   P3 pressKey's beast-form check dropped
 //   P0 identity (a comment edit) SURVIVED.
 //
 // BLIND SPOT: that Components.jsx CALLS installPrimaryInput with the real performVerb, store, liveness and heavy throw
@@ -147,19 +147,7 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
     expect(r.thrown, 'a cancelled charge threw on the next release').toEqual([]);
   });
 
-  it('a grab made mid-charge ends the charge unthrown, and the release after it throws nothing', () => {
-    const state = {};
-    const r = rig({ state });
-    r.store.pressPrimary(0, 'mouse', T0);
-    expect(isHeavyHeld(), 'SETUP: the press charged no heavy').toBe(true);
-    state.voidhandHeld = true;
-    r.at(T0 + READY + 10);
-    r.store.releasePrimary('mouse', T0 + READY + 10);
-    expect(r.thrown, 'the heavy charged before the grab was thrown through a full hand').toEqual([]);
-    expect(isHeavyHeld(), 'the grab left the charge held').toBe(false);
-  });
-
-  it('a press charges only on a LEFT press that ATTACKED with the voidhand empty (3 of 3), and in a beast form on any left press', () => {
+  it('a press charges only on a LEFT press that ATTACKED (2 of 2), and in a beast form on any left press', () => {
     // PRESENCE: the plain case charges.
     const ok = rig();
     ok.store.pressPrimary(0, 'touch', T0);
@@ -168,11 +156,10 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
     const refused = [
       ['a right press', { button: 2 }],
       ['a press that mined', { verb: 'mine' }],
-      ['a press with the voidhand full', { state: { voidhandHeld: true } }],
     ];
     let checked = 0;
     for (const [name, c] of refused) {
-      const r = rig({ verb: c.verb, state: c.state });
+      const r = rig({ verb: c.verb });
       r.store.pressPrimary(c.button ?? 0, 'touch', T0);
       expect(isHeavyHeld(), `${name} charged the heavy`).toBe(false);
       cancelHeavy();
@@ -239,17 +226,6 @@ describe('T charges from the keydown\'s own time, by the primary\'s rules', () =
     expect(r.thrown.length, 'PRESENCE: T\'s own keyup must throw').toBe(1);
   });
 
-  it('T charges nothing with the voidhand full', () => {
-    const refused = [['the voidhand full', { voidhandHeld: true }]];
-    let checked = 0;
-    for (const [name, state] of refused) {
-      const r = rig({ state });
-      r.primary.pressKey(T0);
-      expect(isHeavyHeld(), `T charged the heavy in ${name}`).toBe(false);
-      checked += 1;
-    }
-    expect(checked).toBe(refused.length);
-  });
 });
 
 vi.mock('../../src/input/touchDevice', async (orig) => ({

@@ -330,7 +330,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       shadowStand.position.copy(aim.centre).addScaledVector(aim.dir, SUN_DISTANCE);
       sunRef.current.position.fromArray(m.keyDir).normalize().multiplyScalar(SUN_DISTANCE).add(aim.centre);
       // SHADOW ON DEMAND. Capture renders it every frame, as before (the oracle is not this change's to move). In play,
-      // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, the beast form, or a held phantom block.
+      // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, or the beast form.
       // The camera is not one: nothing in the world scene rides it (the hands are in the viewmodel scene and cast no
       // shadow, render/viewmodel.js), and the frustum's following the player is the schedule's centre check.
       // Transient reads only.
@@ -343,7 +343,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         const casters = shadowCasterEpoch();
         const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
           || lootQuery.entities.length > 0 || orbQuery.entities.length > 0
-          || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
+          || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
         const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };

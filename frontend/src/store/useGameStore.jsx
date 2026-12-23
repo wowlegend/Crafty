@@ -750,13 +750,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // startCharge, cleared on cancel/commit. Drives the anticipation charge-glow (beat 1 of the morph).
     beastCharging: false,
     setBeastCharging: (v) => set({ beastCharging: !!v }),
-    // S2-B2-M1: VOIDHAND grab — TRANSIENT (NOT serialized, like beastFormActive). `voidhandHeld` is the
-    // single active-truth (the pure SM in voidhand.js owns the timers); `heldPhantom` = { color } of the
-    // orbiting phantom block (a pooled visual proxy — NEVER a voxel edit, so a combat grab never re-meshes).
-    voidhandHeld: false,
-    setVoidhandHeld: (v) => set({ voidhandHeld: !!v }),
-    heldPhantom: null,
-    setHeldPhantom: (p) => set({ heldPhantom: p || null }),
     enterBeastForm: (element) => {
         if (!getBeastForm(element) || !get().isAlive || get().beastFormActive) return false;
         get().setBeastFormActive(true, element);
@@ -812,7 +805,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // because the store never touches the ECS world; the imbue stance is owned by its SM's ref,
             // which disarms itself when the talent is no longer owned (game/elemancer.js `owned`).
             beastFormActive: false, activeBeastForm: null, beastCharging: false,
-            voidhandHeld: false, heldPhantom: null,
         };
     }),
 
@@ -1291,11 +1283,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
-            // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with
-            // the death flag -- without this, beastCharging / voidhandHeld leak true for 1 frame until the
-            // SM's own !alive catches up next frame, flashing the charge-glow / orbiting phantom over the
+            // death-edge: cancel any in-flight roar CHARGE atomically with the death flag -- without this, beastCharging
+            // leaks true for 1 frame until the SM's own !alive catches up next frame, flashing the charge-glow over the
             // soft-death screen (transient-safety; same 1-frame-race class the WILDHEART review caught).
-            set({ isAlive: false, beastCharging: false, voidhandHeld: false, heldPhantom: null });
+            set({ isAlive: false, beastCharging: false });
             get().exitBeastForm(); // death-edge: drop beast form NOW (before the soft-death screen) -- no-permanent-beast + kid-floor
             if (useGameStore.getState().playDefeatSound) useGameStore.getState().playDefeatSound();
         }
@@ -1515,11 +1506,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 playerHealth: loadedVital(saveData.player_data?.health, maxHealth, Number.MIN_VALUE),
                 mana: loadedVital(saveData.player_data?.mana, maxMana, 0),
                 playerPosition: position || state.playerPosition,
-                // A grabbed block belongs to the world it was grabbed in, and the loaded build may not hold the grab at
-                // all (the Cut's respec, a rank refunded as unknown): the held branch of game/voidhand.js reads no
-                // talent, so a block carried through the load would be thrown by a verb the player does not have.
-                voidhandHeld: false,
-                heldPhantom: null,
                 // S2a: the quest/achievement mirror, which useQuestSystem re-seeds from on the tick below. A save with no
                 // log is a fresh log, its key null (a new world's: buildSaveData writes `state.questState || null`) or
                 // absent (a save from before the log): never the session's, which is the world loaded before.
