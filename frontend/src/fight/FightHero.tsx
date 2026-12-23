@@ -135,6 +135,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     hero.root.position.y = own.lift;
     g.rotation.order = 'YXZ';
     if (outside) {
+      own.arms.back();
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }

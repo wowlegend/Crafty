@@ -17,12 +17,22 @@ export class OwnArms {
   private readonly sway = { x: 0, y: 0, vx: 0, vy: 0 };
   private clock = 0;
   private begun = false;
+  /** Where each bone hangs from the one above it, before `lay` moves it. */
+  private readonly rest: [bone: THREE.Object3D, at: THREE.Vector3][];
 
   constructor(root: THREE.Object3D) {
     root.updateWorldMatrix(true, true);
     const at = (n: string) => root.getObjectByName(n)!, far = (a: THREE.Object3D, b: THREE.Object3D) => a.getWorldPosition(_a).distanceTo(b.getWorldPosition(_h));
     const arm = (s: Side): Arm => { const a = at(`arm_${s}`), f = at(`fore_${s}`), h = at(`hand_${s}`); return { arm: a, fore: f, hand: h, upper: far(a, f), lower: far(f, h) }; };
     this.arms = { L: arm('L'), R: arm('R') };
+    this.rest = [this.arms.L, this.arms.R].flatMap(({ arm: a, fore, hand }) => [a, fore, hand].map((b): [THREE.Object3D, THREE.Vector3] => [b, b.position.clone()]));
+  }
+
+  /** The arms hang from the body's own shoulders again: a pose turns bones and never moves them, so what `lay` moved would stay out beside it. */
+  back() {
+    if (!this.begun) return;
+    this.begun = false;
+    for (const [bone, at] of this.rest) bone.position.copy(at);
   }
 
   /** Only the triangles of the arms, out of the body's own `geometry`. */

@@ -23,9 +23,14 @@ const install = () => {
     },
     mouse: (type) => window.dispatchEvent(new MouseEvent(type, { button: 0, bubbles: true, cancelable: true })),
     key: (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })),
-    /** One husk within the blade's reach, straight ahead, who neither walks nor strikes; nobody else near. */
-    async foe() {
+    /** Nobody near, and nothing that comes later can hurt the hero until a test says so. */
+    alone() {
+      window.useGameStore.setState({ isPlayerInvincible: () => true });
       for (const m of call('readMobs')) if (!m.passive) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
+    },
+    /** One husk within the blade's reach, straight ahead. */
+    async foe() {
+      F.alone();
       const c = window.__threeCamera, p = S().playerRigidBodyRef.current.translation();
       c.rotation.order = 'YXZ'; c.rotation.set(-0.12, 0, 0); c.updateMatrixWorld();
       const id = S().spawnMob(p.x, p.z - 1.7, 'zombie', S().getMobFloor(p.x, p.z - 1.7, p.y + 2));
@@ -72,6 +77,7 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
 
   const heavy = await page.evaluate(async () => {
     const F = window.__fight;
+    F.alone();
     await F.until('rest', (f) => !f.move);
     F.seen.length = 0;
     F.mouse('mousedown');
@@ -88,9 +94,11 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
       window.useGameStore.setState({ playerHealth: F.S().maxHealth, _spawnTime: 0, isPlayerInvincible: null });
       const p = F.S().playerRigidBodyRef.current.translation(), full = F.S().playerHealth;
       F.S().damagePlayer(20, 'zombie', [p.x, p.y, p.z - 1.5]);
-      return full - F.S().playerHealth;
+      const lost = full - F.S().playerHealth;
+      window.useGameStore.setState({ isPlayerInvincible: () => true });
+      return lost;
     };
-    await F.foe();
+    F.alone();
     const open = await hurt();
     await F.until('its feet again', (f) => !f.reaction && !f.move);
     F.key('keydown', 'KeyE');
