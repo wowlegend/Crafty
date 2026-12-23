@@ -1,6 +1,7 @@
 // many.ts: the family of never being alone: beasts at your side, shades of yourself, a statue that casts.
 import type { Mob } from '../../ecs/entity.ts';
-import { alliesQuery, ecs, mobsQuery } from '../../ecs/world.ts';
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { alliesQuery, ecs } from '../../ecs/world.ts';
 import { isBindable } from '../../game/allegiance.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { bladeHolds, inHand } from '../caster.ts';
@@ -17,6 +18,8 @@ import { raiseFallen } from '../../world/squadPersistence.ts';
 
 /** How long what has fallen lies there before it gets up. */
 const LIES_MS = 650;
+/** How long a decoy stands, if nobody strikes it: a step and a blow. */
+const DECOY_MS = 1700;
 
 const beside = (e: Mob, back = 1.4) => {
   const p = me() ?? e.position, x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1, side = Math.random() < 0.5 ? 1 : -1;
@@ -101,8 +104,8 @@ export const many: Record<Place, Deed> = {
       const p = me(), el = bladeHolds() ?? inHand();
       if (!p) return;
       const at = { x: p.x, y: p.y - 0.9, z: p.z };
-      for (const e of nearest(p, 7, undefined, 4)) e.lureUntil = worldNow() + 1100;
-      shade({ ...at, act: 'stand', yaw: Math.atan2(-eye.dir.x, -eye.dir.z), el, ms: 1100, end: () => {
+      for (const e of nearest(p, 9, undefined, 5)) { e.lureUntil = worldNow() + DECOY_MS; e.lureAt = { x: p.x, y: p.y + EYE_HEIGHT_M, z: p.z }; }
+      shade({ ...at, act: 'stand', yaw: Math.atan2(-eye.dir.x, -eye.dir.z), el, ms: DECOY_MS, bait: true, end: () => {
         show('burst', el, { ...at, y: at.y + 0.9 }, 460, 3);
         show('ring', el, at, 520, 4);
         goesOff(el, 2, at);

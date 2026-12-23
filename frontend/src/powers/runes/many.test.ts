@@ -1,18 +1,21 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
+import type { Mob } from '../../ecs/entity.ts';
 import { alliesQuery, ecs } from '../../ecs/world.ts';
 import { bound } from '../../game/allegiance.ts';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { rosterOf } from '../../game/squadRoster.ts';
-import { tickWorldClock } from '../../game/worldClock.ts';
+import { tickWorldClock, worldNow } from '../../game/worldClock.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
+import { clearFields, fooled, shades } from '../fields.ts';
 import { clearStage, runDue } from '../stage.ts';
 import { many } from './many.ts';
 
 const pass = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { vi.advanceTimersByTime(50); tickWorldClock(); runDue(); } };
-const fallen = (type = 'zombie') => mobEntity(type, 'x', new Vector3(3, 20, 4));
+const fallen = (type = 'zombie'): Mob => mobEntity(type, 1, new Vector3(3, 20, 4));
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['performance', 'Date', 'setTimeout'] }); tickWorldClock(); });
-afterEach(() => { vi.useRealTimers(); clearStage(); for (const a of [...alliesQuery.entities]) ecs.remove(a); });
+afterEach(() => { vi.useRealTimers(); clearStage(); clearFields(); for (const a of [...alliesQuery.entities]) ecs.remove(a); });
 
 it('Rise: what falls gets up on the player\'s side, takes no place in the squad, and falls again when its time is up', () => {
   const e = fallen();
@@ -35,4 +38,18 @@ it('Rise holds no more at once than its rank gives, and leaves a villager and a 
   many.kill.killed!({ ...fallen(), mission: 'rift' } as never, 1);
   pass(1);
   expect(alliesQuery.entities).toHaveLength(2);
+});
+
+it('Decoy: who was near goes for the shade, and the shade bursts the moment it is struck', () => {
+  const near = fallen(), far = { ...fallen(), id: 2, position: new Vector3(40, 20, 4) } as Mob;
+  for (const e of [near, far]) ecs.add(e);
+  useGameStore.setState({ playerRigidBodyRef: { current: { translation: () => ({ x: 2, y: 20.5, z: 4 }) } } as never });
+  many.dodge.rolls!(1);
+  expect(near.lureUntil).toBeGreaterThan(worldNow());
+  expect(near.lureAt).toMatchObject({ x: 2, z: 4 });
+  expect(far.lureUntil).toBeUndefined();
+  expect(shades).toHaveLength(1);
+  fooled([3, 20, 4]);
+  expect(shades[0].until).toBeLessThanOrEqual(worldNow());
+  for (const e of [near, far]) ecs.remove(e);
 });
