@@ -3,8 +3,9 @@
 // require of a module that is still loading.
 import 'three';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, within, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
 import { getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 
@@ -16,11 +17,13 @@ import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 // nothing, with no message, until the toggle was found again or the page reloaded.
 //
 // The real App on a touch device, with only the two 3D scenes stubbed (the game scene records the showStats prop it is
-// handed, which is what mounts the readout). Everything else is real: the touch entry, the HUD's Settings gear, the lazy Settings panel,
+// handed, which is what mounts the readout). Everything else is real: the touch entry, the lazy Settings panel,
 // its Show Stats toggle and Close, App's wiring into TouchControls, and TouchControls' action button and roar sector.
-// Not covered: a real finger (the gear tap is tests/e2e/touch-controls.spec.js).
+// Not covered: a real finger.
 
 const seen = { showStats: undefined };
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
@@ -28,9 +31,8 @@ const ROAR = ASPECT_VERBS.find((a) => a.verb === 'roar');
 const presses = [];
 
 async function setShowStats(on) {
-  fireEvent.click(screen.getByTestId('hud-settings'));
-  const row = await screen.findByText(/^Show Stats/);
-  const toggle = within(row.parentElement).getByRole('button');
+  act(() => { useGameStore.getState().setShowSettings(true); });
+  const toggle = await screen.findByTestId('stats-toggle');
   if ((seen.showStats === true) !== on) fireEvent.click(toggle);
   const closes = screen.getAllByRole('button', { name: 'Close' });
   fireEvent.click(closes[closes.length - 1]);
@@ -78,7 +80,6 @@ describe('Show Stats on touch, through the real App', () => {
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
     fireEvent.click(await screen.findByTestId('title-start'));
     await screen.findByTestId('touch-action');
-    await screen.findByTestId('hud-settings');
     useGameStore.setState({
       pressPrimary: (b, src) => { presses.push([b, src]); return 'attack'; },
       releasePrimary: () => {},

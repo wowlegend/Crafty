@@ -18,7 +18,7 @@ import { setActive, getInput } from './input/inputState';
 import { isInputLive } from './input/inputLive.js';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
-import { openTalents } from './ui/touchTray';
+import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
@@ -285,7 +285,7 @@ function GameApp({ experienceSystem }) {
   }, []);
 
   return (
-    <div
+    <div data-app
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
@@ -332,7 +332,7 @@ function GameApp({ experienceSystem }) {
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
           opens Talents (nothing else on touch can). */}
       <TouchSlot talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
-        onOpenTalents={() => openTalents(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
+        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid

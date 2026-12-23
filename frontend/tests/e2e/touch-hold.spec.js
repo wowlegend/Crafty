@@ -624,7 +624,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
 
     // Everything open at once (each opener tapped for real, through aimAt: an opener that is covered is SETUP here),
     // then every control's centre must hit that control and nothing above it.
-    for (const opener of ['touch-panels', 'touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
+    for (const opener of ['touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
     await attached(page, 'touch-aspect-roar', 'the Aspect ring did not open');
     await attached(page, 'touch-spell-fireball', 'the spell ring did not open');
     const sweep = await page.evaluate(() => {
@@ -639,9 +639,11 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     });
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-hold] F1 sweep: ${sweep.length} controls, ${stolen.length} stolen: ${JSON.stringify(stolen)}`);
-    // pause, action, cast, jump, dodge, the tray toggle (6) + 4 tray rows + 2 openers + 4 Aspect + 4 spell sectors = 20,
-    // the same universe touch-layout-gates counts (it adds the joystick base, which is not a button).
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(20);
+    // pause, bag, action, cast, jump, dodge (6) + 2 openers + 4 Aspect + 4 spell sectors = 16, the same universe
+    // touch-layout-gates counts (it adds the joystick base, which is not a button). The prompt beside someone at the
+    // Hearth is a button too, and comes and goes with where the player stands.
+    const standing = sweep.filter((r) => r.control !== 'act-prompt').length;
+    expect(standing, `SETUP: the sweep saw ${standing} controls with everything open — ${JSON.stringify(sweep)}`).toBe(16);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
   });
 

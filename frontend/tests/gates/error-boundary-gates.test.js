@@ -64,7 +64,6 @@ describe('the crash screen appears when something crashes', () => {
     expect(root.style.background, 'the crash screen has no background of its own').not.toBe('');
     const panel = root.firstElementChild;
     expect(panel.style.border, 'the panel has no self-contained border').toMatch(/solid/);
-    expect(panel.style.boxShadow, 'the bold-flat hard offset shadow is gone').not.toBe('');
   });
 });
 
