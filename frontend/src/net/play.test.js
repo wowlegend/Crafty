@@ -128,6 +128,66 @@ describe('two browsers in one world', () => {
     for (const b of [host, guest]) expect(b.store.getState().chests.get(KEY).inventory.stone).toBe(2);
   });
 
+  const chest = (b) => b.store.getState().chests.get(KEY)?.inventory;
+  const bag = (b, item) => b.store.getState().inventory.blocks[item] || 0;
+  const put = (b, item, n = 1) => b.store.getState().transferItem(KEY, item, n, 'to_chest');
+  const take = (b, item, n = 1) => b.store.getState().transferItem(KEY, item, n, 'to_player');
+  const stands = (inventory) => { host.store.setState({ chests: new Map([[KEY, { inventory, name: 'Wooden Chest' }]]) }); host.store.getState().setWorldBlocks(new Map([[KEY, 6]])); run(300); };
+
+  it('everything a bag can hold goes into a friend\'s chest and out of it, and is one thing all the while', async () => {
+    const [{ ITEMS }, { LOOT_TABLES, CHEST_LOOT }, { BLOCK_NAME }] = await Promise.all([import('../data/items.js'), import('../data/lootTables.js'), import('../world/blockIds.js')]);
+    const names = [...new Set([...Object.values(ITEMS).map((d) => d.name), ...[...Object.values(LOOT_TABLES), CHEST_LOOT].flat().map((r) => r.item), ...Object.values(BLOCK_NAME), 'chest', 'birch_wood', ...Object.keys(guest.store.getInitialState().inventory.blocks)])];
+    expect(names).toEqual(expect.arrayContaining(['Health Potion', 'Crown of the Dragon King', 'stone']));
+    stands({});
+    guest.store.setState((s) => ({ inventory: { ...s.inventory, blocks: Object.fromEntries(names.map((n) => [n, 2])) } }));
+    for (const n of names) put(guest, n);
+    run(400);
+    expect(names.filter((n) => chest(host)[n] !== 1 || chest(guest)[n] !== 1 || bag(guest, n) !== 1)).toEqual([]);
+    for (const n of names) take(guest, n);
+    run(400);
+    expect(names.filter((n) => chest(host)[n] || chest(guest)[n] || bag(guest, n) !== 2)).toEqual([]);
+  });
+
+  it('the last thing in a chest is had by one of two who reach for it at once', () => {
+    stands({ Diamond: 1 });
+    take(guest, 'Diamond');
+    take(host, 'Diamond');
+    run(400);
+    expect([bag(host, 'Diamond'), bag(guest, 'Diamond')]).toEqual([1, 0]);
+    expect(chest(host).Diamond || 0).toBe(0);
+  });
+
+  it('what is put into a chest as its owner breaks it comes back to the bag', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    put(guest, 'Iron Sword');
+    host.store.setState({ chests: new Map() });
+    run(400);
+    expect([bag(guest, 'Iron Sword'), chest(host), chest(guest)]).toEqual([1, undefined, undefined]);
+  });
+
+  it('a friend cannot break a chest that holds something, and can take an empty one away', () => {
+    const smash = () => { guest.store.getState().setWorldBlocks(new Map(guest.store.getState().worldBlocks).set(KEY, 0)); guest.store.setState({ chests: new Map() }); run(400); };
+    stands({ 'Health Potion': 5 });
+    smash();
+    for (const b of [host, guest]) expect([b.store.getState().worldBlocks.get(KEY), chest(b)]).toEqual([6, { 'Health Potion': 5 }]);
+    take(guest, 'Health Potion', 5);
+    run(400);
+    smash();
+    for (const b of [host, guest]) expect([b.store.getState().worldBlocks.get(KEY), chest(b)]).toEqual([0, undefined]);
+  });
+
+  it('nobody\'s own words cross in a chest, whoever sends them', async () => {
+    const { readWorldPart } = await import('./guestSave.js');
+    stands({});
+    guest.store.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, any_words_at_all: 1 } } }));
+    put(guest, 'any_words_at_all');
+    run(400);
+    expect([chest(host), bag(guest, 'any_words_at_all')]).toEqual([{}, 1]);
+    const world = { game_state: {}, chests: [[KEY, { inventory: { any_words_at_all: 1, 'Iron Sword': 2 }, name: 'words' }], ['1_1_1', 'words']] };
+    expect(readWorldPart(world).chests).toEqual([[KEY, { inventory: { 'Iron Sword': 2 }, name: 'Wooden Chest' }]]);
+  });
+
   it('the clock, the night and the siege are the host\'s', () => {
     host.store.getState().setGameTime(599);
     host.store.getState().setGameTime(600);
