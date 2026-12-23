@@ -1,0 +1,5 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (41 s played in 10 s) {"weapon":"Gravecleaver"} {"steps":1245,"swings":25,"casts":12,"dodges":6,"roars":1,"jumps":5,"metres":181}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":65,"at":"9","left":16} {"steps":65,"metres":20}
+STOP mine and forge (9 s played in 2 s) {} {"steps":265,"jumps":1,"metres":52}
+::error title=The robot stopped at "mine and forge" (touch)::no act-prompt on the screen
