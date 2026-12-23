@@ -19,6 +19,7 @@ import { dismount, mount, riding } from '../../pets/ride.ts';
 interface PupGame extends PetGame {
   playerRigidBodyRef?: { current?: { applyImpulse?(by: { x: number; y: number; z: number }): void } | null };
   setWeatherMoodBoost?(by: number, owner: string): void;
+  exitBeastForm?(): void;
 }
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
@@ -189,7 +190,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
     use() {
       if (!site()) return false;
       const r = record(), p = playerFeet();
-      if (canClimb(p) && !riding() && !getState().beastFormActive) {
+      if (canClimb(p) && !riding()) {
+        // Fresh from the fight for the pup, the player may still be a beast: it is a person who climbs up.
+        getState().exitBeastForm?.();
         const e = getState().gameCamera?.matrixWorld.elements;
         mount('mother', e ? Math.atan2(e[8], e[10]) : 0);
         getState().addNotification?.('pup.ride.down', 'info');

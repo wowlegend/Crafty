@@ -32,7 +32,7 @@ export const firstFight = {
         await p.tap('crate-open');
         await p.show('crate-won', 15);
         await p.seconds(1);
-        await closePanels(p, S);
+        await p.close();
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
@@ -43,22 +43,6 @@ export const firstFight = {
     await p.play();
   },
 };
-
-/** Close whatever is open the way a player does, and take the controls back. */
-export async function closePanels(p, S) {
-  const open = () => Object.keys(S()).some((k) => /^show[A-Z]/.test(k) && S()[k] === true);
-  for (let i = 0; i < 4 && open(); i++) {
-    if (p.hands.kind === 'keys') p.hands.key('Escape');
-    else {
-      const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
-      if (!x) p.fail('an open panel has no close button');
-      p.hands.tap(x, 'the close button');
-    }
-    await p.seconds(0.6);
-  }
-  if (open()) p.fail('a panel would not close');
-  await p.play();
-}
 
 export const firstErrand = {
   name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
@@ -82,7 +66,7 @@ export const mineAndForge = {
   name: 'mine and forge', does: 'stone is dug, a block is placed and taken back, and Mara makes something of it', limit: 150,
   async play(p, { S, body, count }) {
     await p.talkTo('smith', () => S().questSpine?.accepted || S().questSpine?.index > 1 || S().showForge, 'the second errand');
-    await closePanels(p, S);
+    await p.close();
     // Off the Hearth's own stone, on the open slope: down through the grass to the stone under it.
     await p.walk({ x: 26, z: -4 }, { limit: 60, what: 'the slope by the forge' });
     const spot = body();
@@ -112,9 +96,9 @@ export const mineAndForge = {
     p.hands.tap(buy, buy.dataset.testid);
     await p.seconds(0.6);
     if (!/success/.test(byId('forge-message')?.outerHTML ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
-    await closePanels(p, S);
+    await p.close();
     if (S().questSpine.index < 2) await p.talkTo('smith', () => S().questSpine.index > 1, 'handing the second errand in');
-    await closePanels(p, S);
+    await p.close();
     return { stone: count('stone'), bought: buy.dataset.testid.slice(10), weapon: S().equipment.weapon };
   },
 };
@@ -127,7 +111,7 @@ export const nightAtHearth = (name, want) => ({
   name, does: want === 'dawn' ? 'the first night is held at the Hearth until dawn' : 'the night\'s captain falls', limit: 420,
   async play(p, { S }) {
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => S().questSpine.accepted, `the ${want} errand`);
-    await closePanels(p, S);
+    await p.close();
     const nights = S().nightCount;
     // What is left of the day, by the fire.
     await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
@@ -138,7 +122,7 @@ export const nightAtHearth = (name, want) => ({
     await p.seconds(2);
     if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met`);
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => !S().questSpine.accepted, 'handing it in');
-    await closePanels(p, S);
+    await p.close();
     return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit };
   },
 });

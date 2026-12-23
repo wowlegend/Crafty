@@ -32,7 +32,7 @@ window.__robot = {
     player.limit((leg.limit ?? 120) * 1000);
     const t0 = performance.now(), r0 = window.__clock.realNow(), before = { ...player.tally };
     let error = null, out = null;
-    try { out = await leg.play(player, see); } catch (e) { error = `${e.message}${e.name === 'Error' && e.constructor.name !== 'Stuck' ? `\n${e.stack}` : ''}`; }
+    try { out = await leg.play(player, see); } catch (e) { error = `${e.message}${e.name === 'Error' && e.constructor.name !== 'Stuck' && e.stack ? `\n${e.stack}` : ''}`; }
     player.hands.rest();
     const did = Object.fromEntries(Object.entries(player.tally).map(([k, v]) => [k, Math.round(v - before[k])]).filter(([, v]) => v));
     return { name, ok: !error, error, out, game: (performance.now() - t0) / 1000, real: (window.__clock.realNow() - r0) / 1000, did, said: player.said.splice(0) };
@@ -41,6 +41,8 @@ window.__robot = {
   wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
   step: (n) => player.step(n),
+  /** `ms` of real time in which no game time passes. */
+  async rest(ms) { for (const end = window.__clock.realNow() + ms; window.__clock.realNow() < end;) await window.__clock.breathe(); },
   keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
   at: () => see.body(),
 };
