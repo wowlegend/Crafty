@@ -27,9 +27,9 @@ function strikeOf(move: Move): Strike {
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {
   let fresh = false; // a swing is one blow landed, however many it goes through
   return {
-    hurt(e: Mob, share, _blow, move) {
+    hurt(e: Mob, share, blow, move) {
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
-      if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return null;
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;

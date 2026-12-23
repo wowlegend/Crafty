@@ -1,0 +1,105 @@
+import { MeshStandardNodeMaterial, type Node, type UniformNode } from 'three/webgpu';
+import {
+  Fn, attribute, varying, uniform, texture, positionGeometry, positionPrevious, cameraPosition, cameraViewMatrix, vec3, vec4,
+  float, int, floor, fract, max, mix, mod, dot, clamp, select, sign, smoothstep, normalize,
+} from 'three/tsl';
+import * as THREE from 'three';
+import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
+import { FAR_LEVELS } from './farLevels.ts';
+import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.ts';
+import { coarser, heightAtTexel, readKey, readLand, crownsOver } from './farLandMaps.ts';
+import { paintLand } from './farGround.ts';
+import { TERRAIN_SURFACE } from './terrainSurface.ts';
+import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
+import { moodRef, sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
+import { windTime } from '../render/windNode.js';
+
+// The land past the loaded chunks (render/FarLand.jsx draws it): patches of one grid stood on the far maps in the vertex
+// shader, painted by world/farGround.js, lit and shadowed like the near ground, down to the beds of the
+// seas and rivers; the water over them is render/WaterSurface.jsx's one sheet. Only the
+// WebGPU path imports this module.
+
+/** The crowns' middle over the ground, metres: how far a tree's shadow falls from it. */
+const CROWN_HEIGHT = 7;
+
+/** Whether `xz` lies over a loaded chunk, and stays over one a little further out: a chunk's smooth surface stops half a
+ *  cell short of its far sides, so the far ground runs on under its edge. */
+function overLoaded(xz: Node<'vec2'>, maskTex: THREE.Texture, origin: Node<'vec2'>) {
+  const on = (q: Node<'vec2'>) => {
+    const c = floor(q.div(CHUNK_SIZE)).sub(origin);
+    const inside = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(LOADED_MASK_SIZE)).and(c.y.lessThan(LOADED_MASK_SIZE));
+    return inside.and(texture(maskTex, c.add(0.5).div(LOADED_MASK_SIZE)).level(float(0)).r.greaterThan(0.5));
+  };
+  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(2.4))));
+}
+
+/** The loaded chunks' mask as the shaders read it: world/loadedChunks.js buildLoadedMask's bytes and its corner, in chunks. */
+export interface ChunkCut { tex: THREE.Texture; origin: THREE.Vector2 }
+/**
+ * The far land's material. `step` is the grid's stride in cells (world/farPatches.js patchGrid), `forest` a uniform vec2:
+ * metres from which the forest's roof takes over from single trees, and by which it has. `cut` is given for the patches that share ground with loaded chunks.
+ */
+export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE.Vector2(450, 640)), cut = null }: { step?: number; forest?: UniformNode<'vec2'>; cut?: ChunkCut | null } = {}) {
+  const live = {
+    mood: uniform(0).onRenderUpdate(() => moodRef.current),
+    sunDir: uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current),
+    keyDir: uniform(new THREE.Vector3(0, 1, 0)).onRenderUpdate((_, self) => self.value.fromArray(skyFrameRef.current.keyDir)),
+    cover: uniform(1).onRenderUpdate(() => cloudCoverRef.current),
+  };
+
+  // VERTEX. A vertex stands on a texel of its patch's map; as its ring ends it slides to the nearest vertex of the next
+  // coarser grid and takes that map's height, so it meets the coarser patch exactly.
+  const patch = attribute('farPatch', 'vec4');
+  const level = int(patch.w);
+  const g = positionGeometry.xz;
+  const at = patch.xy.add(g.mul(patch.z));
+  const coarse = patch.xy.add(g.sub(mod(g, step * 2)).mul(patch.z));
+  const away = at.sub(cameraPosition.xz).length();
+  const ring = away.div(patch.z.mul(RING_CELLS));
+  const slide = select(level.lessThan(FAR_LEVELS - 1), clamp(ring.sub(MORPH_FROM).div(MORPH_TO - MORPH_FROM), 0, 1), float(0)).toVar();
+  const ground = mix(heightAtTexel(at, level), heightAtTexel(coarse, coarser(level)), slide).toVar();
+  const stand = mix(at, coarse, slide);
+  const world = vec3(stand.x, ground.sub(0.06), stand.y);
+  const vWorld = varying(world, 'vFarWorld');
+  const vLevel = varying(patch.w, 'vFarLevel').setInterpolation('flat');
+  const vSlide = varying(slide, 'vFarSlide');
+  const vKey = varying(readKey(stand, level, slide), 'vFarKey');
+
+  // FRAGMENT.
+  const toEye = cameraPosition.sub(vWorld);
+  const far = toEye.length().toVar('farAway');
+  const view = toEye.div(far).toVar('farView');
+  const lvl = int(vLevel.add(0.5));
+  const land = readLand(vWorld.xz, lvl, vSlide);
+  const nxz = land.a.xy;
+  const n = vec3(nxz.x, float(1).sub(dot(nxz, nxz)).max(0.02).sqrt(), nxz.y).toVar('farNormal');
+  const roofed = smoothstep(forest.x, forest.y, far).toVar('roofed');
+  const paint = paintLand({
+    p: vWorld, n, g: land.b.rgb, snow: land.c.x, arid: land.a.z, bare: land.a.w, trees: land.c.z, conifer: land.c.w, far, view, roofed,
+  });
+  // Under single trees the ground is in their shade: the crown between it and the light, and the crown over it.
+  const cast = live.keyDir.xz.div(max(live.keyDir.y, 0.12)).mul(CROWN_HEIGHT);
+  const under = land.b.a;
+  const between = crownsOver(vWorld.xz.add(cast), lvl);
+  const treeShade = float(1).sub(max(between, under.mul(0.6)).mul(0.82).mul(float(1).sub(roofed))).toVar('treeShade');
+  const openness = land.c.y;
+
+  const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: TERRAIN_SURFACE.metalness });
+  material.vertexColors = false;
+  material.positionNode = Fn(() => {
+    positionPrevious.assign(world); // the ground stands still: its motion on screen is the camera's alone
+    return world;
+  })();
+  const dry = mix(paint.albedo.mul(mix(1, 0.72, under.mul(float(1).sub(roofed)))), paint.roofed.albedo, roofed);
+  material.colorNode = vec4(landGradeNode(dry, live.mood), 1);
+  const lit = mix(paint.normal, paint.roofed.normal, roofed);
+  material.normalNode = normalize(cameraViewMatrix.mul(vec4(lit, 0)).xyz);
+  // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.
+  const fill = normalize(vec3(live.keyDir.x.negate().mul(0.5), 0.9, live.keyDir.z.negate().mul(0.5)));
+  material.aoNode = openness.mul(dot(lit, fill).mul(0.75).add(0.42));
+  const cloud = cloudShadeNode(vWorld, live.sunDir, windTime, live.cover);
+  material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
+  if (cut) material.maskNode = overLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).not();
+  material.name = 'far land (node)';
+  return material;
+}

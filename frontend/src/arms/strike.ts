@@ -173,7 +173,10 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   const damage = artDamage(s.moves.art, e, base);
   echo(s, e.id, damage);
   const hostile = isHostile(e);
+  const way = { x: e.position.x - from.x, z: e.position.z - from.z };
+  GameMethods.powers?.meets(e, way);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, s.felt ? 'player-blade' : 'player')) return;
+  GameMethods.powers?.met(e, way);
   s.felt?.(e, from);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
@@ -235,6 +238,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
   camera.getWorldDirection(_look);
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
+  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
@@ -292,6 +296,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
     });
   }
   if (reachesMore(s, wallAt)) landed = true;
+  GameMethods.powers?.done(landed);
 
   if (!landed) return;
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
@@ -307,10 +312,12 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
 }
 
 /** The player's own blade met `e` (fight/playerFight.ts): `base` of damage and the weapon's art. Says whether it could be hurt. */
-export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean): boolean {
+export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: { x: number; z: number }): boolean {
   const damage = artDamage(s.moves.art, e, base), hostile = isHostile(e), store = useGameStore.getState();
   echo(s, e.id, damage);
+  GameMethods.powers?.meets(e, way);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, 'player-blade')) return false;
+  GameMethods.powers?.met(e, way);
   if (hostile && s.moves.art === 'freeze') store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (s.heavy ? 1.5 : 1)));
   artOnHit(s, e, damage, big);
   const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
