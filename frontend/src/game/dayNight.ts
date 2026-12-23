@@ -38,11 +38,8 @@ export const GAME_UNITS_PER_SECOND = CYCLE_UNITS / DAY_LENGTH_SECONDS;
  * size and any non-aligned start value -- a multi-step jump that skips the exact
  * multiple still registers, and a save resumed at e.g. 437 still flips when a step
  * first lands at or past 600.
- * @param {number} prevTime
- * @param {number} nextTime
- * @returns {boolean}
  */
-export function crossedHalfCycle(prevTime, nextTime) {
+export function crossedHalfCycle(prevTime: number, nextTime: number): boolean {
   return Math.floor(nextTime / HALF_CYCLE_UNITS) !== Math.floor(prevTime / HALF_CYCLE_UNITS);
 }
 
@@ -53,21 +50,16 @@ export function crossedHalfCycle(prevTime, nextTime) {
  * setTimeOfDay). The siege night-count (nightCount) bumps on THIS, never on a raw `isDay` edge — a reactive
  * isDay-edge watcher cannot tell a genuine crossing from a load, which is how resuming a night save silently
  * ratcheted the siege one extra night per reload (B2f).
- * @param {number} prevTime
- * @param {number} nextTime
- * @returns {boolean}
  */
-export function crossedIntoNight(prevTime, nextTime) {
+export function crossedIntoNight(prevTime: number, nextTime: number): boolean {
   return crossedHalfCycle(prevTime, nextTime) && !isDayAtUnit(nextTime);
 }
 
 /**
  * The day/night phase implied by a `gameTime` value: each successive half-cycle
- * bucket alternates, starting with day at t in [0, 600).
- * @param {number} t
- * @returns {boolean} true = day, false = night
+ * bucket alternates, starting with day at t in [0, 600): true = day, false = night.
  */
-export function isDayAtUnit(t) {
+export function isDayAtUnit(t: number): boolean {
   return Math.floor(t / HALF_CYCLE_UNITS) % 2 === 0;
 }
 
@@ -80,10 +72,8 @@ export function isDayAtUnit(t) {
  * The page's visibility is its own guard because on touch nothing drops the input gate when a page is switched away
  * from: a hidden tab's clock ran on, and each tick scheduled a save that refused the visible tab's (DECISIONS
  * 2026-10-31 item 331).
- * @param {{ isWorldBuilt?: boolean, active?: boolean, isAlive?: boolean, captureMode?: boolean, hidden?: boolean }} g
- * @returns {boolean}
  */
-export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, captureMode, hidden } = {}) {
+export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, captureMode, hidden }: { isWorldBuilt?: boolean; active?: boolean; isAlive?: boolean; captureMode?: boolean; hidden?: boolean } = {}): boolean {
   return !!isWorldBuilt && !!active && isAlive !== false && !captureMode && !hidden;
 }
 
@@ -97,9 +87,8 @@ export const DAWN_RUSH_UNITS_PER_SECOND = 60;
 /**
  * The step the clock takes from `state` for `seconds` gone by: GAME_UNITS_PER_SECOND each, or during a dawn rush (`dawnRush` set at night)
  * the rush rate, clamped so the tick lands exactly on the dawn and setGameTime sees one crossing.
- * @param {{ gameTime: number, isDay?: boolean, dawnRush?: object | null }} state
  */
-export function clockStep({ gameTime, isDay, dawnRush } = {}, seconds = 1) {
+export function clockStep({ gameTime = NaN, isDay, dawnRush }: { gameTime?: number; isDay?: boolean; dawnRush?: object | null } = {}, seconds = 1): number {
   if (!dawnRush || isDay || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND * seconds;
   const toDawn = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
   return Math.min(DAWN_RUSH_UNITS_PER_SECOND * seconds, toDawn);
@@ -146,11 +135,9 @@ const SIEGE_HOSTILE_TIER_CAP = 0.98;  // absolute ceiling incl. tier (above the 
  * The zoneTier term is ADDITIVE on top of the night term: far-from-spawn is dangerous even by day.
  * `siegeParams(n, 0)` is byte-identical to the legacy 1-arg form (no regression near spawn).
  * Numbers are a Kevin-tunable feel/balance knob (KEVIN-REVIEW-BATCH).
- * @param {number} nightCount
- * @param {number} [zoneTier=0] distance zone-tier 0..MAX_TIER (see world/zoneTier.js)
- * @returns {{ hostileChance: number, maxMobs: number }}
+ * `zoneTier` is the distance tier, 0..MAX_TIER (world/zoneTier.ts).
  */
-export function siegeParams(nightCount, zoneTier = 0) {
+export function siegeParams(nightCount: number | null | undefined, zoneTier = 0): { hostileChance: number; maxMobs: number } {
   const n = Math.max(0, Math.floor(Number(nightCount) || 0));
   const z = Math.max(0, Math.floor(Number(zoneTier) || 0));
   const tierMobs = Math.min(z * SIEGE_MOBS_PER_TIER, SIEGE_MOBS_TIER_CAP);
@@ -165,17 +152,15 @@ export function siegeParams(nightCount, zoneTier = 0) {
  * is it now?) + a survival score. The intensity actually ramps via siegeParams; this surfaces it. A nullish / <=0 / NaN
  * night clamps to night 1 (never "Night 0"). A dictionary key and its vars, for the notification channel
  * (ui/notifications.js), so it reads in the player's language when it shows.
- * @param {number} nightCount
- * @returns {{ key: string, vars: { n: number } }}
  */
-const SIEGE_TIERS = Object.freeze([
+const SIEGE_TIERS: readonly (readonly [upTo: number, key: string])[] = Object.freeze([
   [1, 'notice.siege.first'], [2, 'notice.siege.harder'], [4, 'notice.siege.intensifies'], [6, 'notice.siege.ferocious'],
   [Infinity, 'notice.siege.relentless'],
 ]);
 
-export function siegeWarning(nightCount) {
+export function siegeWarning(nightCount: number | null | undefined): { key: string; vars: { n: number } } {
   const n = Math.max(1, Math.floor(Number(nightCount) || 0) || 1);
-  return { key: SIEGE_TIERS.find(([upTo]) => n <= upTo)[1], vars: { n } };
+  return { key: SIEGE_TIERS.find(([upTo]) => n <= upTo)![1], vars: { n } };
 }
 
 // --- M3b SURVIVE-TO-DAWN reward --------------------------------------------
@@ -203,10 +188,8 @@ const DAWN_LOOT_BY_RARITY = {
 /**
  * The rarity tier of the guaranteed dawn loot drop, climbing by night:
  * nights 1-2 -> rare, 3-4 -> epic, 5+ -> legendary (plateau at the top tier).
- * @param {number} nightNumber (>= 1)
- * @returns {'rare'|'epic'|'legendary'}
  */
-function dawnLootRarity(nightNumber) {
+function dawnLootRarity(nightNumber: number): keyof typeof DAWN_LOOT_BY_RARITY {
   if (nightNumber >= 5) return 'legendary';
   if (nightNumber >= 3) return 'epic';
   return 'rare';
@@ -217,10 +200,8 @@ function dawnLootRarity(nightNumber) {
  * linearly; one guaranteed loot item is chosen from a rarity tier that climbs by
  * night. A nullish / <= 0 / NaN night clamps to night 1 (never a zero/negative
  * reward). Returns a descriptor the caller renders into a toast.
- * @param {number} nightNumber
- * @returns {{ xp: number, coins: number, lootRarity: string, lootItem: string, night: number }}
  */
-export function dawnReward(nightNumber) {
+export function dawnReward(nightNumber: number | null | undefined) {
   const n = Math.max(1, Math.floor(Number(nightNumber) || 0) || 1);
   const lootRarity = dawnLootRarity(n);
   return {
@@ -242,7 +223,7 @@ export function dawnReward(nightNumber) {
  * with isDay TRUE while every other reader of 600 says night. Converting once here leaves exactly one
  * opinion about which half is day: isDayAtUnit's.
  */
-export function gameTimeForTimeOfDay(t) {
+export function gameTimeForTimeOfDay(t: number): number {
   const n = Number(t);
   const frac = Number.isFinite(n) ? ((n % 1) + 1) % 1 : 0;
   const fromDawn = ((frac - 0.25) + 1) % 1; // midnight-origin -> dawn-origin

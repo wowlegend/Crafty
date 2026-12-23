@@ -7,28 +7,34 @@
 // cap is cut to fit, leader kept. An anchor inside a lit light's ward draws from the passive rows only, since the door
 // would refuse every hostile there. The creature roster's own pick comes first, by the lands of the column. Members
 // wear their zone tier's health and damage, and an elite its affix.
-import { pickEncounter, scaledStats } from './encounters.js';
-import { siegeParams } from '../game/dayNight.js';
-import { zoneTier } from '../world/zoneTier.js';
-import { litLights, isWarded } from '../game/lights.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { Rng } from '../game/simRandom.ts';
+import type { GameState, GroupOptions } from '../store/gameState.ts';
+import { pickEncounter, scaledStats, type Group, type GroupMember } from './encounters.ts';
+import type { SpawnSource } from '../systems/spawnMob.ts';
+import { siegeParams } from '../game/dayNight.ts';
+import { zoneTier } from '../world/zoneTier.ts';
+import { litLights, isWarded } from '../game/lights.ts';
 
 const SPREAD_M = 3;
 const TRIES = 3;
 
 /** A group cut to `free` slots, leader kept; a group that fits is returned as it is. */
-export function fitToCap(members, free) {
+export function fitToCap<M>(members: M[], free: number): M[] {
   return members.length <= free ? members : members.slice(0, Math.max(0, free));
 }
 
-/**
- * @param {object} deps
- * @param {() => object} deps.getState the store's state
- * @param {(x: number, z: number, type: string, y: null, opts: object) => (number|null)} deps.spawn the door
- * @param {() => Iterable<object>} deps.mobs the live mobs
- * @param {() => number} [deps.rng]
- */
-export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }) {
-  let pending = null;
+/** The door a mob enters the world by (systems/spawnMob.ts). */
+export type Spawn = NonNullable<GameState['spawnMob']>;
+export interface PlacerDeps {
+  getState: () => GameState;
+  spawn: Spawn;
+  mobs: () => Iterable<Mob>;
+  rng?: Rng;
+}
+
+export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }: PlacerDeps) {
+  let pending: Group | null = null;
   let serial = 0;
 
   const elitesAlive = () => {
@@ -37,7 +43,7 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }) {
     return n;
   };
 
-  const draw = (x, z, warded) => {
+  const draw = (x: number, z: number, warded: boolean) => {
     const s = getState();
     const tier = zoneTier(x, z);
     return pickEncounter({
@@ -47,10 +53,10 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }) {
   };
 
   /** Stand one member near (ax, az); its entity, or null when no ground took it. */
-  const stand = (ax, az, member, source, group, tier, first) => {
+  const stand = (ax: number, az: number, member: GroupMember, source: SpawnSource, group: string, tier: number, first: boolean) => {
     for (let k = 0; k < TRIES; k++) {
+      let added = null as Mob | null;
       const at = first && k === 0 ? [ax, az] : [ax + (rng() * 2 - 1) * SPREAD_M, az + (rng() * 2 - 1) * SPREAD_M];
-      let added = null;
       const id = spawn(at[0], at[1], member.type, null, {
         source, group, tag: member.elite ? { elite: member.elite } : undefined, onAdd: (m) => { added = m; },
       });
@@ -69,7 +75,7 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random }) {
    * `capFree`. Returns how many stood, or null when none did (the anchor's ground refused the leader, or the group waits
    * for the next tick).
    */
-  function place(x, z, { source, tickLeft = Infinity, capFree = Infinity }) {
+  function place(x: number, z: number, { source, tickLeft = Infinity, capFree = Infinity }: GroupOptions): number | null {
     // The creature roster keeps its own pick, by the lands of the column, ahead of the table: alone, as before.
     if (!pending && tickLeft >= 1 && capFree >= 1
       && spawn(x, z, null, null, { source, group: 'creature', creatureOnly: true }) != null) return 1;

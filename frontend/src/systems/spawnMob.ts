@@ -18,15 +18,19 @@
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
-import { siegeParams } from '../game/dayNight.js';
-import { zoneTier } from '../world/zoneTier.js';
-import { weightedPick } from '../game/spawnWeights.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { GameState, SpawnOptions } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+import type { Rng } from '../game/simRandom.ts';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
+import { siegeParams } from '../game/dayNight.ts';
+import { zoneTier } from '../world/zoneTier.ts';
+import { weightedPick } from '../game/spawnWeights.ts';
 import { seaCalm } from '../sea/seaHere.js';
 import { surfaceBlockAt } from '../world/climate.js';
-import { net } from '../net/role.js';
-import { spawnGroundAt } from '../game/mobFloor.js';
-import { litLights, isWarded } from '../game/lights.js';
+import { net } from '../net/role.ts';
+import { spawnGroundAt } from '../game/mobFloor.ts';
+import { litLights, isWarded } from '../game/lights.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 export const SPAWNS_PER_SECOND = 3;
@@ -38,31 +42,39 @@ export const KINDLE_CALM_M = 32;
  * fire must not let the day's hostiles in closer than the cold one did (J1 on 7210811e: a skeleton placed 28 m off the
  * lit brazier shot the player at home through the first day, five deaths before the horn). A doused one keeps nothing.
  */
-export function homeCalm({ hearthLit, hearthFlame, isDay }) {
+export function homeCalm({ hearthLit, hearthFlame, isDay }: Pick<GameState, 'hearthLit' | 'hearthFlame' | 'isDay'>): boolean {
   return hearthLit === false || (hearthLit === true && isDay === true && hearthFlame > 0);
 }
 const LOG_SIZE = 64;
-const NATURAL = new Set(['ambient', 'boot']);
-const UNBUDGETED = new Set(['boot', 'mission', 'kindle']);
+/** Who asks for a mob. */
+export type SpawnSource = 'ambient' | 'boot' | 'siege' | 'kindle' | 'dungeon' | 'shrine' | 'mission';
+const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient', 'boot']);
+const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle']);
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 
-/**
- * @param {object} deps
- * @param {() => object} deps.getState the store's state
- * @param {(e: object) => void} deps.add enters an entity into the world
- * @param {() => number} deps.liveCount the mobs alive now
- * @param {() => Iterable<string>} deps.liveTypes the types alive now, wild and bound (a legendary walks once)
- * @param {() => {x: number, z: number}} deps.player where the player's body is
- * @param {() => number} [deps.now] milliseconds
- * @param {() => number} [deps.rng]
- * @param {() => number} [deps.idBase] added to every id: friends' browsers each take a range (net/)
- */
-export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }) {
+export interface SpawnDeps {
+  getState: () => GameState;
+  /** Enters an entity into the world. */
+  add: (mob: Mob) => void;
+  /** The mobs alive now. */
+  liveCount: () => number;
+  /** The types alive now, wild and bound: a legendary walks once. */
+  liveTypes: () => Iterable<string>;
+  /** Where the player's body is. */
+  player: () => Flat;
+  /** Milliseconds. */
+  now?: () => number;
+  rng?: Rng;
+  /** Added to every id: friends' browsers each take a range (net/). */
+  idBase?: () => number;
+}
+
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random, idBase = () => 0 }: SpawnDeps) {
   let nextId = 1;
   let tokens = SPAWNS_PER_SECOND;
-  let filledAt = null;
-  const log = [];
+  let filledAt: number | null = null;
+  const log: { t: number; source: SpawnSource; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[] = [];
 
   const refill = () => {
     const t = now();
@@ -71,7 +83,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   };
 
   /** Where a sourced spawn is refused before any ground is probed: the budget and the cap. */
-  const refusedUpFront = (source, store) => {
+  const refusedUpFront = (source: SpawnSource, store: GameState) => {
     if (!UNBUDGETED.has(source)) {
       refill();
       if (tokens < 1) return true;
@@ -87,12 +99,12 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which never
   // rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
   // (creatures/creatureChunk.js); before then only the generic pick runs.
-  const pickCreature = (store, x, z) => store.creatureSpawn?.({
+  const pickCreature = (store: GameState, x: number, z: number): string | null => store.creatureSpawn?.({
     biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
     liveTypes: store.isDay ? undefined : new Set(liveTypes()),
   }) ?? null;
 
-  const pickType = (store, x, z) => {
+  const pickType = (store: GameState, x: number, z: number): string | null => {
     const creature = pickCreature(store, x, z);
     if (creature) return creature;
     // At night the hostile bias ramps with nightCount and the spawn point's zone tier (siegeParams); a weighted pick,
@@ -101,7 +113,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     // first seconds of a game cannot stand a brute beside the Hearth.
     const tier = zoneTier(x, z);
     const keys = Object.keys(MOB_TYPES).filter((k) => (MOB_TYPES[k].minTier ?? 0) <= tier);
-    const entriesFor = (ks) => ks.map((k) => [k, MOB_TYPES[k].weight ?? 1]);
+    const entriesFor = (ks: string[]) => ks.map((k) => [k, MOB_TYPES[k].weight ?? 1] as const);
     if (!store.isDay && rng() < siegeParams(store.nightCount, tier).hostileChance) {
       return weightedPick(entriesFor(keys.filter((k) => !MOB_TYPES[k].passive)), rng());
     }
@@ -111,7 +123,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   /** Whether a natural source (ambient, boot) is kept from standing a hostile at (x, z): a lit light's ward, or the
    *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaHere.js). The siege and the kindle are the night's
    *  own and are never kept out. */
-  const wardedFromNature = (store, x, z, source) => NATURAL.has(source)
+  const wardedFromNature = (store: GameState, x: number, z: number, source: SpawnSource | null) => NATURAL.has(source)
     && (isWarded(x, z, litLights(store)) || seaCalm(x, z)
       || (homeCalm(store) && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
 
@@ -121,7 +133,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
    * names its group in the log). With `opts.creatureOnly` it places only what the creature roster picks here, if
    * anything. Returns its id, or null.
    */
-  function spawnMob(x, z, forceType = null, explicitY = null, opts = null) {
+  function spawnMob(x: number, z: number, forceType: string | null = null, explicitY: number | null = null, opts: SpawnOptions | null = null): number | null {
     const store = getState();
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
@@ -137,7 +149,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       if (y === null || Number.isNaN(y)) return null;
     }
     const type = forceType || creature || pickType(store, x, z);
-    const config = MOB_TYPES[type];
+    const config = type && MOB_TYPES[type];
     if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
     if (source && !config.passive && wardedFromNature(store, x, z, source)) return null;
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
@@ -151,7 +163,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     opts?.onAdd?.(mob);
     if (source) {
       if (!UNBUDGETED.has(source)) tokens -= 1;
-      log.push({ t: now(), source, group: opts.group ?? null, id: mob.id, type, x, z, elite: mob.elite ?? null, tier: zoneTier(x, z), isDay: !!store.isDay });
+      log.push({ t: now(), source, group: opts?.group ?? null, id: mob.id, type, x, z, elite: mob.elite ?? null, tier: zoneTier(x, z), isDay: !!store.isDay });
       if (log.length > LOG_SIZE) log.shift();
     }
     return mob.id;
@@ -163,12 +175,13 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
    * ward or the kindle calm), else null. The budget and the cap are left out because they say when, not where. The DEV
    * hook ambientAttempts reads it (systems/SpawnerSystem.jsx), so beat (g) reads the ward the door applies.
    */
-  function hostileAt(x, z, source = 'ambient') {
+  function hostileAt(x: number, z: number, source: SpawnSource = 'ambient'): [number, number] | null {
     const store = getState();
     if (!store.getMobGroundLevel) return null;
     const y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
     if (y === null || Number.isNaN(y)) return null;
-    const config = MOB_TYPES[pickCreature(store, x, z) || pickType(store, x, z)];
+    const type = pickCreature(store, x, z) || pickType(store, x, z);
+    const config = type && MOB_TYPES[type];
     if (!config || config.passive || wardedFromNature(store, x, z, source)) return null;
     return [x, z];
   }
