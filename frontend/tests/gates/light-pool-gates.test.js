@@ -12,8 +12,8 @@ import { POOL_SIZE, poolFrame, registerPooledLight, pooledLightCount, makeLightR
  * colour, an intensity, a reach) and a fixed number of always-mounted lights per tier (low 2, med 4, high 6) is assigned
  * each frame to the requests whose light reaches nearest the camera. The light count never changes with play.
  * This drives the real per-frame job (poolFrame) over real three Object3D anchors and real PointLights.
- * BLIND SPOT: that every site now mounts a PooledLight and no raw pointLight is the e2e's — renderer.info.programs
- * constant across 20 casts and chest spawns (tests/e2e/light-pool.spec.js).
+ * BLIND SPOT: that every site now mounts a PooledLight and no raw pointLight is tests/e2e/gl-churn.spec.js's: the light
+ * count and the lit shaders constant across casts and chests.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/render/lightPool.jsx, receipts in the commit:
  *   L1 plausible-wrong: ranked by plain distance, not distance minus reach  -> RED expected

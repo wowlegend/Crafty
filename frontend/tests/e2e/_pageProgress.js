@@ -24,11 +24,3 @@ export function installPageProgress() {
     return { value, ticks: progress.ticks - t0, frames };
   };
 }
-
-/** Wait until the page's 1 s interval has run `n` more times. Its SETUP guard is on wall time: a page whose timers do not
- *  run at all in `guardMs` is not running. */
-export async function pageTicks(page, n, why, guardMs = 180000) {
-  const start = await page.evaluate(() => window.__pageProgress.ticks);
-  await page.waitForFunction((at) => window.__pageProgress.ticks >= at, start + n, { timeout: guardMs, polling: 200 })
-    .catch(() => { throw new Error(`SETUP: the page's timers did not run ${n} ticks ${why} in ${guardMs / 1000} s`); });
-}
