@@ -1,67 +1,66 @@
-// siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
-// on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
-// waves the clock has reached, places their members in their sectors as each comes due (siegeDirector's
-// memberGapUnits; at most 3 a second, never past the night's mob
-// cap), tags them, moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.ts), and lets the
-// marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
-// siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
-// loadWorldData nulls it), and the director drops its plan when it sees that.
+// siegeRun.ts: the siege, run. The rules are night/siegeDirector.ts's, pure; this runs them on the world clock, so a
+// pause or a hit-stop holds the night. At nightfall it plans the night and clears room with the horn; then once a second
+// it launches the wave that is due, places its members as they come, moves every marcher's anchor (the AI worker walks to
+// it) and lets those at the brazier drain the Hearth's flame. At dawn the siege ends and its marchers are let go. Nothing
+// is saved: a load mid-night carries no siege, and the director drops its plan when it sees that.
 import type { StoreApi } from 'zustand';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, Siege } from '../store/gameState.ts';
-import type { Flat } from '../types/place.ts';
 import type { Rng } from '../game/simRandom.ts';
+import type { Flat } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on, emit } from '../game/eventBus.ts';
 import { siegeParams } from '../game/dayNight.ts';
+import { isBloodNight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint,
-  type HornRow, type March, type Member, type NightPlan, type Sector, type Wave } from './siegeDirector.ts';
+import {
+  type HornRow, type March, type Member, type NightPlan, type Pace, type Wave,
+  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint,
+} from './siegeDirector.ts';
+import { scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
-import { nearestPlayer } from '../net/players.ts';
+import { players as everyone } from '../net/players.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
-/** A member stands this far from the Hearth, metres: inside the ground streamed around a player at home. */
-export const RING_M = Object.freeze({ near: 20, far: 30 });
-/** Tries at one sector per member per tick before it waits for the next tick (the ground may still be streaming). */
+/** Nothing is placed nearer a player than this, metres. */
+export const CLEAR_OF_PLAYER_M = 12;
+/** A player this far from the Hearth has the hunters come round them, not round the Hearth; past `away` the whole wave
+ *  does, the fire's own too: a mob more than 100 m from every player is dropped by the spawner. Metres. */
+const ROAM = Object.freeze({ out: 14, away: 60 });
+/** Tries at one side per member per tick before it looks elsewhere (the ground may still be streaming). */
 const TRIES = 8;
+/** A group's members stand within this of each other's bearing, radians: about 3 m across at the ring. */
+const GROUP_SPREAD = 0.14;
+/** The captain missing this many looks running, with no kill, was lost (left far behind, dropped into a pit): it comes again. */
+const LOST_TICKS = 4;
 /** The Hearth's pad is stamped about the world's origin (world/homeAnchor.js): the siege's centre and its compass. */
 const HOME = Object.freeze({ x: 0, z: 0 });
 
-/**
- * Where a member of a wave stands: a point in `sector` on the ring about the Hearth, or null after TRIES refusals. A
- * pair's second member stands as far out as its first (`radius`), so the two flanks reach the Hearth together and a
- * player who goes out to meet one leaves the other the fire. Drawn apart, the band's 10 m let them arrive one at a time.
- */
-function placeIn(sector: Sector, rng: Rng, tryAt: (x: number, z: number) => Mob | null, radius: number | null = null): Mob | null {
-  for (let k = 0; k < TRIES; k++) {
-    const angle = sector.bearing + (rng() * 2 - 1) * sector.halfAngle;
-    const drawn = RING_M.near + rng() * (RING_M.far - RING_M.near);
-    const r = radius ?? drawn;
-    const x = HOME.x + r * Math.sin(angle);
-    const z = HOME.z - r * Math.cos(angle);
-    const mob = tryAt(x, z);
-    if (mob) return mob;
-  }
-  return null;
-}
+const far = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
+const nearestOf = (x: number, z: number, list: readonly Flat[]) => {
+  let best = list[0];
+  for (const p of list) if (Math.hypot(p.x - x, p.z - z) < Math.hypot(best.x - x, best.z - z)) best = p;
+  return best;
+};
 
 /** What a siege director runs over: the game's own, or a test's. */
 export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   mobs: () => Iterable<Mob>;
-  spawn: (x: number, z: number, type: string, tag: Pick<Mob, 'siegeRole' | 'siegeWave' | 'elite'>) => Mob | null;
-  player: () => Flat;
+  spawn: (x: number, z: number, type: string, tag: Pick<Mob, 'siegeRole' | 'siegeWave' | 'elite' | 'hunts'>) => Mob | null;
+  /** The living, one at least. */
+  players: () => readonly Flat[];
   now: () => number;
   rng: Rng;
   landScore: (bearing: number) => number;
@@ -70,171 +69,216 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
   flameDrain?: number;
 }
+/** Some of a wave that come together: whose turn it is to have them come, and the bearing the first of them stood on. */
+interface Company { angle: number | null; turn: number }
+interface Queued { wave: Wave; member: Member; group: Company; at: number }
 
 /** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
 export function createSiegeDirector(deps: SiegeDeps) {
-  const { getState, setState, mobs, spawn, player, now, rng, emit: send, lend = () => {} } = deps;
+  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {} } = deps;
   let plan: NightPlan | null = null;
-  let lendAsked = false;
-  let prevUnits = -1;
-  let queue: { wave: Wave; member: Member; due: number }[] = []; // awaiting a place, in plan order; `due` the unit the member arrives on
-  const pairRadii = new Map<string, number>(); // `${wave}:${delayUnits}` -> the radius its pair's first member stood at
-  let build: Objective | null = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
+  let pace: Pace | null = null;
+  let queue: Queued[] = []; // waiting for a place, `at` the world time it comes
+  let turn = 0; // whose turn it is, among friends, to have a group come for them
+  let lent = false;
+  let lostFor = 0;
+  let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.js)
   let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt: number | null = null; // the world time of the last drain
-  const tracks = new Map<EntityId, March | null>();
+  const tracks = new Map<EntityId, March | null>(); // the night's marchers alive, null for a fresh one
 
   const unrout = (e: Mob) => {
     delete e.routed;
     delete e.routUntil;
     delete e.routFrom;
   };
-  // A released marcher is one of the day's mobs from then on: untagged, the horn's clearance may retire it to make room
-  // for a later night's waves (siegeDirector hornClearance skips the siege's own), and the Hearth's calm turns it away
-  // by day (night/hearthCalm.js). Left tagged, night 1's survivors held their cap slots into night 2 for good, and its
-  // third wave stood short of its captain (lantern-ward-lend (h) on 72cea830: 12 from night 1 and 8 placed, cap 20).
+  // A marcher let go is one of the day's mobs: untagged, a later night's horn may retire it for room, and the Hearth's
+  // calm turns it away by day (night/hearthCalm.js).
   const release = () => {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
-      delete e.marchX;
-      delete e.marchZ;
-      delete e.siegeRole;
-      delete e.siegeWave;
+      for (const k of ['marchX', 'marchZ', 'siegeRole', 'siegeWave', 'hunts'] as const) delete e[k];
       e.natural = true;
       unrout(e);
     }
     tracks.clear();
-    pairRadii.clear();
-    plan = null;
     queue = [];
-    prevUnits = -1;
-    build = null;
-    flame = null;
-    flameAt = null;
+    plan = pace = build = flame = flameAt = null;
+    lostFor = 0;
   };
 
-  /** Where the player is building now: a candidate objective beside the lit lights, never a light itself (no ward). */
-  const readBuild = () => {
-    const p = player();
-    build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
-  };
-
+  /** The player the night reads as "the player": the one nearest the Hearth. */
+  const atHome = () => nearestOf(HOME.x, HOME.z, players());
   const alive = () => {
     let n = 0;
     for (const e of mobs()) if (e.health > 0) n++;
     return n;
   };
-
   const cap = () => {
-    const p = player();
-    const s = getState();
-    return siegeParams(s.nightCount, zoneTier(p.x, p.z)).maxMobs;
+    const p = atHome();
+    return siegeParams(getState().nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
-
-  const asRows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
+  const rows = (): HornRow[] => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
     isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
   /** Retire these mobs through the death dissolve. */
-  const retire = (ids: ReadonlySet<EntityId>) => {
-    if (!ids.size) return;
+  const retire = (list: readonly EntityId[]) => {
+    if (!list.length) return;
+    const ids = new Set(list);
     for (const e of [...mobs()]) if (ids.has(e.id)) retireMob(e);
   };
-  /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
+  /** Retire the day's mobs least in play until `need` slots are free. */
   const clearRoom = (need: number) => {
-    const p = player();
-    retire(new Set(hornClearance(asRows(), { px: p.x, pz: p.z, free: cap() - alive(), need })));
+    const p = atHome();
+    retire(hornClearance(rows(), { px: p.x, pz: p.z, free: cap() - alive(), need }));
   };
-
   const writeSiege = (patch: Partial<Siege>) => {
     const { siege } = getState();
     if (siege) setState({ siege: { ...siege, ...patch } });
   };
 
-  const place = (plan: NightPlan, units: number) => {
-    const room = Math.min(PLACE_PER_TICK, queue.filter((q) => q.due <= units).length);
-    if (room > 0 && cap() - alive() < room) clearRoom(room);
-    let budget = Math.min(room, cap() - alive());
-    const placed: Siege['members'] = [];
-    const waiting: typeof queue = [];
-    for (const item of queue) {
-      if (budget <= 0 || item.due > units) { waiting.push(item); continue; }
-      const { wave, member } = item;
-      const own = plan.sectors[member.bearingIndex];
-      const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
-      const tryAt = (x: number, z: number) => spawn(x, z, member.type, tag);
-      // Members due on one unit are a pair (siegeDirector.js planNight): the second takes the first's radius, and only
-      // if that ring refuses it in every try is it placed anywhere on the band.
-      const pairKey = `${wave.index}:${member.delayUnits}`;
-      const pairRadius = pairRadii.get(pairKey) ?? null;
-      let mob = placeIn(own, rng, tryAt, pairRadius) || (pairRadius !== null ? placeIn(own, rng, tryAt) : null);
-      let fallback = own.fallback;
-      // The lone-land rule: a widened sea sector that finds no ground sends its member from the land sector instead.
-      if (!mob && own.fallback) {
-        const land = plan.sectors.find((s) => !s.fallback);
-        if (land) mob = placeIn(land, rng, tryAt);
-        fallback = true;
-      }
-      if (!mob) { waiting.push(item); continue; }
-      budget -= 1;
-      if (member.scale !== 1) {
-        mob.maxHealth = Math.round(mob.maxHealth * member.scale);
-        mob.health = mob.maxHealth;
-      }
-      mob.damage = Math.round(mob.damage * member.blow);
-      if (!pairRadii.has(pairKey)) pairRadii.set(pairKey, Math.hypot(mob.position.x - HOME.x, mob.position.z - HOME.z));
-      tracks.set(mob.id, null);
-      // Where it was placed, kept: a marcher is off its ring within seconds, so this is the only record of its sector.
-      placed.push({ id: mob.id, wave: wave.index, role: member.role, fallback, x: mob.position.x, z: mob.position.z });
+  /** Stand `member` somewhere in the `halfAngle` about `bearing` from `centre`; its entity, or null. */
+  const standIn = (centre: Flat, bearing: number, halfAngle: number, member: Member, tag: Parameters<SiegeDeps['spawn']>[3], clear: readonly Flat[]) => {
+    for (let k = 0; k < TRIES; k++) {
+      const angle = bearing + (rng() * 2 - 1) * halfAngle;
+      const r = standOff(member.type) + rng() * STAND_DEPTH_M;
+      const at = { x: centre.x + r * Math.sin(angle), z: centre.z - r * Math.cos(angle) };
+      if (clear.some((p) => far(p, at) < CLEAR_OF_PLAYER_M)) continue;
+      const mob = spawn(at.x, at.z, member.type, tag);
+      if (mob) return { mob, angle };
     }
-    queue = waiting;
-    const s = getState().siege;
-    const placing = queue.length > 0 || (s?.wave ?? 0) < plan.waves.length;
-    if (!placed.length && s?.placing === placing) return;
-    const captain = placed.find((m) => m.role === 'captain');
-    writeSiege({
-      members: [...(s?.members || []), ...placed],
-      captainId: captain ? captain.id : s?.captainId ?? null,
-      placing,
-    });
+    return null;
+  };
+
+  /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
+  const stand = ({ sectors, tough }: NightPlan, { wave, member, group }: Queued) => {
+    const list = players();
+    const prey = list[group.turn % list.length];
+    const roaming = far(prey, HOME) > ROAM.away;
+    const hunts = member.hunts || roaming;
+    const centre = hunts && far(prey, HOME) > ROAM.out ? prey : HOME;
+    const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite, ...(hunts ? { hunts: true } : null) };
+    const own = sectors[member.side];
+    const other = sectors[(member.side + 1) % sectors.length];
+    const got = (group.angle !== null && standIn(centre, group.angle, GROUP_SPREAD, member, tag, list))
+      || standIn(centre, own.bearing, own.halfAngle, member, tag, list)
+      || standIn(centre, other.bearing, other.halfAngle, member, tag, list)
+      || standIn(centre, 0, Math.PI, member, tag, list);
+    if (!got) return null;
+    group.angle ??= got.angle;
+    const { mob } = got;
+    const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
+    mob.health = mob.maxHealth = Math.round(stats.health * tough);
+    mob.damage = stats.damage;
+    tracks.set(mob.id, null);
+    return mob;
+  };
+
+  const place = (plan: NightPlan, t: number) => {
+    // The captain takes the first free place: a world full of what nobody fought must not keep the night's end out of it.
+    const due = queue.filter((q) => q.at <= t).sort((a, b) => Number(b.member.role === 'captain') - Number(a.member.role === 'captain'));
+    const room = Math.min(PLACE_PER_TICK, due.length);
+    if (!room) return;
+    if (cap() - alive() < room) clearRoom(room);
+    let budget = Math.min(room, cap() - alive());
+    const members: Siege['members'] = [];
     const byWave = new Map<number, number[]>();
-    for (const m of placed) byWave.set(m.wave, [...(byWave.get(m.wave) || []), m.id]);
+    let captainId: number | null = null;
+    for (const item of due) {
+      if (budget <= 0) break;
+      const mob = stand(plan, item);
+      if (!mob) continue;
+      budget -= 1;
+      queue.splice(queue.indexOf(item), 1);
+      const { index } = item.wave;
+      const { role } = item.member;
+      if (role === 'captain') captainId = mob.id;
+      // Where it was placed, kept: a marcher is off its ring within seconds.
+      members.push({ id: mob.id, wave: index, role, hunts: !!mob.hunts, x: mob.position.x, z: mob.position.z });
+      byWave.set(index, [...(byWave.get(index) ?? []), mob.id]);
+    }
+    if (!members.length) return;
+    const s = getState().siege;
+    writeSiege({ members: [...(s?.members ?? []), ...members], captainId: captainId ?? s?.captainId ?? null, alive: tracks.size });
     for (const [w, ids] of byWave) send(EVENTS.siegeWave, plan.night, w + 1, ids);
-    // The Hearth's lend (night/hearthLend.js) is asked once a night, on the first placement of its wave.
-    if (!lendAsked && byWave.has(LEND_WAVE - 1)) {
-      lendAsked = true;
+    if (!lent && byWave.has(LEND_WAVE - 1)) {
+      lent = true;
       lend(plan.night);
     }
   };
 
-  const march = () => {
-    const s = getState();
-    const p = player();
-    const lights = litLights(s);
-    const objective = objectiveFor(p, build ? [...lights, build] : lights);
-    const t = now();
-    const seen = new Set();
+  /** Launch the wave that is due: its members join the queue. */
+  const launch = (plan: NightPlan, was: Pace, t: number) => {
+    let standing = 0;
+    for (const e of mobs()) if (tracks.has(e.id) && e.health > 0 && e.siegeWave === was.launched - 1) standing++;
+    for (const q of queue) if (q.wave.index === was.launched - 1) standing++;
+    pace = nextWave(plan, was, { now: t, standing });
+    if (pace.launched === was.launched) return;
+    const wave = plan.waves[pace.launched - 1];
+    const groups = new Map<number, Company>();
+    for (const member of wave.members) {
+      const group = groups.get(member.group) ?? { angle: null, turn: turn++ };
+      groups.set(member.group, group);
+      queue.push({ wave, member, group, at: t + member.afterS * 1000 });
+    }
+    writeSiege({ wave: pace.launched });
+    readBuild();
+  };
+
+  /** Where the player is building now: a goal for the fire's marchers beside the lit lights, never a light itself. */
+  const readBuild = () => {
+    const p = atHome();
+    build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
+  };
+
+  const anchor = (e: Mob, x: number, z: number) => { e.marchX = x; e.marchZ = z; };
+
+  /** Point every marcher at its goal: a hunter at the nearest player, the rest at the fire. One already in a fight is
+   *  its own (workers/ai.worker.js); its anchor stands ready for when it loses its foe. */
+  const march = (t: number) => {
+    const lights = litLights(getState());
+    const fire = objectiveFor(atHome(), build ? [...lights, build] : lights);
+    const list = players();
+    const seen = new Set<EntityId>();
     for (const e of mobs()) {
-      if (!tracks.has(e.id)) continue;
-      if (!(e.health > 0)) continue;
+      if (!tracks.has(e.id) || !(e.health > 0)) continue;
       seen.add(e.id);
       if (e.routed) continue;
-      const next = marchStep(tracks.get(e.id), { x: e.position.x, z: e.position.z, now: t, objective, player: p });
-      tracks.set(e.id, next);
-      e.marchX = next.anchorX;
-      e.marchZ = next.anchorZ;
+      if (fire.kind === 'player') e.hunts = true; // no fire left to go for
+      const { x, z } = e.position;
+      const p = e.hunts ? nearestOf(x, z, list) : null;
+      // Whole metres: a friend's browser is told of every change.
+      const goal = p ? { x: Math.round(p.x), z: Math.round(p.z) } : fire;
+      if (e.isAggro) {
+        tracks.set(e.id, null);
+        if (!p || e.marchX == null) anchor(e, goal.x, goal.z);
+        continue;
+      }
+      const step = marchStep(tracks.get(e.id), { x, z, now: t, goal });
+      anchor(e, step.anchorX, step.anchorZ);
+      if (step.mode === 'lost') e.hunts = true; // it cannot reach the fire: it turns on the players, or starts over
+      tracks.set(e.id, step.mode === 'lost' ? null : step);
     }
     for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
   };
 
-  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh (a new track, so the
-   *  seconds spent running are not read as stuck). Runs on a broken siege too, which marches no more. */
-  const routs = () => {
-    const t = now();
+  /** The night cannot end without its captain: one gone with no kill comes again with the next placement. */
+  const keepCaptain = (plan: NightPlan, t: number) => {
+    const captainId = getState().siege?.captainId ?? null;
+    lostFor = captainId !== null && !tracks.has(captainId) ? lostFor + 1 : 0;
+    if (lostFor < LOST_TICKS) return;
+    lostFor = 0;
+    const wave = plan.waves[plan.waves.length - 1];
+    queue.push({ wave, member: wave.members[wave.members.length - 1], group: { angle: null, turn: turn++ }, at: t });
+    writeSiege({ captainId: null });
+  };
+
+  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh. */
+  const routs = (t: number) => {
     for (const e of mobs()) {
       if (!e.routed || !tracks.has(e.id)) continue;
       if (e.routFrom && t < (e.routUntil ?? 0)) {
         const r = routPoint(e.position.x, e.position.z, e.routFrom);
-        e.marchX = r.x;
-        e.marchZ = r.z;
+        anchor(e, r.x, r.z);
       } else {
         unrout(e);
         tracks.set(e.id, null);
@@ -242,22 +286,17 @@ export function createSiegeDirector(deps: SiegeDeps) {
     }
   };
 
-  /** Drain the Hearth's flame by the marchers at its brazier since the last tick; write the store only on a new quarter.
-   *  A write from elsewhere (a relight, a load) is taken as the flame. */
-  const drain = () => {
+  /** Drain the Hearth's flame by the fire's marchers at its brazier since the last tick; write the store only on a new
+   *  quarter. A write from elsewhere (a relight, a load) is taken as the flame. */
+  const drain = (t: number) => {
     const s = getState();
-    const t = now();
     const shown = s.hearthFlame ?? 1;
     if (flame === null || flameShown(flame) !== shown) flame = shown;
     const dt = flameAt === null ? 0 : Math.max(0, (t - flameAt) / 1000);
     flameAt = t;
     if (s.hearthLit !== true || !(flame > 0)) return;
     let near = 0;
-    // The marchers alive this tick: march() has just dropped the track of every one that died.
-    for (const e of mobs()) {
-      if (!tracks.has(e.id)) continue;
-      if (Math.hypot(e.position.x - HEARTH_BRAZIER.x, e.position.z - HEARTH_BRAZIER.z) <= FLAME_REACH_M) near++;
-    }
+    for (const e of mobs()) if (tracks.has(e.id) && !e.hunts && far(e.position, HEARTH_BRAZIER) <= FLAME_REACH_M) near++;
     flame = flameStep(flame, near, dt, deps.flameDrain);
     const next = flameShown(flame);
     if (next === shown) return;
@@ -268,13 +307,19 @@ export function createSiegeDirector(deps: SiegeDeps) {
   return {
     nightfall(night: number) {
       release();
-      lendAsked = false;
-      const s = getState();
-      plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
-      setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
-        wave: 0, captainId: null, members: [], placing: true } });
-      const p = player();
-      retire(new Set(hornSweep(asRows(), { px: p.x, pz: p.z })));
+      lent = false;
+      const seed = getState().worldSeed ?? 0;
+      plan = planNight({ night, seed, blood: isBloodNight(seed, night), landScore });
+      pace = hornPace(now());
+      setState({ siege: {
+        night, theme: plan.theme, blood: plan.blood,
+        bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
+        wave: 0, waves: plan.waves.length, alive: 0, members: [], captainId: null,
+        // The night's monsters are this director's alone: the ambient refill waits for dawn (systems/SpawnerSystem.jsx).
+        placing: true,
+      } });
+      const p = atHome();
+      retire(hornSweep(rows(), { px: p.x, pz: p.z }));
       clearRoom(plan.waves[0].members.length);
       readBuild();
     },
@@ -283,64 +328,57 @@ export function createSiegeDirector(deps: SiegeDeps) {
       setState({ siege: null });
     },
     tick() {
+      if (!plan || !pace) return;
       const s = getState();
-      if (!plan) return;
       if (!s.siege || s.siege.night !== plan.night || s.isDay) {
         release();
         if (s.siege) setState({ siege: null });
         return;
       }
-      routs();
-      if (s.siege.broken) return; // the captain fell: no more waves, no more march, until dawn
-      const units = unitsIntoNight(s.gameTime);
-      const launched = waveLaunchesBetween(plan, prevUnits, units);
-      prevUnits = Math.max(prevUnits, units);
-      for (const i of launched) {
-        const wave = plan.waves[i];
-        for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + member.delayUnits });
-      }
-      if (launched.length) {
-        writeSiege({ wave: Math.max(...launched) + 1, placing: true });
-        readBuild();
-      }
-      place(plan, units);
-      march();
-      drain();
+      const t = now();
+      routs(t);
+      if (s.siege.broken) return;
+      launch(plan, pace, t);
+      place(plan, t);
+      march(t);
+      keepCaptain(plan, t);
+      drain(t);
+      if (getState().siege?.alive !== tracks.size) writeSiege({ alive: tracks.size });
     },
     /**
      * A mob died (the kill bus). The captain's death breaks the siege here, synchronously: a kill usually lands in a
-     * hitstop, which holds the 1 Hz timer, and the dawn rush should start on the blow (W3-A N6a). The marchers lose
-     * their anchors and go back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
+     * hitstop, which holds the timer, and the dawn rush should start on the blow. The marchers lose their anchors and go
+     * back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
      */
     kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
-      if (!plan || !s.siege || s.siege.broken || entity?.id == null || entity.id !== s.siege.captainId) return;
+      if (!plan || !s.siege || s.siege.broken || entity?.id == null || !tracks.delete(entity.id)) return;
+      writeSiege({ alive: tracks.size });
+      if (entity.id !== s.siege.captainId) return;
+      const { night } = plan;
       release();
-      queue = [];
-      writeSiege({ broken: true, placing: false });
-      send(EVENTS.siegeBroken, s.siege.night, entity.id);
+      writeSiege({ broken: true });
+      send(EVENTS.siegeBroken, night, entity.id);
       s.startDawnRush?.();
     },
-    /**
-     * The player rose at the light at (x, z) (EVENTS.risen): every live marcher within ROUT.radiusM of it runs from it
-     * for ROUT.ms (siegeDirector's rout). Returns how many were routed.
-     */
+    /** A player rose at the light at (x, z): every live marcher within ROUT.radiusM of it runs from it for ROUT.ms.
+     *  Returns how many were routed. */
     rout(x: number, z: number) {
       if (!plan) return 0;
-      const t = now();
+      const from = { x, z };
       let n = 0;
       for (const e of mobs()) {
-        if (!tracks.has(e.id) || !(e.health > 0)) continue;
-        if (Math.hypot(e.position.x - x, e.position.z - z) > ROUT.radiusM) continue;
-        e.routed = true;
-        e.routUntil = t + ROUT.ms;
-        e.routFrom = { x, z };
-        const r = routPoint(e.position.x, e.position.z, e.routFrom);
-        e.marchX = r.x;
-        e.marchZ = r.z;
+        if (!tracks.has(e.id) || !(e.health > 0) || far(e.position, from) > ROUT.radiusM) continue;
+        Object.assign(e, { routed: true, routUntil: now() + ROUT.ms, routFrom: from });
+        const r = routPoint(e.position.x, e.position.z, from);
+        anchor(e, r.x, r.z);
         n++;
       }
       return n;
+    },
+    /** The next wave comes on the next tick, for a test that cannot fight its way there. */
+    hurry() {
+      if (pace) pace = { ...pace, at: -Infinity };
     },
     /** @internal the plan in force, for tests. */
     get plan() { return plan; },
@@ -359,8 +397,10 @@ export function startSiegeDirector() {
       store.getState().spawnMob?.(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },
-    // Everyone's night is one night, fought at home: the player it reads is the one nearest the Hearth.
-    player: () => nearestPlayer(HOME.x, HOME.z).player ?? store.getState().playerPosition ?? { x: 0, z: 0 },
+    players: () => {
+      const living = everyone().filter((p) => p.alive);
+      return living.length ? living : [store.getState().playerPosition ?? HOME];
+    },
     now: worldNow,
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
@@ -373,14 +413,13 @@ export function startSiegeDirector() {
       s.addNotification?.(LEND_NOTICE, 'success');
     },
   });
+  registerTestHook('hurryWave', () => director.hurry());
   const offs = [
     on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
     on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
     on(EVENTS.risen, (kind, x, z) => director.rout(x, z)),
   ];
-  // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
-  // siege starts under one; a paused or hit-stopped world holds the waves.
   const timer = setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;
     director.tick();

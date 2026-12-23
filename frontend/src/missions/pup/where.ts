@@ -4,7 +4,7 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
-import { SEAL_CLEAR_M, missionSites } from '../sites.js';
+import { SEAL_CLEAR_M, missionSites } from '../sites.ts';
 import { findTrail, type Noise2D, type Spot, type Trail } from './trail.ts';
 
 export interface PupSite extends Trail {

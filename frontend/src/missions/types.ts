@@ -1,13 +1,21 @@
 import type { Mend } from './mend/mend.ts';
 import type { ComponentType } from 'react';
-import type { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
+import type { GameMethods } from '../GameMethods.ts';
+import type { missionKit } from './kit.ts';
 import type { Sunstone } from './sunstone.ts';
 
-/** Where a mission built into the land may stand, in its own local frame (missions/sites.js): metres throughout. */
+/** A point or a way in a site's own frame (missions/sites.ts): h is metres over its rooms' floor. */
+export interface Local { x: number; h: number; z: number }
+/** Where a mission stands in this world: `y` is the land laid flat round it, `floor` its rooms' own h = 0, `turn` quarter turns. */
+export interface Placed extends Flat { y?: number; floor?: number; turn?: number }
+/** One with rooms built into the land. */
+export type BuiltSite = Required<Placed>;
+
+/** Where a mission built into the land may stand, in its own local frame (missions/sites.ts): metres throughout. */
 export interface SitePlan {
   id: string;
   /** Its number in the story: which bearing a world tries first. Never changed once a player has the mission. */
@@ -36,6 +44,9 @@ export interface SitePlan {
   maxY?: number;
 }
 
+/** A mission's record from a save or a friend: anything may stand in it. */
+export type Unread<Story> = { readonly [K in keyof Story]?: unknown } | null | undefined;
+
 export type Words = Record<'en' | 'zh-CN', Record<string, string>>;
 export type Voices = Record<string, (ctx: BaseAudioContext) => AudioBuffer | null>;
 
@@ -44,27 +55,29 @@ export interface Rise extends Point { kind: string }
 /** Its needle on the compass; `key` is a line of the interface's (i18n) or of its own words. */
 export interface CompassMark extends Flat { key: string; hideWithin?: number }
 
-/** A mission's run: what missions.js asks of it. Only what it needs, past the first three. */
+/** A mission's run: what missions.ts asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
   id: string;
+  /** Where it stands, or null in a world without it. */
+  site(): Placed | null;
   /** Whether a player at `p` (world) is in its rooms, where it has any. */
   inside?(p: Point): boolean;
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
   /** Its story so far, made safe. */
-  record?(): { heard?: boolean; seen?: boolean; done?: boolean };
+  record?(): { readonly heard?: boolean; readonly seen?: boolean; readonly done?: boolean };
   /** Four times a second, near or far. */
   tick(): void;
   /** How near its middle the player wakes it, when not the usual distance. */
   wake?: number;
   /** Whether it has the player wherever they go: a ride home, a giant that walks. */
   holds?(): boolean;
+  /** Whether the player is somewhere only it can have them, whatever other ground is near. */
+  claims?(): boolean;
   /** The player left its ground. */
   away?(): void;
-  /** Where it stands in this world, for a mission that has a place. */
-  site?(): Flat | null;
   /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
-  sheds?(x: number, y: number, z: number): boolean;
+  sheds?(x: number, y: number, z: number): boolean | Shed;
   /** The next step's line, or null when there is none. */
   goal?(): string | null;
   /** The height of its water's face over a point, or null where it holds none. */
@@ -82,6 +95,8 @@ export interface MissionRun {
   /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
   offer?(): string | null;
   riseAt?(fell: Point): Rise | null;
+  /** The blow that would fell the player: true when the mission takes the fall instead, and answers for their health. */
+  catches?(): boolean;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
   /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
@@ -108,22 +123,24 @@ export interface Rematch {
   start(tier: number): void;
 }
 
+/** Why a block set down does not stay (game/deniedReason.js). */
+export type Shed = 'tower-sheds' | 'rift-sheds';
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
 export type Ward = 'stone' | 'crack' | 'soft';
 /** What the build ray found (world/buildRay.js), or null for nothing in reach. */
 export type BuildHit = ReturnType<typeof castBuildRay>;
-type PlacedBlocks = ReadonlyMap<string, number>;
+export type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
   /** Whether the day waits for the players. */
   holdsDay(): boolean;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
-  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
-  sheds(x: number, y: number, z: number): boolean;
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number): boolean;
+  sheds(x: number, y: number, z: number): Shed | null;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
@@ -138,46 +155,28 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];
 }
 
-/** What the game gives a mission to run on (missions.js installMissions); `Game` is the part of the store it reads. */
+/** What the game gives a mission to run on (missions.ts installMissions); `Game` is the part of the store it reads. */
 export interface MissionDeps<Game> {
   getState(): Game;
   setState(patch: object): void;
   /** The world clock, in milliseconds. */
   now(): number;
-  [more: string]: unknown;
+  /** Where each mission stands in this world, by id. */
+  sites(): Readonly<Record<string, Placed | null | undefined>>;
+  mobs(): readonly Mob[];
+  /** Takes a creature out of the world with no kill. */
+  remove(mob: Mob): void;
+  methods: Partial<typeof GameMethods>;
+  /** Tells the player why a press did nothing (ui/denyToast.js). */
+  deny?(reason: string): void;
 }
 
-/** A place in a mission's own frame. */
-type Spot = Readonly<{ x: number; h: number; z: number }>;
-
-/** What missions/kit.js missionKit answers: a mission's `Story` record and its `Site`, and what it may ask of the game. */
-export interface MissionKit<Story, Site> {
-  site(): Site | null;
-  record(): Story;
-  local(x: number, y: number, z: number): { x: number; h: number; z: number };
-  here(): boolean;
-  hearOfIt(ms?: number): void;
-  announce(): void;
-  film(cuts: { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: string }[]): void;
-  unveil(at: Spot, title: string, yaw?: number): void;
-  mark(at: CompassMark, goal: string | null, where: (goal: string) => { x: number; z: number } | null, m?: number): CompassMark | null;
-  /** False when the story does not move for it. */
-  ask(event: string, arg?: unknown): boolean;
-  changed(): void;
-  reset(): void;
-  pay(reward: { xp?: number; coins?: number; item?: string }): void;
-  card(name: string): void;
-  say(key: string): void;
-  /** Its boss, called back once the game was won, fell again (missions/rematch.ts). */
-  beaten(): void;
-  mine(): object[];
-  sweep(which: (mob: object) => boolean): void;
-  place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;
-}
+/** What missions/kit.ts gives a mission's run. */
+export type MissionKit<Story extends object, Site extends Placed, Event extends string = string> = ReturnType<typeof missionKit<Story, Site, Event>>;
 
 export interface Mission {
   id: string;
-  make(deps: unknown): MissionRun;
+  make(deps: MissionDeps<any>): MissionRun;
   Scene: ComponentType<{ run: never }>;
   /** What is drawn wherever the player is: a landmark seen from far off. */
   Far?: ComponentType<{ run: never }>;

@@ -1,5 +1,6 @@
 // voices.js — the First Night's own voices (W3-A S1): a windup voice for each hostile archetype, played at the mob the
-// moment its windup starts, plus the kindle, the wave call and the dawn swell. The buffers are synth, registered into the
+// moment its windup starts, plus the kindle, the wave call and the dawn swell, and the blood moon's: its horn
+// (ui/DayNightAudio.jsx), its lords' roar (night/bloodPay.ts), and the thud and clink of what they drop (night/spoils.ts). The buffers are synth, registered into the
 // sound bank when the night chunk installs (night.js); the mix by ear is Kevin's.
 import { limitPeak } from '../audio/headroom.js';
 import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.js';
@@ -43,7 +44,14 @@ function synth(ctx, seconds, fn, peak = 0.9) {
 const SECONDS = Object.freeze({
   windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5,
   windupBowDraw: 0.4, kindleFlare: 1.2, waveCall: 1.1, dawnSwell: 2.4,
+  bloodHorn: 4.4, lordRoar: 1.9, crateThud: 0.7, coin: 0.34,
 });
+
+// A one-pole low-pass, a filter a sample: `lp(x, hz)`.
+function lowpass(rate) {
+  let y = 0;
+  return (x, hz) => (y += (x - y) * (1 - Math.exp((-TAU * hz) / rate)));
+}
 
 /** The night's voices, `(ctx) => AudioBuffer`, by name. */
 export const NIGHT_VOICES = Object.freeze({
@@ -111,6 +119,60 @@ export const NIGHT_VOICES = Object.freeze({
     const fifth = Math.min(Math.max((t - 0.5) * 2, 0), 1);
     return (Math.sin(TAU * 261.6 * t) + Math.sin(TAU * 329.6 * t) * 0.8 + Math.sin(TAU * 392 * t) * 0.6 * fifth
       + Math.sin(TAU * 523.3 * t) * 0.25) * env * 0.22;
+  }),
+});
+
+/** The blood moon's, by name: longer to make and not needed for days, so night.js makes them when the page is idle. */
+export const BLOOD_VOICES = Object.freeze({
+  // The blood moon's nightfall: two war horns a semitone apart, so they grind against each other, blown twice, the second
+  // call falling a tone, over a slow double drum. An octave under the siege's own horn.
+  bloodHorn: (ctx) => {
+    if (!ctx) return null;
+    const a = lowpass(ctx.sampleRate), b = lowpass(ctx.sampleRate), skin = lowpass(ctx.sampleRate);
+    return synth(ctx, SECONDS.bloodHorn, (t, k) => {
+      const second = t >= 2.05;
+      const tn = second ? t - 2.05 : t, long = second ? 1.55 : 1.45;
+      const f = (second ? 61.74 : 69.3) * (1 - 0.05 * Math.exp(-tn * 9)); // each call bends up into its note
+      const env = Math.min(tn * 3.4, 1) * Math.exp(-Math.max(tn - long, 0) * (second ? 2.6 : 9));
+      const reeds = saw(f * t) + saw(f * 1.0595 * t) * 0.85 + saw(f * 2.003 * t) * 0.3;
+      const open = 260 + 1500 * env * env;
+      const horn = b(a(reeds, open), open * 1.6) * env;
+      const beat = t % 1.1, two = beat - 0.24;
+      const hit = (x, hz) => (x < 0 ? 0 : Math.sin(TAU * (hz * x + 6 * (1 - Math.exp(-x * 16)) / 6)) * Math.exp(-x * 7));
+      const drum = t < 3.6 ? hit(beat, 52) + hit(two, 47) * 0.7 + skin(noise(), 700) * (Math.exp(-beat * 60) + (two > 0 ? Math.exp(-two * 60) * 0.6 : 0)) : 0;
+      return (Math.tanh(horn * 0.75) * 0.44 + drum * 0.34) * Math.min((1 - k) * 12, 1);
+    });
+  },
+  // A blood lord coming out of the dark: a chest-deep roar that tears open, holds, and falls away.
+  lordRoar: (ctx) => {
+    if (!ctx) return null;
+    const throat = lowpass(ctx.sampleRate), air = lowpass(ctx.sampleRate);
+    let ph = 0;
+    return synth(ctx, SECONDS.lordRoar, (t, k) => {
+      const f = 58 + 62 * Math.sin(Math.PI * Math.min(k * 1.7, 1)) - 14 * k;
+      ph += f / ctx.sampleRate;
+      const shake = 0.62 + 0.38 * Math.sin(TAU * (31 - 9 * k) * t);
+      const env = Math.min(t * 7, 1) * (k < 0.55 ? 1 : ((1 - k) / 0.45) ** 1.5);
+      const voice = (saw(ph) + saw(ph * 1.52) * 0.55 + saw(ph * 0.5) * 0.6) * shake;
+      const mouth = 380 + 1250 * Math.sin(Math.PI * Math.min(k * 1.35, 1));
+      return Math.tanh((throat(voice, mouth) * 1.7 + air(noise(), 2600) * 0.55 * shake) * env) * 0.52;
+    });
+  },
+  // A crate coming down: the weight in the ground, the boards' knock, the irons settling after it.
+  crateThud: (ctx) => {
+    if (!ctx) return null;
+    const boards = lowpass(ctx.sampleRate);
+    return synth(ctx, SECONDS.crateThud, (t) => {
+      const weight = Math.sin(TAU * (44 * t + 1.9 * (1 - Math.exp(-t * 22)))) * Math.exp(-t * 9);
+      const knock = boards(noise(), 900) * Math.exp(-t * 38) * 1.6 + Math.sin(TAU * 212 * t) * Math.exp(-t * 30) * 0.4;
+      const ring = (at, hz) => (t < at ? 0 : (Math.sin(TAU * hz * (t - at)) + Math.sin(TAU * hz * 1.51 * (t - at)) * 0.6) * Math.exp(-(t - at) * 26));
+      return (weight * 0.9 + knock + (ring(0.07, 1850) + ring(0.16, 2240) * 0.7 + ring(0.23, 1630) * 0.5) * 0.09) * Math.min(t * 900, 1);
+    });
+  },
+  // A coin landing in the purse: a bright double clink.
+  coin: (ctx) => synth(ctx, SECONDS.coin, (t) => {
+    const clink = (at, hz) => (t < at ? 0 : (Math.sin(TAU * hz * (t - at)) + Math.sin(TAU * hz * 2.76 * (t - at)) * 0.35) * Math.exp(-(t - at) * 19) * Math.min((t - at) * 900, 1));
+    return (clink(0, 1568) * 0.7 + clink(0.055, 2093)) * 0.4;
   }),
 });
 
