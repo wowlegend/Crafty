@@ -1,0 +1,97 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.228300000000003,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword"
+   },
+   "game": 29.106,
+   "real": 8.867,
+   "did": {
+    "steps": 882,
+    "swings": 22,
+    "casts": 8,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 173
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 71,
+    "at": "9",
+    "left": 19
+   },
+   "game": 1.023,
+   "real": 0.413,
+   "did": {
+    "steps": 31,
+    "metres": 8
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Militia Sword"
+   },
+   "game": 9.470999999999993,
+   "real": 1.851600000000006,
+   "did": {
+    "steps": 287,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 66,
+    "steps": 135,
+    "health": 235
+   },
+   "game": 9.57,
+   "real": 2.154800000000003,
+   "did": {
+    "steps": 290,
+    "metres": 100
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ]
+}
