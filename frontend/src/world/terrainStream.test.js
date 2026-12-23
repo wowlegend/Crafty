@@ -6,10 +6,9 @@ import { useGameStore } from '../store/useGameStore';
 const made = vi.hoisted(() => []);
 vi.mock('./terrain.worker.js?worker', () => ({
   default: class {
-    constructor() { this.asked = []; this.heard = []; made.push(this); }
+    constructor() { this.asked = []; made.push(this); }
     postMessage(m) { this.asked.push(m); }
-    addEventListener(type, fn) { if (type === 'message') this.heard.push(fn); }
-    say(type, payload) { for (const fn of this.heard) fn({ data: { type, payload } }); }
+    say(type, payload) { this.onmessage({ data: { type, payload } }); }
   },
 }));
 
