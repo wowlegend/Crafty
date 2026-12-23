@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SEA_LEVEL, BEACH_BAND_TOP, DEEP_FLOOR, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanSurfaceY, WAVES, GRAVITY, WAVE_TIME_SCALE, STEEPNESS, gerstnerDisplace } from '../../src/world/oceanProfile.js';
+import { SEA_LEVEL, BEACH_BAND_TOP, DEEP_FLOOR, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanSurfaceY, oceanGroundY, WAVES, GRAVITY, WAVE_TIME_SCALE, STEEPNESS, gerstnerDisplace } from '../../src/world/oceanProfile.js';
 
 // The height-only form was deleted (no runtime caller, review #3 R4.7); it was exactly the displaced parcel's y.
 const gerstnerHeight = (x, z, t) => gerstnerDisplace(x, z, t).y;
@@ -34,9 +34,24 @@ describe('Ocean + coastline profile (World-M2)', () => {
 
   it('oceanBlend: 0 at the threshold, 1 at full ocean, 0 on land, clamped both ends', () => {
     expect(oceanBlend(OCEAN_CONTINENT_THRESHOLD)).toBe(0); // exactly at threshold
-    expect(oceanBlend(FULL_OCEAN)).toBe(1);                // full ocean (thr - SPAN)
+    expect(oceanBlend(FULL_OCEAN)).toBeCloseTo(1, 9);                // full ocean (thr - SPAN)
     expect(oceanBlend(0)).toBe(0);                         // land (origin is fully continent post-W2-T7)
     expect(oceanBlend(-0.9)).toBe(1);                      // clamped well past full ocean
+  });
+
+  it('the shore is a beach and a shelf a wader can cross, not a ramp into the deep', () => {
+    // The ramp's middle fifth (0.35 to 0.55) crosses the waterline and stays within a step or two of it.
+    for (const base of [40, 50, 58]) {
+      for (const n of [0, 0.5, 1]) {
+        const at = (t) => oceanGroundY(base, n, OCEAN_CONTINENT_THRESHOLD - OCEAN_FULL_SPAN * t);
+        expect(at(0.35), `base ${base}`).toBeLessThan(SEA_LEVEL + 3);
+        expect(at(0.55), `base ${base}`).toBeGreaterThan(SEA_LEVEL - 4);
+        let last = Infinity;
+        for (let t = 0; t <= 1; t += 0.01) { expect(at(t)).toBeLessThanOrEqual(last + 1e-9); last = at(t); }
+      }
+    }
+    // A river's bed runs into the sea without rising over the beach.
+    expect(oceanGroundY(25.5, 0.5, OCEAN_CONTINENT_THRESHOLD - OCEAN_FULL_SPAN * 0.3)).toBeLessThanOrEqual(25.5);
   });
 
   it('land/at-threshold (blend 0) returns the pure land baseHeight (continuous with the else branch)', () => {

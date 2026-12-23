@@ -45,7 +45,7 @@ export function createWakes() {
       const q = world.sub(s.xy).toVar();
       const r2 = dot(q, q).div(s.z.mul(s.z)).toVar();
       h.subAssign(exp(r2.negate()).mul(s.w).mul(0.05));
-      foam.assign(max(foam, smoothstep(1.7, 0.7, r2).mul(smoothstep(0.1, 0.6, r2)).mul(min(s.w, 1)).mul(0.75)));
+      foam.assign(max(foam, float(1).sub(smoothstep(0.7, 1.7, r2)).mul(smoothstep(0.1, 0.6, r2)).mul(min(s.w, 1)).mul(0.75)));
     });
     // Quiet the rim, so nothing bounces off the patch's own edge.
     const e = max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5)));
