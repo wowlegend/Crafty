@@ -1,0 +1,62 @@
+// scenes.tsx: what tests/pictures/run.mjs draws, one entry a picture: the land at each hour and at both ends of the quality
+// ladder, every mission's place, every model, the whole cast as the game draws it, the dragon, and what a cast throws.
+// PICTURE names the one to draw. PARTS says what each must hold, by the names the game gives its meshes (scripts/dev/draw.mjs
+// `parts`): a tree that is not drawn throws no error, so it is looked for.
+
+const { PICTURE } = process.env;
+
+/** Things in rows before a day's sky, `across` to a row: where the i-th stands. */
+const rows = ({ day, camera, THREE }, n, { wide, tall, across }) => {
+  day();
+  const down = Math.ceil(n / across);
+  camera.fov = 30; camera.updateProjectionMatrix();
+  const far = Math.max((across * wide) / 1.78, down * tall) / 2 / Math.tan((15 * Math.PI) / 180) + 2;
+  camera.position.set(0, (down * tall) / 2 + 0.2, far); camera.lookAt(0, (down * tall) / 2 - 0.2, 0);
+  return (i) => new THREE.Vector3(((i % across) - (across - 1) / 2) * wide, Math.floor(i / across) * tall, 0);
+};
+
+/** A mission's place, seen from one of its own points (its frame is missions/sites.ts's) towards another. */
+const mission = (id, eye, look, hour = 11) => async ({ world }) => {
+  const [{ installMissions }, { missionRuns }] = await Promise.all([import('/src/missions/missions.ts'), import('/src/missions/live.ts')]);
+  await installMissions();
+  const run = missionRuns()[id];
+  const site = run.site();
+  const at = ({ x, h, z }) => { if (run.world) { const p = run.world({ x, h, z }); return [p.x, p.y, p.z]; } const y = site.ground ? site.ground(site.x + x, site.z + z) : site.y; return [site.x + x, y + h, site.z + z]; };
+  return world({ eye: at(eye), look: at(look), hour, store: { missionHere: id } });
+};
+
+const SCENES = {
+  morning: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 }),
+  night: ({ world }) => world({ x: 24, z: 26, look: [-10, 52, -40], hour: 22 }),
+  low: ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 12, tier: 'low' }),
+  shore: ({ world }) => world({ eye: [-120, 60, 120], look: [-260, 40, 200], hour: 14 }),
+  bell: mission('bell', { x: 6, h: 3, z: -14 }, { x: 0, h: 4, z: -21 }),
+  mirror: mission('mirror', { x: 5, h: 1.7, z: -0.6 }, { x: -4, h: 1.6, z: -8 }),
+  pup: mission('pup', { x: 4, h: 2, z: 16 }, { x: 0, h: 1, z: 0 }),
+  tower: mission('tower', { x: 0, h: 22, z: 44 }, { x: 0, h: 16, z: 0 }),
+  rift: mission('rift', { x: 0, h: 4, z: 14 }, { x: 0, h: 2, z: 0 }, 21),
+  models: async (s) => {
+    const names = Object.keys(import.meta.glob('/src/render/models/*.glb')).map((p) => p.split('/').pop().replace('.glb', ''));
+    const at = rows(s, names.length, { across: 12, wide: 1.2, tall: 1.2 });
+    for (const [i, name] of names.entries()) {
+      const m = await s.model(name), box = new s.THREE.Box3().setFromObject(m), size = box.getSize(new s.THREE.Vector3());
+      const hold = new s.THREE.Group();
+      hold.name = `the ${name}`;
+      m.position.sub(box.getCenter(new s.THREE.Vector3()));
+      hold.add(m); hold.scale.setScalar(1 / Math.max(size.x, size.y, size.z)); hold.position.copy(at(i)).y += 0.5; hold.rotation.y = 0.5;
+      s.scene.add(hold);
+    }
+  },
+  cast: async (s) => {
+    const [{ MOB_TYPES, mobEntity }, { MobModel }] = await Promise.all([import('/src/game/mobTypes.ts'), import('/src/render/MobModel.jsx')]);
+    const types = Object.keys(MOB_TYPES), at = rows(s, types.length, { across: 7, wide: 2.8, tall: 2.9 });
+    return <>{types.map((type, i) => { const p = at(i); p.y += 1; return <group key={type} name={`the ${type}`}><MobModel entity={mobEntity(type, i + 1, p, 0.4)} /></group>; })}</>;
+  },
+  dragon: async (s) => {
+    const { Body, gltf } = await (await import('/src/render/dragonModel.js')).loadDragonModel();
+    s.day();
+    s.camera.position.set(9, 5, 14); s.camera.lookAt(0, 2, 0);
+    return <group name="the dragon"><Body gltf={gltf} edgeColor="#b05cff" bossPhase={1} glowIntensity={1} headMatRef={{ current: null }} holdRamp={{ current: 0 }} /></group>;
+  },
+};
+export default (s) => SCENES[PICTURE](s);
