@@ -14,8 +14,10 @@ import { act, leadsWorld, net, onAct } from './role.ts';
 const TICK_MS = 200;
 const PUSH: Record<Blow, number> = { light: 7, finisher: 16, heavy: 24, spell: 9 };
 
-/** Whether a battle may start now: not in the middle of a night's siege, or beside the dragon. */
-export const mayDuel = (s: Pick<GameState, 'duel' | 'siege' | 'bossActive'>) => !s.duel && !(s.siege && !s.siege.broken) && !s.bossActive;
+/** Whether something is up that a friendly battle, in which nobody is hurt, would be a shield from: a night's siege, the dragon, the giant. */
+const atWar = (s: Pick<GameState, 'siege' | 'bossActive' | 'giantFight'>) => !!(s.siege && !s.siege.broken) || s.bossActive || !!s.giantFight;
+/** Whether a battle may start now. */
+export const mayDuel = (s: Pick<GameState, 'duel' | 'siege' | 'bossActive' | 'giantFight'>) => !s.duel && !atWar(s);
 /** The friends near enough to be asked. */
 export const nearby = (by: Point & { id: number }, all: readonly Player[]) => all.filter((p) => p.id !== by.id && p.alive && !p.away && Math.hypot(p.x - by.x, p.z - by.z) <= ASK_M);
 
@@ -105,7 +107,7 @@ export function createDuelRun() {
       if (!d || !leadsWorld()) return;
       const s = store.getState();
       const here = all();
-      if (d.phase !== 'over' && (s.bossActive || (s.siege && !s.siege.broken))) { write(null); return; }
+      if (d.phase !== 'over' && atWar(s)) { write(null); return; }
       let next: Duel | null = d;
       for (const id of d.in) if (!here.find((p) => p.id === id)?.alive) next = leave(next, id);
       const age = now - since;
