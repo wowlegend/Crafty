@@ -12,7 +12,7 @@ const TOPPLE_MS = 420;
  * The whole-body pose at `t`: `scale` holds at 1 until the fade; `tip` (radians) topples a body that has no death clip of
  * its own, with a small bounce.
  */
-export function dissolvePose(t) {
+export function dissolvePose(t: number): { scale: number; tip: number } {
   const e = t < 0 ? 0 : t > 1 ? 1 : t;
   const ms = e * DEATH_DISSOLVE_MS;
   const f = Math.max(0, (ms - (DEATH_DISSOLVE_MS - FADE_MS)) / FADE_MS);

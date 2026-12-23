@@ -5,7 +5,14 @@
 // Mutates position/age IN PLACE (no per-projectile allocation — addScaledVector replaced the old
 // velocity.clone(); the per-call survivors[] + result object remain, negligible at these counts).
 // Membership changed iff survivors.length !== list.length — the caller's only setState transition.
-import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import type { Vector3 } from 'three';
+import type { Blocked } from '../world/segmentProbe.ts';
+import type { Point, Triple } from '../types/place.ts';
+import { MAX_FRAME_STEP_SEC } from './frameStep.ts';
+
+/** Whose arrow it is and how hard it hits: its archer's own blow, so a stronger archer's arrow is a stronger one. */
+export interface Shot { damage: number; /** The archer's lockout key (game/mobDamage.ts): two archers are two attackers. */ key?: string }
+export interface Arrow extends Shot { id: number; position: Vector3; velocity: Vector3; age: number }
 
 export const ENEMY_PROJECTILE_SPEED_SCALE = 60; // legacy tuning: velocity is per-frame-at-60fps units
 export const ENEMY_PROJECTILE_HIT_RADIUS = 1.5;
@@ -41,7 +48,7 @@ export const ARROW_SOURCE_BACK_M = 4;
  * metre out from its chest along the unit `dir`, or null when `blocked(a, b)` finds solid ground between its chest and
  * the target, so an archer holds its arrow at a player behind a wall rather than loosing into it.
  */
-export function arrowLaunch(pos, target, blocked = null) {
+export function arrowLaunch(pos: Triple, target: Triple, blocked: Blocked | null = null): { origin: Point; dir: Point } | null {
   const from = { x: pos[0], y: pos[1] + ARCHER_DRAW_HEIGHT, z: pos[2] };
   const to = { x: target[0], y: target[1], z: target[2] };
   const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
@@ -55,13 +62,12 @@ export function arrowLaunch(pos, target, blocked = null) {
 /**
  * Advance every arrow by `dt` world seconds. `blocked(a, b)`, when given, says whether solid terrain lies on the segment
  * from a to b ({x, y, z} each): an arrow whose slice meets it is spent where it struck, and one inside the hit radius
- * lands only with nothing solid between it and the player, so a wall or a shelter stops arrows. `landed` holds the
- * point each landing arrow came from, a few metres back along its flight, so the hit can be shown from its side.
+ * lands only with nothing solid between it and the player, so a wall or a shelter stops arrows. `landed` holds each
+ * arrow that landed and the point it came from, a few metres back along its flight, so the hit can be shown from its side.
  */
-export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
-  const survivors = [];
-  const landed = [];
-  let hits = 0;
+export function stepEnemyProjectiles<A extends Pick<Arrow, 'position' | 'velocity' | 'age'>>(list: readonly A[], dt: number, playerPos: Vector3, blocked: Blocked | null = null) {
+  const survivors: A[] = [];
+  const landed: { arrow: A; from: Triple }[] = [];
   // SUBSTEPPED. Each projectile is advanced in slices small enough that it cannot pass through the
   // player between two samples. Hits are counted at most ONCE per projectile -- a substepped loop that
   // counted per slice would turn one arrow into several hits on a long frame, which is the opposite
@@ -81,14 +87,13 @@ export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
       remaining -= step;
     }
     if (hit) {
-      hits++;
       const v = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) || 1;
       const k = ARROW_SOURCE_BACK_M / v;
-      landed.push([p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k]);
+      landed.push({ arrow: p, from: [p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k] });
       continue;
     }
     if (spent) continue;
     if (p.age < ENEMY_PROJECTILE_TTL_SEC) survivors.push(p);
   }
-  return { survivors, hits, landed };
+  return { survivors, landed };
 }
