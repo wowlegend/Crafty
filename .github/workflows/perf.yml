@@ -30,8 +30,6 @@ env:
   BASE: bfe3b292cd
   # Main as it was before the change that is asked about.
   WAS: 76dee4a5c
-  # The landings `[measure since]` times one after the other.
-  SINCE: 861082df4 d5260fcd2 b88c1e0b9 5bd7a0111 dc2c68d99 f0b992222
 
 jobs:
   measure:
@@ -40,13 +38,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure') || github.event.label.name == 'speed-test'
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
     # But where a frame goes is asked for by itself: it holds the game still, and waits for nobody.
-    concurrency: { group: "${{ (matrix.what == 'split' || matrix.what == 'stops') && 'mac-split' || (startsWith(matrix.what, 'since') && matrix.what) || 'mac-measure' }}", queue: max }
+    concurrency: { group: "${{ (matrix.what == 'split' || matrix.what == 'stops') && 'mac-split' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || (contains(github.event.head_commit.message, '[measure stops]') && '["stops"]') || (contains(github.event.head_commit.message, '[measure since]') && '["since high","since med","since pair"]') || '["split"]') }}
+        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || (contains(github.event.head_commit.message, '[measure stops]') && '["stops"]') || '["split"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -120,27 +118,6 @@ jobs:
           (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
           sleep 20
           for title in 10 2; do for build in build-was build; do echo "== $build, Start after $title s"; node scripts/perf/stops.mjs --build $build --title $title; done; done
-      # Which landing made a frame longer: the builds of SINCE and this one, in turn and back again, on one machine.
-      - name: The frame since then, landing by landing
-        if: startsWith(matrix.what, 'since')
-        shell: bash --noprofile --norc {0}
-        env: { WHAT: '${{ matrix.what }}' }
-        run: |
-          npx vite build --outDir /tmp/b/this > /dev/null || exit 1
-          for c in $SINCE; do
-            git worktree add -q --detach "../../at-$c" "$c" && ln -s "$PWD/node_modules" "../../at-$c/frontend/node_modules"
-            (cd "../../at-$c/frontend" && npx vite build --outDir "/tmp/b/$c" --emptyOutDir > /dev/null) || echo "$c does not build"
-          done
-          sleep 20; uptime
-          if [ "$WHAT" = 'since pair' ]; then
-            # Two builds in one browser, as speed.mjs times a landing; the last two are the same pair the other way round.
-            for c in b88c1e0b9 5bd7a0111 dc2c68d99 this; do node scripts/perf/speed.mjs --was /tmp/b/861082df4 --now "/tmp/b/$c" --tiers med --scenes walk --pairs 2 --no-card; done
-            node scripts/perf/speed.mjs --was /tmp/b/this --now /tmp/b/861082df4 --tiers med --scenes walk --pairs 2 --no-card
-            exit 0
-          fi
-          for c in $SINCE this this $(echo $SINCE | tr ' ' '\n' | tail -r); do
-            node scripts/perf/play-perf.mjs --tier "${WHAT#since }" --only walk,night --seconds 5 --label "$c" --build "/tmp/b/$c"
-          done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
