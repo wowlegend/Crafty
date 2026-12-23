@@ -2,7 +2,7 @@ import { TAU, bell, noise, synth } from '../voices.js';
 import type { Voices } from '../types.ts';
 
 /** The Upside-Down Tower's voices, `(ctx) => AudioBuffer`, by name. */
-export const VOICES: Voices = {
+export const VOICES = {
   // The whole tower going over: stone grinding on stone, a rush of air that swells and drops, sand poured from end to end,
   // and the thump of everything loose coming down.
   towerTurn: (ctx) => {
@@ -42,4 +42,4 @@ export const VOICES: Voices = {
     let lp = 0;
     return synth(ctx, 1.5, (t) => { lp += (noise() - lp) * 0.1; return (Math.sin(TAU * (54 - 22 * Math.min(1, t * 4)) * t) * Math.exp(-t * 4) + lp * 2 * Math.exp(-t * 5)) * 0.95; });
   },
-};
+} satisfies Voices;

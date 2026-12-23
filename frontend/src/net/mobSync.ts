@@ -9,17 +9,17 @@
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
-import { GameMethods } from '../GameMethods.ts';
+import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
 import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
-import { worldNow } from '../game/worldClock.js';
-import { damageArgsForAttack } from '../game/mobDamage.js';
+import { worldNow } from '../game/worldClock.ts';
+import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
-import { EVENTS, emit } from '../game/eventBus.js';
-import { noticeCry, painVoice } from '../audio/voicePick.js';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { noticeCry, painVoice } from '../audio/voicePick.ts';
 import { M } from './codec.ts';
 import type { MobState } from './codec.ts';
 import { dispatch, isInt, isNumber, isObject, isPlace } from './messages.ts';
@@ -67,10 +67,10 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
   warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
-/** The leader's directors write these, and a mission its own marks, on whichever copy they hold, so the leader's word on them goes
- *  to the mob's runner. */
-const LED: readonly string[] = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'speed', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] satisfies (keyof Mob)[];
-const isLed = (k: string) => LED.includes(k) || k.startsWith('mission');
+/** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
+ *  is its runner's to write. */
+const LED: readonly string[] = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] satisfies (keyof Mob)[];
+const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
 const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted';
@@ -161,7 +161,7 @@ const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.len
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
 const readHit = ({ id, d, y, o, a, k, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
-  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: typeof y === 'string' ? y.slice(0, 20) : 'physical', o: o === true, a: a === true,
+  id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true, a: a === true,
   k: isShove(k) ? k : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
 } : null);
 
@@ -188,7 +188,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const budgets = new Map<PlayerId, { at: number; n: number }>();
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
-  const blows: { e: Mob; d: number; y: string; own: boolean }[] = [];
+  const blows: { e: Mob; d: number; y: DamageKind; own: boolean }[] = [];
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
@@ -273,16 +273,15 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     }
   }
 
-  /** The directors' word on a mob a friend runs: what they wrote on the copy here goes to its runner, and with `moved` where it
-   *  now stands. */
-  function lead(r: Known, moved = false) {
+  /** The directors' word on a mob a friend runs: what they wrote on the copy here goes to its runner. */
+  function lead(r: Known) {
     const e = drawn(r);
     if (!e || r.owner === self()) return;
     const f = ledFacts(e);
     const text = JSON.stringify(f);
-    if (text === r.led && !moved) return;
+    if (text === r.led) return;
     r.led = text;
-    send(r.owner, { t: 'lead', id: r.id, f, ...(moved && { p: at(e), r: e.rotation }) });
+    send(r.owner, { t: 'lead', id: r.id, f });
   }
 
   /** A mob whose runner left or looked away: to the host, to another friend near it, or, with nobody left who ran it, gone. */
@@ -304,7 +303,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     e.remote = true;
     const rec = record(e.id, to, m, pos);
     rec.entity = e;
-    Object.assign(rec, { rotation: e.rotation, health: e.health, flags: e.isAggro ? M.aggro : 0, led: null });
+    Object.assign(rec, { rotation: e.rotation, health: e.health, flags: e.isAggro ? M.aggro : 0, led: JSON.stringify(ledFacts(e)) });
     shownTo(to).delete(e.id);
   }
 
@@ -450,7 +449,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const windup = inRange(w, 0, 1000, 0);
       Object.assign(r, { health: inRange(h, 0, 60000, 0), rotation: isNumber(rotation) ? rotation : 0, flags: a ? M.aggro : 0, led: null });
       const e = drawn(r);
-      if (e) { applyFacts(e, r.m.f, was, host ? isRunners : null); e.position.set(p[0], p[1], p[2]); }
+      if (e) { applyFacts(e, r.m.f, was); e.position.set(p[0], p[1], p[2]); }
       // The giver draws it still, and must hear of it from here on.
       if (host) shownTo(from).set(m.id, r.text);
       if (to === self()) {
@@ -459,14 +458,9 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       } else if (friends().some((f) => f.id === to && !f.away)) send(to, { t: 'give', to, m: r.m, p, r: r.rotation, h: r.health, a: !!a, w: windup });
       else rehome(r, everyone().filter((q) => q.id !== to), true);
     },
-    lead(from, { id, f, p, r }) {
+    lead(from, { id, f }) {
       const e = find(id);
-      if (host || !isMine(e) || !isObject(f)) return;
-      applyFacts(e, f, ledFacts(e), isLed);
-      if (!isPlace(p)) return;
-      e.position.set(p[0], p[1], p[2]);
-      if (isNumber(r)) e.rotation = r;
-      e.snapSync = true;
+      if (!host && isMine(e) && isObject(f)) applyFacts(e, f, ledFacts(e), isLed);
     },
     // Only what directs the world takes a mob out of it, and that is the leader.
     retire(from, { id }) {
@@ -602,7 +596,6 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
     return source === 'friend' ? whose(e, by) : source;
   };
-  net.moved = (e) => { const r = known.get(e.id); if (r) lead(r, true); };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
   net.taken = (e) => {
     if (e.remote) {
@@ -641,7 +634,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       for (const r of known.values()) {
         const e = drawn(r);
         const mark = e && untold(r, e, now, wall);
-        if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: '', k: null, ...mark });
+        if (mark && (mark.s || mark.l || mark.a)) send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, ...mark });
       }
       show();
     },
@@ -651,7 +644,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
-      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, moved: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

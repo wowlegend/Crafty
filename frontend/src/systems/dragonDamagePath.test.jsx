@@ -23,7 +23,7 @@ import { worldNow, tickWorldClock } from '../game/worldClock.js';
 // the HP read back from the hook. The systems' own wiring (HurlSystem, SquadAISystem, ElementZoneSystem, the spell's
 // burn in EnhancedMagicSystem) runs in the browser: tests/e2e/dragon-fight.spec.js.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
 //   P2 the route ignores the source (damageBoss(damage)) -> "an ally's hit is never a riposte"
 //   P3 hitDragon returns the record after the fight is over -> "a burn stops when the fight is over"

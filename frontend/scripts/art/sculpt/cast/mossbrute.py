@@ -377,3 +377,7 @@ def make():
     clips = [bake(r, 'idle', 5.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike),
              bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.2, death)]
     return Character('mob-mossbrute', r, sh, clips, scale=1.0, lift=-0.6, size=1.9, extras={'walkMps': WALK_MPS})
+
+
+# What each colour is made of (matter.py).
+MATTER = {STONE: 'stone', STONE_LIT: 'stone', STONE_DIM: 'stone', EARTH: 'stone', ROOT: 'bark', MOSS: 'moss', MOSS_LIT: 'moss', MOSS_DEEP: 'moss', CAP: 'smooth', CREAM: 'smooth', '*': 'stone'}

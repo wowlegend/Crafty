@@ -8,7 +8,7 @@
 // on a shared thing (ring the bell, light the shrine) calls act(), which runs the handler on the leader wherever the
 // press was made. Alone, both cost a comparison and behave as if this file were not here.
 
-import type { DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { me } from './players.ts';
@@ -71,7 +71,7 @@ export function setNetRole(next: Role, send: Send | null = null) {
  */
 interface Session {
   /** A blow landed here on a remote mob. */
-  hit(mob: Mob, damage: number, type: string, source?: DamageSource): void;
+  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource): void;
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
@@ -82,8 +82,6 @@ interface Session {
   taken(mob: Mob): void;
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
   retire(mob: Mob): void;
-  /** A mission stood a remote mob somewhere else: its runner is to go on from there. */
-  moved(mob: Mob): void;
   /** Show the leader's notice on every friend's screen too. */
   tell(key: string, kind: string): void;
   /** Whether a friend stands near (x, z), so a mob placed there has someone to walk it though the ground is not loaded here. */
@@ -101,6 +99,6 @@ interface Session {
   save(position: Point): boolean;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
-  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, moved: null, tell: null, groundFor: null, spawnsHere: null,
+  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
   dragonMove: null, cast: null, swing: null, boltHits: null, save: null,
 };

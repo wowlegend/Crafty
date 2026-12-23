@@ -10,6 +10,7 @@ import type { PupSite } from './where.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
+import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
 import { playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
@@ -22,7 +23,7 @@ interface PupGame extends PetGame {
 interface Place extends Spot { y: number }
 /** A body the story moves: its mother, or the pup before it is anyone's. */
 interface Body { x: number; y: number; z: number; yaw: number; mps: number }
-interface Mother extends Body { placed: boolean; leaving: number }
+interface Mother extends Body { placed: boolean; leaving: number; howlUntil: number }
 
 export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 200 } });
 /** The wind: a gust every `everyMs`, `forMs` long, that pushes at `mps`. A stone keeps it off for `lee` metres behind it. */
@@ -49,7 +50,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     reaches: (p: Spot, event: string) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
   }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site } = kit;
-  const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0 };
+  const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0, howlUntil: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
   // Whether this browser's player has a part in the way home: they were on the trail when the pup came, or since.
   let homeward = false;
@@ -59,7 +60,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const den = () => site()!;
   const point = (n: number) => site()!.points[n];
   const nook = () => point(LAST);
-  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true);
+  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true) ?? NaN;
   const toTrail = (p: Spot) => {
     let best = Infinity;
     const pts = site()!.points;
@@ -94,7 +95,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       sound('stormHowl', me(), 0.7, 200);
     }
   }
-  const sound = (name: string, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
+  const sound = (name: VoiceName, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
 
   /** How hard it storms where this browser's player is, 0 to 1. */
   const stormAt = (p: Spot) => {
@@ -134,7 +135,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (!mother.placed || !by(mother, post, 1.5)) { settle(mother, post.x, post.z, site()!.ground(post.x, post.z) + 0.5); mother.yaw = Math.atan2(p.x - post.x, p.z - post.z); }
       mother.mps = 0;
       if (by(mother, p, 26)) face(mother, p, dt * 2);
-      if (!r.seen && now() > howlAt && by(mother, p, 120)) { howlAt = now() + 9000; sound('stormHowl', mother, 0.62, 160); }
+      if (!r.seen && now() > howlAt && by(mother, p, 120)) { howlAt = now() + 9000; mother.howlUntil = now() + 900; sound('stormHowl', mother, 0.62, 160); }
       return;
     }
     // Hers to follow the player home, and then to run back to her den.

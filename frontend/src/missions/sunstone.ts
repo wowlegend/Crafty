@@ -1,6 +1,8 @@
 // sunstone.ts — the Mirror Shrine's prize: the hand mirror keeps the sun. A heavy blow throws a flash of daylight the way
 // the player looks. What it falls on reels, what is made of the dark is bared, and an eye across a gap wakes. The Toll
 // rings all round and close (missions/bell/run.js); this goes far, one way, and stops at a wall.
+import type { PlaySpatial } from '../audio/voiceNames.ts';
+
 /** How far the flash carries, metres, how wide it opens (the cosine off the look), what it does and how often it comes. */
 export const FLASH = Object.freeze({ reach: 15, cos: 0.88, damage: 16, dark: 3, staggerMs: 1900, everyMs: 3500, most: 12 });
 /** What the dark keeps alive: daylight burns these `dark` times as hard. */
@@ -13,7 +15,7 @@ interface Mob {
 }
 interface Deps {
   getState(): {
-    playSpatialSound?(name: string, at: number[], rate?: number, reach?: number): void;
+    playSpatialSound?: PlaySpatial | null;
     triggerCameraShake?(n: number): void;
     triggerGPUSparks?: ((at: Point, color: string, n: number, kind: string) => void) | null;
   };

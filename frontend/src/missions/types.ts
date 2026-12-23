@@ -129,7 +129,6 @@ export interface MissionKit<Story, Site> {
   say(key: string): void;
   mine(): object[];
   sweep(which: (mob: object) => boolean): void;
-  stand(mob: object, at: Point, rotation: number): void;
   place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;
 }
 

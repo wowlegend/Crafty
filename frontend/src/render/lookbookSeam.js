@@ -1,13 +1,11 @@
 // lookbookSeam.js — the ONE production-reachable door the lookbook probe uses (scripts/visual/lookbook.mjs).
 //
-// WHY A PROD SEAM AT ALL (plan docs/superpowers/plans/2026-10-27-crafty-instruments.md). The masterpiece programme
-// judges looks on REAL-GPU, MOTION-ON frames of the SHIPPED bundle. The DEV test bridge and capture mode are compiled
-// out of that bundle, and capture is the wrong instrument anyway: it turns weather, mobs, NPCs, particles and spawning
-// off and pins the sun at noon. So the probe needs to pose the camera, stand the player and turn their head, set the
-// time of day, make input live, clear the hostiles in the player's face, list the mobs a frame could show, read GPU
-// time per post pass, and stage a mob held in one combat moment (a windup, a hit) with the world frozen around it
-// (stage(), for the feedback grammar's danger and contact frames), and read what else a frame holds (frame(), so a shot
-// with anything the stage did not put there is marked invalid) in the production build — and nothing else.
+// WHY A PROD SEAM AT ALL. Looks are judged on REAL-GPU, MOTION-ON frames of the SHIPPED bundle, and the DEV test bridge is
+// compiled out of it. So the tools (scripts/visual/lookbook.mjs, local-eyes.mjs, travel-eyes.mjs, media.mjs, scripts/perf/
+// play-perf.mjs, scripts/ci/prod-smoke.mjs) need to pose the camera, stand the player and turn their head, set the time
+// of day, make input live, clear the hostiles in the player's face, list the mobs a frame could show, wake the dragon, and
+// stage a mob held in one combat moment (a windup, a hit) with the world frozen around it, and nothing else. A method no
+// tool calls is deleted: every player's offline copy carries this file.
 //
 // TWO WAYS TO FRAME A SHOT. pose() pins the camera for an elevated hero shot (below). stand() and look() frame what a
 // player sees instead: they move the player's body and turn the camera the way mouse look does (input/pointerLook.js
@@ -32,38 +30,30 @@
 // senses, their arrows and the combat stance read the body (game/mobSenses.js mobSensePoint). The first-person hands
 // hide while a hero pose is set (an elevated shot with hands in the corner misleads); an eye pose keeps them.
 //
-// WHERE THE STATE LIVES. The pose, the hand pose, the passes switched off and the dragon's hold are module state in
+// WHERE THE STATE LIVES. The pose, the hand pose and the dragon's hold are module state in
 // render/lookbookState.js, read every frame by the game (a transient read — Game-Loop Isolation) and written only by the
 // functions below, which validate first. They change only when a script asks.
 
-import { LOOKBOOK_PASS_NAMES, lookbookEffectNames } from './passesOff.js';
 import {
-  parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookPassesOff, setLookbookDragonHold,
-  lookbookHandPose, lookbookPassesOff, lookbookDragonHold, _resetLookbookStateForTest,
+  parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookDragonHold, lookbookHandPose,
+  lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
-import { WINDUP_MS } from '../game/attackTelegraph.js';
-import { forgeOffers, canAfford } from '../game/forge.js';
-import { Vector3 } from 'three';
+import { WINDUP_MS } from '../game/attackTelegraph.ts';
+import { skyWeather } from './skyWeather.js';
+import { holdWeather } from './weatherFront.js';
 import { simSeed } from '../game/simRandom.js';
 
-let _passTimer = null; // the page-wide handle from render/passTimer.js, once the probe asked for timings
-
-/** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit; or a spell
- *  ('cast', `type` its element) in flight with its impact beyond it. */
-export const STAGE_MOMENTS = Object.freeze(['idle', 'windup', 'hit', 'cast']);
+/** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */
+export const STAGE_MOMENTS = Object.freeze(['idle', 'windup', 'hit']);
 const STAGE_WINDUP_RAMP = 0.8; // how far through its windup a staged mob is held (game/attackTelegraph.js windupRamp)
 const STAGE_HOLD_MS = 600000; // the world freeze's cap; unstage() ends it at once
 // What stage() put in the world: the mobs, the per-frame hit stamp's unsubscribe while it runs, and whether the world is
 // held for it.
-const _stage = { mobs: [], stopStamping: null, holding: false, cast: false };
+const _stage = { mobs: [], stopStamping: null, holding: false };
 function stopStageStamp() {
   _stage.stopStamping?.();
   _stage.stopStamping = null;
 }
-/** How far from the eye frame() looks for mobs and spells drawn in view. */
-export const FRAME_M = 60;
-const _p = new Vector3();
-const _v = new Vector3();
 
 /** The poses dragon() can hold the dragon in: at rest, each attack's tell partway through its windup (render/BossEntity.jsx
  *  draws its ground decal and its glow), and staggered. */
@@ -217,7 +207,7 @@ function finite(v, name) {
  * @param {{location?: {search?: string}}} win
  * @param {{store: any, setActive: (v: boolean) => void, getActive: () => boolean, cycleOf: (gameTime: number) => number,
  *          glInfo: () => object|null, contextLosses: () => number, hostiles?: () => Iterable<object>,
- *          removeEntity?: (e: object) => void, loadPassTimer?: () => Promise<{installPassTimer: () => object}>,
+ *          removeEntity?: (e: object) => void,
  *          sunDir?: () => number[], handNodes?: () => number,
  *          spawnDragon?: (o: {position?: number[]}) => {position: number[], ground: number|null},
  *          worldNow?: () => number, keyDir?: () => number[], roots?: () => Map<any, {store: any}>,
@@ -227,12 +217,12 @@ function finite(v, name) {
  *          (render/viewmodel.js handNodeCount). `spawnDragon`: the boss system's lookbook spawn (world/bossSystem.js).
  *          `worldNow`: the world clock (game/worldClock.js), which a staged windup is planted on. `keyDir`: the key
  *          light's direction this frame, the sun by day and the moon by night (render/mood.js skyFrameRef). `roots`:
- *          React Three Fiber's roots (its `_roots`), where frame() finds the scene the game camera draws. `beforeFrame`:
+ *          React Three Fiber's roots (its `_roots`), where three() finds the scene the game camera draws. `beforeFrame`:
  *          React Three Fiber's addEffect, a callback run at the start of every render-loop frame (it returns the
  *          unsubscribe), where a staged hit renews its stamp.
  */
 export function installLookbookSeam(win, {
-  store, setActive, getActive, cycleOf, glInfo, contextLosses, hostiles, removeEntity, loadPassTimer, sunDir, handNodes,
+  store, setActive, getActive, cycleOf, glInfo, contextLosses, hostiles, removeEntity, sunDir, handNodes,
   spawnDragon, worldNow, keyDir, roots, beforeFrame,
 }) {
   if (!win || !parseLookbookParam(win.location && win.location.search)) return false;
@@ -242,21 +232,6 @@ export function installLookbookSeam(win, {
   let pinnedTier = null;
   const body = () => store.getState().playerRigidBodyRef?.current ?? null;
   const camera = () => store.getState().gameCamera ?? null;
-  // The scene the game camera draws: the R3F root whose camera it is.
-  const sceneOf = (cam) => {
-    for (const r of roots?.()?.values() ?? []) {
-      const s = r?.store?.getState?.();
-      if (s?.camera === cam) return s.scene ?? null;
-    }
-    return null;
-  };
-  // A world point in the camera's view, in front of it and within FRAME_M.
-  const inView = (cam, p) => {
-    if (p.distanceTo(cam.position) > FRAME_M) return false;
-    if (_v.copy(p).applyMatrix4(cam.matrixWorldInverse).z >= 0) return false;
-    _v.copy(p).project(cam);
-    return Math.abs(_v.x) <= 1 && Math.abs(_v.y) <= 1;
-  };
   win.__craftyLookbook = Object.freeze({
     /** Pin the camera: { position: [x,y,z], lookAt: [x,y,z], fov? }. Throws on a malformed pose. */
     pose: (p) => { setPose(p); return copyPose(lookbookPose()); },
@@ -268,6 +243,9 @@ export function installLookbookSeam(win, {
       store.getState().setTimeOfDay(timeOfDayForCycle(cycle));
       return cycleOf(store.getState().gameTime);
     },
+    /** Hold one kind of weather (game/weather.js WEATHER: 'fair', 'breezy', 'overcast', 'rain', 'storm', 'fog', 'clearing',
+     *  'clear') from the next frame, or hand it back to the world's own plan (null). Returns the kind held. */
+    weather: (kind) => { holdWeather(kind); return skyWeather.held; },
     /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
      *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws.
      *  The pin swaps the store's setter for one that does nothing, so the boot pick, the governor and the test hook,
@@ -304,19 +282,6 @@ export function installLookbookSeam(win, {
       cam.rotation.set(pitch * DEG, yawForHeading(heading), 0);
       cam.updateMatrixWorld();
       return headingOf(cam);
-    },
-    /** Enter a beast form ('fire', 'ice', 'lightning', 'arcane') or leave it (null) through the store's own actions.
-     *  Only under a pose: the Player's beast state machine, which does not run while posed, ends a form it did not
-     *  start on its next tick, so an eye pose (`hands: true`) at the body's eye is how a form is shot in first person.
-     *  Returns the form the store holds. */
-    form: (element) => {
-      if (lookbookPose() === null) throw new Error('lookbook: form() needs a pose; the beast state machine ends an unposed form');
-      const s = store.getState();
-      if (element === null) s.exitBeastForm();
-      else if (!s.enterBeastForm(element) && s.activeBeastForm !== element) {
-        throw new Error(`lookbook: the store refused the form ${JSON.stringify(element)} (in another form, dead, or unknown)`);
-      }
-      return store.getState().activeBeastForm ?? null;
     },
     /** Put a weapon in the player's hand by the bag's name for it (render/heldItems.js), or the wand (null). */
     hold: (weapon) => {
@@ -369,28 +334,6 @@ export function installLookbookSeam(win, {
     },
     /** Every live mob, read from the ECS (mobList), or null when the build hands the seam no mob query. Read-only. */
     mobs: () => (hostiles ? mobList(hostiles()) : null),
-    /** Timer-query ms per pass since the last reset, per WebGL context (render/passTimer.js); not established as GPU
-     *  execution times (scripts/visual/_lookbook.mjs passSummary can only refute them). The first call loads the
-     *  timer, so nothing is timed until a script asks. */
-    passTimes: async ({ reset = false, mode } = {}) => {
-      if (!loadPassTimer) return { installed: false, reason: 'no pass timer in this build' };
-      if (!_passTimer) _passTimer = (await loadPassTimer()).installPassTimer();
-      // The report covers the window that just closed, in the mode it ran in; `{ mode, reset: true }` then opens the
-      // next window in `mode` ('segments', 'frame' or 'count').
-      return _passTimer.report({ reset, mode });
-    },
-    /** Switch the named post passes off (render/passesOff.js LOOKBOOK_PASS_NAMES) and every other one back on, from
-     *  the next frame. `[]` restores the chain. Throws on an unknown name, leaving the set as it was. */
-    passesOff: (names) => {
-      const list = Array.isArray(names) ? names : [];
-      const unknown = list.filter((n) => !LOOKBOOK_PASS_NAMES.includes(n));
-      if (!Array.isArray(names) || unknown.length) {
-        throw new TypeError(`lookbook: passesOff takes names from ${LOOKBOOK_PASS_NAMES.join(', ')}; got ${JSON.stringify(names)}`);
-      }
-      const off = new Set(list);
-      setLookbookPassesOff(off);
-      return [...off].sort();
-    },
     /** Put a `type` mob `distance` m along the eye's level forward (and `side` m to its right), on the floor, facing the
      *  eye turned by `yawDeg`, and HOLD `moment` (STAGE_MOMENTS): the world is frozen through the store's own hitstop, so
      *  the AI neither moves it nor replaces its windup; 'windup' plants windupUntil at 0.8 of the ramp, and 'hit' renews
@@ -414,26 +357,6 @@ export function installLookbookSeam(win, {
       const z = cam.position.z + fz * d + fx * s;
       const y = st.getMobFloor?.(x, z, cam.position.y - 1.6);
       if (!Number.isFinite(y)) throw new Error(`lookbook: stage() found no ground at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-      if (moment === 'cast') {
-        // `type` is the element: the spell system's deterministic cast (EnhancedMagicSystem spawnDeterministicCast),
-        // its projectile `distance` m along the eye's forward at eye height. Its cast telegraph and its impact go 3 m
-        // BEHIND the eye, out of the frame: held at their first instant they would fill it (a rune circle at the muzzle,
-        // the impact's flash sphere), and the frame is the projectile's.
-        if (!st.spawnDeterministicCast) throw new Error('lookbook: stage() cast before the spell system exists');
-        const [ix, iz] = [cam.position.x - fx * 3, cam.position.z - fz * 3];
-        const iy = st.getMobFloor?.(ix, iz, cam.position.y - 1.6);
-        const at = [x, cam.position.y - 0.2, z];
-        st.spawnDeterministicCast({
-          spellType: type,
-          muzzle: [ix, cam.position.y - 0.3, iz],
-          projectile: at,
-          impact: [ix, (Number.isFinite(iy) ? iy : y) + 0.1, iz],
-          direction: [fx, -0.05, fz],
-        });
-        if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
-        _stage.cast = true;
-        return { id: null, position: at };
-      }
       const before = new Set(hostiles());
       if (!st.spawnMob(x, z, type, y)) throw new TypeError(`lookbook: the spawner refused the type ${JSON.stringify(type)}`);
       const mob = [...hostiles()].find((m) => !before.has(m));
@@ -459,12 +382,8 @@ export function installLookbookSeam(win, {
       }
       return { id: mob.id ?? null, position: [mob.position.x, mob.position.y, mob.position.z] };
     },
-    /** End a staged cast (the spell system's own clear: its projectile, telegraph and impact), remove every staged mob
-     *  (no kill, XP or loot), then end the world's hold: a spell left flying would strike the next mobs staged in front
-     *  of the eye. Returns how many mobs it removed. */
+    /** Remove every staged mob (no kill, XP or loot), then end the world's hold. Returns how many mobs it removed. */
     unstage: () => {
-      if (_stage.cast) store.getState().endDeterministicCast?.();
-      _stage.cast = false;
       const n = _stage.mobs.length;
       for (const m of _stage.mobs) removeEntity?.(m);
       _stage.mobs = [];
@@ -475,73 +394,6 @@ export function installLookbookSeam(win, {
         _stage.holding = false;
       }
       return n;
-    },
-    /** What a frame holds besides the stage, for the probe's validity check, read from what is DRAWN: every mob model
-     *  (MobModel's group, named 'mob') in the game camera's view within FRAME_M, each matched to the live ECS mob it
-     *  draws (its userData.entity; type, staged, hostile, health) or reported with `entity: false` when that mob is not
-     *  live (a model left drawn after its mob was removed; a bound ally too, which the lookbook's world has none of),
-     *  and with `twin: true` as well when another model already drew the same mob, with where it is drawn
-     *  (`at`), how far that is from where its live mob stands (`driftM`: capture copies the mob's place each frame, so
-     *  a model still drawn where its mob stood earlier reads here) and its distance from the eye; and how many spells are
-     *  drawn in view (projectile heads and impact pops, named 'spell'). `{ mobs: null, spells: null }` when the build
-     *  hands the seam no scene. */
-    frame: () => {
-      const cam = camera();
-      if (!cam) throw new Error('lookbook: frame() before the game camera exists');
-      const scene = sceneOf(cam);
-      if (!scene) return { mobs: null, spells: null };
-      cam.updateMatrixWorld();
-      const live = hostiles ? [...hostiles()] : [];
-      const mobs = [];
-      const claimed = new Set();
-      let spells = 0;
-      scene.traverse((o) => {
-        if (o.name !== 'mob' && o.name !== 'spell') return;
-        o.getWorldPosition(_p);
-        if (o.name === 'spell') { if (inView(cam, _p)) spells += 1; return; }
-        const own = o.userData?.entity;
-        const twin = own != null && claimed.has(own);
-        const e = own != null && !twin && live.includes(own) ? own : null;
-        if (own != null) claimed.add(own);
-        const at = [+_p.x.toFixed(2), +_p.y.toFixed(2), +_p.z.toFixed(2)];
-        const ep = e?.position;
-        const driftM = ep ? +Math.hypot(_p.x - ep.x, _p.y - ep.y, _p.z - ep.z).toFixed(2) : null;
-        _p.y += 1; // the body, not the feet
-        if (!inView(cam, _p)) return;
-        const distanceM = +_p.distanceTo(cam.position).toFixed(1);
-        mobs.push(e
-          ? { entity: true, type: e.type ?? null, staged: _stage.mobs.includes(e), hostile: isLiveHostile(e), health: e.health ?? null, maxHealth: e.maxHealth ?? null, at, distanceM, driftM }
-          : { entity: false, twin, type: null, staged: false, hostile: null, health: null, maxHealth: null, at, distanceM });
-      });
-      return { mobs, spells };
-    },
-    /** The night as the store holds it, for the First Night probe (scripts/visual/first-night.mjs): the clock, the
-     *  vitals, the ember bar, the economy, and the night's own fields, each null while the store holds none (they arrive with W3-A
-     *  U1). Night fields come back as copies, so writing the answer cannot reach the store. Read-only. */
-    night: () => {
-      const s = store.getState();
-      // structuredClone keeps a Set or Map a night field may hold; the seam runs only in the probes' current browsers.
-      const copy = (v) => (v === undefined || v === null ? null : structuredClone(v));
-      return {
-        gameTime: s.gameTime,
-        cycle: cycleOf(s.gameTime),
-        isDay: s.isDay,
-        nightCount: s.nightCount,
-        alive: s.isAlive,
-        health: s.playerHealth,
-        maxHealth: s.maxHealth,
-        ember: s.ember,
-        hearthLit: copy(s.hearthLit),
-        hearthFlame: copy(s.hearthFlame),
-        siege: copy(s.siege),
-        dawnRush: copy(s.dawnRush),
-        lastNightfall: copy(s.lastNightfall),
-        lastHurtAt: copy(s.lastHurtAt),
-        // The first hour's economy (W3-A E1): the level, the coins, and each Forge offer the player can pay for now.
-        level: s.level,
-        coins: s.coins,
-        forgeAffordable: forgeOffers(s).filter((o) => canAfford(s, o)).map((o) => o.id),
-      };
     },
     /** The live scene, camera and renderer, so a look can be tuned by hand before it is written down. */
     three: () => {
@@ -571,7 +423,6 @@ export function installLookbookSeam(win, {
         contextLosses: contextLosses(),
         gl: glInfo(),
         pose: copyPose(lookbookPose()),
-        form: s.activeBeastForm ?? null,
         handPose: hand === null ? null : { ...hand },
         worldBuilt: s.isSpawnChunkLoaded === true,
         // The chunks on screen, so a shot of a far place can wait for its ground.
@@ -592,8 +443,6 @@ export function installLookbookSeam(win, {
         // The key light's direction (toward it), the sun by day and the moon by night: a hit shot turns the mob so one
         // visible face is in the lit band. Null when the build hands no reader.
         key: keyDir ? copy3(keyDir()) : null,
-        // The passes switched off, and the postprocessing effects that must show skipped in the chain while they are.
-        passesOff: { names: [...lookbookPassesOff()].sort(), effects: lookbookEffectNames(lookbookPassesOff()) },
         // The fight a frame shows: whether the dragon is up, the pose the seam holds it in, and where it is.
         dragon: { active: s.bossActive === true, hold: lookbookDragonHold(), position: copy3(s.getBossPosition?.()) },
       };
@@ -602,13 +451,10 @@ export function installLookbookSeam(win, {
   return true;
 }
 
-/** Test-only. */
 /** @internal Test seam: resets module state between cases. */
 export function _resetLookbookForTest() {
   _resetLookbookStateForTest();
-  _passTimer = null;
   _stage.mobs = [];
   stopStageStamp();
   _stage.holding = false;
-  _stage.cast = false;
 }

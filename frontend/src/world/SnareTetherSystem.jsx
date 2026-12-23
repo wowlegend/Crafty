@@ -12,7 +12,7 @@ import { worldDelta } from '../game/worldClock.js';
  * (the impact-flash recipe: visible/position/scale/opacity in useFrame, zero setState,
  * zero light-count change). The channel VISIBLY tightens: opacity + a slight thinning
  * track progress. Capture-inert: snare intents never fire in capture AND the mesh
- * hard-hides under isCaptureMode(). NO voxel/worker seams (noremesh-gated).
+ * hard-hides under isCaptureMode(). NO voxel/worker seams.
  */
 const _from = new THREE.Vector3();
 const _to = new THREE.Vector3();

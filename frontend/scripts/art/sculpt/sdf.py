@@ -287,20 +287,45 @@ class Shell:
             p = self.warp(p)
         d = np.full(len(p), BIG)
         for op, prim, k, _c, _b in self.ops:
-            # A primitive far from every point here cannot change the field near its surface.
-            e = prim(p)
-            if op == 'add':
-                d = smin(d, e, k)
-            elif op == 'cut':
-                d = -smin(-d, e, k)
-            else:
-                d = -smin(-d, -e, k)
+            if op == 'keep':
+                d = -smin(-d, -prim(p), k)
+                continue
+            # A primitive is asked only about the points it could touch.
+            sign = 1 if op == 'add' else -1
+            at = np.linalg.norm(p - prim.centre, axis=1) - prim.radius < sign * d + k
+            if at.all():
+                d = sign * smin(sign * d, prim(p), k)
+            elif at.any():
+                d[at] = sign * smin(sign * d[at], prim(p[at]), k)
         return d
 
     def normal(self, p, h=None):
         h = h or self.voxel * 0.35
         g = np.stack([self.field(p + h * e) - self.field(p - h * e) for e in np.eye(3)], 1)
         return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9), np.linalg.norm(g, axis=1) / (2 * h)
+
+    def matter(self, p, of):
+        """How much of each material a surface point is: (N, len(of.names)). `of` maps a painted colour to its index."""
+        if self.warp is not None:
+            p = self.warp(p)
+        adds = [o for o in self.ops if o[0] == 'add']
+        out = np.zeros((len(p), len(of.names)))
+        D = np.stack([o[1](p) for o in adds], 1)
+        w = np.exp(-(D - D.min(1, keepdims=True)) / self.edge)
+        w /= w.sum(1, keepdims=True)
+        for j, o in enumerate(adds):
+            out[:, of(o[3], self)] += w[:, j]
+        for op, prim, _k, c, _b in self.ops:
+            if op == 'cut' and c is not None:
+                t = np.clip(1 - np.abs(prim(p)) / (self.edge * 1.5), 0, 1)[:, None]
+                out *= 1 - t
+                out[:, of(c, self)] += t[:, 0]
+        for prim, c, feather, strength in self.paints:
+            t = np.clip(0.5 - prim(p) / max(feather, 1e-6), 0, 1)
+            t = (t * t * (3 - 2 * t) * strength)[:, None]
+            out *= 1 - t
+            out[:, of(c, self)] += t[:, 0]
+        return out
 
     def attributes(self, p, bones):
         """Paint (N, 3) and skin weights (N, len(bones)) at surface points."""
