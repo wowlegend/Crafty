@@ -2,7 +2,7 @@
 /** @type {Record<string, any>} */
 const runs = {};
 export const missionRuns = () => runs;
-/** @param {Record<string, import('./contract.ts').MissionRun>} next */
+/** @param {Record<string, import('./types.ts').MissionRun>} next */
 export function setMissionRuns(next) {
   for (const k of Object.keys(runs)) delete runs[k];
   Object.assign(runs, next);
