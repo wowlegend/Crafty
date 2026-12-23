@@ -1,35 +1,42 @@
 // props.jsx — what more than one mission stands in its rooms.
 import React from 'react';
-import { Cube, Emissive } from '../render/mascots/voxelKit.jsx';
 import { PooledLight } from '../render/lightPool.jsx';
+import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock } from './pieces.tsx';
 
 export const SEA_GLOW = '#6FF2DC';
-const BRONZE = '#B9823C';
+const STALK = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
+const BULBS = [[0, 0.62, 0, 0.34], [0.22, 0.42, 0.1, 0.2], [-0.19, 0.36, -0.13, 0.17], [0.02, 0.3, 0.22, 0.13]];
 
-/** A light that grew in the old halls: a knot of glowing bulbs on a stalk. Only some carry a lamp of the pool. */
+/** A light that grew in the old halls: a knot of glowing bulbs on stalks. Only some carry a lamp of the pool. */
 export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
   return (
     <group position={at}>
-      <Cube position={[0, 0.22, 0]} size={[0.14, 0.44, 0.14]} color="#2E6E62" outline={0} castShadow={false} />
-      <Emissive position={[0, 0.55, 0]} size={0.32} color={color} intensity={1.9} />
-      <Emissive position={[0.2, 0.36, 0.08]} size={0.17} color={color} intensity={1.6} />
-      <Emissive position={[-0.16, 0.3, -0.12]} size={0.14} color={color} intensity={1.6} />
+      <Rock seed={2} look={STALK} scale={[0.26, 0.12, 0.26]} castShadow={false} />
+      {BULBS.map(([x, y, z, s], i) => (
+        <React.Fragment key={i}>
+          <Post r={0.035} r1={0.06} h={y} look={STALK} position={[x * 0.6, y / 2, z * 0.6]} rotation={[z * 0.9, 0, -x * 0.9]} sides={8} castShadow={false} />
+          <Glow position={[x, y, z]} size={s} color={color} intensity={1.8} />
+        </React.Fragment>
+      ))}
       {lamp > 0 && <PooledLight position={[0, 1, 0]} intensity={lamp} distance={18} color={color} />}
     </group>
   );
 }
 
-/** A mission's chest: shut and glowing until it is opened. */
+/** A mission's chest: oak in bronze straps, shut and glowing until it is opened. */
 export function Chest({ at, yaw = 0, open, glow }) {
   return (
     <group position={[at.x, at.h + 0.4, at.z]} rotation={[0, yaw, 0]}>
-      <Cube size={[1.3, 0.8, 0.95]} color="#7A5230" />
-      <Cube position={[0, 0.02, 0.48]} size={[1.36, 0.14, 0.06]} color={BRONZE} outline={0} castShadow={false} />
+      <Block size={[1.3, 0.8, 0.95]} look={OAK} />
+      <Block position={[0, -0.34, 0]} size={[1.38, 0.14, 1.03]} look={BRONZE} />
+      <Block position={[0, 0.35, 0]} size={[1.36, 0.1, 1.01]} look={BRONZE} />
+      {[-0.5, 0.5].map((x) => <Block key={x} position={[x, 0, 0]} size={[0.13, 0.78, 1.01]} look={BRONZE} />)}
       <group position={[0, 0.4, -0.47]} rotation={[open ? -1.9 : 0, 0, 0]}>
-        <Cube position={[0, 0.17, 0.47]} size={[1.36, 0.34, 1.0]} color="#8E6238" />
-        <Cube position={[0, 0.12, 0.99]} size={[0.26, 0.3, 0.08]} color={BRONZE} outline={0} castShadow={false} />
+        <Lid position={[0, 0.02, 0.47]} length={1.28} r={0.46} look={OAK} />
+        {[-0.5, 0, 0.5].map((x) => <Lid key={x} position={[x, 0.02, 0.47]} length={0.13} r={0.49} look={BRONZE} />)}
+        <Block position={[0, 0.02, 0.98]} size={[0.3, 0.34, 0.09]} look={GILT} />
       </group>
-      {!open && <Emissive position={[0, 1.15, 0]} size={0.2} color={glow} intensity={2.4} />}
+      {!open && <Glow position={[0, 1.15, 0]} size={0.2} color={glow} intensity={2.4} />}
       {!open && <PooledLight position={[0, 1.3, 0]} intensity={2.2} distance={9} color={glow} />}
     </group>
   );
