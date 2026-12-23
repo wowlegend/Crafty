@@ -1,0 +1,97 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.1255,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter"
+   },
+   "game": 26.895,
+   "real": 7.4715,
+   "did": {
+    "steps": 815,
+    "swings": 20,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 131
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "9",
+    "left": 16
+   },
+   "game": 0.858,
+   "real": 0.23719999999999708,
+   "did": {
+    "steps": 26,
+    "metres": 7
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Sunsplitter"
+   },
+   "game": 8.810999999999993,
+   "real": 1.8615,
+   "did": {
+    "steps": 267,
+    "metres": 50
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 41,
+    "steps": 76,
+    "health": 260
+   },
+   "game": 7.623,
+   "real": 1.5408999999999942,
+   "did": {
+    "steps": 231,
+    "metres": 76
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
