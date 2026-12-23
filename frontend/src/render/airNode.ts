@@ -4,23 +4,31 @@ import {
   select, step, exp, positionGeometry, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { WIND_DIR, wind } from './wind.js';
-import { skyWeather, strikeNow } from './skyWeather.js';
-import { groundNode, readGround } from './groundMapNode.js';
-import { CLOUD_BASE } from './cloudShape.js';
-import { makeSeededRandom } from '../devtest/captureMode.js';
+import { WIND_DIR, wind } from './wind.ts';
+import { skyWeather, strikeNow } from './skyWeather.ts';
+import { groundNode, readGround } from './groundMapNode.ts';
+import { CLOUD_BASE } from './cloudShape.ts';
+import { makeSeededRandom } from '../devtest/captureMode.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { SkyFrame } from './mood.ts';
+import type { Tier } from './tierGovernor.ts';
+import type { Float, PerChannel, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // What is in the air, under the WebGPU renderer: rain and its splashes, snow, blown sand, seeds and pollen in the sun,
 // falling leaves, embers near the lair, birds far off, and lightning. Every piece is one instanced draw whose motion is
 // worked out in the vertex shader from a seed and a clock, so a frame costs the CPU a few uniforms; a piece the weather
 // has no use for is not drawn at all.
 
-const TIER = { low: 0.3, med: 0.6, high: 1 };
-const seeds = (name, count, n = 4) => {
+const TIER: Readonly<Record<Tier, number>> = { low: 0.3, med: 0.6, high: 1 };
+/** The place and the hour, as what drifts asks of them: each 0 to 1. */
+interface Scene { sunny: number; meadow: number; leafy: number; lair: number }
+/** One kind of thing in the air: how many at most, how much of it there should be now, and the least that is ever drawn of it. */
+interface Fall { mesh: THREE.Mesh<THREE.InstancedBufferGeometry>; count: number; amount: { value: number }; wants(scene: Scene): number; floor: number }
+const seeds = (name: string, count: number, n = 4) => {
   const r = makeSeededRandom(name);
   return new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * n }, () => r()), n);
 };
-const quads = (name, count) => {
+const quads = (name: string, count: number) => {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
@@ -30,20 +38,20 @@ const quads = (name, count) => {
   g.instanceCount = 0;
   return g;
 };
-const mesh = (geometry, material, order = 3) => {
+const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
   const m = new THREE.Mesh(geometry, material);
   m.frustumCulled = false;
   m.renderOrder = order;
   m.visible = false;
   return m;
 };
-const see = (params) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
-const project = (world) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
+const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
+const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
 /** The floored remainder: WGSL's own keeps the sign of a negative number. */
-const wrap = (v, b) => v.sub(floor(v.div(b)).mul(b));
+const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
 /** A seed's place in a box that stands before the camera, carried along by `moved` metres: it leaves one side and enters
  *  the other. `edge` is 1 inside and falls to 0 at the box's sides, where that happens. */
-const inBox = (seed, box, moved) => {
+const inBox = (seed: Vec3, box: Vec3, moved: Vec3) => {
   const centre = cameraPosition.add(vec3(u.ahead.x, 0, u.ahead.y).mul(box.x.mul(0.34)));
   const rel = wrap(seed.mul(box).add(moved).sub(centre), box).sub(box.mul(0.5)).toVar();
   const out = max(abs(rel.x), abs(rel.z)).div(box.x.mul(0.5));
@@ -52,7 +60,7 @@ const inBox = (seed, box, moved) => {
 
 const u = {
   time: uniform(0), blown: uniform(new THREE.Vector2()), // how far the wind has carried what drifts in it, metres
-  air: uniform(new THREE.Color(1, 1, 1)), sun: uniform(new THREE.Vector3(0, 1, 0)), sunlight: uniform(new THREE.Color(1, 1, 1)),
+  air: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint, sun: uniform(new THREE.Vector3(0, 1, 0)), sunlight: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   gust: uniform(0.3), ahead: uniform(new THREE.Vector2(0, -1)),
 };
 const seed = attribute('seed', 'vec4');
@@ -60,7 +68,7 @@ const seed2 = attribute('seed2', 'vec4');
 const dirXZ = vec2(...WIND_DIR);
 
 // ---- rain ----
-function rain(count) {
+function rain(count: number): Fall {
   const amount = uniform(0);
   // Three depths: a few long drops close by, most in the middle, a fine grey fall beyond.
   const depth = select(seed.w.lessThan(0.16), float(9), select(seed.w.lessThan(0.6), float(24), float(56)));
@@ -88,7 +96,7 @@ function rain(count) {
   return { mesh: mesh(quads('rain', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.35 };
 }
 
-function splashes(count) {
+function splashes(count: number): Fall {
   const amount = uniform(0);
   const beat = u.time.mul(seed.w.mul(0.9).add(1.9)).add(seed.z.mul(7));
   const life = fract(beat);
@@ -112,18 +120,37 @@ function splashes(count) {
   const ring = exp(r.sub(0.82).div(0.11).mul(r.sub(0.82).div(0.11)).negate()).mul(float(1).sub(vLife.x)).mul(0.6);
   // The crown: three beads thrown up and falling back.
   const t = vLife.x.mul(2.2).min(1);
-  const bead = (x, h) => { const d = vec2(q.x.sub(x * 0.8).div(0.16), uv().y.sub(t.mul(float(1).sub(t)).mul(4 * h)).div(0.1)); return exp(dot(d, d).negate()); };
+  const bead = (x: number, h: number) => { const d = vec2(q.x.sub(x * 0.8).div(0.16), uv().y.sub(t.mul(float(1).sub(t)).mul(4 * h)).div(0.1)); return exp(dot(d, d).negate()); };
   const drop = bead(-1, 0.6).add(bead(0.1, 0.92)).add(bead(0.9, 0.7)).mul(float(1).sub(step(0.98, t))).mul(0.8);
   m.colorNode = vec4(mix(u.air, vec3(1), 0.5), mix(ring, drop, vLife.y).mul(vLife.z));
   return { mesh: mesh(quads('splash', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.4 };
 }
 
 // ---- what drifts ----
+interface Drifter {
+  box: readonly [x: number, y: number, z: number];
+  size: readonly [least: number, more: number];
+  drop: number;
+  drift: number;
+  sway?: readonly [metres: number, speed: number];
+  /** Drawn out this many times along the wind. */
+  stretch?: number;
+  tumble?: number;
+  /** 'rest': not there once it is under the ground. */
+  ground?: 'rest' | 'any';
+  /** Metres over the ground between which it thins away. */
+  above?: readonly [from: number, to: number] | null;
+  params?: Parameters<typeof see>[0];
+  wants: Fall['wants'];
+  floor?: number;
+  /** `q` runs from -1 to 1 across it, `a` how much of it is there, `s` its two seeds, how far it is toward the sun, and how it faces. */
+  paint(q: Vec2, a: Float, s: Vec4): Vec4;
+}
 /**
  * A cloud of small things. `box` the space round the camera they fill, `size` [least, more] metres, `drop` their fall
  * (up when negative), `drift` how much of the wind they ride, `sway` [metres, speed], `paint` what one looks like.
  */
-function drifters(name, count, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, paint, ground = 'rest', above = null, params, wants, floor = 0.02 }) {
+function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, paint, ground = 'rest', above = null, params, wants, floor = 0.02 }: Drifter): Fall {
   const amount = uniform(0);
   const b = vec3(...box);
   const wander = vec3(
@@ -161,31 +188,31 @@ function drifters(name, count, { box, size, drop, drift, sway = [0, 1], stretch 
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
   return { mesh: mesh(quads(name, count), m), count, amount, wants, floor };
 }
-const soft = (q, k = 1) => { const r = max(float(1).sub(dot(q, q)), 0); return k === 1 ? r : r.pow(k); };
+const soft = (q: Vec2, k = 1) => { const r = max(float(1).sub(dot(q, q)), 0); return k === 1 ? r : r.pow(k); };
 
-const snow = (count) => drifters('snow', count, {
+const snow = (count: number) => drifters('snow', count, {
   box: [44, 26, 44], size: [0.022, 0.05], drop: 1.7, drift: 1, sway: [0.35, 1.3], wants: () => skyWeather.snow, floor: 0.2,
   paint: (q, a) => vec4(mix(u.air, vec3(1), 0.65).mul(1.1), soft(q, 1.5).mul(a)),
 });
-const blizzard = (count) => drifters('gale', count, {
+const blizzard = (count: number) => drifters('gale', count, {
   box: [36, 16, 36], size: [0.02, 0.03], drop: 3, drift: 2.2, stretch: 9, wants: () => smooth(0.45, 1, skyWeather.snow),
   paint: (q, a) => vec4(mix(u.air, vec3(1), 0.7), soft(q).mul(a).mul(0.5)),
 });
-const sand = (count) => drifters('sand', count, {
+const sand = (count: number) => drifters('sand', count, {
   box: [40, 9, 40], size: [0.014, 0.03], drop: 0.4, drift: 2.4, sway: [0.3, 2], stretch: 16, wants: () => skyWeather.dust,
   paint: (q, a) => vec4(u.air.mul(vec3(1.25, 1.12, 0.92)), soft(q).mul(a).mul(0.6)),
 });
-const dustRolls = (count) => drifters('rolls', count, {
+const dustRolls = (count: number) => drifters('rolls', count, {
   box: [70, 12, 70], size: [6, 9], drop: 0, drift: 1.6, sway: [1.2, 0.4], ground: 'any', wants: () => skyWeather.dust,
   paint: (q, a, s) => vec4(u.air.mul(s.x.mul(0.22).add(0.86)), soft(q, 2).mul(a).mul(0.2)),
 });
 // Motes that show where the sun comes through them: bright toward it, nearly nothing away.
-const lit = (s) => smoothstep(-0.2, 0.95, s.z).mul(1.5).add(0.25);
-const pollen = (count) => drifters('pollen', count, {
+const lit = (s: Vec4) => smoothstep(-0.2, 0.95, s.z).mul(1.5).add(0.25);
+const pollen = (count: number) => drifters('pollen', count, {
   box: [26, 10, 26], size: [0.012, 0.022], drop: -0.06, drift: 0.25, sway: [0.5, 0.5], above: [2, 9], params: { blending: THREE.AdditiveBlending },
   wants: (s) => s.sunny, paint: (q, a, s) => vec4(u.sunlight.mul(vec3(1.1, 1, 0.66)), soft(q, 2).mul(a).mul(lit(s)).mul(0.6)),
 });
-const dandelions = (count) => drifters('seeds', count, {
+const dandelions = (count: number) => drifters('seeds', count, {
   box: [40, 9, 40], size: [0.05, 0.04], drop: 0.05, drift: 0.55, sway: [0.8, 0.45], above: [2, 7], tumble: 0.6, wants: (s) => s.sunny * s.meadow,
   paint: (q, a, s) => {
     const r = length(q);
@@ -193,7 +220,7 @@ const dandelions = (count) => drifters('seeds', count, {
     return vec4(u.sunlight, spokes.mul(0.75).add(smoothstep(0.26, 0.1, r)).mul(a).mul(lit(s).min(1)).mul(0.9));
   },
 });
-const leaves = (count) => drifters('leaves', count, {
+const leaves = (count: number) => drifters('leaves', count, {
   box: [34, 14, 34], size: [0.07, 0.06], drop: 0.75, drift: 0.7, sway: [0.9, 1.1], tumble: 2.4, wants: (s) => s.leafy,
   paint: (q, a, s) => {
     const shape = smoothstep(0.06, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.46)));
@@ -201,7 +228,7 @@ const leaves = (count) => drifters('leaves', count, {
     return vec4(hue.mul(u.air.mul(0.3).add(u.sunlight.mul(0.75))).mul(abs(s.w).mul(0.4).add(0.6)), shape.mul(a));
   },
 });
-const embers = (count) => drifters('embers', count, {
+const embers = (count: number) => drifters('embers', count, {
   box: [40, 22, 40], size: [0.05, 0.07], drop: -1.1, drift: 0.5, sway: [0.9, 1.4], params: { blending: THREE.AdditiveBlending }, ground: 'any',
   wants: (s) => s.lair,
   paint: (q, a, s) => vec4(mix(vec3(1.5, 0.22, 0.03), vec3(1.9, 0.62, 0.08), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
@@ -245,7 +272,7 @@ function birds() {
   const b = mesh(g, m, 0);
   return {
     mesh: b,
-    update(eye, wants) {
+    update(eye: THREE.Vector3, wants: number) {
       b.visible = wants > 0.3;
       homes.forEach((o, i) => {
         if (Math.hypot(o.x - eye.x, o.z - eye.z) < 620 && o.y > 0) return;
@@ -260,9 +287,9 @@ function birds() {
 // ---- lightning ----
 const SEGMENTS = 420;
 /** A bolt as a path that forks: each piece between two points is broken at its middle and pushed aside, again and again. */
-function forge(rand, top, foot) {
-  const out = [];
-  const limb = (a, b, depth, width, forks) => {
+function forge(rand: () => number, top: THREE.Vector3, foot: THREE.Vector3) {
+  const out: [from: THREE.Vector3, to: THREE.Vector3, width: number][] = [];
+  const limb = (a: THREE.Vector3, b: THREE.Vector3, depth: number, width: number, forks: number) => {
     let path = [a, b];
     let push = a.distanceTo(b) * 0.16;
     for (let n = 0; n < depth; n++) {
@@ -333,23 +360,23 @@ function bolt() {
   };
 }
 
-const smooth = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
+const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 
 /** Everything in the air, as one group. `update` once a frame. */
 export class AirLife {
+  group = new THREE.Group();
+  falls = [
+    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), embers(520),
+  ];
+  birds = birds();
+  bolt = bolt();
   constructor() {
-    this.group = new THREE.Group();
-    this.falls = [
-      rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), embers(520),
-    ];
-    this.birds = birds();
-    this.bolt = bolt();
     for (const f of this.falls) this.group.add(f.mesh);
     this.group.add(this.birds.mesh, this.bolt.mesh);
   }
 
   /** `scene`: { eye, ahead (the camera's level facing, x and z), delta, tier, sky (the sky frame), daylight, groundAt, meadow, leafy, lair (each 0..1) }. */
-  update({ eye, ahead, delta, tier, sky, groundAt, meadow = 1, leafy = 0, lair = 0 }) {
+  update({ eye, ahead, delta, tier, sky, groundAt, meadow = 1, leafy = 0, lair = 0 }: { eye: THREE.Vector3; ahead?: THREE.Vector2; delta: number; tier: Tier; sky: SkyFrame; groundAt: GameState['getMobGroundLevel']; meadow?: number; leafy?: number; lair?: number }) {
     const w = skyWeather;
     u.time.value = (u.time.value + delta) % 7200;
     const v = (wind.strength * wind.strength * 9 + 0.5) * delta;
@@ -377,6 +404,6 @@ export class AirLife {
   }
 
   dispose() {
-    this.group.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.group.traverse((o: THREE.Object3D & { geometry?: THREE.BufferGeometry; material?: THREE.Material }) => { o.geometry?.dispose(); o.material?.dispose(); });
   }
 }

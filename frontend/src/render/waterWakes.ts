@@ -1,4 +1,4 @@
-import { NodeMaterial, QuadMesh, RenderTarget } from 'three/webgpu';
+import { NodeMaterial, QuadMesh, RenderTarget, type WebGPURenderer } from 'three/webgpu';
 import { Fn, uniform, uniformArray, texture, uv, vec2, vec4, float, max, min, exp, dot, Loop, int, smoothstep, abs } from 'three/tsl';
 import * as THREE from 'three';
 
@@ -14,6 +14,9 @@ const TICK = 1 / 50;
 /** Seconds the patch keeps moving after the last thing stirred it. */
 const SETTLE = 7;
 
+/** What moved in the water: where, how wide, how hard. */
+export type Stir = [x: number, z: number, radius: number, strength: number];
+
 /** One set of targets and the pass that steps them. */
 export function createWakes() {
   const make = () => {
@@ -28,7 +31,7 @@ export function createWakes() {
     shift: uniform(new THREE.Vector2()), // how far the patch moved since the last step, in uv
     centre: uniform(new THREE.Vector2()),
     count: uniform(0, 'int'),
-    stir: uniformArray(Array.from({ length: WAKE_MAX }, () => new THREE.Vector4()), 'vec4'),
+    stir: uniformArray<'vec4'>(Array.from({ length: WAKE_MAX }, () => new THREE.Vector4()), 'vec4'),
   };
   const px = 1 / WAKE_SIZE;
   const step = Fn(() => {
@@ -68,9 +71,9 @@ export function createWakes() {
     /** The patch as the water reads it: `on` 0 to 1, `origin` its corner in metres. */
     texture: shown, on, origin,
     /**
-     * One frame: `stirs` holds `n` [x, z, radius, strength] rows of what moved in the water. Returns whether it drew.
+     * One frame: the first `n` of `stirs` moved in the water. Returns whether it drew.
      */
-    advance(renderer, delta, x, z, stirs, n) {
+    advance(renderer: WebGPURenderer, delta: number, x: number, z: number, stirs: readonly Stir[], n: number) {
       if (n > 0) still = 0; else still += delta;
       if (still >= SETTLE) { on.value = 0; owed = 0; cx = NaN; return false; }
       owed = Math.min(owed + delta, TICK * 3);
@@ -86,7 +89,7 @@ export function createWakes() {
         u.shift.value.set(fresh && s === 0 ? 2 : s === 0 ? (nx - cx) / (WAKE_SIZE * WAKE_STEP) : 0, s === 0 && !fresh ? (nz - cz) / (WAKE_SIZE * WAKE_STEP) : 0);
         u.centre.value.set(nx, nz);
         u.count.value = n;
-        for (let i = 0; i < n; i++) /** @type {any} */ (u.stir.array[i]).set(stirs[i][0], stirs[i][1], stirs[i][2], stirs[i][3]);
+        for (let i = 0; i < n; i++) (u.stir.array as THREE.Vector4[])[i].set(stirs[i][0], stirs[i][1], stirs[i][2], stirs[i][3]);
         read.value = from.texture;
         renderer.setRenderTarget(to);
         quad.render(renderer);

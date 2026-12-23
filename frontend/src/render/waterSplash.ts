@@ -1,8 +1,8 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { uniform, instancedBufferAttribute, positionGeometry, uv, vec2, vec3, vec4, float, length, smoothstep, cameraViewMatrix, max } from 'three/tsl';
 import * as THREE from 'three';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { water } from './waterNodes.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { water } from './waterNodes.ts';
 
 // Drops thrown up where something runs or falls into the water: a fixed pool of small discs, each on its own arc, worked
 // out on the GPU from where and when it was thrown. One draw while any is in the air, none otherwise.
@@ -15,7 +15,7 @@ export function createSplash() {
   const from = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 4).fill(-99), 4); // x, z, when, size
   const speed = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 3), 3);
   const now = uniform(0);
-  const f = instancedBufferAttribute(from), v = instancedBufferAttribute(speed);
+  const f = instancedBufferAttribute<'vec4'>(from), v = instancedBufferAttribute<'vec3'>(speed);
   const age = now.sub(f.z);
   const alive = smoothstep(0, 0.03, age).mul(float(1).sub(smoothstep(LIFE * 0.6, LIFE, age)));
   const at = vec3(f.x, SEA_LEVEL, f.y).add(v.mul(age)).sub(vec3(0, age.mul(age).mul(4.9), 0));
@@ -35,7 +35,7 @@ export function createSplash() {
   return {
     mesh,
     /** A ring of drops at a world (x, z), `force` 0.3 a hurried step to 2 a fall. */
-    throwAt(x, z, force) {
+    throwAt(x: number, z: number, force: number) {
       const n = Math.min(14, 4 + Math.round(force * 5));
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, out = (0.5 + Math.random() * 0.9) * (0.5 + force * 0.6);
@@ -46,7 +46,7 @@ export function createSplash() {
       from.needsUpdate = speed.needsUpdate = true;
       last = now.value;
     },
-    advance(delta) { now.value += delta; mesh.visible = now.value - last < LIFE; },
+    advance(delta: number) { now.value += delta; mesh.visible = now.value - last < LIFE; },
     dispose() { geometry.dispose(); material.dispose(); mesh.dispose(); },
   };
 }

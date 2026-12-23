@@ -4,11 +4,12 @@ import {
   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, acos, positionLocal,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { billowNode } from './cloudFieldNode.js';
-import { cloudMap } from './cloudMapNode.js';
-import { makeSkyPalette } from './skyPalette.js';
-import { MOON_NOON } from './keyLight.js';
-import { BLOOD_MOON } from './skyDome.js';
+import { billowNode } from './cloudFieldNode.ts';
+import { cloudMap } from './cloudMapNode.ts';
+import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
+import { MOON_NOON } from './keyLight.ts';
+import { BLOOD_MOON, type DomeUniforms } from './skyDome.ts';
+import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // THE SKY, for the WebGPU renderer: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
 // aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
@@ -22,24 +23,24 @@ const MOON_R = 0.052;
 const POLE = new THREE.Vector3(0.18, 0.62, -0.76).normalize();
 const GALAXY = new THREE.Vector3(0.78, 0.32, 0.54).normalize();
 
-const hash31 = (p) => {
+const hash31 = (p: Vec2) => {
   const a = fract(vec3(p.x, p.y, p.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   a.addAssign(dot(a, a.yzx.add(33.33)));
   return fract(a.xxy.add(a.yzz).mul(a.zyx));
 };
-const toSquare = (d) => {
+const toSquare = (d: Vec3) => {
   const p = d.xz.div(abs(d.x).add(abs(d.y)).add(abs(d.z)));
   const folded = vec2(1).sub(abs(p.yx)).mul(vec2(select(p.x.greaterThanEqual(0), 1, -1), select(p.y.greaterThanEqual(0), 1, -1)));
   return select(d.y.greaterThanEqual(0), p, folded);
 };
-const fromSquare = (p) => {
+const fromSquare = (p: Vec2) => {
   const y = float(1).sub(abs(p.x)).sub(abs(p.y));
   const t = clamp(y.negate(), 0, 1);
   return normalize(vec3(p.x.sub(sign(p.x).mul(t)), y, p.y.sub(sign(p.y).mul(t))));
 };
 
 /** One layer of stars: a grid laid over the sky, at most one star a cell, each its own brightness, colour and twinkle. */
-const starLayer = Fn(([d, cells, share, size, gain, px, time]) => {
+const starLayer = Fn(([d, cells, share, size, gain, px, time]: [Vec3, Float, Float, Float, Float, Float, Float]) => {
   const g = toSquare(d).mul(cells);
   const cell = floor(g);
   const h = hash31(cell.add(cells.mul(1.7)));
@@ -56,13 +57,13 @@ const starLayer = Fn(([d, cells, share, size, gain, px, time]) => {
   return select(h.z.lessThan(share), hue.mul(light), vec3(0));
 });
 
-const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)]));
+const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)])) as unknown as Record<keyof SkyPalette, Tint>;
 /** The dome's uniforms, one set for the page: the classic dome's under their own names, which Atmosphere.jsx writes each
  *  frame, and the sky driver's (render/skyDriver.js) beside them. */
 export const skyUniforms = {
-  topColor: uniform(new THREE.Color('#2E4A7A')),
-  midColor: uniform(new THREE.Color('#6FB7C9')),
-  horizonColor: uniform(new THREE.Color('#FFD9A0')),
+  topColor: uniform(new THREE.Color('#2E4A7A')) as unknown as Tint,
+  midColor: uniform(new THREE.Color('#6FB7C9')) as unknown as Tint,
+  horizonColor: uniform(new THREE.Color('#FFD9A0')) as unknown as Tint,
   sunColor: uniform(new THREE.Color('#FFE9B0')),
   sunDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)),
   uStar: uniform(0),
@@ -73,7 +74,7 @@ export const skyUniforms = {
   uBlood: uniform(0),
   ...palette,
   lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
-  sunFace: uniform(new THREE.Color(1, 1, 1)),
+  sunFace: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   starTurn: uniform(0),
   moonPhase: uniform(0.4),
   aurora: uniform(0),
@@ -83,26 +84,26 @@ export const skyUniforms = {
   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
   strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
-};
+} satisfies DomeUniforms & Record<string, { value: unknown }>;
 
 /** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
-const sunward = (dir) => {
-  const flat = (v) => normalize(v.xz.add(vec2(1e-5, 0)));
+const sunward = (dir: Vec3) => {
+  const flat = (v: Vec3) => normalize(v.xz.add(vec2(1e-5, 0)));
   const sun = normalize(skyUniforms.sunDir);
   const around = dot(flat(dir), flat(sun)).mul(0.5).add(0.5);
   return smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7)));
 };
 /** The colour of the air at the horizon along a view direction: what the farthest land should fade to, so that a ridge
  *  under a sunset glows as the sky behind it does. No texture read. */
-export const horizonAirNode = (dir) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
+export const horizonAirNode = (dir: Vec3) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
 
-const speck = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const smoothNoise = (p) => {
+const speck = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+const smoothNoise = (p: Vec2) => {
   const i = floor(p), q = fract(p);
   const w = q.mul(q).mul(q.mul(-2).add(3));
   return mix(mix(speck(i), speck(i.add(vec2(1, 0))), w.x), mix(speck(i.add(vec2(0, 1))), speck(i.add(vec2(1, 1))), w.x), w.y);
 };
-const roughNoise = (p) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
+const roughNoise = (p: Vec2) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 
 /** The sky dome's node material. */
 export function createSkyDomeNodeMaterial() {
@@ -243,7 +244,7 @@ export function createSkyDomeNodeMaterial() {
     const lit = clamp(cloud.x.div(full).mul(1.12).sub(0.03), 0, 1).toVar();
     const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.2).add(1)).add(u.sunlit.mul(thin.mul(rim).mul(close)))
       .add(u.ember.mul(cloud.y.mul(cloud.y)).mul(exp(max(h, 0).mul(-6)).mul(near.mul(0.5).add(0.5)))).toVar();
-    const bolt = (b, tight) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
+    const bolt = (b: Vec4, tight: number) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
     light.addAssign(vec3(0.72, 0.8, 1.15).mul(bolt(u.strike, 40).mul(0.7).add(bolt(u.strike, 4).mul(0.3)).add(bolt(u.sheet, 14).mul(0.6)))
       .mul(cloud.y.mul(cloud.y).mul(0.8).add(cover.mul(0.12))));
     light.addAssign(vec3(...BLOOD_MOON.halo).mul(moonLit.mul(0.5).mul(cover)));
@@ -257,8 +258,8 @@ export function createSkyDomeNodeMaterial() {
     // The bow stands in the rain between the player and the clouds behind it.
     If(u.rainbow.greaterThan(0.004), () => {
       const a = acos(clamp(dot(dir, sun).negate(), -1, 1)).mul(57.29578);
-      const bow = (x) => {
-        const hump = (at, w) => exp(x.sub(at).div(w).mul(x.sub(at).div(w)).negate());
+      const bow = (x: Float) => {
+        const hump = (at: number, w: number) => exp(x.sub(at).div(w).mul(x.sub(at).div(w)).negate());
         return vec3(hump(0.86, 0.3).add(hump(-0.1, 0.18).mul(0.35)), hump(0.52, 0.3), hump(0.16, 0.3));
       };
       const first = bow(a.sub(39.6).div(3));
@@ -273,5 +274,5 @@ export function createSkyDomeNodeMaterial() {
   material.colorNode = sky();
   material.uniforms = u;
   material.name = 'sky dome (node)';
-  return material;
+  return material as MeshBasicNodeMaterial & { uniforms: typeof u };
 }
