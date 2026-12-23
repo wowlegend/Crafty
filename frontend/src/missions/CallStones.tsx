@@ -19,7 +19,9 @@ export function CallStones({ stones }: { stones: ReturnType<typeof makeRematches
     if (t - asked.current > 500 || t < asked.current) {
       asked.current = t;
       const now = stones();
-      if (now.map((s) => s.id).join() !== list.map((s) => s.id).join()) setList(now);
+      // The tower's moves with the floor it stands on.
+      const where = (l: typeof now) => l.map((s) => `${s.id} ${Math.round(s.at.x)} ${Math.round(s.at.y)}`).join();
+      if (where(now) !== where(list)) setList(now);
     }
     const lit = lights.current?.children ?? [];
     for (let i = 0; i < lit.length && i < list.length; i++) lit[i].position.y = list[i].at.y + 1.62 + 0.07 * Math.sin(t / 420 + i);

@@ -1,8 +1,9 @@
 import {
-  Fn, If, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, property, uniform, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
+import { cliffMacro, laid, rockColour } from './groundLook.ts';
 import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ export function setCrownTones(tones) {
   for (const [kind, u] of Object.entries(crowns)) if (tones[kind]) u.value.setRGB(...tones[kind]);
 }
 const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
+const farLean = property('vec2', 'cliffLean');
 const cloth = (p) => texture(cloths.cloth, p);
 const slopes = (p) => texture(cloths.slope, p).mul(2).sub(1);
 /** `tex` at `at`, read only where `when` holds and `otherwise` elsewhere: most ground is neither cliff nor wood, and a read
@@ -30,6 +32,35 @@ const readWhere = (when, tex, at, otherwise) => Fn(() => {
   If(when, () => { v.assign(texture(tex, uv).grad(dx, dy)); });
   return v;
 })();
+
+/** How turf of colour `g` drifts from yellower to bluer green, and lighter and darker, over hundreds of metres. */
+export const turfDrift = (g, broad, mid) => {
+  const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
+  // Only what grows wanders so: sand and dry earth keep their own hue.
+  const green = smoothstep(0.02, 0.10, g.y.sub(g.x));
+  return mix(mix(vec3(0.94, 0.95, 0.97), vec3(1.05, 1.02, 0.95), warm), mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm), green).mul(mix(0.82, 1.14, mid.r));
+};
+/** Which bed the rock at `p` is cut from, 0 dark to 1 pale: beds a dozen metres thick, tilted and wandering. */
+export const rockBed = (p, broad) => smoothstep(0.36, 0.66, texture(cloths.cloth, vec2(p.y.add(broad.a.mul(36)).div(150), broad.r.mul(0.35).add(0.5))).level(0).r);
+
+/** The cliff's photograph on the two upright faces at `p`: `rel` its colour over its mean, `lean` along the face and up. */
+function facePhoto(p, rocky, wx, share) {
+  const all = Fn(() => {
+    const dx = dFdx(p).toVar(), dy = dFdy(p).toVar(), c = vec3(0).toVar(), l = vec2(0).toVar();
+    const on = share.mul(laid).toVar();
+    If(rocky.and(on.greaterThan(0.01)), () => {
+      const take = (w, uv, ux, uy) => If(w.greaterThan(0.1), () => {
+        const m = cliffMacro(uv, ux, uy);
+        c.addAssign(m.c.rgb.mul(4).sub(1).mul(w)); l.addAssign(m.d.xy.mul(2).sub(1).mul(w));
+      });
+      take(wx, p.zy, dx.zy, dy.zy);
+      take(wx.oneMinus(), p.xy, dx.xy, dy.xy);
+    });
+    farLean.assign(l.mul(on));
+    return c.mul(on).add(1).max(0.1);
+  });
+  return { rel: all().toVar('cliffPhoto'), lean: farLean };
+}
 
 /**
  * `p` the world position, `n` the ground's unit normal, `g` the biome's linear ground colour, and `snow`, `arid`, `bare`,
@@ -47,12 +78,10 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
-  // Only what grows wanders so: sand and dry earth keep their own hue.
-  const green = smoothstep(0.02, 0.10, g.y.sub(g.x));
-  const turf0 = g.mul(mix(mix(vec3(0.94, 0.95, 0.97), vec3(1.05, 1.02, 0.95), warm), mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm), green)).mul(mix(0.82, 1.14, mid.r).mul(mix(0.92, 1.08, fine.r)));
+  const turf0 = g.mul(turfDrift(g, broad, mid)).mul(mix(0.88, 1.1, fine.r));
   // Worn earth shows where the turf thins on a slope.
-  const soil = mix(c3('#8B6F4C'), c3('#B98455'), arid);
-  const turf = mix(turf0, soil, smoothstep(0.075, 0.17, slope.add(fine.g.sub(0.5).mul(0.09))).mul(0.3).mul(float(1).sub(snow))).toVar('turf');
+  const soil = mix(c3('#987B61'), c3('#BE8A5E'), arid);
+  const turf = mix(turf0, soil, smoothstep(0.075, 0.2, slope.add(fine.g.sub(0.5).mul(0.12))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few
   // metres each, wandering; and streaks down it where water has run.
@@ -66,14 +95,14 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const lump = onFace(vec2(1 / 83, 1 / 61)).toVar('lump');
   const lift = p.y.add(lump.r.mul(5)).add(broad.a.mul(36)).toVar('lift');
   // Two sizes of ledge: beds a dozen metres thick, and the courses they are laid in.
-  const beds = readWhere(rocky, cloths.cloth, vec2(lift.div(150), broad.r.mul(0.35).add(0.5)), [0.5, 0.5, 0.5, 0.5]).toVar('beds');
   const ledge = sin(lift.mul(0.52)).mul(0.5).add(0.5).toVar('ledge');
   // Whole reaches of a cliff show no bedding at all: there the streaks have it.
   const bedded = smoothstep(0.34, 0.62, lump.a.mul(0.6).add(mid.a.mul(0.4))).toVar('bedded');
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
-  const grey = mix(c3('#9C9287'), c3('#CDC3B2'), smoothstep(0.36, 0.66, beds.r));
-  const rust = mix(c3('#B0683D'), c3('#E8BE86'), smoothstep(0.36, 0.66, beds.r));
-  const bareRock = mix(grey, rust, arid).mul(mix(0.68, 1.12, smoothstep(0.22, 0.72, streak.g)))
+  // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
+  // and ledges where the loaded land gives out.
+  const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far));
+  const bareRock = rockColour(rockBed(p, broad), arid).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
     .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
@@ -99,7 +128,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
   const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
-  const beach = mix(capped, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
+  const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
   const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).toVar('landAlbedo');
@@ -110,9 +139,10 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const s3 = slopes(p.xz.div(57));
   const craggy = stony.mul(float(1).sub(white.mul(0.6))).toVar('craggy');
   // Along the face the streaks' slopes turn it left and right; each ledge turns its lip up and its foot down.
+  const lean = vec3(side.y.mul(photo.lean.x), photo.lean.y, side.x.mul(photo.lean.x)).mul(1.2);
   const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
   const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
-    .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.mul(craggy));
+    .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.add(lean).mul(craggy));
   const normal = normalize(n.add(bump)).toVar('landNormal');
 
   // THE ROOF OF THE FOREST, where the single trees have given out: crowns seen from outside and above. A wood seen low

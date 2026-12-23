@@ -48,7 +48,7 @@ const tileOf = (level, density) => {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const shape = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) shape[i * 4 + 3] = density;
-  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4) };
+  return { height: new Float32Array(n).fill(level), shape, tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
 };
 
 describe('the cover map', () => {
@@ -108,9 +108,9 @@ describe('the grass', () => {
       return worst;
     };
     const cost = { low: weigh(TIERS.low.grass), med: weigh(TIERS.med.grass), high: weigh(TIERS.high.grass) };
-    expect(cost.low, JSON.stringify(cost)).toBeLessThan(100_000);
-    expect(cost.med, JSON.stringify(cost)).toBeLessThan(290_000);
-    expect(cost.high, JSON.stringify(cost)).toBeLessThan(700_000);
+    expect(cost.low, JSON.stringify(cost)).toBeLessThan(75_000);
+    expect(cost.med, JSON.stringify(cost)).toBeLessThan(200_000);
+    expect(cost.high, JSON.stringify(cost)).toBeLessThan(450_000);
   });
 
   it('keeps every blade a level may be asked for, so none is missing as the eye walks in', () => {
