@@ -24,7 +24,7 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
   const room = 1 - SHOULDER;
   const bent = select(peak.greaterThan(SHOULDER), float(1).sub(exp(peak.sub(SHOULDER).div(-room)).mul(room)), peak).toVar();
   const held = c.mul(bent.div(max(peak, 1e-5)));
-  const hot = c.add(vec3(0, 0.16, 0.02).mul(max(c.r.sub(1), 0))).toVar();
+  const hot = c.add(vec3(0, 0.09, 0.02).mul(max(c.r.sub(1), 0))).toVar();
   const own = select(hot.greaterThan(SHOULDER), vec3(1).sub(exp(hot.sub(SHOULDER).div(-room)).mul(room)), hot);
   const white = float(1).sub(float(1).div(peak.sub(bent).mul(TO_WHITE).add(1)));
   return mix(mix(held, own, BURN), vec3(bent), white);
