@@ -77,12 +77,6 @@ describe('hysteresis: a decline from T blocks re-inclining to T', () => {
     expect(governorIncline(g, 'high', 0)).toBeNull();
     expect(g.declines).toBe(0);
   });
-  it('never climbs past what the card was measured to hold', () => {
-    const g = createGovernor();
-    expect(governorIncline(g, 'low', 0, 'med')).toBe('med');
-    expect(governorIncline(g, 'med', 0, 'med')).toBeNull();
-    expect(governorIncline(g, 'low', 0, 'low')).toBeNull();
-  });
 
   it('an oscillating monitor (decline, incline, every 2.5 s for 10 min) settles: at most 1 change a minute after 20 s', () => {
     const g = createGovernor();

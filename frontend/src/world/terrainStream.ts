@@ -4,7 +4,7 @@
 // arrived. Nothing here imports three.
 import TerrainWorker from './terrain.worker.ts?worker';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { openingTier } from '../render/deviceTier.ts';
+import { selectTier, readDeviceSignals } from '../render/quality.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createChunkStreamer, footingChunks, type Standing } from './chunkStreamer.ts';
 import type { FromLand, LandWorker } from './landMessages.ts';
@@ -64,10 +64,11 @@ function start() {
 
   // The tier App picks when it mounts (App.jsx), picked here the same way because that comes later. The heading is the
   // camera's first.
-  const bootTier = openingTier().tier;
+  const signals = readDeviceSignals();
+  const bootTier = selectTier(signals);
   const first = () => {
     const at = state().resumeSpawn ?? SPAWN_CORNER;
-    follow({ x: at.x, z: at.z, hx: 0, hz: -1 }, bootTier, null);
+    follow({ x: at.x, z: at.z, hx: 0, hz: -1 }, bootTier, signals.coarsePointer ? bootTier : null);
   };
   function follow(at: Follow, tier = state().qualityTier, pin = state().renderDistancePin) {
     const radius = renderDistanceFor(tier, pin);
