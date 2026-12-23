@@ -1,35 +1,10 @@
 // The fight on the moves that ship: every weapon's recorded blows, sampled from the packs on the hero's own skeleton, against a husk's.
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
-import { Group, Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
-import { joinMotion, readMotion } from '../../src/motion/pack.ts';
-import type { Style } from '../../src/game/weapons.ts';
 import { begin, fighterDelta, keepApart, makeFighter, person, stepFighter, type Fighter } from '../../src/fight/fighter.ts';
-import { HERO_SHAPES, HUSK_SHAPES, armShapes, lightsOf } from '../../src/fight/moves/shapes.ts';
-import { movesOf } from '../../src/fight/recorded.ts';
+import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import { strike, type Landed, type Rules } from '../../src/fight/strike.ts';
 import type { Move } from '../../src/fight/types.ts';
-
-const read = (at: string) => { const b = readFileSync(new URL(`../../src/${at}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
-const pack = (name: string) => { const b = gunzipSync(new Uint8Array(read(`motion/packs/${name}.bin`))); return readMotion(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
-interface Doc { nodes: { name?: string; translation?: [number, number, number]; children?: number[] }[]; scenes: { extras?: { fists?: { R: { shaft: number[] } } } }[] }
-/** The bones of a model as three would build them, standing on the ground, and which way what it holds points in its hand. */
-function body(name: string) {
-  const glb = read(`render/models/${name}.glb`), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))) as Doc;
-  const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
-  doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
-  const root = new Object3D(), stand = new Group();
-  for (const n of nodes) if (!n.parent) root.add(n);
-  stand.add(root);
-  root.position.y = -(root.getObjectByName('root')?.position.y ?? 0);
-  return { root, stand, shaft: doc.scenes[0].extras?.fists?.R.shaft ?? [0, -1, 0] };
-}
-const hero = body('hero-a'), shared = pack('hero');
-const kit = (style: Style) => movesOf(style, { ...HERO_SHAPES, ...armShapes(style) }, hero.stand, hero.root, joinMotion(shared, pack(`hero-${style}`)), { bone: 'grip_R', shaft: hero.shaft });
-const STYLES: Style[] = ['sword', 'knives', 'spear', 'axe', 'great', 'hammer'];
-const KITS = Object.fromEntries(STYLES.map((s) => [s, kit(s)])) as Record<Style, Record<string, Move>>, SWORD = KITS.sword;
-const old = body('mob-husk'), HUSK = movesOf('husk', HUSK_SHAPES, old.stand, old.root, pack('mob-husk'), { bone: 'hand_R', shaft: [0, -1, 0] }) as Record<string, Move>;
+import { HUSK, KITS, STYLES, SWORD } from './kits.ts';
 
 const rules = (hp = 1e9): Rules => { let left = hp; return { poise: () => 60, hurt: (b) => { left -= b.damage; return left <= 0 ? 'killed' : null; } }; };
 const pair = (gap: number) => ({

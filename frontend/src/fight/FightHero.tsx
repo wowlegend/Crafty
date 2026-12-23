@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { materialOf, sizeOf } from '../audio/fightAudio.ts';
+import { materialOf, sizeOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -17,6 +17,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
+import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -69,6 +70,8 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   }, [gltf, hero, style, giant, body, wallAt]);
   useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; }; }, []);
 
+  useEffect(() => registerPooledLight(fx.lamp), [fx]);
+
   // What lands is seen and heard.
   useEffect(() => onBlow((l) => {
     fx.landed(l);
@@ -86,11 +89,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     if (m.style !== style) setStyle(m.style);
     if (m.giant !== giant) setGiant(m.giant);
     const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn() && st.isAlive;
-    g.visible = shows;
+    const outside = fightLook.out > 0.35;
+    g.visible = shows && (playerFight.ready || outside); // off its own feet the old hands hold the weapon
     fx.group.visible = shows;
     fx.lit.level = Math.max(0.16, skyLevel.value);
-    if (!shows) { fx.update(real, camera, () => -1e3); return; }
-    const outside = fightLook.out > 0.35;
+    if (!g.visible) { fx.update(real, camera, () => -1e3); return; }
     whole.current!.visible = outside;
     arms.current!.visible = !outside;
 

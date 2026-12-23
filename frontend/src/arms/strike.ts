@@ -313,7 +313,8 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean): boole
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, 'player-blade')) return false;
   if (hostile && s.moves.art === 'freeze') store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (s.heavy ? 1.5 : 1)));
   artOnHit(s, e, damage, big);
-  if (s.heavy && e.health > 0) stagger(e, s.heavy.staggerMs);
+  const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
+  if (ms && e.health > 0) stagger(e, ms);
   if (big && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
   GameMethods.blowLanded?.(e);
   return true;

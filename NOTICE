@@ -47,6 +47,12 @@ skeletons and packed them; the recordings themselves are not stored here. They w
 https://huggingface.co/datasets/Linzhan/Mixamo-Animations-Characters. Which recording each move comes from is in
 frontend/scripts/art/motion/moves.
 
+How the Duskhound, the boar, the ox and the storm hounds move comes from a real dog: it is made with the quadruped controller of
+AI4AnimationPy, by Sebastian Starke and others, which learned it from the motion capture of "Mode-Adaptive Neural Networks for Quadruped
+Motion Control" (Zhang, Starke, Komura, Saito, 2018). It was read from the copy at
+https://huggingface.co/datasets/introvoyz041/ai4animationpy. Its code and weights are
+CC BY-NC 4.0 and are not stored here; what Crafty made with them is in the packs above, and is for non-commercial use.
+
 
 TEXTURES
 

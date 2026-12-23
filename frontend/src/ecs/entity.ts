@@ -61,8 +61,6 @@ interface Body extends Marks {
   hitDirection?: Vector3;
   /** Its blow lands then, world: the tell before it can be dodged. */
   windupUntil?: number;
-  /** How long its next blow takes to come, ms: what its body's own clip needs (render/recorded.ts). */
-  windupMs?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
   /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
@@ -76,12 +74,24 @@ interface Body extends Marks {
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;
-  isCoverSeeking?: boolean;
-  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
-  chargeX?: number;
-  chargeZ?: number;
-  chargeAt?: number;
-  chargeReadyAt?: number;
+  /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
+  act?: string;
+  /** 'windup', 'go' for a body thrown at the player, 'rest'; since when, world; and the point it goes for. */
+  actPhase?: string;
+  actAt?: number;
+  actX?: number;
+  actZ?: number;
+  /** This dash has met its player. */
+  actHit?: boolean;
+  /** Its next move, and its next great one, not before; world. */
+  readyAt?: number;
+  againAt?: number;
+  /** How long the tell it is in takes, ms. */
+  windupMs?: number;
+  /** Its body is thrown: drawn close on its place, not eased to it. */
+  rushing?: boolean;
+  /** An archer whose arrow would have met a wall holds it until then, world. */
+  blindUntil?: number;
   /** The player it goes for (game/mobPrey.ts). */
   prey?: number;
   /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */

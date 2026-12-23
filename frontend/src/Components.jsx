@@ -45,7 +45,7 @@ import { landStrike, landNova, blowsOf } from './arms/strike.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
 import { eyeIs } from './render/playerEye.ts';
-import { fightLook, otherView, seeFight, unseeFight } from './fight/fightView.ts';
+import { fightLook, otherView, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
@@ -597,7 +597,7 @@ export const Player = ({ isWorldBuilt }) => {
     // build ray via the GameMethods registry (this file stays worker-token-free — gated).
     // #72 VERB ROUTER (unchanged logic): extracted to performVerb(button) so the touch overlay
     // (M1) reuses the identical ctx-build + routeMouseVerb dispatch (spec section 2 seam table).
-    const performVerb = (button) => {
+    const performVerb = (button, source) => {
       if (button !== 0 && button !== 2) return;
       const store = useGameStore.getState();
       // KEVIN-FIX C2: fire shares movement's gates — dead players don't shoot (the old
@@ -614,8 +614,8 @@ export const Player = ({ isWorldBuilt }) => {
       let verb = routeMouseVerb(button, ctx);
       // With someone at arm's length a click is a blow, wherever the ground is.
       if (verb === 'mine' && playerFight.ready && playerFight.faces(3.4) && !store.voidhandHeld) verb = 'attack';
-      // The second button guards while a foe is near, and is "use" the rest of the time.
-      if (button === 2 && verb === 'cast' && playerFight.ready && playerFight.target && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+      // The second button guards while a foe is near, and is "use" the rest of the time. A tap (no `source`) has nobody to let it go.
+      if (button === 2 && source && verb === 'cast' && playerFight.ready && playerFight.target && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
       if (verb === 'attack') {
         if (store.voidhandHeld) voidhandVerbRef.current.attack = true; // M3: HELD re-skin -> SM 'hurl'
@@ -1553,7 +1553,8 @@ export const Player = ({ isWorldBuilt }) => {
     }
 
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
-    const fights = playerFight.ready && !asBeast && !mounted && !trip?.on && !swimming;
+    const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
+    playerFight.afoot(fights);
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
@@ -1583,7 +1584,7 @@ export const Player = ({ isWorldBuilt }) => {
       seenHitRef.current = lastHit.t;
       cancelHeavy(); // a hit taken breaks a heavy's charge
       const _hf = new THREE.Vector3(); camera.getWorldDirection(_hf);
-      addKick(kickRef.current, localToWorldKick(_hf.x, _hf.z, hurtKick(lastHit.angle)));
+      if (!playerFight.ready) addKick(kickRef.current, localToWorldKick(_hf.x, _hf.z, hurtKick(lastHit.angle)));
     }
 
     // Calculate displacement vector
@@ -1828,19 +1829,21 @@ export const Player = ({ isWorldBuilt }) => {
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
     stepPlayer(state, frameDelta);
-    const eye = /** @type {THREE.PerspectiveCamera} */ (state.camera);
+    ship?.film(state.camera, realDelta(frameDelta));
+    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
+    shotEnd(state.camera);
+    // The step back is laid on last and taken off first: whoever films with this camera has put the hero's own by.
+    const eye = /** @type {THREE.PerspectiveCamera} */ (state.camera), filmed = isCaptureMode() || !!lookbookPose() || titleViewOn() || !!useGameStore.getState().missionShot || !!ship?.seenFromOutside();
     eyeIs(eye);
-    if (playerFight.ready) {
+    if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
-      seeFight(eye, !!body && afootRef.current && !isCaptureMode() && !lookbookPose() && !titleViewOn(), realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
+      if (filmed || !body) skipFight(eye);
+      else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
         ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
       });
     }
-    ship?.film(state.camera, realDelta(frameDelta));
-    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
-    shotEnd(state.camera);
-    if (handsRef.current) handsRef.current.visible = !playerFight.ready && !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
+    if (handsRef.current) handsRef.current.visible = !(playerFight.ready || fightLook.out > 0.35) && !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.
