@@ -27,12 +27,13 @@ import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
-export const PLACE_PER_TICK = 3;
+export const PLACE_PER_TICK = 4;
 /** Nothing is placed nearer a player than this, metres. */
 export const CLEAR_OF_PLAYER_M = 12;
 /** A player this far from the Hearth has the hunters come round them, not round the Hearth; past `away` the whole wave
@@ -149,7 +150,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 
   /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
-  const stand = ({ sectors, tough }: NightPlan, { wave, member, group }: Queued) => {
+  const stand = ({ sectors, tough, fierce }: NightPlan, { wave, member, group }: Queued) => {
     const list = players();
     const prey = list[group.turn % list.length];
     const roaming = far(prey, HOME) > ROAM.away;
@@ -167,7 +168,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     mob.health = mob.maxHealth = Math.round(stats.health * tough);
-    mob.damage = stats.damage;
+    mob.damage = Math.round(stats.damage * fierce);
     tracks.set(mob.id, null);
     return mob;
   };
@@ -253,7 +254,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
         continue;
       }
       const step = marchStep(tracks.get(e.id), { x, z, now: t, goal });
-      anchor(e, step.anchorX, step.anchorZ);
+      // To the Hearth's fire it goes between the houses (world/villageWays.js); round a snag, or at a player, straight.
+      const way = !p && step.mode === 'march' && fire.kind === 'hearth' ? wayToFire(x, z) : null;
+      anchor(e, way ? way.x : step.anchorX, way ? way.z : step.anchorZ);
       if (step.mode === 'lost') e.hunts = true; // it cannot reach the fire: it turns on the players, or starts over
       tracks.set(e.id, step.mode === 'lost' ? null : step);
     }

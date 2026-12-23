@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
-import { updraftOf, UPDRAFT } from './updrafts.js';
-import { landmarkTop } from '../world/landmarkShapes.js';
+import { updraftOf, liftTop, UPDRAFT } from './updrafts.js';
 
 const base = {
   dt: 1 / 60, grounded: false, live: true, down: false, jumped: false, allowed: true, water: false, clearance: () => 20,
@@ -87,7 +86,7 @@ describe('land that has not arrived', () => {
 describe('rising air', () => {
   const site = { surfaceY: 48 };
   it('lifts past the crown of a relit shrine and no further, and fades at its edge', () => {
-    const crown = landmarkTop(48);
+    const crown = liftTop(48);
     expect(updraftOf(site, 0, 60)).toBe(UPDRAFT.climb);
     expect(updraftOf(site, 0, crown + 2)).toBeGreaterThan(5);
     expect(updraftOf(site, 0, crown + UPDRAFT.over)).toBe(0);

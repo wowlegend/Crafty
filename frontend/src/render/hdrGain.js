@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 
 /** The composer's bloom threshold (GameScene <Bloom luminanceThreshold>): the one home for the number. */
-export const BLOOM_THRESHOLD = 0.65;
+export const BLOOM_THRESHOLD = 1.1;
 
 const W = THREE.ColorManagement.getLuminanceCoefficients(new THREE.Vector3());
 

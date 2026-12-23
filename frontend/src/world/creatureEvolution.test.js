@@ -45,7 +45,7 @@ describe('a squad creature evolving', () => {
     expect([e.isAlly, e.isMob, e.baseType]).toEqual([true, undefined, 'slagrunner']);
     expect(s.squad).toEqual([{ type: 'slagrunner' }]);
     expect(s.addNotification).toHaveBeenCalledWith('notice.creatureEvolved', 'reward', expect.objectContaining({ vars: expect.any(Object) }));
-    expect(s.triggerGPUSparks).toHaveBeenCalledTimes(1);
+    expect(s.triggerGPUSparks.mock.calls, 'the sparks do not fly as fire does').toEqual([[expect.anything(), '#FF6A2C', 60, 'fireball']]);
     expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
   });
 

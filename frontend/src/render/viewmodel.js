@@ -10,6 +10,7 @@ import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { ELEMENT_COLOR } from './beastForms.ts';
 import { installValueFloor } from './valueFloor.js';
+import { asSkyLight } from './skyLightSlot.ts';
 
 /**
  * fov: vertical degrees, fixed, so the main camera's speed FOV (75 to 85) does not stretch the hands.
@@ -61,7 +62,10 @@ export function makeHandLightRig() {
   const key = new THREE.DirectionalLight(0xffffff, 1.5);
   key.castShadow = false;
   const points = Array.from({ length: HAND_POINT_LIGHTS }, () => new THREE.PointLight(0xffffff, 0));
-  return { ambient, hemi, key, points };
+  // Under WebGPU the hands stand in the world's own sky light, turned from the eye's space to the world's.
+  hemi.userData.toWorld = new THREE.Matrix4();
+  const skyLit = asSkyLight(hemi);
+  return { ambient, hemi, key, points, skyLit };
 }
 
 const _lw = new THREE.Vector3();
