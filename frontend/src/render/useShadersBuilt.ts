@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useThree } from '@react-three/fiber';
+import type { Object3D } from 'three';
 
 // The models whose bodies have built once on this page. A body of one of them is drawn at once: its programs are
 // already linked, and the stand-in a caller would draw meanwhile is itself a program to link and, when it unmounts,
 // to release, which churns renderer.info.programs each time a mob of that model comes into view.
-const builtModels = new WeakSet();
+const builtModels = new WeakSet<object>();
 
 /** Whether a body of `model` (its gltf) has built its shaders on this page already. */
-export function shadersBuiltBefore(model) {
+export function shadersBuiltBefore(model: object | null | undefined) {
   return !!model && builtModels.has(model);
 }
 
@@ -20,12 +21,8 @@ export function shadersBuiltBefore(model) {
  * targets it draws into, so compiled from here it would be one for the bare canvas, thrown away; render/stagedDraws.ts keeps
  * what is new out of the picture until its own is ready. `key` is what, when it changes, means new materials.
  * `model` (the body's gltf), once one of its bodies has built, draws the next at once.
- * @param {{ current: any }} rootRef
- * @param {unknown} key
- * @param {(() => void) | null} [onReady]
- * @param {object | null} [model]
  */
-export function useShadersBuilt(rootRef, key, onReady, model = null) {
+export function useShadersBuilt(rootRef: RefObject<Object3D | null>, key: unknown, onReady?: (() => void) | null, model: object | null = null) {
   const { gl, camera, scene } = useThree();
   const [built, setBuilt] = useState(() => shadersBuiltBefore(model));
   const readyRef = useRef(onReady);
@@ -38,7 +35,7 @@ export function useShadersBuilt(rootRef, key, onReady, model = null) {
       readyRef.current?.();
     };
     const root = rootRef.current;
-    if (!root || typeof gl.compileAsync !== 'function' || /** @type {any} */ (gl).isWebGPURenderer || shadersBuiltBefore(model)) {
+    if (!root || typeof gl.compileAsync !== 'function' || gl.isWebGPURenderer || shadersBuiltBefore(model)) {
       done();
       return () => { live = false; };
     }

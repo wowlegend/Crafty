@@ -17,6 +17,8 @@
 // in the viewmodel scene, render/viewmodel.js), so turning the view is not a reason to render. A moving caster's shadow
 // updates at 30 Hz; a long shadow can step by up to 0.5 deg between sun steps.
 
+import type { Point } from '../types/place.ts';
+
 export const SHADOW_MAX_HZ = 30;
 // Half a millisecond of slack so a 60 fps frame landing a hair before the 33.3 ms mark is not pushed to the next one.
 const MIN_INTERVAL_MS = 1000 / SHADOW_MAX_HZ - 0.5;
@@ -40,13 +42,18 @@ export function shadowCasterEpoch() {
   return casterEpoch;
 }
 
+/** When a shadow last rendered, and what it rendered then. */
+export interface ShadowSchedule { lastAt: number; sun: [number, number, number] | null; cx: number; cy: number; cz: number; world: number; renders: number }
+/** The world as a shadow would be drawn of it now: `dynamic` says a caster that moves is present. */
+export interface ShadowFrame { now: number; aim: { dir: Point; centre: Point }; worldEpoch: number; dynamic: boolean }
+
 /** One schedule per shadowed light. */
-export function createShadowSchedule() {
+export function createShadowSchedule(): ShadowSchedule {
   return { lastAt: -Infinity, sun: null, cx: NaN, cy: NaN, cz: NaN, world: -1, renders: 0 };
 }
 
 /** What has changed since `s` last rendered: `world` for a mesh, `any` for that or anything else that moves a shadow. */
-function stale(s, f) {
+function stale(s: ShadowSchedule, f: ShadowFrame) {
   const world = f.worldEpoch !== s.world;
   const { dir, centre } = f.aim;
   const sunTurned = !s.sun || dir.x !== s.sun[0] || dir.y !== s.sun[1] || dir.z !== s.sun[2];
@@ -54,7 +61,7 @@ function stale(s, f) {
   return { world, any: world || sunTurned || centreMoved || f.dynamic };
 }
 
-function record(s, f) {
+function record(s: ShadowSchedule, f: ShadowFrame) {
   s.lastAt = f.now;
   const { dir, centre } = f.aim;
   s.sun = [dir.x, dir.y, dir.z];
@@ -65,12 +72,8 @@ function record(s, f) {
   s.renders += 1;
 }
 
-/**
- * Whether the shadow should render this frame. Records the render when it returns true.
- * @param {{lastAt:number, sun:number[]|null, cx:number, cy:number, cz:number, world:number, renders:number}} s  mutated
- * @param {{ now:number, aim:{dir:{x:number,y:number,z:number}, centre:{x:number,y:number,z:number}}, worldEpoch:number, dynamic:boolean }} f
- */
-export function shadowDue(s, f) {
+/** Whether the shadow should render this frame. Records the render in `s` when it returns true. */
+export function shadowDue(s: ShadowSchedule, f: ShadowFrame) {
   const { world, any } = stale(s, f);
   if (!any || (!world && f.now - s.lastAt < MIN_INTERVAL_MS)) return false;
   record(s, f);
@@ -83,16 +86,13 @@ export function shadowDue(s, f) {
 const CASCADE_MS = [MIN_INTERVAL_MS, 2 * MIN_INTERVAL_MS, 3 * MIN_INTERVAL_MS];
 
 /** One schedule for each of `count` cascades, nearest first. */
-export const createCascadeSchedule = (count) => Array.from({ length: count }, createShadowSchedule);
+export const createCascadeSchedule = (count: number) => Array.from({ length: count }, createShadowSchedule);
 
 /**
  * Which cascades render this frame, as shadowDue's `f` for each says, into `out` (nearest first), recorded. A mesh that
  * changed is drawn into the nearest at once.
- * @param {ReturnType<typeof createCascadeSchedule>} cascades
- * @param {(i: number) => Parameters<typeof shadowDue>[1]} frameOf
- * @param {number[]} out
  */
-export function cascadesDue(cascades, frameOf, out = []) {
+export function cascadesDue(cascades: readonly ShadowSchedule[], frameOf: (i: number) => ShadowFrame, out: number[] = []) {
   out.length = 0;
   let near = 0, far = 0, farthestBehind = -1;
   cascades.forEach((s, i) => {

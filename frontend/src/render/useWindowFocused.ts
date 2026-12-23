@@ -9,8 +9,7 @@ import { useEffect, useState } from 'react';
 
 const hasFocus = () => (typeof document !== 'undefined' && typeof document.hasFocus === 'function' ? document.hasFocus() : true);
 
-/** @param {{ finePointer: boolean }} o @returns {boolean} focused */
-export function useWindowFocused({ finePointer }) {
+export function useWindowFocused({ finePointer }: { finePointer: boolean }) {
   const [focused, setFocused] = useState(() => (finePointer ? hasFocus() : true));
   useEffect(() => {
     if (!finePointer) return undefined;

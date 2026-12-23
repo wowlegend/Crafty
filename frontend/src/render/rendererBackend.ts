@@ -10,12 +10,12 @@
 export const ADAPTER_WAIT_MS = 1500;
 
 /** PURE. True for exactly `renderer=webgpu` in a query string. */
-export function isWebGPUSearch(search) {
+export function isWebGPUSearch(search?: string | null) {
   return /[?&]renderer=webgpu(?:&|$)/.test(search ?? '');
 }
 
 /** PURE. True for exactly `renderer=webgl` in a query string. */
-export function isWebGLSearch(search) {
+export function isWebGLSearch(search?: string | null) {
   return /[?&]renderer=webgl(?:&|$)/.test(search ?? '');
 }
 
@@ -24,14 +24,15 @@ export function isWebGLSearch(search) {
  * gives a hardware adapter within `waitMs`. A software fallback adapter, a null adapter, a rejection or a late answer
  * all mean WebGL.
  */
-export async function chooseWebGPU(search, gpu, waitMs = ADAPTER_WAIT_MS) {
+export async function chooseWebGPU(search: string | null | undefined, gpu: Pick<GPU, 'requestAdapter'> | null | undefined, waitMs = ADAPTER_WAIT_MS) {
   if (isWebGLSearch(search)) return false;
   if (isWebGPUSearch(search)) return true;
   if (!gpu || typeof gpu.requestAdapter !== 'function') return false;
-  let timer;
-  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
   try {
-    const adapter = await Promise.race([gpu.requestAdapter({ powerPreference: 'high-performance' }), late]);
+    // Older browsers say it on the adapter itself.
+    const adapter: (GPUAdapter & { isFallbackAdapter?: boolean }) | null = await Promise.race([gpu.requestAdapter({ powerPreference: 'high-performance' }), late]);
     if (!adapter) return false;
     return !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter);
   } catch {

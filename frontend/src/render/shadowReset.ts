@@ -7,10 +7,12 @@
 // the new size on its next shadow render; the projection is refreshed here because pierced shadow-camera-* props
 // never refresh it.
 
+import type { DirectionalLightShadow, WebGLRenderer } from 'three';
+
 /** Drop `shadow`'s render target under the WebGL renderer (three re-allocates it at the current mapSize), refresh its
  *  projection, and ask for a render: the shadow renders on demand now (render/shadowSchedule.js), so a dropped map would otherwise stay empty
  *  until the next scheduled render. */
-export function resetShadowForConfig(shadow, renderer = null) {
+export function resetShadowForConfig(shadow: DirectionalLightShadow | null | undefined, renderer: Pick<WebGLRenderer, 'isWebGPURenderer'> | null = null) {
   if (!shadow) return false;
   const had = !!shadow.map;
   // three's WebGPU renderer (`?renderer=webgpu`) keeps the target on the light's ShadowNode and sizes it from mapSize at

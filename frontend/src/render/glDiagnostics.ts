@@ -10,16 +10,24 @@
 // Module state, deliberately: one game canvas per page, and the count is per SESSION (a second loss reads 2, which a
 // store boolean cannot say). Nothing here runs per frame; FrameStats reads it at 4 Hz while it is shown.
 
+import type { WebGLRenderer } from 'three';
+import type { t as translate } from '../i18n/i18n.ts';
+import type { Tier } from './tierGovernor.ts';
+
+/** The store, as far as a loss is told to it. */
+interface LossStore { getState(): { setIsWebGLContextLost(lost: boolean): unknown } }
+interface LossHandlers { lost?(): void; restored?(): void }
+
 let _losses = 0;
-let _gl = null;
-let _renderer = null;
+let _gl: WebGLRenderer | null = null;
+let _renderer: string | null = null;
 
 /**
  * The GL renderer string for a WebGL context: the UNMASKED renderer when the debug extension exists (Chrome and
  * Safari name the GPU there), else the plain RENDERER, else 'unknown'. Never throws — a lost context throws or
  * returns null from getParameter, and a diagnostics readout must not take the game down with it.
  */
-export function rendererString(ctx) {
+export function rendererString(ctx: WebGLRenderingContext | WebGL2RenderingContext | null | undefined) {
   if (!ctx) return 'unknown';
   try {
     const ext = ctx.getExtension('WEBGL_debug_renderer_info');
@@ -40,8 +48,8 @@ export function rendererString(ctx) {
  * render, and clears the flag only once three has drawn). The preventDefault, the count and the renderer reset stay
  * here either way, so the readout cannot lose a loss the recovery handles.
  */
-export function watchContextLoss(canvas, store, handlers = {}) {
-  const onLost = (e) => {
+export function watchContextLoss(canvas: EventTarget, store: LossStore, handlers: LossHandlers = {}) {
+  const onLost = (e: Event) => {
     e.preventDefault();
     _losses += 1;
     console.error('WebGL context lost detected in GameScene!');
@@ -62,6 +70,7 @@ export function watchContextLoss(canvas, store, handlers = {}) {
   };
 }
 
+interface DeviceLosing { isWebGPURenderer?: boolean; onDeviceLost?(info?: { api?: string }): void }
 /**
  * A lost WebGPU device, under three's WebGPURenderer, reaches the same handlers as a lost WebGL context. three r187 hears
  * the GPUDevice's `lost` promise and calls `renderer.onDeviceLost`; no canvas event fires, so the canvas listener above
@@ -70,7 +79,7 @@ export function watchContextLoss(canvas, store, handlers = {}) {
  * hook from its own `webglcontextlost` listener, which the canvas listener hears too, so a loss reported as WebGL is left
  * to it and not counted twice. A WebGLRenderer has no such hook and is left as it is. Returns a detach function.
  */
-export function watchDeviceLoss(gl, store, handlers = {}) {
+export function watchDeviceLoss(gl: DeviceLosing | null | undefined, store: LossStore, handlers: LossHandlers = {}) {
   if (!gl?.isWebGPURenderer || typeof gl.onDeviceLost !== 'function') return () => {};
   const three = gl.onDeviceLost;
   let live = true;
@@ -91,13 +100,13 @@ export function contextLossCount() {
 }
 
 /** Record the game's WebGLRenderer (GameScene's onCreated). Its renderer string is read lazily, once. */
-export function trackRenderer(gl) {
+export function trackRenderer(gl: WebGLRenderer) {
   _gl = gl;
   _renderer = null;
 }
 
 /** PURE. 'WebGPU', with the adapter's vendor, architecture and description where the browser gives them. */
-export function webgpuName(info) {
+export function webgpuName(info?: { vendor?: string; architecture?: string; description?: string } | null) {
   const parts = [info?.vendor, info?.architecture, info?.description].filter((p) => typeof p === 'string' && p.trim());
   return parts.length ? `WebGPU (${parts.join(', ')})` : 'WebGPU';
 }
@@ -131,11 +140,8 @@ export function glInfo() {
  * ("60 帧/秒（实际绘制）" does not match an English /^(\d+) FPS/), so no test parses the text for the number. Every label goes
  * through `t` (i18n), called with a LITERAL key so src/i18n/keyReachability.js sees each key used.
  * `capFps` is the store's real frame cap (it is shown when `capActive`; a test can set one the setting never admits).
- * @param {{fps:number, ms:number|null, tier:string, dpr:number, renderer:string, losses:number, capActive:boolean, capFps:number}} d
- * @param {(key:string, vars?:object) => string} t
- * @returns {string[]}
  */
-export function diagnosticsLines({ fps, ms, tier, dpr, renderer, losses, capActive, capFps }, t) {
+export function diagnosticsLines({ fps, ms, tier, dpr, renderer, losses, capActive, capFps }: { fps: number; ms: number | null; tier: Tier; dpr: number; renderer: string; losses: number; capActive: boolean; capFps: number }, t: typeof translate): string[] {
   const tierNames = { low: t('diag.tierLow'), med: t('diag.tierMed'), high: t('diag.tierHigh') };
   const tierName = tierNames[tier] ?? String(tier);
   const cap = capActive ? t('diag.capFps', { fps: capFps }) : t('panel.frameRateUncapped');

@@ -30,20 +30,20 @@ export const PANEL_FPS = 30;
 /** Frames a second the game canvas draws while a desktop window is unfocused. */
 export const BLUR_FPS = 10;
 
-const atMost = (fps, frameCap) => (frameCap > 0 ? Math.min(fps, frameCap) : fps);
+const atMost = (fps: number, frameCap: number) => (frameCap > 0 ? Math.min(fps, frameCap) : fps);
 
+export interface Pace { loop: 'always' | 'demand'; fps: number; governor: boolean }
 /**
  * PURE. The Canvas `frameloop`, the FrameCap rate, and whether the tier governor may be mounted at all.
- * @param {{ frameCap: number, titleCovering: boolean, titleIdle?: boolean, panelCovering?: boolean, unfocused?: boolean, harness: boolean }} s
  *   frameCap: the player's setting (60, or 0 = unlimited); titleCovering: the title is up; titleIdle: and nobody has touched it for a while; panelCovering: a panel
  *   scrim covers the canvas; unfocused: a desktop window without focus; harness: the capture harness or the perf probe
  *   is running (they step or time their own frames — never paced).
- * @returns {{ loop: 'always' | 'demand', fps: number, governor: boolean }} fps 0 = not paced. governor: false where the
+ * The answer's fps 0 = not paced. governor: false where the
  *   whole canvas is ours to pace (a harness, the title); the player's cap is a display the governor's bounds already
  *   know. A panel or an unfocused window leaves it true: whether a pace BELOW the cap may be sampled is the second,
  *   separate rule GameScene also applies — render/tierGovernor.js governorSamples.
  */
-export function paceFor({ frameCap, titleCovering, titleIdle = false, panelCovering = false, unfocused = false, harness }) {
+export function paceFor({ frameCap, titleCovering, titleIdle = false, panelCovering = false, unfocused = false, harness }: { frameCap: number; titleCovering: boolean; titleIdle?: boolean; panelCovering?: boolean; unfocused?: boolean; harness: boolean }): Pace {
   if (harness) return { loop: 'always', fps: 0, governor: false };
   if (titleCovering) return { loop: 'demand', fps: titleIdle ? TITLE_IDLE_FPS : TITLE_FPS, governor: false };
   if (unfocused) return { loop: 'demand', fps: atMost(BLUR_FPS, frameCap), governor: true };
