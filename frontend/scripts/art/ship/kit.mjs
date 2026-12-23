@@ -125,7 +125,7 @@ export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute =
   const P = (up ? profile[0][0] < profile.at(-1)[0] : turn < 0) ? [...profile].reverse() : profile;
   const slope = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
   const u0 = rnd() * SHEET.u;
-  let run = rnd() * 0.3, prev = null;
+  let run = rnd() * 0.3;
   const rmax = Math.max(...P.map((q) => q[0]));
   for (let k = 0; k < P.length - 1; k++) {
     const st = bands ? bands(k) : s;
@@ -145,9 +145,8 @@ export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute =
       return out;
     });
     for (let q = 0; q < sides; q++) m.quad(ring[0][q], ring[0][q + 1], ring[1][q + 1], ring[1][q]);
-    run += len; prev = ring;
+    run += len;
   }
-  void prev;
   return m;
 }
 
@@ -172,8 +171,6 @@ export function tube(pts, r, s, { sides = 6, caps = false, closed = false, wraps
     const q = i % n;
     if (i) u += pts[q].distanceTo(pts[i - 1]);
     const k = i / (closed ? n : n - 1), rr = R(k), row = [];
-    const dr = (R(Math.min(1, k + 0.01)) - R(Math.max(0, k - 0.01)));
-    void dr;
     for (let a = 0; a <= sides; a++) {
       const t = a / sides * Math.PI * 2, d = F.N[q].clone().multiplyScalar(Math.cos(t)).addScaledVector(F.B[q], Math.sin(t));
       row.push(m.vert(pts[q].clone().addScaledVector(d, rr), d, s, u, s.row === 'rope' ? a / sides : pingpong(a / sides * w)));

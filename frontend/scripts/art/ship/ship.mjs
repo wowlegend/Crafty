@@ -589,8 +589,7 @@ function barrel(m, at, r = 0.3, h = 0.82) {
 }
 function crate(m, at, w, h, d) {
   const o = new Mesh(), t = 0.035, fr = stuff('beam', 'deckEdge', 1.05);
-  for (const [a, b, c, ry, half] of [[w, h, 0, 0, d / 2], [w, h, 0, Math.PI, d / 2], [d, h, 0, Math.PI / 2, w / 2], [d, h, 0, -Math.PI / 2, w / 2]]) {
-    void c;
+  for (const [a, b, ry, half] of [[w, h, 0, d / 2], [w, h, Math.PI, d / 2], [d, h, Math.PI / 2, w / 2], [d, h, -Math.PI / 2, w / 2]]) {
     const f = new Mesh(), n = Math.round(b / 0.17);
     for (let i = 0; i < n; i++) f.add(box(a - 0.05, b / n - 0.006, 0.02, plank('honeyLight', 0.14), { bevel: 0 }), move(0, (i + 0.5) * b / n, 0));
     for (const x of [-1, 1]) f.add(box(0.075, b, t, fr, { bevel: 0 }), move(x * (a / 2 - 0.037), b / 2, 0.012));
@@ -742,7 +741,7 @@ function gunYoke() {
   return m;
 }
 function gunBarrel() {
-  const m = new Mesh(), br = stuff('gold', 'brass', 0.92), iron = stuff('iron', 'iron');
+  const m = new Mesh(), br = stuff('gold', 'brass', 0.92);
   // turned along +y, its mouth at the top, then laid down looking forward
   const P = [[0, -0.6], [0.035, -0.59], [0.05, -0.555], [0.035, -0.515], [0.03, -0.49], [0.1, -0.475], [0.15, -0.44], [0.172, -0.4], [0.172, -0.355], [0.155, -0.345], [0.152, -0.1], [0.165, -0.09], [0.165, -0.05], [0.142, -0.04], [0.135, 0.18], [0.146, 0.19], [0.146, 0.225], [0.124, 0.235], [0.102, 0.66], [0.112, 0.675], [0.112, 0.7], [0.104, 0.715], [0.122, 0.78], [0.14, 0.83], [0.142, 0.86], [0.125, 0.885], [0.075, 0.885], [0.07, 0.87]];
   const o = lathe(P, br, { sides: 18 });
@@ -750,7 +749,6 @@ function gunBarrel() {
   o.add(tube([v3(-0.25, 0, 0), v3(0.25, 0, 0)], 0.043, br, { sides: 10, caps: true }));
   for (const s of [-1, 1]) o.add(tube(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return v3(s * 0.05, 0.02 + Math.cos(a) * 0.075, 0.13 + Math.sin(a) * 0.06); }), 0.014, br, { sides: 6 }));
   o.add(lathe([[0.02, -0.38], [0.02, -0.37]], br, { sides: 6 }));
-  void iron;
   o.add(tube([v3(0, -0.57, 0.0), v3(0, -0.78, -0.04), v3(0, -0.95, -0.1)], (k) => mix(0.022, 0.03, k), stuff('beam', 'beam', 1.1), { sides: 7, caps: true }));
   m.add(o, move(0, 0, 0, -Math.PI / 2, 0, 0));
   return m;
@@ -759,7 +757,7 @@ function gunBarrel() {
 function boom() {
   const m = new Mesh(), wood = stuff('beam', 'mast'), iron = stuff('iron', 'iron'), gold = stuff('gold', 'gold'), rope = stuff('rope', 'rope'), L = RIG.boom.length;
   m.add(tube([0.3, 2, 4, 6, 8, L].map((z) => v3(0, 0, z)), (k) => 0.075 + 0.045 * Math.sin(clamp(k * 0.85 + 0.12) * Math.PI) ** 0.8, wood, { sides: 11, caps: true, wraps: 2 }));
-  jaws(m, wood, iron);
+  jaws(m, wood);
   const turnz = (z, r, w, s) => m.add(lathe([[r - 0.02, -w], [r, -w], [r, w], [r - 0.02, w]], s, { sides: 12 }), move(0, 0, z, Math.PI / 2, 0, 0));
   turnz(L - 0.16, 0.094, 0.06, gold); turnz(RIG.boom.sheet, 0.112, 0.035, iron); turnz(1.0, 0.108, 0.035, iron);
   m.add(lathe([[0, 0.085], [0.05, 0.08], [0.075, 0.05], [0.075, -0.05], [0.05, -0.08], [0, -0.085]], stuff('beam', 'beamDark', 1.2), { sides: 9 }), move(0, -0.19, RIG.boom.sheet));
@@ -767,17 +765,16 @@ function boom() {
   for (let z = 0.9; z < L - 0.5; z += 0.62) m.add(tube(ring(7, (a) => v3(Math.sin(a) * 0.118, 0.03 + Math.cos(a) * 0.128, z + Math.sin(a) * 0.05)), 0.012, rope, { sides: 3, closed: true }));
   return m;
 }
-function jaws(m, wood, iron) {
+function jaws(m, wood) {
   const r = 0.27;
   const half = curve([[0.02, 0.62, 1], [0.12, 0.5], [r + 0.02, 0.2], [r + 0.05, -0.02], [r + 0.0, -0.2, 1], [r - 0.045, -0.17, 1], [r - 0.02, 0], [r - 0.07, 0.17], [0.09, 0.3], [0.02, 0.33, 1]], { k: 3 });
   for (const s of [-1, 1]) m.add(plate(half.map(([x, z]) => [s * x, -z]), 0.1, wood, { bevel: 0.02, back: true }), move(0, 0.05, 0, Math.PI / 2, 0, 0));
-  void iron;
 }
 /** The gaff from the mast's middle, running aft along +z. */
 function gaff() {
   const m = new Mesh(), wood = stuff('beam', 'mast'), iron = stuff('iron', 'iron'), gold = stuff('gold', 'gold'), rope = stuff('rope', 'rope'), L = RIG.gaff.length;
   m.add(tube([0.3, 1.5, 3, 4.5, L].map((z) => v3(0, 0, z)), (k) => 0.06 + 0.035 * Math.sin(clamp(k * 0.85 + 0.12) * Math.PI) ** 0.8, wood, { sides: 10, caps: true, wraps: 2 }));
-  jaws(m, wood, iron);
+  jaws(m, wood);
   const turnz = (z, r, w, s) => m.add(lathe([[r - 0.02, -w], [r, -w], [r, w], [r - 0.02, w]], s, { sides: 10 }), move(0, 0, z, Math.PI / 2, 0, 0));
   turnz(L - 0.13, 0.08, 0.05, gold); for (const z of RIG.gaff.halyards) turnz(z, 0.092, 0.03, iron);
   for (let z = 0.8; z < L - 0.35; z += 0.55) m.add(tube(ring(7, (a) => v3(Math.sin(a) * 0.095, -0.03 + Math.cos(a) * 0.108, z + Math.sin(a) * 0.05)), 0.012, rope, { sides: 3, closed: true }));
