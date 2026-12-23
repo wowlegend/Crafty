@@ -2,9 +2,9 @@
 // the rule).
 import { climateNoise } from '../world/climate.js';
 import { useGameStore } from '../store/useGameStore';
-import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
+import { landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.ts';
-import { missionSites } from './sites.ts';
+import { MISSION_SITES, missionGrade, missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
 import { riftSite } from './rift/site.ts';
 import type { Noise2D } from './pup/trail.ts';
@@ -35,12 +35,17 @@ export function hitsMission(hit: BuildHit, worldBlocks: PlacedBlocks | null | un
   return made === 'stone' || made === 'crack' || made === 'air';
 }
 
-/** Whether a mission took this cell from a save older than it: temple stone stands there now, or ground it raised. */
-export function takenByMission(x: number, y: number, z: number): boolean {
-  if (wardHere(x, y, z) === 'stone') return true;
-  const noise = climateNoise();
-  const before = landBeforeMissions(noise)(x, z), now = computeHeight(noise, x, z).baseHeight;
-  return now - before > 1 && y >= before - 1 && y < now - 0.5;
+/** The mission that took this cell from a save older than it, by id, or null: temple stone stands there now, or ground it
+ *  raised. */
+export function takenByMission(x: number, y: number, z: number): string | null {
+  const noise = climateNoise(), landAt = landBeforeMissions(noise);
+  if (wardHere(x, y, z) !== 'stone') {
+    const before = landAt(x, z), now = missionGrade(noise, before, x, z, landAt);
+    if (now - before <= 1 || y < before - 1 || y >= now - 0.5) return null;
+  }
+  const sites = sitesHere();
+  const far = ({ id }: { id: string }) => { const s = sites[id]; return s ? Math.hypot(s.x - x, s.z - z) : Infinity; };
+  return MISSION_SITES.reduce((a, b) => (far(b) < far(a) ? b : a)).id;
 }
 
 let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>> } = { noise: null, sites: {} };

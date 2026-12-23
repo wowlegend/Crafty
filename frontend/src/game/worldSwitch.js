@@ -15,13 +15,13 @@ export function sessionStore() {
 
 /**
  * Save the world in play, leave `note` for the reload, and reload (game/worldBoot.js writeBootNote names the notes).
- * Where sessionStorage refuses the note, nothing reloads and the player is told (save.switchRefused), unless
- * `orPlainVisit`: the reload goes ahead as a plain visit (worldBoot.js switchWorld). Returns whether the switch was made.
+ * Where the world would not save or sessionStorage refuses the note, nothing reloads and the player is told why, unless
+ * `orPlainVisit` (worldBoot.js switchWorld). Returns that reason, or null once the switch is made.
  * @param {{ world?: string, fresh?: boolean }} note
  * @param {boolean} [orPlainVisit]
  */
 export function goToWorld(note, orPlainVisit) {
-  const made = !!switchWorld(note, { getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage, orPlainVisit });
-  if (!made) useGameStore.getState().addNotification?.('save.switchRefused', 'warning');
-  return made;
+  const { refused = null } = switchWorld(note, { getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage, orPlainVisit });
+  if (refused) useGameStore.getState().addNotification?.(refused, 'warning');
+  return refused;
 }
