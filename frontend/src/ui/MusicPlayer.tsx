@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
-import { useSounds } from '../SoundManager.jsx';
+import { useSounds } from '../audio/SoundManager.jsx';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
 import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
 

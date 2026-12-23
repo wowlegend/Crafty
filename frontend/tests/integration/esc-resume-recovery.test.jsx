@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, cleanup, screen, fireEvent } from '@testing-library/react';
-import { useInputManager } from '../../src/InputManager.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '../../src/ui/panelState.js';

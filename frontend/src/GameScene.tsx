@@ -22,7 +22,7 @@ import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
+import { NPCSystem } from './systems/SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';

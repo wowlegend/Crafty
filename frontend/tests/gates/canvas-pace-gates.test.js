@@ -117,7 +117,7 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
   it('MenuSystem publishes panelCovering = a panel is open, React-local panels included; F3 keeps the play pace', async () => {
     const React = (await import('react')).default;
     const { render, cleanup } = await import('@testing-library/react');
-    const { MenuSystem } = await import('../../src/MenuSystem.jsx');
+    const { MenuSystem } = await import('../../src/ui/MenuSystem.jsx');
     const { useGameStore } = await import('../../src/store/useGameStore.jsx');
     const { governorSamples } = await import('../../src/render/tierGovernor.js');
     const NOOP = () => {};

@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
-import { useGameSounds } from '../SoundManager';
+import { useGameSounds } from '../audio/SoundManager';
 import { useGameStore } from '../store/useGameStore';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';

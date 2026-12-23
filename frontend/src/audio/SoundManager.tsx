@@ -1,19 +1,19 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
-import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank.ts';
-import { createVoiceMaker } from './audio/voiceMaker.ts';
-import { glide } from './audio/glide.ts';
-import { steadyNoise } from './audio/noise.ts';
-import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus.ts';
-import { fightLine } from './audio/fightLine.ts';
-import { weaponMoves } from './game/weapons.ts';
-import { setAudioBridge } from './audio/audioBridge.ts';
-import { audioGain } from './game/audioSettings.ts';
-import { useGameStore } from './store/useGameStore.tsx';
-import { ambienceAt } from './audio/biomeAmbience.ts';
-import { subscribeEventSounds } from './audio/soundEvents.ts';
-import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.ts';
-import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './audio/voicePick.ts';
-import type { PlaySpatial, VoiceName } from './audio/voiceNames.ts';
+import { holdVoice, makeVoicesWhenIdle } from './voiceBank.ts';
+import { createVoiceMaker } from './voiceMaker.ts';
+import { glide } from './glide.ts';
+import { steadyNoise } from './noise.ts';
+import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './masterBus.ts';
+import { fightLine } from './fightLine.ts';
+import { weaponMoves } from '../game/weapons.ts';
+import { setAudioBridge } from './audioBridge.ts';
+import { audioGain } from '../game/audioSettings.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { ambienceAt } from './biomeAmbience.ts';
+import { subscribeEventSounds } from './soundEvents.ts';
+import { canSound, installAudioRecovery, wakeContext } from './audioRecovery.ts';
+import { pickVoice, breakVoice, placeVoice, roomFor, type Bank } from './voicePick.ts';
+import type { PlaySpatial, VoiceName } from './voiceNames.ts';
 
 type Place = Parameters<PlaySpatial>[1];
 type Make = Parameters<typeof holdVoice>[2];
@@ -27,7 +27,7 @@ const addedVoices: Record<string, Make> = {};
 let liveBank: { hold(name: string, make: Make): void } | null = null; // while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth: Readonly<Record<string, Make>> | null = null;
-const synthLoad = import('./audio/synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
+const synthLoad = import('./synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
 
 /**
  * Add `voices` ({ name: (ctx) => AudioBuffer }) to the sound bank, for playSound and the spatial voices. A name the bank
@@ -302,7 +302,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     const ctx = audioContext.current;
     if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
-    import('./audio/recordedVoices.ts')
+    import('./recordedVoices.ts')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => 0)
       .then((takes) => {
@@ -318,7 +318,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (!masterBusRef.current) return;
     const { input, world, music } = masterBusRef.current;
     fightFor.current = ctx;
-    import('./audio/fightAudio.ts')
+    import('./fightAudio.ts')
       .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
         ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
         health: () => useGameStore.getState().maxHealth,

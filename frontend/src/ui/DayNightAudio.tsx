@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useGameSounds } from '../SoundManager';
+import { useGameSounds } from '../audio/SoundManager';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { useGameStore } from '../store/useGameStore';

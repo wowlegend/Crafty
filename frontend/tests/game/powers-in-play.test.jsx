@@ -16,7 +16,7 @@ vi.mock('@react-three/fiber', async (orig) => {
     useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
   };
 });
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ step() {}, send() {}, dispose() {}, group: {} }) }));
 vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
 vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));

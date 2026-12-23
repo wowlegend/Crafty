@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // Coin sink (2026-06-14, next-levers #5). Coins were a DEAD currency — earned (dawn reward), displayed, and
 // persisted, but nothing consumed them (no spendCoins; TradingInterface bartered items, never coins). This
 // adds a spendCoins action + coins->consumable trades in the merchant so the dawn-reward loop pays off.
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playPickup: () => {} }),
 }));
 const { TradingInterface } = await import('../../src/ui/TradingInterface.jsx');

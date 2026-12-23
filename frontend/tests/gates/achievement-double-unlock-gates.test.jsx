@@ -16,7 +16,7 @@
 // would prove nothing: the defect is specifically about two calls inside ONE batch.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
-import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { notificationText } from '../../src/ui/notifications.js';

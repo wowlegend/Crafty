@@ -158,7 +158,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
             useGameStore.setState({ chests: newChests });
         }
 
-        // One count per place verb, for the Master Builder achievement (the callback is registered by QuestSystem).
+        // One count per place verb, for the Master Builder achievement (the callback is registered by the quest log).
         s.onBlockPlace?.();
         return filled.length;
     }

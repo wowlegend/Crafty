@@ -5,10 +5,10 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
-import { SoundProvider } from '../../src/SoundManager.jsx';
+import { SoundProvider } from '../../src/audio/SoundManager.jsx';
 import { Modal } from '../../src/ui/primitives/Modal.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { MenuSystem } from '../../src/MenuSystem.jsx';
+import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { setActive } from '../../src/input/inputState.js';

@@ -9,7 +9,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
-import { registerVoices } from '../SoundManager.jsx';
+import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import { isCalm } from '../game/vitality.ts';
