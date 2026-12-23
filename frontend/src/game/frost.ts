@@ -1,13 +1,13 @@
 // frost.ts — a mob frozen solid, and the blow that breaks it (Everfrost, game/weapons.js FROST).
 //
 // Frozen is one stamp on the mob, `frozenUntil` on the world clock (a hitstop and a pause hold it), beside the stagger it
-// rides on: a staggered mob neither walks nor strikes (workers/ai.worker.js), so the brain needs no word for ice. The
+// rides on: a staggered mob neither walks nor strikes (workers/ai.worker.ts), so the brain needs no word for ice. The
 // next direct hit shatters it: a common monster dies of it, a ranked one loses a share of its health. Pure.
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
-const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4 };
+const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
 /** How far the shards of a shattered monster fly, and the share of its health they deal to one that is not frozen. */
 export const SHARD_RADIUS = 4.2;
 export const SHARD_SHARE = 0.25;

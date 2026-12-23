@@ -5,6 +5,8 @@
  *
  *   node scripts/dev/land.mjs go [--wait]   this branch's PR is ready. --wait polls up to 9 minutes in the one call:
  *                                           exit 0 landed, 1 stopped (it prints why), 3 still riding: call it again
+ *   ... go --first                          for a rewrite of many files: it rides alone and before the others, and a PR that
+ *                                           changes the same lines waits until it landed. Say it before you merge main.
  *   node scripts/dev/land.mjs status        what is waiting, what was stopped and why, and whether main is healthy
  *
  * A stopped PR did not land: it conflicts, or it is red. Merge origin/main into the branch, fix it, push, `go` again.
@@ -25,6 +27,7 @@ const REPO = 'wowlegend/Crafty';
 const LAND = 'land';
 const STOPPED = 'land:stopped';
 const BY_HAND = 'land:by-hand';
+const FIRST = 'land:first';
 
 const open = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`);
 const has = (pr, name) => pr.labels.some((l) => l.name === name);
@@ -142,9 +145,10 @@ async function byHand(pr, until) {
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;
 }
 
-async function go(wait) {
+async function go(wait, first) {
   const until = Date.now() + 9 * 60_000;
   const pr = mine();
+  if (first && !has(pr, FIRST)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${FIRST}`);
   if (git('diff', '--name-only', `origin/main...HEAD`, '--', ':/.github/workflows')) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;
     return byHand(pr, until);
@@ -172,7 +176,7 @@ if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
     if (cmd === 'status') console.log(landingLines().join('\n'));
-    else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'));
+    else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'));
     else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);
   } catch (e) {

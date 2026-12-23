@@ -304,7 +304,7 @@ describe('the node twin', () => {
       const derivs = built.fragment.split('\n').filter((l) => /\b(dFdx|dFdy|dpdx|dpdy)\( vWorldPos \)/.test(l));
       expect(derivs.length, `${Builder.name}: the world position's gradients, once each`).toBe(2);
       for (const l of derivs) expect(l, `${Builder.name}: a gradient inside a branch`).toMatch(/^\t[^\t]/);
-      expect(built.fragment, `${Builder.name}: the marker reaches the fragment`).toMatch(/\bvSmooth\b/);
+      expect(built.fragment, `${Builder.name}: the marker reaches the fragment`).toMatch(/\bvBiomeTint\b/);
     }
   });
 });

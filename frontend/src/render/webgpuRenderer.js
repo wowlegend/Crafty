@@ -1,5 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { setActiveTerrainMaterial } from '../world/terrainMaterial.js';
+import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.js';
 import { setFarLandComponent } from '../world/FarField.jsx';
 import { FarLand } from '../world/FarLand.jsx';
@@ -33,6 +33,7 @@ import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
+import { installUniformArena } from './uniformArena.js';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.js';
 import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
@@ -42,15 +43,18 @@ import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
 
 /**
- * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
- * dynamically, so it and three's WebGPU build are fetched only under the flag (vite.config.js keeps the build out of the
- * boot `three` chunk and out of the precache). R3F 9.8 configures and renders the renderer as soon as the promise
- * settles, so init() is awaited first. The node materials this renderer needs in place of the classic ones' shader
+ * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.js). GameScene imports this module dynamically, so
+ * it and three's WebGPU build are fetched only there (vite.config.js keeps the build out of the boot `three` chunk). R3F
+ * 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first. The node materials this renderer needs in place of the classic ones' shader
  * patches are installed before it is returned, and so before the Canvas mounts a chunk.
  */
 export async function createWebGPURenderer(defaults, options) {
   const renderer = new WebGPURenderer({ ...defaults, ...options });
-  await renderer.init();
+  const ready = renderer.init();
+  terrainTextures(); // built while the browser opens the device, not after
+  await ready;
+  const backend = /** @type {any} */ (renderer.backend);
+  if (backend?.isWebGPUBackend) installUniformArena(backend);
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
   setWaterSurface(WaterSurface);

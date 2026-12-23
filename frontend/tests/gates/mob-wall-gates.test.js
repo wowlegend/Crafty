@@ -11,7 +11,7 @@ import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
  * down from y = 255), so whenever A* found no path the mob walked straight at the player and rose onto the
  * wall — a player-built wall stopped nothing that was not already pathing around it.
  *
- * Two layers: the pure rules on synthetic 9x9 grids, then the REAL ai.worker.js driven across ticks over a
+ * Two layers: the pure rules on synthetic 9x9 grids, then the REAL ai.worker.ts driven across ticks over a
  * heightmap world, the grid rebuilt from the mob's own position every tick exactly as AIWorkerSystem builds
  * it and y snapped to the ground under it exactly as AIWorkerSystem snaps it.
  *
@@ -158,7 +158,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
 const GROUND = 50;

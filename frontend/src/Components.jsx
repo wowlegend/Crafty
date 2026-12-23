@@ -111,6 +111,7 @@ import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
+import { shotBegin, shotEnd } from './render/shotView.ts';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
@@ -1324,7 +1325,7 @@ export const Player = ({ isWorldBuilt }) => {
         }
       }
       useGameStore.getState().setTargetEntity(_aimed
-        ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly }
+        ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: _aimed.elite ?? null }
         : null);
       // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
       const _rs = useGameStore.getState();
@@ -1781,13 +1782,15 @@ export const Player = ({ isWorldBuilt }) => {
   // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
   useFrame((state, frameDelta) => {
     titleViewBegin(state.camera);
+    shotBegin(state.camera);
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
     stepPlayer(state, frameDelta);
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
-    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn() && !ship?.seenFromOutside();
+    shotEnd(state.camera);
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.
@@ -1843,12 +1846,14 @@ export const Player = ({ isWorldBuilt }) => {
         {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
             end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <group ref={handsRef} visible={!inForm}>
-            <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
-          </group>
+          <>
+            <group ref={handsRef} visible={!inForm}>
+              <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+            </group>
+            <TravelSlot part="view" />
+            <FishingSlot part="View" />
+          </>
         )}
-        <TravelSlot part="view" />
-        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );
