@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { ecs } from '../../src/ecs/world.js';
 import { talkToNearest } from '../../src/input/talk.js';
@@ -9,10 +9,11 @@ import { on, emit as busEmit, EVENTS } from '../../src/game/eventBus.js';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.js';
 import { makeQuestSpine, OFFER_TAKE_MS } from '../../src/night/questSpineRun.js';
-import { SpineCard, SpineObjective } from '../../src/night/questSpineViews.jsx';
-import { currentBeat } from '../../src/night/questSpine.js';
+import { SPINE_VIEWS } from '../../src/night/questSpineViews.jsx';
+import { BEATS } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { QuestTracker } from '../../src/QuestSystem.jsx';
+import { QuestLog } from '../../src/ui/QuestLog.jsx';
 
 /**
  * THE QUEST SPINE IN THE GAME (W3-B; plans/2026-10-28-crafty-brief-quest-spine.md). The Hearth's people tell the story
@@ -156,13 +157,33 @@ describe('the save', () => {
 
 describe('on screen', () => {
   it('the card shows Pike\'s offer and the way to take it; the tracker leads with the beat', () => {
-    useGameStore.setState({ spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
+    useGameStore.setState({ spineViews: SPINE_VIEWS });
     talkTo('guide');
-    render(<><SpineCard /><QuestTracker quests={[]} /></>);
+    render(<><SPINE_VIEWS.Card /><QuestTracker quests={[]} /></>);
     const card = screen.getByTestId('spine-card');
     expect(card.textContent).toContain('Old Pike the Warden');
     expect(card.textContent).toContain('Cut one down');
     expect(card.textContent).toContain('Talk (G) again to take it on.');
     expect(screen.getByTestId('spine-objective').textContent).toBe('The first horror · talk to Old Pike the Warden');
+  });
+
+  it('the Journal and the tracker\'s opened list say the whole of what the story asks, and the mission in hand; told, only the counters', () => {
+    const quests = [{ id: 'miner', title: 'Miner', description: 'Break 30 blocks', type: 'block_break', target: 30, progress: 4 }];
+    const mission = { id: 'bell', title: 'The Sunken Bell', next: 'Dig down to the hall' };
+    useGameStore.setState({ spineViews: SPINE_VIEWS, questSpine: { index: 3, accepted: true, done: false }, missionViews: { open: () => false, task: () => mission } });
+    const { unmount } = render(<><QuestLog quests={quests} onClose={() => {}} /><QuestTracker quests={quests} /></>);
+    fireEvent.click(screen.getByTestId('quest-tracker-line'));
+    for (const list of [screen.getByTestId('quest-log-panel'), screen.getByTestId('quest-tracker-list')]) {
+      const words = list.textContent;
+      for (const w of ['Light the first shrine', 'hold the light at a frontier shrine', mission.title, mission.next, 'Miner']) expect(words, w).toContain(w);
+      expect(words.indexOf('Light the first shrine'), 'the story does not come first').toBeLessThan(words.indexOf('Miner'));
+    }
+    expect(screen.getByTestId('journal-task-shrine').textContent, 'what Pike said').toContain('Every shrine we relight weakens the Blight Heart');
+    unmount();
+
+    useGameStore.setState({ questSpine: { index: BEATS.length, accepted: false, done: false }, missionViews: { open: () => false, task: () => null } });
+    render(<QuestLog quests={quests} onClose={() => {}} />);
+    expect(screen.queryAllByTestId(/^journal-task-/)).toEqual([]);
+    expect(screen.getByTestId('quest-log-panel').textContent).toContain('Miner');
   });
 });

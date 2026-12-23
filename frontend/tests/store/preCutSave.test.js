@@ -268,7 +268,7 @@ describe('a completed, unclaimed retired quest', () => {
     expect(s.wood - before.wood, 'the Builder wood was not paid, or paid twice').toBe(24);
     expect(s.quests, 'the paid quest reached the live feed').toEqual(['hunter']);
     expect(s.claimed, 'the paid quest is not recorded as claimed').toEqual(['builder']);
-    expect(questNotes(), 'the player was not told what the load paid').toEqual(['Quest reward (Builder): +50 XP, +20 coins, +24 wood!']);
+    expect(questNotes(), 'the player was not told what the load paid').toEqual(['Quest reward (Builder): +50 XP, +20 coins, +24 Oak Wood!']);
     const saved = onDisk();
     expect(ids(saved.questState.quests), 'the paid quest is still held for a rollback to claim again').toEqual(['hunter', 'first_blood']);
     expect(saved.questState.completedQuestIds, 'the save lost the claim').toEqual(['builder']);

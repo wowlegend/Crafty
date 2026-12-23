@@ -142,6 +142,18 @@ export function bossWidth(mode) {
   return `clamp(${BOSS_MIN_W}px, calc(100vw - ${2 * bossInset(mode)}px), ${BOSS_MAX_W}px)`;
 }
 
+/**
+ * PURE. Where a card that speaks for a few seconds stands (the story's in night/questSpineViews.jsx, a mission's in
+ * missions/hud.jsx): low in the middle, clear of the thumbs. A phone held upright has its controls right across that
+ * band, so there the card takes the encounter column, from the objective line down to the crosshair. On a phone on its
+ * side it stands on the bottom edge, over the hotbar, or it would cover the crosshair.
+ */
+export function cardPlace(mode) {
+  if (mode.phone) return { top: 100, maxWidth: `calc(100vw - ${2 * PHONE_COLUMN_INSET}px)` };
+  // On touch, between the joystick (left 7%, 148 px) and its like on the right.
+  return { bottom: mode.short ? 8 : 128, maxWidth: mode.touch ? `calc(86vw - ${2 * (148 + HUD_GAP)}px)` : '92vw' };
+}
+
 /** The toast stack's widest and narrowest, px, and on a keyboard its distance from the window's right edge. */
 const TOAST_MAX_W = 320;
 const TOAST_MIN_W = BOSS_MIN_W;

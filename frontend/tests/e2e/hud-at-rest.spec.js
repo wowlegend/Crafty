@@ -345,6 +345,20 @@ for (const vp of [
       };
       await check('at rest', []);
 
+      // A card that speaks for a few seconds (the story's longest, a power won) is read over the HUD, so it may lie on that,
+      // but not under a thumb's control, over the crosshair or off the screen. Their words come with the night's and the missions' chunks.
+      await page.waitForFunction(() => window.useGameStore.getState().spineViews && window.useGameStore.getState().missionViews, null, { timeout: 60000 });
+      for (const [id, state] of [['spine-card', { spineCard: { mode: 'offer', index: 3, at: 0 } }], ['mission-card', { missionCard: { id: 'mission.bell.card.power', at: 0 } }]]) {
+        await page.evaluate((s) => window.useGameStore.setState(s), state);
+        await page.getByTestId(id).waitFor({ timeout: 30000 });
+        const { seen } = await layout(page, vp.touch, [id]);
+        const card = seen.find((r) => r.id === id);
+        expect.soft(seen.filter((r) => (r.id.startsWith('touch-') || r.id === 'screen-centre') && intersects(r, card)).map((r) => r.id),
+          `the ${id} is covered, or covers the crosshair, at ${vp.name}: ${fmt([card])}`).toEqual([]);
+        expect.soft(card.x >= 0 && card.y >= 0 && card.right <= vw && card.bottom <= vh, `the ${id} lies outside the screen at ${vp.name}: ${fmt([card])}`).toBe(true);
+        await page.evaluate(() => window.useGameStore.setState({ spineCard: null, missionCard: null }));
+      }
+
       // The ember bar marks the price of each Aspect verb unlocked (game/ember.js emberMarks) and lights those the bar
       // pays for. A fresh profile has none unlocked: no marks. With all four Aspects and 30 ember: grab 25 and imbue 30
       // lit, snare 35, fuse 50 and the roar 100 not, each mark at its price along the track (within 3 px).

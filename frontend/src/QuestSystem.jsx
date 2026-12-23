@@ -13,6 +13,7 @@ import { isTouchUIMode } from './input/touchDevice';
 import { Panel, Icon, Toast } from './ui/primitives/index.js';
 import { useT, tIn } from './i18n/i18n.js';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';
+import { useStoryTasks } from './ui/storyTasks.js';
 import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
@@ -114,7 +115,8 @@ const MILESTONES = [
     { id: 'builder_ach', title: 'Master Builder', description: 'Place 200 blocks', icon: 'home', stat: 'blocks_placed', target: 200 },
 ];
 // The feats first: they teach the verbs, and the milestones only count.
-const ACHIEVEMENTS = [...FEATS, ...MILESTONES];
+/** @internal Exported for the test that reads every one in Chinese. */
+export const ACHIEVEMENTS = [...FEATS, ...MILESTONES];
 
 // save-data shape guards: persisted questState comes from localStorage and may be corrupt / tampered /
 // version-mismatched; coerce to safe shapes so a bad save can't crash the quest system on load (new Set(5) throws).
@@ -294,7 +296,7 @@ export const useQuestSystem = () => {
             if (progressOf(currentStats, ach) >= ach.target) {
                 unlockedRef.current = new Set([...unlockedRef.current, ach.id]); // claim it BEFORE the side effects
                 setUnlockedAchievements(prev => new Set([...prev, ach.id]));
-                addNotification('notice.achievementUnlocked', 'achievement', { vars: { title: ach.title }, each: true });
+                addNotification('notice.achievementUnlocked', 'achievement', { vars: { title: { key: `feat.${ach.id}.title`, or: ach.title } }, each: true });
                 emit(EVENTS.reward);
             }
         });
@@ -565,7 +567,8 @@ const QuestRow = ({ quest, t, locale }) => (
 
 // ONE OBJECTIVE LINE AT REST (the HUD lane's task script, decision 3): the lead quest's title, its objective and its
 // count, so the quests hold one line of the screen rather than a panel. On touch a tap opens the full list (the tracker
-// is `data-hud-interactive`, so the touch layer leaves its taps to it: input/touchOwnership.js). On desktop the HUD shows
+// is `data-hud-interactive`, so the touch layer leaves its taps to it: input/touchOwnership.js). The line wraps, for a step
+// cut off mid-sentence is a step nobody can follow. On desktop the HUD shows
 // only under pointer lock, where no click or hover reaches it: the full list is the Journal's (J). A quest claims itself
 // when it completes, so nothing here waits on a key.
 export const QuestTracker = React.memo(({ quests }) => {
@@ -574,6 +577,7 @@ export const QuestTracker = React.memo(({ quests }) => {
     const t = useT();
     const locale = useGameStore((s) => s.locale) || 'en';
     const lead = leadQuest(quests);
+    const tasks = useStoryTasks(t);
     // The quest spine's objective (night/questSpineViews.jsx) leads the line while the story is not told; the counter
     // quests are the bounties below it.
     // On a mission's own ground its next step leads instead (missions/hud.jsx).
@@ -583,7 +587,7 @@ export const QuestTracker = React.memo(({ quests }) => {
     });
 
     return (
-        <div data-testid="quest-tracker" data-hud-interactive className="absolute top-4 left-4 z-20 pointer-events-auto" style={{ maxWidth: touch ? 236 : 280 }}>
+        <div data-testid="quest-tracker" data-hud-interactive className="absolute top-4 left-4 z-20 pointer-events-auto" style={{ maxWidth: touch ? 'min(280px, calc(100vw - 134px))' : 280 }}>{/* on touch, clear of the Pause */}
             <Panel variant="raise" shadow="shadow-none" className="overflow-hidden p-0">
                 <div className="flex items-center bg-panel-raise">
                     <button
@@ -599,7 +603,7 @@ export const QuestTracker = React.memo(({ quests }) => {
                         ) : Objective ? (
                             <Objective />
                         ) : lead ? (
-                            <span className="min-w-0 truncate text-xs">
+                            <span className="min-w-0 text-xs leading-snug">
                                 <span className="font-bold text-text">{questTitle(t, locale, lead)}</span>
                                 <span className="text-text-muted">{' · '}{questDescription(t, locale, lead)}</span>
                             </span>
@@ -621,6 +625,12 @@ export const QuestTracker = React.memo(({ quests }) => {
                             transition={{ duration: 0.2 }}
                             className="px-3 py-2 space-y-2 border-t-chrome border-ink overflow-hidden"
                         >
+                            {tasks.map((task) => (
+                                <div key={task.id} className="text-xs leading-snug">
+                                    <div className="font-bold text-text">{task.title}</div>
+                                    <div className="text-text-muted first-letter:uppercase">{task.next}</div>
+                                </div>
+                            ))}
                             {quests.map((quest) => (
                                 <QuestRow key={quest.id} quest={quest} t={t} locale={locale} />
                             ))}

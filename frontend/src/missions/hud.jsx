@@ -4,12 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Panel } from '../ui/primitives/index.js';
+import { useHudMode, cardPlace } from '../ui/hudLayout.js';
 import { missionRuns } from './live.js';
 
 const CARD_MS = 9000;
 
 export function MissionCard() {
   const t = useT();
+  const mode = useHudMode();
   const shown = useGameStore((s) => s.missionCard);
   useEffect(() => {
     if (!shown) return undefined;
@@ -21,8 +23,8 @@ export function MissionCard() {
   if (!shown) return null;
   return (
     <div data-testid="mission-card" data-mission-card={shown.id}
-      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 136, width: 420, maxWidth: '92vw' }}>
-      <Panel variant="raise" className="px-4 py-3 text-center">
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ width: 420, ...cardPlace(mode) }}>
+      <Panel variant="raise" className={`text-center ${mode.touch ? 'px-3 py-2' : 'px-4 py-3'}`}>
         <div className="font-display uppercase tracking-wide text-accent text-base">{t(shown.id)}</div>
         <div className="mt-1 text-text text-sm leading-snug">{t(`${shown.id}.text`)}</div>
       </Panel>
@@ -46,4 +48,13 @@ export function MissionObjective() {
       <span className="text-text-muted">{' \u00B7 '}{t(line)}</span>
     </span>
   );
+}
+
+/** The mission in hand for the Journal, in words: the one whose ground the player is on, else the first the compass points
+ *  to (missions.js `mark`), with its next step; null when none is. */
+export function missionTask(t) {
+  const runs = missionRuns();
+  const { missionHere } = useGameStore.getState();
+  const run = runs[missionHere]?.goal() ? runs[missionHere] : Object.values(runs).find((r) => r.mark?.() && r.goal?.());
+  return run ? { id: run.id, title: t(`mission.${run.id}.title`), next: t(run.goal()) } : null;
 }
