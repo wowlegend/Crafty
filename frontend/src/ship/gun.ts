@@ -18,6 +18,8 @@ const DAMAGE = 90;
 
 export const gun = {
   yaw: 0, pitch: 0.12, recoil: 0,
+  /** How far to starboard of her the view hangs, metres (ship.ts film), so that her mast does not stand before the mark. */
+  shoulder: 0,
   /** Where a ball fired now would land, and whether anyone is at the wheel to fire it. */
   mark: new THREE.Vector3(), aimed: false,
   balls: Array.from({ length: 4 }, (): Ball => ({ on: false, at: new THREE.Vector3(), v: new THREE.Vector3(), left: 0 })),
@@ -25,6 +27,7 @@ export const gun = {
   landed: [] as { x: number; y: number; z: number; water: boolean }[],
 };
 let rest = 0;
+const STRIDE_M = 1.5;
 let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
 export const loadGun = (s: typeof ship) => { ship = s; };
 
@@ -39,7 +42,8 @@ function aim(camera: THREE.PerspectiveCamera) {
   camera.getWorldDirection(_f);
   // The view hangs behind and over her (ship.ts film); the line is the one through the middle of that picture.
   const h = ship.hull();
-  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19);
+  const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
+  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19 + sx, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19 + sz);
   let best: Vec | null = null, off = 0.075;
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (!(e.health > 0) || e.isAlly) continue;
@@ -48,11 +52,18 @@ function aim(camera: THREE.PerspectiveCamera) {
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
     if (a < off) { off = a; best = e.position; }
   }
+  let led: Target | null = null;
   for (const t of targets) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
     if (d > FAR_M + 19) continue;
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
-    if (a < off) { off = a; best = t; }
+    if (a < off) { off = a; led = t; }
+  }
+  if (led) {
+    // One that sails is led: the ball comes down where it will be.
+    const t = Math.hypot(led.x - h.x, led.z - h.z) / BALL_MPS;
+    gun.mark.set(led.x + (led.vx ?? 0) * t, led.y, led.z + (led.vz ?? 0) * t);
+    return;
   }
   if (best) { gun.mark.set(best.x, best.y, best.z); return; }
   // Down the line until it meets the land or the sea.
@@ -65,9 +76,12 @@ function aim(camera: THREE.PerspectiveCamera) {
   const x = _q.x + _f.x * d, z = _q.z + _f.z * d;
   gun.mark.set(x, Math.max(SEA_LEVEL, surfaceBlockAt(x, z).groundY as number), z);
 }
-/** Things a ball may be wanted for that are no mob: barrels, a barred cave. Whoever owns them keeps the list. */
-let targets: readonly Vec[] = [];
-export const setTargets = (list: readonly Vec[]) => { targets = list; };
+/** A thing a ball may be wanted for that is no mob: barrels, a lamp in a cave, a ship. `vx` and `vz` when it sails, and `meets`
+ *  whether a ball at a place has struck it, where it is not ground. */
+export interface Target extends Vec { vx?: number; vz?: number; meets?(p: Vec): boolean }
+let targets: readonly Target[] = [];
+/** Whoever owns them keeps the list, and may move what is in it. */
+export const setTargets = (list: readonly Target[]) => { targets = list; };
 
 export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boolean) {
   rest = Math.max(0, rest - dt);
@@ -82,20 +96,24 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boo
     gun.pitch += (0.06 + Math.min(0.3, Math.hypot(dx, dz) / 420) - gun.pitch) * k;
   }
   for (const b of gun.balls) {
-    if (!b.on) continue;
-    b.v.y -= DROP * dt;
-    b.at.addScaledVector(b.v, dt);
-    b.left -= dt;
-    const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
-    const wet = b.at.y < face && ground < face;
-    if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
+    // In strides shorter than anything it could hit: on a slow frame it would else be through a lamp and out behind it.
+    const strides = b.on ? Math.max(1, Math.ceil((b.v.length() * dt) / STRIDE_M)) : 0;
+    for (let i = 0; i < strides && b.on; i++) fly(b, dt / strides);
   }
+}
+function fly(b: Ball, dt: number) {
+  b.v.y -= DROP * dt;
+  b.at.addScaledVector(b.v, dt);
+  b.left -= dt;
+  const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
+  const wet = b.at.y < face && ground < face;
+  if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
 }
 function struck(p: Vec) {
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (e.health > 0 && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
-  return false;
+  return targets.some((t) => t.meets?.(p));
 }
 function land(b: Ball, water: boolean) {
   b.on = false;

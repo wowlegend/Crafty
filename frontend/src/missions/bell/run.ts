@@ -40,7 +40,7 @@ const FIRST_TOLL_MS = 45000;
 const GUARD = Object.freeze([['zombie', 4.5, -25.5], ['zombie', -3.5, -14.5], ['skeleton', 6.5, -14.5]] as const);
 /** Where the Warden breaks out of the silt: in sight of whoever stands at the great bell. */
 export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
-export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } });
+export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } } as const);
 
 /** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
 const inRooms = (p: Local) => cellAt(bellPlan(), p) !== UNTOUCHED;

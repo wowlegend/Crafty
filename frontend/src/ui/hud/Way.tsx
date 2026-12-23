@@ -3,11 +3,10 @@ import React, { useEffect, useState, type ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
-import { leadQuest } from '../../QuestSystem.jsx';
+import { leadQuest, type Quest } from '../../QuestSystem.tsx';
 import { GameMethods } from '../../GameMethods.ts';
 import { Icon } from '../primitives/index.ts';
 import type { MissionId } from '../../missions/types.ts';
-import type { Quest } from '../QuestLog.tsx';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
 /** The mission the player has heard of and not done, asked once a second: what it hangs on is spread over the missions' own state. */
@@ -38,7 +37,7 @@ export const ObjectiveLine = React.memo(({ quests }: { quests: readonly Quest[] 
   if (!Story && !road && !lead) return null;
   return (
     <div data-testid="objective-line" className="objective halo">
-      {Story ? <Story /> : road ? <span>{t(`mission.${road}.title`)}</span> : <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
+      {Story ? <Story /> : road ? <span>{t(`mission.${road}.title`)}</span> : lead && <><span>{questDescription(t, locale, lead)}</span><small className="num">{lead.progress}/{lead.target}</small></>}
     </div>
   );
 });

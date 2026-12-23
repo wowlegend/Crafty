@@ -4,6 +4,7 @@
 // A TURN is a request (.claude/rules/coop.md): the world's leader counts it in the record and carries the creatures over;
 // each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
 // they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
+import { unseeFight } from '../../fight/fightView.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Camera } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
@@ -278,6 +279,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   /** Carry this browser's player over: their body, their view, and what they see round them, all at once. */
   const over = ({ camera, world: physics, body: player }: Stage) => {
+    unseeFight(); // it is the hero's eye that goes over, wherever the picture is taken from
     const from = carry!.from, to = otherCopy(from), s = site();
     carry = null;
     if (!player || !s) return;

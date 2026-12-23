@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { useGameStore, EQUIPMENT_STATS } from '../../store/useGameStore.jsx';
-import type { GameState } from '../../store/gameState.ts';
+import type { Counts, GameState } from '../../store/gameState.ts';
+import type { GiantName } from '../../game/weapons.ts';
 import type { Rarity } from '../../theme/tokens.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
 import { Icon, Panel, RarityPips } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { ItemIcon } from '../panels/itemUi.tsx';
-import { getItemRarity } from '../../data/items.js';
+import { getItemRarity, type BagKey } from '../../data/items.ts';
 import { getItemSlot } from '../../game/equipment.ts';
 import { relicByName, relicTier } from '../../game/relics.ts';
 import { isForgeMaterial } from '../../game/forge.ts';
@@ -26,7 +27,7 @@ export const STAT_ICON: Readonly<Record<Stat, IconName>> = { strength: 'sword', 
 const STAT_TONE: Readonly<Record<Stat, string>> = { strength: 'text-stat-atk', agility: 'text-stat-spd', intellect: 'text-spell-arcane', armor: 'text-stat-def' };
 
 /** What an item that is not gear is for, in words, each decided by the registry the game itself reads. */
-function useOf(t: Say, name: string) {
+function useOf(t: Say, name: BagKey) {
   if (name === CRATE) return t('crate.bramMore');
   const fx = consumeEffect(name);
   if (fx) return [fx.heal && t('look.heals', { n: fx.heal }), fx.mana && t('look.mana', { n: fx.mana }), fx.xp && t('look.xp', { n: fx.xp })].filter(Boolean).join(' ');
@@ -35,14 +36,15 @@ function useOf(t: Say, name: string) {
   // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.
   if (idForBlock(name) !== null) return isForgeMaterial(name) ? t('inspect.blockForge') : t('inspect.block');
   if (isForgeMaterial(name)) return t('look.forge');
-  return LOOT_BUY_PRICE[name] ? t('look.sells', { n: LOOT_BUY_PRICE[name] }) : t('inspect.noUse');
+  const price = (LOOT_BUY_PRICE as Readonly<Counts>)[name];
+  return price ? t('look.sells', { n: price }) : t('inspect.noUse');
 }
 
 /** One thing looked at closely: what it is, how rare, what it does, and what wearing it would change. */
-export function ItemLook({ name, equipment, children }: { name: string; equipment?: GameState['equipment']; children?: ReactNode }) {
+export function ItemLook({ name, equipment, children }: { name: BagKey; equipment?: GameState['equipment']; children?: ReactNode }) {
   const t = useT();
   const tiers = useGameStore((s) => s.relicTiers);
-  const temper = useGameStore((s) => s.weaponTemper?.[name] || 0);
+  const temper = useGameStore((s) => s.weaponTemper?.[name as GiantName] || 0);
   const rarity: Rarity = getItemRarity(name);
   const slot = getItemSlot(name);
   const stats = STATS[name];
