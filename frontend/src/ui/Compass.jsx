@@ -11,6 +11,9 @@ import { Icon } from './primitives/index.js';
 import { useHudMode } from './hudLayout.js';
 
 const FOV = Math.PI; // the half of the horizon ahead
+// A label's width before it is measured: rather over than under, so for that one frame a label yields instead of overprinting.
+const LABEL_PX_PER_CHAR = 7;
+const LABEL_ICON_PX = 20;
 
 // The pool: every slot a marker can occupy, with its kind's look. Colours are gameplay data (inline colour allowed).
 const KIND_LOOK = {
@@ -76,8 +79,14 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
   };
 
   useEffect(() => {
-    const shrineCache = {};
-    const written = {}; // id -> { pip, label, text, width, shown } as last written
+    const cache = {}; // the markers, kept between frames (compassMarkers.js)
+    const view = { heading: 0, fov: FOV, stripPx: 0 };
+    const placed = [];
+    // What each slot last wrote. Its label's width is guessed when its text first takes a shape ("HOME 88m") and read at
+    // the start of the next frame, before anything is written: read in the frame that wrote it, it would make the browser
+    // lay the page out twice. Every digit is as wide as the next, so walking measures nothing.
+    const written = {};
+    for (const { id } of SLOTS) written[id] = { text: null, shape: null, width: 0, measure: false, at: null, pipX: null, labelX: null, pipShown: null, labelShown: null, chevron: '' };
     let stripPx = trackRef.current?.clientWidth || 0;
     // Read on the next frame: a resize can also change the strip's class (a short touch screen, ui/hudLayout.js), which
     // React applies after this listener runs.
@@ -87,6 +96,9 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
       measure = requestAnimationFrame(() => { stripPx = trackRef.current?.clientWidth || stripPx; });
     };
     window.addEventListener('resize', onResize);
+    // A face that arrives after the label was measured (the Chinese ones load at their first letter) changes its width.
+    const onFonts = () => { for (const { id } of SLOTS) written[id].measure = written[id].text !== null; };
+    document.fonts?.addEventListener?.('loadingdone', onFonts);
 
     const tick = () => {
       const state = useGameStore.getState();
@@ -96,41 +108,56 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
         if (!stripPx) stripPx = trackRef.current?.clientWidth || 0;
         return;
       }
+      for (let i = 0; i < SLOTS.length; i++) {
+        const w = written[SLOTS[i].id];
+        if (!w.measure) continue;
+        w.measure = false;
+        w.width = slotRefs.current[SLOTS[i].id]?.label?.offsetWidth ?? w.width;
+      }
       const el = camera.matrixWorld.elements;
-      const heading = Math.atan2(-el[8], el[10]);
-      const markers = markersNow(state, pp, propsRef.current, shrineCache);
-      // Text first, so a label is measured when (and only when) its text changes.
-      for (const m of markers) {
+      view.heading = Math.atan2(-el[8], el[10]);
+      view.stripPx = stripPx;
+      const markers = markersNow(state, pp, propsRef.current, cache);
+      for (let i = 0; i < markers.length; i++) {
+        const m = markers[i];
+        const w = written[m.id];
         const s = slotRefs.current[m.id];
-        const w = written[m.id] || (written[m.id] = {});
         if (s && w.text !== m.text) {
           s.text.textContent = m.text;
           w.text = m.text;
-          w.width = s.label.offsetWidth;
+          const shape = m.text.replace(/\d/g, '0');
+          if (w.shape !== shape) {
+            w.shape = shape;
+            w.width = shape.length * LABEL_PX_PER_CHAR + LABEL_ICON_PX;
+            w.measure = true;
+          }
         }
-        m.labelWidth = w.width || 0;
+        m.labelWidth = w.width;
       }
-      const placed = new Map(layoutCompass(markers, { heading, fov: FOV, stripPx }).map((p) => [p.id, p]));
-      for (const slot of SLOTS) {
-        const s = slotRefs.current[slot.id];
+      layoutCompass(markers, view, placed);
+      for (let i = 0; i < placed.length; i++) written[placed[i].id].at = placed[i];
+      for (let i = 0; i < SLOTS.length; i++) {
+        const s = slotRefs.current[SLOTS[i].id];
+        const w = written[SLOTS[i].id];
+        const p = w.at;
+        w.at = null;
         if (!s) continue;
-        const w = written[slot.id] || (written[slot.id] = {});
-        const p = placed.get(slot.id);
-        const pip = p ? `translateX(${p.x.toFixed(1)}px)` : null;
-        const label = p && p.labelVisible ? `translateX(${(p.labelX - (w.width || 0) / 2).toFixed(1)}px)` : null;
         // Each property is written only when it changes: a style write of the value already there is still a write
-        // (the browser records it), and standing still this strip should write nothing.
-        if (pip && w.pip !== pip) { w.pip = pip; s.pip.style.transform = pip; }
-        if (w.pipShown !== !!pip) { w.pipShown = !!pip; s.pip.style.visibility = pip ? 'visible' : 'hidden'; }
-        if (label && w.label !== label) { w.label = label; s.label.style.transform = label; }
-        if (w.labelShown !== !!label) { w.labelShown = !!label; s.label.style.visibility = label ? 'visible' : 'hidden'; }
+        // (the browser records it), and standing still this strip should write nothing. Compared in tenths of a pixel,
+        // so a string is made only to be written.
+        const pipX = p ? Math.round(p.x * 10) : null;
+        const labelX = p && p.labelVisible ? Math.round((p.labelX - w.width / 2) * 10) : null;
+        if (pipX !== null && w.pipX !== pipX) { w.pipX = pipX; s.pip.style.transform = `translateX(${pipX / 10}px)`; }
+        if (w.pipShown !== (pipX !== null)) { w.pipShown = pipX !== null; s.pip.style.visibility = w.pipShown ? 'visible' : 'hidden'; }
+        if (labelX !== null && w.labelX !== labelX) { w.labelX = labelX; s.label.style.transform = `translateX(${labelX / 10}px)`; }
+        if (w.labelShown !== (labelX !== null)) { w.labelShown = labelX !== null; s.label.style.visibility = w.labelShown ? 'visible' : 'hidden'; }
         const chevron = (p && CHEVRON[p.pinned]) || '';
         if (s.chevron && w.chevron !== chevron) { w.chevron = chevron; s.chevron.textContent = chevron; }
       }
     };
     tick();
     const unsubscribe = subscribeHudTick(tick);
-    return () => { unsubscribe(); cancelAnimationFrame(measure); window.removeEventListener('resize', onResize); };
+    return () => { unsubscribe(); cancelAnimationFrame(measure); window.removeEventListener('resize', onResize); document.fonts?.removeEventListener?.('loadingdone', onFonts); };
   }, []);
 
   // One ref setter for the life of the component, handed to the memoized slots, so a re-render of the compass (its props
