@@ -66,7 +66,7 @@ export class SkyDriver {
     u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));
 
     // The night.
-    u.starTurn.value = cycle * Math.PI * 2;
+    u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
     u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
     u.rainbow.value = w.rainbow * smooth(0.03, 0.2, s) * (1 - boss) * 0.5;
