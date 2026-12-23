@@ -30,7 +30,7 @@ const middle = (list: readonly number[]) => list.toSorted((a, b) => a - b)[list.
 const passes = () => (window.__craftyPasses ??= new Set<string>()) as Set<string>;
 
 /** Takes a part off the picture; gives back what puts it on again. A layer nobody draws, since the game writes `visible` itself. */
-function without(scene: Object3D, part: Part | 'all'): () => void {
+export function without(scene: Object3D, part: Part | 'all'): () => void {
   const undo: (() => void)[] = [];
   const hide = (o: Object3D) => { if (o.isLight) return; const { mask } = o.layers; o.layers.mask = 0; undo.push(() => { o.layers.mask = mask; }); };
   const how = part === 'all' ? /./ : PARTS[part];
