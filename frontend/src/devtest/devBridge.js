@@ -682,15 +682,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     // pulled back ~14u so the Bulwark (the widest) fits with air on both sides.
     enterCaptureMode({ camera: { position: [OX, OY + 1.6, OZ + 14.0], lookAt: [OX, OY + 1.0, OZ] } });
   });
-  // Primitives-showcase fixture: drives the locale, shows the DEV gallery overlay,
-  // and (for zh-CN) loads CJK fonts. A caller screenshotting it waits for
-  // document.fonts.ready, or the frame shows the pre-swap font.
-  registerTestHook('showPrimitivesShowcase', (locale = 'en') => {
-    const store = useGameStore.getState();
-    store.setHudHidden(true);
-    store.setLocale(locale);          // zh-CN triggers the lazy CJK load (async)
-    store.setShowcaseView(true);
-  });
+
   registerTestHook('exitCapture', () => {
     exitCaptureMode();
     useGameStore.getState().setCaptureMode(false);

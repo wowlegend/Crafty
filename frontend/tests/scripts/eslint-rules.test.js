@@ -69,6 +69,7 @@ const GAME = [
   ['a bare exitPointerLock', 'document.exitPointerLock();', 'releasePointerLock();'],
   ['a lock on the body', 'document.body.requestPointerLock();', 'requestGameLock(useGameStore.getState());'],
   ['a raw frame delta', 'useFrame((_, frameDelta) => { x += frameDelta; });', 'useFrame((_, frameDelta) => { x += worldDelta(frameDelta); });'],
+  ['a raw delta handed on', 'useFrame((_, frameDelta) => { move(frameDelta); });', 'useFrame((_, frameDelta) => { stepMob(frameDelta); });'],
   ['a frame delta by another name', 'useFrame((_, dt) => { x += dt; });', 'useFrame(() => { x += 1; });'],
   ['a bare kinematic move', 'body.setNextKinematicTranslation(p);', 'moveKinematic(body, p);'],
   ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],

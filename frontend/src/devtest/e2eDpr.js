@@ -1,4 +1,4 @@
-// e2eDpr.js — THE E2E SUITE'S PIXEL-RATIO CAP, applied where both R3F canvases take their `dpr` (GameScene, TitleDiorama).
+// e2eDpr.js — THE E2E SUITE'S PIXEL-RATIO CAP, applied where the R3F canvas takes its `dpr` (GameScene).
 //
 // WHY (2026-10-28). Every e2e spec runs on SwiftShader, a software rasteriser, and on CI's 4-vCPU runners a frame of
 // the game at the suite's 1280x800 viewport took 126-219 ms (lightning.spec.js measured it; 59-67 ms at 640x400). Spec

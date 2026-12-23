@@ -1,85 +1,56 @@
 #!/usr/bin/env node
 /**
- * make-icons.mjs — render the app icons from the game's own wordmark font and colour tokens.
+ * make-icons.mjs: render the app icons from src/brand.js and the title's own fire.
  *
- * Each icon is the Lilita One "C" of the title wordmark, extruded one step in the deep gold, on the
- * ground colour, drawn on a 2D canvas in headless Chromium so the glyph comes from the font file the game
- * ships. The sizes, purposes and glyph radii come from ICONS in src/brand.js.
+ * The mark is the Hearth: a flame in one cube with a corner cut out, on the night ground. `iconSvg` is the one drawing;
+ * public/favicon.svg is it written out, and every PNG is it drawn at its size in headless Chromium. The sizes, purposes
+ * and mark radii come from ICONS in src/brand.js.
  *
  *   node scripts/visual/make-icons.mjs              write every icon into public/
  *   node scripts/visual/make-icons.mjs --out=<dir>  write them into <dir> instead
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { BRAND, ICONS } from '../../src/brand.js';
+import { localChromium, softwareLaunch } from './local-eyes.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const APP = resolve(HERE, '../..');
-const FONT = join(APP, 'public/fonts/lilita-one-v15-latin-regular.woff2');
-const GLYPH = 'C';
-// The extrusion depth as a share of the glyph height.
-const DEPTH = 0.07;
+const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** Runs inside the page: draws one icon and returns it as a PNG data URL. */
-async function drawIcon({ size, glyphRadius, fontUrl, ground, accent, accentDeep, glyph, depth }) {
-  const face = new FontFace('Lilita One', `url(${fontUrl})`);
-  await face.load();
-  document.fonts.add(face);
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, size, size);
-
-  const inkBox = (px) => {
-    ctx.font = `${px}px 'Lilita One'`;
-    const m = ctx.measureText(glyph);
-    const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-    const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-    return { m, w, h, d: depth * h };
-  };
-  const probe = inkBox(1000);
-  const halfDiagonal = Math.hypot((probe.w + probe.d) / 2, (probe.h + probe.d) / 2);
-  const { m, w, h, d } = inkBox((1000 * glyphRadius * size) / halfDiagonal);
-
-  const left = (size - (w + d)) / 2;
-  const top = (size - (h + d)) / 2;
-  const x = left + m.actualBoundingBoxLeft;
-  const y = top + m.actualBoundingBoxAscent;
-  const steps = Math.max(1, Math.ceil(d));
-  ctx.fillStyle = accentDeep;
-  for (let i = steps; i >= 1; i--) ctx.fillText(glyph, x + (i * d) / steps, y + (i * d) / steps);
-  ctx.fillStyle = accent;
-  ctx.fillText(glyph, x, y);
-  return canvas.toDataURL('image/png');
+/** The icon on a 100-unit square. `radius` is the circle, as a share of the side, that holds the mark's corners;
+ *  `round` cuts the square's own corners for a browser tab, which masks nothing itself. */
+export function iconSvg({ radius, round = 0, ground = BRAND.ground }) {
+  // The mark is drawn on 40 x 60 (Flame.jsx), so its half diagonal is 36.06.
+  const k = (radius * 100) / 36.06;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="68%" r="62%">
+      <stop offset="0" stop-color="#8A3A12"/><stop offset=".45" stop-color="#3A2030"/><stop offset="1" stop-color="${ground}"/>
+    </radialGradient>
+  </defs>
+  <rect width="100" height="100" rx="${round}" fill="url(#g)"/>
+  <g transform="translate(${(50 - 20 * k).toFixed(2)} ${(50 - 30 * k).toFixed(2)}) scale(${k.toFixed(4)})">
+    <path fill="#E8641F" d="M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z"/>
+    <path fill="#FFA23A" d="M21 17 L25 28 L31 27 L31 43 L25 60 H15 L8 47 L10 33 L15 35Z"/>
+    <path fill="#FFEAB0" d="M20 34 L24 42 L26 49 L22 60 H17 L13 50Z"/>
+  </g>
+</svg>
+`;
 }
 
 async function main() {
   const outArg = process.argv.find((a) => a.startsWith('--out='));
   const outDir = outArg ? resolve(outArg.slice('--out='.length)) : join(APP, 'public');
   mkdirSync(outDir, { recursive: true });
-  const fontUrl = `data:font/woff2;base64,${readFileSync(FONT).toString('base64')}`;
-
-  const browser = await chromium.launch();
+  writeFileSync(join(outDir, 'favicon.svg'), iconSvg({ radius: 0.47, round: 14 }));
+  const browser = await chromium.launch(softwareLaunch(localChromium(), 'webgl'));
   try {
     const page = await browser.newPage();
-    await page.setContent('<!doctype html><html><body></body></html>');
     for (const icon of ICONS) {
-      const dataUrl = await page.evaluate(drawIcon, {
-        size: icon.size,
-        glyphRadius: icon.glyphRadius,
-        fontUrl,
-        ground: BRAND.ground,
-        accent: BRAND.accent,
-        accentDeep: BRAND.accentDeep,
-        glyph: GLYPH,
-        depth: DEPTH,
-      });
-      const file = join(outDir, icon.file);
-      writeFileSync(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
+      await page.setViewportSize({ width: icon.size, height: icon.size });
+      await page.setContent(`<!doctype html><style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>${iconSvg({ radius: icon.glyphRadius })}`);
+      writeFileSync(join(outDir, icon.file), await page.screenshot());
       console.log(`make-icons: wrote ${icon.file} (${icon.size}x${icon.size}, ${icon.purpose})`);
     }
   } finally {

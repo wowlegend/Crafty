@@ -16,8 +16,11 @@ Each line cost a player something once. Change one when you have a better way, a
   inside a TSL `If` is assigned at the top of the `Fn` (`smooth-surface-gates`).
 - Test a hand-indexed mesh for which way it faces, through a camera pose: a triangle wound backwards is culled while every
   other number passes (`far-field-gates`, "which way the ring faces").
-- Game content uses the filled two-tone game-icons (CC BY 3.0: keep the credit in `CreditsScreen.jsx`); app chrome uses
-  lucide outlines. Colours come from `src/theme/tokens.js`.
+- **Every surface is Firelight:** it is night on the frontier, and what matters is lit by the Hearth. Night-blue stone,
+  moonlight-cream text, one hot colour (ember) that means live (hover, focus, selected), pale green-blue for magic; the
+  signature shape is `.cut`; rarity is a colour AND a count of cubes. Tokens in `src/theme/tokens.js`, classes in
+  `firelight.css` beside it, primitives and our own icons (`glyphs.js`) in `src/ui/primitives/`. Every string a player
+  reads goes through `t()`. `node scripts/visual/ui-eyes.mjs` shoots every screen at every size in both languages.
 
 **The loop**
 - The order of steps in Player's `useFrame` (`Components.jsx`) matters: early returns for capture, death and the void decide

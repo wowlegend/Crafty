@@ -32,6 +32,9 @@ const COLOR_VARS = {
   '--ui-accent': C.accent,
   '--ui-accent-raise': C.accentRaise,
   '--ui-accent-deep': C.accentDeep,
+  '--ui-line': C.line,
+  '--ui-line-raise': C.lineRaise,
+  '--ui-magic': C.magic,
   '--ui-danger': C.danger,
   '--ui-success': C.success,
   '--ui-warn': C.warn,
@@ -39,9 +42,11 @@ const COLOR_VARS = {
   '--ui-ember': C.ember,
   '--ui-resonance': C.resonance,
   '--ui-rarity-common': C.rarity.common,
+  '--ui-rarity-uncommon': C.rarity.uncommon,
   '--ui-rarity-rare': C.rarity.rare,
   '--ui-rarity-epic': C.rarity.epic,
   '--ui-rarity-legendary': C.rarity.legendary,
+  '--ui-rarity-mythic': C.rarity.mythic,
   '--ui-spell-fire': C.spell.fire,
   '--ui-spell-ice': C.spell.ice,
   '--ui-spell-lightning': C.spell.lightning,
@@ -94,6 +99,9 @@ export const TW_COLORS = {
   accent: tw('--ui-accent'),
   'accent-raise': tw('--ui-accent-raise'),
   'accent-deep': tw('--ui-accent-deep'),
+  line: tw('--ui-line'),
+  'line-raise': tw('--ui-line-raise'),
+  magic: tw('--ui-magic'),
   danger: tw('--ui-danger'),
   success: tw('--ui-success'),
   warn: tw('--ui-warn'),
@@ -102,9 +110,11 @@ export const TW_COLORS = {
   resonance: tw('--ui-resonance'),
   rarity: {
     common: tw('--ui-rarity-common'),
+    uncommon: tw('--ui-rarity-uncommon'),
     rare: tw('--ui-rarity-rare'),
     epic: tw('--ui-rarity-epic'),
     legendary: tw('--ui-rarity-legendary'),
+    mythic: tw('--ui-rarity-mythic'),
   },
   spell: {
     fire: tw('--ui-spell-fire'),
@@ -128,8 +138,6 @@ export const TW_SCALES = {
   fontFamily: {
     display: UI.type.family.display.split(',').map((s) => s.trim().replace(/^'|'$/g, '')),
     body: UI.type.family.body.split(',').map((s) => s.trim().replace(/^'|'$/g, '')),
-    'display-cjk': UI.type.family.displayCjk.split(',').map((s) => s.trim().replace(/^'|'$/g, '')),
-    'body-cjk': UI.type.family.bodyCjk.split(',').map((s) => s.trim().replace(/^'|'$/g, '')),
   },
   fontSize: Object.fromEntries(
     Object.entries(UI.type.size).map(([k, v]) => {
