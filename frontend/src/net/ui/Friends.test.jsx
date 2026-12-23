@@ -187,6 +187,16 @@ describe('what they are doing shows', () => {
     expect(await sweep('light2')).toBeGreaterThan(0.8);
   });
 
+  it('a swing that only counts, from the saddle or the water, is seen too', async () => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(20);
+    f.swingAt = now; f.swingStep = 1;
+    let least = Infinity, most = -Infinity;
+    for (let i = 0; i < 45; i++) { await w.step(1); const { x } = blade(w); least = Math.min(least, x); most = Math.max(most, x); }
+    expect(most - least).toBeGreaterThan(0.6);
+  });
+
   it('shows the weapon they hold, a knife in each fist for a pair, and the wand with empty hands', async () => {
     const f = friend({ weapon: 'Diamond Sword' });
     const w = await world([f]);

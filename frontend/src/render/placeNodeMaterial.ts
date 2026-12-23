@@ -9,6 +9,7 @@ import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, cloudCoverRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
+import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
 import type { Node } from 'three/webgpu';
@@ -62,7 +63,7 @@ const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fa
  * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
-export function createPlaceNodeMaterial({ lamps = false, loose = false, side = THREE.FrontSide }: { lamps?: boolean; loose?: boolean; side?: THREE.Side } = {}) {
+export function createPlaceNodeMaterial({ lamps = false, loose = false, opens: open = false, side = THREE.FrontSide }: { lamps?: boolean; loose?: boolean; /** Round the hero, where it stands between them and the lens. */ opens?: boolean; side?: THREE.Side } = {}) {
   const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
@@ -247,7 +248,7 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
   // Old stone a player has woken is held together by gold (mendedGold.ts: `userData.mended`).
   if (!lamps) wearGold(material, { at, up: height, where: stone.mul(select(layer.equal(IRON), float(0), float(1))).mul(float(1).sub(smoothstep(0.5, 0.8, up).mul(min(mossAmount.add(snow), 1)).mul(0.7))), size: 2.8, much: 0.5 });
   material.name = 'place (node)';
-  return material;
+  return open ? opens(material) : material;
 }
 
 /** How far a surface faces up, in the world. */
