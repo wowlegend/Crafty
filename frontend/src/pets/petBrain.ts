@@ -6,12 +6,12 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
-import { groundForMover } from '../game/mobFloor.js';
+import { groundForMover } from '../game/mobFloor.ts';
 import { APART_M } from '../game/beside.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
-import { worldNow } from '../game/worldClock.js';
-import { me } from '../net/players.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { worldNow } from '../game/worldClock.ts';
+import { me } from '../net/players.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 
@@ -50,7 +50,7 @@ export function playerFeet(): Feet {
   const p = me();
   return { x: p.x, y: p.y - FEET, z: p.z, alive: p.alive };
 }
-const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true);
+const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true) ?? NaN;
 
 function placeBy(s: PetGame, p: Feet, behind = 3) {
   const a = pet.yaw + Math.PI;

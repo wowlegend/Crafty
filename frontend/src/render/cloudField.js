@@ -11,8 +11,7 @@
 // soft edge, no raymarching, a handful of ALU per fragment. The look is locked (S1-C); volumetric clouds
 // are a WebGPU-era item (EXTERNAL-BASELINE §5).
 //
-// CAPTURE DETERMINISM: drift reads a time uniform the caller feeds from devtest/captureClock.frameElapsed,
-// so a gated frame always shows the same clouds.
+// The drift reads a time uniform the caller feeds from the scene's clock.
 import * as THREE from 'three';
 
 /** Height of the cloud plane (world units, absolute y). Terrain surface sits around y 40-60. */

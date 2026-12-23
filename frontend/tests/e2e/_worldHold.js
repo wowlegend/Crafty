@@ -1,6 +1,6 @@
 // THE WORLD HELD STILL FOR A MEASUREMENT UNTIL THE SPEC LETS GO — the freeze's END is the measurement's, never a window
-// sized in advance. Kept out of the spec so a unit gate can drive it (tests/gates/world-hold-gates.test.js): in a browser
-// the case that decides it, a runner slow enough to outlive a window, comes down to which machine CI hands you.
+// sized in advance. In a browser the case that decides it, a runner slow enough to outlive a window, comes down to
+// which machine CI hands you.
 //
 // tests/e2e/touch-hold.spec.js's action case froze the world with one `triggerHitstop(120000)`, copied from
 // heavy-melee.spec.js, and its phases outlived it on main CI run 40642071917 (shard 7/8, 3 of 3: "SETUP: the world freeze

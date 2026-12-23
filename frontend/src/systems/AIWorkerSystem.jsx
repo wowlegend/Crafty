@@ -152,16 +152,17 @@ export const AIWorkerSystem = () => {
             // OLD aggro value. windupUntil drives the render's charge pose; wanderRoll and the charge
             // latch only work if they come back next tick, which is what the shared list guarantees.
             const windupBefore = entity.windupUntil;
-            const { x: slidX, z: slidZ } = entity.position;
+            const { x: slidX, y: gripY, z: slidZ } = entity.position;
             applyMobUpdate(entity, update);
             // A blow is throwing it (game/mobSlide.js): this reply was computed from where it stood before.
-            if (isSliding(entity)) { entity.position.x = slidX; entity.position.z = slidZ; }
+            if (isSliding(entity) || entity.gripped) { entity.position.x = slidX; entity.position.z = slidZ; }
             holdStagger(entity, worldNow()); // a reply from before a perfect dodge must not relight its windup (R8.1)
 
             // The snap REFUSES a climb (review #4, R5.3/R5.6): every mover — the worker's chase or wander, a
             // knockback shove, the first aggro tick — lands here, so the wall rule holds for all of them. It snaps
             // to the FLOOR under the feet, not the column top — a roof or a canopy (review #6, R7.1).
-            snapMob(entity, store.getMobFloor, store.getMobGroundLevel, worldNow());
+            if (entity.gripped) entity.position.y = gripY; // in Voidhand's hand, or thrown from it (arms/voidGrip.ts)
+            else snapMob(entity, store.getMobFloor, store.getMobGroundLevel, worldNow());
             // A windup the stagger above has not cancelled, and not the one already winding: its voice plays at the mob.
             if (entity.windupUntil > 0 && entity.windupUntil !== windupBefore) {
               emit(EVENTS.windupStart, entity.type, [entity.position.x, entity.position.y, entity.position.z], entity);
