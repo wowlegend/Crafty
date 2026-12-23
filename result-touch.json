@@ -1,0 +1,43 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.8365999999999985,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 10 s for the Hearth to light when the husk falls | {\"at\":[10.4,54.2,-34.5],\"health\":\"0/190\",\"alive\":false,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 3 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 41.646,
+   "real": 10.249599999999992,
+   "did": {
+    "steps": 1262,
+    "swings": 15,
+    "casts": 6,
+    "dodges": 5,
+    "heavies": 1,
+    "jumps": 3,
+    "falls": 1,
+    "metres": 84
+   },
+   "said": [
+    "47s fell: {\"at\":[10.4,54.2,-34.5],\"health\":\"0/190\",\"alive\":false,\"level\":3,\"coins\":56,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 3.9 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ]
+}
