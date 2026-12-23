@@ -246,7 +246,7 @@ function Won({ run, at }: RunProps & { at: Places }) {
     if (now !== piece) setPiece(now);
     if (!root.current || now === null) return;
     const box = now ? at.caveBox : at.wreckBox;
-    root.current.position.set(box.x, box.y + 0.5 + 1.1 * ease(age / 0.9), box.z);
+    root.current.position.set(box.x, box.y + 0.4 + 0.62 * ease(age / 0.9), box.z);
     root.current.rotation.y = age * 2.4 * (1 - 0.6 * ease(age / 1.5));
     root.current.scale.setScalar(Math.max(0.01, 1.5 * ease(age / 0.5) * (1 - ease((age - 2.9) / 0.5))));
   });

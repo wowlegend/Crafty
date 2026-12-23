@@ -29,10 +29,11 @@ interface Foe { missionAt?: string; health: number; position: Vec }
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
 /** Who guards what: creatures and where each stands about it, metres in the sea's own frame. */
 const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: number, v: number])[]> = {
-  wreck: [['skeleton', -13, -1], ['skeleton', 11.5, -4], ['skitterling', -12, -5], ['skitterling', 9.5, -7]],
-  skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['skeleton', 0, -2.4], ['skitterling', -5, -3], ['skitterling', 5, -3]],
+  // Those that come to the player: one that stands off does it through the planks.
+  wreck: [['zombie', -13, 0.5], ['zombie', 11.5, -1], ['skitterling', -12, -4], ['skitterling', 10.5, -4], ['skitterling', -12.5, 2.5]],
+  skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['zombie', 0, -2.4], ['skitterling', -5, -3], ['skitterling', 5, -3]],
 };
-const TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
+const WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
 export const FOG_M = 112;
 const EYE_UP = 1.7;
@@ -117,7 +118,12 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     else if (!left.includes(focus) || near(focus) > 330) focus = left.reduce((a, b) => (near(b) < near(a) ? b : a));
     return focus;
   };
-  const barred = (k: Piece) => k !== 'reef' && !has(record(), k) && foes(k).length > 0;
+  /** Whether a strongbox is still watched: one that has backed off from it does not hold the player up. */
+  const barred = (k: Piece) => {
+    if (k === 'reef' || has(record(), k)) return false;
+    const box = k === 'wreck' ? at().wreckBox : at().caveBox;
+    return foes(k).some((e) => by(e.position, box, WATCH_M));
+  };
 
   /** The island whose sand the player stands on, or null. */
   const ashore = (): Isle | null => { const p = me(); return site()!.islands.find((i) => by(p, i, i.r + 7)) ?? null; };
