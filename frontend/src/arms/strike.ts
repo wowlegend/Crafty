@@ -56,6 +56,8 @@ export interface Strike {
   last: boolean;
   /** Told of each monster it struck, for a blow no blade lands (fight/playerFight.ts). */
   felt?: (e: Mob, from: { x: number; z: number }) => void;
+  /** Of all that one swing of the player's own blade meets, this is the first: lightning leaps on from there, once. */
+  first?: boolean;
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
 }
@@ -336,7 +338,7 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: {
   artOnHit(s, e, damage, big);
   const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
   if (ms && e.health > 0) stagger(e, ms);
-  if (big && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
+  if (big && s.first && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
   return true;
 }
 
