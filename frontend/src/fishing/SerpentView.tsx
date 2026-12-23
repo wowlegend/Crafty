@@ -1,4 +1,4 @@
-// Serpent.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
+// SerpentView.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
 // at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts).
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpentShape.ts';
+import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
 import { fishPose } from './fishPose.ts';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };

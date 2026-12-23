@@ -1,4 +1,4 @@
-// shotFrames.ts: a mission's best moments, filmed: the picture leaves the player's eyes for a few seconds, looks at what they just
+// shot.ts: a mission's best moments, filmed: the picture leaves the player's eyes for a few seconds, looks at what they just
 // did, and comes back. Each browser films its own, while its player stands safe and still; the world goes on. A press ends
 // it early. render/shotView.ts moves the camera.
 import { useGameStore } from '../store/useGameStore';

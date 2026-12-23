@@ -2,7 +2,7 @@ import { MeshBasicNodeMaterial, RenderTarget, type Node, type WebGPURenderer } f
 import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { PLANTED_KINDS, type PlantedKind } from './treeKinds.ts';
-import { FAR_SHAPES } from './farTreeTiles.ts';
+import { FAR_SHAPES } from './farTrees.ts';
 import { foliageTextures, type FoliageLayers } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 import type { growTree } from '../render/trees/growTree.js';
