@@ -19,6 +19,7 @@ struct Frame {
   cascadeDepth: vec4f,       // metres deep
   wind: vec4f,
   options: vec4f,
+  stillViewProj: mat4x4f,    // this frame's, without the hair it looks to the side
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 @group(0) @binding(1) var smp: sampler;

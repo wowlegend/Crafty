@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/**
+ * Times the vista on this machine's real card, in the browser a player has, and keeps pictures of what it drew:
+ *   node scripts/vista/bench.mjs [--out <dir>] [--size 1280x800] [--no-times]
+ * It prints one ROW a place and size: milliseconds on the card by pass, and in JavaScript.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+import { WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
+
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; }, OUT = opt('out', 'vista-out'), [W, H] = opt('size', '1280x800').split('x').map(Number), PORT = 5199, URL_ = `http://127.0.0.1:${PORT}/vista/index.html`;
+mkdirSync(OUT, { recursive: true });
+const server = spawn('npx', ['vite', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true }); let browser;
+const stop = async () => { await browser?.close().catch(() => {}); try { process.kill(-server.pid); } catch { /* gone already */ } };
+try {
+  for (let i = 0; ; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* not up yet */ } if (i > 80) throw new Error('the page server never answered'); await new Promise((f) => setTimeout(f, 250)); }
+  browser = await chromium.launch({ channel: 'chromium', args: [...WEBGPU_LAUNCH_ARGS, '--enable-webgpu-developer-features', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); page.on('console', (m) => console.log(m.text().slice(0, 1500))); page.on('pageerror', (e) => console.log('PAGE', e.message));
+  if (!args.includes('--no-times')) { await page.goto(`${URL_}?bench`); await page.waitForFunction(() => window.__bench?.done || window.__bench?.failed, null, { timeout: 400000 }); writeFileSync(join(OUT, 'times.json'), JSON.stringify(await page.evaluate(() => window.__bench), null, 1)); }
+  await page.goto(`${URL_}?scale=1`); await page.waitForFunction(() => window.__vista, null, { timeout: 180000 });
+  for (const b of await page.locator('#foot button').all()) {
+    const name = (await b.textContent()).replace(/\W+/g, '-').toLowerCase(); if (name.startsWith('blender')) continue; await b.click();
+    await page.waitForFunction(() => { const s = window.__vista.stage.steady.depthOf; return s >= 48; }, null, { timeout: 120000 }); await page.screenshot({ path: join(OUT, `${name}.png`) }); console.log('SHOT', name, await page.locator('#count').textContent());
+  }
+} finally { await stop(); }

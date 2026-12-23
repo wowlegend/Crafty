@@ -9,15 +9,15 @@ struct Instance { r0: vec4f, r1: vec4f, r2: vec4f, info: vec4f };
 struct Depth { viewProj: mat4x4f };
 @group(2) @binding(0) var<uniform> depthView: Depth;
 override KIND: u32 = 0u;
-struct In { @location(0) p: vec3f, @location(1) n: vec2f, @location(2) c: vec4f, @location(3) a: vec4f };
+struct In { @location(0) p: vec4f, @location(1) n: vec2f, @location(2) c: vec4f, @location(3) a: vec4f };
 struct V { @builtin(position) pos: vec4f, @location(0) P: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) a: vec4f, @location(4) o: vec3f, @location(5) on: vec3f };
 fn place(i: Instance, p: vec3f) -> vec3f { let q = vec4f(p, 1.); return vec3f(dot(i.r0, q), dot(i.r1, q), dot(i.r2, q)); }
 @vertex fn vs(v: In, @builtin(instance_index) ii: u32) -> V {
-  let i = things[ii]; let P = place(i, v.p); let on = octDecode(v.n); let n = normalize(vec3f(dot(i.r0.xyz, on), dot(i.r1.xyz, on), dot(i.r2.xyz, on)));
-  return V(F.viewProj * vec4f(P, 1.), P, n, v.c, v.a, v.p, on);
+  let i = things[ii]; let o = i.info.xyz + i.info.w * v.p.xyz; let P = place(i, o); let on = octDecode(v.n); let n = normalize(vec3f(dot(i.r0.xyz, on), dot(i.r1.xyz, on), dot(i.r2.xyz, on)));
+  return V(F.viewProj * vec4f(P, 1.), P, n, v.c, v.a, o, on);
 }
 struct D { @builtin(position) pos: vec4f };
-@vertex fn depth(@location(0) p: vec3f, @builtin(instance_index) ii: u32) -> D { return D(depthView.viewProj * vec4f(place(things[ii], p), 1.)); }
+@vertex fn depth(@location(0) p: vec4f, @builtin(instance_index) ii: u32) -> D { let i = things[ii]; return D(depthView.viewProj * vec4f(place(i, i.info.xyz + i.info.w * p.xyz), 1.)); }
 fn photo(p: vec3f, n: vec3f, layer: i32, metres: f32) -> vec4f {
   let w0 = pow(abs(n), vec3f(6.)); let w = w0 / (w0.x + w0.y + w0.z); let q = p / metres;
   let a = textureSample(surfTex, smp, q.zy, layer); let b = textureSample(surfTex, smp, q.xz, layer); let c = textureSample(surfTex, smp, q.xy, layer);
@@ -37,7 +37,7 @@ fn pressed(P: vec3f, n: vec3f, h: f32) -> vec3f {
   else if (KIND == 10u) { s.glow = mix(s.base, vec3f(1., .97, .92), i.a.x) * (i.a.x * 5. + .22); s.rough = .08; }
   else if (KIND == 11u) {
     let uv = vec2f((i.P.x + 16.) / 32., (-i.P.z + 12.) / 32.); let inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.); let dist = length(i.P - F.eye.xyz); let far = clamp((dist - 14.) / 32., 0., 1.);
-    let near = textureSample(soilNear, smpClamp, uv).rgb; let away = mix(i.a.rgb * i.a.rgb, textureSample(soilFar, smpClamp, uv).rgb, inside); let dirt = photo(i.P, vec3f(0., 1., 0.), 5, 1.7); let path = i.c.r * i.c.r;
+    let a = textureSample(soilNear, smpClamp, uv).rgb; let b = textureSample(soilFar, smpClamp, uv).rgb; let near = a * a * .25; let away = mix(i.a.rgb * i.a.rgb, b * b * .5, inside); let dirt = photo(i.P, vec3f(0., 1., 0.), 5, 1.7); let path = i.c.r * i.c.r;
     let nn = textureSample(soilNormal, smpClamp, uv).xyz * 2. - 1.; let bent = normalize(vec3f(nn.x, nn.z, -nn.y));
     s.base = mix(away, mix(near, away, far), inside) * mix(vec3f(1.), dirt.rgb, .95 * path); if (inside > .5) { n = normalize(mix(bent, n, far)); } n = pressed(i.P, n, dirt.a * path * .032); s.rough = .7;
   }

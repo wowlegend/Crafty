@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Crafty: the meadow, live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10150f; color: #f4f1e6; font: 15px/1.45 system-ui, sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas, #blender { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+  #blender { object-fit: cover; visibility: hidden; pointer-events: none; }
+  #say { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; background: #10150f; transition: opacity .6s; }
+  #say[hidden] { display: grid; opacity: 0; pointer-events: none; }
+  #bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: #ffffff22; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #e9b44c; }
+  #foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; text-shadow: 0 1px 3px #000a; }
+  #foot button { font: inherit; color: inherit; background: #10150f99; border: 1px solid #ffffff2e; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #foot button[aria-pressed=true] { background: #e9b44c; color: #1c1605; border-color: transparent; }
+  #foot span { opacity: .85; margin-left: auto; }
+  #count { position: fixed; top: 12px; right: 16px; text-align: right; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000c; white-space: pre; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<img id="blender" alt="The same view, drawn by Blender">
+<div id="count"></div>
+<div id="foot"></div>
+<div id="say"><div id="words">Bringing the meadow</div><div id="bar"><i></i></div></div>
+<script type="module" src="/src/vista/page.ts"></script>
+</body>
+</html>

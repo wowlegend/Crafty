@@ -1,0 +1,42 @@
+name: vista (real GPU)
+
+# How fast src/vista draws on a real card, pass by pass, and what it draws there (frontend/scripts/vista/bench.mjs). It judges
+# nothing. The times are the job's log; the pictures go to refs/vista/<sha>, since a cloud session reads refs and not artifacts.
+# Only its own branch runs it by itself, and only for a commit whose message says [mac]: these machines are few (look.yml).
+on:
+  push:
+    branches: ['claude/blender-match-hj801z']
+  workflow_dispatch:
+
+permissions:
+  contents: write # the pictures' ref, outside refs/heads
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  times:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mac]')
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/vista/bench.mjs --out ../vista-out
+      - name: Publish the pictures
+        if: always()
+        run: |
+          for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
+          git read-tree --empty
+          (cd ../vista-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "vista pictures for $GITHUB_SHA")
+          git push origin "$commit:refs/vista/$GITHUB_SHA"
