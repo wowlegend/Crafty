@@ -34,10 +34,12 @@ def blend(A, B, u):
 class Wearer:
     """second: (how far up the shaft from the right grip a second hand holds, negative toward the pommel; how near the recording's hands
     must be for it to), or None. pole: the shaft lies through both hands, as a spear's does, however the recording's right hand is turned:
-    the recordings of a long gun have the hands and the lunge of a spear."""
+    the recordings of a long gun have the hands and the lunge of a spear. upright: degrees a stoop is taken out of the back by; the hands go on as far
+    ahead of the shoulders, and as level, as they did."""
 
-    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False):
+    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False, upright=0.0):
         self.b, self.s = body, src
+        self.upright = upright
         self.pole = pole
         self.second, self.reach, self.soft = second, reach, soft
         r = {n: src.rest[i] for n, i in src.ix.items()}
@@ -95,11 +97,17 @@ class Wearer:
         for k, turns in (lean or {}).items():
             if k in W:
                 W[k] = rot(*turns) @ W[k]
+        aim = W['chest']
+        if self.upright:
+            side = W['hips'] @ np.array([1.0, 0, 0])
+            for k, share in (('spine', 0.45), ('spine2', 0.75), ('chest', 1.0), ('neck', 1.1), ('head', 1.1)):
+                if k in W:
+                    W[k] = Rotation.from_rotvec(side * np.radians(-self.upright * share)).as_matrix() @ W[k]
         for ours, _ in self.spine:
             i = b.i(ours)
             par = p.world(b.names[b.parent[i]])[0]
             p.R[i] = par.T @ W[ours]
-        CR, _ = p.world('chest')
+        CR = aim if self.upright else p.world('chest')[0]
         srcC = f.R('Spine2')
         hand_w = {}
         for s, S in (('_L', 'Left'), ('_R', 'Right')):

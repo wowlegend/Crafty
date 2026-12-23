@@ -1,6 +1,8 @@
 // run.ts — the Mirror Shrine in the running game: it traces the light, turns the mirrors a blow or a hand falls on, wakes the
 // doors whose eyes the light finds, and keeps the court's keeper. The story's record is the store's `missions.mirror`
 // (missions/mirror/rules.ts moves it). Each browser traces the light its own player bends and asks for what it woke.
+import { isPlayersBlow } from '../../combat/damageSource.ts';
+import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
@@ -228,8 +230,8 @@ export function makeMirror(deps: MissionDeps<Game>) {
     offer: () => (chestNear() ? 'act.chest' : near(me(), REACH_M) && mirrorBy(kit.me(), USE_M) ? 'act.mirror' : null),
     bellAhead: ahead,
     swing(at: Point, dir: Point) { const k = ahead(at, dir); return !!k && turn(k); },
-    clang(mob: Mob, source?: string) {
-      if (mob.mission !== id || (source !== 'player' && source !== undefined)) return;
+    clang(mob: Mob, source?: DamageSource) {
+      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
       const t = now();
       if (t - (mob.clangAt || 0) < 500) return;
       mob.clangAt = t;

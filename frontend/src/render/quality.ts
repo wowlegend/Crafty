@@ -70,6 +70,8 @@ export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0,
   if (coarsePointer) return 'low';
   if (deviceMemory >= 12 && cores >= 8 && !lostAt) return 'high';
   if (deviceMemory >= 6 && cores >= 4 && (!lostAt || lostAt === 'high')) return 'med';
+  // Safari and Firefox give no memory: eight cores is a Mac or a decent PC.
+  if (!deviceMemory && cores >= 8 && (!lostAt || lostAt === 'high')) return 'med';
   return 'low';
 }
 

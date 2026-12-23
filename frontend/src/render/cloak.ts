@@ -15,7 +15,7 @@ const QUICK = 14;         // m/s past its wearer: no thread goes faster
 const RISE = 1.6;         // and none goes up faster: wool has no whip in it
 const SLACK = 1.12, CREASE = 0.62; // two columns may be this much further apart than they were cut, or nearer
 /** What it lies on: from this joint to that one, so thick. */
-const BODY: readonly (readonly [string, string, number])[] = [['hips', 'chest', 0.15], ['thigh_L', 'shin_L', 0.115], ['thigh_R', 'shin_R', 0.115], ['shin_L', 'foot_L', 0.095], ['shin_R', 'foot_R', 0.095]];
+const BODY: readonly (readonly [string, string, number])[] = [['hips', 'chest', 0.18], ['thigh_L', 'shin_L', 0.13], ['thigh_R', 'shin_R', 0.13], ['shin_L', 'foot_L', 0.095], ['shin_R', 'foot_R', 0.095]];
 
 interface Knot { bone: THREE.Object3D; arm: THREE.Vector3; long: number; p: THREE.Vector3; was: THREE.Vector3; rest: THREE.Vector3; hold: number }
 const _q = new THREE.Quaternion(), _up = new THREE.Quaternion(), _turn = new THREE.Quaternion();

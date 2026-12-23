@@ -9,7 +9,7 @@ import { DECK, HELM } from './shipShape.js';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
-const COLOUR = '#A63A3E';
+const COLOUR = '#C8413F';
 
 export default function Sailor() {
   const gltf = useHero(0);

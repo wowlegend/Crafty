@@ -167,9 +167,16 @@ export type Hero = ReturnType<typeof makeHero>;
 export const stepLoose = (hero: Hero, dt: number) => hero.loose(dt);
 
 const SKY = 0.42; // the sky's share of the light on it, as every sculpted body's (render/CharacterBody.jsx)
+const EDGE = 0.15;
+/** The light on a hero this frame. Their edge is lit more than any other body's: they are what the picture is about, and must stand out from dark grass. */
+export function lightHero(material: THREE.Material | THREE.Material[]) {
+  const m = material as Rimmed;
+  m.envMapIntensity = skyLevel.value * SKY;
+  m.userData.rim.uRimStrength.value = EDGE * Math.max(0.3, skyLevel.value);
+}
 const HELD_SIZE = 1.15; // held things are made for the first-person hands; a hero's fists are a little larger than life
 const _identity = new THREE.Matrix4();
-type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: { uFlash: { value: number } } } };
+type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimStrength', { value: number }> } };
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty), and in the free hand, while `charged()`,
  *  the void magic it has drawn. */
@@ -179,7 +186,7 @@ export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon?: () =>
   const arcane = useMemo(() => new THREE.Color(MAGIC.arcane).multiplyScalar(1.6), []);
   useFrame(() => {
     const m = body.current!.material as Rimmed;
-    m.envMapIntensity = skyLevel.value * SKY;
+    lightHero(m);
     m.userData.rim.uFlash.value = hero.flash;
     m.color.setScalar(hero.light);
     magic.current!.visible = charged?.() ?? false;
