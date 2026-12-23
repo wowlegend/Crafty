@@ -213,6 +213,7 @@ async function main() {
       if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
     });
     await page.addInitScript(grabInit);
+    await page.addInitScript(() => { window.__craftySkyAtOnce = true; });
     if (process.argv.includes('--memory')) { await page.addInitScript(trackGpuMemory); await page.addInitScript(trackGpuStalls); }
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });

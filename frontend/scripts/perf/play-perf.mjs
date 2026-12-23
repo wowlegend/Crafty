@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes] [--busy]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes] [--busy] [--scripts]
 //        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -34,6 +34,7 @@ import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
 import { probePort } from '../visual/_serve.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { stampPasses, passTable } from './_gpuPasses.mjs';
+import { timeCallbacks, callbackCosts } from './_scriptCosts.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -401,6 +402,11 @@ async function measurePlay(browser, url, report) {
       }, { want: NIGHT_MOBS });
       await delay(3000);
       report.night = { spawned: n, ...(await scene(p, SCENE_S, { profile })) };
+      if (has('--scripts')) {
+        await p.page.evaluate(timeCallbacks);
+        await delay(SCENE_S * 1000);
+        console.log(`   script in a crowded night, ${report.build} ${TIER}: ${await p.page.evaluate(callbackCosts)}`);
+      }
       report.night.perFrame = await census(p.page);
       if (BUSY) report.night.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
       report.night.mobsAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
