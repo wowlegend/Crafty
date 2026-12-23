@@ -15,7 +15,7 @@ import { TIERS } from './quality.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
 import { bossTierStats, tierDamage } from '../game/bossTier.ts';
 import { bossCombat, den, dragonPrey, FIGHT_M, resetBossCombat } from '../game/bossCombat.ts';
-import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
+import { stepDragon, dragonCtx, tellMs, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
 import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
 import { DragonFire, makeFire } from './DragonFire.tsx';
 import { blightHeartSite } from '../world/blightHeart.ts';
@@ -209,6 +209,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
     // windup runs (one move at a time), so an idle dragon draws none of them.
     const decalMeshes = useRef<{ [Shape in Decal['shape']]?: Glow | null }>({});
+    // One attacker may hurt a player twice a second (store damagePlayer), and the breath burns oftener: its licks take turns.
+    const breathTick = useRef(0);
     const decalRef = useRef<Shown>({ mesh: null, shape: null, until: 0, windupMs: 0, pose: null });
     // What burns: the breath, the fireballs' trails and bursts, the lava (render/DragonFire.jsx).
     const fire = useMemo(makeFire, []);
@@ -495,7 +497,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
                 // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
-                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
+                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ], ev.move === 'breath' ? `breath ${breathTick.current = 1 - breathTick.current}` : undefined);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the
@@ -555,7 +557,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             else if (dashUnderWay(rec, now)) decal.mesh.material.opacity = 0.3;
             else decal.mesh.material.opacity = decalOpacity(now, decal.until, decal.windupMs);
         }
-        const ramp = rec.move ? windupRamp(now, rec.windupUntil || rec.castUntil, DRAGON_MOVES[rec.move].windupMs) : 0;
+        const ramp = rec.move ? windupRamp(now, rec.windupUntil || rec.castUntil, tellMs(rec)) : 0;
         glowHead(headMatRef.current, isFlashing, ramp);
         glowHead(boxHeadMatRef.current, isFlashing, ramp);
 
