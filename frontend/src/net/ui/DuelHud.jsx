@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
-import { Button } from '../../ui/primitives/index.js';
-import { Icon } from '../../ui/primitives/Icon.jsx';
-import { isTouchDevice } from '../../input/touchDevice';
+import { Icon } from '../../ui/primitives/index.js';
+import { Gem } from './CardPicker.jsx';
+import { Asks } from './Asks.jsx';
 import { colourHex, nameText } from '../names.js';
 import { act } from '../role.js';
 import { me } from '../players.js';
@@ -26,7 +26,7 @@ export const answerDuel = (yes) => act('duel.answer', yes, me());
 /** Whether this player is being asked now. */
 export const askedToDuel = (d) => d?.phase === 'ask' && d.asked.includes(me().id);
 
-export function DuelHud() {
+export function DuelHud({ keys }) {
   const t = useT();
   const d = useGameStore((s) => s.duel);
   const locale = useGameStore((s) => s.locale);
@@ -43,22 +43,13 @@ export function DuelHud() {
   const self = me();
   const who = (id) => (id === self.id ? card : friends.find((f) => f.id === id)) ?? card;
   const name = (id) => nameText(who(id).name, locale);
-  const touch = isTouchDevice();
 
   if (d.phase === 'ask') {
     if (d.by === self.id) return <Banner small>{t('coop.duel.waiting')}</Banner>;
     if (!askedToDuel(d)) return null;
     return (
-      <div className="absolute inset-x-0 top-40 z-40 flex justify-center" data-testid="duel-ask">
-        <div className="flex flex-col items-center gap-2 rounded-lg border-chrome border-accent bg-panel px-5 py-3 text-text">
-          <span className="flex items-center gap-2 font-display text-lg"><Icon name="sword" size={22} />{t('coop.duel.ask', { name: name(d.by) })}</span>
-          <span className="text-sm text-text-muted">{t('coop.duel.about')}</span>
-          <div className="flex gap-3">
-            <Button size="sm" onClick={() => answerDuel(true)}>{!touch && '[O] '}{t('coop.duel.yes')}</Button>
-            <Button size="sm" variant="secondary" onClick={() => answerDuel(false)}>{!touch && '[P] '}{t('coop.duel.no')}</Button>
-          </div>
-        </div>
-      </div>
+      <Asks testId="duel-ask" keys={keys} icon="sword" line={t('coop.duel.ask', { name: name(d.by) })} about={t('coop.duel.about')}
+        yes={t('coop.duel.yes')} no={t('coop.duel.no')} onYes={() => answerDuel(true)} onNo={() => answerDuel(false)} />
     );
   }
 
@@ -68,18 +59,14 @@ export function DuelHud() {
   const out = d.phase === 'fight' && fighting && Math.hypot(self.x - d.at[0], self.z - d.at[2]) > RING_M;
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-0 top-24 z-30 flex justify-center gap-6" data-testid="duel-score">
+      <div className="duel" data-testid="duel-score">
         {d.in.map((id) => (
-          <div key={id} className="w-44">
-            <div className="flex items-center gap-2 text-base font-semibold text-text halo">
-              <span className="truncate">{name(id)}</span>
-              <span className="ml-auto flex gap-1">
-                {Array.from({ length: WINS }, (_, i) => <span key={i} className="h-3 w-3 rotate-45 border-2 border-ink" style={{ background: i < d.wins[id] ? colourHex(who(id).colour) : 'transparent' }} />)}
-              </span>
+          <div key={id} className="duel-side" style={{ '--who': colourHex(who(id).colour) }}>
+            <div className="duel-name halo">
+              <Gem colour={who(id).colour} /><b>{name(id)}</b>
+              <span className="duel-won">{Array.from({ length: WINS }, (_, i) => <i key={i} data-won={i < d.wins[id] ? '' : undefined} />)}</span>
             </div>
-            <div className="mt-1 h-3.5 overflow-hidden rounded-sm border-2 border-ink bg-track">
-              <div className="h-full transition-[width] duration-150" style={{ width: `${Math.max(0, d.hearts[id])}%`, background: colourHex(who(id).colour) }} />
-            </div>
+            <div className="duel-line"><div style={{ width: `${Math.max(0, d.hearts[id])}%` }} /></div>
           </div>
         ))}
       </div>
@@ -97,10 +84,10 @@ export function DuelHud() {
 
 function Banner({ children, big = null, small = false, crown = false }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-44 z-30 flex flex-col items-center text-center font-display text-text halo" data-testid="duel-banner">
-      {crown && <Icon name="crown" size={56} className="text-accent" />}
-      <span className={small ? 'text-xl' : 'text-4xl'}>{children}</span>
-      {big !== null && <span key={big} className="text-7xl text-accent">{big}</span>}
+    <div className="duel-say" data-small={small ? '' : undefined} data-testid="duel-banner">
+      {crown && <Icon name="crown" size={64} />}
+      <span>{children}</span>
+      {big !== null && <span key={big} className="duel-count">{big}</span>}
     </div>
   );
 }

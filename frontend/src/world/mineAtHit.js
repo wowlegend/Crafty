@@ -60,7 +60,7 @@ export function mineAtHit(h, { post, editCells, playBreak }) {
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && store.worldBlocks?.get(h.targetCoords) > 0) ward = null;
     if (ward && ward !== 'soft') {
-        notifyDenied(ward === 'crack' ? 'crusted-stone' : 'old-stone');
+        notifyDenied(ward !== 'crack' ? 'old-stone' : GameMethods.hasPower?.('toll') ? 'crusted-toll' : 'crusted-stone');
         return Promise.resolve(0);
     }
     if (ward) return digSoft({ x: tx, y: ty, z: tz }, h, store, editCells, playBreak);

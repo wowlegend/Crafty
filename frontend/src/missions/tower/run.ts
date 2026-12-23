@@ -106,7 +106,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
 
   function changedTo(before: TowerStory, after: TowerStory) {
     const won = (f: keyof TowerStory) => after[f] && !before[f];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.tower.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen')) kit.card('mission.tower.card.seen');
     if (after.turns !== before.turns) {
       const t = now();
