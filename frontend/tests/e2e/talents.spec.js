@@ -3,7 +3,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
 import { xpForLevel } from '../../src/game/progression.js';
 import { killXP } from '../../src/game/killReward.js';
-import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from '../../src/game/beastTransform.js';
+import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from '../../src/game/beastTransform.ts';
 import { ROAR_COST } from '../../src/game/ember.js';
 import { SWING_APEX_OVER_BODY_M, EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.js';
 import { TALENT_LIMITS } from '../../src/game/talentTree.js';

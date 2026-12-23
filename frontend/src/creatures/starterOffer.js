@@ -3,7 +3,7 @@
 // (ui/FieldGuidePanel.jsx); this is only the word that it is there. It waits for a sighting because a creature met is
 // when the offer means something, and because a capture's world spawns none (systems/SpawnerSystem.jsx), so its frames
 // never carry the toast.
-import { starterOffered } from '../game/fieldGuide.js';
+import { starterOffered } from '../game/fieldGuide.ts';
 import { t } from '../i18n/i18n.js';
 
 /**

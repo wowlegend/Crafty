@@ -1,4 +1,4 @@
-// creatures.js — the rules of Crafty's creature roster: what each creature is in play (its stats, size and evolution),
+// creatures.ts — the rules of Crafty's creature roster: what each creature is in play (its stats, size and evolution),
 // where it lives, and the MOB_TYPES entries the spawner, the AI, the squad and the renderer read it through. The looks
 // and the Field Guide text are game/creatureRoster.js. Pure.
 //

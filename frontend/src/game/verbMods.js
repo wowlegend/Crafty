@@ -4,10 +4,10 @@
  * Folding the player's ranks and relic over VERB_BASE gives the numbers every verb site reads (the store's
  * getVerbMods). Pure: no React, store or THREE.
  */
-import { FORM_DURATION_SEC } from './beastTransform.js';
+import { FORM_DURATION_SEC } from './beastTransform.ts';
 import { MAX_HOLD_SEC } from './voidhand.js';
 import { SLAM_RADIUS } from './hurl.js';
-import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.js';
+import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.ts';
 import { talentNode } from './talentTree.js';
 import { relicByName, RELIC_MAX_TIER } from './relics.js';
 

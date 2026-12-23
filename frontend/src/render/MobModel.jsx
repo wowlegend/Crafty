@@ -22,7 +22,7 @@ import { mobLook, applyMobLook } from './feedbackGrammar.js';
 import { mobTones, HOSTILE_EYE } from './mobTones.js';
 import { drawnFeatures } from '../night/eliteLook.js';
 import { featureColor } from '../game/mobFeatures.js';
-import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
+import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
 import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';

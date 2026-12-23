@@ -5,7 +5,7 @@ import type { Camera } from 'three';
 import type { World } from '@dimforge/rapier3d-compat';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { Flat, Point } from '../types/place.ts';
-import { LOAD_FIT_SPAN } from './formFit.js';
+import { LOAD_FIT_SPAN } from './formFit.ts';
 import { BASE_CAPSULE } from './beasts.ts';
 import { placeBody, CONTROLLER_OFFSET } from './kinematicMove.js';
 import { resetStance } from './stanceState.js';

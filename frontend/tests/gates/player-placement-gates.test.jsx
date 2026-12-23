@@ -73,7 +73,7 @@ const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/c
 const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../integration/chaosPlay/harness.js');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 const { GameMethods } = await import('../../src/GameMethods');
-const { LOAD_FIT_SPAN } = await import('../../src/game/formFit.js');
+const { LOAD_FIT_SPAN } = await import('../../src/game/formFit.ts');
 
 const TOL = 0.05 / 10; // the chaos gate's I1 tolerance (tests/integration/chaosPlay/suite.js says why)
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step

@@ -1,5 +1,5 @@
 /**
- * hybrids.js — S2-B3-M6: the CURATED fusion roster (the spec-locked v1 stance: lookup, never
+ * hybrids.ts — S2-B3-M6: the CURATED fusion roster (the spec-locked v1 stance: lookup, never
  * procedural splicing). Keys are sorted baseType pairs; values are COMPLETE parametric MobModel
  * data (the BEAST_FORMS data-driven precedent) — render-ready, role-spread (skirmisher/bruiser/runner/
  * harasser), names with weight. applyFusion consumes two allies and births ONE hybrid ally at the

@@ -1,5 +1,5 @@
 /**
- * squadRoster.js — the bound squad as its world saves it (deep audit 2026-10-30, lane L3; the soulbind spec,
+ * squadRoster.ts — the bound squad as its world saves it (deep audit 2026-10-30, lane L3; the soulbind spec,
  * docs/superpowers/specs/2026-06-10-crafty-s2b3-soulbind-design.md: the roster persists in the progression slice, the
  * positions do not, and the squad comes back at the player). A creature is its type: a mob type (game/mobTypes.js) or a
  * hybrid's id (game/hybrids.js). Everything else it carries derives from the type, as a bind (game/allegiance.js

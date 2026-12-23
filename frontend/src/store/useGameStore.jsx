@@ -23,7 +23,7 @@ import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.ts';
 import { liveGear } from '../travel/gear.js';
-import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.ts';
 import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';

@@ -1,5 +1,5 @@
 /**
- * beasts.js — S2-B1 WILDHEART: the per-element beast-form collider profiles (pure data).
+ * beasts.ts — S2-B1 WILDHEART: the per-element beast-form collider profiles (pure data).
  *
  * The transactional collider hot-swap (Components.jsx) reads `BEAST_FORMS[element]` and calls
  * `collider.setShape(new rapier.Capsule(halfHeight, radius))` in-place (handle preserved, no
@@ -20,7 +20,7 @@
  * is mouse-driven/instant, so there is no turn-rate seam; a field nothing reads would be dead weight.)
  */
 
-import type * as Rapier from '@dimforge/rapier3d-compat';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import type { DamageKind } from '../GameMethods.ts';
 import type { Element } from '../store/gameState.ts';
 
@@ -92,7 +92,7 @@ export function formLocomotion(element: Worn): Pick<BeastForm, 'moveMult' | 'gra
  * useRapier()); `form` is a {halfHeight, radius}. Returns false (no-op) if any arg is missing.
  * Extracted so the swap LOGIC is unit-testable without a live Rapier world.
  */
-export function setColliderToForm(collider: Rapier.Collider | null | undefined, rapier: typeof Rapier | null | undefined, form: CapsuleSize | null | undefined): boolean {
+export function setColliderToForm(collider: RAPIER.Collider | null | undefined, rapier: typeof RAPIER | null | undefined, form: CapsuleSize | null | undefined): boolean {
   if (!collider || !rapier || !form) return false;
   collider.setShape(new rapier.Capsule(form.halfHeight, form.radius));
   return true;
@@ -104,7 +104,7 @@ export function setColliderToForm(collider: Rapier.Collider | null | undefined, 
  * M5, so the base reset must run on EVERY restore). This is the no-permanent-beast operation; it is
  * always a SHRINK (no grow-depenetration needed), so it is safe to call imperatively off a frame.
  */
-export function restoreBaseCollider(collider: Rapier.Collider | null | undefined, rapier: typeof Rapier | null | undefined, controller?: Rapier.KinematicCharacterController | null): boolean {
+export function restoreBaseCollider(collider: RAPIER.Collider | null | undefined, rapier: typeof RAPIER | null | undefined, controller?: RAPIER.KinematicCharacterController | null): boolean {
   const ok = setColliderToForm(collider, rapier, BASE_CAPSULE);
   if (ok && controller && typeof controller.setApplyImpulsesToDynamicBodies === 'function') {
     controller.setApplyImpulsesToDynamicBodies(false);

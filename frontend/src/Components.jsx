@@ -8,11 +8,11 @@ import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale } from './game/hitstop.js';
 import { realDelta, worldDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.ts';
-import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
-import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
-import { makeTransformState, decideTransform } from './game/beastTransform.js';
+import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.ts';
+import { refuseFormSwap, cutTransformCam } from './game/formRefusal.ts';
+import { makeTransformState, decideTransform } from './game/beastTransform.ts';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
-import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
 import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
@@ -49,7 +49,7 @@ import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick 
 import { isNewHit } from './game/hurtFeel.js';
 import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.js';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.js';
-import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
+import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.ts';
 import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.js';
 import { armImbueCast, consumeImbueCast } from './game/elemancerChannel.js';
 
@@ -92,7 +92,7 @@ function sweepCamera(world, rapier, from, dir, len, body, filter, unindexed) {
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world';
-import { writeSnareState, clearSnareState, fireBindCeremony } from './game/snareChannel.js';
+import { writeSnareState, clearSnareState, fireBindCeremony } from './game/snareChannel.ts';
 import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.ts';
 import { requestHurl, requestSlam } from './game/hurlChannel';
 import { phantomWorldPos } from './world/PhantomBlockSystem';
@@ -190,6 +190,7 @@ export const Player = ({ isWorldBuilt }) => {
   const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
+  /** @type {import('react').RefObject<import('./game/transformCam.ts').TransformCam>} */
   const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
   // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
   // every frame so the hot path allocates nothing.

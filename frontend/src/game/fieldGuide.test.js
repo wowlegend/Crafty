@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_GUIDE, SEEN_M, liveGuide, noteInGuide, guideState, sightings, starterOffered } from './fieldGuide.js';
+import { EMPTY_GUIDE, SEEN_M, liveGuide, noteInGuide, guideState, sightings, starterOffered } from './fieldGuide.ts';
 
 describe('the field guide\'s record', () => {
   it('notes a sighting and a bind, in roster order, and a bound creature as seen', () => {

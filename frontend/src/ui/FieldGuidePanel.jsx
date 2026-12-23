@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURE_DEFS } from '../game/creatureRoster.ts';
 import { CREATURES } from '../game/creatures.ts';
 import { creaturePortrait } from '../game/creatureShape.ts';
-import { guideState, starterOffered } from '../game/fieldGuide.js';
+import { guideState, starterOffered } from '../game/fieldGuide.ts';
 import { lineKey } from '../i18n/creatureStrings.js';
 import { loadCreatures } from '../creatures/creatureLoader.js';
 import { FishPage } from '../fishing/FishPage.jsx';

@@ -23,7 +23,7 @@ import { tierLootChance } from './game/lootTier.js';
 import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
-import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
+import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.ts';
 import { toNotification, admits, notificationText, TOAST_MS } from './ui/notifications.js';
 import { TOUCH_TOAST_TOP } from './ui/hudLayout.js';
 import { simStream } from './game/simRandom.js';

@@ -13,8 +13,8 @@ import { beastAct } from '../game/beastAct.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { realDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
-import { ANTICIPATION_SEC } from '../game/beastTransform.js';
-import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.js';
+import { ANTICIPATION_SEC } from '../game/beastTransform.ts';
+import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 
 const CHARGE_OPACITY = 0.85;

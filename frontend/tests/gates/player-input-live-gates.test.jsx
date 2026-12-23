@@ -69,7 +69,7 @@ const { isInputLive } = await import('../../src/input/inputLive.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
-const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.js');
+const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.ts');
 const { ecs } = await import('../../src/ecs/world.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 

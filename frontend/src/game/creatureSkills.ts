@@ -1,4 +1,4 @@
-// creatureSkills.js — each roster creature's squad skill: what it does at the player's side, on its own cooldown, beside
+// creatureSkills.ts — each roster creature's squad skill: what it does at the player's side, on its own cooldown, beside
 // the squad's ordinary strike (game/squadAI.js). Pure: stepCreatureSkills reads the squad, the foes and the loot and
 // returns what to do; the creature chunk's runner (creatures/creatureSkillRunner.js) does it.
 //
