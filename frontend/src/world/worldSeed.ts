@@ -4,6 +4,6 @@
  */
 export const DEFAULT_WORLD_SEED = 12345;
 
-export function resolveWorldSeed(seed) {
-  return Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? seed : DEFAULT_WORLD_SEED;
+export function resolveWorldSeed(seed: unknown): number {
+  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? seed : DEFAULT_WORLD_SEED;
 }

@@ -6,7 +6,7 @@ import {
 } from '../../src/game/lightning.js';
 import { sampleMood, MOOD_GRADE } from '../../src/render/mood.js';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 
 /**
  * STORM LIGHTNING, the pure part (plan 2026-09-23-crafty-storm-lightning, Task 1; EXTERNAL-BASELINE-R2 #4).

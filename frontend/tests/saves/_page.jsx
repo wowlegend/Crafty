@@ -22,7 +22,7 @@ const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit
 const { placeAtHit } = await import('../../src/world/placeAtHit.js');
 const { makeMissions } = await import('../../src/missions/missions.js');
 const { sitesHere } = await import('../../src/missions/ward.js');
-const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
+const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.ts');
 
 export const S = () => useGameStore.getState();
 

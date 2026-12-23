@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { parseGroundParam } from '../../src/world/groundMode.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
+import { parseGroundParam } from '../../src/world/groundMode.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.js';
 
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.

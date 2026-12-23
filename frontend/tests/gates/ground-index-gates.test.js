@@ -5,7 +5,7 @@ import { createPlacedCellColliders, createEditSeq } from '../../src/world/placed
 import { generateMesh } from '../../src/world/mesher.js';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
 import { mobGridsAt } from '../../src/game/localPath.js';
-import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.ts';
 import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 

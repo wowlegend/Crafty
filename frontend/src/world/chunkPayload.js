@@ -1,7 +1,7 @@
 // chunkPayload.js — a chunk's mesh as the terrain worker posts it: the mesher's arrays in the smallest types that hold them
 // exactly, and what the main thread would otherwise work out from them. Pure, so node tests drive it. Every array is
 // posted with its buffer in the transfer list, so it must be this message's alone and no view of a longer one.
-import { CHUNK_HEIGHT } from './chunkLayout.js';
+import { CHUNK_HEIGHT } from './chunkLayout.ts';
 import { ALL_JOINED, SECTION_HEIGHT } from './caveCull.js';
 
 /** The most vertices 16-bit indices reach: 0xFFFF itself restarts a primitive in WebGL2. */

@@ -11,7 +11,7 @@
 // Pure (no state, no GL) -> unit-testable. The mesher (world/mesher.js) calls this for each corner of each face
 // cell, puts the levels in its merge key, and bakes each emitted quad-corner's level from that key into the `aAO`
 // geometry attribute; the terrain shader maps it to a diffuse multiplier. Capture-deterministic (depends only on the static voxel neighbourhood).
-export function cornerAO(side1, side2, corner) {
+export function cornerAO(side1: number | boolean, side2: number | boolean, corner: number | boolean) {
   if (side1 && side2) return 0;
   return 3 - ((side1 ? 1 : 0) + (side2 ? 1 : 0) + (corner ? 1 : 0));
 }

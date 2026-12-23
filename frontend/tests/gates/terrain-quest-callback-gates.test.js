@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
-import { voxelIndex } from '../../src/world/chunkLayout.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { voxelIndex } from '../../src/world/chunkLayout.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
 // M6 dead-wire fix: the onBlockPlace/onBlockBreak callbacks are registered by QuestSystem (and increment

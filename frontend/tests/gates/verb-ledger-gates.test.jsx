@@ -102,7 +102,7 @@ beforeAll(async () => {
   ({ GameMethods } = await import('../../src/GameMethods'));
   ({ useGameStore: store } = await import('../../src/store/useGameStore.jsx'));
   S = () => store.getState();
-  ({ blockForId } = await import('../../src/world/blockIds.js'));
+  ({ blockForId } = await import('../../src/world/blockIds.ts'));
   ({ routeMouseVerb } = await import('../../src/input/verbRouter.js'));
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
   ({ GOODS } = await import('../../src/game/forge.js'));

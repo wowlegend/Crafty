@@ -20,7 +20,7 @@
 
 import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
 import { HUB_BUILDINGS } from './hubLayout.js';
-import { CHUNK_SIZE } from './chunkLayout.js';
+import { CHUNK_SIZE } from './chunkLayout.ts';
 
 /**
  * PURE: the half-extent, in chunks, that a stamp of `halfExtent` blocks centred at `centreOffset`

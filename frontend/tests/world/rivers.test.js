@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farField.js';
 import { oceanVisibleNear, waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';

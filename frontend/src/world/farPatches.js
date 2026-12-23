@@ -2,7 +2,7 @@
 // over: a patch is FAR_STEP cells of its map a side, patches double in size with distance (a quadtree), and near the end
 // of its ring each vertex slides onto the next coarser grid, so rings meet without a crack or a pop. Pure.
 import { FAR_LEVELS, FAR_N, FAR_STEP, FAR_BLOCKS, FAR_REACH, farCell } from './farLevels.js';
-import { CHUNK_SIZE } from './chunkLayout.js';
+import { CHUNK_SIZE } from './chunkLayout.ts';
 
 /** A map's grid is drawn out to this many of its cells from the eye; the vertices slide over the last share of it. */
 export const RING_CELLS = 128;

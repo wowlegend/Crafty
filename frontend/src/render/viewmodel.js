@@ -8,7 +8,7 @@ import { REAL_RIM } from './characterStyle.js';
 import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.js';
+import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { ELEMENT_COLOR } from './beastForms.ts';
 import { installValueFloor } from './valueFloor.js';
 

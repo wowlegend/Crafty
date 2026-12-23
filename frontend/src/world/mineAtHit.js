@@ -2,9 +2,9 @@
 // hands the worker's posts in; the rest lives here so the unit suite drives the same function the verb router calls
 // (tests/gates/build-tools-table-gates.test.jsx, tests/gates/build-tools-worker-gates.test.js).
 import { useGameStore } from '../store/useGameStore';
-import { blockForId } from './blockIds';
+import { blockForId } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
-import { chunkOf, CHUNK_SIZE } from './chunkLayout.js';
+import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { GameMethods } from '../GameMethods.js';

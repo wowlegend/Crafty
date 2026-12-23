@@ -13,7 +13,7 @@ import { WeaponLines } from './crates/weaponText.jsx';
 import { relicByName, relicTier } from '../game/relics.js';
 import { isForgeMaterial } from '../game/forge.js';
 import { WARD_RADIUS_M } from '../game/lights.js';
-import { idForBlock } from '../world/blockIds.js';
+import { idForBlock } from '../world/blockIds.ts';
 import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
 import { gearStatRows } from '../game/gearCompare.js';

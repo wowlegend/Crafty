@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { makeWorldNoise } from '../world/worldNoise.js';
+import { makeWorldNoise } from '../world/worldNoise.ts';
 import { computeHeight, landBeforeMissions, LAIR_SITE, LAIR_CALM_INNER } from '../world/heightAt.js';
 import { columnSurface } from '../world/columnSurface.js';
 import { surfaceBlockAt, seedClimate, farSurfaceAt } from '../world/climate.js';
 import { landmarkAt } from '../world/shrines.js';
 import { missionSites, missionPlan, MISSION_SITES } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
 import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.js';
 import { palmSpots, pirateSea, seaAt, seaKeepsWhole, seaToWorld, seaTreeless, worldToSea } from './pirateSea.js';
 import { ISLANDS, SLEEPER_SHELF, islandAt } from './seaLand.js';

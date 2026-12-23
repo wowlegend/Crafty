@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { BootSettle } from '../../src/systems/BootSettle.jsx';
 

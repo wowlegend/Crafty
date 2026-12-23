@@ -11,14 +11,11 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
 import { TOWER_SITE } from './tower/site.ts';
-import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import type { BuiltSite, SitePlan } from './types.ts';
 import type { Flat } from '../types/place.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
 
-/** A world's own noise (world/worldNoise.js), which is what tells one world from another. */
-export type Noise = (x: number, z: number) => number;
-/** The land's height at a column before any mission shapes it. */
-export type LandAt = (x: number, z: number) => number;
 /** Where a site's frame stands and how it is turned. */
 type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
 /** Something a site keeps clear of; `apart` when not the usual distance. */

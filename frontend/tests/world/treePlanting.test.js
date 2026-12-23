@@ -1,10 +1,10 @@
 // Where the world's trees stand (world/treePlanting.js), on real seeds.
 import { describe, it, expect } from 'vitest';
 import { plantChunk, greatTreesNear, groundRise, treeCells } from '../../src/world/treePlanting.js';
-import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { hearthDistance, HEARTH_CLEAR } from '../../src/world/homeAnchor.js';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { TREE_KINDS } from '../../src/world/treeKinds.js';
 
 const world = (seed) => {

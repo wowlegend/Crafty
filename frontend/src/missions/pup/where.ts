@@ -1,6 +1,6 @@
 // where.js — this world's trail (trail.js), found once for each noise, on whichever side of the game asks: the terrain worker
 // keeps the trees off it, and the main thread runs the story over it.
-import { BLOCK_ID } from '../../world/blockIds.js';
+import { BLOCK_ID } from '../../world/blockIds.ts';
 import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';

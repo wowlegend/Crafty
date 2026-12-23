@@ -24,7 +24,7 @@
 // side (the terrain material renders FrontSide). A chunk owns the edges whose lower sample lies inside it, so two
 // chunks never draw one quad and never leave one out; the apron on every side lets the cells on the border, and their
 // occlusion, be computed the same by both chunks, which is what keeps the seam closed.
-import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 import { skyReach } from './caveCull.js';
 
 /**

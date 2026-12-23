@@ -15,7 +15,7 @@
 // (CLAUDE.md, Invariants). It now asserts the BEHAVIOUR through the real resolver, so it survives any refactor and
 // still fails if an ore ever stops dropping its item.
 import { describe, it, expect } from 'vitest';
-import { blockForId, idForBlock } from '../../src/world/blockIds.js';
+import { blockForId, idForBlock } from '../../src/world/blockIds.ts';
 import { forgeOffers } from '../../src/game/forge.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 

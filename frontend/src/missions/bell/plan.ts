@@ -7,7 +7,7 @@
 //   west, at five: the barred room (the low bell can only be struck from afar)
 //   east, at the floor: a plug of sand, and behind it a shaft whose chest lies at ten: the way up is the water
 //   north, at the floor: the gate the great bell's fall wakes, and the sanctum with its treasure and the well home
-import { BLOCK_ID } from '../../world/blockIds.js';
+import { BLOCK_ID } from '../../world/blockIds.ts';
 import { AIR, box, room, rasterize, type Blueprint, type BoxWrite } from '../blueprint.ts';
 import type { Local } from '../types.ts';
 

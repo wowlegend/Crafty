@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import * as W from 'three/webgpu';
-import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,

@@ -9,7 +9,7 @@
 // around the player, rebuilt only when the set's version or the player's chunk changes.
 // The chunk size and chunkOf live in chunkLayout.js (the terrain worker needs them without this registry);
 // re-exported here so the streamer, block edits and the far-field mask keep one import.
-import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 export { CHUNK_SIZE, chunkOf };
 
 /**

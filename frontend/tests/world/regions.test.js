@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { climateFields, computeHeight, wildness, HOME_CALM_INNER, LAIR_SITE, LAIR_CALM_INNER } from '../../src/world/heightAt.js';
-import { pickBiome } from '../../src/world/biomeTable.js';
+import { pickBiome } from '../../src/world/biomeTable.ts';
 import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 
 // REGIONS (World W2, REVIEW:world-w1:regions). Past the home valley a biome is a region about a kilometre across, not a

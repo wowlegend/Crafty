@@ -6,8 +6,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 import { GOODS, forgeOffers } from '../../src/game/forge.js';
-import { blockForId } from '../../src/world/blockIds.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.js';
+import { blockForId } from '../../src/world/blockIds.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT } from '../../src/world/chunkLayout.ts';
 import { PLACE_GAIN } from '../../src/game/ember.js';
 
 // THE PLACE VERB, THROUGH THE FUNCTION THE VERB ROUTER CALLS (DECISIONS 2026-10-28 W1-H item 4: every placement spends

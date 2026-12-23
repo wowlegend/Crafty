@@ -16,7 +16,7 @@
 // may round off a corner the cells close; a gap like that is centimetres wide and is not counted.
 //
 // Pure, on bit sets, so it costs a chunk about a tenth of a millisecond.
-import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 
 const COLUMN_WORDS = CHUNK_HEIGHT / 32;
 

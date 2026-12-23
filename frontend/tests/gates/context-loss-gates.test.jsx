@@ -10,7 +10,7 @@ import { bootWorld, takeBootNote, BOOT_NOTE_KEY } from '../../src/game/worldBoot
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';
 import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
-import { voxelIndex } from '../../src/world/chunkLayout.js';
+import { voxelIndex } from '../../src/world/chunkLayout.ts';
 import { DEEP_FLOOR } from '../../src/world/oceanProfile.js';
 
 /**

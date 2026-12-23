@@ -1,7 +1,7 @@
 // stonework.ts — the dressed stone a mission's rooms wear: every face of the blueprint's blocks that a player can see, drawn
 // a centimetre proud of the voxels in photographed stone (render/surface.ts). The voxels under it stay what is walked on.
 import * as THREE from 'three';
-import { cornerAO } from '../world/vertexAO.js';
+import { cornerAO } from '../world/vertexAO.ts';
 import { AIR, UNTOUCHED, planCell } from './blueprint.ts';
 
 type Plan = Parameters<typeof planCell>[0];

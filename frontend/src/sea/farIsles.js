@@ -6,9 +6,9 @@ import { ISLANDS } from './seaLand.js';
 import { seaTreeless } from './seaColumn.js';
 import { toWorld } from '../missions/sites.ts';
 import { farGround } from '../world/farField.js';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { vegRandom } from '../world/worldNoise.js';
+import { vegRandom } from '../world/worldNoise.ts';
 
 const STRIDE = 2;
 /** Ground lower than this never shows: the far water lies flat over it. */

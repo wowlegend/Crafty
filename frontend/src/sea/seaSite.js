@@ -5,7 +5,7 @@
 // a dry walk from the Hearth to its cove. Every world gets one: the search scores each place and takes the best.
 import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
 import { isLandmarkChunk } from '../world/landmarks.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.js';
+import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.js';
 
 /** Radius of the water no shore reaches into (but the cove's), metres. */

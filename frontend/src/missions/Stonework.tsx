@@ -1,7 +1,7 @@
 // Stonework.tsx — a mission's dressed stone (stonework.ts), and the sky its metal mirrors.
 import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BLOCK_ID } from '../world/blockIds.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
 import { skyFrameRef } from '../render/mood.js';
 import { mirroredSky, surface, surfacesHere, type SurfaceKind } from '../render/surface.ts';
 import { stonework, type Shade } from './stonework.ts';

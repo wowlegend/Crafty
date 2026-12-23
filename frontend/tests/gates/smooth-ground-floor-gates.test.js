@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { floorInColumn } from '../../src/game/mobFloor.js';
 import { walkFaces } from '../_support/rapierGroundProbes.js';

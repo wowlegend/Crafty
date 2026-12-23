@@ -9,7 +9,7 @@
 // fought by standing in it.
 import { landmarkAt } from './shrines.js';
 import { archBoxes, shrineBoxes } from './landmarkShapes.js';
-import { chunkOf } from './chunkLayout.js';
+import { chunkOf } from './chunkLayout.ts';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;

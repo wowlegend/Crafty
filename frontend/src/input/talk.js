@@ -12,7 +12,7 @@ import { worldNow } from '../game/worldClock.js';
 import { playerPoint } from '../game/playerPoint.js';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.js';
-import { chunkOf } from '../world/chunkLayout.js';
+import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
 export const TALK_RANGE = 4;

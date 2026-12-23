@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { TREE_STRIDE, TREE_KINDS } from '../../src/world/treeKinds.js';
 import { loadTerrainWorker, workerVerbIo, readVoxel } from '../_support/terrainWorker.js';
 

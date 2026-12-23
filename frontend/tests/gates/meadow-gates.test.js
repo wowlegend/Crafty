@@ -4,7 +4,7 @@ import { clumpGeometry, meadowDensity, meadowDensityGLSL, layersAt, squareDistan
 import { createMeadowMaterial, meadowSetupGLSL, meadowVertexGLSL } from '../../src/render/meadowMaterial.js';
 import { meadowClumps, MEADOW_LAYERS } from '../../src/world/meadow.js';
 import { TIERS } from '../../src/render/quality.js';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 
 /**
  * THE MEADOW (docs/superpowers/plans/2026-12-18-meadow-tasks.md): grass clumps on every grass column, drawn per chunk as
