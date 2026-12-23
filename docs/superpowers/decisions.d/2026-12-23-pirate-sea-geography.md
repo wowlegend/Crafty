@@ -5,7 +5,7 @@
 mission sites: the worker, the far field and the main thread ask the same functions (`src/sea/seaColumn.js` a column at a
 time, `src/sea/pirateSea.js` for the places by name).
 
-**Where.** The search prefers bearings that are sea already (45% of the disc in the middle world), a dry straight walk from
+**Where.** The search prefers bearings that are sea already (44% of the disc in the median world), a dry straight walk from
 the Hearth to the cove (a neck of land carries it over an inlet; no water on it in 300 worlds), a warm shore, and few drowned
 shrines. It keeps off the home valley (285 m), the dragon's arena and the other missions' ground.
 
