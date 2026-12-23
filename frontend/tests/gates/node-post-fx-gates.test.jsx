@@ -32,7 +32,7 @@ const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
-const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
+const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
 const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
 const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
@@ -545,6 +545,41 @@ describe('the component', () => {
     }
     await h.unmount();
     expect(p.disposed).toBe(true);
+  });
+
+  // Until the chain is up, and while it waits for a shader behind the title, nothing may draw in its place, and the title's painting stays.
+  it('is the only thing that draws, and says when the world has a picture', async () => {
+    pipelines.length = 0;
+    const held = () => useGameStore.getState().pictureHeld;
+    const h = await mountR3F(<ChainDrawsAlone />);
+    const own = vi.spyOn(h.three().gl, 'render');
+    await h.step(3);
+    expect([own.mock.calls.length, held()], 'the scene went to the canvas with no chain').toEqual([0, true]);
+    h.render(<><ChainDrawsAlone /><NodePostFX withGodRays sunMesh={null} /></>);
+    await h.step(2);
+    expect([pipelines.length, own.mock.calls.length, held()], 'the sun is not up yet').toEqual([0, 0, true]);
+    const sun = new W.Mesh(new W.SphereGeometry(1), new W.MeshBasicNodeMaterial());
+    h.render(<><ChainDrawsAlone /><NodePostFX withGodRays sunMesh={sun} /></>);
+    await h.step(3);
+    expect(pipelines[0].renders.length).toBeGreaterThan(0);
+    expect([pipelines.length, own.mock.calls.length, held()]).toEqual([1, 0, false]);
+    await h.unmount();
+  });
+
+  it('writes the world\'s albedo and normal only once a tier shows the ambient light', async () => {
+    pipelines.length = 0;
+    const h = await mountR3F(<ChainDrawsAlone />);
+    Object.assign(h.three().gl, { backend: { isWebGPUBackend: true }, hasFeature: () => true });
+    const targets = async (props) => {
+      h.render(<NodePostFX {...props} />);
+      await h.step();
+      const [world] = nodesOf(pipelines.at(-1).outputNode, (n) => n instanceof WorldAndHandsPassNode);
+      return world.renderTarget.textures.map((t) => t.name).sort();
+    };
+    expect(await targets({ withAmbient: false })).toEqual(['output', 'velocity']);
+    expect(await targets({ withAmbient: true })).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
+    expect(pipelines.map((p) => p.disposed)).toEqual([true, false]);
+    await h.unmount();
   });
 });
 
