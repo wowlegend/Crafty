@@ -19,8 +19,8 @@
  *
  * Pure: no React, no store, no Three. Same contract as `saveSchema.js`, which consumes it.
  */
-import { BOSS_CONFIG } from './bossConfig.js';
-import { bossTierStats, bossCanReturn } from './bossTier.js';
+import { BOSS_CONFIG } from './bossConfig.ts';
+import { bossTierStats, bossCanReturn } from './bossTier.ts';
 
 const MAX_PHASE = BOSS_CONFIG.phases.length - 1;
 

@@ -4,7 +4,7 @@
 // moves it is told of: each browser then judges the strike against its own player where they truly stand, so a dodge that
 // was in time on your screen was in time. The dragon's own code (render/BossEntity.jsx) is a chunk that loads late, so
 // what arrives waits here for it.
-import { RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
+import { RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { BossState } from './codec.ts';
 import { act } from './role.ts';

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore, EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
-import { gearStatRows, STAT_ORDER } from '../../src/game/gearCompare.js';
+import { gearStatRows, STAT_ORDER } from '../../src/game/gearCompare.ts';
 
 // THE GEAR INSPECTOR DELETED THE DOWNSIDE OF EVERY SWAP.
 //

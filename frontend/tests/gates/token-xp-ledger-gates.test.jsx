@@ -6,7 +6,7 @@ import { useTreasureChests } from '../../src/QuestSystem.jsx';
 import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
-import { CHEST_LOOT } from '../../src/data/lootTables.js';
+import { CHEST_LOOT } from '../../src/data/lootTables.ts';
 import { consumeEffect } from '../../src/game/consumables.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),

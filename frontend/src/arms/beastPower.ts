@@ -17,7 +17,7 @@ import { requestZone } from '../game/elemancerChannel.js';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.js';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.js';
 import { reached, dragonOnLine, show } from './armsWorld.ts';
 import { stagger } from './strike.ts';

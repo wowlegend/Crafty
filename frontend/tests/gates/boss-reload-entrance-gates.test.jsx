@@ -4,7 +4,7 @@ import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { bossTierStats } from '../../src/game/bossTier.js';
+import { bossTierStats } from '../../src/game/bossTier.ts';
 
 /**
  * A RELOAD MID-FIGHT RESUMES THE FIGHT WITHOUT ITS ENTRANCE (REVIEW:w3b:reload-replays-entrance; DECISIONS 2026-10-30

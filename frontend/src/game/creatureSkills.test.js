@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CREATURE_SKILLS, stepCreatureSkills, engagedFoes } from './creatureSkills.js';
 import { CREATURE_TYPES } from './creatureIds.js';
-import { BOSS_TARGET_ID } from './bossCombat.js';
+import { BOSS_TARGET_ID } from './bossCombat.ts';
 import { ENGAGE_RADIUS } from './squadAI.js';
 
 const at = (x, z) => ({ x, y: 10, z });

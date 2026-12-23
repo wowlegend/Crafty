@@ -1,5 +1,5 @@
 /**
- * elementZones.js — S2-B4-M3: the ELEMANCER chemistry core (pure). A caller-owned registry
+ * elementZones.ts — S2-B4-M3: the ELEMANCER chemistry core (pure). A caller-owned registry
  * of element ZONES — stateful, time-acting surface effects (never voxel edits; the elemancer
  * no-re-mesh gate covers this file from birth). THE OVERLAP RULES ARE THE DESIGN (combinatorial
  * chemistry): same-kind nearby = REFRESH (no stack-stamping) · fire vs ice = ANNIHILATE both
@@ -8,26 +8,38 @@
  * the economy cap IS the perf cap. The M4 bridge owns the live registry + the tick; M6 owns
  * the look. All numbers Kevin-tunable.
  */
-import { bossTargets, ON_THE_GROUND } from './bossCombat.js';
+import type { DamageKind, DamageSource } from '../GameMethods.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Flat, Point } from '../types/place.ts';
+import { bossTargets, ON_THE_GROUND, type BossCombat } from './bossCombat.ts';
 
 export const MAX_ZONES = 8;
 const DEDUPE_DIST = 2;       // same-kind within this = refresh, not respawn (module-internal)
 export const AMP_RADIUS_MULT = 1.5; // the rune's gift
 export const AMP_TTL_MULT = 1.5;
 
+/** Metres, and seconds of world time. */
 export const ZONE_DEFS = {
   burning:    { radius: 2.5, ttl: 10 },
   frozen:     { radius: 3,   ttl: 12 },
   conductive: { radius: 3,   ttl: 8  },
   resonant:   { radius: 2,   ttl: 12 },
 };
+export type ZoneKind = keyof typeof ZONE_DEFS;
+/** A zone asked for, by an imbued impact (game/elemancerChannel.ts). */
+export interface ZoneSpec { kind: ZoneKind; pos: Point; radiusMult?: number }
+export interface Zone { id: number; kind: ZoneKind; pos: Point; radius: number; expiresAt: number; amplified: boolean }
+export interface ZoneRegistry { zones: Zone[]; nextId: number }
+/** What a zone acts on: a mob, or the dragon's record. */
+type Body = { id: EntityId; health: number; position: Flat; bodyRadius?: number } & Pick<Mob, 'zoneSlowMult'> & { isAggro?: boolean };
+type DamageFn = (id: EntityId, damage: number, type: DamageKind, source: DamageSource) => unknown;
 
-const OPPOSED = { burning: 'frozen', frozen: 'burning' };
+const OPPOSED: Partial<Record<ZoneKind, ZoneKind>> = { burning: 'frozen', frozen: 'burning' };
 
-const d2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
-const radiusMultOf = (spec) => (Number.isFinite(spec.radiusMult) && spec.radiusMult > 0 ? spec.radiusMult : 1);
+const d2 = (a: Flat, b: Flat) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+const radiusMultOf = ({ radiusMult = 1 }: ZoneSpec) => (Number.isFinite(radiusMult) && radiusMult > 0 ? radiusMult : 1);
 
-export function makeZoneRegistry() {
+export function makeZoneRegistry(): ZoneRegistry {
   return { zones: [], nextId: 1 };
 }
 
@@ -41,8 +53,8 @@ export function makeZoneRegistry() {
  * before that); a caller who hands spawnZone such a cast anyway gets the cap kept at the cost of the soonest of the cast's
  * own, never the newcomer `keep`.
  */
-function evictSoonest(reg, cast, keep) {
-  const soonest = (eligible) => {
+function evictSoonest(reg: ZoneRegistry, cast: ReadonlySet<Zone>, keep: Zone) {
+  const soonest = (eligible: (z: Zone) => boolean) => {
     let at = -1;
     for (let i = 0; i < reg.zones.length; i++) {
       const z = reg.zones[i];
@@ -61,7 +73,7 @@ function evictSoonest(reg, cast, keep) {
  * `cast` is the Set of zones this cast has painted or refreshed so far (castZone owns one); the zone returned joins it, and
  * the cap gives up a member only when the cast owns the whole board (evictSoonest). Left out, the zone is a cast of its own.
  */
-export function spawnZone(reg, spec, now, cast = new Set()) {
+export function spawnZone(reg: ZoneRegistry, spec: ZoneSpec, now: number, cast = new Set<Zone>()): Zone | null {
   const def = ZONE_DEFS[spec.kind];
   if (!def) return null;
   // Conflux (game/verbMods.js zoneRadiusMult) widens a zone the player painted; a missing or junk value is 1. The zone
@@ -97,7 +109,7 @@ export function spawnZone(reg, spec, now, cast = new Set()) {
     }
   }
 
-  const zone = {
+  const zone: Zone = {
     id: reg.nextId++,
     kind: spec.kind,
     pos: { x: spec.pos.x, y: spec.pos.y, z: spec.pos.z },
@@ -123,20 +135,21 @@ export const CHAIN_RANGE = 8;
  * spawning the impact's own zone, with the same `cast`. The chain stops when every zone on a full board is the cast's own:
  * one more leap could only evict a zone this cast painted.
  */
-export function spawnChain(reg, req, mobs, isTarget, now, cast = new Set()) {
+export function spawnChain<T extends { position: Point }>(reg: ZoneRegistry, req: ZoneSpec & { chain?: number }, mobs: readonly T[], isTarget: (e: T) => boolean, now: number, cast = new Set<Zone>()): (Zone | null)[] {
   const def = ZONE_DEFS[req?.kind];
-  const count = Number.isFinite(req?.chain) ? Math.floor(req.chain) : 0;
+  const chain = req?.chain ?? 0;
+  const count = Number.isFinite(chain) ? Math.floor(chain) : 0;
   if (!def || count <= 0 || !req.pos) return [];
   const radius = def.radius * radiusMultOf(req);
-  const candidates = [];
+  const candidates: { d: number; pos: Point }[] = [];
   for (const e of mobs || []) {
     if (!e || !e.position || !isTarget(e)) continue;
     const d = d2(e.position, req.pos);
     if (d <= CHAIN_RANGE ** 2 && d > radius ** 2) candidates.push({ d, pos: e.position });
   }
   candidates.sort((a, b) => a.d - b.d);
-  const covered = (pos) => reg.zones.some((z) => z.kind === req.kind && d2(z.pos, pos) <= z.radius ** 2);
-  const leaps = [];
+  const covered = (pos: Flat) => reg.zones.some((z) => z.kind === req.kind && d2(z.pos, pos) <= z.radius ** 2);
+  const leaps: (Zone | null)[] = [];
   for (const c of candidates) {
     if (leaps.length >= count) break;
     if (covered(c.pos)) continue;
@@ -152,22 +165,22 @@ export function spawnChain(reg, req, mobs, isTarget, now, cast = new Set()) {
  * what the cap evicts on the way is the soonest expiry among the rest of the board. `zone` is null when the impact
  * annihilated an opposed zone; a non-null `zone` is on the board when this returns (the bridge voices it).
  */
-export function castZone(reg, req, mobs, isTarget, now) {
-  const cast = new Set();
+export function castZone<T extends { position: Point }>(reg: ZoneRegistry, req: ZoneSpec & { chain?: number }, mobs: readonly T[], isTarget: (e: T) => boolean, now: number) {
+  const cast = new Set<Zone>();
   const zone = spawnZone(reg, req, now, cast);
   const leaps = spawnChain(reg, req, mobs, isTarget, now, cast);
   return { zone, leaps };
 }
 
 /** stepZones(reg, now) -> { expired } — the bridge ticks this at 15Hz (M4). */
-export function stepZones(reg, now) {
+export function stepZones(reg: ZoneRegistry, now: number) {
   const expired = reg.zones.filter((z) => now >= z.expiresAt);
   if (expired.length) reg.zones = reg.zones.filter((z) => now < z.expiresAt);
   return { expired };
 }
 
 /** clearZones(reg) — the dawn contract: zones never survive the day-flip. */
-export function clearZones(reg) {
+export function clearZones(reg: ZoneRegistry) {
   reg.zones = [];
 }
 
@@ -185,8 +198,8 @@ export const SLOW_MULT = 0.4; // frozen: mobs crawl at 40% (the mobsData speed l
  * damageFn(id, dmg, type, source) is always called with source 'hazard' (banks nothing).
  * The resonant lure sets isAggro (persists through the AI worker — the squad precedent).
  */
-export function applyZoneEffects(zones, mobs, damageFn) {
-  const frozenIds = new Set();
+export function applyZoneEffects(zones: readonly Zone[], mobs: readonly Body[], damageFn: DamageFn) {
+  const frozenIds = new Set<EntityId>();
   for (const z of zones) {
     if (z.kind !== 'frozen') continue;
     for (const e of mobs) {
@@ -222,6 +235,6 @@ export function applyZoneEffects(zones, mobs, damageFn) {
 
 // A zone paints the ground, so it reaches the dragon only when the dragon is down on it (bossCombat bossTargets).
 /** One FX tick over `mobs` and the dragon's record while it fights on the ground: what the bridge runs. */
-export function tickZoneEffects(zones, mobs, damageFn, rec) {
+export function tickZoneEffects(zones: readonly Zone[], mobs: readonly Mob[], damageFn: DamageFn, rec?: BossCombat) {
   applyZoneEffects(zones, bossTargets(mobs, rec, ON_THE_GROUND), damageFn);
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { launchFireball, stepFireball, fireballSource, lavaBurns } from '../../src/game/dragonMoves.js';
+import { launchFireball, stepFireball, fireballSource, lavaBurns } from '../../src/game/dragonMoves.ts';
 
 // AUDIT:ultra-1101:5-render-2: the dragon's fireball and lava hits point the damage glow at where they came from,
 // through the real store's damagePlayer and the same pure steps and source points BossEntity uses. The player faces

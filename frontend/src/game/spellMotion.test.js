@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeSpellMotion } from './spellMotion.js';
+import { computeSpellMotion } from './spellMotion.ts';
 
 // v7-S3.1: per-element MOTION GRAMMAR (pure). Replaces the single shared 1+sin(phase)*flicker pulse +
 // hardcoded uniform spin that made all 4 spells "breathe"/tumble identically. Deterministic given

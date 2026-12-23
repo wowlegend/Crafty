@@ -8,7 +8,7 @@
  * APPLIES (positions ground-snapped, damage via damageMob(...,'ally'), isAggro set).
  * Player dead -> empty orders (atomic disengage, the §4 edge contract).
  */
-import { bossTargets, ON_THE_GROUND } from './bossCombat.js';
+import { bossTargets, ON_THE_GROUND } from './bossCombat.ts';
 
 export const FOLLOW_RING = { min: 3, max: 5 };
 export const ENGAGE_RADIUS = 18;   // hostiles must be near the PLAYER to be squad targets

@@ -1,6 +1,8 @@
-// dragonFlight.js: where the Shadow Dragon's body goes, from what its machine (game/dragonMoves.js) has it doing. Pure:
+// dragonFlight.ts: where the Shadow Dragon's body goes, from what its machine (game/dragonMoves.js) has it doing. Pure:
 // the component (render/BossEntity.jsx) hands it the dragon's place and draws it where this says.
-import { DRAGON_MOVES, dashUnderWay, dragonYaw, wrapAngle } from './dragonMoves.js';
+import type { Point } from '../types/place.ts';
+import type { BossCombat } from './bossCombat.ts';
+import { DRAGON_MOVES, dashUnderWay, dragonYaw, isDash, wrapAngle } from './dragonMoves.ts';
 
 /** How far its middle stands over the ground it is on. */
 export const LANDED_Y = 0.8;
@@ -12,10 +14,13 @@ const NEAR_M = 4.6;
 const FALL_MPS2 = 34;
 const TURN_SKY = 3.4, TURN_GROUND = 2.1;
 
+/** Its place, its heading, and how fast it falls. */
+export interface Flier extends Point { yaw: number; vy: number }
+
 /**
- * One frame: moves `at` ({ x, y, z, yaw, vy }) by `dt` seconds of world time. `prey`: whoever it hunts. Returns 'landed' on the frame a falling dragon meets the ground, else null.
+ * One frame: moves `at` by `dt` seconds of world time. `prey`: whoever it hunts. Returns 'landed' on the frame a falling dragon meets the ground, else null.
  */
-export function flyDragon(rec, at, { prey, speed, groundY, now, dt }) {
+export function flyDragon(rec: BossCombat, at: Flier, { prey, speed, groundY, now, dt }: { prey: Point; speed: number; groundY: number; now: number; dt: number }): 'landed' | null {
   const down = rec.staggerUntil > now || rec.knockdownUntil > now;
   const floor = groundY + LANDED_Y;
   if (rec.pinned) { turn(at, dragonYaw(rec, prey.x - at.x, prey.z - at.z, 0, 0), Infinity, dt); return null; }
@@ -29,8 +34,8 @@ export function flyDragon(rec, at, { prey, speed, groundY, now, dt }) {
   }
   at.vy = 0;
   const name = rec.move ?? rec.strike;
-  const m = name ? DRAGON_MOVES[name] : null;
-  if (m?.dash) {
+  if (name && isDash(name)) {
+    const m = DRAGON_MOVES[name];
     const air = name === 'swoop';
     const heading = rec.aimHeading;
     if (rec.move && !dashUnderWay(rec, now)) {
@@ -48,7 +53,7 @@ export function flyDragon(rec, at, { prey, speed, groundY, now, dt }) {
     turn(at, heading, Infinity, dt);
     return null;
   }
-  if (m?.flyToAim) {
+  if (name && 'flyToAim' in DRAGON_MOVES[name]) {
     const left = Math.max((rec.castUntil - now) / 1000, dt);
     const k = Math.min(1, dt / left);
     at.x += (rec.aimX - at.x) * k; at.z += (rec.aimZ - at.z) * k;
@@ -74,8 +79,7 @@ export function flyDragon(rec, at, { prey, speed, groundY, now, dt }) {
   }
   // On the ground: it walks at its prey and turns no faster than a body its size does, so its flank can be won.
   if (name === 'breath') {
-    const m2 = DRAGON_MOVES.breath;
-    turn(at, rec.strike ? Math.atan2(dx, dz) : rec.aimHeading, rec.strike ? m2.turn : TURN_GROUND * 2, dt);
+    turn(at, rec.strike ? Math.atan2(dx, dz) : rec.aimHeading, rec.strike ? DRAGON_MOVES.breath.turn : TURN_GROUND * 2, dt);
   } else if (name === 'tailSweep') {
     turn(at, rec.aimHeading, Infinity, dt);
   } else if (name && name !== 'takeoff' && name !== 'rage') {
@@ -93,7 +97,7 @@ export function flyDragon(rec, at, { prey, speed, groundY, now, dt }) {
   return null;
 }
 
-function turn(at, want, rate, dt) {
+function turn(at: Flier, want: number | null, rate: number, dt: number) {
   if (want === null) return;
   const gap = wrapAngle(want - at.yaw);
   const most = rate * dt;

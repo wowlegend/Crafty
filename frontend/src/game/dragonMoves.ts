@@ -1,4 +1,4 @@
-// dragonMoves.js: what the Shadow Dragon does, as a pure machine. Imported only by the dragon's lazy chunk.
+// dragonMoves.ts: what the Shadow Dragon does, as a pure machine. Imported only by the dragon's lazy chunk.
 //
 // It fights from two stances. In the SKY it circles out of a sword's reach and works through a short programme (fireballs,
 // swoops, a rain of fire once enraged), then lands. On the GROUND it hunts, picks its move by where the player stands (jaws
@@ -9,52 +9,88 @@
 // Then it strikes at once, or, with `strikeMs`, over a while: the breath, and the two dashes that hit what they run into.
 // stepDragon mutates the shared record (game/bossCombat.js) and returns what happened as events the component applies.
 // Parryable windups write windupUntil, which the perfect dodge reads; the rest write castUntil.
-import { bossTierStats } from './bossTier.js';
-import { shrineWard } from './frontier.js';
+import type { Flat, Point, Triple } from '../types/place.ts';
+import type { BossCombat } from './bossCombat.ts';
+import { bossTierStats, type Trick } from './bossTier.ts';
+import { shrineWard } from './frontier.ts';
 
 const DEG = Math.PI / 180;
 
+/** A move's measures: metres, radians, ms. Each has the ones it needs. */
+interface Move {
+  readonly stance: 'sky' | 'ground' | 'any';
+  readonly windupMs: number;
+  readonly parryable: boolean;
+  readonly cooldownMs?: number;
+  readonly radius?: number;
+  readonly reach?: number;
+  readonly length?: number;
+  readonly arc?: number;
+  readonly reachY?: number;
+  readonly speed?: number;
+  readonly holdMs?: number;
+  readonly touch?: number;
+  readonly strikeMs?: number;
+  readonly tickMs?: number;
+  readonly turn?: number;
+  readonly count?: number;
+  readonly spread?: number;
+  readonly hit?: number;
+  readonly push?: number;
+  readonly lift?: number;
+  readonly dash?: true;
+  readonly flyToAim?: true;
+  readonly lands?: true;
+  readonly placeAtStart?: true;
+}
 /** The moves and their numbers. `hit` is a share of the dragon's base damage in its phase. */
-export const DRAGON_MOVES = Object.freeze({
+export const DRAGON_MOVES = {
   // From the sky. The fireball flies at `speed` to its mark and bursts there, hitting within `radius` of the mark and
   // `reachY` of its height. The swoop and the charge are dashes: `holdMs` lined up on the lane, then along it at `speed`,
   // through the player's place and out to `length`; windupUntil is when it gets to that place.
-  fireball: Object.freeze({ stance: 'sky', windupMs: 600, radius: 1.8, reachY: 2, speed: 20, parryable: false }),
-  swoop: Object.freeze({ stance: 'sky', holdMs: 750, speed: 24, length: 30, touch: 2.7, windupMs: 1400, strikeMs: 900, hit: 1.2, push: 26, lift: 9, parryable: true, dash: true }),
-  barrage: Object.freeze({ stance: 'sky', windupMs: 900, radius: 1.9, count: 9, spread: 9, parryable: false }),
+  fireball: { stance: 'sky', windupMs: 600, radius: 1.8, reachY: 2, speed: 20, parryable: false },
+  swoop: { stance: 'sky', holdMs: 750, speed: 24, length: 30, touch: 2.7, windupMs: 1400, strikeMs: 900, hit: 1.2, push: 26, lift: 9, parryable: true, dash: true },
+  barrage: { stance: 'sky', windupMs: 900, radius: 1.9, count: 9, spread: 9, parryable: false },
   // A returning dragon's: it marks the player's place, falls on it and is down.
-  diveBomb: Object.freeze({ stance: 'sky', windupMs: 1100, radius: 4, reachY: 3, hit: 1.5, push: 28, lift: 10, parryable: false, flyToAim: true, lands: true }),
+  diveBomb: { stance: 'sky', windupMs: 1100, radius: 4, reachY: 3, hit: 1.5, push: 28, lift: 10, parryable: false, flyToAim: true, lands: true },
   // On the ground.
-  bite: Object.freeze({ stance: 'ground', windupMs: 520, reach: 5, arc: 90 * DEG, cooldownMs: 1300, hit: 1, parryable: true }),
-  tailSweep: Object.freeze({ stance: 'ground', windupMs: 520, radius: 6.5, arc: 230 * DEG, cooldownMs: 2600, hit: 0.9, push: 24, lift: 8, parryable: true }),
-  breath: Object.freeze({ stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1700, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.3, parryable: false }),
-  charge: Object.freeze({ stance: 'ground', holdMs: 650, speed: 17, length: 26, touch: 2.7, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true }),
-  roar: Object.freeze({ stance: 'ground', windupMs: 900, radius: 9, cooldownMs: 9000, hit: 0.9, parryable: false }),
+  bite: { stance: 'ground', windupMs: 520, reach: 5, arc: 90 * DEG, cooldownMs: 1300, hit: 1, parryable: true },
+  tailSweep: { stance: 'ground', windupMs: 520, radius: 6.5, arc: 230 * DEG, cooldownMs: 2600, hit: 0.9, push: 24, lift: 8, parryable: true },
+  breath: { stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1700, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.3, parryable: false },
+  charge: { stance: 'ground', holdMs: 650, speed: 17, length: 26, touch: 2.7, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true },
+  roar: { stance: 'ground', windupMs: 900, radius: 9, cooldownMs: 9000, hit: 0.9, parryable: false },
   // 750 is the lava zone's own forming ring (render/BossEntity.jsx): placed as the move starts, so its ring is the warning.
-  lava: Object.freeze({ stance: 'ground', windupMs: 750, radius: 2.75, reachY: 2, cooldownMs: 6500, parryable: false, placeAtStart: true }),
-  summon: Object.freeze({ stance: 'ground', windupMs: 700, radius: 7, cooldownMs: 24000, parryable: false }),
+  lava: { stance: 'ground', windupMs: 750, radius: 2.75, reachY: 2, cooldownMs: 6500, parryable: false, placeAtStart: true },
+  summon: { stance: 'ground', windupMs: 700, radius: 7, cooldownMs: 24000, parryable: false },
   // Its wings throw whoever is under them back, and it is up.
-  takeoff: Object.freeze({ stance: 'ground', windupMs: 700, radius: 6, push: 20, lift: 6, hit: 0, parryable: false }),
+  takeoff: { stance: 'ground', windupMs: 700, radius: 6, push: 20, lift: 6, hit: 0, parryable: false },
   // A phase breaking: nothing stops it.
-  rage: Object.freeze({ stance: 'any', windupMs: 1300, radius: 11, push: 34, lift: 12, hit: 0, parryable: false }),
-});
+  rage: { stance: 'any', windupMs: 1300, radius: 11, push: 34, lift: 12, hit: 0, parryable: false },
+} as const satisfies Record<string, Move>;
+export type DragonMove = keyof typeof DRAGON_MOVES;
+type With<Measure extends keyof Move> = { [K in DragonMove]: (typeof DRAGON_MOVES)[K] extends Record<Measure, unknown> ? K : never }[DragonMove];
+/** The moves whose strike lasts. */
+export type Strike = With<'strikeMs'>;
+type Dash = With<'dash'>;
+const lasts = (name: DragonMove): name is Strike => 'strikeMs' in DRAGON_MOVES[name];
+export const isDash = (name: DragonMove): name is Dash => 'dash' in DRAGON_MOVES[name];
 
 /** Every dragon has these; the rest are a tier's tricks (game/bossTier.js), which the lit shrines take away. */
-export const CORE_MOVES = Object.freeze(['swoop', 'bite', 'tailSweep', 'breath', 'charge', 'roar', 'takeoff', 'rage']);
+export const CORE_MOVES: readonly DragonMove[] = ['swoop', 'bite', 'tailSweep', 'breath', 'charge', 'roar', 'takeoff', 'rage'];
 /** Moves a trick brings with it: the rain of fire is the fireball's. */
-const COMES_WITH = Object.freeze({ barrage: 'fireball' });
+const COMES_WITH: Readonly<Partial<Record<DragonMove, Trick>>> = { barrage: 'fireball' };
 
 /** What it does in the sky, by phase, before it lands. In phase two it flies only at a player it cannot walk to. */
-const SKY = Object.freeze([
-  Object.freeze(['fireball', 'fireball', 'swoop', 'fireball', 'fireball', 'swoop']),
-  Object.freeze(['fireball', 'fireball', 'swoop']),
-  Object.freeze(['barrage', 'swoop', 'fireball', 'fireball', 'swoop']),
-]);
+const SKY: readonly (readonly DragonMove[])[] = [
+  ['fireball', 'fireball', 'swoop', 'fireball', 'fireball', 'swoop'],
+  ['fireball', 'fireball', 'swoop'],
+  ['barrage', 'swoop', 'fireball', 'fireball', 'swoop'],
+];
 /** By phase: how long it stays on the ground, the breath it takes between moves, how many bites come in a row. */
-const GROUND_MS = Object.freeze([13000, Infinity, 17000]);
-const GAP_MS = Object.freeze([850, 600, 420]);
-const SKY_GAP_MS = Object.freeze([700, 700, 450]);
-const BITES = Object.freeze([1, 2, 3]);
+const GROUND_MS = [13000, Infinity, 17000];
+const GAP_MS = [850, 600, 420];
+const SKY_GAP_MS = [700, 700, 450];
+const BITES = [1, 2, 3];
 const BITE_GAP_MS = 120;
 /** A dragon brought down out of the sky lies there at least this long: the reward for the dodge or the shot that did it. */
 export const FALLEN_MS = 3600;
@@ -73,7 +109,7 @@ const BODY_REACH_Y = 3.5;
 export const FIREBALL_BURST_UP = 1.1;
 
 /** The roar's strength at `d` metres: 1 at the dragon, falling to 0.4 at its radius, and 0 beyond. */
-export function roarFalloff(d) {
+export function roarFalloff(d: number) {
   const r = DRAGON_MOVES.roar.radius;
   if (!(d <= r)) return 0;
   return 1 - 0.6 * (Math.max(0, d) / r);
@@ -81,10 +117,10 @@ export function roarFalloff(d) {
 const ROAR_PUSH = 36, ROAR_LIFT = 14;
 
 /** What a return learns on top of its tier's tricks. The ward never takes it: a return stays a harder fight. */
-const LEARNED = ['diveBomb'];
+const LEARNED: readonly DragonMove[] = ['diveBomb'];
 
-const TRICKS = new Map();
-function tricksOf(tier, shrinesLit) {
+const TRICKS = new Map<string, readonly DragonMove[]>();
+function tricksOf(tier: number, shrinesLit: number) {
   const key = `${tier}|${shrineWard(shrinesLit)}`;
   let t = TRICKS.get(key);
   if (!t) {
@@ -95,74 +131,106 @@ function tricksOf(tier, shrinesLit) {
   return t;
 }
 
-/** The context a step reads, written into `out` (a frame loop hands the same object every frame). `wall`: something as
- *  high as its chest stands right ahead of it. */
-export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = player, follows = false, playerAlive, invincible, groundY, damage, wall = false }, out = {}) {
+/** The context a step reads. */
+export interface DragonCtx {
+  phase: number;
+  /** The moves it knows past the core ones. */
+  tricks: readonly DragonMove[];
+  /** The player at this browser: what lands is judged against them. */
+  player: Point;
+  /** Whoever it hunts, a friend perhaps: what it starts is aimed at them. */
+  prey: Point;
+  /** Another browser flies it, and starts its moves. */
+  follows: boolean;
+  playerAlive: boolean;
+  invincible: boolean;
+  groundY: number;
+  damage: number;
+  /** Something as high as its chest stands right ahead of it. */
+  wall: boolean;
+}
+type CtxIn = Omit<DragonCtx, 'tricks' | 'prey' | 'follows' | 'wall'> & Partial<Pick<DragonCtx, 'prey' | 'follows' | 'wall'>> & { bossTier: number; shrinesLit?: number };
+
+/** The context, written into `out` (a frame loop hands the same object every frame). */
+export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = player, follows = false, playerAlive, invincible, groundY, damage, wall = false }: CtxIn, out: Partial<DragonCtx> = {}): DragonCtx {
   out.phase = phase;
   out.tricks = tricksOf(bossTier, shrinesLit);
-  out.player = player; // the player at this browser: what lands is judged against them
-  out.prey = prey; // whoever it hunts, a friend perhaps: what it starts is aimed at them
-  out.follows = follows; // another browser flies it, and starts its moves
+  out.player = player;
+  out.prey = prey;
+  out.follows = follows;
   out.playerAlive = playerAlive;
   out.invincible = invincible;
   out.groundY = groundY;
   out.damage = damage;
   out.wall = wall;
-  return out;
+  return out as DragonCtx; // every field of it is written above
 }
 
-const NO_EVENTS = Object.freeze([]);
-const flat = (rec, p) => Math.hypot(p.x - rec.position.x, p.z - rec.position.z);
-export const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const bearing = (rec, p) => Math.atan2(p.x - rec.position.x, p.z - rec.position.z);
+/** What a step did, for the component to show and to land. */
+export type DragonEvent =
+  | { type: 'windup'; move: DragonMove; until: number; at: Flat; heading: number; radius: number; arc?: number }
+  | { type: 'release' | 'whiff' | 'crash'; move: DragonMove }
+  | { type: 'strike'; move: DragonMove; damage: number; knockback: Point | null }
+  | { type: 'launch'; move: 'fireball'; at: Point }
+  | { type: 'lava'; at: Flat }
+  | { type: 'barrage'; marks: ReturnType<typeof barrageMarks> }
+  | { type: 'summon'; at: Flat[] }
+  | { type: 'fall' };
+
+/** One list for every step in which nothing happens; frozen, so whoever adds to what a step returned copies it first. */
+const NO_EVENTS = Object.freeze<DragonEvent[]>([]) as DragonEvent[];
+type Placed = { readonly position: Flat };
+const flat = (rec: Placed, p: Flat) => Math.hypot(p.x - rec.position.x, p.z - rec.position.z);
+export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const bearing = (rec: Placed, p: Flat) => Math.atan2(p.x - rec.position.x, p.z - rec.position.z);
 /** Where its windup began: what its decal is drawn from, though the bite lunges on. */
 const _from = { position: { x: 0, z: 0 } };
-const from = (rec) => { _from.position.x = rec.fromX; _from.position.z = rec.fromZ; return _from; };
-const level = (rec, p, reachY = BODY_REACH_Y) => Math.abs(p.y - rec.position.y) <= reachY;
-const knows = (name, ctx) => CORE_MOVES.includes(name) || ctx.tricks.includes(COMES_WITH[name] ?? name);
-const open = (ctx) => ctx.playerAlive && !ctx.invincible;
+const from = (rec: BossCombat) => { _from.position.x = rec.fromX; _from.position.z = rec.fromZ; return _from; };
+const level = (rec: BossCombat, p: Point, reachY = BODY_REACH_Y) => Math.abs(p.y - rec.position.y) <= reachY;
+const knows = (name: DragonMove, ctx: DragonCtx) => CORE_MOVES.includes(name) || ctx.tricks.includes(COMES_WITH[name] ?? name);
+const open = (ctx: DragonCtx) => ctx.playerAlive && !ctx.invincible;
 
 /** Whether a player at `p` stands in a sector `arc` wide about `heading`, `reach` metres long, in front of `rec`. */
-function inSector(rec, p, heading, arc, reach) {
+function inSector(rec: Placed, p: Flat, heading: number, arc: number, reach: number) {
   const d = flat(rec, p);
   return d <= reach && (d < 1e-6 || Math.abs(wrapAngle(bearing(rec, p) - heading)) <= arc / 2);
 }
 
 /** Whether the bite winding up on `rec` lands on a player at `p`. */
-export function biteLands(rec, p) {
+export function biteLands(rec: BossCombat, p: Point) {
   const m = DRAGON_MOVES.bite;
   return level(rec, p) && inSector(from(rec), p, rec.aimHeading, m.arc, m.reach);
 }
 /** Whether the tail, sweeping behind the way it faces, lands on a player at `p`. */
-export function sweepLands(rec, p) {
+export function sweepLands(rec: BossCombat, p: Point) {
   const m = DRAGON_MOVES.tailSweep;
   return level(rec, p) && inSector(from(rec), p, rec.aimHeading + Math.PI, m.arc, m.radius);
 }
 /** Whether the fire it breathes, the way it faces now, is on a player at `p`. */
-export function breathLands(rec, p) {
+export function breathLands(rec: BossCombat, p: Point) {
   const m = DRAGON_MOVES.breath;
   return level(rec, p, m.reachY) && inSector(rec, p, rec.yaw, m.arc, m.reach);
 }
 /** Whether an armed lava zone centred at `at` burns a player at `p`: a jump does not clear it, a pillar does. */
-export function lavaBurns(at, p) {
+export function lavaBurns(at: Point, p: Point) {
   const m = DRAGON_MOVES.lava;
   return Math.hypot(p.x - at.x, p.z - at.z) < m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 /** Whether a dive-bomb aimed at `at` lands on a player at `p`. */
-export function diveBombLands(at, p) {
+export function diveBombLands(at: Point, p: Point) {
   const m = DRAGON_MOVES.diveBomb;
   return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 /** Whether a fireball aimed at `at` hits a player at `p` when it bursts. */
-export function fireballLands(at, p) {
+export function fireballLands(at: Point, p: Point) {
   const m = DRAGON_MOVES.fireball;
   return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 
 /** How long `name` winds up on a player at `d` metres: a dash takes as long as the way to them. */
-export function windupMsFor(name, d) {
+export function windupMsFor(name: DragonMove, d: number) {
   const m = DRAGON_MOVES[name];
-  return m.dash ? m.holdMs + (Math.min(d, m.length) / m.speed) * 1000 : m.windupMs;
+  return 'dash' in m ? m.holdMs + (Math.min(d, m.length) / m.speed) * 1000 : m.windupMs;
 }
 
 /**
@@ -170,7 +238,7 @@ export function windupMsFor(name, d) {
  * committed aim. Returns the windup event, which carries what the decal shows. The machine's start, a friend's browser
  * told of a move, and the tests' planted moves all come through here.
  */
-export function windUp(name, rec, aim, until, now = 0) {
+export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: number, now = 0): DragonEvent {
   const m = DRAGON_MOVES[name];
   rec.move = name;
   rec.moveFrom = now;
@@ -181,16 +249,17 @@ export function windUp(name, rec, aim, until, now = 0) {
   // The tail goes round behind it, so it stays facing as it does; every other move turns to its mark.
   rec.aimHeading = name === 'tailSweep' ? rec.yaw || 0 : Math.atan2(aim.x - p.x, aim.z - p.z);
   rec.struck = false;
-  const ev = { type: 'windup', move: name, until, at: { x: p.x, z: p.z }, heading: rec.aimHeading, radius: m.reach ?? m.radius ?? m.length };
-  if (m.arc) ev.arc = m.arc;
+  const radius = 'reach' in m ? m.reach : 'radius' in m ? m.radius : m.length;
+  const ev: DragonEvent = { type: 'windup', move: name, until, at: { x: p.x, z: p.z }, heading: rec.aimHeading, radius };
+  if ('arc' in m) ev.arc = m.arc;
   if (name === 'tailSweep') ev.heading = wrapAngle(rec.aimHeading + Math.PI);
   if (name === 'fireball' || name === 'diveBomb' || name === 'lava' || name === 'barrage') ev.at = { x: aim.x, z: aim.z };
-  if (name === 'barrage') ev.radius = m.spread;
+  if (name === 'barrage') ev.radius = DRAGON_MOVES.barrage.spread;
   return ev;
 }
 
-function start(name, rec, ctx, now) {
-  const m = DRAGON_MOVES[name];
+function start(name: DragonMove, rec: BossCombat, ctx: DragonCtx, now: number): DragonEvent[] {
+  const m: Move = DRAGON_MOVES[name];
   const prey = ctx.prey ?? ctx.player;
   if (m.cooldownMs) rec.cooldowns[name] = now + m.cooldownMs;
   const ev = windUp(name, rec, prey, now + windupMsFor(name, flat(rec, prey)), now);
@@ -198,35 +267,36 @@ function start(name, rec, ctx, now) {
 }
 
 /** The way the dragon would face this frame: through a windup its committed heading, else its way; null keeps the last. */
-export function dragonYaw(rec, toPlayerX, toPlayerZ, pathX, pathZ) {
+export function dragonYaw(rec: BossCombat, toPlayerX: number, toPlayerZ: number, pathX: number, pathZ: number) {
   if (rec.move && rec.move !== 'takeoff' && rec.move !== 'rage') return rec.aimHeading;
   const x = rec.pinned || rec.stance === 'ground' ? toPlayerX : pathX;
   const z = rec.pinned || rec.stance === 'ground' ? toPlayerZ : pathZ;
   return Math.hypot(x, z) > 0.1 ? Math.atan2(x, z) : null;
 }
 
-/** A fireball from `from` to FIREBALL_BURST_UP over `at`, its mark, written into `out`: where it is, its direction, the
- *  metres left to its burst, and its mark. */
-export function launchFireball(from, at, out = {}) {
+/** A fireball in flight: where it is, its direction, the metres left to its burst, and its mark. */
+export interface Flight extends Point { dx: number; dy: number; dz: number; left: number; at: Point }
+/** A fireball from `from` to FIREBALL_BURST_UP over `at`, its mark, written into `out`. */
+export function launchFireball(from: Point, at: Point, out: Partial<Flight> = {}): Flight {
   const dx = at.x - from.x, dy = at.y + FIREBALL_BURST_UP - from.y, dz = at.z - from.z;
   const len = Math.hypot(dx, dy, dz);
   out.x = from.x; out.y = from.y; out.z = from.z;
   out.dx = len > 0 ? dx / len : 0; out.dy = len > 0 ? dy / len : 0; out.dz = len > 0 ? dz / len : 0;
   out.left = len;
   out.at = at;
-  return out;
+  return out as Flight; // every field of it is written above
 }
 
 /** How far back along its flight a burst fireball's hit is shown from, so the glow points the way it came. */
 export const FIREBALL_SOURCE_BACK_M = 4;
-export function fireballSource(f) {
+export function fireballSource(f: Flight): Triple {
   const b = FIREBALL_SOURCE_BACK_M;
   return [f.x - f.dx * b, f.y - f.dy * b, f.z - f.dz * b];
 }
 
 /** Advance a launched fireball `dt` seconds: 'flying' until it arrives, then 'hit' or 'miss' on a player at `p`. It bursts
  *  on its mark and nowhere on the way. */
-export function stepFireball(f, dt, p) {
+export function stepFireball(f: Flight, dt: number, p: Point): 'flying' | 'hit' | 'miss' {
   const step = Math.min(DRAGON_MOVES.fireball.speed * dt, f.left);
   f.x += f.dx * step; f.y += f.dy * step; f.z += f.dz * step;
   f.left -= step;
@@ -235,8 +305,8 @@ export function stepFireball(f, dt, p) {
 }
 
 /** Where the rain of fire falls round `aim`: one on the player's place, the rest about it, the same for every browser that
- *  was told the aim. Each: { x, y, z, afterMs }. */
-export function barrageMarks(aim) {
+ *  was told the aim. */
+export function barrageMarks(aim: Point) {
   const m = DRAGON_MOVES.barrage;
   const turn = (aim.x * 12.9898 + aim.z * 78.233) % (Math.PI * 2);
   return Array.from({ length: m.count }, (_, i) => {
@@ -246,47 +316,49 @@ export function barrageMarks(aim) {
 }
 
 /** A strike of `mult` times the base hit that throws the player out from (x, z), `push` across and `lift` up. */
-function shove(move, ctx, x, z, mult, push, lift) {
+function shove(move: DragonMove, ctx: DragonCtx, x: number, z: number, mult: number, push: number, lift: number): DragonEvent {
   const dx = ctx.player.x - x, dz = ctx.player.z - z;
   const d = Math.hypot(dx, dz);
   const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0;
   return { type: 'strike', move, damage: ctx.damage * mult, knockback: { x: nx * push, y: lift, z: nz * push } };
 }
 
-function resolve(name, rec, ctx, now) {
-  const m = DRAGON_MOVES[name];
-  if (m.lands) land(rec, ctx, now);
-  if (m.strikeMs) {
-    rec.strike = name; rec.strikeUntil = now + m.strikeMs; rec.nextTickAt = now;
-    return m.dash ? NO_EVENTS : [{ type: 'release', move: name }];
+function resolve(name: DragonMove, rec: BossCombat, ctx: DragonCtx, now: number): DragonEvent[] {
+  if ('lands' in DRAGON_MOVES[name]) land(rec, ctx, now);
+  if (lasts(name)) {
+    rec.strike = name; rec.strikeUntil = now + DRAGON_MOVES[name].strikeMs; rec.nextTickAt = now;
+    return isDash(name) ? NO_EVENTS : [{ type: 'release', move: name }];
   }
   if (name === 'lava') return NO_EVENTS;
   if (name === 'fireball') return [{ type: 'launch', move: 'fireball', at: { x: rec.aimX, y: rec.aimY, z: rec.aimZ } }];
   if (name === 'barrage') return [{ type: 'barrage', marks: barrageMarks({ x: rec.aimX, y: rec.aimY, z: rec.aimZ }) }];
   const p = rec.position;
   if (name === 'summon') {
+    const m = DRAGON_MOVES.summon;
     const a = Math.atan2((ctx.prey ?? ctx.player).z - p.z, (ctx.prey ?? ctx.player).x - p.x) + Math.PI / 2;
     return [{ type: 'summon', at: [{ x: p.x + Math.cos(a) * m.radius, z: p.z + Math.sin(a) * m.radius }, { x: p.x - Math.cos(a) * m.radius, z: p.z - Math.sin(a) * m.radius }] }];
   }
+  const m = DRAGON_MOVES[name];
   if (name === 'takeoff') { rec.stance = 'sky'; rec.step = 0; rec.nextAt = now + SKY_GAP_MS[ctx.phase] + 600; }
   const d = flat(rec, ctx.player);
   const lands = open(ctx) && (name === 'bite' ? biteLands(rec, ctx.player)
     : name === 'tailSweep' ? sweepLands(rec, ctx.player)
       : name === 'diveBomb' ? diveBombLands({ x: rec.aimX, y: rec.aimY, z: rec.aimZ }, ctx.player)
         : name === 'roar' ? roarFalloff(d) > 0
-          : d <= m.radius && level(rec, ctx.player, 6));
+          : d <= DRAGON_MOVES[name].radius && level(rec, ctx.player, 6));
   if (!lands) return [{ type: 'whiff', move: name }];
   if (name === 'bite') return [{ type: 'strike', move: name, damage: ctx.damage * m.hit, knockback: null }];
   if (name === 'roar') { const f = roarFalloff(d); return [shove(name, ctx, p.x, p.z, m.hit * f, ROAR_PUSH * f, ROAR_LIFT * f)]; }
-  return [name === 'diveBomb' ? shove(name, ctx, rec.aimX, rec.aimZ, m.hit, m.push, m.lift) : shove(name, ctx, p.x, p.z, m.hit, m.push, m.lift)];
+  const { hit, push, lift } = DRAGON_MOVES[name];
+  return [name === 'diveBomb' ? shove(name, ctx, rec.aimX, rec.aimZ, hit, push, lift) : shove(name, ctx, p.x, p.z, hit, push, lift)];
 }
 
-function land(rec, ctx, now) {
+function land(rec: BossCombat, ctx: DragonCtx, now: number) {
   rec.stance = 'ground'; rec.stanceUntil = now + GROUND_MS[ctx.phase]; rec.closeSince = 0;
 }
 
 /** A dash under way: it hits what it runs into, once, and a charge that meets a wall is stunned by it. */
-function dashing(name, rec, ctx, now) {
+function dashing(name: Dash, rec: BossCombat, ctx: DragonCtx, now: number): DragonEvent[] {
   const m = DRAGON_MOVES[name];
   if (name === 'charge' && ctx.wall && !ctx.follows) {
     clearMove(rec);
@@ -299,13 +371,13 @@ function dashing(name, rec, ctx, now) {
 }
 
 /** Whether the dash winding up on `rec` has left its mark and is on its way. */
-export const dashUnderWay = (rec, now) => !!rec.move && !!DRAGON_MOVES[rec.move].dash && now >= rec.moveFrom + DRAGON_MOVES[rec.move].holdMs;
+export const dashUnderWay = (rec: BossCombat, now: number) => !!rec.move && isDash(rec.move) && now >= rec.moveFrom + DRAGON_MOVES[rec.move].holdMs;
 
-function clearMove(rec) {
+function clearMove(rec: BossCombat) {
   rec.move = null; rec.windupUntil = 0; rec.castUntil = 0; rec.strike = null; rec.strikeUntil = 0;
 }
 
-function nextInSky(rec, ctx, now) {
+function nextInSky(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | null {
   const list = SKY[ctx.phase];
   while (rec.step < list.length && !knows(list[rec.step], ctx)) rec.step += 1;
   if (rec.step >= list.length) { land(rec, ctx, now); rec.nextAt = now + 900; return null; }
@@ -314,10 +386,10 @@ function nextInSky(rec, ctx, now) {
   return last && knows('diveBomb', ctx) ? 'diveBomb' : list[rec.step - 1];
 }
 
-function nextOnGround(rec, ctx, now) {
+function nextOnGround(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | null {
   const prey = ctx.prey ?? ctx.player;
   const d = flat(rec, prey);
-  const ready = (name) => knows(name, ctx) && now >= (rec.cooldowns[name] || 0);
+  const ready = (name: DragonMove) => knows(name, ctx) && now >= (rec.cooldowns[name] || 0);
   if (!(d < CROWDED_M)) rec.closeSince = 0;
   else if (!rec.closeSince) rec.closeSince = now;
   if (level(rec, prey) || rec.airborne) rec.unreachedSince = 0;
@@ -342,7 +414,7 @@ function nextOnGround(rec, ctx, now) {
  * knocked down, it drops what it was at, and one hit out of the sky stays down; (3) a windup runs to its end, a strike
  * runs its length; (4) free, and with its breath back, it picks its next move. A windup a perfect dodge zeroed is over.
  */
-export function stepDragon(rec, ctx, now) {
+export function stepDragon(rec: BossCombat, ctx: DragonCtx, now: number): DragonEvent[] {
   if (!Array.isArray(ctx.tricks)) throw new TypeError(`stepDragon: ctx.tricks must be a list of moves, got ${JSON.stringify(ctx.tricks)}`);
   if (rec.enraged && !ctx.follows) {
     rec.enraged = false;
@@ -367,7 +439,7 @@ export function stepDragon(rec, ctx, now) {
     const m = DRAGON_MOVES[name];
     const until = m.parryable ? rec.windupUntil : rec.castUntil;
     if (!(until > 0)) { clearMove(rec); return NO_EVENTS; }
-    if (now < until) return dashUnderWay(rec, now) ? dashing(name, rec, ctx, now) : NO_EVENTS;
+    if (now < until) return isDash(name) && dashUnderWay(rec, now) ? dashing(name, rec, ctx, now) : NO_EVENTS;
     clearMove(rec);
     rec.released = name; rec.releasedAt = now;
     if (name === 'bite') rec.bites = (rec.bites > 0 ? rec.bites : BITES[ctx.phase]) - 1;
@@ -382,7 +454,7 @@ export function stepDragon(rec, ctx, now) {
       rec.nextAt = now + (rec.stance === 'sky' ? SKY_GAP_MS : GAP_MS)[ctx.phase];
       return rec.struck ? NO_EVENTS : [{ type: 'whiff', move: name }];
     }
-    if (DRAGON_MOVES[name].dash) return dashing(name, rec, ctx, now);
+    if (isDash(name)) return dashing(name, rec, ctx, now);
     if (now < rec.nextTickAt) return NO_EVENTS;
     rec.nextTickAt = now + DRAGON_MOVES[name].tickMs;
     if (!open(ctx) || !breathLands(rec, ctx.player)) return NO_EVENTS;
