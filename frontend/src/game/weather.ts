@@ -5,6 +5,7 @@
 // that ease into each other over a minute or so. The first day of a world is always fair (the First Night is clear), and
 // the second always brings an afternoon thunderstorm with a rainbow behind it.
 import { CYCLE_UNITS } from './dayNight.ts';
+import type { BiomeName } from '../world/biomeTable.ts';
 
 /** What each kind of weather is. `storm` is how far the sky closes and the wind rises (the mood boost); the rest are the
  *  sky's own: cloud `cover` over the field's own (+ grows it), `deck` a closed grey layer, `anvil` thunderheads. */
@@ -84,11 +85,9 @@ export function weatherAt(gameTime: number, seed = 0, out: Partial<Weather> = {}
   return out as Weather; // every field of it is written above
 }
 
-const SNOW_SURFACE = 5;
-const SAND_SURFACE = 4;
-/** What a front brings where the ground is `surfaceBlock` (world/climate.js surfaceBlockAt): 'snow' in the cold, 'rain' on
- *  temperate land, 'none' in the dry, where it is the sand that blows. */
-export function fallsOn(surfaceBlock: number): 'snow' | 'rain' | 'none' {
-  if (surfaceBlock === SNOW_SURFACE) return 'snow';
-  return surfaceBlock === SAND_SURFACE ? 'none' : 'rain';
+/** What a front brings over a column (world/climate.ts surfaceBlockAt): 'snow' in the cold, 'none' in the dry country, where it
+ *  is the sand that blows, and 'rain' everywhere else. The country says it and not the ground: every beach and seabed is sand. */
+export function fallsOn({ biome, isWater }: { biome: BiomeName; isWater: boolean }): 'snow' | 'rain' | 'none' {
+  if (biome === 'snow') return 'snow';
+  return (biome === 'desert' || biome === 'mesa') && !isWater ? 'none' : 'rain';
 }

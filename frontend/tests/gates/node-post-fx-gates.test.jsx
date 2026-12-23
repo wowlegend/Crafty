@@ -34,7 +34,7 @@ const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
 const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
 const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
+const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 
 /**
@@ -176,7 +176,7 @@ describe('the temporal chain', () => {
 
   it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
     // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
-    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode'));
+    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.isTAAUNode));
     expect(more).toEqual([]);
     expect(aa).toBe(temporalChain.temporal);
     expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
@@ -226,7 +226,7 @@ describe('the temporal chain', () => {
   // Upscaling: the world, its ambient-lit frame and the ambient pass are drawn at the render scale, and TAAU rebuilds the
   // frame at the canvas's size, so the jitter it lays on the camera is one INPUT pixel of the scaled frame.
   it('draws the world, the frame TAAU reads and the ambient pass at the render scale, and back to 1', () => {
-    const [aa] = nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode');
+    const [aa] = nodesOf(temporalChain.output, (n) => n.isTAAUNode);
     const input = aa.beautyNode;
     expect(input.isRTTNode, 'TAAU sizes its jitter from a render target: the ambient-lit frame needs one of its own').toBe(true);
     try {
@@ -253,7 +253,7 @@ describe('the temporal chain', () => {
   it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
     expect(chain.temporal).toBeNull();
     expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
-    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TAAUNode')).toEqual([]);
+    expect(nodesOf(chain.output, (n) => n.isTAAUNode)).toEqual([]);
     expect(chain.world.getMRT()).toBeNull();
   });
 });
@@ -508,7 +508,7 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
-      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TAAUNode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
+      expect(nodesOf(p.outputNode, (n) => n.isTAAUNode), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();
