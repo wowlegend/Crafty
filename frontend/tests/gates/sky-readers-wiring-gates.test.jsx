@@ -35,7 +35,7 @@ const { Sun } = await import('../../src/render/Sun.jsx');
 const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
 const { Atmosphere } = await import('../../src/render/Atmosphere.jsx');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
-const { sampleMood, publishSkyFrame, skyFrameRef, moodRef, MOOD_SCALARS, MOOD_GRADE } = await import('../../src/render/mood.js');
+const { sampleMood, skyFrameRef, moodRef, MOOD_SCALARS, MOOD_GRADE } = await import('../../src/render/mood.js');
 const { sunArcDirection } = await import('../../src/render/sunArc.js');
 const { moonArcDirection, MOON_NOON } = await import('../../src/render/keyLight.js');
 const { sampleScript } = await import('../../src/render/colourScript.js');
@@ -57,13 +57,13 @@ afterEach(async () => {
   if (r) await r.unmount();
   r = null;
   exitCaptureMode();
-  publishSkyFrame(sampleMood(0)); // leave the module's frame as the module loaded it (the noon frame)
+  sampleMood(0, undefined, skyFrameRef.current); // leave the module's frame as the module loaded it (the noon frame)
 });
 
 describe('the sun billboard reads the SUN from the frame', () => {
   it('stands along sunDir and takes sunColor while the key is the moon (f 0.512: the sun just under the horizon)', async () => {
     const f = 0.512;
-    publishSkyFrame(sampleMood(0, f));
+    sampleMood(0, f, skyFrameRef.current);
     const frame = skyFrameRef.current;
     const sun = sunArcDirection(NOON_SUN, f), sunColor = sampleScript(f).sun.color;
     // The case can see both mutants: the key is the moon, so its direction and colour are not the sun's.
@@ -90,7 +90,7 @@ describe('the sun billboard reads the SUN from the frame', () => {
     r = await mountR3F(<Sun onReady={(m) => { mesh = m; }} />);
     const seen = [];
     for (const f of [0.512, 0.52, 0.3]) {
-      publishSkyFrame(sampleMood(0, f));
+      sampleMood(0, f, skyFrameRef.current);
       await r.step(1);
       seen.push([f, sunArcDirection(NOON_SUN, f)[1], mesh.visible]);
     }
@@ -107,7 +107,7 @@ describe('MoodGradeDriver writes the frame\'s grade onto the live effects', () =
     const noon = sampleScript(0.25).grade;
     let n = 0;
     for (const [label, mood, f] of [['midnight', 0, 0.75], ['the boss', 2, 0.25]]) {
-      publishSkyFrame(sampleMood(mood, f));
+      sampleMood(mood, f, skyFrameRef.current);
       const g = { ...skyFrameRef.current.grade };
       for (const k of ['saturation', 'brightness', 'contrast']) {
         expect(Math.abs(g[k] - noon[k]), `SETUP: ${label}'s ${k} equals noon's, so a noon re-sample would pass`).toBeGreaterThan(0.005);
