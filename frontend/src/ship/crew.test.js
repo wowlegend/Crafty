@@ -8,9 +8,9 @@ const FRAME = 1000 / 60;
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }] = await Promise.all([
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }] = await Promise.all([
     import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
-    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'),
   ]);
   const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
   camera.rotation.order = 'YXZ';
@@ -20,7 +20,7 @@ async function browser() {
   useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
   GameMethods.ship = shipDoor;
   inputs.setActive(true);
-  const b = { store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  const b = { ecs, mobEntity, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
   b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
@@ -162,6 +162,57 @@ describe('one ship, two browsers', () => {
     expect(apart()).toBeLessThan(0.3);
   });
 
+  describe('with the leader\'s page out of sight', () => {
+    /** It draws no frame, and its session's timer runs once a second. */
+    const away = (secs, each) => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      host.play.away(true); // the session tells the others so
+      let next = clock + 1000;
+      for (const until = clock + secs * 1000; clock < until;) {
+        clock += FRAME;
+        net.deliver();
+        guest.frame(clock, FRAME / 1000);
+        if (clock >= next) { next += 1000; host.play.tick(clock); }
+        each?.();
+      }
+    };
+
+    it('a friend sails her off, lets go, and she lies where they left her, for the save too', () => {
+      beside(guest); run(0.3);
+      guest.ship.use();
+      guest.keys = { moveF: true };
+      const from = { ...host.ship.hull() };
+      away(12);
+      guest.keys = {};
+      expect(guest.ship.headway(), 'SETUP: at full sail').toBeGreaterThan(17);
+      guest.ship.use();
+      expect(guest.ship.steering()).toBe(false);
+      let jump = 0, was = { ...guest.ship.hull() };
+      const even = () => { const h = guest.ship.hull(); jump = Math.max(jump, Math.hypot(h.x - was.x, h.z - was.z)); was = { ...h }; };
+      away(9, even);
+      expect(host.store.getState().helm, 'she is the leader\'s again').toBe(-1);
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+      host.play.away(false);
+      run(3, even);
+      expect(jump, 'she runs on and comes to rest, with no lurch').toBeLessThan(0.6);
+      expect(Math.hypot(was.x - from.x, was.z - from.z)).toBeGreaterThan(150);
+      expect(guest.ship.aboard()).toBe(true);
+      const kept = host.store.getState().ship;
+      expect(Math.hypot(kept.x - was.x, kept.z - was.z), 'and is kept where she lies').toBeLessThan(1);
+    });
+
+    it('a friend\'s shot comes down', () => {
+      let landed = 0;
+      host.onBlast(() => { landed++; });
+      beside(guest); run(0.3);
+      guest.ship.use(); run(0.4);
+      away(1);
+      for (let i = 0; i < 6; i++) { guest.ship.verb(); away(2); }
+      away(3);
+      expect(landed).toBe(6);
+    });
+  });
+
   it('one helmsman at a time, first come', () => {
     beside(host); beside(guest); run(0.4);
     host.ship.use();
@@ -192,6 +243,13 @@ describe('one ship, two browsers', () => {
     beside(host); run(0.3);
     host.ship.use();
     expect(host.ship.steering()).toBe(true);
+  });
+
+  it('a friend may hold the wheel of a ship at rest as long as they like, on a line that loses packets', () => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    for (let i = 0; i < 90; i++) { run(1); if (!guest.ship.steering()) break; }
+    expect([host.store.getState().helm, guest.ship.steering()]).toEqual([1, true]);
   });
 
   it('a leader whose page stops for six seconds has not taken the wheel from them', () => {
@@ -230,6 +288,48 @@ describe('one ship, two browsers', () => {
     expect(blasts).toEqual({ host: 2, guest: 0 });
   });
 
+  it('a helmsman who fires as they go does not stop her under a friend\'s feet', () => {
+    beside(host); beside(guest); run(0.4);
+    guest.ship.use();
+    guest.keys = { moveF: true };
+    run(4);
+    let last = { ...host.ship.hull() }, slowest = Infinity, fastest = 0, frames = 0;
+    run(5, () => {
+      // Now to one side and now to the other: two shots come down far apart.
+      if (frames++ % 60 === 0) { guest.camera.rotation.y = guest.ship.hull().yaw + (frames % 120 === 1 ? 0.9 : -0.9); guest.ship.verb(); }
+      const h = host.ship.hull(), v = Math.hypot(h.x - last.x, h.z - last.z) * 60;
+      slowest = Math.min(slowest, v); fastest = Math.max(fastest, v); last = { ...h };
+    });
+    expect(guest.ship.headway(), 'SETUP: at full sail').toBeGreaterThan(17);
+    expect(slowest).toBeGreaterThan(10);
+    expect(fastest).toBeLessThan(35);
+  });
+
+  it('a friend\'s gun hurts the monsters of a far shore though the host is at home, and once where the host sees them', () => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    const struck = { host: 0, guest: 0 };
+    for (const [name, b] of [['host', host], ['guest', guest]]) b.GameMethods.damageMob = () => { struck[name]++; };
+    const shoot = () => {
+      guest.camera.rotation.set(-0.1, 0, 0);
+      run(0.3);
+      const m = guest.gun.mark, z = guest.ecs.entities.find((e) => e.type === 'zombie').position;
+      expect(Math.hypot(m.x - z.x, m.z - z.z), 'SETUP: the gun is laid on it').toBeLessThan(1);
+      guest.ship.verb();
+      run(3);
+    };
+    host.stand(guest.at.x + 600, 60, guest.at.z); run(0.5);
+    // One of the friend's own, off her bow.
+    const h = guest.ship.hull();
+    guest.ecs.add(guest.mobEntity('zombie', 1000001, new guest.THREE.Vector3(h.x, 29, h.z - 60)));
+    shoot();
+    expect(struck).toEqual({ host: 0, guest: 1 });
+    beside(host); run(1);
+    expect(host.ecs.entities.filter((e) => e.remote && e.id === 1000001), 'SETUP: the host sees it now').toHaveLength(1);
+    shoot();
+    expect(struck, 'here the host\'s ball tells the friend\'s page').toEqual({ host: 1, guest: 1 });
+  });
+
   it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {
     const was = { ...host.ship.hull() }, words = guest.encodeVessel('sloop', 0, 1e9, Array.from({ length: 17 }, () => 500));
     for (const buf of [words, words.slice(0, 40), guest.encodeVessel('sloop', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }
@@ -237,6 +337,18 @@ describe('one ship, two browsers', () => {
     run(1);
     expect(Math.hypot(host.ship.hull().x - was.x, host.ship.hull().z - was.z)).toBeLessThan(0.1);
     expect(host.gun.balls.some((b) => b.on)).toBe(false);
+  });
+
+  it('nor can whoever has the wheel say she is at the end of the world, and carry the host there', () => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    host.ship.use(); run(0.4);
+    guest.ship.use(); run(0.4);
+    expect(host.ship.aboard() && guest.ship.steering(), 'SETUP').toBe(true);
+    const was = { ...host.at };
+    run(2, () => net.b.sendFast(guest.encodeVessel('sloop', 1, clock + 1, Array.from({ length: 17 }, (_, i) => (i < 2 ? 900000 : 0)))));
+    expect(Math.hypot(host.at.x - was.x, host.at.z - was.z)).toBeLessThan(60);
+    expect(host.ship.aboard()).toBe(true);
   });
 
   it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {

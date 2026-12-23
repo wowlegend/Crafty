@@ -212,6 +212,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     };
   }, []);
 
+  const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => s.binds > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), foe = useFoeNear();
@@ -258,7 +259,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       <GuardPad live={active && !panelOpen} />
-      <PowerPad live={active && !panelOpen} />
+      <PowerPad live={active && !panelOpen && !atWheel} />
       {active && !foe && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"

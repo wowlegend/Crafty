@@ -6,7 +6,8 @@ import { SPELL, type Cast } from './elements.ts';
 import { heightOf } from './bodies.ts';
 import { mayHold } from './deeds.ts';
 import { floorAt } from './spells.ts';
-import { flights, middle, show, walls, type Flight } from './stage.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { flights, middle, show, type Flight } from './stage.ts';
 import { sound } from './weight.ts';
 import { worldNow } from '../game/worldClock.ts';
 
@@ -20,7 +21,7 @@ const MOST = 60;
 
 /** Where a bolt from `p` along `d` ends: at a body beside its way, a wall, the ground, or its reach. */
 function boltEnd(p: Point, d: Point): Point {
-  let far = walls.met?.(p, { x: p.x + d.x * BOLT_M, y: p.y + d.y * BOLT_M, z: p.z + d.z * BOLT_M }) ?? BOLT_M;
+  let far = GameMethods.wallBetween?.(p, { x: p.x + d.x * BOLT_M, y: p.y + d.y * BOLT_M, z: p.z + d.z * BOLT_M }) ?? BOLT_M;
   let end: Point | null = null;
   for (const e of mobsQuery.entities) {
     if (!mayHold(e)) continue;

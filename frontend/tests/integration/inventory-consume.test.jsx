@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { playerBlow } from '../../src/utils/combat.ts';
+import { QUICK_SHARE } from '../../src/powers/elements.ts';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
@@ -114,7 +115,7 @@ describe('the numbers in the bag', () => {
   it('the spell in hand hits as hard as the blade, and a fifth harder under a Golden Crown', () => {
     const says = () => { const { container, unmount } = render(<Inventory onClose={() => {}} />); const n = [...container.querySelectorAll('.stats b')].map((b) => b.textContent); unmount(); return Number(n[1]); };
     useGameStore.setState({ activeSpell: 'iceball', level: 6 });
-    const blow = playerBlow(useGameStore.getState());
+    const blow = playerBlow(useGameStore.getState()) * QUICK_SHARE.frost; // powers-in-play.test.jsx: what it takes
     expect(says()).toBe(Math.round(blow));
     useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, helmet: 'Golden Crown' } });
     expect(says()).toBe(Math.round(blow * 1.2));

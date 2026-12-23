@@ -41,8 +41,10 @@ export interface Flight extends Point {
   r: number;
   hit: Set<EntityId>;
   dragon?: boolean;
-  /** It has struck the friend it is thrown at in a duel. */
-  duelled?: boolean;
+  /** A mission's own thing has taken its blow. */
+  rang?: boolean;
+  /** It has met the other player of a friendly battle, and counts once. */
+  rival?: boolean;
   /** What it is worth, on the caster's light blow; 0 for a friend's, which only shows. */
   worth: number;
   by: By;
@@ -51,9 +53,6 @@ export interface Flight extends Point {
   tilt?: number;
   over?: boolean;
 }
-/** How far from `a` a house or a landmark stands on the way to `b`, metres, or null: the ground the bodies read knows none of them (PowersRig.tsx). */
-export const walls: { met: ((a: Point, b: Point) => number | null) | null } = { met: null };
-
 export const flights: Flight[] = [];
 
 /** An element on the ground. */

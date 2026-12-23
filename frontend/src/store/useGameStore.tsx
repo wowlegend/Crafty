@@ -7,7 +7,7 @@ import type { ToLand } from '../world/landMessages.ts';
 import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.ts';
 import { mitigateDamage } from '../utils/combat.ts';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
-import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
+import { atLevel, choicesNow, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
 import { normalizeRelicTiers, glassTaken } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
@@ -62,6 +62,9 @@ import { invitedTo } from '../net/invited.ts';
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
 // see the comment in damagePlayer. The duration is unchanged; only what it is keyed on moved.
 const DAMAGE_LOCKOUT_MS = 500;
+/** A monster's own arm times its blows itself, and the second swipe of a double comes a third of a second after the first
+ *  (game/mobMoves.ts `then`): only one told twice is refused. */
+const SWIPE_LOCKOUT_MS = 250;
 
 export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
     // Weapons
@@ -1157,7 +1160,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // silently losing one — per-class instead of per-entity, which is strictly better than global.
         const key = sourceKey || source;
         const lockouts = state.damageLockouts || {};
-        if (now - (lockouts[key] || 0) < DAMAGE_LOCKOUT_MS) return;
+        if (now - (lockouts[key] || 0) < (source === 'melee' ? SWIPE_LOCKOUT_MS : DAMAGE_LOCKOUT_MS)) return;
 
         // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
         const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
@@ -1456,7 +1459,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         }
         // A save from before the powers: its talents are runes now, some of them to choose. Read after the grants above, whose XP
         // can bring a level more.
-        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? get().runeBook.owed.length : 0;
+        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? choicesNow(get().runeBook, get().level) : 0;
         if (choices > 0) s.addNotification?.('notice.powersNew', 'reward', { vars: { n: choices, key: 'K' } });
 
         // Teleport the live Rapier body (imperative; outside the reactive set) if present, leaving any fight behind
