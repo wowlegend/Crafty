@@ -7,6 +7,9 @@ import * as saves from '../../src/game/worldSaves.js';
 import { net, setNetRole } from '../../src/net/role.js';
 import { readWorldPart, worldPart } from '../../src/net/guestSave.js';
 import { joinFromInvite } from '../../src/net/boot.jsx';
+import { goToWorld } from '../../src/game/worldSwitch.js';
+
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
 
 const door = vi.hoisted(() => ({ found: null }));
 vi.mock('../../src/net/session.js', () => ({ joinWorld: async () => door.found, failJoin: () => {}, giveUp: () => {}, useCoop: () => ({}) }));
@@ -52,6 +55,20 @@ describe('whose hero visits', () => {
     await visit();
     expect(S().level).toBe(3);
     expect(titleOf()).toMatchObject({ _sessionWorldId: 'local_a', level: 3, coins: 5 });
+  });
+
+  it('their own worlds can be renamed, deleted and gone to from a friend\'s', async () => {
+    save('local_a', 'First Vale', 3);
+    save('local_b', 'Second Vale', 12);
+    titleOf();
+    await visit();
+    const home = saves.listWorlds()[0].id, other = home === 'local_a' ? 'local_b' : 'local_a';
+    saves.renameWorld(home, 'Skyhold Keep');
+    expect(S().saveActiveWorld(AT)).toBe(true);
+    expect(saves.listWorlds()[0]).toMatchObject({ id: home, name: 'Skyhold Keep' });
+    saves.deleteWorld(home);
+    expect(goToWorld({ world: other }), 'kept in the friend\'s world by a save with nowhere to go').toBeNull();
+    expect(saves.listWorlds().map((w) => w.id), 'the deleted world came back').toEqual([other]);
   });
 
   it('a visit that does not come about leaves the tab on the world it had', async () => {

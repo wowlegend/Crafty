@@ -65,9 +65,10 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   let chests = store.getState().chests;
   let applying = false;
   // A guest's own changes on their way to the host and back, by cell and by chest: until one returns, the host has not
-  // yet ordered it, and what it sends about that cell came before.
+  // yet ordered it, and what it sends about that cell came before. A chest's say what their bag gave for each item or,
+  // below 0, took.
   const owedCells = new Map<string, number>();
-  const owedChests = new Map<string, number>();
+  const owedChests = new Map<string, { at: number; d: Record<string, number> }[]>();
   const spent = new Map<PlayerId, { at: number; n: number }>();
   const shared = (s: GameState) => Object.fromEntries(SHARED_STATE.map((k) => [k, s[k]])) as unknown as SharedState;
   const first = shared(store.getInitialState());
@@ -75,9 +76,9 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   let clock: number | null = null;
 
   const tell = (msg: Message, but: PlayerId | null = null) => { for (const f of friends()) if (f.id !== but) send(f.id, msg); };
-  const owe = (map: Map<string, number>, k: string, n: number) => {
-    const v = (map.get(k) || 0) + n;
-    if (v > 0) map.set(k, v); else map.delete(k);
+  const oweCell = (k: string, n: number) => {
+    const v = (owedCells.get(k) || 0) + n;
+    if (v > 0) owedCells.set(k, v); else owedCells.delete(k);
   };
 
   /** Every way the store writes its blocks replaces the Map and leaves the old one as it was, so the two can be compared. */
@@ -96,7 +97,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
         const c = cells.slice(i, i + MAX_CELLS);
         if (host) tell({ t: 'cells', c, b: 0 });
         else {
-          for (const [k] of c) owe(owedCells, k, 1);
+          for (const [k] of c) oweCell(k, 1);
           send(0, { t: 'dig', c });
         }
       }
@@ -106,7 +107,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       chests = s.chests;
       const say = (k: string, body: Omit<Messages['stow'], 'k'>) => {
         if (host) tell({ t: 'chest', k, r: chests.get(k) ?? null, b: 0 });
-        else { owe(owedChests, k, 1); send(0, { t: 'stow', k, ...body }); }
+        else { owedChests.set(k, [...owedChests.get(k) ?? [], { at: performance.now(), d: body.d ?? body.r?.inventory ?? {} }]); send(0, { t: 'stow', k, ...body }); }
       };
       for (const [k, r] of chests) {
         const old = was.get(k);
@@ -149,9 +150,9 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     chests = next;
   }
 
-  /** Whether the chest at `k` still holds something: no friend may break it, and what it stands on. */
+  /** Whether the chest at `k` still holds something: no friend may break it then. */
   const full = (k: string) => chestHasItems(store.getState().chests.get(k));
-  /** Put this player's bag right by what the host says a chest did not take from it, or did not give. */
+  /** Put this player's bag right by what a chest did not take from it or, below 0, did not give. */
   function settle(x: Record<string, unknown>) {
     const { inventory } = store.getState();
     const bag = { ...inventory.blocks };
@@ -178,6 +179,9 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
       const cells = readCells(c);
       const ok = may(from, cells.length) ? cells.filter(([k]) => reaches(from, k) && !full(k)) : [];
       write(ok);
+      // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
+      // the two would be in no chest.
+      for (const [k] of ok) if (store.getState().chests.has(k)) writeChest(k, null);
       // One refused comes back as it stands here, so the friend's screen is put right.
       const now = store.getState().worldBlocks;
       const back = cells.map(([k]): CellEntry => [k, now.get(k) ?? null]);
@@ -217,12 +221,16 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   const forGuest = (self: () => PlayerId): Handlers => ({
     cells(from, { c, b }) {
       const cells = readCells(c);
-      if (b === self()) for (const [k] of cells) owe(owedCells, k, -1);
+      if (b === self()) for (const [k] of cells) oweCell(k, -1);
       write(cells.filter(([k]) => !owedCells.has(k)));
     },
     chest(from, { k, r, b, x }) {
       if (typeof k !== 'string' || !cellOf(k)) return;
-      if (b === self()) { owe(owedChests, k, -1); if (isObject(x)) settle(x); }
+      if (b === self()) {
+        const owed = owedChests.get(k)?.slice(1);
+        if (owed?.length) owedChests.set(k, owed); else owedChests.delete(k);
+        if (isObject(x)) settle(x);
+      }
       if (!owedChests.has(k)) writeChest(k, readChest(r));
     },
     clock(from, { v }) { if (typeof v === 'number' && Number.isFinite(v) && v >= 0) store.getState().setGameTime(v); },
@@ -254,6 +262,12 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
     /** The state that came with a guest's welcome. */
     hear(v: unknown) { handlers.world?.(0, { v }); },
+    /** What the host has not answered in `ms` it never had: the bag is put back as if none of that was asked. */
+    giveBack(ms: number) {
+      const by = performance.now() - ms;
+      for (const { at, d } of [...owedChests.values()].flat()) if (at <= by) settle(d);
+      owedChests.clear();
+    },
     stop() { for (const off of offs) off(); net.tell = null; },
   };
 }

@@ -46,17 +46,15 @@ export function readWorld(id) {
 
 export function writeWorld(id, meta, saveData) {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
-  // not leave a dangling index entry pointing at a missing blob. Returns success.
+  // not leave a dangling index entry pointing at a missing blob. Returns whether both landed: a refused
+  // index orphans the blob, and the caller must know the save did not fully land.
   const blob = JSON.stringify({ id, ...meta, ...saveData });
-  let ok = safeSet(BLOB_PREFIX + id, blob);
+  const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex([{ id, ...meta }, ...listWorlds().filter((w) => w.id !== id)]);
+  if (land()) return true;
   // A copy kept for later never costs the save of now.
-  if (!ok && worldCopy()) { dropWorldCopy(); ok = safeSet(BLOB_PREFIX + id, blob); }
-  if (!ok) return false;
-  const list = listWorlds().filter((w) => w.id !== id);
-  list.unshift({ id, ...meta });
-  // propagate the index write result — a quota failure here orphans the blob, and the caller must
-  // know the save did not fully land rather than seeing a false success.
-  return saveIndex(list);
+  if (!worldCopy()) return false;
+  dropWorldCopy();
+  return land();
 }
 
 /** The one copy of a world kept beside the saves (net/beforeVisit.ts), or null. Keeping one replaces the last; one that does
@@ -64,8 +62,8 @@ export function writeWorld(id, meta, saveData) {
 export function worldCopy() {
   try { return JSON.parse(safeGet(COPY_KEY)); } catch { return null; }
 }
-export const keepWorldCopy = (copy) => safeSet(COPY_KEY, JSON.stringify(copy));
 export const dropWorldCopy = () => safeRemove(COPY_KEY);
+export const keepWorldCopy = (copy) => { dropWorldCopy(); return safeSet(COPY_KEY, JSON.stringify(copy)); };
 
 /** The most worlds nobody named and nothing was earned in that a browser keeps (pruneEmptySlots). */
 export const KEEP_EMPTY_SLOTS = 3;

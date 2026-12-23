@@ -192,7 +192,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
     // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
-    // over a chest of its (missions/missions.js freeChests).
+    // over a chest of its (missions/missions.js clearGround).
     _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
@@ -818,7 +818,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         

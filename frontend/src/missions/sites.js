@@ -23,7 +23,7 @@ let seaOf = null;
 /** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find) => { seaOf = find; };
 
-/** The name a save records once the chests a mission's land buried have given their things back (missions.js freeChests); a
+/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
  *  new world has them all from the start. */
 export const missionChests = (id) => `chests.missions.${id}`;
 export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
