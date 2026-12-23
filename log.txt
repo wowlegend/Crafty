@@ -1,0 +1,12 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   first fight (30 s played in 10 s) {"weapon":"Bramble Blade"} {"steps":911,"swings":24,"casts":7,"dodges":4,"roars":1,"jumps":1,"metres":167}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":68,"at":"12","left":18} {"steps":37,"metres":8}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":293,"metres":56}
+ok   powers (202 s played in 31 s) {"casts":10,"lit":6,"blows":1,"grown":4,"greats":6,"burst":1} {"steps":6122,"casts":10,"falls":1,"metres":59}
+       282s fell: {"at":[-9,52.9,-4.1],"health":"0/245","alive":false,"level":4,"coins":103,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.2 m","zombie 3.7 m","emberhusk 5.6 m"],"panel":[]}
+  page error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+
+STOP watchtower (50 s played in 10 s) {} {"steps":1517,"swings":29,"casts":8,"dodges":6,"heavies":1,"roars":1,"jumps":15,"metres":260}
+::error title=The robot stopped at "watchtower" (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-9.5,56,13.7],"health":"285/285","alive":true,"level":6,"coins":227,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (keys): 5 of 6 legs, 5 min of play in 1.0 min; stopped at "watchtower"
