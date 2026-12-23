@@ -18,10 +18,11 @@ vi.mock('three/webgpu', () => ({
   },
 }));
 
+vi.mock('./trees/treeNodeMaterial.js', () => ({ TreeNodeMaterial: class {}, TreeShadowNodeMaterial: class {} }));
 const nodeTerrain = { name: 'terrain (node)' };
 vi.mock('../world/terrainNodeMaterial.js', () => ({ createTerrainNodeMaterial: () => nodeTerrain }));
-const createFarNode = () => ({ name: 'far field (node)' });
-vi.mock('../world/farFieldNodeMaterial.js', () => ({ createFarFieldNodeMaterial: createFarNode }));
+const FarLandStub = () => null;
+vi.mock('../world/FarLand.jsx', () => ({ FarLand: FarLandStub }));
 const createOceanNode = () => ({ name: 'ocean (node)' });
 vi.mock('./oceanNodeMaterial.js', () => ({ createOceanNodeMaterial: createOceanNode }));
 const nodeMeadow = { name: 'meadow (node)' };
@@ -49,7 +50,7 @@ vi.mock('./heightFogNode.js', () => ({ createHeightFogNode: createHeightFogNodeS
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
-const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('../world/FarField.jsx');
+const { farLandComponent, setFarLandComponent } = await import('../world/FarField.jsx');
 const { oceanMaterialFactory, setOceanMaterialFactory } = await import('./Ocean.jsx');
 const { currentMeadowMaterial, setMeadowMaterial } = await import('./Meadow.jsx');
 const { makeSkyDomeMaterial, setSkyDomeMaterialFactory } = await import('./skyDome.js');
@@ -80,12 +81,10 @@ describe('the WebGPU renderer factory', () => {
     expect(activeTerrainMaterial(), 'the chunks would draw with the classic material, whose shader patch this renderer drops').toBe(nodeTerrain);
   });
 
-  it('installs the far field node material factory before it returns', async () => {
-    const classic = () => null;
-    setFarFieldMaterialFactory(classic);
-    expect(farFieldMaterialFactory()).toBe(classic);
+  it('installs the far land before it returns', async () => {
+    setFarLandComponent(null);
     await createWebGPURenderer({ canvas: {} }, {});
-    expect(farFieldMaterialFactory(), 'the far horizon would draw with the classic patch, which this renderer drops').toBe(createFarNode);
+    expect(farLandComponent(), 'the horizon would be the WebGL rings, whose shader this renderer drops').toBe(FarLandStub);
   });
 
   it('installs the ocean node material factory before it returns', async () => {

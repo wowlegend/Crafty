@@ -14,7 +14,7 @@ import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 // hue, its value, a phase of its own and which share of a cross-fade it draws (render/treeField.js).
 
 /** Leaves drawn as themselves, their light painted: a soft wrapped key, the sun coming through them, a cool deep crown. */
-class TreeLighting extends LightingModel {
+export class TreeLighting extends LightingModel {
   constructor(surface) {
     super();
     this.s = surface;
