@@ -1,0 +1,20 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (33 s played in 13 s) {"weapon":"Twin Knives"} {"steps":1014,"swings":19,"casts":13,"dodges":3,"roars":1,"metres":168}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: covered: "Good. You can hold a line. Mara has steel fo" (spine-card) by "I" (crosshair)
+  turned sideways while Old Pike talks: crossed: "A rune to choose: tap the glowing rune" (notification) and "Bram wants a word with you, in private." (notification); crossed: "Good. You can hold a line. Mara has steel fo" (spine-card) and "The Sunken Bell" (mission-card); crossed: "Something glows at the top. Walk into the la" (travel-hint) and the button "Talk to Old Pike" (act-prompt)
+ok   first errand (17 s played in 29 s) {"level":3,"coins":84,"at":"13","left":16} {"steps":520,"metres":32}
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 15 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":417,"metres":53}
+ok   watchtower (13 s played in 4 s) {"metres":29,"steps":64,"health":235} {"steps":383,"jumps":3,"metres":73}
+  ... first night, 45 s: 9517 steps, {"at":[3.3,52.8,-0.3],"health":"147/255","alive":true,"level":5,"coins":199,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 4.1 m"],"panel":[]}
+ok   first night (197 s played in 48 s) {"night":1,"level":6,"flameLow":0.75,"lit":true} {"steps":5966,"swings":111,"casts":13,"dodges":23,"roars":3,"jumps":5,"metres":396}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       16s fell: {"at":[8.2,53,8.9],"health":"0/275","alive":false,"level":6,"coins":246,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 6571 steps, {"at":[2.8,53,4.1],"health":"113/275","alive":true,"level":6,"coins":246,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.1 m","zombie 1.5 m","duskhound 4 m","duskhound 4 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (196 s played in 52 s) {"casts":3,"lit":1,"blows":1,"grown":1,"greats":1,"burst":1} {"steps":5949,"casts":3,"metres":18}
