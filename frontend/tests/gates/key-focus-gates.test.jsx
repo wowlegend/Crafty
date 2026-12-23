@@ -30,7 +30,7 @@ const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, ques
 let im = null;
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
-  im = useInputManager(gameState, { isAlive: true });
+  im = useInputManager({ isAlive: true });
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>

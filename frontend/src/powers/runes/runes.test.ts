@@ -8,10 +8,12 @@ import { rosterOf } from '../../game/squadRoster.ts';
 import { tickWorldClock, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { clearFields, fooled, shades } from '../fields.ts';
-import { clearStage, runDue } from '../stage.ts';
+import { clearStage, flights, runDue } from '../stage.ts';
 import { many } from './many.ts';
+import { steel } from './steel.ts';
 
 const pass = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { vi.advanceTimersByTime(50); tickWorldClock(); runDue(); } };
+const stand = (x: number, y: number, z: number) => useGameStore.setState({ playerRigidBodyRef: { current: { translation: () => ({ x, y, z }) } } as never });
 const fallen = (type = 'zombie'): Mob => mobEntity(type, 1, new Vector3(3, 20, 4));
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['performance', 'Date', 'setTimeout'] }); tickWorldClock(); });
@@ -43,7 +45,7 @@ it('Rise holds no more at once than its rank gives, and leaves a villager and a 
 it('Decoy: who was near goes for the shade, and the shade bursts the moment it is struck', () => {
   const near = fallen(), far = { ...fallen(), id: 2, position: new Vector3(40, 20, 4) } as Mob;
   for (const e of [near, far]) ecs.add(e);
-  useGameStore.setState({ playerRigidBodyRef: { current: { translation: () => ({ x: 2, y: 20.5, z: 4 }) } } as never });
+  stand(2, 20.5, 4);
   many.dodge.rolls!(1);
   expect(near.lureUntil).toBeGreaterThan(worldNow());
   expect(near.lureAt).toMatchObject({ x: 2, z: 4 });
@@ -52,4 +54,14 @@ it('Decoy: who was near goes for the shade, and the shade bursts the moment it i
   fooled([3, 20, 4]);
   expect(shades[0].until).toBeLessThanOrEqual(worldNow());
   for (const e of [near, far]) ecs.remove(e);
+});
+
+it('Return: an arrow that is parried goes back the way it came', () => {
+  stand(0, 20, 0);
+  steel.guard.parried!(null, 1, { x: 0, z: 1.2 });
+  expect(flights).toHaveLength(1);
+  expect(flights[0].vz).toBeGreaterThan(20);
+  expect(flights[0].vx).toBeCloseTo(0);
+  steel.guard.parried!(null, 1, null);
+  expect(flights).toHaveLength(1);
 });

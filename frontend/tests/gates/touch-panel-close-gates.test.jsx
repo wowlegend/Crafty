@@ -18,7 +18,7 @@ import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 const QUESTS = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
 function Menu() {
   const gameState = useGameStore(useShallow(selectHudState));
-  const im = useInputManager(gameState, { isAlive: true });
+  const im = useInputManager({ isAlive: true });
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}

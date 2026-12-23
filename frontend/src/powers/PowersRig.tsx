@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -47,8 +48,8 @@ export interface PowersDoor {
   done(landed: boolean): void;
   dodging(on: boolean): void;
   awaken(): boolean;
-  /** A blow of `by` was parried, or dodged at the last moment. */
-  parried(by: Mob | null): void;
+  /** A blow of `by` was parried, or dodged at the last moment; `from` where it came from, when nobody's hand was on it. */
+  parried(by: Mob | null, from?: Flat | null): void;
   /** A friend has hung it in the air, or thrown it; this browser runs it. */
   hung(e: Mob, ms: number): void;
   flung(e: Mob, way: Way, size: number): void;
