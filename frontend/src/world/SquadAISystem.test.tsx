@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { Vector3 } from 'three';
 
-type Frame = (state: { clock: { getElapsedTime: () => number } }, delta: number) => void;
+type Frame = (state: { clock: { elapsedTime: number } }, delta: number) => void;
 const h = vi.hoisted((): { frame: Frame | null } => ({ frame: null }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { h.frame = cb; } }));
 
@@ -24,7 +24,7 @@ function tick(x: number, z: number, foe?: [number, number]) {
   const ally = ecs.add({ ...body, isAlly: true });
   if (foe) ecs.add(mobEntity('zombie', 7, new Vector3(foe[0], 10, foe[1])));
   render(<SquadAISystem />);
-  h.frame!({ clock: { getElapsedTime: () => 100 } }, 0.1);
+  h.frame!({ clock: { elapsedTime: 100 } }, 0.1);
   return ally;
 }
 

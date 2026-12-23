@@ -1,4 +1,4 @@
-// site.ts — where the Ember Rift hangs: an island of black rock in the sky near the Hearth, with a beam of light up to it. It
+// site.ts — where the Ember Rift hangs: an island of stone and gold in the sky near the Hearth, with a beam of light up to it. It
 // takes no land, so it moves no other place and leaves what a player built on the ground. The terrain worker lays its rock
 // (missions/stamp.js) and keeps the beam's foot clear of trees; the main thread asks where it is. Pure.
 //

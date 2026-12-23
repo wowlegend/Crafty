@@ -1,5 +1,5 @@
 import { ALL_WEAPONS } from '../game/weapons.ts';
-import { BLOCK_ALIAS, BLOCK_NAME } from '../world/blockIds.js';
+import { BLOCK_ALIAS, BLOCK_NAME } from '../world/blockIds.ts';
 
 // The item registry: name, icon and rarity by a stable id. `icon` is an `Icon` primitive's name (ui/primitives/Icon.jsx).
 // One scale of rarity for everything a player owns, the crate's (game/weapons.ts): what drops in every fight is common or
