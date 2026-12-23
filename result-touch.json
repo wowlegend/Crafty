@@ -1,0 +1,127 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 6.1211000000000055,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver"
+   },
+   "game": 33.099,
+   "real": 9.025100000000005,
+   "did": {
+    "steps": 1003,
+    "swings": 16,
+    "casts": 14,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 162
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "9",
+    "left": 16
+   },
+   "game": 2.244,
+   "real": 1.0766000000000058,
+   "did": {
+    "steps": 68,
+    "metres": 20
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Gravecleaver"
+   },
+   "game": 10.659,
+   "real": 1.9205999999999912,
+   "did": {
+    "steps": 323,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 1,
+    "burst": 1
+   },
+   "game": 181.896,
+   "real": 31.872799999999987,
+   "did": {
+    "steps": 5512,
+    "casts": 3,
+    "metres": 22
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg",
+   "first": "great blows on burning monsters and nothing burst: {\"casts\":41,\"lit\":13,\"blows\":1,\"grown\":3,\"greats\":8,\"burst\":0} | {\"at\":[3.8,52.9,0.8],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":233,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 305
+   },
+   "game": 67.51800000000003,
+   "real": 17.766800000000018,
+   "did": {
+    "steps": 2046,
+    "swings": 88,
+    "casts": 20,
+    "dodges": 11,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 11,
+    "metres": 327
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ],
+ "turned": []
+}
