@@ -8,7 +8,7 @@ import { HEARTH_RADIUS } from './homeAnchor.js';
 const REACH = 170;
 const MOST = 5;
 /** Half a trail's width, and how far its edge frays. */
-const HALF = 0.75;
+const HALF = 0.6;
 const FRAY = 1.1;
 
 interface Trail { x: number; z: number; ux: number; uz: number; length: number; phase: number }

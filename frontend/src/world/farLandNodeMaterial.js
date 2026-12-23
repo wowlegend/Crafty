@@ -30,7 +30,7 @@ function overLoaded(xz, maskTex, origin) {
     const inside = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(LOADED_MASK_SIZE)).and(c.y.lessThan(LOADED_MASK_SIZE));
     return inside.and(texture(maskTex, c.add(0.5).div(LOADED_MASK_SIZE)).level(0).r.greaterThan(0.5));
   };
-  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(1.2))));
+  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(2.4))));
 }
 
 /**

@@ -80,8 +80,8 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
   const turf0 = g.mul(turfDrift(g, broad, mid)).mul(mix(0.88, 1.1, fine.r));
   // Worn earth shows where the turf thins on a slope.
-  const soil = mix(c3('#8B6F4C'), c3('#B98455'), arid);
-  const turf = mix(turf0, soil, smoothstep(0.075, 0.17, slope.add(fine.g.sub(0.5).mul(0.09))).mul(0.3).mul(float(1).sub(snow))).toVar('turf');
+  const soil = mix(c3('#94704E'), c3('#BE8A5E'), arid);
+  const turf = mix(turf0, soil, smoothstep(0.075, 0.2, slope.add(fine.g.sub(0.5).mul(0.12))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few
   // metres each, wandering; and streaks down it where water has run.
@@ -128,7 +128,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
   const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).toVar('sand');
-  const beach = mix(capped, c3('#E6D3A0').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
+  const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
   const albedo = mix(beach, mix(c3('#A79A72'), c3('#6E8259'), mid.r), deep).toVar('landAlbedo');

@@ -19,7 +19,7 @@ import { shoreReach, wetByShore } from '../render/waterNodes.js';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import { skyWeather } from '../render/skyWeather.js';
 import { SMOOTH_MARK } from './smoothSurface.js';
-import { cloths, landShadowNode } from './farLandMaps.js';
+import { cloths, farColour, landShadowNode } from './farLandMaps.js';
 import { turfDrift, rockBed } from './farGround.js';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
 
@@ -82,10 +82,12 @@ export function createTerrainNodeMaterial() {
     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
     const far = distance(at, cameraPosition.xz);
     const broad = texture(cloths.cloth, at.div(610)).level(0), mid = texture(cloths.cloth, at.div(143).add(broad.r.mul(0.15))).level(0);
-    const turf = landUnderGrass(root, select(here, rd.tip(at).rgb, root), shape, far);
-    // From afar the turf drifts in hue as the land past the loaded chunks does (world/farGround.js), so the two are one.
-    const drift = mix(vec3(1), turfDrift(root, broad, mid), smoothstep(20, 60, far));
-    return { mat, open: float(1).sub(under), turf: vec4(turf.mul(drift), shape.w.mul(smoothstep(0.02, 0.3, shape.z))), bed: rockBed(worldRest, broad) };
+    // Short turf between the blades takes some of their light; far off it is the colour of the land past the loaded chunks
+    // (world/farGround.js), drifting in hue as that does, so the one becomes the other with no line between.
+    const tip = select(here, rd.tip(at).rgb, root), close = landUnderGrass(mix(root, tip, 0.22), tip, shape, far).mul(1.12);
+    const beyond = farColour(at, far), distant = mix(close, beyond.rgb, beyond.a).mul(turfDrift(root, broad, mid));
+    const turf = mix(close, distant, smoothstep(18, 54, far));
+    return { mat, open: float(1).sub(under), turf: vec4(turf, shape.w.mul(smoothstep(0.02, 0.3, shape.z))), bed: rockBed(worldRest, broad) };
   };
   const g = ground();
   const vMat = varying(g.mat, 'vGroundMat');

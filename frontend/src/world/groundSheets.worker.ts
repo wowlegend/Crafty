@@ -31,8 +31,8 @@ self.onmessage = async () => {
         }
       }),
     ]);
-    postMessage({ colour, detail }, { transfer: [colour.buffer, detail.buffer] });
+    self.postMessage({ colour, detail }, { transfer: [colour.buffer, detail.buffer] });
   } catch (error) {
-    postMessage({ error: String(error) });
+    self.postMessage({ error: String(error) });
   }
 };
