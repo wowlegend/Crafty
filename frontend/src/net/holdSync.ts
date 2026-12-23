@@ -5,36 +5,60 @@ import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { isNumber, type Heard, type Message, type PlayerId } from './messages.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { isInt, isNumber, type Heard, type Message, type Messages, type PlayerId } from './messages.ts';
 import { net } from './role.ts';
 
 const HELD = ['burnUntil', 'chargedUntil', 'wetUntil', 'frozenUntil', 'liftedUntil'] as const satisfies (keyof Mob)[];
-const FROZEN = 3, LIFTED = 4;
+const LIFTED = 4;
 const LONGEST_MS = 30000;
 /** A state that only lasts longer than was said is told again past this. */
 const DRIFT_MS = 900;
 
-interface Said { until: number[]; size: number }
+/** What a body holds: when each state ends on this browser's clock, their size, and how much of its health its ice is worth. */
+export interface Held { until: number[]; size: number; ice: number }
 interface Deps {
   find: (id: unknown) => Mob | null;
+  /** The record of a mob another browser runs. What it holds waits there while it is not drawn here. */
+  record: (id: unknown) => { held?: Held | null } | undefined;
+  /** Whether what this player says of that mob is taken. */
+  heeds: (from: PlayerId, id: number) => boolean;
   /** Everyone to tell about a mob here, but `from`: for a friend's browser, the host. */
-  hearers: (e: Mob, from: PlayerId | null) => PlayerId[];
+  hearers: (id: number, from: PlayerId | null) => PlayerId[];
   send: (to: PlayerId, msg: Message) => void;
 }
 
-export function createHoldSync({ find, hearers, send }: Deps) {
-  const said = new WeakMap<Mob, Said>();
-  const left = (e: Mob, now: number) => HELD.map((k) => Math.max(0, Math.round((e[k] ?? 0) - now)));
+const heldBy = (e: Mob): Held => ({ until: HELD.map((k) => e[k] ?? 0), size: e.stateSize ?? 1, ice: e.iceShare ?? 1 });
+const within = (v: unknown, lo: number, hi: number) => (isNumber(v) ? Math.min(hi, Math.max(lo, v)) : 1);
+/** The village's people, a crusted guardian and an animal minding its own hold nothing (powers/deeds.ts mayHold). */
+const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
-  function tell(e: Mob, from: PlayerId | null, now: number, thrown: [x: number, z: number, size: number] | null = null) {
-    const h = left(e, now);
-    said.set(e, { until: h.map((ms) => ms && now + ms), size: e.stateSize ?? 1 });
-    for (const to of hearers(e, from)) send(to, { t: 'holds', id: e.id, h, z: e.stateSize ?? 1, f: thrown });
+export function createHoldSync({ find, record, heeds, hearers, send }: Deps) {
+  const said = new WeakMap<Mob, Held>();
+  const words = (id: number, { until, size, ice }: Held, now: number, f: Messages['holds']['f'] = null): Message => (
+    { t: 'holds', id, h: until.map((t) => Math.max(0, Math.round(t - now))), z: size, i: ice, f });
+
+  function tell(e: Mob, now: number, thrown: Messages['holds']['f'] = null) {
+    const is = heldBy(e);
+    said.set(e, is);
+    for (const to of hearers(e.id, null)) send(to, words(e.id, is, now, thrown));
+  }
+  /** Put on `e` what another browser said it holds. */
+  function wear(e: Mob, is: Held) {
+    const now = worldNow(), burned = (e.burnUntil ?? 0) > now;
+    HELD.forEach((k, i) => { e[k] = is.until[i]; });
+    e.stateSize = is.size;
+    // Whose fire it is burns it on their screen; here it only shows.
+    if (is.until[0] > now && !burned) e.burnBy = 'friend';
+    if (e.frozenUntil! > now) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.frozenUntil!); e.windupUntil = 0; e.iceShare = is.ice; }
+    said.set(e, is);
   }
 
-  net.throws = (e, way, size) => { e.liftedUntil = 0; tell(e, null, worldNow(), [way.x, way.z, size]); };
+  net.throws = (e, way, size) => { e.liftedUntil = 0; tell(e, worldNow(), [way.x, way.z, size]); };
 
   return {
+    of: heldBy,
+    wear,
     /** Each frame: what began, ended or grew here is told; `slow` a few times a second, for what only lasts longer. */
     step(slow: boolean) {
       const now = worldNow();
@@ -42,24 +66,29 @@ export function createHoldSync({ find, hearers, send }: Deps) {
         const was = said.get(e);
         if (!was && !HELD.some((k) => (e[k] ?? 0) > now)) continue;
         const turned = HELD.some((k, i) => ((e[k] ?? 0) > now) !== ((was?.until[i] ?? 0) > now));
-        if (turned || (slow && ((e.stateSize ?? 1) !== (was?.size ?? 1) || HELD.some((k, i) => (e[k] ?? 0) > now && Math.abs(e[k]! - was!.until[i]) > DRIFT_MS)))) tell(e, null, now);
+        if (turned || (slow && ((e.stateSize ?? 1) !== (was?.size ?? 1) || HELD.some((k, i) => (e[k] ?? 0) > now && Math.abs(e[k]! - was!.until[i]) > DRIFT_MS)))) tell(e, now);
       }
     },
-    heard(from: PlayerId, { id, h, z, f }: Heard<'holds'>) {
-      const e = find(id);
-      if (!e || e.dyingUntil || !Array.isArray(h) || h.length !== HELD.length || !h.every((ms) => isNumber(ms) && ms >= 0)) return;
-      const now = worldNow(), had = left(e, now);
-      HELD.forEach((k, i) => { e[k] = h[i] > 0 ? now + Math.min(h[i], LONGEST_MS) : 0; });
-      e.stateSize = isNumber(z) ? Math.min(3, Math.max(1, z)) : 1;
-      // Whose fire it is burns it on their screen; here it only shows.
-      if (h[0] > 0 && !had[0]) e.burnBy = 'friend';
-      if (h[FROZEN] > 0) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.frozenUntil!); e.windupUntil = 0; }
-      if (!e.remote) {
-        const way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? f : null;
-        if (way) GameMethods.powers?.flung(e, { x: way[0], z: way[1] }, Math.min(3, Math.max(1, way[2])));
-        else if (h[LIFTED] > 0 && !had[LIFTED]) GameMethods.powers?.hung(e, h[LIFTED]);
-      }
-      tell(e, from, now);
+    /** `to` has just been shown this mob, and may have come after it took up what it holds. */
+    greet(to: PlayerId, id: number) {
+      const e = find(id), is = e ? heldBy(e) : record(id)?.held, now = worldNow();
+      if (is?.until.some((t) => t > now)) send(to, words(id, is, now));
+    },
+    heard(from: PlayerId, { id, h, z, i, f }: Heard<'holds'>) {
+      if (!isInt(id) || !heeds(from, id) || !Array.isArray(h) || h.length !== HELD.length || !h.every((ms) => isNumber(ms) && ms >= 0)) return;
+      const now = worldNow(), way = Array.isArray(f) && f.length === 3 && f.every(isNumber) ? [f[0], f[1], within(f[2], 1, 3)] as [number, number, number] : null;
+      const is: Held = { until: h.map((ms) => (ms > 0 ? now + Math.min(ms, LONGEST_MS) : 0)), size: within(z, 1, 3), ice: within(i, 0, 1) };
+      const e = find(id), r = record(id);
+      if (e ? e.dyingUntil || !mayHold(e) : !r) return;
+      if (e) {
+        const hung = (e.liftedUntil ?? 0) > now;
+        wear(e, is);
+        if (!e.remote) {
+          if (way) GameMethods.powers?.flung(e, { x: way[0], z: way[1] }, way[2]);
+          else if (h[LIFTED] > 0 && !hung) GameMethods.powers?.hung(e, h[LIFTED]);
+        }
+      } else r!.held = is;
+      for (const to of hearers(id, from)) send(to, words(id, is, now, way));
     },
     stop() { net.throws = null; },
   };
