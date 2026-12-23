@@ -44,9 +44,10 @@ export interface PowersDoor {
   /** Nothing is held any more, and nothing is thrown: a panel opened, the window lost. */
   releaseAll(): void;
   down(b: Blow): boolean;
-  meets(e: Mob, way: Way): void;
-  met(e: Mob, way: Way): void;
-  done(landed: boolean): void;
+  /** `b` is the blow, where it is not the last to have come down. */
+  meets(e: Mob, way: Way, b?: Blow): void;
+  met(e: Mob, way: Way, b?: Blow): void;
+  done(landed: boolean, b?: Blow): void;
   dodging(on: boolean): void;
   awaken(): boolean;
   /** A blow of `by` was parried, or dodged at the last moment. */

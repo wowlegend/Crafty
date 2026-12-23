@@ -45,13 +45,12 @@ export function dress(change: () => void) {
   for (const r of was) if (!answers(r)) DEEDS[familyOf(r)][placeOf(r)].clear?.();
 }
 
+/** The blow under way. A thrown axe takes its own with it (arms/strike.ts), since another may begin before it is back. */
 let now_: Blow | null = null;
-let burst = false;
 
 /** The blade comes down, before anyone is met. True when a power has taken the blow for its own. */
 export function down(b: Blow): boolean {
   now_ = b;
-  burst = false;
   if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
   let taken = false;
   each('down', (f, n) => { if (!taken && f(b, n)) taken = true; });
@@ -59,18 +58,16 @@ export function down(b: Blow): boolean {
   return taken;
 }
 /** It meets `e`, before the wound. */
-export function meets(e: Mob, way: Way) {
-  const b = now_;
+export function meets(e: Mob, way: Way, b = now_) {
   if (!b) return;
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
-  burst = true;
+  b.burst = true;
   each('meets', (f, n) => f(e, way, b, true, n));
 }
 /** And after it. */
-export function met(e: Mob, way: Way) {
-  const b = now_;
+export function met(e: Mob, way: Way, b = now_) {
   if (!b || !mayHold(e) || e.dyingUntil) return;
   if (!b.heavy) {
     // One that hangs is sent off; among those thrown up with you, or drawn in, it hangs on.
@@ -82,13 +79,12 @@ export function met(e: Mob, way: Way) {
   each('met', (f, n) => f(e, way, b, n));
 }
 /** The swing is over; `landed` when it met something. */
-export function done(landed: boolean) {
-  const b = now_;
-  now_ = null;
+export function done(landed: boolean, b = now_) {
+  if (b === now_) now_ = null;
   if (!b) return;
-  if (landed) feed(burst ? MANA.burst : MANA.swing);
+  if (landed) feed(b.burst ? MANA.burst : MANA.swing);
   each('done', (f, n) => f(b, landed, n));
-  if (landed && burst && !woken('blade')) emptyBlade();
+  if (landed && b.burst && !woken('blade')) emptyBlade();
 }
 
 /** A quick spell is thrown: true when a rune throws it in its own way. */
