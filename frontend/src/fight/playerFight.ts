@@ -357,7 +357,8 @@ export class PlayerFight {
       else if (m.clip === 'charged') this.runsAt = furthest(m, kit.style === 'hammer');
     }
     stepFighter(me, dt, this.near, this.landed, slow);
-    if (me.move === m && m && me.ms >= this.runsAt) this.runOn(m);
+    // Rolled out of, it runs on no further: what the hero is about now is not that blow.
+    if (me.move !== this.cut) this.runsAt = Infinity; else if (m && me.ms >= this.runsAt) this.runOn(m);
     if (this.front) this.runFront(this.front, dt);
     // Whoever it was begun on is ended by it, wherever they sank to meanwhile.
     const f = me.move, w = me.target;
