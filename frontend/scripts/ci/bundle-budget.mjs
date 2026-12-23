@@ -330,7 +330,7 @@ const RENDERER_MARKERS = [
 // followed for PR C's next index units (DECISIONS 2026-11-01 (W3-A PR C) item 495); the controls card and hint stay.
 const ON_DEMAND_MARKERS = [
   { module: 'ui/BossHealthBar.jsx', marker: 'boss-health-bar' },
-  { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
+  { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
   // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
