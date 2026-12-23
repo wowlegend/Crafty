@@ -37,12 +37,16 @@ const HANDS = [
   { name: 'fingers', touch: true, sizes: [[390, 844], [375, 667], [844, 390], [820, 1180], [1180, 820]] },
 ];
 
-/** Two reads of every box alike: whatever slid or scaled in has come to rest. */
+/** Up, and two reads of every box alike: whatever slid or scaled in has come to rest. What never rests (a fire, a drifting
+ *  spark) has had two seconds. */
 const still = (page) => page.waitForFunction((sel) => {
+  if (!document.querySelector(sel)) { window.__upAt = 0; return false; }
+  window.__upAt ||= performance.now();
   const now = [innerWidth, innerHeight, ...[...document.querySelectorAll(`:is(${sel}) *`)].slice(0, 400).map((el) => { const r = el.getBoundingClientRect(); return `${r.x | 0},${r.y | 0},${r.width | 0}`; })].join(' ');
-  const same = now === window.__stillBefore;
+  const same = now === window.__stillBefore || performance.now() - window.__upAt > 2000;
   window.__stillBefore = now;
-  return same && !!document.querySelector(sel);
+  if (same) window.__upAt = 0;
+  return same;
 }, PANEL, { timeout: 15000, polling: 120 });
 
 for (const { name, touch, sizes } of HANDS) {
@@ -65,7 +69,7 @@ for (const { name, touch, sizes } of HANDS) {
       const read = async (screen, lang) => {
         for (const [width, height] of sizes) {
           await page.setViewportSize({ width, height });
-          await still(page).catch(() => { throw new Error(`${screen} never came up, or never came to rest, at ${width}x${height}`); });
+          if (!await still(page).then(() => true, () => false)) { faults.set(`${screen}, ${lang}: it never came up`, [`${width}x${height}`]); return; }
           const found = await page.evaluate(screenFaults, { root: PANEL, touch, zh: lang !== 'en', keep: KEEP });
           for (const f of found) {
             const key = `${screen}, ${lang}: ${f}`;
