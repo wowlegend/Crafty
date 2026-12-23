@@ -91,14 +91,14 @@ try {
     await page.getByTestId('join-knock').click({ timeout: 60000 });
     await play().catch(async (e) => { await told(); await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
   }
-  const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 150000 });
+  const beside = page.waitForFunction(() => document.querySelector('[data-testid="coop-party"]')?.innerText.trim(), null, { timeout: 150000 });
   beside.catch(() => {}); // awaited below, after the links have told
   await sleep(15000);
   await told();
-  await beside;
+  const who = await (await beside).jsonValue(); // kept: the host may be gone by now, and their name with them
   await sleep(6000);
   await shot(side);
-  console.log(`[${side}] beside: ${await page.getByTestId('coop-party').innerText()}`);
+  console.log(`[${side}] beside: ${who}`);
   // The friend sees the host before their own world is built, and the host sees them after: they stay until it is over.
   if (side === 'host') await sleep(8000);
   else await see('coop-ended', 120000);
