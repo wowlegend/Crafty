@@ -12,6 +12,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
+import { GameMethods } from '../GameMethods.ts';
 import type { Stance } from '../arms/strike.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -103,7 +104,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const now = weaponNow(), m = weaponMoves(now);
     if (m.style !== style) setStyle(m.style);
     if (m.giant !== giant) setGiant(m.giant);
-    const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn();
+    const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn() && !GameMethods.ship?.seenFromOutside();
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
     const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
