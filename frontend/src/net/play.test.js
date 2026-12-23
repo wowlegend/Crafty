@@ -125,7 +125,7 @@ describe('two browsers in one world', () => {
   it('the clock, the night and the siege are the host\'s', () => {
     host.store.getState().setGameTime(599);
     host.store.getState().setGameTime(600);
-    host.store.setState({ siege: { night: 1, wave: 2 } });
+    host.store.setState({ siege: { night: 1, wave: 2, bearings: [0], halfAngles: [0.4], captainId: null, members: [], placing: false } });
     run(300);
     const s = guest.store.getState();
     expect(s).toMatchObject({ gameTime: 600, isDay: false, nightCount: 1, siege: { wave: 2 } });
@@ -344,6 +344,31 @@ describe('two browsers in one world', () => {
     run(8000);
     expect([duel(host), duel(guest)]).toEqual([null, null]);
     expect(guest.store.getState().playerHealth).toBe(real);
+  });
+
+  it('the sword in a friend\'s hand is the one they hold', () => {
+    host.store.setState((s) => ({ equipment: { ...s.equipment, weapon: 'Iron Sword' } }));
+    guest.store.setState((s) => ({ equipment: { ...s.equipment, weapon: 'Diamond Sword' } }));
+    run(1500);
+    expect(guest.play.friends[0].weapon).toBe('Iron Sword');
+    expect(host.play.friends[0].weapon).toBe('Diamond Sword');
+  });
+
+  it('a friend\'s browser strikes only with mobs it runs, takes none out from afar, and brings no more than a land can hold', () => {
+    const say = (m) => guest.play.link(0).send(m);
+    const health = host.store.getState().playerHealth;
+    const captain = host.mob('zombie', 40, 20, 0, { siegeRole: 'captain' });
+    guest.camera.position.x = 5000;
+    run(1500);
+    say({ t: 'strike', id: 999, to: 0, y: 'leap', d: 500, p: [0, 40, 0] });
+    say({ t: 'bound', id: 40 });
+    say({ t: 'retire', id: 40 });
+    for (let i = 0; i < 300; i++) say({ t: 'mob', o: 1, m: { id: 5000 + i, y: 'zombie', f: {} }, p: [5000, 30, 0] });
+    for (let i = 0; i < 300; i++) say({ t: 'give', to: 0, m: { id: 6000 + i, y: 'zombie', f: {} }, p: [0, 30, 0], r: 0, h: 20, a: true, w: 0 });
+    run(300);
+    expect(host.store.getState().playerHealth).toBe(health);
+    expect(captain.dyingUntil).toBeUndefined();
+    expect(host.mobsQuery.entities.length).toBeLessThan(130);
   });
 
   it('no friend is given a number another had', () => {

@@ -42,6 +42,8 @@ const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 80;
 const REACH_M = 90;
 const MAX_MOBS = 400;
+/** The most mobs one friend's browser can run: twice what the land round a player ever holds. */
+const MAX_THEIRS = 120;
 
 /** A friend keeps a mob another friend is nearer to until they are this much nearer, so two side by side trade none. */
 const HOLD_M = 12;
@@ -380,6 +382,14 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return ++b.n <= MAX_BLOWS_PER_S;
   };
 
+  /** Whether player `id` is near enough to have touched `e`. */
+  const near = (id: PlayerId, e: Mob) => everyone().some((q) => q.id === id && Math.hypot(q.x - e.position.x, q.z - e.position.z) <= REACH_M);
+  /** Whether the leader takes word of one more mob from this friend. */
+  const mayBring = (from: PlayerId) => {
+    let n = 0;
+    for (const r of known.values()) if (r.owner === from) n += 1;
+    return n < MAX_THEIRS && mobsQuery.entities.length < MAX_MOBS;
+  };
   /** The record of the mob a message names. */
   const named = (id: unknown) => (isInt(id) ? known.get(id) : undefined);
 
@@ -390,7 +400,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const owner = host ? from : o;
       if (!isInt(owner) || owner === self() || isMine(find(m.id))) return; // already run here
       const had = known.get(m.id);
-      if (host && had && had.owner !== from) return;
+      if (host && (had ? had.owner !== from : !mayBring(from))) return;
       const was = had?.m.f;
       const r = record(m.id, owner, m, had ? [had.x, had.y, had.z] : p);
       const e = drawn(r);
@@ -404,7 +414,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const to = host ? named : self();
       if (!packed(m) || !isPlace(p) || !isInt(to)) return;
       const had = known.get(m.id);
-      if (host && had && had.owner !== from) return;
+      if (host && (had ? had.owner !== from : !mayBring(from) || !may(from))) return;
       if (isMine(find(m.id))) return;
       const was = had?.m.f;
       const r = record(m.id, to, m, p);
@@ -427,9 +437,10 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const own = facts(e);
       for (const k of LED) if (fact(k, led[k])) own[k] = led[k]; else delete own[k];
     },
+    // Only what directs the world takes a mob out of it, and that is the leader.
     retire(from, { id }) {
       const e = find(id);
-      if (isMine(e)) retireMob(e);
+      if (!host && isMine(e)) retireMob(e);
     },
     hit(from, msg) {
       const blow = readHit(msg);
@@ -440,8 +451,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!isMine(e) || !(e.health > 0)) return;
       const { d, k, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
-      const f = everyone().find((q) => q.id === by);
-      if (!f || Math.hypot(f.x - e.position.x, f.z - e.position.z) > REACH_M) return;
+      if (!near(by, e)) return;
       const now = worldNow();
       if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w) e.windupUntil = 0;
@@ -477,8 +487,9 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     strike(from, { id, to, y, d, p }) {
       if (!isInt(id) || !isNumber(d) || !(d > 0) || !isPlace(p)) return;
       const type = typeof y === 'string' ? y.slice(0, 20) : 'melee';
+      if (host && named(id)?.owner !== from) return;
       if (host && to !== 0) {
-        if (isInt(to) && friends().some((f) => f.id === to) && named(id)?.owner === from) send(to, { t: 'strike', id, to, y: type, d, p });
+        if (isInt(to) && friends().some((f) => f.id === to)) send(to, { t: 'strike', id, to, y: type, d, p });
         return;
       }
       if (!may(from)) return;
@@ -506,7 +517,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         return;
       }
       const e = find(id);
-      if (isMine(e)) retireMob(e);
+      if (isMine(e) && (!host || near(from, e))) retireMob(e);
     },
   };
 

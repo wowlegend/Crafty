@@ -7,6 +7,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { deeds } from '../game/playerDeeds.js';
 import { BEAST_FORMS } from '../game/beasts.js';
+import { getItemSlot } from '../game/equipment.js';
 import type { Triple } from '../types/place.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
 import type { BossState, PlayerState } from './codec.ts';
@@ -169,7 +170,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (host) for (const f of friends) send(f.id, { t: 'look', ...l, i: 0 }); else send(0, { t: 'look', ...l });
   }
   function wear(f: Friend, { w, l, b }: Heard<'look'>) {
-    f.weapon = isWord(w) ? w : null;
+    f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && Object.hasOwn(BEAST_FORMS, b) ? b : null;
     const level = isInt(l) && l > 0 && l < 1000 ? l : 1;
     if (level === f.level) return false;

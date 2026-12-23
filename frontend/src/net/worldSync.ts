@@ -11,7 +11,7 @@ import { EVENTS, emit, on } from '../game/eventBus.js';
 import { STRINGS } from '../i18n/strings.js';
 import type { Chest, GameState } from '../store/gameState.ts';
 import { isDuel } from './duel.ts';
-import { dispatch, isInt, isObject } from './messages.ts';
+import { dispatch, isInt, isNumber, isObject } from './messages.ts';
 import type { CellEntry, Handlers, Message, Messages, PlayerId, SharedState } from './messages.ts';
 import type { Player } from './players.ts';
 import { act, net } from './role.ts';
@@ -32,9 +32,16 @@ const cellOf = (key: unknown) => {
 const isItem = (v: string) => ITEM.test(v) && !(v in Object.prototype);
 const isCount = (n: unknown): n is number => isInt(n) && Math.abs(n) < 1e6;
 
-/** Whether `v` could be the store's value for `key`: the kind its first value is, or an object where that is null. */
-function fits(v: unknown, first: unknown) {
-  if (first === null) return v === null || (typeof v === 'object' && !Array.isArray(v));
+/** Whether `v` could be the store's value for `key`: the kind its first value is, or an object where that is null, whose parts
+ *  the game reads without looking are here. */
+const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boolean } = {
+  siege: (v) => isInt(v.night) && Array.isArray(v.bearings) && Array.isArray(v.halfAngles) && Array.isArray(v.members),
+  shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isNumber(v.durationMs),
+  dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
+  duel: isDuel,
+};
+function fits(key: keyof SharedState, v: unknown, first: unknown) {
+  if (first === null) return v === null || (isObject(v) && (SHAPES[key]?.(v) ?? true));
   if (Array.isArray(first)) return Array.isArray(v) && v.length < 2000 && v.every((x) => typeof x === 'string' && x.length < 40);
   return typeof v === typeof first && (typeof v !== 'number' || Number.isFinite(v));
 }
@@ -208,7 +215,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     clock(from, { v }) { if (typeof v === 'number' && Number.isFinite(v) && v >= 0) store.getState().setGameTime(v); },
     world(from, { v }) {
       if (!isObject(v)) return;
-      store.setState(Object.fromEntries(SHARED_STATE.filter((k) => Object.hasOwn(v, k) && fits(v[k], first[k]) && (k !== 'duel' || isDuel(v[k]))).map((k) => [k, v[k]])));
+      store.setState(Object.fromEntries(SHARED_STATE.filter((k) => Object.hasOwn(v, k) && fits(k, v[k], first[k])).map((k) => [k, v[k]])));
     },
     notice(from, { k, y }) {
       if (typeof k === 'string' && Object.hasOwn(STRINGS.en, k)) store.getState().addNotification?.(k, typeof y === 'string' ? y.slice(0, 12) : 'info');
