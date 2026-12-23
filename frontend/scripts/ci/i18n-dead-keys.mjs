@@ -18,7 +18,7 @@ import { readFileSync, globSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.ts';
-import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.ts';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.ts';
