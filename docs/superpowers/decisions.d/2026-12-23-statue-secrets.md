@@ -29,6 +29,16 @@ Bow, and a man of stone gets up for a duel. He guards between his blows; his spe
 - **The great ruin nearest home is now always the knight** (`landmarkDesigns.ts` WATCH_M): left to chance he stood 1.4 km off in
   the usual world, where nobody would meet him.
 
+## The seven stands at home (the same day)
+
+Behind the great ring stand seven empty stands. Talk at one gives a hint at where its statue is, so a player has a reason to go
+looking; a statue whose secret is out comes home to its stand as a small one, the next time somebody is home to see it.
+
+- **The prize for all seven is a fall that does not happen, once a day**, and the lights over them go out until morning. A rune
+  would have been an eighth of the same.
+- **The small statues are the great ones' own carvings**, cut to 2,400 triangles each by `scripts/art/small-statues.mjs`: the far
+  models are too coarse to stand beside.
+
 ## The lions, the forest spirit and the skull (the same day: all seven hold something)
 
 Each asks for one thing no other place asks: walk backwards, do nothing at all, blow cold air up a nose.
