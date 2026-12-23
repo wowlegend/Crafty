@@ -42,14 +42,18 @@ const _collision = {} as CharacterCollision; // computedCollision's out: Rapier'
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
  *   steepest  the steepest face that counts, radians
  */
-export function supportedGround(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter: ((c: Collider) => boolean) | undefined = undefined, flags: QueryFilterFlags | undefined = undefined, steepest = MAX_SLOPE_CLIMB_RAD): boolean {
+export const supportedGround = (kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags, steepest = MAX_SLOPE_CLIMB_RAD): boolean =>
+  groundUnder(kcc, world, body, collider, filter, flags, steepest) !== null;
+
+/** The same, answering the collider that bears the body, or null for none (undefined for one removed since the sweep). */
+export function groundUnder(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags, steepest = MAX_SLOPE_CLIMB_RAD): Collider | null | undefined {
   // oxlint-disable-next-line crafty/never -- the one place that reads it
-  if (!kcc.computedGrounded()) return false;
+  if (!kcc.computedGrounded()) return null;
   const walkableY = Math.cos(steepest);
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);
-    if (c && c.normal1.y >= walkableY) return true;
+    if (c && c.normal1.y >= walkableY) return c.collider ?? undefined;
   }
   const hit = world.castShape(body.nextTranslation(), UPRIGHT, DOWN, collider.shape, 0, 2 * kcc.offset(), false, flags, undefined, undefined, body, filter);
-  return !!hit && hit.normal1.y >= walkableY;
+  return hit && hit.normal1.y >= walkableY ? hit.collider : null;
 }
