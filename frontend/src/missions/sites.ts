@@ -34,6 +34,10 @@ let seaOf: ((noise2D: Noise, landAt: LandAt) => Neighbour) | null = null;
 /** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; };
 
+/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
+ *  new world has them all from the start. */
+export const missionChests = (id: string) => `chests.missions.${id}`;
+export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
 
 /** How far a great stone's level round of bare earth reaches from its middle, and where the land is its own again. */
 export const SEAL_M = 5, SEAL_EASE_M = 9;

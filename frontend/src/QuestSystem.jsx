@@ -15,6 +15,7 @@ import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
 import { nearestLandmark } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
+import { leadsWorld } from './net/role.js';
 import { getItemRarity } from './data/items.js';
 import { tierLootChance } from './game/lootTier.js';
 import { questRewards } from './game/questRewards.js';
@@ -203,7 +204,7 @@ export const useQuestSystem = () => {
     });
 
     const [completedQuestIds, setCompletedQuestIds] = useState(() => new Set(_arrOr(useGameStore.getState().questState?.completedQuestIds, [])));
-    const [stats, setStats] = useState(() => _objOr(useGameStore.getState().questState?.stats, freshQuestState().stats));
+    const [stats, setStats] = useState(() => _statsOr(useGameStore.getState().questState?.stats ?? freshQuestState().stats));
     // The LIVE mirror of `stats`. applyStats reads and writes it, so a batch of kills accumulates
     // correctly without any state updater doing work a re-render would have to repeat.
     const statsRef = useRef(stats);
@@ -215,9 +216,17 @@ export const useQuestSystem = () => {
     const unlockedRef = useRef(unlockedAchievements);
     const [notifications, setNotifications] = useState([]);
     const notifId = useRef(0);
-    // R1: synchronous in-tick mirrors of the claim-relevant state (assigned in the render body below).
+    // The live quests and claims, as statsRef is the live stats: written before the state, and read by whatever changes them.
+    // Quests finish in pairs, and a kill can land between React's commit and the claim it makes; a change worked out from
+    // the last render would undo the other.
     const questsRef = useRef(quests);
     const completedRef = useRef(completedQuestIds);
+    const commitQuests = useCallback((next, claimed = completedRef.current) => {
+        questsRef.current = next;
+        completedRef.current = claimed;
+        setQuests(next);
+        setCompletedQuestIds(claimed);
+    }, []);
 
     // S2a — MIRROR (hook -> store, one-way): keep a JSON-safe snapshot of the
     // persistable state in the store so buildSaveData can serialize it. Sets are
@@ -244,8 +253,7 @@ export const useQuestSystem = () => {
     useEffect(() => {
         if (!didMountQuest.current) { didMountQuest.current = true; return; }
         const qs = useGameStore.getState().questState || freshQuestState();
-        if (Array.isArray(qs.quests)) setQuests(fillFeed(qs.quests.map(withCurrentAsk), qs.completedQuestIds));
-        setCompletedQuestIds(new Set(_arrOr(qs.completedQuestIds, [])));
+        commitQuests(Array.isArray(qs.quests) ? fillFeed(qs.quests.map(withCurrentAsk), qs.completedQuestIds) : questsRef.current, new Set(_arrOr(qs.completedQuestIds, [])));
         if (_objOr(qs.stats, null)) {
             const restoredStats = _statsOr(qs.stats);
             statsRef.current = restoredStats; // or a load would keep counting from the pre-load totals
@@ -255,7 +263,7 @@ export const useQuestSystem = () => {
         unlockedRef.current = restored; // the ref is the live read — a restore that skipped it would
         // re-fire every already-earned achievement's toast on the first kill after loading a save.
         setUnlockedAchievements(restored);
-    }, [worldLoadedAt]);
+    }, [worldLoadedAt, commitQuests]);
 
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
@@ -299,7 +307,7 @@ export const useQuestSystem = () => {
 
     // Update quest progress
     const updateQuestProgress = useCallback((type, amount = 1, extra = {}) => {
-        setQuests(prev => prev.map(quest => {
+        commitQuests(questsRef.current.map(quest => {
             if (quest.completed || quest.claimed) return quest;
 
             // B6a/B6b: the ONE matcher lives in the pure, unit-tested game/questMatch.js. The inline version
@@ -318,13 +326,14 @@ export const useQuestSystem = () => {
 
             return { ...quest, progress: newProgress, completed: nowComplete };
         }));
-    }, [addNotification]);
+    }, [addNotification, commitQuests]);
 
     // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of the nearest landmark, and the world records it
     // (the store's reachedShrines, saved with the world, keyed by chunk); the HUD ObjectiveTracker turns from "reach the
     // frontier shrine" to "shatter the Blight Heart" once one is. The quest is CREDITED FROM THAT RECORD, every poll,
     // whenever it is in the feed: a shrine reached before Pilgrimage is offered counts when it is, so a reach made while the
-    // quest was not active is never lost, and a saved record cannot make that loss permanent.
+    // quest was not active is never lost, and a saved record cannot make that loss permanent. In a friend's world the record
+    // is theirs, so a shrine counts there when this player stands at it.
     // Capture-suppressed; ~3s poll with transient store reads -> Game-Loop-Isolation. Gives the outward journey a
     // concrete GOAL (replaces the dead Travel-500 explorer quest, which had no driver).
     useEffect(() => {
@@ -336,23 +345,14 @@ export const useQuestSystem = () => {
             const playerPos = store.playerPosition;
             if (!playerPos) return;
             const s = nearestLandmark(playerPos.x, playerPos.z);
-            if (s && Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) <= 10) store.reachShrine(`${s.cx}_${s.cz}`);
-            const reached = useGameStore.getState().reachedShrines.length;
+            const there = !!s && Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) <= 10;
+            if (there) store.reachShrine(`${s.cx}_${s.cz}`);
+            const reached = leadsWorld() ? useGameStore.getState().reachedShrines.length : Number(there);
             const q = questsRef.current.find((x) => x.type === 'reach_shrine' && !x.completed && !x.claimed);
             if (q && Math.min(reached, q.target) > q.progress) updateQuestProgress('reach_shrine', Math.min(reached, q.target) - q.progress);
         }, 3000);
         return () => clearInterval(interval);
     }, [updateQuestProgress]);
-
-    // R1 — LIVE MIRRORS of the claim-relevant state ("latest ref" pattern).
-    // React state is asynchronous and batched. Quests claim themselves on completion (below), and they routinely
-    // complete in pairs (one zombie kill can finish both `hunter` and `zombie_slayer`), so two claims land in one
-    // tick. Reading `completedQuestIds` from a render closure, or capturing the claimed quest from inside a setState
-    // updater, would let the 2nd claim in a tick grant NO reward and ERASE the 1st quest from the save. These refs are
-    // the synchronous truth WITHIN a tick; state stays the render truth. Locked by quest-multiclaim-gates and
-    // quest-autoclaim-gates.
-    questsRef.current = quests;
-    completedRef.current = completedQuestIds;
 
     // Claim quest reward and add the next quest.
     const claimQuest = useCallback((questId) => {
@@ -366,22 +366,18 @@ export const useQuestSystem = () => {
         // dispatch of the same id provably unable to double-pay.
         if (!next.claimed) return;
 
-        // Commit to the refs IMMEDIATELY so a SECOND claim in this same tick sees this one.
-        questsRef.current = next.quests;
-        completedRef.current = next.completedQuestIds;
-        setQuests(next.quests);
-        setCompletedQuestIds(next.completedQuestIds);
+        commitQuests(next.quests, next.completedQuestIds);
 
         // B4: grant the FULL reward bundle (xp + coins + optional item). Paid from the PURE reduction's
         // `claimed`, so batching can never swallow it.
         const r = questRewards(next.claimed);
         const store = useGameStore.getState();
-        if (r.xp > 0 && GameMethods.grantXP) GameMethods.grantXP(r.xp, 'Quest Reward');
+        if (r.xp > 0) store.grantXP(r.xp, 'Quest Reward');
         if (r.coins > 0 && store.addCoins) store.addCoins(r.coins);
         if (r.item && store.addToInventory) store.addToInventory(r.item.item, r.item.count);
         const parts = rewardParts(r.xp, r.coins, r.item ? [r.item] : []);
         if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
-    }, [addNotification]);
+    }, [addNotification, commitQuests]);
 
     // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button
     // any more. claimQuest reduces from the live refs and reduceClaim is still the only payer, so two quests completing
