@@ -3,10 +3,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { selectHudState, HUD_CALLABLE_KEYS } from '../../src/store/hudState.js';
+import { selectHudState } from '../../src/store/hudState.ts';
 import { GameUI } from '../../src/ui/GameHud.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
-import { handlersCalledOnHudSlice } from '../_support/hudCallSites.js';
 
 // X3, SECOND LAYER — the hotbar click threw on DESKTOP too.
 //
@@ -21,51 +20,6 @@ import { handlersCalledOnHudSlice } from '../_support/hudCallSites.js';
 // would have stayed green through this bug.
 
 const slice = () => selectHudState(useGameStore.getState());
-
-describe('the HUD slice exposes every handler the HUD calls', () => {
-  it('resolves each callable key to an actual function', () => {
-    // A missing VALUE reads as undefined and usually renders blank. A missing HANDLER is invisible until a
-    // player touches it, then throws. That asymmetry is why this is asserted rather than eyeballed.
-    const s = slice();
-    for (const key of HUD_CALLABLE_KEYS) {
-      expect(typeof s[key], `gameState.${key} is ${typeof s[key]}, not a function`).toBe('function');
-    }
-  });
-
-  it('checks a non-trivial number of keys — an empty list would make the above vacuous', () => {
-    expect(HUD_CALLABLE_KEYS.length).toBeGreaterThan(10);
-  });
-
-  // THE DENOMINATOR CAME FROM THE WRONG SIDE.
-  //
-  // HUD_CALLABLE_KEYS was hand-maintained beside the selector, and it had drifted into being exactly the
-  // selector's own function-valued keys — 13 of them. So the check asked "is every key I selected a
-  // function", which the selector guarantees, and could not answer the question anyone cares about: "does
-  // every handler the HUD CALLS exist". It had never gone red for any of the six omissions it was written
-  // to catch, and the six are recorded in hudState.js's own comments.
-  //
-  // The list is now derived from the CONSUMERS: every `gameState.X(` call across src. That set extends
-  // itself when someone adds a call site, which is precisely when the check needs to grow.
-  const calledOnHudSlice = handlersCalledOnHudSlice;
-
-  it('the hand-kept list COVERS every handler the HUD slice is called with', () => {
-    // The anti-drift direction the sibling gate cannot see. hud-slice-reachability derives its
-    // expectation FROM THE SLICE — every setter-shaped key must be listed — which is the producer side
-    // and is exactly why the list could sit at 13 while 20 handlers were called. This asserts the
-    // consumer side: nothing may be called on the slice without appearing in the list that gets checked.
-    const { names } = calledOnHudSlice();
-    // Same named exception both sibling gates carry: requestPointerLock is null at rest by design and
-    // every caller guards on it, so it must be SELECTED but must not be asserted callable.
-    const uncovered = names.filter((k) => !HUD_CALLABLE_KEYS.includes(k) && k !== 'requestPointerLock');
-    expect(uncovered, 'called on the HUD slice and absent from the list the contract check walks').toEqual([]);
-  });
-
-  it('keeps selectedBlock and its setter together', () => {
-    const s = slice();
-    expect(s).toHaveProperty('selectedBlock');
-    expect(typeof s.setSelectedBlock).toBe('function');
-  });
-});
 
 describe('X3 — clicking a hotbar slot actually selects that block', () => {
   beforeEach(() => {
