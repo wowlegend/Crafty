@@ -56,7 +56,7 @@ export function landingLines() {
 
 function mine() {
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-  const pr = open().find((p) => p.head.ref === branch);
+  const pr = open().find((p) => p.head.ref === branch && p.head.repo?.full_name === p.base.repo.full_name); // not a fork's of the same name
   if (!pr) throw new Error(`no open PR has head ${branch}: open one first`);
   git('fetch', '--quiet', 'origin', 'main', branch);
   // The branch as git has it: the API can lag a push by some seconds.
