@@ -9,7 +9,7 @@ import { isWorldFrozen } from '../game/worldClock.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
 import { updraftAt } from './updrafts.js';
-import { stepTravel } from './travel.js';
+import { stepTravel, noteKite } from './travel.js';
 
 const FEET_M = 0.9; // the base capsule's half height
 const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
@@ -27,22 +27,24 @@ const frame = {
 };
 
 /**
- * This frame's travel. `now` is { dt, grounded, live, press, input, camera, pos, vx, vy, vz }. Returns stepTravel's
+ * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz }. Returns stepTravel's
  * answer, or null when nothing of it is on and nothing carries over.
  */
 export function travelPlayer(tr, now) {
   const owns = hasPower('glider');
-  if (!tr.mode && !tr.guard && !(owns && now.press)) return null;
+  const press = noteKite(tr, now.input.kite);
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the kite where it hangs
+  if (!tr.mode && !tr.guard && !(owns && press)) { tr.pressed = false; return null; }
   const s = useGameStore.getState();
   const { pos, camera, input } = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;
   frame.live = now.live;
-  frame.press = now.press;
+  frame.down = input.kite;
+  frame.jumped = now.jumped;
   frame.pos = pos;
   frame.vel.x = now.vx; frame.vel.y = now.vy; frame.vel.z = now.vz;
-  frame.allowed = owns && !s.beastFormActive;
+  frame.allowed = owns && !s.beastFormActive && !s.beastCharging;
   camera.rotation.order = 'YXZ';
   frame.yaw = camera.rotation.y;
   frame.pitch = camera.rotation.x;

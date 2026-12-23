@@ -21,9 +21,16 @@ function clearPose() {
   travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = 0;
 }
 
-export const makeTravel = () => ({ mode: null, glide: null, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false });
+export const makeTravel = () => ({ mode: null, glide: null, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false });
 
 const HANDS_DOWN = Object.freeze({ yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 });
+
+/** The kite key as it is now. A press is kept until a frame spends it, so one made inside a hitstop still counts. */
+export function noteKite(tr, down) {
+  if (down && !tr.held) tr.pressed = true;
+  tr.held = !!down;
+  return tr.pressed;
+}
 
 function open(tr, f) {
   tr.mode = 'glide';
@@ -56,7 +63,7 @@ export function unloadedFloor(f, vel) {
 /**
  * One frame. `f`:
  *   dt, grounded, live       seconds; the controller's ground; whether input acts on the world
- *   press                    the jump key went down this frame
+ *   down, jumped             the jump key is down (a real press, not its auto-repeat); it made a jump this frame
  *   allowed                  the player owns a kite and wears their own shape
  *   clearance()              metres of air under the feet (Infinity for none found)
  *   pos, vel                 the body's place and the velocity it carries in
@@ -66,14 +73,16 @@ export function unloadedFloor(f, vel) {
  */
 export function stepTravel(tr, f) {
   let opened = false, closed = null;
+  const press = noteKite(tr, f.down);
+  tr.pressed = false;
   if (tr.mode === 'glide') {
     if (!f.allowed) closed = 'lost';
     else if (f.grounded && tr.glide.t > LAND_AFTER_S) closed = 'landed';
     else if (f.water) closed = 'water';
     else if (tr.blocked > STALL_S) closed = 'wall';
-    else if (f.press && f.live) closed = 'folded';
+    else if (press && f.live) closed = 'folded';
     if (closed) close(tr);
-  } else if (f.press && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && f.clearance() > OPEN_CLEARANCE_M))) {
+  } else if (press && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
     open(tr, f);
     opened = true;
   }
@@ -125,6 +134,13 @@ export function movedTravel(tr, share, dt) {
 export const viewRoll = (scale = 1) => (travelPose.mode === 'glide' ? travelPose.bank * 0.2 * scale : 0);
 /** The view's angle in flight, degrees: wider with speed. */
 export const viewFov = () => 82 + Math.max(0, travelPose.speed - GLIDE.cruise) * 0.75;
+
+/** Fold it where it is, the flight's guard over land still on its way kept. */
+export function foldTravel(tr) {
+  if (!tr.mode) return;
+  close(tr);
+  clearPose();
+}
 
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr) {

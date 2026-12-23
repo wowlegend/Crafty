@@ -142,12 +142,14 @@ function putAt(hz, p, n = 30) {
   for (let i = 0; i < n; i++) frame(hz);
 }
 /** The jump key goes down for a frame and up again. */
-function tapJump() {
+function tapJump(hz = 60) {
+  setIntent('kite', true);
   setIntent('jump', true);
-  frame(60);
+  frame(hz);
+  setIntent('kite', false);
   setIntent('jump', false);
 }
-const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) frame(60); };
+const run = (sec, hz = 60) => { for (let i = 0; i < Math.round(sec * hz); i++) frame(hz); };
 const at = () => ({ ...h.body.translation() });
 
 describe('the kite, flown by the real Player', () => {
@@ -160,7 +162,7 @@ describe('the kite, flown by the real Player', () => {
   it('a jump press in the air opens it: it sails on ahead, falling a fraction of what a fall would', () => {
     standPlayer(60);
     placeBody(h.world, h.body, { x: 6, y: 60, z: 14 });
-    frame(60);
+    run(0.15); // past the coyote time, in which a press is still the ledge's jump
     tapJump();
     const from = at();
     run(1);
@@ -177,26 +179,53 @@ describe('the kite, flown by the real Player', () => {
     h.owns = [];
     standPlayer(60);
     placeBody(h.world, h.body, { x: 6, y: 60, z: 14 });
-    frame(60);
+    run(0.15); // past the coyote time, in which a press is still the ledge's jump
     tapJump();
     run(0.5);
     expect(travelPose.mode).toBe(null);
   });
-  it('flown into a cliff it folds there, and never passes through', () => {
+  for (const hz of [60, 144]) {
+    it(`${hz} Hz: flown into a cliff it folds there, and never passes through`, () => {
+      standPlayer(hz);
+      placeBody(h.world, h.body, { x: -6, y: 35.8, z: 8 });
+      run(0.15, hz);
+      tapJump(hz);
+      expect(travelPose.mode).toBe('glide');
+      run(1.5, hz);
+      expect(travelPose.mode).toBe(null);
+      expect(at().z).toBeGreaterThan(FACE.z + 1);
+      expect(at().y).toBeGreaterThan(TOP);
+    });
+    it(`${hz} Hz: flown at a ledge with W held it folds and climbs up, vaulting once`, () => {
+      const swings = vi.fn();
+      standPlayer(hz);
+      useGameStore.setState({ playSpatialSound: (name) => { if (name === 'swing') swings(); } });
+      placeBody(h.world, h.body, { x: -6, y: 37.5, z: -1 });
+      run(0.15, hz);
+      tapJump(hz);
+      expect(travelPose.mode).toBe('glide');
+      setIntent('moveF', true);
+      run(1.2, hz);
+      setIntent('moveF', false);
+      expect(travelPose.mode).toBe(null);
+      expect(at().y).toBeGreaterThan(FACE.top);
+      expect(swings.mock.calls.length).toBeLessThanOrEqual(3);
+    });
+  }
+  it('a Space held down, with its auto-repeat, opens the kite once and leaves it open', () => {
     standPlayer(60);
-    placeBody(h.world, h.body, { x: -6, y: 35, z: 8 });
-    frame(60);
-    tapJump();
+    placeBody(h.world, h.body, { x: 6, y: 60, z: 14 });
+    run(0.15); // past the coyote time, in which a press is still the ledge's jump
+    const key = (type, repeat) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', repeat }));
+    key('keydown', false);
+    for (let i = 0; i < 40; i++) { frame(60); if (i > 15 && i % 2) key('keydown', true); }
     expect(travelPose.mode).toBe('glide');
-    run(1.5);
-    expect(travelPose.mode).toBe(null);
-    expect(at().z).toBeGreaterThan(FACE.z + 1);
-    expect(at().y).toBeGreaterThan(TOP);
+    key('keyup', false);
   });
   it('set down on the ground it folds, and the player stands and can jump', () => {
     standPlayer(60);
     placeBody(h.world, h.body, { x: 6, y: 35, z: 14 });
-    frame(60);
+    run(0.15); // past the coyote time, in which a press is still the ledge's jump
     tapJump();
     h.camera.rotation.x = -1.2;
     run(1.2);
@@ -207,7 +236,7 @@ describe('the kite, flown by the real Player', () => {
   it('over land still on its way it is held up, and comes down once the land is there', () => {
     standPlayer(60);
     placeBody(h.world, h.body, { x: 6, y: 60, z: 8 });
-    frame(60);
+    run(0.15); // past the coyote time, in which a press is still the ledge's jump
     tapJump();
     for (const key of KEYS) markChunkUnloaded(key);
     h.camera.rotation.x = -1.2;
