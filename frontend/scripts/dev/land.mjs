@@ -24,6 +24,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
 const LAND = 'land';
 const STOPPED = 'land:stopped';
+const BY_HAND = 'land:by-hand';
 
 const open = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`);
 const has = (pr, name) => pr.labels.some((l) => l.name === name);
@@ -77,6 +78,8 @@ function mergeMain() {
 
 /** The landing of a PR that edits a workflow. Same exit codes as `go --wait`. */
 async function byHand(pr, until) {
+  // The next train waits while this one's checks run; the label comes off when it lands or is red.
+  api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${BY_HAND}`);
   mergeMain();
   let sha = git('rev-parse', 'HEAD');
   if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
@@ -90,7 +93,7 @@ async function byHand(pr, until) {
       await sleep(20_000);
       continue;
     }
-    if (v === 'failure') return console.log(`red: ${failedJobs(sha)}`), 1;
+    if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;
     if (v !== 'success') continue;
     git('fetch', '--quiet', 'origin', 'main');
     if (tryGit('merge-base', '--is-ancestor', 'origin/main', sha) === null) {
@@ -100,6 +103,7 @@ async function byHand(pr, until) {
       continue;
     }
     git('push', '--quiet', 'origin', `${sha}:main`);
+    unlabel(pr.number, BY_HAND);
     return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}`), 0;
   }
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;
