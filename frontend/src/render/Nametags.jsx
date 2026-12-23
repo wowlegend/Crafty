@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Billboard } from '@react-three/drei';
 import { CanvasTextComponent as Text } from './canvasText.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
@@ -8,10 +7,12 @@ import { nametagY } from '../night/eliteLook.js';
 import { useEntities } from '../systems/_npcShared';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
+import { skipWhileHidden } from './matrixWalk.js';
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
-// render layer. drei <Billboard> faces the camera; <Text> is a canvas on a plane (render/canvasText.jsx). LOD-culled by nametagFor's range gate (transient store read of the player pos in
+// render layer. Each tag takes the camera's own turn, so it faces it; <Text> is a canvas on a plane
+// (render/canvasText.jsx). LOD-culled by nametagFor's range gate (transient store read of the player pos in
 // useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop). Capture-
 // SUPPRESSED so the 20 visual baselines stay byte-identical. Color + health-bar width are written
 // transiently per frame; the React tree re-renders only on entity membership change (spawn/despawn)
@@ -28,7 +29,7 @@ function Tag({ entity }) {
   const barMatRef = useRef();
   // [rank, height]: the tag's height over the mob (eliteLook.js nametagY), worked out again only if its rank changes.
   const lift = useRef(null);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const g = groupRef.current;
     if (!g) return;
     const st = useGameStore.getState();
@@ -41,6 +42,7 @@ function Tag({ entity }) {
     if (!g.visible) return;
     if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity)];
     g.position.set(entity.position.x, entity.position.y + lift.current[1], entity.position.z);
+    camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = tag.text; textRef.current.color = tag.color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) must NOT render the
     // dark bar BACKGROUND either — gate it with the same flag as the fill, else a stray empty
@@ -55,20 +57,18 @@ function Tag({ entity }) {
     if (barMatRef.current) barMatRef.current.color.set(tag.color);
   });
   return (
-    <group ref={groupRef} visible={false}>
-      <Billboard>
-        <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.02} outlineColor="#1A1206" position={[0, 0.2, 0]}>
-          {entity.type}
-        </Text>
-        <mesh ref={bgRef} position={[0, 0, 0]} scale={[1, 0.12, 1]}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial color="#1A1206" />
-        </mesh>
-        <mesh ref={barRef} position={[0, 0, 0.01]} scale={[1, 0.1, 1]}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial ref={barMatRef} color="#FF6B6B" />
-        </mesh>
-      </Billboard>
+    <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
+      <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.02} outlineColor="#1A1206" position={[0, 0.2, 0]}>
+        {entity.type}
+      </Text>
+      <mesh ref={bgRef} position={[0, 0, 0]} scale={[1, 0.12, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial color="#1A1206" />
+      </mesh>
+      <mesh ref={barRef} position={[0, 0, 0.01]} scale={[1, 0.1, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial ref={barMatRef} color="#FF6B6B" />
+      </mesh>
     </group>
   );
 }

@@ -20,13 +20,17 @@ import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
-import { Cube, Emissive } from '../render/mascots/voxelKit';
+import { Emissive } from '../render/mascots/voxelKit';
+import { MobToonMaterial } from '../render/MobToonMaterial';
+import { Static } from '../render/Static.jsx';
+import { boxesGeometry } from '../render/boxesGeometry.js';
 import { blightHeartSite } from './blightHeart.js';
+import { getClimateSeed } from './climate.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
-import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
@@ -254,7 +258,7 @@ export const TreasureChestsRender = () => {
     return (
         <group>
             {chests.map(chest => (
-                <group key={chest.id} position={chest.position}>
+                <Static key={chest.id} position={chest.position}>
                     {/* Visual chest box */}
                     <mesh castShadow receiveShadow>
                         <boxGeometry args={[1.0, 0.8, 0.8]} />
@@ -284,7 +288,7 @@ export const TreasureChestsRender = () => {
                             <PooledLight position={[0, 1.1, 0]} intensity={1.5} distance={6} color="#ffd700" />
                         </>
                     )}
-                </group>
+                </Static>
             ))}
         </group>
     );
@@ -292,32 +296,44 @@ export const TreasureChestsRender = () => {
 
 // --- THE HEARTH: the crafted home-anchor decoration (World-Design M1) ---
 // The voxel PLINTH is baked at gen (world/homeAnchor.js, top at HEARTH_Y=51); THIS group is the
-// building read on top of it. Built from voxelKit Cube/Emissive (the shared toon+rim+ink character
-// look) — NOT PBR. Sibling of TreasureChestsRender. One fixed place at origin; its only store read is
-// the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
+// building read on top of it, in the shared toon+rim+ink character look — NOT PBR. Sibling of
+// TreasureChestsRender. One fixed place at origin; its only store read is the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
 // the studio cards stay clean; the toon cubes freeze naturally (no animation).
 const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
 const EMBER_LIT = '#FF7A1A', EMBER_COLD = '#2B2420';
+const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+// The lodge, set back so it frames the spawn vista, the brazier's bowl on its post, and two leaf planters beside the
+// lodge: everything on the pad that wears the ink line, as one mesh.
+const HEARTH_BOXES = [
+    { at: [-2.5, 0.15, -2.5], size: [3.4, 0.6, 3.4], color: STONE },
+    { at: [-2.5, 1.0, -2.5], size: [3.0, 2.4, 3.0], color: WOOD },
+    { at: [-2.5, 2.55, -2.5], size: [3.6, 0.5, 3.6], color: ROOF },
+    { at: [-2.5, 3.05, -2.5], size: [2.4, 0.5, 2.4], color: ROOF },
+    { at: [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z], size: [0.4, 1.0, 0.4], color: STONE },
+    { at: [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z], size: [0.7, 0.3, 0.7], color: '#5A5A5A' },
+    { at: [-2.5, 0.3, 1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+    { at: [2.7, 0.3, -1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+];
 const HomeAnchorRender = () => {
-    const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+    const boxes = React.useMemo(() => boxesGeometry(HEARTH_BOXES), []);
+    useEffect(() => () => boxes.dispose(), [boxes]);
     // The fire follows the Hearth (W3-A D2, H1): cold (a fresh profile before its kindle) is charcoal and a light at 0,
     // and a lit Hearth burns at its flame. A rare subscription: it changes at the kindle and at H1's quarter steps. The
     // light stays mounted at 0, because mounting one re-links every lit program (render/lightPool.jsx).
     const fire = useGameStore((s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1))));
     return (
-        <group position={[0, HEARTH_TOP + 0.5, 0]}>
-            {/* the lodge — set back so it frames the spawn vista without blocking it */}
-            <group position={[-2.5, 0, -2.5]}>
-                <Cube position={[0, 0.15, 0]} size={[3.4, 0.6, 3.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.0, 0]} size={[3.0, 2.4, 3.0]} color={WOOD} castShadow={false} />
-                <Cube position={[0, 2.55, 0]} size={[3.6, 0.5, 3.6]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 3.05, 0]} size={[2.4, 0.5, 2.4]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 0.9, 1.55]} size={[0.9, 1.6, 0.12]} color="#2A1C12" outline={0} castShadow={false} />
-            </group>
-            {/* the brazier — a stone bowl on a post + a glowing ember (capture-null) */}
-            <group position={[2.4, 0, 2.4]}>
-                <Cube position={[0, 0.5, 0]} size={[0.4, 1.0, 0.4]} color={STONE} castShadow={false} />
-                <Cube position={[0, 1.1, 0]} size={[0.7, 0.3, 0.7]} color="#5A5A5A" castShadow={false} />
+        <Static position={[0, HEARTH_TOP + 0.5, 0]}>
+            <mesh geometry={boxes} receiveShadow>
+                <MobToonMaterial color="#ffffff" vertexColors />
+                <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />
+            </mesh>
+            {/* the lodge's door, flat on its front: no ink line */}
+            <mesh position={[-2.5, 0.9, -0.95]} receiveShadow>
+                <boxGeometry args={[0.9, 1.6, 0.12]} />
+                <MobToonMaterial color="#2A1C12" />
+            </mesh>
+            {/* the brazier's ember and its light (capture-null) */}
+            <group position={[HEARTH_BRAZIER.x, 0, HEARTH_BRAZIER.z]}>
                 {!isCaptureMode() && (
                     <>
                         <Emissive position={[0, 1.35, 0]} size={0.34} color={fire > 0 ? EMBER_LIT : EMBER_COLD} intensity={2.8 * fire} />
@@ -325,10 +341,7 @@ const HomeAnchorRender = () => {
                     </>
                 )}
             </group>
-            {/* two leaf planters flanking the lodge */}
-            <Cube position={[-2.5, 0.3, 1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
-            <Cube position={[2.7, 0.3, -1.4]} size={[0.6, 0.6, 0.6]} color={LEAF} castShadow={false} />
-        </group>
+        </Static>
     );
 };
 
@@ -357,10 +370,15 @@ const FarBeacon = () => {
     const shrineHalo = useRef();
     const blight = useRef();
     const blightHalo = useRef();
+    // Where the player stood, and what was lit, when the beams were last placed: the search reads about a thousand chunks.
+    const placed = useRef({ x: NaN, z: NaN, lit: null, seed: null, beam: null });
     useFrame(() => {
         if (isCaptureMode()) return;
-        const pp = useGameStore.getState().playerPosition;
+        const { playerPosition: pp, litShrines: lit } = useGameStore.getState();
         if (!pp) return;
+        const at = placed.current, seed = getClimateSeed();
+        if (at.x === pp.x && at.z === pp.z && at.lit === lit && at.seed === seed && at.beam === blight.current) return;
+        Object.assign(at, { x: pp.x, z: pp.z, lit, seed, beam: blight.current });
         const place = (core, halo, tx, tz, baseY) => {
             const dx = tx - pp.x, dz = tz - pp.z;
             const dist = Math.hypot(dx, dz);
@@ -378,7 +396,6 @@ const FarBeacon = () => {
             }
         };
         // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
-        const lit = useGameStore.getState().litShrines;
         const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
         if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
         else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
@@ -662,7 +679,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     })();
 
     return (
-        <group>
+        <group matrixAutoUpdate={false}>
             {renderChunks.map(chunk => (
                 <React.Fragment key={`${chunk.cx}_${chunk.cz}`}>
                     <ChunkMesh
