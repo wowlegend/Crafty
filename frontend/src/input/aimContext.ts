@@ -11,6 +11,7 @@ import { isPointInCone } from '../combat/cone.js';
 import { peekStep, swingShape } from '../game/meleeString.js';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
+import { net } from '../net/role.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC, type ClickAim } from './verbRouter.ts';
 
 interface Aim {
@@ -67,6 +68,13 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
       const dx = bp[0] - playerPos.x, dy = bp[1] - playerPos.y, dz = bp[2] - playerPos.z;
       aimedMobDist = Math.min(aimedMobDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
+  }
+
+  // A friend in a friendly battle is struck as a monster is, and no more stops the build ray: without this the blow
+  // aimed at them digs the ground behind, and the spell places a block there.
+  for (const p of net.rivals?.() ?? []) {
+    meleeHit ||= isPointInCone(playerPos, lookDir, p, reach, meleeArc);
+    if (isPointInCone(playerPos, aimDir, p, AIM_CONE_RANGE, AIM_CONE_ARC)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(p));
   }
 
   const hit = methods.castBuildRay ? methods.castBuildRay() : null;
