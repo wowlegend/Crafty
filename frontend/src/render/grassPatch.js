@@ -4,6 +4,8 @@
 // only narrows, widens or sinks away and never jumps. Pure: render/grassNodeMaterial.js reads the attributes.
 
 export const PATCH = 4;
+/** How many places of the player's wake still press the grass, besides the bodies in it (game/grassBend.js). */
+export const WAKE = 3;
 
 /** The levels: from `from` metres (a patch's nearest point) a blade has `cuts` segments. */
 export const LEVELS = Object.freeze([
@@ -17,7 +19,7 @@ export function bladeShare(d, near) {
 
 /** Tuft centres on a jittered grid this far apart, metres, and how far a blade is drawn toward its tuft's centre. */
 const TUFT = 0.5;
-const GATHER = 0.3;
+const GATHER = 0.18;
 
 function mulberry(seed) {
   let a = seed >>> 0;

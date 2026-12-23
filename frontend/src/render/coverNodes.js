@@ -31,6 +31,16 @@ export function coverReader(textures) {
     root: (xz) => texture(textures.root, at(xz)).level(0),
   };
 }
+/**
+ * THE LAND'S COLOUR where grass may stand on it, `d` metres from the eye: its own where it is bare, shaded by the blades
+ * over it close by, and from afar the colour a field of them averages to. The blades' feet and the far edge of the grass
+ * take it, and so must the ground's own material, or the grass ends in a line.
+ */
+export const landUnderGrass = (land, tip, shape, d) => {
+  const thick = shape.w.mul(smoothstep(0.02, 0.3, shape.z));
+  return mix(land.mul(float(1).sub(thick.mul(0.34))), mix(land, tip, thick.mul(0.42)), smoothstep(8, 60, d));
+};
+
 /** The ground's normal from a packed shape texel. */
 export const groundNormal = (shape) => {
   const xz = shape.xy.mul(2).sub(1).toVar();
@@ -44,6 +54,9 @@ const cover = live(0, () => cloudCoverRef.current);
 const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTime.value ?? 0);
 const mood = live(0, () => moodRef.current);
 const horizon = live(new THREE.Color(0.6, 0.75, 0.9), (_, self) => { self.value.copy(skyFrameRef.current.skyHorizon); });
+
+/** The night's share, 0 by day to 1 once the sun is down. */
+export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
 
 /** The player's eye, set each frame by render/GroundCover.jsx. A shadow is drawn from the sun's camera, so nothing that
  *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */
@@ -77,7 +90,7 @@ class CoverLighting extends PhongLightingModel {
     const through = fx.x.mul(against.mul(1.5).add(0.16));
     reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.18, 1.12, 0.55)).mul(through));
     const half = normalize(lightDirection.add(positionViewDirection));
-    const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(fx.y);
+    const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(fx.y).mul(float(1).sub(nightShare.mul(0.75)));
     reflectedLight.directSpecular.addAssign(lightColor.mul(glint).mul(0.12));
   }
 }
@@ -110,6 +123,3 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
     return super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, positionView.length(), horizon), outputNode.a));
   }
 }
-
-/** The night's share, 0 by day to 1 once the sun is down. */
-export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));

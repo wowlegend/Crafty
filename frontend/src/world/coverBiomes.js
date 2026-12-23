@@ -48,7 +48,7 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
  * blades, `clump` 0 an even carpet to 1 separate tussocks, `dry` 0 sappy (light shines through it) to 1 straw.
  */
 const GRASS = {
-  snow:    { tip: '#D6D9B4', ground: '#E4ECF6', height: 0.34, density: 0.26, clump: 1, dry: 0.75 },
+  snow:    { tip: '#E2E4C6', ground: '#E4ECF6', height: 0.34, density: 0.26, clump: 1, dry: 0.75 },
   taiga:   { tip: '#B2CC8A', ground: '#7F9D68', height: 0.42, density: 0.86, clump: 0.4, dry: 0.2 },
   plains:  { tip: '#C4DB74', ground: '#8BB354', height: 0.56, density: 1, clump: 0.25, dry: 0.12 },
   forest:  { tip: '#9CC474', ground: '#6D9552', height: 0.4, density: 0.86, clump: 0.45, dry: 0 },
@@ -56,12 +56,12 @@ const GRASS = {
   swamp:   { tip: '#B9BF80', ground: '#7C8354', height: 0.72, density: 0.6, clump: 0.7, dry: 0.3 },
   jungle:  { tip: '#9CCB78', ground: '#5F9A50', height: 0.66, density: 0.95, clump: 0.35, dry: 0 },
   savanna: { tip: '#F0DC9A', ground: '#CDB26A', height: 0.86, density: 0.94, clump: 0.4, dry: 0.85 },
-  desert:  { tip: '#E6D5A0', ground: '#EAD6A2', height: 0.44, density: 0.2, clump: 1, dry: 1 },
-  mesa:    { tip: '#E3C48C', ground: '#D39A68', height: 0.4, density: 0.2, clump: 1, dry: 1 },
+  desert:  { tip: '#F4E8BC', ground: '#EAD6A2', height: 0.44, density: 0.2, clump: 1, dry: 1 },
+  mesa:    { tip: '#F0D8A2', ground: '#D39A68', height: 0.4, density: 0.2, clump: 1, dry: 1 },
 };
 const ROWS = BIOME_NAMES.map((n) => { const g = GRASS[n]; return { ...g, tip: hex(g.tip), ground: hex(g.ground) }; });
 /** Marram on the sand behind a beach. */
-const SHORE = { tip: hex('#DCDDA6'), ground: hex('#EEDDB0'), height: 0.62, density: 0.3, clump: 1, dry: 0.6 };
+const SHORE = { tip: hex('#E6E6B4'), ground: hex('#EEDDB0'), height: 0.62, density: 0.3, clump: 1, dry: 0.6 };
 
 const FIELDS = ['height', 'density', 'clump', 'dry'];
 const COLOURS = ['tip', 'ground'];
