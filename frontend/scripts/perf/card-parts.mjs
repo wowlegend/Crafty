@@ -14,14 +14,20 @@ const software = process.argv.includes('--software');
 /** Screens people play on: CSS size and pixel ratio. */
 const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 1032, 2], wide: [2560, 1600, 1] };
 const FIELD = { position: [52, 50.02, 88], lookAt: [70, 49, 60] };
-/** What is set against the game as it is: `share` of the points shaded, and whose grass. */
-const CASES = { 'points 0.8': { share: 0.8 }, 'points 0.67': { share: 0.67 }, 'points 0.5': { share: 0.5 }, 'thick grass': { grass: 'thick' }, 'thick grass, points 0.67': { grass: 'thick', share: 0.67 }, 'no grass': { grass: 'none' } };
+/** What is set against the game as it is, or against the thick grass (`from`): `share` of the points shaded, whose grass, and a part of it done over (`times`). */
+const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]: 2 }, from: thick });
+const CASES = {
+  'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass, points 0.67': { ...thick, share: 0.67 },
+  'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
+};
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', frames = 4, rounds = 5 }) {
+async function cardFrame({ share = 1, grass = 'plain', times = {}, frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
+  const sward = scene.getObjectByName('sward')?.userData.sward, usual = { ...sward?.times };
+  Object.assign(sward?.times ?? {}, times);
   let best = Infinity, clock = window.__clock ?? performance.now();
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
@@ -43,7 +49,7 @@ async function cardFrame({ share = 1, grass = 'plain', frames = 4, rounds = 5 })
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of none) f(); window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and the last one is the answer, a PNG. */
 async function shot({ share = 1, grass = 'plain', frames = 24 }) {
@@ -72,7 +78,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: '&grass=thick' });
     for (const place of list('--places', 'field,night')) {
-      if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else await SCENES[place].enter(p);
+      if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); await SCENES[place].enter(p); }
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           await SCENES[place]?.act?.(p);
@@ -84,8 +90,9 @@ try {
       }
       const got = {}, whole = [];
       for (let round = 0; round < 3; round++) for (const [name, how] of cases) {
-        const was = await p.page.evaluate(cardFrame, {}), now = await p.page.evaluate(cardFrame, how);
-        whole.push(was); (got[name] ??= []).push(now - was);
+        const was = await p.page.evaluate(cardFrame, how.from ?? {}), now = await p.page.evaluate(cardFrame, how);
+        if (!how.from) whole.push(was);
+        (got[name] ??= []).push(now - was);
       }
       const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
       console.log('PARTS', JSON.stringify({ screen, canvas, tier, place, frame: +middle(whole).toFixed(2), ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, +middle(v).toFixed(2)])) }));

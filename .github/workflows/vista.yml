@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cost, shots]
+        what: [cost]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,7 +113,7 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
-          if [ ${{ matrix.what }} = cost ]; then node scripts/perf/card-parts.mjs
+          if [ ${{ matrix.what }} = cost ]; then node scripts/perf/card-parts.mjs --screens laptop --tiers high; node scripts/perf/card-parts.mjs --screens phone --tiers med
           else
             node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens laptop --tiers high --places walk,storm,night
             node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens phone --tiers med,low --places walk,storm,night
