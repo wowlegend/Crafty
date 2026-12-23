@@ -23,6 +23,8 @@ async function stayAwake() {
   if (!('wakeLock' in navigator)) return false;
   try { await navigator.wakeLock.request('screen'); return true; } catch { return false; }
 }
+/** A phone's slowest first visit takes a minute and a half. A game that has not come by now has failed, under this page. */
+const NO_WORLD_MS = 4 * 60_000;
 /** Resolves once `is` says yes. */
 const when = (is: (s: ReturnType<typeof useGameStore.getState>) => boolean, left: AbortSignal) => new Promise<void>((done, stop) => {
   if (is(useGameStore.getState())) { done(); return; }
@@ -55,7 +57,9 @@ export function openSpeedTest(boot: () => void) {
     stayAwake();
     show({ is: 'ready' });
     try {
+      const late = setTimeout(() => stop('the world never came'), NO_WORLD_MS);
       await when((s) => s.isSpawnChunkLoaded && !!s.gameCamera && !!s.playerRigidBodyRef?.current, left.signal);
+      clearTimeout(late);
       // The page has the input, as after a press on Start; it never asks for the mouse.
       useGameStore.setState({ requestPointerLock: null });
       setActive(true);
@@ -65,7 +69,8 @@ export function openSpeedTest(boot: () => void) {
       show({ is: 'done', result, again: false });
     } catch (e) {
       if (!left.signal.aborted) console.error('the speed test stopped', e);
-      show({ is: 'done', result: last && { ...(last as SpeedResult), stoppedAt: `${step}: ${e instanceof Error ? e.message : e}` }, again: true });
+      const why = e instanceof Error ? e.message : String(e);
+      show({ is: 'done', why, result: last && { ...(last as SpeedResult), stoppedAt: `${step}: ${why}` }, again: true });
     }
     setActive(false);
   }

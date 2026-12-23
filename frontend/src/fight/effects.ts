@@ -4,15 +4,16 @@
 import * as THREE from 'three';
 import { edgeAt } from './contact.ts';
 import { readOne } from './track.ts';
+import type { Art } from '../game/weapons.ts';
 import type { Earth } from './earth.ts';
 import type { Fighter } from './fighter.ts';
 import type { Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
 
 // ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
-const CELL = 64, CELLS = 5;
+const CELL = 64, CELLS = 6;
 const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
-const PUFF = 0, PUFF2 = 1, STRAW = 2, SHRED = 3, DISC = 4; // the sheet of things
+const PUFF = 0, PUFF2 = 1, STRAW = 2, SHRED = 3, DISC = 4, LEAF = 5; // the sheet of things
 function sheet(paint: (cell: number, x: number, y: number) => number) {
   const px = new Uint8Array(CELL * CELLS * CELL * 4);
   for (let c = 0; c < CELLS; c++) for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
@@ -45,6 +46,7 @@ const things = () => sheet((c, x, y) => {
   const r = Math.hypot(x, y);
   if (c === PUFF || c === PUFF2) { const k = c * 9.3, n = smooth(x * 2.2 + k + 5, y * 2.2 + 5) * 0.6 + smooth(x * 5 + k + 9, y * 5 + 3) * 0.4; return Math.max(0, 1 - r) ** 0.8 * Math.max(0, n * 1.7 - 0.25 - r * 0.35); }
   if (c === DISC) return Math.min(1, Math.max(0, 1 - r) * 2.2) ** 1.5;
+  if (c === LEAF) { const w = 0.46 * Math.max(0, 1 - x * x) ** 0.8 * (1.15 - 0.35 * x); return Math.abs(y) < w && Math.abs(x) < 0.95 ? (Math.abs(y) < 0.05 ? 0.55 : 1) : 0; }
   if (c === STRAW) return Math.abs(y) < 0.16 * (1 - 0.5 * Math.abs(x)) && Math.abs(x) < 0.94 ? 1 : 0;
   return Math.abs(y + 0.18 * Math.sin(x * 5)) < 0.5 * (1 - x * x) + 0.12 * noise(Math.floor(x * 6), 3) && Math.abs(x) < 0.9 ? 1 : 0;
 });
@@ -82,13 +84,17 @@ class Quads {
   }
   done() {
     const g = this.mesh.geometry;
-    g.setDrawRange(0, this.n * 6);
-    for (const name of ['position', 'color', 'uv']) (g.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
     this.mesh.visible = this.n > 0;
+    if (!this.n) return; // nothing drawn, nothing sent
+    g.setDrawRange(0, this.n * 6);
+    for (const name of ['position', 'color', 'uv']) {
+      const a = g.getAttribute(name) as THREE.BufferAttribute;
+      a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4 * a.itemSize); a.needsUpdate = true;
+    }
   }
 }
 
-interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' }
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
 /** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
 interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
 const CRACK_S = 4.2, CRACK_MOST = 130;
@@ -109,6 +115,20 @@ const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; 
 const GRASS: Earth = { dust: 0xb8a67e, crumbs: 0x8a744e, under: 0x40342a };
 const _c = new THREE.Color();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
+
+/** What a blade with an art of its own sheds as it goes, and leaves in whom it strikes: `rate` a second at full speed; `fall` below nothing rises. */
+interface Sheds { rate: number; cell: number; colours: readonly (readonly [r: number, g: number, b: number])[]; size: number; life: number; fall: number; drag: number; solid?: boolean }
+const EMBERS: Sheds = { rate: 210, cell: GLOW, colours: [[3.4, 1.25, 0.22], [3, 0.7, 0.12], [3.6, 2, 0.6]], size: 0.034, life: 0.75, fall: -1.7, drag: 1.6 };
+const RIME: Sheds = { rate: 150, cell: STAR, colours: [[1.1, 1.9, 2.6], [1.7, 2.3, 2.7]], size: 0.075, life: 0.6, fall: 1.1, drag: 3 };
+const SHED: Partial<Record<Art, Sheds>> = {
+  burn: EMBERS, upheaval: EMBERS, freeze: RIME, chill: { ...RIME, rate: 90, colours: [[0.5, 1.7, 2.2], [1.1, 2.2, 2.5]] },
+  chain: { rate: 120, cell: STAR, colours: [[2.4, 2.6, 3.6], [3.4, 3.1, 1.5]], size: 0.09, life: 0.16, fall: 0, drag: 6 },
+  sunwave: { rate: 170, cell: GLOW, colours: [[3.4, 2.7, 1.5], [3.2, 3, 2.3]], size: 0.04, life: 0.55, fall: -0.7, drag: 2.5 },
+  leech: { rate: 110, cell: GLOW, colours: [[1.5, 0.7, 2.6], [0.9, 0.35, 2]], size: 0.05, life: 0.6, fall: -0.6, drag: 2.5 },
+  snare: { rate: 60, cell: LEAF, colours: [[0.08, 0.24, 0.03], [0.17, 0.36, 0.05], [0.05, 0.15, 0.03], [0.4, 0.3, 0.05]], size: 0.075, life: 1, fall: 1.6, drag: 3, solid: true },
+  gust: { rate: 90, cell: GLOW, colours: [[1, 1.9, 1.7]], size: 0.03, life: 0.4, fall: -0.2, drag: 1 },
+  execute: { rate: 80, cell: GLOW, colours: [[3, 0.35, 0.25], [2.2, 0.2, 0.14]], size: 0.03, life: 0.4, fall: 1, drag: 3 },
+};
 
 /** How much light there is for what gives none of its own: dust at night is dark. */
 export interface Lit { level: number }
@@ -135,11 +155,47 @@ export class Effects {
   /** How far off its own place `of` is drawn, world: one's own arms are held up into one's own sight. */
   readonly shown: { of: Fighter | null; x: number; y: number; z: number; space: THREE.Matrix4 | null } = { of: null, x: 0, y: 0, z: 0, space: null };
 
-  /** The trail of `f`'s weapon, from now on. `colour`: what the blade leaves. */
-  trailOf(f: Fighter, colour: THREE.ColorRepresentation = '#dfe9ff') {
-    const t = new Trail(colour);
-    this.trails.set(f, t);
-    this.group.add(t.mesh);
+  /** What `f` has in hand from now on: the light it leaves, and what its art sheds. */
+  wields(f: Fighter, colour: string | null, art: Art | null) {
+    let t = this.trails.get(f);
+    if (!t) { t = new Trail(); this.trails.set(f, t); this.group.add(t.mesh); }
+    t.colour.set(colour ?? '#dfe9ff');
+    t.sheds = art && SHED[art] || null;
+    t.art = art;
+  }
+  private mote(s: Sheds, x: number, y: number, z: number, vx: number, vy: number, vz: number, k = 1, home?: Fighter) {
+    const R = this.random, [r, g, b] = s.colours[Math.floor(R() * s.colours.length)];
+    this.bits.push({ x, y, z, vx, vy, vz, age: 0, life: s.life * (0.5 + R() * 0.8) * k, size: s.size * (0.6 + R() * 0.8), cell: s.cell, r, g, b, a: 1, drag: s.drag, fall: s.fall, spin: s.solid ? (R() - 0.5) * 12 : 0, turn: R() * 6.3, tilt: R() * 6.3, kind: s.solid ? 'bit' : 'mote', home });
+  }
+  /** The blade sheds along the way its edge has just gone. */
+  private shed(f: Fighter, t: Trail, dt: number, space: THREE.Matrix4 | null) {
+    const { sheds: s } = t, m = f.move, R = this.random;
+    if (!s || !m || f.held > 0 || !m.live.some(([a, b]) => f.ms >= a - 20 && f.ms < b + 40)) return;
+    for (let n = s.rate * dt + R(); n >= 1; n--) {
+      const back = R() * Math.min(40, dt * 1000), v = 0.35 + 0.65 * Math.sqrt(R()), at = space ? HERE : f;
+      edgeAt(m.path, m.edge, f.ms - back - 16, at, _w); edgeAt(m.path, m.edge, f.ms - back, at, _e);
+      _a.set(_e[0] + (_e[3] - _e[0]) * v, _e[1] + (_e[4] - _e[1]) * v, _e[2] + (_e[5] - _e[2]) * v);
+      _b.set(_w[0] + (_w[3] - _w[0]) * v, _w[1] + (_w[4] - _w[1]) * v, _w[2] + (_w[5] - _w[2]) * v);
+      if (space) { _a.applyMatrix4(space); _b.applyMatrix4(space); }
+      _b.subVectors(_a, _b).multiplyScalar(0.18 / 0.016); // it is thrown the way the blade goes, and stays behind it
+      if (_b.lengthSq() > 30) _b.setLength(5.5);
+      this.mote(s, _a.x, _a.y, _a.z, _b.x + (R() - 0.5) * 0.9, _b.y + (R() - 0.5) * 0.9, _b.z + (R() - 0.5) * 0.9);
+    }
+  }
+  /** What the art leaves in whom it struck. */
+  private marked(l: Landed, t: Trail) {
+    const R = this.random, { at, dir, force } = l.blow, s = t.sheds;
+    if (!s) return;
+    const n = Math.round((6 + force * 5) * (s.solid ? 0.8 : 1));
+    if (t.art === 'chain') for (let i = 0; i < 2 + force; i++) {
+      const a = R() * 6.283, u = R() * 2 - 1, c = Math.sqrt(1 - u * u), way = new THREE.Vector3(Math.cos(a) * c, u, Math.sin(a) * c), far = 0.16 + R() * 0.3;
+      this.flashes.push({ x: at.x + way.x * far, y: at.y + way.y * far, z: at.z + way.z * far, a: way.applyAxisAngle(_u.set(0, 1, 0), (R() - 0.5) * 1.6), cell: LENS, age: -R() * 0.09, life: 0.09, size: 0.22 + R() * 0.24, wide: 0.07, r: 2.6, g: 2.9, b: 4, face: false });
+    }
+    if (t.art === 'freeze' || t.art === 'chill') for (let i = 0; i < 3 + force; i++) this.puff(at.x, at.y, at.z, (R() - 0.5) * 2, -0.2 - R() * 0.4, (R() - 0.5) * 2, 0.12 + R() * 0.1, 0xdff4ff, 0.4, 0.9);
+    for (let i = 0; i < n; i++) {
+      const v = 1.2 + R() * (1.4 + force * 0.5);
+      this.mote(s, at.x, at.y, at.z, dir.x * v + (R() - 0.5) * 3, dir.y * v * 0.6 + 0.4 + R() * 1.6, dir.z * v + (R() - 0.5) * 3, 1.25, t.art === 'leech' ? l.by : undefined);
+    }
   }
 
   private spark(at: Vec3, dir: Vec3, speed: number, spread: number, n: number, warm: boolean) {
@@ -230,7 +286,9 @@ export class Effects {
         r: _c.r, g: _c.g, b: _c.b, a: 1, drag: 2.6, fall: 6.5, spin: (R() - 0.5) * 26, turn: R() * 6.3, tilt: R() * 6.3, kind: 'bit' });
     }
     for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.1 + R() * 0.09 * f, k.dust, 0.42, 0.6);
-    this.lamp.color.set('#ffdcb0'); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
+    const blade = this.trails.get(l.by);
+    if (blade) this.marked(l, blade);
+    this.lamp.color.set('#ffdcb0'); if (blade?.sheds && !blade.sheds.solid) this.lamp.color.lerp(blade.colour, 0.7); this.lamp.anchor.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 1.2 + force * 0.7;
   }
 
   /** The glint of a blow about to come, at (x, y, z): coral, white at its heart. */
@@ -256,8 +314,11 @@ export class Effects {
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
+    for (const [f, t] of this.trails) this.shed(f, t, dt, f === this.shown.of ? this.shown.space : null);
+    camera.matrixWorld.extractBasis(_r, _u, _f);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];
+      if (s.age < 0) { s.age += dt; continue; }
       const t = s.age / s.life;
       if (s.on?.move) { edgeAt(s.on.move.path, s.on.move.edge, s.on.ms, s.on, _e); s.x = _e[3]; s.y = _e[4]; s.z = _e[5]; }
       if (t >= 1) { this.flashes.splice(i, 1); continue; }
@@ -284,7 +345,10 @@ export class Effects {
         if (open <= 0) continue;
         _a.set(q.ax, q.ay, q.az); _b.set(q.bx * open, 0, q.bz * open);
         thing.add(q.x, q.y, q.z, _a, _b, STRAW, c.r * day, c.g * day, c.b * day, 0.9 * left);
-        if (glow > 0.02) light.add(q.x, q.y + 0.02, q.z, _a.multiplyScalar(1.5), _b.multiplyScalar(2.6), GLOW, 4 * glow, 1.3 * glow, 0.25 * glow, 1);
+        if (glow < 0.02) continue;
+        // The fire is down in the crack: a white line in it, and a little of its light on the grass beside.
+        light.add(q.x, q.y + 0.02, q.z, _a.multiplyScalar(1.3), _b.multiplyScalar(2.1), GLOW, 1.1 * glow, 0.26 * glow, 0.03 * glow, 1);
+        light.add(q.x, q.y + 0.03, q.z, _a, _b.multiplyScalar(0.3), GLOW, 5 * glow, 2.1 * glow, 0.5 * glow, 1);
       }
     }
     camera.matrixWorld.extractBasis(_r, _u, _f);
@@ -293,12 +357,22 @@ export class Effects {
       p.age += dt;
       const t = p.age / p.life;
       if (t >= 1) { this.bits[i] = this.bits[this.bits.length - 1]; this.bits.pop(); continue; }
+      if (p.home && t > 0.2) { // what a leech takes goes home
+        const k = Math.min(1, dt * 9 * t), v = 9 * t;
+        _v.set(p.home.x - p.x, p.home.y + 1.1 - p.y, p.home.z - p.z);
+        if (_v.length() < 0.3) { p.age = p.life; continue; }
+        _v.setLength(v); p.vx += (_v.x - p.vx) * k; p.vy += (_v.y - p.vy) * k; p.vz += (_v.z - p.vz) * k;
+      }
       const drag = Math.exp(-p.drag * dt);
       p.vx *= drag; p.vy = p.vy * drag - p.fall * dt; p.vz *= drag;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.kind !== 'puff') { const f = floorAt(p.x, p.z) + 0.015; if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; } }
       p.turn += p.spin * dt;
-      if (p.kind === 'spark') {
+      if (p.kind === 'mote') {
+        const size = p.size * (p.cell === STAR ? 0.35 + 0.65 * Math.abs(Math.sin(p.turn + p.age * 21)) : 1) * (1 - t * 0.5), c = Math.cos(p.turn) * size, s = Math.sin(p.turn) * size;
+        _a.copy(_r).multiplyScalar(c).addScaledVector(_u, s); _b.copy(_r).multiplyScalar(-s).addScaledVector(_u, c);
+        light.add(p.x, p.y, p.z, _a, _b, p.cell, p.r, p.g, p.b, Math.min(1, (1 - t) * 1.8));
+      } else if (p.kind === 'spark') {
         const v = Math.hypot(p.vx, p.vy, p.vz) || 1, len = p.size + Math.min(0.22, v * 0.016);
         _a.set(p.vx / v, p.vy / v, p.vz / v);
         _b.crossVectors(_a, _v.set(p.x, p.y, p.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(p.size * 1.6);
@@ -330,11 +404,12 @@ const L = LINES.length;
 /** The air the edge has just gone through, for a few hundredths of a second: a crescent, whole at the blade and only its outer rim at the end. */
 class Trail {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private colour: THREE.Color;
+  readonly colour = new THREE.Color();
+  sheds: Sheds | null = null;
+  art: Art | null = null;
   private fade = 0;
   private stopped = 0;
-  constructor(colour: THREE.ColorRepresentation) {
-    this.colour = new THREE.Color(colour);
+  constructor() {
     const g = new THREE.BufferGeometry(), index: number[] = [];
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * L * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * L * 4), 4));
@@ -367,8 +442,9 @@ class Trail {
       for (let k = 0; k < L; k++) {
         const [at_, bright, dies] = LINES[k], v = inner + (1 - inner) * at_, p = (i * L + k) * 3, q = (i * L + k) * 4, a = w * bright * (1 - u) ** dies;
         pos.array[p] = _w[0] + (_w[3] - _w[0]) * v + x; pos.array[p + 1] = _w[1] + (_w[4] - _w[1]) * v; pos.array[p + 2] = _w[2] + (_w[5] - _w[2]) * v + z;
-        const hot = 1 + 1.5 * a * a;
-        col.array[q] = this.colour.r * hot; col.array[q + 1] = this.colour.g * hot; col.array[q + 2] = this.colour.b * hot; col.array[q + 3] = Math.min(1, a);
+        // White-hot at the rim by the blade, its own colour behind.
+        const hot = 1 + 1.5 * a * a, white = 0.65 * a * a, own = 1 - white;
+        col.array[q] = (this.colour.r * own + white) * hot; col.array[q + 1] = (this.colour.g * own + white) * hot; col.array[q + 2] = (this.colour.b * own + white) * hot; col.array[q + 3] = Math.min(1, a);
       }
     }
     pos.needsUpdate = col.needsUpdate = true;

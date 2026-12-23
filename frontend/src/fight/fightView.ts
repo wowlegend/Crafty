@@ -151,10 +151,12 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // While the player turns the view themselves it holds still.
     still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
     lastYaw = rotation.y;
+    let faced = false;
     let wantRound = fallen ? fightLook.round + 0.035 : 0, shoulder = 1;
     if (fighting && foe) {
       const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.min(1, 1.9 / Math.max(1, gap * 0.7));
-      if (Math.abs(off) < 1.1) {
+      faced = Math.abs(off) < 1.1;
+      if (faced) {
         const r = off + wide, l = off - wide;
         shoulder = Math.abs(r) < Math.abs(l) + (over > 0 ? 0.35 : -0.15) ? 1 : -1;
         wantRound = shoulder > 0 ? Math.max(0, r) : Math.min(0, l);
@@ -169,7 +171,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
     // Someone who stands between the eye and the hero, or in the eye's own place: it rises over them and looks down.
     let block = 0;
-    for (const f of playerFight.others(foe)) {
+    for (const f of playerFight.others(faced ? foe : null)) {
       const x = f.x - p.x, z = f.z - p.z, back = x * s + z * c, side = x * c - z * s - now.side * 0.6;
       if (back > 0.2 && back < now.back + 1.1) block = Math.max(block, 1 - Math.max(0, Math.abs(side) - 0.35) / 0.8);
     }
