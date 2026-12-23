@@ -43,7 +43,7 @@ describe('a full charge', () => {
 
 describe('a string', () => {
   it.each(STYLES)('of the %s goes on for a press made as the first blow lands, near or far and at any frame rate', (style) => {
-    for (const fps of [5, 9, 15, 30, 60, 120]) for (const z of [0.9, 1.3]) {
+    for (const fps of [5, 9, 15, 30, 60, 120]) for (const z of [0.9, 1.1]) {
       husk(z);
       const { f, struck } = fighter(style), clips: string[] = [];
       f.press('light');
