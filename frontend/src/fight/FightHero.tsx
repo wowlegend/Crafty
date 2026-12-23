@@ -35,6 +35,7 @@ import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
+import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
 
 const COLOUR = '#2F93A8'; // the teal of the player's own sleeves (ship/Sailor.tsx)
@@ -124,7 +125,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     // From behind, the body runs the way it goes, faces whom it fights or what its hands are at, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
-    w.turn = !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (playerFight.clock - playerFight.busy < 0.6 ? 2.5 : 0.7) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge turns nobody
+    w.turn = !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
@@ -204,6 +205,8 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
 }
 /** Its hands are taken, and no blow of theirs is on its way. */
 const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
+/** Whether the player is walking it somewhere, and it is not only being moved. */
+const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
 /** What it does with an open hand. */
 const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
