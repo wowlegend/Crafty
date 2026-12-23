@@ -1,8 +1,8 @@
 import { NodeMaterial, LightingModel } from 'three/webgpu';
 import {
-  Fn, attribute, varying, uniform, texture, uv, vec2, vec3, vec4, float, int, sin, cos, pow, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
-  normalize, length, positionGeometry, positionLocal, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
-  cameraPosition, cameraViewMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
+  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
+  normalize, length, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
+  cameraViewMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { windAt, windTime } from '../windNode.js';
@@ -38,12 +38,12 @@ class TreeLighting extends LightingModel {
     const { irradiance, reflectedLight } = builder.context;
     const { ao, leaf } = this.s;
     // Where the sky is shut out the light that is left has come through leaves: cool and green, never black.
-    const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.24, 0.44, 0.42), leaf);
-    reflectedLight.indirectDiffuse.addAssign(irradiance.mul(mix(shut, vec3(1.1), ao)).mul(diffuseColor.rgb).div(Math.PI));
+    const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.42, 0.56, 0.62), leaf);
+    reflectedLight.indirectDiffuse.addAssign(irradiance.mul(mix(shut, vec3(1.12), ao)).mul(diffuseColor.rgb).div(Math.PI));
   }
 }
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
-const GLOW = vec3(1.75, 1.5, 0.42);
+const GLOW = vec3(1.55, 1.42, 0.6);
 
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
 const SHADED = vec3(0.62, 0.35, 0.7);
@@ -113,7 +113,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.maskNode = Fn(() => {
       const side = cross(dFdx(positionView), dFdy(positionView)).toVar();
       const face = abs(dot(side, positionView)).div(max(length(side).mul(eye), 1e-9));
-      const thin = smoothstep(0.02, 0.2, face).oneMinus().mul(0.5).add(smoothstep(0.5, 1.5, eye).oneMinus().mul(0.55));
+      const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(smoothstep(0.5, 1.5, eye).oneMinus().mul(0.55));
       const kept = texel.a.greaterThan(thin.add(0.5)).or(leaf.lessThan(0.5));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = interleavedGradientNoise(screenCoordinate.xy.add(u.tick.mul(5.588238)));

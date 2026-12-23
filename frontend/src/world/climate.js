@@ -6,7 +6,8 @@
 // mis-placing landmarks + mis-keying footstep/ambience).
 import { isSeaColumn } from './oceanProfile.js';
 import { columnSurface } from './columnSurface.js';
-import { makeWorldNoise } from './worldNoise.js';
+import { makeWorldNoise, vegRandom } from './worldNoise.js';
+import { greatTreesNear } from './treePlanting.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 
 let climateSeed = DEFAULT_WORLD_SEED;
@@ -61,4 +62,11 @@ export function surfaceBlockUnderfoot(worldX, worldZ) {
 const FOOTSTEP_TYPE = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
 export function footstepTypeAt(worldX, worldZ) {
   return FOOTSTEP_TYPE[surfaceBlockUnderfoot(worldX, worldZ).surfaceBlock] || 'grass';
+}
+
+const treeHash = (x, z, salt) => vegRandom(climateSeed, x, z, salt);
+/** The great trees within `reach` metres, as the trees' field takes them: { x, y, z, seed }, whether their chunk is loaded or not. */
+export function greatTreesAround(worldX, worldZ, reach) {
+  return greatTreesNear(noise2D, treeHash, worldX, worldZ, reach)
+    .map(({ x, z }) => ({ x: x + 0.5, y: columnSurface(noise2D, x, z).groundY + 0.35, z: z + 0.5, seed: treeHash(x, z, 6) }));
 }
