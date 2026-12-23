@@ -94,7 +94,8 @@ export const spare = (s: Pick<Scene, 'script' | 'page' | 'card'>) => (s.card ===
 
 export type Limit = 'card' | 'script' | 'beat' | 'other';
 /** PURE. What keeps a scene under the rate it could have, or null where nothing does. */
-export function limitOf(s: Scene, { beat, cap }: Pick<SpeedResult, 'beat' | 'cap'>): Limit | null {
+export function limitOf(s: Scene, { beat: idle, cap }: Pick<SpeedResult, 'beat' | 'cap'>): Limit | null {
+  const beat = idle !== null && s.fps > idle * 1.1 ? null : idle; // a scene that ran faster shows that the browser only stumbled as it was asked
   const could = Math.min(cap || Infinity, beat ?? Infinity);
   if (cap && beat !== null && beat < cap * 0.8 && s.fps > beat * 0.93) return 'beat';
   if (s.fps > Math.min(60, could) * 0.95) return null;
