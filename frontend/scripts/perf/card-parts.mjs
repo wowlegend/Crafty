@@ -25,7 +25,7 @@ const thick = { grass: 'thick' }, more = (part) => ({ ...thick, times: { [part]:
 const CASES = {
   'all points': { share: 1 }, 'half the points': { share: 0.5 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass and all points': { ...thick, share: 1 },
   // what lights a point, and what paints it
-  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'textures as they come': { less: ['finer'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'textures as they come': { less: ['finer'] }, 'on through the holes': { less: ['holes'] }, 'thick and on through the holes': { ...thick, less: ['holes'], from: thick }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
   // what stands in the view, by name
   ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
@@ -60,9 +60,14 @@ async function cardFrame({ share, grass = 'plain', times = {}, less = [], hide =
   Object.assign(sward?.times ?? {}, times);
   // Taken off every surface: the shader is made again without it, and put back after.
   const back = [], without = (o, key, value) => { const was = o[key]; if (was === undefined || was === value) return false; o[key] = value; back.push(() => { o[key] = was; }); return true; }, touched = new Set();
-  if (less.includes('finer')) {
-    const { backend } = gl, plain = Object.getPrototypeOf(backend).createNodeBuilder;
-    without(backend, 'createNodeBuilder', plain);
+  const anew = less.includes('finer') || less.includes('holes');
+  if (anew) {
+    const { backend } = gl, make = backend.createNodeBuilder;
+    without(backend, 'createNodeBuilder', (o, r) => {
+      const b = make.call(backend, o, r);
+      if (less.includes('finer')) { delete b.generateTexture; delete b.generateTextureGrad; } else delete b._getWGSLFragmentCode;
+      return b;
+    });
     scene.traverse((o) => { for (const m of [o.material ?? []].flat()) touched.add(m); });
   }
   if (less.includes('ambient')) { window.__craftyPasses.add('ambient'); back.push(() => window.__craftyPasses.delete('ambient')); }
@@ -71,13 +76,13 @@ async function cardFrame({ share, grass = 'plain', times = {}, less = [], hide =
     if (less.includes('shadow') && without(o, 'receiveShadow', false)) touched.add(o.material);
     for (const m of [o.material].flat()) if (!m.isShaderMaterial && !m.transparent) for (const [what, key, value] of [['fog', 'fog', false], ['light', 'lights', false], ['paint', 'colorNode', null]]) if (less.includes(what) && without(m, key, value)) touched.add(m);
   });
-  const again = () => { for (const m of touched) for (const q of [m].flat()) if (less.includes('finer')) q.dispose(); else q.needsUpdate = true; };
+  const again = () => { for (const m of touched) for (const q of [m].flat()) if (anew) q.dispose(); else q.needsUpdate = true; };
   again();
   let best = Infinity, clock = Math.max(window.__clock ?? 0, performance.now());
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
   try {
-    for (let i = 0; i < (less.includes('finer') ? 150 : touched.size ? 40 : 14); i++) {
+    for (let i = 0; i < (anew ? 150 : touched.size ? 40 : 14); i++) {
       step();
       if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
       const gone = hide ? new RegExp(hide) : grass === 'none' ? /^(grass-|sward$)/ : null;

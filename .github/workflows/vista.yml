@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [passes]
+        what: [holes, holes-phone, grass-night]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -117,6 +117,9 @@ jobs:
           case $what in
             tear) node scripts/vista/tree-check.mjs ../vista-out ;;
             passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
+            holes) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places field,jungle,lane --rounds 2 --cases 'on through the holes,thick and on through the holes,thick grass' ;;
+            holes-phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places field,jungle,night --rounds 3 --cases 'on through the holes,thick and on through the holes,thick grass' ;;
+            grass-night) node scripts/perf/card-parts.mjs --screens phone,laptop --tiers med --places night --rounds 3 --cases 'thick grass,no grass,its choosing,its marking,its drawing,its leaves' ;;
             laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places,night --rounds 2 --cases 'all points,textures as they come,thick grass' ;;
             phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places,night --rounds 3 --cases 'textures as they come,thick grass' ;;
             tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
