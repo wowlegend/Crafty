@@ -81,13 +81,15 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
     await F.until('rest', (f) => !f.move);
     F.seen.length = 0;
     F.mouse('mousedown');
-    await F.until('the weapon drawn back', (f) => /^(charge|heavy)/.test(f.move));
+    await F.until('the weapon drawn back', (f) => f.move === 'charge');
+    const at = performance.now();
+    while (performance.now() < at + 1200) await F.frame(); // the hold is the hand's own time
     F.mouse('mouseup');
-    await F.until('the great cut', (f) => /^heavy/.test(f.move));
+    await F.until('the great cut', (f) => f.move && f.move !== 'charge');
     await F.until('its end', (f) => !f.move);
     return F.seen;
   });
-  expect(heavy.some((m) => /^heavy/.test(m)), `a held press is a great cut: ${heavy}`).toBe(true);
+  expect(heavy.slice(-2), 'a held press draws the weapon back, and lets it go a great cut').toEqual(['charge', 'charged']);
 
   const guard = await page.evaluate(async () => {
     const F = window.__fight, hurt = async () => {

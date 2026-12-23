@@ -32,7 +32,8 @@ export interface Books {
   swung(move: Move): boolean;
 }
 
-export type Act = 'light' | 'heavy';
+/** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
+export type Act = 'light' | 'heavy' | 'early';
 const REACH_M = 7.5;
 /** A press waits this long for its turn. */
 const KEEP_MS = 320;
@@ -115,6 +116,8 @@ export class PlayerFight {
   press(act: Act) { this.want = { act, at: this.clock }; this.busy = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
+  /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
+  letGo() { if (this.me.move?.clip === 'charge') this.press('early'); }
   guard(on: boolean) {
     if (on === this.guardHeld) return;
     this.guardHeld = on;
@@ -249,13 +252,13 @@ export class PlayerFight {
     }
     // Held on past the light one: back it goes, and waits for the hand to let go.
     if (this.charging && free && !this.guardHeld && kit.moves.charge && (!m || m.live.length > 0 && me.ms >= m.next)) { begin(me, kit.moves.charge, null); this.step_ = 0; }
-    if (!this.charging && m?.clip === 'charge') me.move = null;
+    if (!this.charging && !this.want && m?.clip === 'charge') me.move = null;
   }
 
   private swing(kit: Kit, act: Act) {
     const { me, clock } = this, n = lightsOf(kit.style);
     let name: string, who = this.best();
-    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (this.open && clock < this.open.until && !this.open.who.dead) {
+    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = `light${n}`; this.step_ = n; } else if (this.open && clock < this.open.until && !this.open.who.dead) {
       name = this.open.move; who = this.open.who; this.step_ = 0;
     } else {
       this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
