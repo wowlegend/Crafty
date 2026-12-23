@@ -57,6 +57,7 @@ beforeAll(async () => {
 afterAll(() => { dismount(); p.end(); });
 
 describe('the Lost Pup, start to finish', () => {
+  let onFoot = 0; // the eye over the feet of a player who walks
   it('the storm closes in on the way to the den, and its mother is there', () => {
     expect(goal()).toBe('mission.pup.go.den');
     expect(S().missionHere).toBe('pup');
@@ -137,21 +138,32 @@ describe('the Lost Pup, start to finish', () => {
     expect(Math.hypot(pet.x - s.x - b.x, pet.z - s.z - b.z)).toBeLessThan(8);
   });
 
-  it('its mother kneels, and gallops home with the player on her back', () => {
+  it('its mother kneels, and gallops as far as the land has come in', () => {
     seconds(1.5);
     const m = p.run().mother, s = p.site();
     walkTo(m.x - s.x, m.z - s.z, { within: 4, limit: 8 });
     expect(goal()).toBe('mission.pup.go.climb');
+    onFoot = h.camera.position.y - bodyAt().h;
     use();
     expect(riding()).toBe('mother');
+    // She is faster than the land comes in, and waits at its edge: nobody rides off it into nothing.
+    const on = h.body.translation(), set = { x: on.x, y: on.y, z: on.z };
+    p.act(() => { for (let i = 0; i < 300; i++) { look(new Vector3(0, h.camera.position.y, 0)); p.hold('moveF', true); p.step(); } });
+    const edge = h.body.translation(), rode = Math.hypot(edge.x - set.x, edge.z - set.z);
+    expect(rode, 'as far as the land goes').toBeGreaterThan(10);
+    expect(rode, 'and not home by falling through it').toBeLessThan(90);
+    expect(edge.y, 'on the land').toBeGreaterThan(s.ground(edge.x, edge.z));
+    placeBody(h.world, h.body, set);
+  });
+
+  it('and all the way home with the player on her back', () => {
     const coins = S().coins ?? 0;
     let top = 0, t = 0, still = 0;
-    const seen = h.camera.position.y - bodyAt().h;
     let high = 0;
     for (; t < 60 && !record().done; t += 0.5) {
       const b = h.body.translation();
-      p.load(b.x, b.z, 2);
-      const from = { x: b.x, z: b.z };
+      const from = { x: b.x, z: b.z }, d = Math.hypot(b.x, b.z);
+      p.load(b.x - (b.x / d) * 20, b.z - (b.z / d) * 20, 1); // the land comes in ahead of her
       p.act(() => {
         for (let i = 0; i < 30; i++) {
           look(new Vector3(0, h.camera.position.y, 0));
@@ -167,7 +179,7 @@ describe('the Lost Pup, start to finish', () => {
     }
     p.hold('moveF', false);
     expect(top).toBeGreaterThan(MOUNTS.mother.top * 0.9);
-    expect(high, 'the eye is up in the saddle').toBeGreaterThan(seen + 1.5);
+    expect(high, 'the eye is up in the saddle').toBeGreaterThan(onFoot + 1.5);
     expect(record().done, `home in ${t} s, at ${JSON.stringify(h.body.translation())}`).toBe(true);
     expect(riding(), 'she sets the player down').toBe(null);
     expect((S().coins ?? 0) - coins, 'and the way home is paid').toBeGreaterThanOrEqual(200);
