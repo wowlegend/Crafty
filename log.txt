@@ -1,0 +1,2 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (26 s played in 6 s) {"weapon":"Tidepiercer"} {"steps":797,"swings":15,"casts":9,"dodges":1,"roars":1,"jumps":2,"metres":122}
