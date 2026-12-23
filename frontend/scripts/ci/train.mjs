@@ -24,6 +24,7 @@ import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mj
 export const LAND = 'land';
 export const STOPPED = 'land:stopped';
 export const BY_HAND = 'land:by-hand';
+export const FIRST = 'land:first';
 const CARS = 3; // side by side. The account's machines are shared with every PR's own checks.
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
@@ -149,6 +150,13 @@ function board(pr) {
 }
 
 /** Put a new car at the end of the line with every PR that is ready and fits. */
+function tell(pr, why) {
+  if (waits.get(pr.sha) === why) return;
+  log(`#${pr.number} waits: it ${why}`);
+  status(pr.sha, 'pending', `waits: it ${why}`);
+  waits.set(pr.sha, why);
+}
+
 function depart(ready) {
   const n = Math.max(0, ...line.map((c) => c.n), Number(process.env.GITHUB_RUN_NUMBER || 0) * 1000) + 1;
   const tail = line.at(-1)?.sha || 'origin/main';
@@ -160,11 +168,7 @@ function depart(ready) {
     const no = board(pr);
     if (!no) { riders.push(pr); room = Math.min(room, seats.get(pr.number) || SEATS); }
     else if (no.stop) stop(pr, no.stop);
-    else if (waits.get(pr.sha) !== no.wait) {
-      log(`#${pr.number} waits: it ${no.wait}`);
-      status(pr.sha, 'pending', `waits: it ${no.wait}`);
-      waits.set(pr.sha, no.wait);
-    }
+    else tell(pr, no.wait);
   }
   if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
   const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, at: Date.now() };
@@ -248,6 +252,20 @@ function judge(labelled) {
 }
 
 /** The PRs that may board now. One red on its own is stopped. */
+const changes = (sha) => git('diff', '--name-only', `origin/main...${sha}`).split('\n');
+/** A big rewrite that carries `land:first`, or null: a PR that changes the same lines waits until it landed, and does not
+ *  knock it off again. For an hour at most, whether it is ready itself or its author is still merging main. */
+function gives(pr, firsts) {
+  for (const f of firsts) {
+    if (f.number === pr.number) return null;
+    if (!since.has(`first ${f.number}`)) since.set(`first ${f.number}`, Date.now());
+    if (Date.now() - since.get(`first ${f.number}`) > 180 * TICK) continue;
+    const theirs = new Set(changes(f.sha));
+    if (changes(pr.sha).some((p) => theirs.has(p)) && tryGit('merge-tree', '--write-tree', pr.sha, f.sha) === null) return f;
+  }
+  return null;
+}
+
 function ready(labelled) {
   const riding = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
   const out = [];
@@ -313,6 +331,14 @@ async function round() {
   // GitHub can still list a PR that landed seconds ago.
   const fresh = go.filter((p) => tryGit('merge-base', '--is-ancestor', p.sha, 'origin/main') === null);
   fresh.sort((a, b) => seats.has(a.number) - seats.has(b.number));
+  const firsts = open.filter((p) => has(p, FIRST)).map((p) => ({ number: p.number, sha: p.head.sha }));
+  if (firsts.length) git('fetch', '--quiet', 'origin', ...firsts.map((p) => p.sha));
+  const lead = fresh.find((p) => firsts.some((f) => f.number === p.number));
+  if (lead && depart([lead])) return true;
+  for (let i = fresh.length; i--; ) {
+    const f = gives(fresh[i], firsts);
+    if (f) tell(fresh.splice(i, 1)[0], `gives way to #${f.number}, which goes first`);
+  }
   // One whose own checks still run rides apart from those that passed: a red one takes its whole car off the line.
   // The sound ones may all wait for a car ahead, and then hold no one.
   const sound = fresh.filter((p) => p.sound);

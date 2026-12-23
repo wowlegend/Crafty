@@ -20,12 +20,12 @@ export function deal(files, took, n) {
   return hands.map((h) => h.files);
 }
 
-/** PURE. The seconds each spec file took, its retries left out, so one bad day does not move it. */
+/** PURE. The seconds each spec file took, its retries with them: one that is broken on main costs the same again next time. */
 export function seconds(reports) {
   const took = new Map();
   const walk = (suite, file) => {
     for (const s of suite.suites || []) walk(s, s.file || file);
-    for (const spec of suite.specs || []) for (const t of spec.tests || []) took.set(spec.file || file, (took.get(spec.file || file) || 0) + (t.results?.at(-1)?.duration || 0) / 1000);
+    for (const spec of suite.specs || []) for (const t of spec.tests || []) took.set(spec.file || file, (took.get(spec.file || file) || 0) + (t.results || []).reduce((ms, r) => ms + (r.duration || 0), 0) / 1000);
   };
   for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
   return took;
