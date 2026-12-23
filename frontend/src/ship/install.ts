@@ -1,4 +1,5 @@
 // install.ts — the root of the ship's chunk: her door, her voices, her words and what draws her, given to the game once.
+import { Fragment, createElement } from 'react';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
@@ -10,12 +11,15 @@ import { ShipScene } from './ShipScene.tsx';
 import { ShipHud } from './ShipHud.tsx';
 import { VOICES } from './voices.ts';
 import { WORDS } from './words.ts';
+import { Cove } from '../sea/Cove.tsx';
+
+function Scene() { return createElement(Fragment, null, createElement(Cove), createElement(ShipScene)); }
 
 export function installShip() {
   mergeStrings(WORDS);
   registerVoices(VOICES);
   (GameMethods as Record<string, unknown>).ship = shipDoor;
-  useGameStore.setState({ shipViews: { Scene: ShipScene, Hud: ShipHud } });
+  useGameStore.setState({ shipViews: { Scene, Hud: ShipHud } });
   registerTestHook('ship', () => shipDoor);
   preloadShip().catch(() => {});
 }
