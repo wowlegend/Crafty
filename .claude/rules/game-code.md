@@ -83,11 +83,14 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   (DECISIONS item 616).
 - **ECS.** miniplex is a narrow slice (mobs, loot, XP, grass, the minimap and compass, nametags, element zones, hurl, squad AI:
   `grep -rln "ecs/world" frontend/src | grep -v test`), not the whole architecture. The store owns persisted state.
-- **Design language** (S1-C bold-flat, 2026-06-01). Tokens: `src/theme/tokens.js` to `src/theme/cssVars.js`
-  (`--ui-*`, `applyThemeVars()`) to `tailwind.config.cjs`. Filled two-tone game-icons (`src/ui/primitives/gameIcons.js`,
-  game-icons.net, CC BY 3.0, credited in `src/ui/CreditsScreen.jsx`) for game content; lucide outline for app
-  chrome; the primitives are the set in `src/ui/primitives/index.js`. i18n in `src/i18n/` (en default, zh-CN lazy).
-  No emoji: write `\u{}` escapes.
+- **Design language: Firelight** (2026-12-23). It is night on the frontier, and what matters is lit by the Hearth:
+  night-blue stone surfaces, moonlight-cream text, one hot colour (ember) that means live (hover, focus, selected), pale
+  green-blue for magic. The signature shape is `.cut`, a corner with one cube taken out. Rarity is a colour AND a count of
+  cubes. Tokens: `src/theme/tokens.js` to `src/theme/cssVars.js` (`--ui-*`) to `tailwind.config.cjs`; component classes in
+  `src/theme/firelight.css`; primitives in `src/ui/primitives/index.js`; the icon set, our own, in `glyphs.js` there.
+  Grenze for headings, buttons and numbers, Alegreya Sans for text. i18n in `src/i18n/` (en default, zh-CN lazy): every
+  string a player reads goes through `t()`. No emoji: write `\u{}` escapes. `node scripts/visual/ui-eyes.mjs` shoots every
+  screen at every size in both languages.
 - **Touch.** iPad and iPhone are built. iOS cold start is pointer-lock-gated and bridged by `enterPlay()`
   (`src/MenuSystem.jsx`); the quest tracker collapses on touch (`tests/gates/quest-tracker-touch.test.jsx`). Real-device
   feel is Kevin's.

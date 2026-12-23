@@ -19,8 +19,6 @@ import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 
 const seen = { showStats: undefined };
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
-// The title's 3D diorama is a lazy R3F canvas, which throws in jsdom (no ResizeObserver) when its chunk lands.
-vi.mock('../../src/render/TitleDiorama', () => ({ TitleDiorama: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const ROAR = ASPECT_VERBS.find((a) => a.verb === 'roar');

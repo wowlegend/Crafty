@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useT, loadTouchStrings } from './i18n/i18n.js';
+import { loadTouchStrings } from './i18n/i18n.js';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
@@ -22,6 +22,7 @@ import { openTalents } from './ui/touchTray';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene } from './GameScene';
 import { MenuSystem } from './MenuSystem';
+import { Waking } from './ui/title/Waking.jsx';
 import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
@@ -40,15 +41,8 @@ import { loadCreatures } from './creatures/creatureLoader.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock, notePress } from './input/pointerLock.js';
-import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 
-// DEV-only lazy import: in prod `import.meta.env.DEV` is statically false, so the
-// whole PrimitivesShowcase subtree (incl. showcase-scene.png + baked game-icons)
-// is tree-shaken out of the production bundle.
-const PrimitivesShowcase = import.meta.env.DEV
-  ? lazy(() => import('./ui/PrimitivesShowcase').then((m) => ({ default: m.PrimitivesShowcase })))
-  : () => null;
-// The same for the DEV debug overlay: a static import kept its module-load WebGL probe in production, which built and
+// The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
 const DebugOverlay = import.meta.env.DEV
   ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
@@ -98,11 +92,9 @@ const COLD_HEARTH_AT_BOOT = readPrologueEligible();
 if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
 function GameApp({ experienceSystem }) {
-  const t = useT();
   const gameState = useGameStore(useShallow(selectHudState));
   // Capture-only HUD suppression (character-studio shots). Default false in gameplay.
   const hudHidden = useGameStore(s => s.hudHidden);
-  const showcaseView = useGameStore(s => s.showcaseView);
   const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
   const { playSwing, playHit, playDefeat } = useGameSounds();
 
@@ -300,7 +292,7 @@ function GameApp({ experienceSystem }) {
 
   return (
     <div
-      className="w-full h-screen bg-gradient-to-b from-blue-400 to-blue-600 overflow-hidden relative"
+      className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
       {/* gameState / showAchievements / showSpellUpgrades were passed here and DELETED 2026-08-11:
@@ -328,19 +320,8 @@ function GameApp({ experienceSystem }) {
       {/* Another tab saved this world: this tab stops saving, and offers the reload (ui/SlotConflictPanel.jsx). */}
       <SlotConflictPanel />
 
-      {/* The world is being built: shown under the title, and in play when Start is clicked before the spawn chunk is up.
-          A still caption at the foot of the screen, not a layer over the canvas: in play the page must drain every pointer
-          update the lock sends it, and on a software compositor a layer covering the live canvas left it unable to, most
-          of all a translucent, blurred, animated one (DECISIONS 2026-10-31 items 370-371; tests/e2e/start-before-built.spec.js).
-          The unbuilt world behind it is bright fog, where soft-shadowed text read 1.03:1, so the caption takes the ink outline
-          of type drawn on the world (ui/onWorldText.js). Not a plate: a small solid plate was tried first, and the CI runs did
-          not show that it cost the drain (DECISIONS 2026-10-31 item 380); the outline adds no element over the canvas. */}
-      {!isWorldBuilt && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-24 z-50 flex flex-col items-center">
-          <h2 className="text-3xl font-bold text-text mb-2 font-mono tracking-widest" style={ON_WORLD_TEXT}>{t('world.generating')}</h2>
-          <p className="text-success font-mono text-sm font-semibold" style={ON_WORLD_TEXT}>{t('world.buildingTerrain')}</p>
-        </div>
-      )}
+      {/* Play was pressed before the world was built: the title's painting stays until it is (ui/title/Waking.jsx). */}
+      {!isWorldBuilt && gameState.gameStarted && <Waking />}
 
       {!hudHidden && (
         <HUD
@@ -379,7 +360,6 @@ function GameApp({ experienceSystem }) {
 
       {import.meta.env.DEV && !hudHidden && (<Suspense fallback={null}><DebugOverlay isWorldBuilt={isWorldBuilt} /></Suspense>)}
 
-      {import.meta.env.DEV && showcaseView && (<Suspense fallback={null}><PrimitivesShowcase /></Suspense>)}
     </div>
   );
 }

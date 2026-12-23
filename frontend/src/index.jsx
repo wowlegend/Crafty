@@ -47,8 +47,10 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 }
 
 import ReactDOM from 'react-dom/client';
+import './theme/firelight.css'; // before index.css, so a Tailwind utility on an element wins over these
 import './index.css';
 import './theme/fonts.css';
+import './theme/cjkFonts.css';
 import { applyThemeVars } from './theme/cssVars.js';
 import { startGame } from './startGame.jsx';
 import { rendererChosen } from './render/rendererBackend.js';

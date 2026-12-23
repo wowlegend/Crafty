@@ -457,29 +457,27 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(String(hex).slice(i, i + 2), 16)).join(', ');
 
 /**
- * The og card as one page: the frame under an ink scrim from the left, the wordmark in the game's own Lilita One in the
- * brand gold, and the subtitle. `frame` is the frame's URL relative to the page (media.mjs writes it beside the page),
- * drawn by the one `img.frame` so the caller can check it loaded; `wordmarkFont` and `textFont` are data URLs. No
+ * The og card as one page: the frame under an ink scrim from the left, the title's own lit wordmark, and the
+ * subtitle. `frame` is the frame's URL relative to the page (media.mjs writes it beside the page),
+ * drawn by the one `img.frame` so the caller can check it loaded; `wordmark` (the image) and `textFont` are data URLs. No
  * buttons and no controls text (reset plan section 6). The scrim is dark only behind the words (the left third) and
  * clear from the middle on, so the frame's own colour carries the rest.
  */
-export function ogCardHtml({ frame, wordmarkFont, textFont, width, height, brand = BRAND }) {
+export function ogCardHtml({ frame, wordmark, textFont, width, height, brand = BRAND }) {
   const ink = rgb(brand.ground);
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-@font-face { font-family: 'Lilita One'; src: url(${wordmarkFont}) format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; src: url(${textFont}) format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; src: url(${textFont}) format('woff2'); }
 html, body { margin: 0; padding: 0; width: ${width}px; height: ${height}px; overflow: hidden; background: ${brand.ground}; }
 .card { position: relative; width: ${width}px; height: ${height}px; background: ${brand.ground}; }
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(${ink}, 0.82) 0%, rgba(${ink}, 0.55) 26%, rgba(${ink}, 0) 50%); }
 .mark { position: absolute; left: ${Math.round(width * 0.06)}px; bottom: ${Math.round(height * 0.14)}px; }
-.word { font-family: 'Lilita One', sans-serif; font-size: ${Math.round(height * 0.21)}px; line-height: 1; color: ${brand.accent};
-  text-shadow: 0 ${Math.max(1, Math.round(height * 0.006))}px 0 rgba(${ink}, 0.85), 0 0 ${Math.round(height * 0.03)}px rgba(${ink}, 0.6); }
-.sub { margin-top: ${Math.round(height * 0.022)}px; font-family: 'Space Grotesk', sans-serif; font-size: ${Math.round(height * 0.052)}px;
+.word { display: block; width: ${Math.round(width * 0.4)}px; }
+.sub { margin-top: ${Math.round(height * 0.022)}px; font-family: 'Alegreya Sans', sans-serif; font-size: ${Math.round(height * 0.052)}px;
   line-height: 1.2; color: ${brand.ink}; text-shadow: 0 1px ${Math.max(2, Math.round(height * 0.006))}px rgba(${ink}, 0.9); }
 </style></head><body><div class="card"><img class="frame" src="${esc(frame)}" alt=""><div class="scrim"></div><div class="mark">
-<div class="word">${esc(brand.name)}</div><div class="sub">${esc(cardSubtitle(brand))}</div>
+<img class="word" src="${esc(wordmark)}" alt="${esc(brand.name)}"><div class="sub">${esc(cardSubtitle(brand))}</div>
 </div></div></body></html>`;
 }
 
