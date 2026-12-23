@@ -7,7 +7,7 @@
 // landmarks. Hiding a mesh changes only what is drawn: colliders, mob floors, raycasts against Rapier and the store
 // are untouched. The shadow map keeps the last one drawn instead of redrawing every caster each frame.
 
-/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarField.jsx, LandmarkField.jsx). */
+/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarField.jsx, render/LandmarkModels.jsx). */
 export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
 
 /**
