@@ -7,13 +7,16 @@
 // whether the player has taken it on, and whether its ask is met. It rides in the save's questState.spine.
 import { MOB_TYPES } from '../game/mobTypes.js';
 
+/** Whether the Hearth burns in `world`, the store's state. */
+const fireHeld = (world) => world.hearthLit === true && world.hearthFlame > 0;
+
 /** The beats in order. `giver` is the villager's role (world/npcSpawn.js): guide is Old Pike, smith Mara, healer Sister
- *  Wren, merchant Bram. `on` is the game event that meets the ask once the beat is taken on; `standing(world)` meets it
- *  from the world as it already is (a shrine lit before Pike asked counts). */
+ *  Wren, merchant Bram. `on` is the game event that meets the ask once the beat is taken on, if `holds(world)` is true of the
+ *  world then; `standing(world)` meets it from the world as it already is (a shrine lit before Pike asked counts). */
 export const BEATS = Object.freeze([
   Object.freeze({ id: 'gate', giver: 'guide', on: 'kill', standing: (w) => (w.questState?.stats?.kills || 0) > 0, xp: 40, coins: 10 }),
   Object.freeze({ id: 'forge', giver: 'smith', on: 'buy', xp: 60, coins: 0 }),
-  Object.freeze({ id: 'siege', giver: 'healer', on: 'dawn', xp: 120, coins: 20 }),
+  Object.freeze({ id: 'siege', giver: 'healer', on: 'dawn', holds: fireHeld, xp: 120, coins: 20 }),
   Object.freeze({ id: 'shrine', giver: 'guide', on: 'shrine', standing: (w) => (w.litShrines?.length || 0) > 0, xp: 120, coins: 30 }),
   Object.freeze({ id: 'captain', giver: 'merchant', on: 'captain', xp: 150, coins: 40 }),
   Object.freeze({ id: 'dragon', giver: 'guide', on: 'dragon', standing: (w) => !!w.bossDefeated, xp: 400, coins: 0 }),
@@ -67,7 +70,7 @@ export function handIn(spine) {
 export function onEvent(spine, event, world = {}) {
   const beat = currentBeat(spine);
   if (!beat || !spine.accepted || spine.done) return spine;
-  const met = event === 'world' ? !!beat.standing?.(world) : event === beat.on;
+  const met = event === 'world' ? !!beat.standing?.(world) : event === beat.on && (beat.holds?.(world) ?? true);
   return met ? { ...spine, done: true } : spine;
 }
 
