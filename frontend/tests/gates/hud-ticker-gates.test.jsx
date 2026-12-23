@@ -104,7 +104,7 @@ describe('the ticker: rAF unless the capped canvas claims it', () => {
 
 describe('FrameCap drives the ticker on the frames it renders', () => {
   it('a 30 fps cap on a 60 Hz display ticks the HUD on every other display tick, and releases on unmount', async () => {
-    const { FrameCap } = await import('../../src/render/FrameCap.jsx');
+    const { FrameCap } = await import('../../src/render/FrameCap.ts');
     const { subscribeHudTick } = await import('../../src/ui/hudTicker.js');
     const fn = vi.fn();
     subscribeHudTick(fn);
@@ -121,7 +121,7 @@ describe('FrameCap drives the ticker on the frames it renders', () => {
   });
 
   it('a FrameCap that does not drive the HUD (the title diorama) leaves the ticker alone', async () => {
-    const { FrameCap } = await import('../../src/render/FrameCap.jsx');
+    const { FrameCap } = await import('../../src/render/FrameCap.ts');
     const { subscribeHudTick } = await import('../../src/ui/hudTicker.js');
     const fn = vi.fn();
     subscribeHudTick(fn);
