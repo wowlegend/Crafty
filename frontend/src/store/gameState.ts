@@ -18,6 +18,7 @@ import type { DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
+import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { firstState } from './useGameStore.jsx';
 
@@ -171,6 +172,8 @@ interface Filled {
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
+  /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
+  callStone: CallStone | null;
   missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
