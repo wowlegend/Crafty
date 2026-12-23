@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { SAVE_VERSION, RETIRED_QUEST_IDS, buildSaveData, splitTombstone, migrateRetired, attributePointsHeld } from '../../src/game/saveSchema.js';
+import { SAVE_VERSION, RETIRED_QUEST_IDS, buildSaveData, splitTombstone, migrateRetired, attributePointsHeld } from '../../src/game/saveSchema.ts';
 import { xpForLevel } from '../../src/game/progression.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
 // A notice as the toast stack shows it in English: a dictionary key with its vars, or plain text as written.

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 const clock = vi.hoisted(() => ({ t: 0 }));
-vi.mock('../game/worldClock.js', async (orig) => ({ ...(await orig<object>()), worldNow: () => clock.t }));
+vi.mock('../game/worldClock.ts', async (orig) => ({ ...(await orig<object>()), worldNow: () => clock.t }));
 import { useGameStore } from '../store/useGameStore';
-import { setActive } from '../input/inputState.js';
+import { setActive } from '../input/inputState.ts';
 import { gameIsUp, isInputLive } from '../input/inputLive.js';
 import { film } from '../missions/shot.ts';
 import { shotBegin, shotEnd } from './shotView.ts';

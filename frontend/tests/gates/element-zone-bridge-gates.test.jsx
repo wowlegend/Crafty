@@ -27,8 +27,8 @@ vi.spyOn(performance, 'now').mockImplementation(() => clock);
 import { ElementZoneSystem, getLiveZones } from '../../src/world/ElementZoneSystem.jsx';
 import { requestZone } from '../../src/game/elemancerChannel.js';
 import { clearZones, MAX_ZONES } from '../../src/game/elementZones.js';
-import { ecs } from '../../src/ecs/world.js';
-import { GameMethods } from '../../src/GameMethods.js';
+import { ecs } from '../../src/ecs/world.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 const TICK = 0.07; // seconds: past the bridge's 1/15 s, so every frame is one tick

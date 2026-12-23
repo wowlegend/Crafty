@@ -4,7 +4,7 @@ import { requestHurl, consumeHurlRequest } from './hurlChannel.js';
 import { GRAB_COOLDOWN_SEC, GRAB_CHARGE_SEC } from './voidhand.js';
 import { VERB_BASE } from './verbMods.js';
 import { ASPECT_TREES } from './talentTree.js';
-import { RELICS, RELIC_MAX_TIER } from './relics.js';
+import { RELICS, RELIC_MAX_TIER } from './relics.ts';
 
 const mob = (id, x, y, z) => ({ id, position: { x, y, z } });
 

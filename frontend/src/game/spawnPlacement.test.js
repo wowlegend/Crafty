@@ -3,7 +3,7 @@ import {
   isVoidFall, resolveSpawnGround, spawnTargetY, spawnCornerGround, resumeColumnProbe, resumeBesideEmptyColumn, resolveResumeSpawn,
   returnToSpawn, followBlindDrop,
   spawnSpot, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, SPAWN_EYE_OFFSET, SPAWN_FREEZE_Y,
-} from './spawnPlacement.js';
+} from './spawnPlacement.ts';
 import { CONTROLLER_OFFSET } from './kinematicMove.js';
 import { stance } from './stanceState.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';

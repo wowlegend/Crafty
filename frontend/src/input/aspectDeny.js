@@ -10,7 +10,7 @@
 // own (input/expressVerbs.js).
 import { notifyDenied } from '../ui/denyToast';
 import { ASPECT_VERBS } from './aspectWheel.js';
-import { getInput } from './inputState.js';
+import { getInput } from './inputState.ts';
 import { isInputLive } from './inputLive.js';
 
 /** @returns {'aspect-locked'|null} the reason given, or null when the press is not refused for it. */

@@ -11,9 +11,9 @@ const { modelsFromDisk } = await import('../../../tests/render/_modelsFromDisk.j
 modelsFromDisk();
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
-const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
+const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.tsx');
 const { SHIN_M } = await import('./heroBody.tsx');
-const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
+const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.ts');
 
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,

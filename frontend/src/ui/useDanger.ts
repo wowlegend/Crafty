@@ -1,6 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
 import { useActiveInput } from '../input/useActiveInput.js';
-import { isPlayPaused } from '../game/worldClock.js';
+import { isPlayPaused } from '../game/worldClock.ts';
 import { dangerNow } from '../game/lowHealth';
 
 /** The danger the player feels now, 0 to 1, for the red edge and the heartbeat: none on the title, and none while play

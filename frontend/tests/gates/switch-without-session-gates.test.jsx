@@ -34,7 +34,7 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
@@ -52,7 +52,7 @@ let refuse = false;
 
 async function page() {
   const saves = await import('../../src/game/worldSaves.js');
-  const { buildSaveData } = await import('../../src/game/saveSchema.js');
+  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
   const { useGameStore: seedStore } = await import('../../src/store/useGameStore');
   const put = (id, name, coins) => saves.writeWorld(id, { name, created_at: '2026-10-01T00:00:00Z', is_owner: true, saved_at: '2026-10-30T12:00:00Z' },
     buildSaveData({ ...seedStore.getInitialState(), coins }, { position: { x: 0.5, y: 40, z: 0.5 } }));

@@ -49,12 +49,12 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
-const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
-const { ROAR_COST } = await import('../../src/game/ember.js');
+const { ROAR_COST } = await import('../../src/game/ember.ts');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
 
 beforeAll(async () => {

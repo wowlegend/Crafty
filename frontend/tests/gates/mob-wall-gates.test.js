@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
-import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/captureRest.js';
-import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
+import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.ts';
+import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
+import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/captureRest.ts';
+import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.ts';
 
 /**
  * MOBS RESPECT WALLS (QUEUE P1; plan 2026-09-23-crafty-mob-wall-collision).

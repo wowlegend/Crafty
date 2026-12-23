@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider, BallCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
-import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { TIERS } from '../../render/quality.js';
 import { lightningFlashRef } from '../../render/mood.js';

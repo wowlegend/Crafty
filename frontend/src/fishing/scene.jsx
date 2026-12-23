@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';

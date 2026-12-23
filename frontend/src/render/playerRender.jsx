@@ -15,7 +15,7 @@ import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
-import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
+import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
 import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';

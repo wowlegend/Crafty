@@ -50,7 +50,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
 const { resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 

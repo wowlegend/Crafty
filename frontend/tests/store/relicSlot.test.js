@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { RELICS } from '../../src/game/relics.js';
+import { RELICS } from '../../src/game/relics.ts';
 import { VERB_BASE } from '../../src/game/verbMods.js';
-import { getItemSlot } from '../../src/game/equipment.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { getItemSlot } from '../../src/game/equipment.ts';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 
 // THE RELIC SLOT (DECISIONS 2026-10-28 W1-H item 6): loot brings relics, one slot holds one, and the one held changes its
 // verb through the same vocabulary a talent does. Driven through the store's own equip actions, the ones the Inventory's

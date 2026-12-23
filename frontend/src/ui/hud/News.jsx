@@ -2,8 +2,8 @@
 // before it reaches the middle.
 import React from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { useT } from '../../i18n/i18n.js';
-import { Icon, Toast } from '../primitives/index.js';
+import { useT } from '../../i18n/i18n.ts';
+import { Icon, Toast } from '../primitives/index.ts';
 import { notificationText } from '../notifications.js';
 
 const STATUS = { quest: 'success', achievement: 'success', reward: 'success', success: 'success', loot: 'info', info: 'info', warn: 'warn', warning: 'warn', danger: 'danger' };

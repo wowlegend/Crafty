@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
-import { me } from '../net/players.js';
+import { me } from '../net/players.ts';
 import { hasPower } from './powers.js';
 import { travelPose } from './travel.js';
 import { lookoutWord, reachesKite, takeKite } from './lookout.js';

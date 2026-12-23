@@ -8,7 +8,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { emitMobKill } from '../../src/game/mobKillBus';
 import { notificationText } from '../../src/ui/notifications.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // THE QUEST LOG NAMES THE CREATURE ON SCREEN (W2-F step 7; DECISIONS 2026-10-29 items 75-78). A hunt is shown
 // by its id and mob key through game/questText.js, never by the words a save carried, so a hunt saved as "Defeat 10

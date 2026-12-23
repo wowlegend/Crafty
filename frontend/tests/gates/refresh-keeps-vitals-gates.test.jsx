@@ -30,7 +30,7 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
@@ -65,7 +65,7 @@ const vitals = (s) => ({ hp: s.playerHealth, mana: s.mana });
 /** A level-5 world on disk, `player` its player_data extras, continued from the title. */
 async function continueWorld(player = {}) {
   const saves = await import('../../src/game/worldSaves.js');
-  const { buildSaveData } = await import('../../src/game/saveSchema.js');
+  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
   const { useGameStore } = await import('../../src/store/useGameStore');
   const data = buildSaveData({ ...useGameStore.getInitialState(), level: 5, coins: 40 }, { position: { x: 4.5, y: 40, z: -3.5 } });
   data.player_data = { ...data.player_data, ...player };

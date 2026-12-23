@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
+import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.ts';
 import { ELITE_RANKS } from '../game/eliteRank.ts';
-import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './siegeDirector.js';
-import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
-import { EVENTS } from '../game/eventBus.js';
+import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './siegeDirector.ts';
+import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
+import { EVENTS } from '../game/eventBus.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { recordPlaced } from '../world/blockRecord.js';
 

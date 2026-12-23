@@ -1,11 +1,11 @@
 // The way: the compass strip, the one line that says what to do, and under it a clue while one is held.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest } from '../../QuestSystem.jsx';
 import { GameMethods } from '../../GameMethods';
-import { Icon } from '../primitives/index.js';
+import { Icon } from '../primitives/index.ts';
 import { Compass } from '../Compass.jsx';
 
 /** The mission the player has heard of and not done, asked once a second: what it hangs on is spread over the missions' own state. */

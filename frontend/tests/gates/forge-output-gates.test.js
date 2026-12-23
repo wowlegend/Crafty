@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.ts';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
-import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
-import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.js';
+import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.ts';
+import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.ts';
 import { ITEMS, NAME_TO_ID, CURRENCY_KEYS, isDeliverableKey } from '../../src/data/items.js';
 import { BLOCK_TYPES } from '../../src/world/Blocks.js';
 import { idForBlock } from '../../src/world/blockIds.js';

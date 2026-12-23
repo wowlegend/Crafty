@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { archetypeFor, ARCHETYPES, DEFAULT_ARCHETYPE, senseFor, MARCHER_SENSE_M } from './mobArchetypes.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { archetypeFor, ARCHETYPES, DEFAULT_ARCHETYPE, senseFor, MARCHER_SENSE_M } from './mobArchetypes.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 
 // STATUS §E3 — ten silhouettes, three behaviour arms. Five hostiles (zombie, skitterling, duskhound,
 // moss_brute, emberhusk) shared one beeline-and-bonk brain, so the moss-brute looked like a tank and played

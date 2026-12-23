@@ -48,11 +48,11 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 const { setActive, resetInput } = await import('../../src/input/inputState');
 const { routeMouseVerb } = await import('../../src/input/verbRouter.js');
 const { reticleState, readReticle, setReticle } = await import('../../src/input/reticle.js');
-const { isPointInCone } = await import('../../src/combat/cone.js');
+const { isPointInCone } = await import('../../src/combat/cone.ts');
 const { Crosshair, RETICLE_LOOK } = await import('../../src/ui/Crosshair.jsx');
 
 const ctxOf = (o) => ({ held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,

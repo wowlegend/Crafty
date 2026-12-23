@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createStormBed } from './stormBed.js';
+import { createStormBed } from './stormBed.ts';
 
 /** An AudioParam by the Web Audio rule: a linear ramp runs from the event before it, in time and value, to its own end. */
 function param(ctx) {

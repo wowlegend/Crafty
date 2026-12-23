@@ -2,8 +2,8 @@
 import React, { useMemo, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { worldDelta } from '../game/worldClock.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { worldDelta } from '../game/worldClock.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { HoundBody, type HoundAt, type HoundKind } from './HoundBody.tsx';
 import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
 import { pet, stepPet } from './petBrain.ts';

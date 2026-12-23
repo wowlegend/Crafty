@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mobFeatures, FEATURED_TYPES } from './mobFeatures.js';
+import { mobFeatures, FEATURED_TYPES } from './mobFeatures.ts';
 
 // Pure per-type silhouette-accessory box-spec derivation (mob distinctness). Each spec is
 // { box:[w,h,d], pos:[x,y,z], rot?:[x,y,z], tone? }, all DERIVED from the body/head dims so features

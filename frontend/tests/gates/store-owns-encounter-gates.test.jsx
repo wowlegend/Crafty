@@ -8,7 +8,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats } from '../../src/game/bossTier.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 
 /**
  * THE STORE OWNS THE ENCOUNTER AND THE QUEST LOG: A LOAD INTO A MOUNTED GAME REACHES THE HOOKS (deep audit 2026-10-30,

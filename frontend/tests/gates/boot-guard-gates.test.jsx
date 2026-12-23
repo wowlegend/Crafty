@@ -6,7 +6,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { useGameStore } from '../../src/store/useGameStore';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { BootSettle } from '../../src/systems/BootSettle.jsx';
@@ -72,7 +72,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => ({ ...(await importOrigi
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,

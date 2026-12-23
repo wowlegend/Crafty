@@ -1,13 +1,13 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
-import { bankForKill } from '../../src/game/mobBank.js';
-import { EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.js';
+import { bankForKill } from '../../src/game/mobBank.ts';
+import { EMBER_MAX, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from '../../src/game/ember.ts';
 import { ANTICIPATION_SEC } from '../../src/game/beastTransform.js';
 import { FUSE_CHANNEL_SEC } from '../../src/game/soulbind.js';
 import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
 import { KIND_BY_SPELL } from '../../src/game/elemancer.js';
-import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.ts';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });

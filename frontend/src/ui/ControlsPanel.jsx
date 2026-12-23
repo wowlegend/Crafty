@@ -1,8 +1,8 @@
 import React from 'react';
-import { Icon, Key } from './primitives/index.js';
+import { Icon, Key } from './primitives/index.ts';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
 import { hasPower } from '../travel/powers.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
@@ -24,7 +24,7 @@ export const ControlsPanel = ({ onClose, onBack }) => {
     <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} onBack={onBack}>
       <div className="menu-scroll controls" data-testid="controls-list">
         {isTouchDevice()
-          ? TOUCH.map(([group, rows]) => (
+          ? /** @type {[string, string[][]][]} */ (TOUCH).map(([group, rows]) => (
             <section key={group}>
               <Heading>{t(group)}</Heading>
               {rows.filter(([, , power]) => !power || hasPower(power)).map(([icon, label]) => <div key={label} className="control"><span className="control-touch"><Icon name={icon} size={22} /></span><span>{t(label)}</span></div>)}

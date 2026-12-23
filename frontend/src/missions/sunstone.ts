@@ -6,7 +6,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { MissionDeps } from './types.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
-import { act as request, onAct } from '../net/role.js';
+import { act as request, onAct } from '../net/role.ts';
 
 /** How far the flash carries, metres, how wide it opens (the cosine off the look), what it does and how often it comes. */
 export const FLASH = Object.freeze({ reach: 15, cos: 0.88, damage: 16, dark: 3, staggerMs: 1900, everyMs: 3500, most: 12 });

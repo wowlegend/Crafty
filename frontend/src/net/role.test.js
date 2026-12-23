@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, onAct, setNetRole, leadsWorld, inSession } from './role.js';
-import { players, nearestPlayer, anyPlayerWithin, setFriends } from './players.js';
-import { SHARED_STATE, SHARED_MOMENTS } from './shared.js';
-import { setPlayerPoint, clearPlayerPoint } from '../game/playerPoint.js';
+import { act, onAct, setNetRole, leadsWorld, inSession } from './role.ts';
+import { players, nearestPlayer, anyPlayerWithin, setFriends } from './players.ts';
+import { SHARED_STATE, SHARED_MOMENTS } from './shared.ts';
+import { setPlayerPoint, clearPlayerPoint } from '../game/playerPoint.ts';
 import { useGameStore } from '../store/useGameStore';
-import { EVENTS } from '../game/eventBus.js';
+import { EVENTS } from '../game/eventBus.ts';
 
 let off = null;
 afterEach(() => { off?.(); off = null; setNetRole('solo'); setFriends([]); clearPlayerPoint(); });

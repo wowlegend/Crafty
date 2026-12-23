@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
+import { setActive, getInput, setIntent } from '../../src/input/inputState.ts';
 import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
 
 // SOTA M3 #6 (touch dodge): touch had no dodge at all — Shift-only, unreachable on iPad. A dodge button

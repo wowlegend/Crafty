@@ -14,16 +14,16 @@
 // radial escape. A slower pursuer added later reds tests/gates/stance-roster-gates.test.js rather than turning the
 // backpedal into a crawl; at load the stance never refuses, because this module is on App's import chain and a throw
 // here boots the game to a blank page.
-import { MOB_TYPES } from './mobTypes.js';
-import { archetypeFor } from './mobArchetypes.js';
-import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.js';
+import { MOB_TYPES } from './mobTypes.ts';
+import { archetypeFor } from './mobArchetypes.ts';
+import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.ts';
 import { BASE_MOVE_SPEED } from './locomotion.js';
-import { CLIMBERS } from './localPath.js';
-import { LEAP_RANGE, mobSensePoint } from './mobSenses.js';
+import { CLIMBERS } from './localPath.ts';
+import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
 import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
-import { isHostile } from '../combat/targeting.js';
+import { isHostile } from '../combat/targeting.ts';
 import { stance as _state, stallAnchors as _anchors, resetStance } from './stanceState.js';
-import { worldNow, isWorldFrozen } from './worldClock.js';
+import { worldNow, isWorldFrozen } from './worldClock.ts';
 
 export { BASE_MOVE_SPEED };
 

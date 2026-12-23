@@ -2,7 +2,7 @@
 // settings; from any of them the strip along the top (ui/PanelTabs.jsx) and Q and E reach the rest. Each tab is a panel
 // with a flag of its own, so every reader of those flags (the key gate, the pause-on-unlock, the resume overlay, the
 // canvas pace: ui/panelState.js) keeps working.
-import { PANEL_FLAGS } from './panelState.js';
+import { PANEL_FLAGS } from './panelState.ts';
 
 /** The tabs by the key that opens them, in strip order. `flag` is the panel flag a tab opens; `also`, the flags of the
  *  pages reached from inside it, under which it stays the lit tab. */

@@ -2,12 +2,12 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
+import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.ts';
 import { projectileGrounded, advanceProjectile, PROJECTILE_SUBSTEP } from '../../src/game/projectilePhysics.js';
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
-import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.js';
-import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { drainKnockback } from '../../src/game/captureRest.js';
+import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.ts';
+import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
+import { drainKnockback } from '../../src/game/captureRest.ts';
 
 /**
  * A MOB STANDS ON ITS FLOOR, NOT ON THE TOP OF ITS COLUMN (review #6, QUEUE R7.1).

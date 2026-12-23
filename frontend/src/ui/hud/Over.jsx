@@ -2,10 +2,10 @@
 import React, { Suspense } from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
-import { Button } from '../primitives/index.js';
+import { useT } from '../../i18n/i18n.ts';
+import { Button } from '../primitives/index.ts';
 import { VictoryScreen } from '../panels/lazyPanels.js';
-import { Flame } from '../title/Flame.jsx';
+import { Flame } from '../title/Flame.tsx';
 
 const Run = () => {
   const t = useT();

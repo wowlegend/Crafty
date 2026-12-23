@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { EVENTS, emit, on } from '../game/eventBus.js';
+import { EVENTS, emit, on } from '../game/eventBus.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import {
   NIGHT_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, WINDUP_VOICE_OF_TYPE, installNightVoices,
-} from './voices.js';
+} from './voices.ts';
 
 /**
  * The night's voices (W3-A S1), driven through the real event bus: a windup's voice plays at its mob, at most

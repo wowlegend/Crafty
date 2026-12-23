@@ -17,8 +17,8 @@ import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../sr
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.js';
-import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSeen.js';
+import { setActive } from '../../src/input/inputState.ts';
+import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSeen.ts';
 
 /** What a new session reads on boot (the store seeds both flags from storage when it is created). */
 const newSession = () => useGameStore.setState({

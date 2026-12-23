@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { litLights, isWarded, nearestLit, objectiveFor, WARD_RADIUS_M, OBJECTIVE_REACH_M } from './lights.js';
+import { litLights, isWarded, nearestLit, objectiveFor, WARD_RADIUS_M, OBJECTIVE_REACH_M } from './lights.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { SHRINE_WARD_M } from './frontier.js';
+import { SHRINE_WARD_M } from './frontier.ts';
 
 // THE LIGHTS (W3-A task script, unit L1; DECISIONS 2026-11-01 (W3-A PR C) item 499): one home for the 16 m ward, the
 // light a fall rises at and the siege's objective. Pure: the lights are derived from the store's own fields.

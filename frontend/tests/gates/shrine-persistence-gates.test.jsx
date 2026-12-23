@@ -7,12 +7,12 @@ import { useQuestSystem, useTreasureChests, QUEST_LIST } from '../../src/QuestSy
 import { followed } from '../../src/ui/following.js';
 import { useGameStore } from '../../src/store/useGameStore';
 import { nearestLandmark } from '../../src/world/shrines.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { bootWorld, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { notificationText } from '../../src/ui/notifications.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
 vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { mintWorldSeed: () => DEFAULT_WORLD_SEED }; });
@@ -215,7 +215,7 @@ describe('Pilgrimage is credited from the shrines this world has reached, whenev
 
 describe('a relit shrine stays lit across a reload (W3-B)', () => {
   it('light, save, reload: the record and the light it makes come back', async () => {
-    const { litLights } = await import('../../src/game/lights.js');
+    const { litLights } = await import('../../src/game/lights.ts');
     page(AT_SHRINE, { boot: false });
     act(() => { useGameStore.getState().lightShrine(KEY); });
     save();

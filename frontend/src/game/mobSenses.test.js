@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dist2D, dist3D, withinSense, canReach, VERTICAL_REACH, mobSensePoint } from './mobSenses.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { dist2D, dist3D, withinSense, canReach, VERTICAL_REACH, mobSensePoint } from './mobSenses.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 
 // A-bis B4 — the mob brain reasoned on the XZ plane only, so a mob 200 blocks below you and three blocks
 // away horizontally was inside MELEE_RANGE and hit you. Pillaring up, walling in and going underground all

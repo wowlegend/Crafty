@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { OBB } from 'three/examples/jsm/math/OBB.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
-import { mobFeatures } from '../../src/game/mobFeatures.js';
-import { drawnFeatures, nametagY, NAMETAG_Y } from '../../src/night/eliteLook.js';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
+import { mobFeatures } from '../../src/game/mobFeatures.ts';
+import { drawnFeatures, nametagY, NAMETAG_Y } from '../../src/night/eliteLook.ts';
 
 // AN ELITE'S CREST AND BANNER CLEAR THE MOB THEY ARE WORN BY (siege plan Move E; W3-A PR A round 2). Round 1's crest sat
 // at one place on every head: its side boxes went inside a duskhound's ears (the frame showed one peach box between two

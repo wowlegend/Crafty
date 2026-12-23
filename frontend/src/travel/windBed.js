@@ -1,6 +1,6 @@
 // windBed.js: the wind past the ears, one looping noise whose pitch and loudness follow the speed. Built at the first
 // flight, stopped a second after the last.
-import { getAudioBridge } from '../audio/audioBridge.js';
+import { getAudioBridge } from '../audio/audioBridge.ts';
 
 export function makeWindBed() {
   let nodes = null, quietAt = 0;

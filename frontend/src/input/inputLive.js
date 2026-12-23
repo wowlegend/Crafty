@@ -8,7 +8,7 @@
 // panel and spell keys, the wheel, the touch router, the Player loop) and the relock (input/pointerLock.js) all read it.
 //
 // Pure: no store, no React. Callers pass the store's state and getInput().active.
-import { coveringSurfaceUp } from '../ui/panelState.js';
+import { coveringSurfaceUp } from '../ui/panelState.ts';
 
 /** Any surface that takes the player's input: a covering surface (ui/panelState.js), or the death screen. */
 export function blockingSurfaceUp(s) {

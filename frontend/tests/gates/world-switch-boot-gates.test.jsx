@@ -50,7 +50,7 @@ vi.mock('../../src/GameScene', () => ({
 vi.mock('../../src/HUD', () => ({ HUD: (p) => { globalThis.__hudQuest = p.questSystem; return null; } }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
@@ -79,8 +79,8 @@ async function pageLoad() {
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
-  const bus = await import('../../src/game/mobKillBus.js');
-  const input = await import('../../src/input/inputState.js');
+  const bus = await import('../../src/game/mobKillBus.ts');
+  const input = await import('../../src/input/inputState.ts');
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });

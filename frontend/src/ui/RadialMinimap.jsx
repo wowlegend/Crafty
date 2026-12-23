@@ -13,9 +13,9 @@ import { getClimateSeed } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { dayPhase } from '../game/dayPhase.js';
 import { mobsQuery, alliesQuery } from '../ecs/world';
-import { Icon } from './primitives/index.js';
-import { GLYPHS } from './primitives/glyphs.js';
-import { useT } from '../i18n/i18n.js';
+import { Icon } from './primitives/index.ts';
+import { GLYPHS } from './primitives/glyphs.ts';
+import { useT } from '../i18n/i18n.ts';
 
 const SIZE = 132; // the drawing's own px; css scales it (theme/hud.css --map)
 const RANGE = 56; // metres from the centre to the rim

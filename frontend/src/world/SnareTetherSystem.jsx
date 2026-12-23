@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { readSnareState, consumeBindCeremony } from '../game/snareChannel';
 import { isCaptureMode } from '../devtest/captureMode';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 
 /**
  * SnareTetherSystem — S2-B3-M4: the soul-ribbon tether drawn while the SNARE channel holds.

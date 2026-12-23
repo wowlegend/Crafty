@@ -4,7 +4,7 @@ import { subscribeHudTick } from './hudTicker.js';
 import {
   offscreenWindups, chevronPlacement, touchBottomInsetPx, BOTTOM_INSET_DESKTOP_PX, CHEVRON_MAX,
 } from '../game/windupChevrons.js';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { mobsQuery } from '../ecs/world';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { useGameStore } from '../store/useGameStore';

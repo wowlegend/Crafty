@@ -12,7 +12,7 @@ import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
 const GLOW = 2.0, SKY = 0.5, LIT_BY_ITSELF = 0.10;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { Icon } from './primitives/index.js';
+import { Icon } from './primitives/index.ts';
 
 // Read when the open panel or a copy first needs it, then kept: the probe makes a WebGL context of its own, which on
 // CI's software rasteriser cost a DEV page about 0.4 s at load on a slow runner (an [e2e-cpu] readout,

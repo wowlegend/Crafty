@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { turnAwayFromCalm, calmExit, CALM_OUT_M, CALM_RELEASE_M } from './hearthCalm.js';
-import { KINDLE_CALM_M } from '../systems/spawnMob.js';
+import { turnAwayFromCalm, calmExit, CALM_OUT_M, CALM_RELEASE_M } from './hearthCalm.ts';
+import { KINDLE_CALM_M } from '../systems/spawnMob.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 const mob = (dx, extra = {}) => ({

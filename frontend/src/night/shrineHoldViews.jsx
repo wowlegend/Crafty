@@ -6,9 +6,9 @@
 // it ends; the bar's fill is written in a rAF from the world clock, a transform only, so nothing re-renders per frame.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.js';
-import { useT } from '../i18n/i18n.js';
-import { HOLD, holdProgress } from './shrineHold.js';
+import { worldNow } from '../game/worldClock.ts';
+import { useT } from '../i18n/i18n.ts';
+import { HOLD, holdProgress } from './shrineHold.ts';
 
 const EMBER = '#FFB347';
 const WARN = '#E0482E';

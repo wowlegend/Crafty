@@ -4,7 +4,7 @@
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
 import { DRAGON_MOVES } from '../game/dragonMoves.js';
-import { windupRamp } from '../game/attackTelegraph.js';
+import { windupRamp } from '../game/attackTelegraph.ts';
 
 /** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S = Object.freeze({

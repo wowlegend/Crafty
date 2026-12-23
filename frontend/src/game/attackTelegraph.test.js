@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attackPhase, windupRamp, WINDUP_MS } from './attackTelegraph.js';
+import { attackPhase, windupRamp, WINDUP_MS } from './attackTelegraph.ts';
 
 describe('attackPhase (the dodgeable windup->strike machine)', () => {
   it('idle when not in range / on cooldown (no intent)', () => {

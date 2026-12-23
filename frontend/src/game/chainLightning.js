@@ -6,7 +6,7 @@
  * The first hop deals baseDamage * damageReduction, not baseDamage minus a reduction: the arcs are weak echoes
  * of the direct hit, and each further hop falls off by (1 - damageReduction).
  */
-import { isAutoTargetable } from '../combat/targeting.js';
+import { isAutoTargetable } from '../combat/targeting.ts';
 
 export function solveChainTargets(mobs, startPos, { excludeId, baseDamage, maxChains, range, damageReduction }) {
   if (!mobs || mobs.length === 0) return [];

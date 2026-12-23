@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURES } from '../game/creatures.js';
 import { creatureArrays } from '../game/creatureShape.js';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 import { MobToonMaterial } from './MobToonMaterial';
 import { OUTLINE } from './characterStyle';
 

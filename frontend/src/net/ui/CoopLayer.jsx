@@ -3,9 +3,9 @@
 // own chunk.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { Icon, Key } from '../../ui/primitives/index.js';
+import { Icon, Key } from '../../ui/primitives/index.ts';
 import { Standstill } from '../../ui/Standstill.jsx';
 import { useHudMode } from '../../ui/hudLayout.js';
 import { getInput } from '../../input/inputState';
@@ -13,15 +13,15 @@ import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
 import { GameMethods } from '../../GameMethods';
 import { useGameSounds } from '../../SoundManager';
-import { colourHex, nameText } from '../names.js';
-import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } from '../session.js';
-import { EMOTES, EMOTE_KINDS } from './emotes.js';
-import { COOP_STRINGS } from './coopStrings.js';
+import { colourHex, nameText } from '../names.ts';
+import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } from '../session.ts';
+import { EMOTES, EMOTE_KINDS } from './emotes.ts';
+import { COOP_STRINGS } from './coopStrings.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.jsx';
 import { Asks } from './Asks.jsx';
-import { Gem } from './CardPicker.jsx';
-import { act } from '../role.js';
-import { me } from '../players.js';
+import { Gem } from './CardPicker.tsx';
+import { act } from '../role.ts';
+import { me } from '../players.ts';
 
 mergeStrings(COOP_STRINGS);
 

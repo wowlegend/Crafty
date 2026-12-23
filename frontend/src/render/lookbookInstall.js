@@ -4,13 +4,13 @@
 import { _roots, addEffect } from '@react-three/fiber';
 import { installLookbookSeam } from './lookbookSeam.js';
 import { useGameStore } from '../store/useGameStore';
-import { setActive, getActiveSnapshot } from '../input/inputState.js';
+import { setActive, getActiveSnapshot } from '../input/inputState.ts';
 import { cycleFraction } from '../game/dayPhase.js';
 import { glInfo, contextLossCount } from './glDiagnostics.js';
-import { ecs, mobsQuery } from '../ecs/world.js';
+import { ecs, mobsQuery } from '../ecs/world.ts';
 import { skyFrameRef } from './mood.js';
 import { handNodeCount } from './viewmodel.js';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 
 /** Installs `window.__craftyLookbook` (the seam checks the page's parameter itself too); inert until a script calls it.
  *  Not DEV-gated on purpose: the probe shoots the shipped bundle. */

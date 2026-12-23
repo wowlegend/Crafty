@@ -5,7 +5,7 @@ import { COOLDOWN_SEC } from '../../src/game/beastTransform.js';
 import { foldVerbMods } from '../../src/game/verbMods.js';
 import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 import { TRANSFORM_CAM_SEC, BOOM_DIST_M, BOOM_AIM_Y } from '../../src/game/transformCam.js';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });

@@ -17,8 +17,8 @@
 import React, { useRef, useMemo, useLayoutEffect, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.js';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { skyFrameRef } from './mood.js';
 import { FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl, nodeProgramFadesNear } from './motePresence.js';
 import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.js';

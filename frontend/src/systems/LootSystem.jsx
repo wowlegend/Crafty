@@ -1,17 +1,17 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.js';
+import { playerPoint } from '../game/playerPoint.ts';
 import { ecs } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { isCaptureMode } from '../devtest/captureMode';
 import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
 import { getItemRarity } from '../data/items.js';
-import { relicByName } from '../game/relics.js';
+import { relicByName } from '../game/relics.ts';
 import { rarityBeam } from '../game/lootJuice.js';
 import { lootDropsQuery } from '../ecs/world.ts';
-import { worldDelta } from '../game/worldClock.js';
-import { floorUnderPoint } from '../game/mobFloor.js';
+import { worldDelta } from '../game/worldClock.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 
 // LootSystem -- loot-drop magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js
 // stepLootDrop). Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.7); behavior

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FRESH, objective, sanitize, step } from './rules.js';
-import { BELLS } from './plan.js';
+import { FRESH, objective, sanitize, step } from './rules.ts';
+import { BELLS } from './plan.ts';
 import { WORDS } from './words.ts';
 
 const play = (events) => events.reduce((s, [e, a]) => step(s, e, a), { ...FRESH });

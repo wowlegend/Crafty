@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { devices } from '@playwright/test';
 import { bootDev, startPlayActive } from './_boot.js';
-import { archetypeFor } from '../../src/game/mobArchetypes.js';
+import { archetypeFor } from '../../src/game/mobArchetypes.ts';
 
 // A PAUSED GAME HOLDS THE WORLD: a mob that is chasing you stops where it is, and a mob that is close enough to hit
 // you does not hit you, however long you stay paused; the moment you resume, it chases and strikes again. Both pause

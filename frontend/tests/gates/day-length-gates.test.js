@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DAY_LENGTH_SECONDS, GAME_UNITS_PER_SECOND, isDayAtUnit } from '../../src/game/dayNight.js';
+import { DAY_LENGTH_SECONDS, GAME_UNITS_PER_SECOND, isDayAtUnit } from '../../src/game/dayNight.ts';
 import { KEY_S } from '../../src/render/colourScript.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 

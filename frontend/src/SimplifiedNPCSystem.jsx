@@ -8,7 +8,7 @@ import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
 import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
 import { SpawnerSystem } from './systems/SpawnerSystem';
-import { isRenderableMob } from './systems/corpseSweep.js';
+import { isRenderableMob } from './systems/corpseSweep.ts';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
 import { xpOrbsQuery, lootDropsQuery } from './ecs/world.ts';
 import { useEntities } from './systems/_npcShared';

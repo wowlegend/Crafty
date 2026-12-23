@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, RETURN_NIGHTS, LEVEL_STEP, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { notificationText } from '../../src/ui/notifications.js';
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.

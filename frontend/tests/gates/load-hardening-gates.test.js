@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
 import { bootWorld } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 
 /**
  * A LOAD CLAIMS A SLOT ONLY BY ITS ID, AND ONLY ONCE IT HAS LOADED (the deep audit's two REFUTED findings, kept as lane

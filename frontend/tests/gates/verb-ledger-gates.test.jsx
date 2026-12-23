@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+vi.mock('../../src/game/simRandom.ts', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 /**
  * THE VERB LEDGER: every player verb pays, counts and sounds what the world's owner says it did, not what the click asked.
@@ -105,10 +105,10 @@ beforeAll(async () => {
   ({ blockForId } = await import('../../src/world/blockIds.js'));
   ({ routeMouseVerb } = await import('../../src/input/verbRouter.js'));
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
-  ({ GOODS } = await import('../../src/game/forge.js'));
+  ({ GOODS } = await import('../../src/game/forge.ts'));
   ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.js'));
   ({ mineTarget } = await import('../../src/world/buildTarget.js'));
-  ({ setActive } = await import('../../src/input/inputState.js'));
+  ({ setActive } = await import('../../src/input/inputState.ts'));
   const { MinecraftWorld } = await import('../../src/world/Terrain.jsx');
   const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
   const { mountR3F } = await import('./_r3f.jsx');

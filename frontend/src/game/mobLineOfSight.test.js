@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasLineOfSight } from './mobLineOfSight.js';
+import { hasLineOfSight } from './mobLineOfSight.ts';
 
 // 9x9 height window (81 cells). Flat unless a wall is placed.
 const flatGrid = (h = 0) => new Array(81).fill(h);

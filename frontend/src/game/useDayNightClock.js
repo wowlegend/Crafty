@@ -3,8 +3,8 @@ import { useGameStore } from '../store/useGameStore';
 import { getInput } from '../input/inputState';
 import { isCaptureMode } from '../devtest/captureMode';
 import { clockStep, shouldAdvanceClock } from './dayNight';
-import { isWorldFrozenNow } from './worldClock.js';
-import { inSession, leadsWorld } from '../net/role.js';
+import { isWorldFrozenNow } from './worldClock.ts';
+import { inSession, leadsWorld } from '../net/role.ts';
 import { GameMethods } from '../GameMethods';
 
 // useDayNightClock -- the React wiring that makes `gameTime` advance over real time

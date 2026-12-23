@@ -6,18 +6,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
-import { Button, RarityPips, Slot } from '../primitives/index.js';
-import { useT } from '../../i18n/i18n.js';
+import { Button, RarityPips, Slot } from '../primitives/index.ts';
+import { useT } from '../../i18n/i18n.ts';
 import { RARITY_ORDER, RARITY_FILL } from '../../theme/tokens.js';
-import { getAudioBridge } from '../../audio/audioBridge.js';
-import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip } from '../../game/crates.js';
-import { CRATE_RARITIES, giantOf } from '../../game/weapons.js';
+import { getAudioBridge } from '../../audio/audioBridge.ts';
+import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip } from '../../game/crates.ts';
+import { CRATE_RARITIES, giantOf } from '../../game/weapons.ts';
 import { Counter } from '../menu/Counter.jsx';
 import { itemName } from '../menu/names.js';
 import { ItemIcon } from '../panels/itemUi';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
-import { WeaponLines } from './weaponText.jsx';
+import { WeaponLines } from './weaponText.tsx';
 
 const STOP = 37;
 const SLOW_MS = 4600;

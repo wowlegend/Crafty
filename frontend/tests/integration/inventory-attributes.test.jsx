@@ -4,7 +4,7 @@ import { render, screen, cleanup, act } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { levelAttributes } from '../../src/game/progression.js';
-import { getWeaponBaseDamage } from '../../src/game/equipment.js';
+import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
 
 // THE INVENTORY HAS NO ATTRIBUTE PANEL (DECISIONS 2026-10-28 W1-H item 6). Hand allocation is gone: the "+" buttons, the
 // "points to spend" line and the Core Attributes block. The combat readout stays, and it is derived from the level, so

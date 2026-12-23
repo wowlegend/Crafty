@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { hdrGain, linearLuminance, BLOOM_THRESHOLD } from '../../src/render/hdrGain.js';
 import { mobTones, HOSTILE_EYE } from '../../src/render/mobTones.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
-import { featureColor, mobFeatures } from '../../src/game/mobFeatures.js';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
+import { featureColor, mobFeatures } from '../../src/game/mobFeatures.ts';
 import { toneMappedSrgb } from './_toneMap.js';
 
 // IDENTITY AND THREAT (feedback-grammar plan M4; W3-A PR A F3). A mob's eyes are the only part of it that glows: the

@@ -10,7 +10,7 @@
 // stepDragon mutates the shared record (game/bossCombat.js) and returns what happened as events the component applies.
 // Parryable windups write windupUntil, which the perfect dodge reads; the rest write castUntil.
 import { bossTierStats } from './bossTier.js';
-import { shrineWard } from './frontier.js';
+import { shrineWard } from './frontier.ts';
 
 const DEG = Math.PI / 180;
 

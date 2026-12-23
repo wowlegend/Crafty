@@ -6,7 +6,7 @@
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
+import { shrinePoint, SHRINE_WARD_M } from './frontier.ts';
 
 /** The ward's radius, metres: no natural hostile spawns within it of a lit light (the lantern brief's R). */
 export const WARD_RADIUS_M = 16;

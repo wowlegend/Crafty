@@ -38,7 +38,7 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: (p) => { globalThis.__hudQuest = p.questSystem; return null; } }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
@@ -175,7 +175,7 @@ describe('a returning player continues their world from the title', () => {
     // Until lane L2 every visit's Start minted a Save_<time> slot for a fresh world, so a player who gave up looking for
     // their world left empty slots newer than it. The plain visit passes over those for the newest world earned in.
     const { writeWorld } = await import('../../src/game/worldSaves.js');
-    const { buildSaveData } = await import('../../src/game/saveSchema.js');
+    const { buildSaveData } = await import('../../src/game/saveSchema.ts');
     const { useGameStore } = await import('../../src/store/useGameStore');
     const put = (id, state, at) => {
       vi.setSystemTime(new Date(at));

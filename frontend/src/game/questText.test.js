@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { questTitle, questDescription, mobNoun, pluralForm } from './questText.js';
-import { tIn } from '../i18n/i18n.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { tIn } from '../i18n/i18n.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 import { QUEST_LIST } from '../QuestSystem.jsx';
 
 // QUEST TEXT FROM THE CREATURES' NAMES (W2-F step 7; reset-plan row 24; DECISIONS 2026-10-29 items 75-78). A quest

@@ -1,4 +1,4 @@
-import { addTrauma, traumaFromWeight, decayTrauma } from './trauma.js';
+import { addTrauma, traumaFromWeight, decayTrauma } from './trauma.ts';
 
 /**
  * cameraShakeChannel.js — the live screenshake trauma, OUT of the store.

@@ -2,10 +2,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, setIntent, getInput } from '../../src/input/inputState.js';
+import { setActive, setIntent, getInput } from '../../src/input/inputState.ts';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { denyAspectPress } from '../../src/input/aspectDeny.js';
-import { ROAR_COST, GRAB_COST, SNARE_COST, IMBUE_COST, EMBER_MAX } from '../../src/game/ember.js';
+import { ROAR_COST, GRAB_COST, SNARE_COST, IMBUE_COST, EMBER_MAX } from '../../src/game/ember.ts';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
 // WHERE AN ASPECT PRESS IS TOLD WHY IT DID NOTHING (DECISIONS 2026-10-28 W1-H item 5). Two notices, said in two places:

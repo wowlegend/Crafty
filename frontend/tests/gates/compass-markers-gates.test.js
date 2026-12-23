@@ -4,8 +4,8 @@ import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { bearingTo } from '../../src/ui/compassLayout.js';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { ecs } from '../../src/ecs/world.js';
-import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
+import { ecs } from '../../src/ecs/world.ts';
+import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 /**

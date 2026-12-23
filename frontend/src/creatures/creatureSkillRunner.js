@@ -4,8 +4,8 @@
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { lootDropsQuery } from '../ecs/world.ts';
-import { worldNow } from '../game/worldClock.js';
-import { groundForMover } from '../game/mobFloor.js';
+import { worldNow } from '../game/worldClock.ts';
+import { groundForMover } from '../game/mobFloor.ts';
 import { CREATURES } from '../game/creatures.js';
 import { creatureSkillCasts } from '../game/creatureSkills.js';
 import { ELEMENT_SPARK } from '../world/creatureEvolution.js';

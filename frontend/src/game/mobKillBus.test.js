@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { subscribeMobKill, emitMobKill } from './mobKillBus.js';
-import { EVENTS, subscriberCount, _resetBus } from './eventBus.js';
+import { subscribeMobKill, emitMobKill } from './mobKillBus.ts';
+import { EVENTS, subscriberCount, _resetBus } from './eventBus.ts';
 
 // The kill-event fan-out bus: every kill consumer subscribes and the kill path emits once. A single store slot could
 // hold one consumer, and the last to register silently replaced the others. Quests and the ember accrual subscribe.

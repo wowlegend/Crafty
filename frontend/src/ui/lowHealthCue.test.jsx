@@ -2,8 +2,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { setActive } from '../input/inputState.js';
-import { MotionProvider } from './MotionProvider.jsx';
+import { setActive } from '../input/inputState.ts';
+import { MotionProvider } from './MotionProvider.tsx';
 
 const beat = vi.fn();
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHeartbeat: beat }) }));

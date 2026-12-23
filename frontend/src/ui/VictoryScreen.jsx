@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
-import { emit, EVENTS } from '../game/eventBus.js';
-import { Icon } from './primitives/index.js';
-import { useSurfaceProps } from './primitives/Modal.jsx';
-import { Sparks } from './title/Flame.jsx';
+import { useT } from '../i18n/i18n.ts';
+import { emit, EVENTS } from '../game/eventBus.ts';
+import { Icon } from './primitives/index.ts';
+import { useSurfaceProps } from './primitives/Modal.tsx';
+import { Sparks } from './title/Flame.tsx';
 
 /** The game is beaten: dawn comes up over the player's own land, with what it took to get here and where to go next. A
  *  choice with no handler is not drawn. */

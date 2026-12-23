@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { setActive, getInput } from '../../src/input/inputState.js';
+import { setActive, getInput } from '../../src/input/inputState.ts';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
 // Pause under the thumb that is not on the stick. A browser makes no click of a tap while another finger is down, so the

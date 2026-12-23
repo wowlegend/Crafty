@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.js';
-import { RELIC_MAX_TIER, relicTier, normalizeRelicTiers } from './relics.js';
-import { getWeaponBaseDamage } from './equipment.js';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.ts';
+import { RELIC_MAX_TIER, relicTier, normalizeRelicTiers } from './relics.ts';
+import { getWeaponBaseDamage } from './equipment.ts';
 
 // MARA'S FORGE (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63). Each offer shows its price in mined blocks
 // and coins, and buying spends exactly that price or refuses and changes nothing. The states below are built by hand,

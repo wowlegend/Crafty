@@ -4,8 +4,8 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { subscribeMobKill } from '../game/mobKillBus.js';
-import { emberForKill } from '../game/ember.js';
+import { subscribeMobKill } from '../game/mobKillBus.ts';
+import { emberForKill } from '../game/ember.ts';
 
 export const useEmberAccrual = () => {
     useEffect(() => subscribeMobKill((mobType, _pos, source) => {

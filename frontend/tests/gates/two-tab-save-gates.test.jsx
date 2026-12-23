@@ -37,7 +37,7 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
@@ -64,7 +64,7 @@ async function openTab() {
 const diskCoins = () => JSON.parse(localStorage.getItem(`crafty_world_save_${WORLD}`)).progression.coins;
 const seed = async () => {
   const saves = await import('../../src/game/worldSaves.js');
-  const { buildSaveData } = await import('../../src/game/saveSchema.js');
+  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
   const { useGameStore } = await import('../../src/store/useGameStore');
   saves.writeWorld(WORLD, { name: 'Skyhold Keep', created_at: '2026-10-01T09:00:00.000Z', is_public: true, is_owner: true, saved_at: new Date(clock).toISOString() },
     buildSaveData({ ...useGameStore.getInitialState(), coins: 100 }, { position: { x: 0, y: 40, z: 0 } }));

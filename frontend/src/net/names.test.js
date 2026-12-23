@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NAME_WORDS, COLOURS, cleanName, colourHex, nameText, randomName } from './names.js';
+import { NAME_WORDS, COLOURS, cleanName, colourHex, nameText, randomName } from './names.ts';
 
 describe('the names', () => {
   const { en } = NAME_WORDS;

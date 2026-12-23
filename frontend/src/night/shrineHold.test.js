@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HOLD, shrineWaves, waveSpawnPoints, canStartHold, createHold, stepHold, holdProgress } from './shrineHold.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { HOLD, shrineWaves, waveSpawnPoints, canStartHold, createHold, stepHold, holdProgress } from './shrineHold.ts';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 
 const SITE = { key: '2_-6', x: 40, z: -88, tier: 0 };
 const run = (ev, steps) => {

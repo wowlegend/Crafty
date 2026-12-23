@@ -2,10 +2,10 @@
 // verb (Components.jsx performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
 // Two builders would drift, and then the crosshair would promise a verb the click does not fire.
 import * as THREE from 'three';
-import { swingOrigin } from '../combat/swingOrigin.js';
-import { isPointInCone } from '../combat/cone.js';
+import { swingOrigin } from '../combat/swingOrigin.ts';
+import { isPointInCone } from '../combat/cone.ts';
 import { peekStep, swingShape } from '../game/meleeString.js';
-import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
+import { weaponMoves, SWORD_MOVES } from '../game/weapons.ts';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
 import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
 

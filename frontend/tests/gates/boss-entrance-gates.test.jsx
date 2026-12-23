@@ -5,7 +5,7 @@ import { useBossSystem, bossCall } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { ENTRANCE } from '../../src/game/bossEntrance';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { notificationText, toNotification } from '../../src/ui/notifications.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 

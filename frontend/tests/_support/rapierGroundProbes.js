@@ -1,6 +1,6 @@
 // The ground asked of Rapier, one downward ray for each face of a column: what world/groundIndex.js reads off the meshes
 // instead. The gates hold the index to these answers over the real worker's chunks (tests/gates/ground-index-gates.test.js).
-import { floorInColumn } from '../../src/game/mobFloor.js';
+import { floorInColumn } from '../../src/game/mobFloor.ts';
 
 const FEET_EPS = 0.1;
 /** The most faces and casts one walk makes, and how far past a face the next cast starts, so it cannot meet it again. */

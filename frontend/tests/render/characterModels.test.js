@@ -10,10 +10,10 @@ import {
 } from '../../src/render/characterModels.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
-import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
-import { mobEntity } from '../../src/game/mobTypes.js';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
+import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.ts';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
+import { mobEntity } from '../../src/game/mobTypes.ts';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const FOLK = ['wave', 'work'];

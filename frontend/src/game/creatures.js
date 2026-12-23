@@ -7,7 +7,7 @@
 // evolves after enough victories at the player's side.
 import { CREATURE_DEFS } from './creatureRoster.js';
 import { shapeBounds } from './creatureShape.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES } from './mobTypes.ts';
 
 /** Which element's creatures a biome holds (world/climate.js biome names). */
 export const BIOME_ELEMENT = Object.freeze({

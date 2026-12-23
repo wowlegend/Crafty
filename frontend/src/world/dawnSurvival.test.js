@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { resolveDawn } from './dawnSurvival.js';
-import { tIn } from '../i18n/i18n.js';
+import { tIn } from '../i18n/i18n.ts';
 import { notificationText } from '../ui/notifications.js';
 
 // What a dawn notice says in a locale, the way the toast stack shows it (names inside it translated too).

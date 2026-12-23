@@ -12,7 +12,7 @@ import { getToonGradient } from './characterStyle.js';
 import { installValueFloor } from './viewmodel.js';
 import { WAND } from './heldItems.js';
 import { heldParts, stirHeld } from './heldLook.js';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.ts';
 
 // How fast the fingers take a new grip, a second.
 const GRIP_RATE = 14;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { aspectUnlockHint } from './aspectHints';
-import { tIn } from '../i18n/i18n.js';
+import { tIn } from '../i18n/i18n.ts';
 
 const say = (talent, locale = 'en') => { const h = aspectUnlockHint(talent); return tIn(locale, h.key, h.vars); };
 

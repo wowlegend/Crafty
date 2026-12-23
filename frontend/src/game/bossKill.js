@@ -25,4 +25,4 @@ export function applyBossDamage(prev, amount) {
  * needs it too and calling `runBossKillEffects` from a spawn path would be a name-lie. Re-exported under
  * its original name so existing callers and their gates keep working unchanged.
  */
-export { runIsolatedEffects as runBossKillEffects } from './isolatedEffects.js';
+export { runIsolatedEffects as runBossKillEffects } from './isolatedEffects.ts';

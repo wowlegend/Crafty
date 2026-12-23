@@ -1,7 +1,7 @@
 // duelRun.js — the friendly battle, run (net/duel.js holds its rules). On the leader it moves the record; on every browser
 // it lands this player's blows on the others, keeps this player from real harm while they fight, and lets them feel a hit.
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isPointInCone } from '../combat/cone.js';
+import { isPointInCone } from '../combat/cone.ts';
 import { deeds } from '../game/playerDeeds.js';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';

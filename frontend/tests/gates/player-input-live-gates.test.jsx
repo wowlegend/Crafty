@@ -61,17 +61,17 @@ vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.pu
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
 const { Player } = await import('../../src/Components.jsx');
-const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { WorldManager } = await import('../../src/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState');
 const { isInputLive } = await import('../../src/input/inputLive.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
-const { EMBER_MAX } = await import('../../src/game/ember.js');
-const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
+const { EMBER_MAX } = await import('../../src/game/ember.ts');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
 const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.js');
-const { ecs } = await import('../../src/ecs/world.js');
-const { GameMethods } = await import('../../src/GameMethods.js');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

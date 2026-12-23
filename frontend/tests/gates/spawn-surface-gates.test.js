@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
+import { spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.ts';
 
 /**
  * A MOB SPAWNS ON GROUND — never on, or under, a canopy, a roof or a bridge (QUEUE R7.9b).

@@ -10,7 +10,7 @@
 // measures that), the strafe and advance caps, and that a broken roster still loads
 // (tests/store/stance-roster-load.test.js).
 import { describe, it, expect } from 'vitest';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 import {
   MIN_CLOSING_RATE, RETREAT_FLOOR, STANCE_ROSTER_VIOLATION, deriveStanceCaps, pursuers, pursuitSpeed,
 } from '../../src/game/combatStance.js';

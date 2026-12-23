@@ -5,10 +5,10 @@
 // loaded. So the record lives here, duck-typed like a mob (id, passive, health, position, windupUntil, staggerUntil),
 // and the move machine (game/dragonMoves.js) MUTATES it, as applyPerfectDodge mutates mobs: one source of truth, so a
 // perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
-import { STAGGER_MS, riposteDamage } from './perfectDodge.js';
-import { isPlayerSource } from '../combat/damageSource.js';
-import { isPointInCone } from '../combat/cone.js';
-import { worldNow } from './worldClock.js';
+import { STAGGER_MS, riposteDamage } from './perfectDodge.ts';
+import { isPlayerSource } from '../combat/damageSource.ts';
+import { isPointInCone } from '../combat/cone.ts';
+import { worldNow } from './worldClock.ts';
 
 /** The dragon's id wherever an entity id is expected (CombatSystem.damageMob routes it to damageBoss). */
 export const BOSS_TARGET_ID = 'shadow-dragon';

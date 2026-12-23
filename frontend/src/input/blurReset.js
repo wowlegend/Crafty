@@ -8,7 +8,7 @@
  * intents on `blur` and `visibilitychange`->hidden fixes it. Pure wiring around `clearHeldIntents` (so it
  * stays node/jsdom-testable); it does NOT touch the `active` gate — pointer-lock owns that.
  */
-import { clearHeldIntents } from './inputState.js';
+import { clearHeldIntents } from './inputState.ts';
 
 /**
  * Wire focus-loss -> clearHeldIntents on `win` (defaults to the global window). Returns a cleanup fn that

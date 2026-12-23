@@ -5,7 +5,7 @@ import { useRapier } from '@react-three/rapier';
 import { useSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
 import { _audioDir } from './_sceneScratch';
-import { pickVoice } from '../audio/voicePick.js';
+import { pickVoice } from '../audio/voicePick.ts';
 import { wallsBetween } from '../audio/wallsBetween.ts';
 
 // SpatialAudioController -- bridges the SoundProvider buffers to THREE.PositionalAudio with a cavern

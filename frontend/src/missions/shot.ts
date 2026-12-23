@@ -2,7 +2,7 @@
 // did, and comes back. Each browser films its own, while its player stands safe and still; the world goes on. A press ends
 // it early. render/shotView.ts moves the camera.
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.js';
+import { worldNow } from '../game/worldClock.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 
 export interface Spot { x: number; y: number; z: number }

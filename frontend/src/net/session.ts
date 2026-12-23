@@ -3,7 +3,7 @@
 // happens once they are up is net/play.js.
 import { create } from 'zustand';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { buildSaveData, savePosition } from '../game/saveSchema.js';
+import { buildSaveData, savePosition } from '../game/saveSchema.ts';
 import { deeds } from '../game/playerDeeds.js';
 import type { Point, Triple } from '../types/place.ts';
 import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
@@ -16,12 +16,12 @@ import { SHARED_STATE } from './shared.ts';
 import { cleanName, colourHex, randomName, COLOURS } from './names.ts';
 import { isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Heard, PlayerId } from './messages.ts';
-import { EMOTES } from './ui/emotes.js';
+import { EMOTES } from './ui/emotes.ts';
 import { createPlay, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { setNetRole } from './role.ts';
 import type { Role } from './role.ts';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. */
 export const SPEAKS = 2;

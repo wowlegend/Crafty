@@ -5,7 +5,7 @@
 // ui/Compass.jsx calls it on the HUD ticker.
 import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { bearingTo } from './compassLayout.js';
 import { GameMethods } from '../GameMethods';

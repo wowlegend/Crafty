@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { HITSTOP } from '../../src/game/trauma.js';
+import { HITSTOP } from '../../src/game/trauma.ts';
 import { KICK_PROFILES } from '../../src/game/cameraKick.js';
 
 // E-ter — being hit had no WEIGHT. `damagePlayer` set damageFlash + screenShake and stopped there; hitstop

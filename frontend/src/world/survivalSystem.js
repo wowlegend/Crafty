@@ -3,8 +3,8 @@
 // does NOT write dangerLevel (the boss bridge is the sole dangerLevel writer — siege-gates locks this).
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { siegeWarning } from '../game/dayNight.js';
-import { EVENTS, on } from '../game/eventBus.js';
+import { siegeWarning } from '../game/dayNight.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
 import { resolveDawn } from './dawnSurvival.js';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.

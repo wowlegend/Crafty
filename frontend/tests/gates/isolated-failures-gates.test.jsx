@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.js';
-import { runIsolatedEffects } from '../../src/game/isolatedEffects.js';
+import { EVENTS, on, emit, _resetBus } from '../../src/game/eventBus.ts';
+import { runIsolatedEffects } from '../../src/game/isolatedEffects.ts';
 import { useBossSystem } from '../../src/world/bossSystem.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { GameMethods } from '../../src/GameMethods.js';
+import { GameMethods } from '../../src/GameMethods.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { ISOLATED_PREFIX } from '../e2e/_isolatedFailures.js';

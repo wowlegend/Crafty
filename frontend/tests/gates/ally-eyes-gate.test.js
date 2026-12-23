@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hasHostileEyes } from '../../src/game/mobFeatures.js';
-import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { hasHostileEyes } from '../../src/game/mobFeatures.ts';
+import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 
 // W1 — A BOUND ALLY MUST NOT STARE AT YOU WITH HOSTILE RED EYES.
 //

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { halfCycleFraction, isDuskApproaching, cycleFraction, dayPhase, markerQuadrant } from './dayPhase.js';
-import { HALF_CYCLE_UNITS, CYCLE_UNITS, isDayAtUnit } from './dayNight.js';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS, isDayAtUnit } from './dayNight.ts';
 
 // Pure day/night PHASE math for HUD legibility (dusk pre-warning + day-phase dial). Locks: positive-
 // modulo fractions (robust to resumed/negative gameTime), finite-guards, the dusk-approach predicate

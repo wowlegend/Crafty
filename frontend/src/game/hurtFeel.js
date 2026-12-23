@@ -18,7 +18,7 @@
  *
  * Pure: no store, no React, no Three. Every value is a function of its arguments.
  */
-import { HITSTOP } from './trauma.js';
+import { HITSTOP } from './trauma.ts';
 
 /** Fractions of max health at which an incoming hit escalates a tier. Taste calls, veto-able. */
 export const HURT_TIERS = Object.freeze({ heavy: 0.12, crit: 0.25 });

@@ -6,8 +6,8 @@ import { blockForId } from './blockIds';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.js';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.js';
-import { notifyDenied } from '../ui/denyToast.js';
-import { GameMethods } from '../GameMethods.js';
+import { notifyDenied } from '../ui/denyToast.ts';
+import { GameMethods } from '../GameMethods.ts';
 
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.js), with one
  *  inventory write per kind of block, not per block. */

@@ -9,7 +9,7 @@ import { MAX_HOLD_SEC } from './voidhand.js';
 import { SLAM_RADIUS } from './hurl.js';
 import { BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC } from './soulbind.js';
 import { talentNode } from './talentTree.js';
-import { relicByName, RELIC_MAX_TIER } from './relics.js';
+import { relicByName, RELIC_MAX_TIER } from './relics.ts';
 
 /** Each verb's numbers with no talent and no relic: the values the verbs played with before talents changed them. */
 export const VERB_BASE = Object.freeze({

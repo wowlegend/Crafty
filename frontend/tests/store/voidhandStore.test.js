@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.js';
+import { buildSaveData } from '../../src/game/saveSchema.ts';
 
 // S2-B2-M1: the VOIDHAND held state is TRANSIENT + must clear at the death edge (same 1-frame-race class
 // the WILDHEART review caught for beastCharging — damagePlayer flips isAlive synchronously, one frame

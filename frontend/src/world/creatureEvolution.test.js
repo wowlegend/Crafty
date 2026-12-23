@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
-import { emitMobKill } from '../game/mobKillBus.js';
-import { mobEntity } from '../game/mobTypes.js';
+import { emitMobKill } from '../game/mobKillBus.ts';
+import { mobEntity } from '../game/mobTypes.ts';
 import { CREATURES, registerCreatureTypes } from '../game/creatures.js';
 import { installCreatureEvolution } from './creatureEvolution.js';
 

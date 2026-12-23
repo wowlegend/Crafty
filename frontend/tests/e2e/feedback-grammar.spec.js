@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { PNG } from 'pngjs';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
 import { RIM } from '../../src/render/characterStyle.js';
 import { holdFairWeather } from './_weatherHold.js';
 

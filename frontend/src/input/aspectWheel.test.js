@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ASPECT_VERBS, unlockedAspectVerbs, aspectRing, fanLayout, fanItemStyle, fanOpenerStyle, fanItemInnerEdge, FAN_ANCHOR_RIGHT, TOUCH_BTN, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, TAP_HOLD_MS, cooldownFraction, anyOnCooldown, spellRowStacks, spellAnchorRight } from './aspectWheel.js';
 import { KEY_MAP } from '../game/keyMap.js';
-import { INTENT_KEYS } from './inputState.js';
+import { INTENT_KEYS } from './inputState.ts';
 
 describe('aspectWheel — the registry is DERIVED, not retyped', () => {
   it('carries exactly the Aspect rows of KEY_MAP, in order', () => {

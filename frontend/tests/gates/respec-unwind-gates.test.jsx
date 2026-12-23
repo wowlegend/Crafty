@@ -5,7 +5,7 @@ import { World } from 'miniplex';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { BASE_SQUAD_CAP } from '../../src/game/soulbind.js';
 import { foldVerbMods } from '../../src/game/verbMods.js';
-import { releaseOverCap } from '../../src/game/allegiance.js';
+import { releaseOverCap } from '../../src/game/allegiance.ts';
 import { makeImbueState, decideImbue } from '../../src/game/elemancer.js';
 import { SpellUpgradePanel, RESPEC_ARM_MS } from '../../src/ui/SpellUpgradePanel.jsx';
 

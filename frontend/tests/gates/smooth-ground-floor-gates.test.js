@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { floorInColumn } from '../../src/game/mobFloor.js';
+import { floorInColumn } from '../../src/game/mobFloor.ts';
 import { walkFaces } from '../_support/rapierGroundProbes.js';
 import { isDungeonChunk, dungeonSiteNear, DUNGEON_FLOOR_Y } from '../../src/world/dungeonStamp.js';
 

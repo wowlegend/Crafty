@@ -5,7 +5,7 @@
 // body, so dug tunnels and built walls stop a kite as they stop a walker. `movedTravel` then hears what the sweep let
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
 import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
-import { takePress } from '../input/inputState.js';
+import { takePress } from '../input/inputState.ts';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */

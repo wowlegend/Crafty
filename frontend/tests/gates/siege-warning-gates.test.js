@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { siegeWarning as siegeNotice } from '../../src/game/dayNight.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { siegeWarning as siegeNotice } from '../../src/game/dayNight.ts';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // siegeWarning hands the notification channel a dictionary key and its vars; these read what it says in each locale.
 const siegeWarning = (n, locale = 'en') => { const w = siegeNotice(n); return tIn(locale, w.key, w.vars); };

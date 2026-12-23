@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { stepEnemyProjectiles, arrowLaunch, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.ts';
 
 const mk = (pos, vel, age = 0) => ({ id: 1, position: new THREE.Vector3(...pos), velocity: new THREE.Vector3(...vel), age });
 const FAR_PLAYER = new THREE.Vector3(999, 999, 999);

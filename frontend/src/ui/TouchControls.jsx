@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
 import { isTouchDevice } from '../input/touchDevice';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { setIntent, setActive, getInput } from '../input/inputState';
@@ -15,10 +15,10 @@ import { ownsTouch } from '../input/touchOwnership';
 import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers';
 import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface';
-import { coveringSurfaceUp } from './panelState.js';
+import { coveringSurfaceUp } from './panelState.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
-import { useHookButton } from './useHookButton.js';
-import { GameMethods } from '../GameMethods.js';
+import { useHookButton } from './useHookButton.ts';
+import { GameMethods } from '../GameMethods.ts';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert

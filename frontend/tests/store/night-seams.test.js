@@ -17,10 +17,10 @@ vi.mock('../../src/world/blockIds.js', async (orig) => {
   return { ...real, BLOCK_ID: Object.freeze({ ...real.BLOCK_ID, lantern: 16 }) };
 });
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { buildSaveData, PERSISTED_KEYS } = await import('../../src/game/saveSchema.js');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
-const { setActive } = await import('../../src/input/inputState.js');
-const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.js');
+const { buildSaveData, PERSISTED_KEYS } = await import('../../src/game/saveSchema.ts');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
+const { setActive } = await import('../../src/input/inputState.ts');
+const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.ts');
 
 const INITIAL = useGameStore.getInitialState();
 const LANTERN = 16;

@@ -9,7 +9,7 @@ import { describe, it, expect, vi, afterAll } from 'vitest';
 //
 // The store is imported FIRST: combatStance.js imports worldClock.js, which imports the store, so importing the stance
 // first would load the store inside the stance's own import and hide a store that needs the stance to load.
-vi.mock('../../src/game/mobTypes.js', async (importOriginal) => {
+vi.mock('../../src/game/mobTypes.ts', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, MOB_TYPES: { ...real.MOB_TYPES, crawler: { ...real.MOB_TYPES.zombie, speed: 1.0 } } };
 });

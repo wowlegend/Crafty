@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { makeBurnManager } from './burnManager.js';
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState';
-import { tickWorldClock } from './worldClock.js';
+import { tickWorldClock } from './worldClock.ts';
 
 // The game as the frame loop runs it: the world clock ticks first (systems/WorldClockTicker.jsx), then the spell system's
 // frame pumps the burns (EnhancedMagicSystem). Play has begun and input is live, so nothing holds the world unless a case

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { MARCHER_SENSE_M, marching } from '../../src/game/mobArchetypes.js';
-import { ROUT, routPoint } from '../../src/night/siegeDirector.js';
+import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
+import { MARCHER_SENSE_M, marching } from '../../src/game/mobArchetypes.ts';
+import { ROUT, routPoint } from '../../src/night/siegeDirector.ts';
 
 /**
  * A SIEGE MARCHER KEEPS TO THE HEARTH UNTIL IT IS STRUCK, driven through the real worker tick (src/workers/ai.worker.ts).

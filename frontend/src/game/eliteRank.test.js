@@ -1,10 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { ecs, mobsQuery } from '../ecs/world';
-import { ELITE_RANKS } from './eliteRank.js';
-import { canBind, convertMobToAlly } from './allegiance.js';
-import { killXP } from './killReward.js';
+import { ELITE_RANKS } from './eliteRank.ts';
+import { canBind, convertMobToAlly } from './allegiance.ts';
+import { killXP } from './killReward.ts';
 import { nametagFor } from './nametagData.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES } from './mobTypes.ts';
 
 // AN ELITE IS NOT A RECRUIT (W3-A N6b): an ember elite or a siege captain fights to the end. It cannot be bound, the
 // snare does not pick it (Components.jsx reads canBind), its nametag never shows the jade "bindable" tell, and its kill

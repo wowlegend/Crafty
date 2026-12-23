@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { installCreatures } from './creatureChunk.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
 import { STRINGS } from '../i18n/strings.js';
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURE_TYPES } from '../game/creatureIds.js';

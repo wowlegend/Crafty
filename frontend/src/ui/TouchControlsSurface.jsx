@@ -2,15 +2,15 @@ import { useEffect, useRef } from 'react';
 import { aspectRing, unlockedAspectVerbs, fanLayout, fanItemStyle, fanOpenerStyle, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, cooldownFraction, anyOnCooldown } from '../input/aspectWheel';
 import { SPELL_ORDER, spellLabelKey, spellGlyph } from '../input/spellPicker';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { heavyChargeLevel } from '../game/heavyAttack';
 import { ANTICIPATION_SEC } from '../game/beastTransform';
 import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
-import { useHookButton } from './useHookButton.js';
-import { Icon } from './primitives/index.js';
+import { useHookButton } from './useHookButton.ts';
+import { Icon } from './primitives/index.ts';
 
 const ASPECT_ICON = { roar: 'paw', grab: 'grab', snare: 'tether', imbue: 'imbue' };
 
