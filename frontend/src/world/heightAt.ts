@@ -13,7 +13,7 @@
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance, ringAhead, RING_BLEND } from './homeAnchor.ts';
 import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
-import { landmarkGrade } from './landmarkGrade.js';
+import { landmarkGrade, type Asker } from './landmarkGrade.ts';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, smooth01, wildness, LAIR_SITE } from './wilds.ts';
@@ -76,11 +76,6 @@ export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): L
 
 // What the landmarks ask of the land to stand on it, one set a noise: a column without them, whether the pirate sea keeps
 // it clear, and how firmly a mission's own ground holds there (it has the last word).
-interface Asker {
-  raw(x: number, z: number): LandColumn;
-  sea(x: number, z: number): boolean;
-  held(x: number, z: number): number;
-}
 const askers = new WeakMap<Noise, Asker>();
 function naturalsOf(noise2D: Noise): Asker {
   let a = askers.get(noise2D);
