@@ -67,6 +67,10 @@ describe('the far land\'s patches', () => {
     expect(edge.length).toBeGreaterThan(0);
     expect(edge.every(over)).toBe(true);
     expect(open.some(over)).toBe(false);
+    // The loaded ground stops short of its far sides: far ground lies under that strip, or the sky shows through it.
+    const under = (x, z) => edge.some((p) => x >= p.x && z >= p.z && x < p.x + p.size && z < p.z + p.size);
+    for (let t = -63; t < 80; t += 4) for (const [x, z] of [[t, 79], [t, -63], [79, t], [-63, t]]) expect(under(x, z), `${x}, ${z}`).toBe(true);
+    expect(under(8, 8)).toBe(false);
   });
 });
 
