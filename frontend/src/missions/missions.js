@@ -101,17 +101,27 @@ export function makeMissions(deps) {
     },
   };
 
-  /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. */
-  const freeChests = () => {
+  /**
+   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. A block that was
+   * built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player built, and it
+   * took the wall.
+   */
+  const clearGround = () => {
     const s = getState();
-    if (!s.chests?.size) return;
-    const kept = new Map(s.chests);
-    for (const [key, chest] of s.chests) {
-      if (!takenByMission(...key.split('_').map(Number))) continue;
-      for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-      kept.delete(key);
+    const cell = (key) => key.split('_').map(Number);
+    if (s.chests?.size) {
+      const kept = new Map(s.chests);
+      for (const [key, chest] of s.chests) {
+        if (!takenByMission(...cell(key))) continue;
+        for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
+        kept.delete(key);
+      }
+      if (kept.size !== s.chests.size) setState({ chests: kept });
     }
-    if (kept.size !== s.chests.size) setState({ chests: kept });
+    if (s.worldBlocks?.size) {
+      const kept = new Map([...s.worldBlocks].filter(([key]) => wardHere(...cell(key)) !== 'stone'));
+      if (kept.size !== s.worldBlocks.size) s.setWorldBlocks(kept);
+    }
   };
 
   const tick = () => {
@@ -121,7 +131,7 @@ export function makeMissions(deps) {
     for (const run of all) run.tick();
     again.tick();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */

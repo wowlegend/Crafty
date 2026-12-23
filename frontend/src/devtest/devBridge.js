@@ -178,7 +178,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('worldNow', () => worldNow());
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t) => useGameStore.getState().setTimeOfDay(t));
-  // `setWeatherMoodBoost(n)` pins the storm overlay's input: the live weather flips clear and storm every 90 s
+  // `setWeatherMoodBoost(n)` pins the storm overlay's input: the live weather writes it as it changes
   // (render/WeatherSystem.jsx), so a spec reading the sky pins it first. It reads back what the store now holds.
   registerTestHook('setWeatherMoodBoost', (n) => {
     useGameStore.getState().setWeatherMoodBoost(n);
