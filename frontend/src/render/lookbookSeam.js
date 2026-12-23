@@ -44,7 +44,8 @@ import {
 import { WINDUP_MS } from '../game/attackTelegraph.js';
 import { forgeOffers, canAfford } from '../game/forge.js';
 import { Vector3 } from 'three';
-import { holdWeather, skyWeather } from './skyWeather.js';
+import { skyWeather } from './skyWeather.js';
+import { holdWeather } from './weatherFront.js';
 import { simSeed } from '../game/simRandom.js';
 
 let _passTimer = null; // the page-wide handle from render/passTimer.js, once the probe asked for timings

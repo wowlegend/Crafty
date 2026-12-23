@@ -1,6 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { skyWeather, holdWeather, advanceWeather, weatherTheAir } from './skyWeather.js';
+import { skyWeather, weatherTheAir } from './skyWeather.js';
+import { holdWeather, advanceWeather } from './weatherFront.js';
+import { WEATHER, WEATHER_FIELDS } from '../game/weather.js';
 import { sampleSkyPalette } from './skyPalette.js';
 
 const TEMPERATE = { cold: 0, dry: 0 };
@@ -28,6 +30,12 @@ describe('the weather over the player', () => {
     expect(skyWeather.wetness).toBeGreaterThan(0.3);
     run(200);
     expect(skyWeather.wetness).toBe(0);
+  });
+
+  it('opens as fair as the plan\'s own fair day', async () => {
+    vi.resetModules();
+    const { skyWeather: opened } = await import('./skyWeather.js');
+    for (const f of WEATHER_FIELDS) expect(opened[f], f).toBe(WEATHER.fair[f]);
   });
 
   it('refuses a kind it does not know', () => {
