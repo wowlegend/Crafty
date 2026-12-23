@@ -1053,7 +1053,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       // target WINS; with none, holding X by two bound creatures braids them into a hybrid.
       // The channel only STARTS when fusion CAN complete (a recipe for the pair near the player) and the bar pays.
       let fusePair = null;
-      if (!snareTargetId && alliesQuery.entities.length >= 2) {
+      if (!snareTargetId && bound(alliesQuery.entities).length >= 2) {
         const pp = stv.playerPosition;
         if (pp) {
           const near = bound(alliesQuery.entities)

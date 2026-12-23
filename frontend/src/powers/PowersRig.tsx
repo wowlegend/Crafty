@@ -2,6 +2,7 @@
 // draws them (fx/draw.ts). A lazy chunk (PowersSlot.tsx); the looks come with it for the renderer that draws.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -41,6 +42,7 @@ import { eye, readEye } from './eye.ts';
 import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
+import { dropWalls, stepWalls } from './wall.ts';
 import { skyWeather } from '../render/skyWeather.js';
 import { openWaterFace } from '../world/openWater.ts';
 
@@ -93,7 +95,7 @@ const LIGHTS = 3;
 export function PowersRig({ looks }: { looks: Looks }) {
   const fx = useMemo(() => makeFx(looks), [looks]), solids = useMemo(makeSolids, []);
   const lights = useRef<(Lamp | null)[]>([]);
-  const camera = useThree((s) => s.camera);
+  const camera = useThree((s) => s.camera), physics = useRapier();
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
   const drawHeld = useHeldPowers(looks);
   // The dragon's body is two megabytes: only who wears its Heart fetches it.
@@ -125,6 +127,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       fx.dispose(); solids.dispose();
     };
   }, [fx, solids]);
+  useEffect(() => () => dropWalls(physics), [physics]);
 
   // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
   useEffect(() => {
@@ -156,6 +159,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       stepFields(dt);
       stepFlights(dt);
       stepPatches();
+      stepWalls(physics);
       stepBodies(dt, world);
       runDue();
       keep.current.smoulder += dt;
@@ -186,11 +190,11 @@ export function PowersRig({ looks }: { looks: Looks }) {
   );
 }
 
-/** Rain wets whoever has no roof, and water whoever stands in it. */
+/** Rain wets whoever has no roof, and water whoever stands in it: each where it is run. */
 function soak() {
   const rain = skyWeather.rain > 0.25;
   for (const e of mobsQuery.entities) {
-    if (!mayHold(e) || e.dyingUntil) continue;
+    if (!mayHold(e) || e.dyingUntil || e.remote) continue;
     const { x, y, z } = e.position;
     const face = GameMethods.mission?.waterFace(x, y, z) ?? openWaterFace(x, y, z, (up) => (GameMethods.castWorldRay?.({ x, y: y + 0.5, z }, { x: 0, y: 1, z: 0 }, up) ?? null) !== null);
     const wade = face !== null && face > y - 0.2;

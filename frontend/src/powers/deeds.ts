@@ -153,6 +153,6 @@ export const rings = (at: Point) => !!GameMethods.mission?.struckBySpell?.(v3(at
 const _at = new THREE.Vector3();
 /** How far along `way` from `a` the first place is, in half metres and no further than `far`, of which `is` holds; or null. */
 export function along(a: Point, way: Point, far: number, is: (p: Point) => boolean): number | null {
-  for (let d = 0.5; d <= far; d += 0.5) if (is(_at.set(a.x + way.x * d, a.y + way.y * d, a.z + way.z * d))) return d;
+  for (let d = Math.min(0.5, far); d <= far; d = d < far ? Math.min(d + 0.5, far) : Infinity) if (is(_at.set(a.x + way.x * d, a.y + way.y * d, a.z + way.z * d))) return d;
   return null;
 }

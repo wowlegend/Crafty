@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 
-const h = vi.hoisted(() => ({ frames: new Set(), camera: null }));
+const h = vi.hoisted(() => ({ frames: new Set(), camera: null, physics: null }));
+vi.mock('@react-three/rapier', () => ({ useRapier: () => h.physics }));
 vi.mock('@react-three/fiber', async (orig) => {
   const R = await import('react');
   return {
@@ -46,6 +48,7 @@ const { resetArms, stepArms } = await import('../../src/arms/armsWorld.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
 
 const S = () => useGameStore.getState();
+beforeAll(async () => { await RAPIER.init(); h.physics = { rapier: RAPIER, world: new RAPIER.World({ x: 0, y: 0, z: 0 }) }; });
 const at = { x: 0, y: 0.95, z: 0 };
 const body = { translation: () => ({ ...at }) };
 const FIRE = 0, FROST = 1, STORM = 2, VOID = 3;

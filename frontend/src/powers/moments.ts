@@ -16,7 +16,7 @@ import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
 import { weave } from './runes/weave.ts';
-import { wild } from './runes/wild.ts';
+import { stepSeeds, wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
 import type { Flat } from '../types/place.ts';
@@ -157,6 +157,7 @@ export function stepMoments(dt: number) {
   each('step', (f, n) => f(dt, n));
   stepForm(dt);
   stepWard();
+  stepSeeds();
   if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
 }
 export function clearMoments() {

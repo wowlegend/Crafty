@@ -722,6 +722,56 @@ describe('one crowd of monsters', () => {
     expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
   });
 
+  it('fire a friend pours on a crowd of sixteen wounds every one of them for all of it', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 10, z: 0 });
+    const ids = Array.from({ length: 16 }, (_, i) => host.spawn('zombie', 14 + (i % 4), Math.floor(i / 4)));
+    for (const id of ids) Object.assign(host.mob(id), { maxHealth: 5000, health: 5000 });
+    await w.seconds(1);
+    const { damageMob } = friend.game.methods.GameMethods;
+    for (let i = 0; i < 30; i++) {
+      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot', false);
+      await w.seconds(0.1);
+    }
+    await w.seconds(0.4);
+    const here = ids.map((id) => host.mob(id).health);
+    expect(here).toEqual(ids.map((id) => friend.mob(id).health));
+    expect(Math.max(...here)).toBeLessThanOrEqual(5000 - 30 * 2 * 3);
+  });
+
+  it('one soaked before the friend came near is wet on their screen too', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 200, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 10, 0);
+    host.mob(id).wetUntil = host.game.clock.worldNow() + 14000;
+    await w.seconds(1);
+    expect(friend.mob(id)).toBe(undefined);
+    friend.go({ x: 20, z: 0 });
+    await w.seconds(1);
+    expect((friend.mob(id).wetUntil ?? 0) - friend.game.clock.worldNow()).toBeGreaterThan(10000);
+  });
+
+  it('one beside the host is a friend\'s to pick up, stays in their hand, and goes back when they put it down', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 10, z: 0 });
+    const id = host.spawn('zombie', 14, 0), captain = host.spawn('zombie', 14, 4, { elite: 'captain' });
+    await w.seconds(1);
+    const hand = await friend.page.load('/src/powers/bodies.ts');
+    const runs = () => [!host.mob(id).remote, !friend.mob(id).remote];
+    expect(hand.grip(friend.mob(id))).toBe(false);
+    expect([hand.asks(friend.mob(id)), hand.asks(friend.mob(captain))]).toEqual([true, false]);
+    await w.seconds(0.3);
+    expect(runs()).toEqual([false, true]);
+    expect(hand.grip(friend.mob(id))).toBe(true);
+    await w.seconds(3);
+    expect(runs(), 'though the host is near').toEqual([false, true]);
+    hand.dropBodies();
+    await w.seconds(1.5);
+    expect(runs()).toEqual([true, false]);
+    expect(friend.mob(id).gripped).toBeFalsy();
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
