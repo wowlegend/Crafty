@@ -45,6 +45,7 @@ const SEEPS = new Set(['fire', 'Burning Lava AOE', 'Thorns', 'rift']);
 /** What a raised guard turns or stops: all else that is no monster's own arm is too great for it. */
 const LIGHT = new Set(['projectile', 'lob']);
 
+export interface Deed { name: string; at: number; until: number; rate?: number }
 interface Foe { f: Fighter; e: Mob; seen: number }
 
 export class PlayerFight {
@@ -79,6 +80,15 @@ export class PlayerFight {
   /** It has all it needs to fight, on its own feet or not. */
   get able() { return !!this.kit; }
   get ready() { return this.feet && this.able; }
+  /** What its hands are at that is no blow of the new fight: a spell, a dig, a throw, a swing from the saddle. */
+  deed: Deed | null = null;
+  /** The body does `name`, a clip of the hero's (motion/packs/hero-life, hero-cast), once, or for `ms` where it is a loop. */
+  act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
+  /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
+  doing = '';
+  grounded = true;
+  /** How fast it rises, m/s. */
+  rises = 0;
   /** On its own feet, or off them: whatever it was about is let go. */
   afoot(on: boolean) {
     if (on === this.feet) return;
