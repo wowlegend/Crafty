@@ -110,7 +110,7 @@ export function scanSource(src) {
 }
 
 export function scan() {
-  const files = globSync('src/**/*.jsx', { cwd: APP })
+  const files = globSync('src/**/*.{jsx,tsx}', { cwd: APP })
     .filter((rel) => !DEV_ONLY.some((re) => re.test(rel)))
     .sort();
   const hits = {};
