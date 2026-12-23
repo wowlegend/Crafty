@@ -69,8 +69,10 @@ const BUDGETS = [
   // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item 843).
   // The camera sweep started inside the capsule, swept against unindexed colliders, and laid level under a low roof,
   // 669 B, likewise (item 844).
-  // render/canvasText.jsx draws the nametags under either renderer, so it boots: 1,200 B here for 73 KB off r3f.
-  { name: 'index', max: 675_668, actualAtWrite: 675_640 },
+  // render/canvasText.jsx draws the nametags under either renderer, so it boots: 1,700 B here for 73 KB off r3f.
+  // The crosshair's verdict (#160) and the recorded voices (#163) each fitted and together went 1,100 B over: main was red
+  // on this check for every PR after them. The ceiling now holds both, with 1 KB to spare.
+  { name: 'index', max: 678_300, actualAtWrite: 677_300 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
