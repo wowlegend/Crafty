@@ -6,10 +6,10 @@
 // motes, the monsters' rims.
 import { isBloodNight, tonight } from '../game/bloodMoon.js';
 
-/** Cycle fractions (0.5 is nightfall, 1 the dawn): the red starts on the horizon about 20 s before the horn and is whole
- *  10 s after it, and it drains out of the sky through the dawn. At a dawn rush's rate the drain takes about 1.5 s. */
-export const BLOOD_DUSK = Object.freeze([0.458, 0.521]);
-export const BLOOD_DAWN = Object.freeze([0.95, 1.015]);
+// Cycle fractions (0.5 is nightfall, 1 the dawn): the red starts on the horizon about 20 s before the horn and is whole
+// 10 s after it, and it drains out of the sky through the dawn. At a dawn rush's rate the drain takes about 1.5 s.
+const BLOOD_DUSK = Object.freeze([0.458, 0.521]);
+const BLOOD_DAWN = Object.freeze([0.95, 1.015]);
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 

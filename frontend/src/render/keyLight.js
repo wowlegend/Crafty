@@ -25,7 +25,7 @@ export const MOON_NOON = Object.freeze([0.284, 0.53, -0.799]);
  * How high a blood moon climbs, in degrees, on the same bearing: low enough that the huge disc (render/skyDome.js) hangs
  * over the land inside a level gaze all night, where the pale moon rides out of the top of the frame.
  */
-export const BLOOD_MOON_DEG = 17;
+const BLOOD_MOON_DEG = 17;
 /** The key fades to 0 within this much `s` of the horizon, on both sides. */
 export const HORIZON_FADE = 0.06;
 
