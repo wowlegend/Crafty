@@ -66,6 +66,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     return { x: w.x, y: s.floor + p.h, z: w.z };
   };
   const target = () => (record().tolled ? DRY : TIDES[record().tide]);
+  /** @param {import('../../audio/voiceNames.ts').VoiceName} name @param {{ x: number, h: number, z: number }} p */
   const sound = (name, p, rate = 1, reach = 40) => {
     const w = world(p);
     getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach);

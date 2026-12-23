@@ -1,0 +1,241 @@
+// player.js: the robot as a player. It turns, walks, fights, digs, builds and talks through its hands (hands.js) on what
+// it sees (see.js), a step of game time at a time. Every wait has a limit in game time and says what it waited for, so a
+// run stops at the first thing a player could not get past, and names it.
+import { S, body, eye, eyes, far, foes, state, villager } from './see.js';
+import { byId } from './hands.js';
+
+export const STEP_MS = 33;
+const DT = STEP_MS / 1000;
+const DEG = Math.PI / 180;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const chunk = (v) => Math.floor(v / 16);
+
+/** A person's limits: how late it answers a windup, how far off it aims, how fast it turns (degrees a second), how often
+ *  it strikes, the share of windups it dodges, and how close it stands. scripts/play/_bot.js has the same three. */
+export const SKILLS = {
+  steady: { reactMs: 290, aimDeg: 6, turn: 480, clickMs: 300, dodge: 0.6, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6 },
+  skilled: { reactMs: 210, aimDeg: 3, turn: 720, clickMs: 220, dodge: 0.85, heavy: 0.3, cast: 0.4, stand: 2.9, roam: 0.9 },
+};
+
+export class Stuck extends Error {}
+
+function rngFrom(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
+  const k = SKILLS[skill];
+  const rng = rngFrom(seed);
+  const tally = { steps: 0, swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, kills: 0, falls: 0, metres: 0 };
+  const said = [];
+  const log = (text) => { said.push(`${(performance.now() / 1000).toFixed(0)}s ${text}`); };
+  const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
+  let stopAt = Infinity; // real time: a leg that takes this long is stuck
+  let last = null, wasAlive = true;
+
+  async function step(n = 1) {
+    for (let i = 0; i < n; i++) {
+      await clock.step(STEP_MS);
+      tally.steps += 1;
+      const p = body();
+      // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
+      if (p) {
+        const until = clock.realNow() + 8000;
+        while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
+        if (last) { const d = far(p, last); if (d < 3) tally.metres += d; }
+        last = { x: p.x, z: p.z };
+      }
+      const alive = S().isAlive;
+      if (wasAlive && !alive) { tally.falls += 1; log(`fell: ${JSON.stringify(state())}`); }
+      wasAlive = alive;
+      if (byId('error-boundary')) fail(`the game crashed: ${byId('error-stack')?.textContent?.slice(0, 600) ?? byId('error-boundary').textContent.slice(0, 200)}`);
+      if (clock.realNow() > stopAt) fail('this leg ran out of real time');
+    }
+  }
+  const seconds = (s) => step(Math.max(1, Math.round(s / DT)));
+  const now = () => performance.now();
+
+  /** Wait until `ready()` holds, `limit` seconds of game time at most; and four of real time at least, which is what a
+   *  panel or a mission that is still being downloaded comes on. */
+  async function until(ready, limit, what) {
+    const r0 = clock.realNow();
+    for (let t = 0; t < limit || clock.realNow() - r0 < 4000; t += DT) { const v = ready(); if (v) return v; await step(); }
+    const v = ready();
+    if (!v) fail(`waited ${limit} s for ${what}`);
+    return v;
+  }
+
+  // ---- turning ----
+  /** One step of turning at a point, no faster than a wrist; returns how far off the aim still is, radians. */
+  function aim(p, off = 0, speed = k.turn) {
+    const c = S().gameCamera, e = eye();
+    const want = Math.atan2(-(p.x - e.x), -(p.z - e.z)) + off * DEG;
+    const gap = wrap(want - c.rotation.y);
+    const pitch = Math.atan2(p.y - e.y, Math.max(0.3, Math.hypot(p.x - e.x, p.z - e.z)));
+    const max = speed * DEG * DT, tilt = pitch - c.rotation.x;
+    hands.turn(Math.max(-max, Math.min(max, gap)), Math.max(-max, Math.min(max, tilt)));
+    return Math.max(Math.abs(gap), Math.abs(tilt));
+  }
+  async function face(p, { within = 0.02, limit = 3 } = {}) {
+    for (let t = 0; t < limit; t += DT) { const at = typeof p === 'function' ? p() : p; if (aim(at) < within) return true; await step(); }
+    return false;
+  }
+
+  // ---- walking ----
+  let from = null, fromAt = 0, tries = 0, aside = null;
+  /** Getting nowhere: jump, then go round, further each time. What anyone does at a ledge or a wall. */
+  function unstick(p) {
+    const t = now();
+    if (!from || t - fromAt > 5000) { from = p; fromAt = t; return; }
+    if (t - fromAt < 450) return;
+    const d = far(p, from) + Math.abs(p.y - from.y); // a ladder is a way too
+    if (d > 2.2) tries = 0;
+    else if (d < 0.5 && !(aside && t < aside.until)) {
+      tries += 1; tally.jumps += 1;
+      aside = { until: t + (tries > 1 ? 350 * Math.min(tries, 12) : 300), s: tries > 1 ? (tries % 6 < 3 ? 1 : -1) : 0, f: tries % 5 === 4 ? -1 : 1 };
+    }
+    from = p; fromAt = t;
+  }
+  const still = () => { hands.move(); hands.jump(false); from = null; tries = 0; aside = null; };
+
+  /** Walk to a point; what is hostile on the way is met first (`fight: false` runs past). `y` asks for that height too. */
+  async function walk(p, { within = 1.2, limit = 60, fight: fights = true, y = null, reach = 9, what = 'a place', jump = true } = {}) {
+    const goal = typeof p === 'function' ? p : () => p;
+    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now();
+    for (let t = 0; t < limit; t += DT) {
+      if (!S().isAlive) { hands.rest(); await rise(); from = null; }
+      const b = body(), g = goal();
+      const d = far(b, g);
+      if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
+      if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
+      if (via && (far(b, via) < 2 || now() > viaUntil)) { via = null; from = null; stallAt = now(); }
+      // A cliff, a lake or a wall: some way round it, first one side and then the other, further each time.
+      if (!via && d > 8 && now() - stallAt > 6000) {
+        const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
+        via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
+      }
+      const to = via ?? g;
+      const off = aim({ x: to.x, y: eye().y - 0.25, z: to.z });
+      const dodge = aside && now() < aside.until ? aside : null;
+      hands.move({ f: off < 0.6 ? (dodge?.f ?? 1) : 0, s: dodge?.s ?? 0 });
+      if (jump) hands.jump(!!dodge && now() - (aside.until - 300) < 250);
+      unstick(b);
+      if (d < best - 1) { best = d; bestAt = now(); if (!via) stallAt = now(); }
+      if (now() - bestAt > 100000) fail(`walking to ${what} (${g.x.toFixed(0)}, ${g.z.toFixed(0)}), no nearer than ${best.toFixed(1)} m for 100 s and ${detours} ways round`);
+      await step();
+    }
+    still();
+    fail(`walking to ${what} (${goal().x.toFixed(0)}, ${goal().z.toFixed(0)}) took over ${limit} s`);
+    return false;
+  }
+
+  // ---- fighting ----
+  let held = false;
+  const drop = () => { if (held) hands.primary(false); held = false; };
+  /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
+  async function fight({ m = 14, limit = 60, done = () => false, home = null, leash = 22, up = 5 } = {}) {
+    let quiet = 0, click = 0, err = 0, errAt = 0, dodgeAt = 0, side = 1, strafe = 1, strafeAt = 0, holdUntil = 0, castAt = 0, roarUntil = 0;
+    const seen = new Map();
+    for (let t = 0; t < limit; t += DT) {
+      if (done()) break;
+      if (!S().isAlive) { drop(); hands.rest(); if (home) await rise(); else return false; }
+      const ms = now(), world = eyes().now(), b = body();
+      if (ms > errAt) { err = (rng() * 2 - 1) * k.aimDeg; errAt = ms + 500; }
+      const list = foes(m, up).filter((f) => !home || f.boss || far(f.at, home) < leash);
+      if (!list.length) {
+        drop();
+        if (home && far(b, home) > 3.5) { const off = aim({ x: home.x, y: eye().y - 0.2, z: home.z }); hands.move({ f: off < 0.6 ? 1 : 0 }); unstick(b); hands.jump(!!aside && ms < aside.until); quiet = 0; } else { hands.move(); hands.jump(false); quiet += DT; }
+        if (!home && quiet > 1) break;
+        await step(); continue;
+      }
+      quiet = 0;
+      for (const f of list) {
+        const w = f.e.windupUntil || 0;
+        if (w > world && f.d < 7 && seen.get(f.e.id) !== w) { seen.set(f.e.id, w); if (rng() < k.dodge) { dodgeAt = ms + k.reactMs * (0.8 + rng() * 0.4); side = rng() < 0.5 ? 1 : -1; } }
+      }
+      if (dodgeAt && ms >= dodgeAt) {
+        dodgeAt = 0; drop(); tally.dodges += 1;
+        hands.move({ s: side }); hands.dodge(true); await step(2); hands.dodge(false); continue;
+      }
+      // The nearest, with one already winding up beside us taken first.
+      const lead = (f) => f.d - (f.e.windupUntil > world ? 1.5 : 0);
+      const f = list.sort((x, y) => lead(x) - lead(y))[0];
+      const s = S();
+      if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
+      else if (roarUntil && ms > roarUntil) { await hands.roar(false); }
+      const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);
+      const stand = f.boss ? (f.up > 5 ? 8 : 2.6) : k.stand;
+      if (ms > strafeAt) { strafe = rng() < 0.5 ? 1 : -1; strafeAt = ms + 700 + rng() * 900; if (rng() > k.roam) strafe = 0; }
+      const forward = f.d > stand ? (off < 0.6 ? 1 : 0) : f.d < 1.3 ? -1 : 0;
+      if (forward > 0) unstick(b); else from = null;
+      const round = aside && ms < aside.until ? aside : null;
+      hands.move({ f: round && forward > 0 ? round.f : forward, s: round?.s || (f.d < 6 ? strafe : 0) });
+      hands.jump(!!round && ms - (aside.until - 300) < 250);
+      if (held) { if (ms >= holdUntil && f.d < 4.3 && off < 0.6) { drop(); tally.heavies += 1; click = ms + 260; } }
+      else if (ms >= click && off < 0.6) {
+        if (f.d < 4.4 && !(f.up > 4)) {
+          hands.primary(true); tally.swings += 1; held = true;
+          click = ms + k.clickMs * (0.85 + rng() * 0.3);
+          if (rng() < k.heavy * 0.3 && !s.beastFormActive) holdUntil = ms + 760; else { await step(); drop(); }
+        } else if (f.d < 20 && ms > castAt && rng() < k.cast) { hands.cast(); tally.casts += 1; castAt = ms + 700; click = ms + 350; }
+        else click = ms + 120;
+      }
+      await step();
+    }
+    drop(); hands.rest();
+    return S().isAlive;
+  }
+
+  /** Dead: read the screen, press Respawn, stand up. */
+  async function rise() {
+    hands.rest();
+    const button = await until(() => byId('death-respawn'), 6, 'the Respawn button after a death');
+    await seconds(1.5);
+    hands.tap(button, 'Respawn');
+    await until(() => S().isAlive && body(), 5, 'standing up again after Respawn');
+    await play();
+    await seconds(0.7);
+  }
+
+  // ---- one thing at a time ----
+  const within = (v) => (typeof v === 'function' ? v() : v);
+  async function strike(p, holdS = 0) { await face(p); hands.primary(true); if (holdS) for (let t = 0; t < holdS; t += DT) { aim(within(p)); await step(); } else await step(2); hands.primary(false); await seconds(0.45); }
+  const hit = (p) => strike(p);
+  const heavy = (p) => strike(p, 1.15);
+  async function shoot(p) { await face(p, { within: 0.008 }); hands.cast(); tally.casts += 1; await seconds(0.8); }
+  /** A click at a point of the ground or a block; whether the world changed. */
+  async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
+  async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
+  async function talk() { await hands.talk(step); await seconds(0.3); }
+  /** Walk up to a villager and talk until `done()`: the first Talk reads the offer, the second takes it. */
+  async function talkTo(role, done, what) {
+    for (let i = 0; i < 6; i++) {
+      if (done()) return;
+      await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: 2.6, limit: 90, what: `the ${role}` });
+      await face(() => { const v = villager(role).position; return { x: v.x, y: v.y + 1, z: v.z }; });
+      await talk();
+      if (done()) return;
+      await seconds(1);
+    }
+    fail(`talked to the ${role} six times without ${what}`);
+  }
+  /** The world has the input: a click on the resume screen where a panel or the browser took it. */
+  async function play() {
+    for (let i = 0; i < 40; i++) {
+      const back = byId('resume-button') ?? byId('touch-tap-to-play');
+      if (back) hands.tap(back, 'Resume');
+      else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
+      else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);
+      await step(3);
+    }
+    fail('the game never took the controls back');
+  }
+  const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
+  async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
+
+  return {
+    hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, show, tap, still,
+    limit: (ms) => { stopAt = clock.realNow() + ms; },
+  };
+}

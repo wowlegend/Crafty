@@ -15,12 +15,51 @@ import { TITLE_FPS } from '../../src/render/canvasPace.js';
 // tick has a ratio near 1 however slow the renderer is. The window invalidates the canvas every 100 ms itself, because a
 // commit used to restart R3F's loop and rapier kept it drawing until the next capped frame.
 // NOT CHECKED: 60 of 120. No display here is faster than the cap.
+
+/** The HUD ticks on the canvas's frames under a cap and on its own under Unlimited: one driven by the cap's loop alone froze
+ *  when the player picked Unlimited. So the compass strip is written to when the camera turns, in both. That the capped
+ *  HUD runs no loop of its own: tests/gates/hud-ticker-gates. */
+async function compassFollows(page) {
+  // Drawn frames as well as time: on a slow machine frames come seconds apart.
+  const settle = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
+    const t0 = performance.now();
+    for (let n = 0; n < frames || performance.now() - t0 < ms; n++) await new Promise((r) => requestAnimationFrame(r));
+  }, { ms, frames });
+  await settle(2000, 3);
+  const found = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="compass-track"]');
+    window.__compassWrites = 0;
+    if (el) {
+      new MutationObserver((records) => { window.__compassWrites += records.length; })
+        .observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+    }
+    return !!el;
+  });
+  expect(found, 'SETUP: no compass strip on screen, the HUD is not mounted').toBe(true);
+  for (const [cap, loop] of [[60, 'demand'], [0, 'always']]) {
+    await page.evaluate((v) => window.useGameStore.getState().setFrameCap(v), cap);
+    await settle(800, 3);
+    expect(await page.evaluate(() => window.__craftyTest.call('readFrameloop').loop), `SETUP: a cap of ${cap} did not take`).toBe(loop);
+    const before = await page.evaluate(() => window.__compassWrites);
+    for (const turn of [[10, 0], [0, 10], [-10, 0], [0, -10]]) {
+      await page.evaluate(([x, z]) => {
+        const cam = window.__threeCamera;
+        cam.lookAt(cam.position.x + x, cam.position.y, cam.position.z + z);
+      }, turn);
+      await settle(600, 3);
+    }
+    expect(await page.evaluate(() => window.__compassWrites) - before, `the compass did not follow the camera at a cap of ${cap}`).toBeGreaterThan(0);
+  }
+  await page.evaluate(() => window.useGameStore.getState().setFrameCap(60));
+}
+
 const WINDOW_MS = 3000;
 const TEST_CAP = 1;
 test('capped by default; the cap binds, costs nothing below it, and lets go for Unlimited; the clock never jumps back', async ({ page }) => {
   test.setTimeout(300000);
   await bootDev(page);
   await startPlayActive(page);
+  await test.step('the compass follows the camera under the cap and under Unlimited', () => compassFollows(page));
   // A small viewport at the low tier: the pacing does not depend on either, and a software rasteriser on a loaded
   // machine drew under 1 fps at the default size — below the 1 fps test cap, where nothing is measurable.
   await page.setViewportSize({ width: 480, height: 270 });

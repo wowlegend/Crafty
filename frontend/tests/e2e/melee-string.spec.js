@@ -14,7 +14,7 @@ test.use({ lean: 'blind' });
 // pinned high, so no swing crits (a bare-handed light swing deals 20, a finisher 30). Each case stages a fresh moss
 // brute 2.2 m dead ahead and a zombie 2.0 m at 60 degrees off the view axis: outside the 90 degree light cone, inside
 // the 140 degree finisher's. They are staged from the body, not the camera, because every cone starts there
-// (src/combat/swingOrigin.js) and the screen shake, left on, moves the camera by metres at its peak.
+// (src/combat/swingOrigin.ts) and the screen shake, left on, moves the camera by metres at its peak.
 //
 // TIMING IS JUDGED AGAINST MEASURED TIMES, NEVER INTENDED ONES. Each click is stamped on the page clock by a capture
 // listener, each case states the interval its intent needs, and a measured gap outside it is SETUP, never a verdict.

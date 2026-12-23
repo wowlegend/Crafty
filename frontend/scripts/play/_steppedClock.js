@@ -20,6 +20,9 @@ export function installSteppedClock() {
   performance.now = () => (running ? virtual + (real.now() - lastReal) : virtual);
   Date.now = () => Math.floor(epoch + performance.now());
 
+  // An event's own time too: the game times a held button by it (input/primaryInput.js).
+  Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => performance.now() });
+
   const add = (fn, ms, args, every) => {
     const id = nextId++;
     if (typeof fn === 'function') timers.set(id, { at: performance.now() + Math.max(every ? 1 : 0, Number(ms) || 0), every: every ? Math.max(1, Number(ms) || 0) : 0, fn, args });
@@ -57,15 +60,21 @@ export function installSteppedClock() {
   };
   real.setTimeout(follow, 16);
 
-  // The AI worker answers one TICK_RESULT to each TICK. Others (the terrain) are only counted.
+  // The AI worker answers one TICK_RESULT to each TICK, and the terrain worker one chunk_mesh to each chunk asked for.
   let asked = 0, answered = 0;
+  const land = new Map(); // "cx_cz" -> [cx, cz], asked for and not yet meshed
   window.Worker = class extends real.Worker {
     constructor(...a) {
       super(...a);
-      this.addEventListener('message', (e) => { if (e.data?.type === 'TICK_RESULT') answered += 1; });
+      this.addEventListener('message', (e) => {
+        if (e.data?.type === 'TICK_RESULT') answered += 1;
+        else if (e.data?.type === 'chunk_mesh') land.delete(`${e.data.payload.cx}_${e.data.payload.cz}`);
+      });
     }
     postMessage(m, ...rest) {
       if (m?.type === 'TICK') asked += 1;
+      else if (m?.type === 'generate') land.set(`${m.payload.cx}_${m.payload.cz}`, [m.payload.cx, m.payload.cz]);
+      else if (m?.type === 'unload') land.delete(`${m.payload.cx}_${m.payload.cz}`);
       super.postMessage(m, ...rest);
     }
   };
@@ -77,9 +86,10 @@ export function installSteppedClock() {
 
   // `take` puts the page out of layout, where every element measures zero, and R3F stops its frames for a canvas of no
   // size: from then on nothing is told of a new one.
+  let hidden = false;
   const RealObserver = window.ResizeObserver;
   window.ResizeObserver = class extends RealObserver {
-    constructor(fn) { super((...a) => { if (running) fn(...a); }); }
+    constructor(fn) { super((...a) => { if (!hidden) fn(...a); }); }
   };
 
   // Math.random, replayable: the game's own rolls follow game/simRandom.js, but what draws on this one (a loot scatter, a
@@ -94,9 +104,14 @@ export function installSteppedClock() {
 
   window.__clock = {
     realNow: real.now,
-    take() {
+    breathe,
+    /** Whether a chunk within `r` of chunk (cx, cz) is still to come from the terrain worker. */
+    landWanted(cx, cz, r) { for (const [x, z] of land.values()) if (Math.abs(x - cx) <= r && Math.abs(z - cz) <= r) return true; return false; },
+    /** Stop the clock. `hide: false` keeps the page laid out, for a player who presses what is on the screen. */
+    take({ hide = true } = {}) {
       if (running) { virtual += real.now() - lastReal; running = false; }
-      document.documentElement.style.display = 'none'; // nobody looks: laying out and painting the HUD was a fifth of a fight
+      hidden = hide;
+      if (hide) document.documentElement.style.display = 'none'; // nobody looks: laying out and painting the HUD was a fifth of a fight
       // React's dev build takes a stack trace for every element it makes, a quarter of a fight's time. With this an
       // accessor V8 takes none; an error still says its message.
       Object.defineProperty(Error, 'stackTraceLimit', { configurable: true, get: () => 0, set() {} });

@@ -6,6 +6,7 @@ import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { releaseOverCap } from '../game/allegiance.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI';
+import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.js';
 import { groundForMover } from '../game/mobFloor.js';
 
@@ -53,7 +54,7 @@ export function SquadAISystem() {
     for (const at of attacks) {
       const a = alliesQuery.entities.find((e) => e.id === at.id);
       if (a) a.lastAllyAttack = now;
-      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally');
+      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
     }

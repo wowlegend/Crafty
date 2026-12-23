@@ -5,6 +5,7 @@ import { EffectComposerContext } from '@react-three/postprocessing';
 import { BloomEffect } from 'postprocessing';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
+import { liveEffect } from './liveEffect.js';
 
 // BloomSpikeDriver -- S1-D-M1 transient bloom-spike on spell impact, driven off the store's
 // bloomSpikeUntil; eases the LIVE BloomEffect intensity peak->base, and CLAMPS it back to BLOOM_BASE
@@ -34,26 +35,10 @@ export function bloomIntensityNow(current) {
   return stepBloomIntensity(current, until - performance.now());
 }
 
-/**
- * PURE. The BloomEffect the composer is rendering NOW. Resolved every frame (a handful of passes and effects), never
- * cached: this driver used to resolve it ONCE, and a low<->med tier step rebuilt Bloom (its mipmapBlur differs), so the
- * spike drove a disposed effect for the rest of the session (refute F8). render/postFx.jsx now builds Bloom once, and
- * this still follows whatever is live, so a future rebuild cannot strand it again.
- */
-export function liveBloom(composer) {
-  if (!composer) return null;
-  for (const pass of composer.passes || []) {
-    const effects = pass && pass.effects;
-    if (!Array.isArray(effects)) continue;
-    for (const e of effects) if (e instanceof BloomEffect) return e;
-  }
-  return null;
-}
-
 export const BloomSpikeDriver = () => {
   const ctx = useContext(EffectComposerContext);
   useFrame(() => {
-    const fx = liveBloom(ctx && ctx.composer);
+    const fx = liveEffect(ctx?.composer, BloomEffect);
     if (!fx) return;
     const next = bloomIntensityNow(fx.intensity);
     if (fx.intensity !== next) fx.intensity = next;

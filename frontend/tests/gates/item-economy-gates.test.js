@@ -8,6 +8,7 @@ import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers } from '../../src/game/fo
 import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
 import { CRATE } from '../../src/game/crates.js';
 import { ALL_WEAPONS } from '../../src/game/weapons.js';
+import { ALL_RELICS } from '../../src/game/relics.js';
 import { BOSS_LOOT } from '../../src/game/bossConfig.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
@@ -40,6 +41,7 @@ function sources() {
   for (const g of GOODS) add(g.give, 'forge:goods');
   for (const potion of ['Health Potion', 'Mana Potion']) add(potion, 'merchant');
   add(CRATE, 'merchant');
+  for (const r of Object.keys(ALL_RELICS)) add(r, 'any hostile'); // arms/relicPowers.js pickRelic
   for (const w of ALL_WEAPONS) add(w.name, w.giant ? 'forge:giant' : 'crate');
   return out;
 }
