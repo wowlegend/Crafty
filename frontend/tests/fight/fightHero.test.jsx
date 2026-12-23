@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+// The hero's own body as it is drawn (src/fight/FightHero.tsx), on the model and the moves that ship.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import * as THREE from 'three';
+
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js')); // tests/gates/_r3f.jsx says why
+
+const { modelsFromDisk } = await import('../render/_modelsFromDisk.js');
+modelsFromDisk();
+const { mountR3F } = await import('../gates/_r3f.jsx');
+const { default: FightHero } = await import('../../src/fight/FightHero.tsx');
+const { fightLook } = await import('../../src/fight/fightView.ts');
+const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
+const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+
+const saved = useGameStore.getInitialState(), ship = GameMethods.ship;
+let now, root, at, next, camera, scene;
+async function step(seconds, each = null) {
+  for (let i = 0; i < Math.round(seconds * 60); i++) { now += 1000 / 60; tickWorldClock(now); each?.(i); await root.step(1, 1 / 60); }
+  scene.updateMatrixWorld(true);
+}
+const bone = (name) => scene.getObjectByName('fight-hero').getObjectByName(name).getWorldPosition(new THREE.Vector3());
+/** How far the feet part and close while the hero goes on for a second: a stride is, and one who stands has none. */
+async function stride(each) {
+  let least = Infinity, most = 0;
+  await step(1, (i) => { each?.(i); const d = bone('foot_L').distanceTo(bone('foot_R')); least = Math.min(least, d); most = Math.max(most, d); });
+  return most - least;
+}
+
+beforeEach(async () => {
+  now = 90000;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  useGameStore.setState({ ...saved, isAlive: true, isCaptureMode: false, atTitle: false }, true);
+  at = new THREE.Vector3(0, 0.95, 0); next = at;
+  const body = { current: { translation: () => at, nextTranslation: () => next } };
+  root = await mountR3F(<FightHero body={body} wallAt={() => null} />);
+  ({ scene, camera } = root.three());
+  fightLook.out = 1;
+  await vi.waitFor(async () => { await step(0.1); if (!playerFight.kit) throw new Error('its moves have not come'); }, { timeout: 15000 });
+  playerFight.afoot(true);
+}, 20000);
+afterEach(async () => {
+  await root.unmount();
+  playerFight.afoot(false); playerFight.shell = null; fightLook.out = 0; GameMethods.ship = ship;
+  vi.restoreAllMocks();
+  useGameStore.setState(saved, true);
+});
+
+describe('on what moves under them', () => {
+  it('a hero who stands still on a ship in full sail stands, and one who walks her deck walks', async () => {
+    const hull = { x: 0, y: 0, z: 0, yaw: 0 }, turn = new THREE.Quaternion();
+    GameMethods.ship = { aboard: () => true, hull: () => hull, turn, seenFromOutside: () => false };
+    const sail = () => { hull.z -= 20 / 60; at.set(hull.x, at.y, hull.z); };
+    await step(1, sail);
+    expect(await stride(sail)).toBeLessThan(0.03);
+    let far = 0;
+    const walk = () => { sail(); far += 4 / 60; at.z -= far; };
+    await step(0.5, walk);
+    expect(await stride(walk)).toBeGreaterThan(0.3);
+  });
+});

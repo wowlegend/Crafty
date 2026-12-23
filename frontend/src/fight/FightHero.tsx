@@ -32,6 +32,7 @@ import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
+import { Underfoot } from './underfoot.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
@@ -59,7 +60,8 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [giant, setGiant] = useState(() => weaponMoves(weaponNow()).giant);
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
+  const [under] = useState(() => new Underfoot());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -113,9 +115,9 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
 
     // How it goes over the ground.
     const p = rb.translation(), h = Math.max(real, 1e-3), soles = p.y - SOLES_M, view = camera.rotation.y + Math.PI;
-    const vx = (p.x - w.x) / h, vz = (p.z - w.z) / h, k = 1 - Math.exp(-real * 14);
-    if (Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
-    w.x = p.x; w.z = p.z;
+    const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
+    if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
+    w.turn += under.turned; rec.body.yaw += under.turned;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights or what its hands are at, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!deed && wnow - deed.at < 700;
@@ -124,12 +126,12 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
-    say.x = p.x; say.y = soles; say.z = p.z; say.yaw = w.turn;
+    say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx : 0; say.vz = outside ? w.vz : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
-    say.floor = outside ? groundAt : undefined;
+    say.floor = outside && !under.carried ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
