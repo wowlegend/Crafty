@@ -6,7 +6,7 @@ import type { Stamp } from './clock.ts';
 /** What the vista asks of a graphics card. */
 export function need(adapter: GPUAdapter): GPUDeviceDescriptor {
   const L = adapter.limits, want = { maxStorageBufferBindingSize: 256 << 20, maxBufferSize: 256 << 20 };
-  return { requiredFeatures: (['timestamp-query', 'rg11b10ufloat-renderable', 'shader-f16'] as GPUFeatureName[]).filter((f) => adapter.features.has(f)), requiredLimits: { maxStorageBufferBindingSize: Math.min(want.maxStorageBufferBindingSize, L.maxStorageBufferBindingSize), maxBufferSize: Math.min(want.maxBufferSize, L.maxBufferSize) } };
+  return { requiredFeatures: (['timestamp-query', 'rg11b10ufloat-renderable', 'shader-f16'] as GPUFeatureName[]).filter((f) => adapter.features.has(f)), requiredLimits: { maxStorageBuffersPerShaderStage: Math.min(10, L.maxStorageBuffersPerShaderStage), maxStorageBufferBindingSize: Math.min(want.maxStorageBufferBindingSize, L.maxStorageBufferBindingSize), maxBufferSize: Math.min(want.maxBufferSize, L.maxBufferSize) } };
 }
 const halton = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 

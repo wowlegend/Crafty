@@ -1,39 +1,18 @@
-/** What every shader of the vista shares: the frame's numbers, the pack's tables, colour and light. */
-export const FRAME = /* wgsl */ `
-struct Frame {
-  viewProj: mat4x4f,
-  invViewProj: mat4x4f,
-  prevViewProj: mat4x4f,
-  eye: vec4f,        // where the camera is, and the time in seconds
-  sunDir: vec4f,     // toward the sun, and the tangent of half its width
-  sunCol: vec4f,     // what falls on a surface that faces it
-  screen: vec4f,     // width, height and their inverses
-  haze: vec4f,       // clear metres, fall-off metres, height it thins over, the most of it
-  hazeFar: vec4f,
-  hazeNear: vec4f,
-  hazeSun: vec4f,
-  sh: array<vec4f, 9>,       // the sky's light on a surface that faces n
-  ground: vec4f,             // what the ground sends back up
-  cascade: array<mat4x4f, 4>,
-  cascadeSize: vec4f,        // metres across
-  cascadeDepth: vec4f,       // metres deep
-  wind: vec4f,
-  options: vec4f,
-  stillViewProj: mat4x4f,    // this frame's, without the hair it looks to the side
-};
-@group(0) @binding(0) var<uniform> F: Frame;
-@group(0) @binding(1) var smp: sampler;
-@group(0) @binding(2) var smpClamp: sampler;
-@group(0) @binding(3) var skyTex: texture_2d<f32>;
-`;
+import { AIR, AIR_READ } from './air.ts';
+import { SKY } from './base.wgsl.ts';
+export { FRAME } from './base.wgsl.ts';
 
+/** What the shaders of the vista's things share: the pack's tables, colour and light. */
 export const LIT = /* wgsl */ `
 @group(0) @binding(4) var shadowMap: texture_depth_2d_array;
 @group(0) @binding(5) var smpCmp: sampler_comparison;
-@group(0) @binding(6) var surfTex: texture_2d_array<f32>;   // photographed surfaces: colour over its own mean, height
-@group(0) @binding(7) var soilNear: texture_2d<f32>;
-@group(0) @binding(8) var soilNormal: texture_2d<f32>;
-@group(0) @binding(9) var soilFar: texture_2d<f32>;
+${AIR}
+@group(0) @binding(10) var<uniform> A: AirBox;
+@group(0) @binding(11) var airSmp: sampler;
+@group(0) @binding(12) var airFloor: texture_2d<f32>;
+@group(0) @binding(13) var airR: texture_3d<f32>;
+@group(0) @binding(14) var airG: texture_3d<f32>;
+@group(0) @binding(15) var airB: texture_3d<f32>;
 `;
 
 export const MATHS = /* wgsl */ `
@@ -57,22 +36,39 @@ export const TABLES = /* wgsl */ `
 struct Instance { r0: vec4f, r1: vec4f, r2: vec4f, info: vec4f };   // rows of the placement; asset, own number, two patches of noise
 struct Cluster { a: vec4f, b: vec4f, c: vec4f };                    // kind start count x | y z r size | material shape level _
 struct Asset { lo: vec3f, ext: f32 };
-@group(1) @binding(0) var<storage, read> seen: array<vec2u>;        // instance | cluster << 16, how many of it
+@group(1) @binding(0) var<storage, read> seen: array<vec2u>;        // instance | cluster << 16 | small << 31, how many of it
 @group(1) @binding(1) var<storage, read> instances: array<Instance>;
 @group(1) @binding(2) var<storage, read> clusters: array<Cluster>;
 @group(1) @binding(3) var<storage, read> assets: array<Asset>;
+@group(1) @binding(6) var<storage, read> offsets: array<u32>;       // where each draw's part of what is seen begins
+@group(1) @binding(7) var<uniform> BIN: vec4u;
 fn place(i: Instance, p: vec3f) -> vec3f { let q = vec4f(p, 1.); return vec3f(dot(i.r0, q), dot(i.r1, q), dot(i.r2, q)); }
 fn turn(i: Instance, v: vec3f) -> vec3f { return vec3f(dot(i.r0.xyz, v), dot(i.r1.xyz, v), dot(i.r2.xyz, v)); }
 `;
 
+/** Photographed surfaces: colour over its own mean, height; and the ground's own pictures. */
+export const PHOTOS = /* wgsl */ `
+@group(0) @binding(6) var surfTex: texture_2d_array<f32>;
+@group(0) @binding(7) var soilNear: texture_2d<f32>;
+@group(0) @binding(8) var soilNormal: texture_2d<f32>;
+@group(0) @binding(9) var soilFar: texture_2d<f32>;
+`;
+
+/** What is known of a surface, and how it is kept until the light comes: colour, lie and gloss, and what comes through it. */
+export const KEEP = /* wgsl */ `
+struct Surf { base: vec3f, rough: f32, n: vec3f, spec: f32, through: vec3f, trans: f32, ao: f32, glow: vec3f, off: f32 };   // off: how far from its own surface it asks for light, in cells
+struct Kept { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f };
+fn octEncode(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
+/** class: 0 leaf, 1 solid, 2 hair, 3 gives light of its own */
+fn keep(s: Surf, class_: u32) -> Kept { let last = select(sqrt(s.through), sqrt(s.glow / 8.), class_ == 3u); return Kept(vec4f(sqrt(s.base), (f32(class_ * 64u) + round(clamp(s.spec, 0., 1.) * 63.)) / 255.), vec4f(octEncode(s.n), s.rough, s.ao), vec4f(last, s.trans)); }
+fn kept(a: vec4f, b: vec4f, c: vec4f) -> Surf {
+  let id = u32(a.a * 255. + .5); let class_ = id >> 6u; var s: Surf; s.base = a.rgb * a.rgb; s.spec = f32(id & 63u) / 63.; s.n = octDecode(b.xy); s.rough = b.z; s.ao = b.w; s.trans = c.a; s.off = select(0., .6, class_ == 1u || class_ == 3u); let q = c.rgb * c.rgb; s.through = select(q, vec3f(0.), class_ == 3u); s.glow = select(vec3f(0.), q * 8., class_ == 3u); return s;
+}
+`;
+
 /** Light on a surface. The numbers are Blender's: base colour over pi, a dielectric gloss, light through a leaf. */
 export const LIGHT = /* wgsl */ `
-struct Surf { base: vec3f, rough: f32, n: vec3f, spec: f32, through: vec3f, trans: f32, ao: f32, glow: vec3f };
-fn skyAt(d: vec3f, lod: f32) -> vec3f { let u = atan2(d.x, -d.z) / (2. * PI) + .5; let v = .5 - asin(clamp(d.y, -1., 1.)) / PI; return textureSampleLevel(skyTex, smp, vec2f(u, v), lod).rgb; }
-fn skyLight(n: vec3f) -> vec3f {
-  let s = &F.sh; let e = (*s)[0].rgb + (*s)[1].rgb * n.y + (*s)[2].rgb * n.z + (*s)[3].rgb * n.x + (*s)[4].rgb * n.x * n.y + (*s)[5].rgb * n.y * n.z + (*s)[6].rgb * (3. * n.z * n.z - 1.) + (*s)[7].rgb * n.x * n.z + (*s)[8].rgb * (n.x * n.x - n.y * n.y);
-  return max(e, vec3f(0.)) + F.ground.rgb * (.5 - .5 * n.y);
-}
+${SKY}${AIR_READ}fn bright(c: vec3f) -> f32 { return dot(c, vec3f(.2126, .7152, .0722)); }
 fn shadowTap(c: i32, uv: vec2f, z: f32) -> f32 { return textureSampleCompareLevel(shadowMap, smpCmp, uv, c, z); }
 /** How much of the sun's face is seen: the blockers' mean distance sets how soft the edge is. */
 fn sunSeen(P: vec3f, n: vec3f, px: vec2f) -> f32 {
@@ -97,13 +93,14 @@ fn haze(c: vec3f, P: vec3f) -> vec3f {
   let v = P - F.eye.xyz; let dist = length(v); let d = max(dist - F.haze.x, 0.); let h = exp(-max(P.y, 0.) / F.haze.z) * .75 + .25; let f = (1. - exp(-d * h / F.haze.y)) * F.haze.w;
   let g = pow(max(dot(v / dist, F.sunDir.xyz), 0.), 5.); let col = mix(mix(F.hazeNear.rgb, F.hazeFar.rgb, clamp(dist / 900., 0., 1.)), F.hazeSun.rgb, g); return mix(c, col, f);
 }
-fn shade(s: Surf, P: vec3f, px: vec2f) -> vec3f {
-  let v = normalize(F.eye.xyz - P); let l = F.sunDir.xyz; let nl = dot(s.n, l); var sun = 0.;
-  if (nl > 0. || s.trans > 0.) { sun = sunSeen(P, s.n * sign(nl), px); }
+/** sun: how much of its face is seen from here. air: the light from everywhere else. */
+fn shade(s: Surf, P: vec3f, sun: f32, air: Lit) -> vec3f {
+  let v = normalize(F.eye.xyz - P); let l = F.sunDir.xyz; let nl = dot(s.n, l);
   let f0 = .08 * s.spec; let fresnel = f0 + (max(1. - s.rough, f0) - f0) * pow(1. - max(dot(s.n, v), 0.), 5.);
   var c = F.sunCol.rgb * sun * ((1. - s.trans) * (s.base * (1. - f0) / PI * max(nl, 0.) + ggx(s.n, v, l, s.rough, f0) * max(nl, 0.)) + s.trans * s.through / PI * max(-nl, 0.));
-  c += s.ao * ((1. - s.trans) * s.base * skyLight(s.n) + s.trans * s.through * skyLight(-s.n)) / PI;
-  let r = reflect(-v, s.n); c += s.ao * (1. - s.trans) * fresnel * mix(skyAt(r, 2. + s.rough * 6.), F.ground.rgb / PI, smoothstep(.1, -.2, r.y));
-  return haze(c + s.glow, P);
+  c += s.ao * ((1. - s.trans) * s.base * airOn(air, s.n) + s.trans * s.through * airOn(air, -s.n));
+  // the sky in the shine is the sky's own picture, as far as the air here sees that way
+  let r = reflect(-v, s.n); let from_ = airFrom(air, r); let open = clamp(bright(from_) / max(bright(skyAt(r, 7.)), 1e-4), 0., 1.); c += s.ao * (1. - s.trans) * fresnel * mix(from_, skyAt(r, 2. + s.rough * 6.) * open, smoothstep(-.1, .2, r.y));
+  return c + s.glow;
 }
 `;

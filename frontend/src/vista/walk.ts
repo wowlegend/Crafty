@@ -8,6 +8,8 @@ export const PLACES: { name: string; label: string; from: V3; to: V3; lens: numb
   { name: 'giant', label: 'Giant', from: [0.75, 1.75, 1.1], to: [1.75, 2.28, -2.6], lens: 50 },
   { name: 'path', label: 'Path', from: [0.55, 0.5157, 3.6], to: [-1.4, 1.5, -5.0], lens: 26 },
   { name: 'right', label: 'Far side', from: [4.3, 1.7125, 2.6], to: [-3.6, 2.4, -8.0], lens: 28 },
+  { name: 'oak', label: 'Under the oak', from: [-5.6, 1.694, -1.4], to: [2.0, 1.9, -3.4], lens: 28 },
+  { name: 'up', label: 'Treetops', from: [-6.6, 1.7354, -4.6], to: [-8.2, 5.6, -8.4], lens: 24 },
 ];
 const EYE = 1.6;
 
