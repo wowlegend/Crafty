@@ -9,7 +9,9 @@
 // This module is the rules; night/shrineHoldRun.js runs them on the world clock and places the waves through the spawn
 // door, which keeps them within the mob cap.
 
-import { SHRINE_START_M } from '../game/frontier.js';
+import type { GameState, ShrineHold, ShrineKey } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+import { SHRINE_START_M } from '../game/frontier.ts';
 
 export const HOLD = Object.freeze({
   durationMs: 45000,
@@ -24,6 +26,13 @@ export const HOLD = Object.freeze({
   spawnRing: Object.freeze([16, 20]),
 });
 
+/** A frontier shrine: its key and its crystal. */
+export interface ShrineSite extends Flat { key: ShrineKey; tier?: number }
+/** A hold as its rules see it: the store's own, and how much of it has been sent. */
+export interface Hold extends Readonly<Omit<ShrineHold, 'y'>> { readonly tier: number; readonly wavesSent: number }
+export type Refusal = 'dead' | 'busy' | 'lit' | 'dragon' | 'far';
+export interface HoldStep { ev: Hold; waves: number[]; outcome: 'lit' | 'failed' | null; reason: 'fell' | 'left' | null }
+
 // The waves by zone tier, each at most 4: hostile registry types only (game/mobTypes.js), harder further out.
 const WAVES = Object.freeze([
   Object.freeze([Object.freeze(['zombie', 'zombie', 'skitterling']), Object.freeze(['zombie', 'skeleton', 'duskhound', 'skitterling'])]),
@@ -32,13 +41,13 @@ const WAVES = Object.freeze([
 ]);
 
 /** The two waves at `tier` (0..4), each a list of mob types, leader first. */
-export function shrineWaves(tier) {
+export function shrineWaves(tier: number) {
   const t = Math.max(0, Math.min(WAVES.length - 1, Math.floor(Number(tier) || 0)));
   return WAVES[t];
 }
 
 // A 32-bit hash of a string, so a shrine's arrival points are the same on every hold of it (never Math.random).
-function hash(s) {
+function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
@@ -46,11 +55,11 @@ function hash(s) {
 
 /** Where wave `waveIndex`'s `n` members stand round the shrine `key` at (x, z): spread evenly round the circle from a
  *  bearing the key and wave pick, each HOLD.spawnRing out. */
-export function waveSpawnPoints(key, waveIndex, n, x, z) {
+export function waveSpawnPoints(key: ShrineKey, waveIndex: number, n: number, x: number, z: number): Flat[] {
   const h = hash(`${key}#${waveIndex}`);
   const start = (h % 3600) / 3600 * Math.PI * 2;
   const [near, far] = HOLD.spawnRing;
-  const out = [];
+  const out: Flat[] = [];
   for (let i = 0; i < n; i++) {
     const a = start + (i / n) * Math.PI * 2;
     const r = near + (((h >>> (i * 3)) & 7) / 7) * (far - near);
@@ -64,7 +73,7 @@ export function waveSpawnPoints(key, waveIndex, n, x, z) {
  * 'dead', 'busy' (a hold is live), 'lit' (already lit), 'dragon' (the dragon is awake:
  * its fight is not to be split), 'far'.
  */
-export function canStartHold(state, site, px, pz) {
+export function canStartHold(state: Pick<GameState, 'isAlive' | 'shrineHold' | 'litShrines' | 'bossActive'>, site: ShrineSite, px: number, pz: number): { ok: true } | { ok: false; reason: Refusal } {
   if (state.isAlive === false) return { ok: false, reason: 'dead' };
   if (state.shrineHold) return { ok: false, reason: 'busy' };
   if ((state.litShrines || []).includes(site.key)) return { ok: false, reason: 'lit' };
@@ -74,7 +83,7 @@ export function canStartHold(state, site, px, pz) {
 }
 
 /** A new hold at `site` ({ key, x, z, tier }) begun at `now` (world ms). */
-export function createHold(site, now) {
+export function createHold(site: ShrineSite, now: number): Hold {
   return Object.freeze({ key: site.key, x: site.x, z: site.z, tier: site.tier ?? 0, startedAt: now,
     durationMs: HOLD.durationMs, outsideSince: null, wavesSent: 0 });
 }
@@ -84,19 +93,19 @@ export function createHold(site, now) {
  * reason }: `waves` the indices of the waves due this step (the runtime places them), `outcome` null while it runs,
  * 'lit' held to the end, or 'failed' with reason 'fell' or 'left'. Never mutates `ev`.
  */
-export function stepHold(ev, { now, x, z, alive }) {
+export function stepHold(ev: Hold, { now, x, z, alive }: { now: number; x: number; z: number; alive: boolean }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
   const elapsed = now - ev.startedAt;
   const inside = Math.hypot(x - ev.x, z - ev.z) <= HOLD.defendRadius;
   const outsideSince = inside ? null : (ev.outsideSince ?? now);
-  if (!inside && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };
+  if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };
   // Held to the end, inside the ring or still within its grace: lit.
   if (elapsed >= ev.durationMs) return { ev: { ...ev, outsideSince }, waves: [], outcome: 'lit', reason: null };
-  const waves = [];
+  const waves: number[] = [];
   let sent = ev.wavesSent;
   while (sent < HOLD.waveAt.length && elapsed >= HOLD.waveAt[sent] * ev.durationMs) waves.push(sent++);
   return { ev: { ...ev, outsideSince, wavesSent: sent }, waves, outcome: null, reason: null };
 }
 
 /** The share of the hold done at `now`, 0..1, for the bar. */
-export const holdProgress = (ev, now) => Math.max(0, Math.min(1, (now - ev.startedAt) / ev.durationMs));
+export const holdProgress = (ev: Pick<ShrineHold, 'startedAt' | 'durationMs'>, now: number) => Math.max(0, Math.min(1, (now - ev.startedAt) / ev.durationMs));
