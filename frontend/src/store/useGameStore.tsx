@@ -65,6 +65,9 @@ import { invitedTo } from '../net/invited.ts';
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
 // see the comment in damagePlayer. The duration is unchanged; only what it is keyed on moved.
 const DAMAGE_LOCKOUT_MS = 500;
+/** A monster's own arm times its blows itself, and the second swipe of a double comes a third of a second after the first
+ *  (game/mobMoves.ts `then`): only one told twice is refused. */
+const SWIPE_LOCKOUT_MS = 250;
 
 export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
     // Weapons
@@ -1233,7 +1236,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // silently losing one — per-class instead of per-entity, which is strictly better than global.
         const key = sourceKey || source;
         const lockouts = state.damageLockouts || {};
-        if (now - (lockouts[key] || 0) < DAMAGE_LOCKOUT_MS) return;
+        if (now - (lockouts[key] || 0) < (source === 'melee' ? SWIPE_LOCKOUT_MS : DAMAGE_LOCKOUT_MS)) return;
 
         // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
         const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
