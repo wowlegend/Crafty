@@ -2,7 +2,7 @@
 // installed by render/webgpuRenderer.js). The WebGL fallback gets these trees plain: the same shapes in three's own
 // lambert, a leaf cut out of the first painted layer, no wind and no cross-fade.
 import * as THREE from 'three';
-import { treeGeometry, setCapacity, leafTexture, INSTANCE_FLOATS } from './treeGeometry.js';
+import { treeGeometry, setCapacity, INSTANCE_FLOATS } from './treeGeometry.js';
 
 let makeNodeMaterials = null;
 /** `make({ detail, relief })` answers { body, shadow }: render/webgpuRenderer.js installs it. */
@@ -11,11 +11,9 @@ export function setTreeMaterials(make) { makeNodeMaterials = make; }
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
 
-export function treePainter(layers, webgpu, tier = 'high') {
-  if (!webgpu || !makeNodeMaterials) return plainPainter(layers.detail);
-  // The finest mip is three quarters of the memory: only the high tier holds it.
-  const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
-  return nodePainter({ detail: leafTexture(layers.detail.slice(from)), relief: leafTexture(layers.relief.slice(from)) });
+/** `layers` is leafLayers.js's answer; `textures(layers)` puts them on the card for the node material (foliage.ts). */
+export function treePainter(layers, webgpu, textures) {
+  return webgpu && makeNodeMaterials ? nodePainter(textures(layers)) : plainPainter(layers.detail);
 }
 
 function nodePainter(layers) {
@@ -44,7 +42,7 @@ function nodePainter(layers) {
       trees.needsUpdate = true;
       g.instanceCount = d.count;
     },
-    dispose() { layers.detail.dispose(); layers.relief.dispose(); body.dispose(); shadow.dispose(); },
+    dispose() { body.dispose(); shadow.dispose(); },
   };
 }
 

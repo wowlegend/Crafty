@@ -6,6 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import TreeModelsWorker from '../render/trees/treeModels.worker.js?worker';
+import { foliageLayers } from '../render/trees/foliage.ts';
 import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.js';
 import { ATLAS_KINDS, bakeTreeAtlas } from './farTreeAtlas.js';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.js';
@@ -54,14 +55,12 @@ function treeMesh() {
 function growShapes() {
   const worker = new TreeModelsWorker();
   const shapes = new Map();
-  let layers = null;
   const done = new Promise((resolve) => {
     worker.onmessage = ({ data }) => {
-      if (data.type === 'layers') layers = data.layers; else shapes.set(data.shape, data.grown[SAT_FOR]);
-      if (layers && shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { worker.terminate(); resolve({ shapes, layers }); }
+      shapes.set(data.shape, data.grown[SAT_FOR]);
+      if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { worker.terminate(); foliageLayers().then((layers) => resolve({ shapes, layers })); }
     };
   });
-  worker.postMessage({ type: 'layers' });
   for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant });
   return { done, stop: () => worker.terminate() };
 }

@@ -267,6 +267,15 @@ def twigs(card):
     go(BIG / 2, 0, np.pi / 2, 570, 20, 3)
 
 
+def litter(card, kinds):
+    """Fallen leaves, singly, thinning toward the edge."""
+    r = card.r
+    for i in range(46):
+        a, d = r.random() * 2 * np.pi, 0.42 * r.random() ** 0.62 * BIG
+        L = BIG * r.uniform(0.065, 0.105)
+        card.leaf(kinds[i % len(kinds)], BIG / 2 + np.cos(a) * d, BIG / 2 + np.sin(a) * d, r.random() * 2 * np.pi, L, light=r.uniform(0.6, 1.3), warm=r.normal(0, 0.3), roll=r.normal(0, 0.5))
+
+
 def bark(lib, name, contrast, hue, rings=0, dashes=False, slope=1.0):
     def read(kind, mode):
         im = Image.open(lib / 'textures' / f'{name}.{kind}.webp').convert(mode)
@@ -327,6 +336,7 @@ def main():
         'acacia': leafy(13, 'ash', length=0.25, sides=4, per=4, fold=0.3, spread_leaf=1.05),
         'twigs': with_(14, twigs).done(),
         'clump': with_(15, clump, sp('scotsPineShoot')).done(),
+        'litter': with_(16, litter, [sp('oak'), sp('beech'), sp('maple'), sp('birch')]).done(),
         'barkOak': bark(lib, 'bark-grey', 1.0, 0.5),
         'barkBirch': bark(lib, 'bark-pale', 0.4, 0.3, dashes=True, slope=0.5),
         'barkPine': bark(lib, 'bark-mossy', 1.7, 0.5, slope=2),

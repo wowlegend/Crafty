@@ -9,7 +9,7 @@
 // PURE but for fetchLeafLayers: the tests run the rest.
 
 export const LAYER_SIZE = 512;
-export const LAYERS = Object.freeze(['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump',
+export const LAYERS = Object.freeze(['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
   'barkOak', 'barkBirch', 'barkPine', 'barkSmooth', 'barkPalm']);
 export const LAYER = Object.freeze(Object.fromEntries(LAYERS.map((n, i) => [n, i])));
 /** Layers from here on are bark: they fill their square and repeat. */

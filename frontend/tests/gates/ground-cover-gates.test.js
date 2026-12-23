@@ -108,9 +108,9 @@ describe('the grass', () => {
       return worst;
     };
     const cost = { low: weigh(TIERS.low.grass), med: weigh(TIERS.med.grass), high: weigh(TIERS.high.grass) };
-    expect(cost.low, JSON.stringify(cost)).toBeLessThan(100_000);
-    expect(cost.med, JSON.stringify(cost)).toBeLessThan(290_000);
-    expect(cost.high, JSON.stringify(cost)).toBeLessThan(700_000);
+    expect(cost.low, JSON.stringify(cost)).toBeLessThan(75_000);
+    expect(cost.med, JSON.stringify(cost)).toBeLessThan(200_000);
+    expect(cost.high, JSON.stringify(cost)).toBeLessThan(450_000);
   });
 
   it('keeps every blade a level may be asked for, so none is missing as the eye walks in', () => {
