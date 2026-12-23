@@ -130,7 +130,8 @@ export const PROBE_PORTS = Object.freeze({
   'touch-probe.mjs': 4216,
   'run-scenarios.mjs': 4217,
   'media.mjs': 4218,
-  'first-night.mjs': 4219
+  'first-night.mjs': 4219,
+  'play-perf.mjs': 4220
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */

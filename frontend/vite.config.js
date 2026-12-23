@@ -92,7 +92,8 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
 // server, which almost every instrument in this repo drives, and every probe that reads the console would report clean
 // over a stream emptied at transform time (tests/scripts/vite-console-drop.test.js). Vite bundles web workers in a pass
 // of their own that reads `worker.rolldownOptions`, not `build.rolldownOptions`, so both carry it.
-const buildMinify = (command) => (command === 'build' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined);
+// CRAFTY_READABLE=1 keeps the names, for a CPU profile that says which function the time went to (.github/workflows/perf.yml).
+const buildMinify = (command) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE ? false : { compress: { dropConsole: true, dropDebugger: true } });
 
 // `command` is 'serve' for `vite dev` / `vite preview`'s server, and 'build' for a production build. The config is a
 // FUNCTION so the console drop can depend on it.
