@@ -29,15 +29,17 @@ const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
+const { MANA } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
 const { lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
-const { orbs } = await import('../../src/powers/fields.ts');
+const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { flights } = await import('../../src/powers/stage.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { bossCombat } = await import('../../src/game/bossCombat.ts');
+const { resetArms, stepArms } = await import('../../src/arms/armsWorld.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
 
 const S = () => useGameStore.getState();
@@ -59,6 +61,7 @@ const run = (ms, step = 16) => {
     h.camera.updateMatrixWorld(true);
     for (const f of [...h.frames]) f({ camera: h.camera, clock: { elapsedTime: performance.now() / 1000 } }, step / 1000);
     stepSlides(mobsQuery.entities, step / 1000);
+    stepArms(step / 1000, at);
   });
 };
 const look = (x, y, z) => { h.camera.position.set(at.x, at.y + 0.7, at.z); h.camera.lookAt(x, y, z); run(32); };
@@ -91,6 +94,7 @@ afterEach(() => {
   cleanup();
   for (const e of [...mobsQuery.entities]) ecs.remove(e);
   setActive(false);
+  resetArms();
   delete GameMethods.carry;
   vi.useRealTimers();
 });
@@ -356,4 +360,18 @@ describe('what stands in a spell\'s way', () => {
     expect(at.z, 'the step never went').toBeLessThan(-10);
     expect(at.y).toBeLessThan(2);
   });
+});
+
+it('a thrown axe is a heavy like any other: its rune answers, what it meets breaks and feeds mana, with another swing begun before it is back', () => {
+  wear('pull-heavy');
+  useGameStore.setState((s) => ({ mana: 20, equipment: { ...s.equipment, weapon: 'Wood Axe' } }));
+  const e = mob('zombie', 0, -7);
+  look(0, 1, -7);
+  lightUp(e, 'fire');
+  swing(true);
+  run(100);
+  swing(false);
+  run(1500);
+  expect(holes).toHaveLength(1);
+  expect(S().mana, 'what a break feeds').toBe(20 + MANA.burst);
 });

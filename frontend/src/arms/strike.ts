@@ -24,6 +24,7 @@ import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
+import type { Blow } from '../powers/runes/kit.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
@@ -56,6 +57,8 @@ export interface Strike {
   felt?: (e: Mob, from: { x: number; z: number }) => void;
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
+  /** The blow as the powers know it, while an axe is out with it. */
+  power?: Blow;
 }
 /** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
 export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
@@ -177,9 +180,9 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   echo(s, e.id, damage);
   const hostile = isHostile(e);
   const way = { x: e.position.x - from.x, z: e.position.z - from.z };
-  GameMethods.powers?.meets(e, way);
+  GameMethods.powers?.meets(e, way, s.power);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, s.felt ? 'player-blade' : 'player')) return;
-  GameMethods.powers?.met(e, way);
+  GameMethods.powers?.met(e, way, s.power);
   s.felt?.(e, from);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
@@ -242,19 +245,23 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
   camera.getWorldDirection(_look);
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
-  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
+  const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from.clone(), dir: _flat.clone() };
+  if (GameMethods.powers?.down(power)) return;
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
 
   if (h?.kind === 'throw') {
     const reach = wallAt(_flat, h.reach);
+    // The blow is over where the axe turns back; what it does to each it meets goes on until it is in the hand.
+    s.power = power;
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
-      onHit: (e, f) => (e ? hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }) : hitDragon(s, useGameStore.getState(), damage, !f.back)),
+      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }); else hitDragon(s, useGameStore.getState(), damage, !f.back); },
+      onTurn: () => GameMethods.powers?.done(landed, power),
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);
-    reachesMore(s, wallAt);
+    if (reachesMore(s, wallAt)) landed = true;
     return;
   }
 
