@@ -1,9 +1,9 @@
-// ward.ts — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.js wardAt holds
+// ward.ts — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.ts wardAt holds
 // the rule).
 import { climateNoise } from '../world/climate.js';
 import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
-import { madeAt, wardAt } from './stamp.js';
-import { missionSites } from './sites.js';
+import { madeAt, wardAt } from './stamp.ts';
+import { missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
 import type { Noise2D } from './pup/trail.ts';
 import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
@@ -35,7 +35,7 @@ export function takenByMission(x: number, y: number, z: number): boolean {
 }
 
 let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>> } = { noise: null, sites: {} };
-/** This world's mission sites by id: the ones built into the land (missions/sites.js) and the Lost Pup's trail over it. */
+/** This world's mission sites by id: the ones built into the land (missions/sites.ts) and the Lost Pup's trail over it. */
 export function sitesHere() {
   const noise = climateNoise();
   if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise) }) };

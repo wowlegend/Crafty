@@ -1,4 +1,4 @@
-// plan.ts — the Sunken Bell's rooms and where its parts stand, in the site's local frame (missions/sites.js): +z is the way
+// plan.ts — the Sunken Bell's rooms and where its parts stand, in the site's local frame (missions/sites.ts): +z is the way
 // home, and h is metres over the hall's floor. Pure data: the worker builds the stone from ROOMS, and the running mission
 // (missions/bell/run.ts), its props and its tests read the same numbers.
 //

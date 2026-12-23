@@ -7,7 +7,7 @@
 //
 // Everything here is in the tower's OWN frame, the way it was built to stand: (x, n, z), n metres over its great hall's
 // floor, +z its front door and the way home. `toCopy` and `toOwn` carry a point to a copy's place in the site's frame
-// (missions/sites.js, h over the crater's floor) and back. In `down` n points up; in `up` it points down.
+// (missions/sites.ts, h over the crater's floor) and back. In `down` n points up; in `up` it points down.
 //
 //   attic   n 37..43  where the way in is: found with its ceiling for a floor. The great hourglass.
 //   library n 24..35  a gallery along the west; the plate that frees the next hatch is on the gallery's underside
@@ -157,7 +157,7 @@ export const BOUNDS: Hole = { x: [-13, 12], n: [-2, 46], z: [-17, 15] };
 const cellTo = (copy: Copy, x: number, n: number, z: number) => (copy === 'up' ? { x: -1 - x, h: TOP_N - 1 - n, z } : { x, h: n - DOWN_H, z });
 
 let plan: Blueprint | null = null;
-/** Both copies in one blueprint, site-local (x, h, z), as missions/stamp.js lays it. */
+/** Both copies in one blueprint, site-local (x, h, z), as missions/stamp.ts lays it. */
 export function towerPlan(): Blueprint {
   if (plan) return plan;
   const bounds = { x: BOUNDS.x, h: BOUNDS.n, z: BOUNDS.z };

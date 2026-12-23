@@ -13,7 +13,7 @@ import {
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
 import { missionKit } from '../kit.ts';
-import { toWorld } from '../sites.js';
+import { toWorld } from '../sites.ts';
 import type { BuiltSite, MissionDeps, MissionKit } from '../types.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';

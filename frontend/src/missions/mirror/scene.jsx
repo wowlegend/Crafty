@@ -11,7 +11,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
 import { sanitize } from './rules.js';

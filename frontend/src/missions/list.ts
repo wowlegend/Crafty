@@ -3,7 +3,7 @@
 //   rules.ts    its record, pure: sanitize, step, objective. `done` is the flag the story reads (missions/story.ts).
 //   scene.tsx   what is drawn while the player is there
 //   words.ts    its lines, voices.ts its sounds
-//   site.ts     where it stands and plan.ts its rooms, if it is built into the land (missions/sites.js, missions/stamp.js);
+//   site.ts     where it stands and plan.ts its rooms, if it is built into the land (missions/sites.ts, missions/stamp.ts);
 //               a mission that stands on the land as it is answers for its own place in missions/ward.js sitesHere
 import type { Mission } from './types.ts';
 import { makeBell } from './bell/run.ts';
