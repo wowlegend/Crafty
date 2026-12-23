@@ -1,0 +1,7 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+STOP first fight (19 s played in 152 s) {} {"steps":572,"swings":15,"casts":5,"dodges":1,"roars":2,"metres":176}
+::error title=The robot stopped at "first fight" (touch)::this leg ran out of real time | {"at":[-10.6,49.4,26.4],"health":"190/190","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[-11.1,49.5,26.2],"health":"190/190","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (touch): 1 of 5 legs, 0 min of play in 2.6 min; stopped at "first fight"
