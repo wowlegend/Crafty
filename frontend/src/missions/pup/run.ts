@@ -10,6 +10,7 @@ import type { PupSite } from './where.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
+import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
 import { playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
@@ -55,7 +56,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const den = () => site()!;
   const point = (n: number) => site()!.points[n];
   const nook = () => point(LAST);
-  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true);
+  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true) ?? NaN;
   const toTrail = (p: Spot) => {
     let best = Infinity;
     const pts = site()!.points;
@@ -90,7 +91,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       sound('stormHowl', me(), 0.7, 200);
     }
   }
-  const sound = (name: string, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
+  const sound = (name: VoiceName, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
 
   /** How hard it storms where this browser's player is, 0 to 1. */
   const stormAt = (p: Spot) => {

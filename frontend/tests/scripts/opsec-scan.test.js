@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { scanText } from '../../scripts/ci/opsec-scan.mjs';
+import { PRIVATE_NAMES, scanText } from '../../scripts/ci/opsec-scan.mjs';
 import { fixtureGit, isolatedGitEnv } from './_isolatedGit.js';
 
 // The repo is public and a push cannot be taken back, so this scan is the last thing between a machine's paths or a key
@@ -16,12 +16,14 @@ describe('opsec-scan', () => {
     expect(ids(`"command": "${home}"`)).toEqual(['home-path']);
     expect(ids(`// see ${home}`), 'a comment is published too').toEqual(['home-path']);
     expect(ids('/home/alice/secrets/x')).toEqual(['home-path']);
-    for (const key of ['ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 'AKIAIOSFODNN7EXAMPLE', '-----BEGIN RSA PRIVATE KEY-----']) expect(ids(key), key).toEqual(['secret']);
+    const tail = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
+    for (const key of [`ghp_${tail}Zz09`, 'AKIAIOSFODNN7EXAMPLE', '-----BEGIN RSA PRIVATE KEY-----', `sk-ant-api03-${tail}`, `sk-proj-${tail}`, `sk_${'0a1b'.repeat(12)}`, `hf_${tail}`, `gho_${tail}`, `ghs_${tail}`]) expect(ids(`KEY=${key}`), key).toEqual(['secret']);
+    for (const name of [PRIVATE_NAMES[0], PRIVATE_NAMES[0].toLowerCase(), PRIVATE_NAMES[0].toUpperCase()]) expect(ids(`made for ${name}`), 'a case of the private name').toEqual(['child-name']);
     expect(ids('feat: thing\n\nCo-Authored-By: Claude <x>')).toEqual(['agent-attribution']);
   });
 
   it('lets through what only looks like one', () => {
-    for (const text of ['/home/runner/work/Crafty/Crafty/frontend', './frontend/src/x.js', '- NO "Co-Authored-By: Claude" footer.']) {
+    for (const text of ['/home/runner/work/Crafty/Crafty/frontend', './frontend/src/x.js', 'task-cards-and-other-long-hyphenated-words', '- NO "Co-Authored-By: Claude" footer.']) {
       expect(ids(text), text).toEqual([]);
     }
   });

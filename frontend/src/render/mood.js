@@ -4,13 +4,12 @@
 // render/keyLight.js choosing the sun or the moon as the one directional light. A continuous `mood ∈ [0,2]` is only the
 // DANGER OVERLAY on top: 0..1 a storm, 1..2 the obsidian boss state (colours from tokens.PALETTE.obsidian). Night is
 // the clock's, not a mood. `sampleMood` resolves the
-// whole frame; `publishSkyFrame` copies it into `skyFrameRef` once per frame for every reader. `moodRef` is the single
+// whole frame; Atmosphere resolves it into `skyFrameRef` once per frame for every reader. `moodRef` is the single
 // smoothed "current mood" — written by <Atmosphere>, read by the terrain shader.
 import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
 import { cycleFraction } from '../game/dayPhase.js';
-import { aoFloorColor } from '../world/biomeTable.js';
-import { sampleScript, makeScriptFrame } from './colourScript.js';
+import { sampleScript, makeScriptFrame, setAoFloor } from './colourScript.js';
 import { resolveKeyLight, makeKeyLight } from './keyLight.js';
 import { SUN_ARC_SWING, sunArcDirection } from './sunArc.js';
 
@@ -143,7 +142,7 @@ export function makeSkyFrame() {
   };
 }
 
-const _out = makeSkyFrame();
+const _scratch = makeSkyFrame();
 const _script = makeScriptFrame();
 const _key = makeKeyLight();
 const _noon = [0, 0, 0];
@@ -157,8 +156,8 @@ function greyToward(c, a) {
 }
 
 /**
- * Resolve the SKY FRAME for a continuous mood at a cycle fraction. Returns shared scratch (read or copy it before the
- * next call; `publishSkyFrame` copies it for the other readers).
+ * Resolve the SKY FRAME for a continuous mood at a cycle fraction, written into `out` (a shared scratch when omitted: read
+ * or copy it before the next call).
  *
  *   the base       render/colourScript.js at `cycle` (omitted -> noon), the key light from render/keyLight.js, and the
  *                  key's exposure on the rig's intensities and the dome's colours (decision 6; the fog colour is not
@@ -174,7 +173,7 @@ function greyToward(c, a) {
  * before; with no cycle it is the noon vector itself. `storm` is the storm overlay's weight (t1, 0..1; a boss state
  * carries 1), which darkens the clouds' sunlit body: `daylight` does not move under a storm.
  */
-export function sampleMood(mood, cycle) {
+export function sampleMood(mood, cycle, out = _scratch) {
   const m = THREE.MathUtils.clamp(Number(mood) || 0, 0, 2);
   const f = cycle === undefined || cycle === null ? CAPTURE_SOLAR.day : cycle;
   // The noon sun vector: the three mood states' own, lerped on the mood exactly as before.
@@ -188,72 +187,48 @@ export function sampleMood(mood, cycle) {
   const e = sc.exposure;
   const ob = MOOD_SCALARS.obsidian, og = MOOD_GRADE.obsidian;
 
-  _out.ambient.copy(sc.ambient.color).lerp(OB.ambient, t2);
-  _out.ambientIntensity = lerp(sc.ambient.intensity * e, ob.ambientIntensity, t2);
-  _out.hemiSky.copy(sc.hemi.sky).lerp(OB.hemiSky, t2);
-  _out.hemiGround.copy(sc.hemi.ground).lerp(OB.hemiGround, t2);
-  _out.hemiIntensity = lerp(sc.hemi.intensity * e, ob.hemiIntensity, t2);
-  _out.fog.copy(sc.fog.color).lerp(OB.fog, t2);
-  _out.fogDensity = lerp(sc.fog.density * (1 + STORM_FOG * t1), ob.fogDensity, t2);
-  greyToward(_out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
-  greyToward(_out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
-  greyToward(_out.skyHorizon.copy(sc.sky.horizon).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyHorizon, t2);
-  _out.fill.copy(OB.fill);
-  _out.fillIntensity = ob.fillIntensity * t2; // the base has no fill light
+  out.ambient.copy(sc.ambient.color).lerp(OB.ambient, t2);
+  out.ambientIntensity = lerp(sc.ambient.intensity * e, ob.ambientIntensity, t2);
+  out.hemiSky.copy(sc.hemi.sky).lerp(OB.hemiSky, t2);
+  out.hemiGround.copy(sc.hemi.ground).lerp(OB.hemiGround, t2);
+  out.hemiIntensity = lerp(sc.hemi.intensity * e, ob.hemiIntensity, t2);
+  out.fog.copy(sc.fog.color).lerp(OB.fog, t2);
+  out.fogDensity = lerp(sc.fog.density * (1 + STORM_FOG * t1), ob.fogDensity, t2);
+  greyToward(out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
+  greyToward(out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
+  greyToward(out.skyHorizon.copy(sc.sky.horizon).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyHorizon, t2);
+  out.fill.copy(OB.fill);
+  out.fillIntensity = ob.fillIntensity * t2; // the base has no fill light
 
-  _out.keyColor.copy(k.keyColor).lerp(OB.sun, t2);
-  _out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), ob.sunIntensity * k.fade, t2);
-  _out.keyIsMoon = k.keyIsMoon;
-  for (let j = 0; j < 3; j++) { _out.keyDir[j] = k.keyDir[j]; _out.sunDir[j] = k.sunDir[j]; _out.moonDir[j] = k.moonDir[j]; }
-  _out.sunColor.copy(sc.sun.color).lerp(OB.sun, t2);
-  _out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
-  _out.glowStrength = lerp(sc.glow.strength, 0, t2);
+  out.keyColor.copy(k.keyColor).lerp(OB.sun, t2);
+  out.keyIntensity = lerp(k.keyIntensity * e * (1 - STORM_KEY_DIM * t1), ob.sunIntensity * k.fade, t2);
+  out.keyIsMoon = k.keyIsMoon;
+  for (let j = 0; j < 3; j++) { out.keyDir[j] = k.keyDir[j]; out.sunDir[j] = k.sunDir[j]; out.moonDir[j] = k.moonDir[j]; }
+  out.sunColor.copy(sc.sun.color).lerp(OB.sun, t2);
+  out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
+  out.glowStrength = lerp(sc.glow.strength, 0, t2);
 
-  _out.stars = sc.stars * (1 - t1);
-  _out.storm = t1; // the storm overlay's weight, for the clouds' sunlit body (render/cloudField.js cloudTint)
-  _out.motes = sc.motes * (1 - t2);
-  _out.daylight = sc.daylight * (1 - t2);
-  _out.exposure = lerp(e, 1, t2);
-  _out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, og.saturation, t2);
-  _out.grade.brightness = lerp(sc.grade.brightness, og.brightness, t2);
-  _out.grade.contrast = lerp(sc.grade.contrast, og.contrast, t2);
-  const ao = aoFloorColor([_out.ambient.r, _out.ambient.g, _out.ambient.b]);
-  _out.aoFloor.setRGB(ao[0], ao[1], ao[2]);
+  out.stars = sc.stars * (1 - t1);
+  out.storm = t1; // the storm overlay's weight, for the clouds' sunlit body (render/cloudField.js cloudTint)
+  out.motes = sc.motes * (1 - t2);
+  out.daylight = sc.daylight * (1 - t2);
+  out.exposure = lerp(e, 1, t2);
+  out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, og.saturation, t2);
+  out.grade.brightness = lerp(sc.grade.brightness, og.brightness, t2);
+  out.grade.contrast = lerp(sc.grade.contrast, og.contrast, t2);
+  setAoFloor(out.aoFloor, out.ambient);
 
   // THE ARC. With a cycle, `sunPos` is the noon vector on its arc (the same unit vector as `sunDir`); with none, the noon
   // vector itself, the historical fixed bearing, so that call stays additive.
-  if (cycle === undefined || cycle === null) { _out.sunPos[0] = _noon[0]; _out.sunPos[1] = _noon[1]; _out.sunPos[2] = _noon[2]; }
-  else sunArcDirection(_noon, f, _out.sunPos);
-  return _out;
-}
-
-// The frame's field names, listed once: the copy runs every frame and must not allocate (Object.keys would, per call).
-const SKY_FRAME_KEYS = Object.freeze(Object.keys(_out));
-
-/** Copy every field of SkyFrame `src` into SkyFrame `dst` (Colors, arrays and the grade by value). */
-function copySkyFrame(dst, src) {
-  for (const key of SKY_FRAME_KEYS) {
-    const d = dst[key], s = src[key];
-    if (d instanceof THREE.Color) d.copy(s);
-    else if (Array.isArray(d)) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
-    else if (d && typeof d === 'object') Object.assign(d, s);
-    else dst[key] = s;
-  }
-  return dst;
+  if (cycle === undefined || cycle === null) { out.sunPos[0] = _noon[0]; out.sunPos[1] = _noon[1]; out.sunPos[2] = _noon[2]; }
+  else sunArcDirection(_noon, f, out.sunPos);
+  return out;
 }
 
 /**
- * THE ONE RESOLVED FRAME, published by <Atmosphere> once per frame; the dome, the light rig, the sun
+ * THE ONE RESOLVED FRAME: <Atmosphere> resolves it in place once per frame; the dome, the light rig, the sun
  * billboard, the grade and the land read THIS instead of re-sampling the mood with no cycle. A reader that runs before
  * Atmosphere in a frame reads the previous frame's values (the script is continuous, and capture flushes frames before
  * every shot). It starts as the noon day frame, so nothing reads zeros before Atmosphere's first frame.
  */
-export const skyFrameRef = { current: makeSkyFrame() };
-
-/** COPY `frame` into `skyFrameRef.current` — never alias `sampleMood`'s scratch, which the next call overwrites. */
-export function publishSkyFrame(frame) {
-  copySkyFrame(skyFrameRef.current, frame);
-  return skyFrameRef.current;
-}
-
-publishSkyFrame(sampleMood(0));
+export const skyFrameRef = { current: sampleMood(0, undefined, makeSkyFrame()) };
