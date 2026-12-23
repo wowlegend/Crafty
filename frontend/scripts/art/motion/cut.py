@@ -50,6 +50,8 @@ class Cut:
     gait: bool = False              # a loop on two feet: it begins as the left one lands, so that every gait keeps step with the others
     turned: bool = False            # it turns round: the turn goes to the root, which the game turns, and so does all its travel
     aside: bool = False             # keep the sideways travel in the root too
+    over: str = None                # a gait's own legs under another's back and arms: that one's name
+    square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     stance: float = 1.0
     reach: float = 1.0
@@ -137,7 +139,18 @@ class Made:
                 k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])
                 poses = poses[k0:-1] + poses[:k0 + 1]
             poses[-1] = poses[0]
+        if cut.over:
+            top, js = others[cut.over].poses, above(body, 'spine')
+            for i, p in enumerate(poses[:-1] if cut.loop else poses):
+                u = i / (len(poses) - 1) * (len(top) - 1)
+                a, b = top[int(u)], top[min(int(u) + 1, len(top) - 1)]
+                for j in js:
+                    p.R[j] = between(a.R[j], b.R[j], u % 1)
+                if cut.square:
+                    j = body.i('spine')
+                    p.R[j] = p.world('hips')[0].T @ between(a.world('hips')[0], b.world('hips')[0], u % 1) @ p.R[j]
         self.poses = poses
+        self.two = bool(cut.loop and cut.second and not beast and w.holds[0] > 0.5)
         self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
         if cut.ahead:
             m, a, b = cut.ahead
@@ -177,6 +190,15 @@ def landing(body, poses, way, foot='foot_L'):
                 k += 1
             best = max(best, (k, i))
     return best[1]
+
+
+def above(body, name):
+    """A joint and all that hangs from it."""
+    out = {body.i(name)}
+    for j, p in enumerate(body.parent):     # a parent always stands before its children
+        if p in out:
+            out.add(j)
+    return sorted(out)
 
 
 def mix(p, q, u):

@@ -6,7 +6,8 @@ import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './place
 import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
-import type { CompassMark, MissionDeps } from '../types.ts';
+import type { Line } from '../../i18n/i18n.ts';
+import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
@@ -65,7 +66,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   // This browser's own, none of it saved.
   let focus: Piece = 'wreck';
   let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity, gateAt = -Infinity;
-  let taken: { piece: Piece; at: number } | null = null, waiting: { card: string; at: number } | null = null;
+  let taken: { piece: Piece; at: number } | null = null, waiting: { card: CardId; at: number } | null = null;
   const guard: Record<'wreck' | 'skull', 'none' | 'up' | 'beaten'> = { wreck: 'none', skull: 'none' };
 
   const sound = (name: VoiceName, p: Vec, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y + 1, p.z], rate, reach);
@@ -104,7 +105,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       chartAt = now() + 3000;
     }
     if (won('island')) kit.card('mission.maps.card.island');
-    if (after.digs > before.digs && here) { dugAt = now(); sound('blockBreak:sand', at().x, 0.8, 40); shake(at().x, 0.12, 12); if (!after.dig) kit.say(`mission.maps.said.dig${after.digs}`); }
+    if (after.digs > before.digs && here) { dugAt = now(); sound('blockBreak:sand', at().x, 0.8, 40); shake(at().x, 0.12, 12); if (!after.dig) kit.say(after.digs > 1 ? 'mission.maps.said.dig2' : 'mission.maps.said.dig1'); }
     if (won('dig')) {
       chestAt = now();
       if (after.done) kit.pay(REWARD.woke);
@@ -114,11 +115,11 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (after.hoards !== before.hoards && here) {
       kit.pay(REWARD.hoard);
       sound('mapPiece', me(), 1.2, 40); sound('coin', me(), 1, 30);
-      kit.card(`mission.maps.card.sail${after.sail}`);
+      kit.card(`mission.maps.card.sail${after.sail as 1 | 2 | 3 | 4 | 5}`);
     }
   }
   /** A card a moment late: on a small screen it would stand in front of the very thing it is about. */
-  const soon = (card: string, ms: number) => { waiting = { card, at: now() + ms }; };
+  const soon = (card: CardId, ms: number) => { waiting = { card, at: now() + ms }; };
   const shake = (p: Flat, weight: number, m: number) => { const d = Math.hypot(me().x - p.x, me().z - p.z); if (d < m) getState().triggerCameraShake?.(weight * (1 - (d / m) * 0.7)); };
 
   /** The piece the player is after: the one whose ground they are on, else the last one, else the nearest still to win. */
@@ -293,11 +294,11 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   };
 
   /** What the captain says to whoever comes back to him. */
-  const captainSays = () => {
+  const captainSays = (): CardId => {
     const r = record();
     if (r.done) return 'mission.maps.card.captain.done';
     if (joined(r)) return 'mission.maps.card.captain.joined';
-    return `mission.maps.card.captain.${piece()}`;
+    return `mission.maps.card.captain.${piece() ?? 'wreck'}`;
   };
 
   return {
@@ -308,13 +309,13 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     piece, barred, bottleAt,
     /** When things happened here, for what draws them (world ms, or -Infinity). */
     times: () => ({ fuse, dug: dugAt, chest: chestAt, talked: talkedAt, wrecked, gate: gateAt, taken }),
-    goal() {
+    goal(): Line | null {
       if (!site()) return null;
       const k = piece();
       return stranded() ? 'mission.maps.go.whistle' : objective(record(), k, k ? barred(k) : false);
     },
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
-    offer(): string | null {
+    offer(): Line | null {
       const h = site() && kit.here() && !ship()?.steering() ? inHand() : null;
       if (!h) return null;
       return `act.${h.what === 'captain' || h.what === 'whistle' ? h.what : h.what === 'x' && !record().dig ? 'dig' : 'hoard'}`;
@@ -383,7 +384,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     mark(): CompassMark | null {
       const s = site(), r = record();
       if (!s || (!r.heard && !kit.here()) || r.done) return null;
-      const w = at(), to = (p: Flat, key: string, hideWithin = 6): CompassMark => ({ x: p.x, z: p.z, key, hideWithin });
+      const w = at(), to = (p: Flat, key: Line, hideWithin = 6): CompassMark => ({ x: p.x, z: p.z, key, hideWithin });
       if (!r.seen) return to(w.captain, 'compass.maps.captain');
       const left = kit.here() ? stranded() : null;
       if (left) return to(left.land.shore, 'compass.maps.shore', 4);

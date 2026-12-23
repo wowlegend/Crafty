@@ -9,7 +9,7 @@ const TAUGHT = 'crafty_helm_taught', TIMES = 3, SHOW_MS = 16000;
 const taught = () => { try { return Number(localStorage.getItem(TAUGHT)) || 0; } catch { return 0; } };
 
 export function ShipHud() {
-  const t = useT() as (key: string) => string;
+  const t = useT();
   const state = useGameStore((s: { shipState?: string | null }) => s.shipState) as string | null;
   const [teach, setTeach] = useState(false);
   useEffect(() => {

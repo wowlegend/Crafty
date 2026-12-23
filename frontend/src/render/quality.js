@@ -58,14 +58,25 @@ export const TIERS = {
 /**
  * Pure device->tier selection. Touch/coarse-pointer devices START conservative
  * (PerformanceMonitor, wired in S1-B, can later incline them up).
- * @param {{coarsePointer?:boolean, deviceMemory?:number, cores?:number}} signals
+ * @param {{coarsePointer?:boolean, deviceMemory?:number, cores?:number, lostAt?:string|null}} signals
  * @returns {'low'|'med'|'high'}
  */
-export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0 } = {}) {
+export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0, lostAt = null } = {}) {
   if (coarsePointer) return 'low';
-  if (deviceMemory >= 12 && cores >= 8) return 'high';
-  if (deviceMemory >= 6 && cores >= 4) return 'med';
+  if (deviceMemory >= 12 && cores >= 8 && !lostAt) return 'high';
+  if (deviceMemory >= 6 && cores >= 4 && (!lostAt || lostAt === 'high')) return 'med';
   return 'low';
+}
+
+const LOST_AT = 'crafty_graphics_lost_at';
+/** The tier this tab lost its graphics at, or null. The tab comes back a step below it and does not climb to it again.
+ *  @returns {keyof typeof TIERS | null} */
+export function graphicsLostAt() {
+  try { const t = sessionStorage.getItem(LOST_AT); return t && t in TIERS ? /** @type {keyof typeof TIERS} */ (t) : null; } catch { return null; }
+}
+/** @param {string} tier */
+export function noteGraphicsLost(tier) {
+  try { sessionStorage.setItem(LOST_AT, tier); } catch { /* no storage: it comes back as it was */ }
 }
 
 /** Read device signals from the browser (call in the app; not in unit tests). */
@@ -75,5 +86,6 @@ export function readDeviceSignals() {
     coarsePointer: window.matchMedia?.('(pointer: coarse)')?.matches ?? false,
     deviceMemory: navigator.deviceMemory ?? 0,
     cores: navigator.hardwareConcurrency ?? 0,
+    lostAt: graphicsLostAt(),
   };
 }

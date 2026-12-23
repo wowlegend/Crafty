@@ -5,6 +5,8 @@
 // three pieces of the map: the wreck's, Skull Rock's and the ghost ship's. `eyes` has a bit for each lit eye, `ghost` counts the
 // blows she has taken, `bottle` is where she left hers (in the sea's frame), `hoards` a bit for each secret island's chest.
 
+import type { Line } from '../../i18n/i18n.ts';
+
 const FLAGS = ['heard', 'seen', 'wreck', 'm1', 'm2', 'm3', 'island', 'dig', 'done'] as const;
 type Flag = typeof FLAGS[number];
 export interface At { readonly x: number; readonly z: number }
@@ -100,8 +102,8 @@ export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
 
 /** The next step's line key, with the piece the player is after (`piece`) and whether something bars the way to it (`barred`),
  *  or null when nothing is left to say. */
-export function objective(s: MapsStory, piece: Piece | null = null, barred = false): string | null {
-  const go = (key: string) => `mission.maps.go.${key}`;
+export function objective(s: MapsStory, piece: Piece | null = null, barred = false): Line | null {
+  const go = <Step extends string>(key: Step) => `mission.maps.go.${key}` as const;
   if (s.done) return s.hoards === ALL_HOARDS ? null : go('secrets');
   if (joined(s)) return go(!s.island ? 'sleeper' : !s.dig ? (s.digs ? 'deeper' : 'dig') : 'chest');
   if (!s.seen) return go('captain');

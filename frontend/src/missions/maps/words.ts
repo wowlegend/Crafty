@@ -1,7 +1,7 @@
 // The Three Maps' words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'compass.maps.captain': 'CAPTAIN CRUMB {m}m',
     'compass.maps.wreck': 'WRECKER\u2019S ISLE {m}m',
@@ -201,3 +201,4 @@ export const WORDS: Words = {
     'maps.chart.you': '你',
   },
 };
+export type MapsLine = LinesOf<typeof WORDS>;
