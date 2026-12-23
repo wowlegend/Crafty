@@ -16,14 +16,17 @@ const software = process.argv.includes('--software'), at = process.argv.indexOf(
 const SCREENS = { 'iPhone 16 Pro Max': [956, 440, 3], 'iPad Pro 13': [1376, 1032, 2], 'MacBook Air 13': [1440, 900, 2], 'MacBook Pro 16': [1728, 1117, 2] };
 
 /** IN THE PAGE: the quickest of `rounds` goes, ms a frame. */
-async function cardFrame({ frames, rounds }) {
+async function cardFrame({ frames, rounds, test }) {
   const { scene, gl } = window.__craftyLookbook.three();
   const { advance } = scene.__r3f.root.getState();
   const { queue } = gl.backend.device, { submit } = queue; // render/uniformArena.ts has put its own there
   // three draws a pass once a frame, by a count that the browser's own frames move on.
   let best = Infinity, clock = performance.now();
+  const { gpuSpeed } = await import(URL.createObjectURL(new Blob([test], { type: 'text/javascript' })));
   window.__pp.hold();
   try {
+    await queue.onSubmittedWorkDone();
+    const before = await gpuSpeed(navigator.gpu);
     for (let k = 0; k < rounds; k++) {
       const held = [];
       queue.submit = (list) => { held.push(...list); };
@@ -35,8 +38,9 @@ async function cardFrame({ frames, rounds }) {
       best = Math.min(best, (performance.now() - from) / frames);
       await new Promise((done) => { setTimeout(done, 30); });
     }
+    const score = Math.max(before ?? 0, await gpuSpeed(navigator.gpu) ?? 0);
+    return { ms: +best.toFixed(2), mpx: +(gl.domElement.width * gl.domElement.height / 1e6).toFixed(2), score: +score.toFixed(2), asks: Math.round(best * score) };
   } finally { window.__pp.go(); }
-  return { ms: +best.toFixed(2), mpx: +(gl.domElement.width * gl.domElement.height / 1e6).toFixed(2) };
 }
 
 const { code } = await transformWithOxc(readFileSync(join(APP, 'src/render/deviceTest.ts'), 'utf8'), 'deviceTest.ts');
@@ -47,7 +51,6 @@ try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const [name, [width, height, dpr]] of Object.entries(SCREENS)) {
     const p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier: 'high' });
-    const speed = () => p.page.evaluate(async (js) => { const { gpuSpeed } = await import(URL.createObjectURL(new Blob([js], { type: 'text/javascript' }))); return gpuSpeed(navigator.gpu); }, test);
     for (const tier of ['high', 'med', 'low']) {
       await p.page.evaluate((t) => { window.useGameStore.setState({ renderDistancePin: null }); window.__craftyLookbook.pinTier(t); }, tier);
       await delay(1500);
@@ -55,9 +58,7 @@ try {
       for (const [when, cycle] of [['noon', 0.25], ['night', 0.75]]) {
         await p.page.evaluate((c) => { window.__craftyLookbook.setCycle(c); }, cycle);
         await delay(1500);
-        const before = await speed(), r = await p.page.evaluate(cardFrame, { frames: 4, rounds: 6 }), after = await speed();
-        const score = Math.max(before ?? 0, after ?? 0);
-        console.log('CARD', JSON.stringify({ screen: name, tier, when, ...r, score: +score.toFixed(2), asks: Math.round(r.ms * score) }));
+        console.log('CARD', JSON.stringify({ screen: name, tier, when, ...await p.page.evaluate(cardFrame, { frames: 4, rounds: 6, test }) }));
       }
     }
     await p.context.close();
