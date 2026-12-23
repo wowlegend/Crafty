@@ -17,7 +17,7 @@ import { useGameStore } from '../store/useGameStore';
 import { loadPlace } from './placeModels.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { hearthGlowRef } from './hearthGlow.js';
-import { buildVillage, villageWalls } from './villageGeometry.js';
+import { buildVillage, villageColumns, villageWalls, WALL_FOOT_M, WALL_TOP_M } from './villageGeometry.js';
 import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { me } from '../net/players.js';
@@ -105,7 +105,8 @@ function Fire({ smoke }) {
   );
 }
 
-export default function HubModels({ load = loadVillageModels }) {
+/** `index`: the ground as monsters read it (world/groundIndex.js). */
+export default function HubModels({ index, load = loadVillageModels }) {
   const [village, setVillage] = useState(null);
   const [ways, setWays] = useState(null);
   const { world, rapier } = useRapier();
@@ -128,6 +129,7 @@ export default function HubModels({ load = loadVillageModels }) {
     // Each waits for a player it would close on.
     let waiting = isCaptureMode() ? [] : villageWalls(ground, PAD_TOP).map((w) => ({ in: (p) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
     if (tower && !isCaptureMode()) waiting.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0) });
+    if (!isCaptureMode()) index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
     const walls = [];
     const close = () => {
       const p = me();
@@ -141,7 +143,7 @@ export default function HubModels({ load = loadVillageModels }) {
       for (const c of walls) if (world.getCollider(c.handle)) world.removeCollider(c, false);
       village.near.dispose(); village.floor.dispose(); village.far.dispose();
     };
-  }, [village, world, rapier]);
+  }, [village, world, rapier, index]);
   // The ways lie on the land as it is drawn, so they wait for its chunks.
   useEffect(() => {
     if (!village) return undefined;

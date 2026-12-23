@@ -20,15 +20,16 @@ export function treeRecord(x: number, y: number, z: number, kind: number, seed: 
 const GREAT_CELLS = 40;
 const GREAT_STANDS = 0.7;
 
-/** Whether a tree still stands: every trunk cell it wrote is still wood (of a great tree, most of them). */
+/** Whether a tree still stands: every trunk cell it wrote is still wood (of a great tree, most of them), and half its leaves
+ *  are there: stripped of them it is drawn as the cells that are left, not in full leaf. */
 export function treeStands(blocks: Uint8Array, rec: TreeRecord) {
-  let trunk = 0, whole = 0;
+  let trunk = 0, whole = 0, leaves = 0;
   for (let i = 0; i < rec.cells.length; i++) {
-    if (rec.vals[i] !== WOOD) continue;
+    if (rec.vals[i] !== WOOD) { if (blocks[rec.cells[i]] === rec.vals[i]) leaves += 1; continue; }
     trunk += 1;
     if (blocks[rec.cells[i]] === WOOD) whole += 1;
   }
-  return trunk > 0 && whole >= (trunk > GREAT_CELLS ? trunk * GREAT_STANDS : trunk);
+  return trunk > 0 && whole >= (trunk > GREAT_CELLS ? trunk * GREAT_STANDS : trunk) && leaves * 2 >= rec.cells.length - trunk;
 }
 
 /**

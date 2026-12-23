@@ -49,6 +49,7 @@ const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { shaftStrength, SHAFTS_HIGH } = await import('../../src/render/sunShafts.js');
+const { SUN_HORIZON_EPS } = await import('../../src/render/Atmosphere.jsx');
 const { skyFrameRef, sampleMood } = await import('../../src/render/mood.js');
 
 const BLOOM = { intensity: 0.95, luminanceThreshold: 0.65, luminanceSmoothing: 0.25 };
@@ -114,6 +115,20 @@ describe('applyPostTier — a tier step or a horizon flip toggles in place', () 
     applyPostTier(fx, TIERS.high, true);
     expect(fx.godRays.blendMode.opacity.value).toBe(1);
     expect(fx.godRays.samples).toBe(TIERS.high.godRaySamples);
+  });
+
+  it('brings the shafts up with the sun and takes them down with it, never all at once', () => {
+    const day = 8 * 60 * 60; // the frames of a day of 8 minutes at 60 a second
+    let last = 0, sharpest = 0, most = 0;
+    for (let i = -600; i < day / 2 + 600; i++) {
+      const y = sampleMood(0, ((i + day) % day) / day).sunDir[1];
+      const s = y > SUN_HORIZON_EPS ? shaftStrength(y) : 0; // what both chains blend at
+      sharpest = Math.max(sharpest, Math.abs(s - last));
+      most = Math.max(most, s);
+      last = s;
+    }
+    expect(most, 'SETUP: no shafts all day').toBe(1);
+    expect(sharpest, 'the shafts jump in one frame').toBeLessThan(0.02);
   });
 
   it("blends the shafts by the sun's height on the real arc: full at golden hour, faint at noon", () => {

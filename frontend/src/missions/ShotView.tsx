@@ -1,4 +1,4 @@
-// Shot.tsx: what goes on round a filmed moment (shot.ts): the bars and the name under it (index.css), and the press that
+// ShotView.tsx: what goes on round a filmed moment (shot.ts): the bars and the name under it (index.css), and the press that
 // ends it early. render/shotView.ts moves the camera.
 import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -16,16 +16,24 @@ export function Shot() {
     const root = document.documentElement, body = document.body;
     root.dataset.shot = '1';
     const from = performance.now();
-    const skip = () => { if (performance.now() - from > HOLD_MS) endShot(); };
+    const skip = (e: Event) => {
+      if (performance.now() - from <= HOLD_MS) return;
+      // A click or a key is the film's alone: the sword and the legs are live again as it ends, and would act on the same
+      // press. A finger goes on to the stick it came down on.
+      if (e.type !== 'touchstart') e.stopImmediatePropagation();
+      endShot();
+    };
     // The keys a player walks with are often down already: only a key that means "go on" ends it.
-    const key = (e: KeyboardEvent) => { if (!e.repeat && PASSES.has(e.code)) skip(); };
-    addEventListener('pointerdown', skip);
-    addEventListener('keydown', key);
+    const key = (e: KeyboardEvent) => { if (!e.repeat && PASSES.has(e.code)) skip(e); };
+    addEventListener('mousedown', skip, true);
+    addEventListener('touchstart', skip, true);
+    addEventListener('keydown', key, true);
     return () => {
       delete root.dataset.shot;
       delete body.dataset.shotTitle;
-      removeEventListener('pointerdown', skip);
-      removeEventListener('keydown', key);
+      removeEventListener('mousedown', skip, true);
+      removeEventListener('touchstart', skip, true);
+      removeEventListener('keydown', key, true);
     };
   }, [shot]);
   useEffect(() => endShot, []);
