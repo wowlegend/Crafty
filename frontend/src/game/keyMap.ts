@@ -42,6 +42,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'RMB',   label: 'Cast / place / interact',  labelKey: 'controls.use',    group: 'Combat' },
   { key: 'C',     code: 'KeyC', label: 'Hold with RMB: place at a chest or a mob', labelKey: 'controls.forcePlace', group: 'Combat' },
   { key: 'F',     code: 'KeyF', label: 'Cast spell', labelKey: 'controls.cast',   group: 'Combat' },
+  { key: 'E',     code: 'KeyE', label: 'Guard, held; raised just in time: parry', labelKey: 'controls.guard', group: 'Combat' },
   { key: 'T',     code: 'KeyT', label: 'Melee (hold: heavy)', labelKey: 'controls.melee', group: 'Combat' },
   { key: '1–4',   label: 'Select spell',            labelKey: 'controls.spell',  group: 'Combat' },
   { key: 'Wheel', label: 'Cycle block',             labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },
