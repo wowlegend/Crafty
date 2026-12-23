@@ -1,0 +1,8 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (27 s played in 6 s) {"weapon":"Galewing Knives"} {"steps":812,"swings":18,"casts":8,"dodges":8,"roars":1,"jumps":1,"metres":167}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":68,"at":"11","left":16} {"steps":44,"metres":12}
+STOP mine and forge (96 s played in 10 s) {} {"steps":2914,"jumps":25,"metres":49}
+::error title=The robot stopped at "mine and forge" (touch)::walking to the smith (12, -7) took over 90 s | {"at":[16.3,53.7,-5.4],"health":"240/240","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":1,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (14 s played in 3 s) {"metres":121,"steps":277,"health":240} {"steps":422,"jumps":1,"metres":135}
+
+robot (touch): 4 of 5 legs, 2 min of play in 0.4 min; stopped at "mine and forge"

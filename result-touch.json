@@ -1,0 +1,95 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 4,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.7978000000000174,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives"
+   },
+   "game": 26.796,
+   "real": 5.716,
+   "did": {
+    "steps": 812,
+    "swings": 18,
+    "casts": 8,
+    "dodges": 8,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 167
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 68,
+    "at": "11",
+    "left": 16
+   },
+   "game": 1.452,
+   "real": 0.2643999999999942,
+   "did": {
+    "steps": 44,
+    "metres": 12
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "walking to the smith (12, -7) took over 90 s | {\"at\":[16.3,53.7,-5.4],\"health\":\"240/240\",\"alive\":true,\"level\":3,\"coins\":68,\"day\":true,\"night\":0,\"story\":{\"index\":1,\"accepted\":true,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 96.162,
+   "real": 10.158899999999994,
+   "did": {
+    "steps": 2914,
+    "jumps": 25,
+    "metres": 49
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 121,
+    "steps": 277,
+    "health": 240
+   },
+   "game": 13.926,
+   "real": 3.235399999999994,
+   "did": {
+    "steps": 422,
+    "jumps": 1,
+    "metres": 135
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
