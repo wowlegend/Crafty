@@ -53,12 +53,12 @@ function storm(s: GameState, n: number) {
   const bolt = (to: Point) => lightning({ x: to.x + 1.5, y: to.y + 11, z: to.z - 1 }, { x: to.x, y: to.y + 0.4, z: to.z }, 2, 380);
   for (const e of near) {
     bolt(e.position);
-    GameMethods.damageMob?.(e.id, hurt, 'lightning', 'player-dot', false);
+    GameMethods.damageMob?.(e.id, hurt, 'lightning', 'player-dot');
     if (e.health > 0) stagger(e, 450);
     if (e.health > 0 && s.riftPowers?.blizzard) freezeMob(e, worldNow(), 1500);
   }
   const dragon = near.length < n && dragonOnLine(p.x, p.y, p.z, 0, 0, 0, STORM_M);
-  if (dragon) { bolt(bossCombat.position); GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'lightning', 'player-dot', false); }
+  if (dragon) { bolt(bossCombat.position); GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'lightning', 'player-dot'); }
   if (near.length || dragon) s.playSpatialSound?.('thunder', [p.x, p.y, p.z], 1.5, 40);
 }
 
@@ -186,7 +186,7 @@ export function stepRelics(dt: number) {
     if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < 0.75 + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
     hurt ||= Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
-    GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot', false);
+    GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot');
   }
 }
 
