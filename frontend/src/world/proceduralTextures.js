@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BLOCK_ID, BLOCK_NAME } from './blockIds.js';
+import { bakedTexels } from './blockTexels.js';
 import { BLOCK_LAYER_COUNT, FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer } from './materialGrammar.js';
 
 const SIZE = TILE_TEXELS;
@@ -402,11 +403,12 @@ let shared = null;
  * (its per-layer mean colours). The far field used to build a second copy just to average it (QUEUE R3.10).
  */
 export function sharedVoxelTextures() {
-  if (!shared) shared = createProceduralVoxelTextures();
+  if (!shared) shared = createProceduralVoxelTextures(bakedTexels() ?? undefined);
   return shared;
 }
 
-export function createProceduralVoxelTextures() {
+/** The whole stack's level 0, RGBA: what a build bakes (world/blockTexels.js) and every other page paints for itself. */
+export function paintBlockTexels() {
   const size = SIZE;
   // Layer index == block code (src/world/blockIds.js), then the face variants (world/materialGrammar.js). Layer 0
   // (air) is never painted.
@@ -439,7 +441,11 @@ export function createProceduralVoxelTextures() {
     const ripple = Math.sin((i % size) * 0.4 + Math.floor(i / size) * 0.3) * 0.5 + 0.5;
     setPixel(9, i, [Math.floor(40 + ripple * 28), Math.floor(186 + ripple * 40), Math.floor(178 + ripple * 42)]);
   }
+  return data;
+}
 
+export function createProceduralVoxelTextures(data = paintBlockTexels()) {
+  const size = SIZE, numLayers = TEXTURE_LAYER_COUNT;
   // A CompressedArrayTexture only because three r172 uploads caller-built mip levels for an array texture on that
   // path alone (WebGLTextures.js: with RGBAFormat it calls texSubImage3D per level, uncompressed); its
   // DataArrayTexture path uploads level 0 and can only fill the rest with the GPU's byte-space generateMipmap.

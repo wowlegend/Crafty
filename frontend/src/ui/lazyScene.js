@@ -4,12 +4,13 @@
 // (vite.config.js preloadScene), so the world starts no later for it.
 import { lazy } from 'react';
 import { rendererChosen } from '../render/rendererBackend.js';
+import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore';
 import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
-const scene = Promise.all([import('../GameScene.jsx'), rendererChosen]).then(([m]) => ({ default: m.GameScene }));
+const scene = Promise.all([import('../GameScene.jsx'), rendererChosen, loadBlockTexels()]).then(([m]) => ({ default: m.GameScene }));
 // A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
 
