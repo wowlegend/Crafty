@@ -18,7 +18,7 @@ DYED = ('tunic', 'cowl')
 
 def body():
     return Human({'gender': 0.0, 'age': 0.44, 'muscle': 0.58, 'weight': 0.24, 'proportions': 1.0, 'race': {'caucasian': 0.7, 'asian': 0.2, 'african': 0.1}},
-                 {'eyes/*-eye-scale-incr': 0.30, 'eyes/*-eye-height2-decr': 0.45, 'eyes/*-eye-height1-decr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.10, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4,
+                 {'eyes/*-eye-scale-incr': 0.30, 'eyes/*-eye-height2-decr': 0.45, 'eyes/*-eye-height1-decr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4,
                   'nose/nose-scale-vert-decr': 0.3, 'nose/nose-point-up': 0.3, 'chin/chin-width-decr': 0.3}, tall=1.72)
 
 
@@ -51,7 +51,7 @@ def make():
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.012) * 0.95) > 0.105 - 0.5 * np.maximum(0, neck - 0.05 - p[:, 1])
         vee = (np.abs(p[:, 0]) < 0.42 * np.maximum(0, p[:, 1] - neck + 0.20)) & (p[:, 2] > 0.02)
         return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee
-    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.022) - 0.01, frames=46, stiff=1.6, wear=[linen], form=skirt, key='way')
+    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen], form=skirt, key='way')
     t = Cloth(m, 'tunic', tunic, CLOTH, relief=stitches, tris=3600, thick=0.007, follow=30)
     t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.016, (0, 1, 0), 1.2), TRIM if DYE else '#FFFFFF', 0.002, 0.9)
     sh.append(t)
@@ -64,7 +64,7 @@ def make():
     sh.append(Cloth(m, 'cowl', cowl, CLOTH, relief=stitches, tris=2600, thick=0.007, follow=60, bone={'chest': 0.75, 'neck': 0.25}, deep=0.09))
 
     # Leather and metal. The baldric runs from the right shoulder to the left hip: a weapon rides on it behind.
-    lea = Straps(m, 'belts', [linen, tunic], tris=2000, ao=0.8)
+    lea = Straps(m, 'belts', [linen, tunic, cowl], tris=2000, ao=0.8)
     sho, hip = V(-0.110, neck - 0.045, 0), V(0.150, waist - 0.02, 0)
     lea.round((sho + hip) / 2, np.cross(hip - sho, (0, 0, 1)), 0.018, 0.005, LEATHER, n=72)
     line, out = lea.round((0, waist - 0.004, 0), (0.03, 1, 0.05), 0.021, 0.006, LEATHER)
@@ -105,9 +105,9 @@ def make():
 
     def scalp(p):
         y, z = p[:, 1] - k['mid'][1], p[:, 2]
-        line = 0.066 + 0.018 * np.abs(p[:, 0]) / 0.06 - 0.9 * np.maximum(0, np.abs(p[:, 0]) - 0.045)   # the hairline over the brow
+        line = 0.064 + 0.012 * np.abs(p[:, 0]) / 0.06 - 2.8 * np.maximum(0, np.abs(p[:, 0]) - 0.047)   # the hairline over the brow
         front = (y > line) & (z > 0.0)
-        ear = (np.abs(p[:, 0]) > 0.055) & (y < 0.012) & (z > -0.018)
+        ear = (np.abs(p[:, 0]) > 0.052) & (y < 0.006 + 0.25 * np.maximum(0, z - 0.02)) & (z > -0.012)
         back = (z <= 0.0) & (y > -0.055 - 0.3 * np.maximum(0, z + 0.05))
         return ((front | back) & ~ear & (m.down(p) < 0)).astype(float)
 
@@ -115,7 +115,7 @@ def make():
         """Off the parting, over the ears and into the tie."""
         to = nape + V(0, 0.012, -0.012) - p
         to = to / np.maximum(np.linalg.norm(to, axis=1, keepdims=True), 1e-6)
-        side = np.sign(root[:, 0] - part)
+        side = np.clip((root[:, 0] - part) / 0.008, -1, 1) * smooth(-0.06, 0.03, root[:, 2])
         w = np.clip(t * 2.4, 0, 1)[:, None]
         out = np.stack([side * 0.7, 0 * side - 0.05, -0.9 + 0 * side], 1)
         return out * (1 - w) + to * w
@@ -156,7 +156,7 @@ def make():
         return Pp - root + end + V(0, 0.012, 0) + c, np.broadcast_to((c / 0.006 * [1, 0, 1] + V(0, 0, -0.6)), O.shape) / 1.5, lay_
     tuft.walk = moved
     sh.append(tuft)
-    return Character('heroine', r, sh, [], scale=1.0, lift=0.0)
+    return Character('hero-wayfinder', r, sh, [], scale=1.0, lift=0.0)
 
 
 def curve_(pts, n):

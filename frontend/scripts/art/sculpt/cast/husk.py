@@ -18,7 +18,7 @@ from sdf import Prim, V, bezier, box, ell, noise, plane, rot, shift
 SKIN, DEEP, PIT, SHIRT, TROUSER, BOOT, SOLE, ROPE, ROPE2 = '#E0C896', '#A07E4C', '#3A2A1C', '#93463A', '#44506F', '#5E4433', '#2C211B', '#CBAE76', '#6E5230'
 SILK, SILK2, SILK3 = '#6E3520', '#D9B06A', '#A35A30'
 LEAF, LEAF2, LEAF3, GREEN, STRAW, TOOTH, TOOTH2, GUM, EYE = '#EEDBA2', '#D2B472', '#A07E48', '#C3BE78', '#E2C67E', '#EBD08A', '#C98F48', '#3E261E', '#DDFFB4'
-WALK_MPS, WALK_S, SCALE = 0.95, 1.16, 1.12
+WALK_MPS, WALK_S, SCALE = 0.92, 1.16, 1.15
 LEAVES = (((0, LEAF3), (0.3, LEAF2), (0.75, LEAF), (1, LEAF2)), ((0, LEAF2), (0.4, LEAF), (0.85, LEAF), (1, LEAF3)), ((0, LEAF3), (0.35, GREEN), (0.8, LEAF), (1, LEAF3)),
           ((0, LEAF3), (0.6, LEAF2), (1, LEAF3)))
 

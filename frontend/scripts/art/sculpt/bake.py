@@ -62,6 +62,8 @@ def _load(who, tris, fine):
     global CH
     sys.path[:] = [p for p in sys.path if 'scripts/modules' not in p]  # the parent's Blender left its own bpy ahead of ours
     import mesh  # noqa: F401  (Blender comes up once a worker)
+    import human
+    human.THREADS[0] = 1
     cast = importlib.import_module(who)
     CH = cast.make()
     CH.matter, CH.lie, CH.fine = getattr(cast, 'MATTER', {}), getattr(cast, 'grain', None), getattr(cast, 'FINE', {})
@@ -247,7 +249,7 @@ def lighter(m, tri, most, target):
         near = fewer(near, most, 0.01)
     edge = lock[near.reshape(-1, 3)[:, 0]] == 2
     main, bits = near.reshape(-1, 3)[~edge].ravel(), near.reshape(-1, 3)[edge].ravel()
-    far = np.concatenate([fewer(main, target, 0.08), *([fewer(bits, target // 3, 0.03, False)] if len(bits) else []), kept])
+    far = np.concatenate([fewer(main, target, 0.08), *([fewer(bits, target // 4, 0.05, False)] if len(bits) else []), kept])
     near = np.concatenate([near, kept])
     out = np.zeros_like(far)
     mo.optimize_vertex_cache(out, far)
@@ -402,8 +404,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
                     m[a] = np.concatenate([m[a], x])
                 m['t'] = np.concatenate([m['t'], g[3] + b])
-                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: every other lock, whole
-                    m['far'] = np.concatenate([m['far'], g[3][(g[3][:, 0] // (2 * ch.shells[g[0]].steps + 2)) % 2 == 0] + b])
+                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: every third lock, whole
+                    m['far'] = np.concatenate([m['far'], g[3][(g[3][:, 0] // (2 * ch.shells[g[0]].steps + 2)) % 3 == 0] + b])
         meshes.append((ch.name + SUFFIX[kind], m))
     if lamps:
         base = np.cumsum([0] + [len(g[1]) for g in lamps])

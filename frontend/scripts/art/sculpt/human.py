@@ -19,6 +19,7 @@ from rig import Rig
 from sdf import Prim, Shell, V, rot
 
 HOME = os.environ.get('CRAFTY_HUMAN', os.path.expanduser('~/.cache/crafty-human'))
+THREADS = [-1]  # a search's own; bake.py's workers each have one
 SCALE = 0.1  # the mesh is in decimetres
 AGES = (('baby', 0.0), ('child', 0.1875), ('young', 0.5), ('old', 1.0))
 
@@ -115,7 +116,7 @@ class Cloud:
         self.v, self.n, self.h, self.tree = v, n, h, cKDTree(v)
 
     def __call__(self, p, k=8):
-        d, i = self.tree.query(p, k=k, workers=-1)
+        d, i = self.tree.query(p, k=k, workers=THREADS[0])
         w = np.exp(-(d ** 2 - d[:, :1] ** 2) / (self.h * self.h + (0.35 * d[:, :1]) ** 2))
         w /= w.sum(1, keepdims=True)
         flat = (w * np.einsum('ijk,ijk->ij', self.n[i], p[:, None] - self.v[i])).sum(1)
@@ -125,7 +126,7 @@ class Cloud:
 
     def near(self, p, *more, k=8):
         """(signed distance, normal, each of `more` carried from the points) beside the surface."""
-        d, i = self.tree.query(p, k=k, workers=-1)
+        d, i = self.tree.query(p, k=k, workers=THREADS[0])
         w = np.exp(-(d ** 2 - d[:, :1] ** 2) / (self.h * self.h + (0.35 * d[:, :1]) ** 2))
         w /= w.sum(1, keepdims=True)
         n = np.einsum('ij,ijk->ik', w, self.n[i])
@@ -275,7 +276,7 @@ class Human:
         return self._soft[rounds]
 
     def weights(self, p, names, rounds=0):
-        d, i = self.cloud.tree.query(p, k=6, workers=-1)
+        d, i = self.cloud.tree.query(p, k=6, workers=THREADS[0])
         a = 1 / (d + 1e-4) ** 2
         w = np.einsum('ij,ijk->ik', a / a.sum(1, keepdims=True), self.soft(rounds)[i])
         out = np.zeros((len(p), len(names)))
