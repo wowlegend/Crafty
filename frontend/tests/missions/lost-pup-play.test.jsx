@@ -27,8 +27,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -154,7 +152,7 @@ describe('the Lost Pup, start to finish', () => {
     p.act(() => { for (let i = 0; i < 300; i++) { look(new Vector3(0, h.camera.position.y, 0)); p.hold('moveF', true); p.step(); } });
     const edge = h.body.translation(), rode = Math.hypot(edge.x - set.x, edge.z - set.z);
     expect(rode, 'as far as the land goes').toBeGreaterThan(10);
-    expect(rode, 'and not home by falling through it').toBeLessThan(90);
+    expect(rode, 'and not home by falling through it').toBeLessThan(100); // five seconds at her gallop, with no tree in the way, are 91
     expect(edge.y, 'on the land').toBeGreaterThan(s.ground(edge.x, edge.z));
     placeBody(h.world, h.body, set);
   });

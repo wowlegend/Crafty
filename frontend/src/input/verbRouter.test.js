@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter';
 
-// ctx shape: { held, meleeHit, aimedMobDist, terrainDist, chestTargeted }
-const base = { held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity, chestTargeted: false };
+// ctx shape: { meleeHit, aimedMobDist, terrainDist, chestTargeted }
+const base = { meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity, chestTargeted: false };
 
 describe('verbRouter (#72 — the spec §5 edge table)', () => {
   // §5-1: mob in melee cone, wall behind -> attack (wall safe)
@@ -16,14 +16,6 @@ describe('verbRouter (#72 — the spec §5 edge table)', () => {
   // §5-3: terrain in reach, no mob aimed -> mine
   it('3: bare terrain -> mine', () => {
     expect(routeMouseVerb(0, { ...base, terrainDist: 5 })).toBe('mine');
-  });
-  // §5-4: HELD short-circuits everything on b0 (aiming at own wall to hurl into it)
-  it('4: held -> attack regardless of targets', () => {
-    expect(routeMouseVerb(0, { ...base, held: true, terrainDist: 2, meleeHit: true })).toBe('attack');
-  });
-  // §5-5: HELD on b2 -> cast (chest ignored — hands full)
-  it('5: held -> cast, chest ignored', () => {
-    expect(routeMouseVerb(2, { ...base, held: true, chestTargeted: true, terrainDist: 2 })).toBe('cast');
   });
   // §5-6: chest nearest -> interact
   it('6: chest (occlusion-correct) -> interact', () => {
@@ -55,19 +47,17 @@ describe('verbRouter (#72 — the spec §5 edge table)', () => {
   // world-destructive or world-building verb, whatever else is in the context.
   it('11: out-of-reach terrain can never yield mine or place', () => {
     let checked = 0;
-    for (const held of [false, true]) {
-      for (const meleeHit of [false, true]) {
-        for (const aimedMobDist of [Infinity, 6]) {
-          for (const chestTargeted of [false, true]) {
-            const ctx = { held, meleeHit, aimedMobDist, terrainDist: Infinity, chestTargeted };
-            expect(routeMouseVerb(0, ctx), `b0 mined unreachable terrain: ${JSON.stringify(ctx)}`).not.toBe('mine');
-            expect(routeMouseVerb(2, ctx), `b2 placed onto unreachable terrain: ${JSON.stringify(ctx)}`).not.toBe('place');
-            checked += 1;
-          }
+    for (const meleeHit of [false, true]) {
+      for (const aimedMobDist of [Infinity, 6]) {
+        for (const chestTargeted of [false, true]) {
+          const ctx = { meleeHit, aimedMobDist, terrainDist: Infinity, chestTargeted };
+          expect(routeMouseVerb(0, ctx), `b0 mined unreachable terrain: ${JSON.stringify(ctx)}`).not.toBe('mine');
+          expect(routeMouseVerb(2, ctx), `b2 placed onto unreachable terrain: ${JSON.stringify(ctx)}`).not.toBe('place');
+          checked += 1;
         }
       }
     }
-    expect(checked, 'the sweep enumerated nothing').toBe(16);
+    expect(checked, 'the sweep enumerated nothing').toBe(8);
   });
   // §5-12: an EMPTY chest with no mob, b0 -> mine. Removing a chest you placed has to stay possible;
   // what must not stay possible is destroying a chest with things in it (§5-12a below).
@@ -108,7 +98,7 @@ describe('verbRouter (#72 — the spec §5 edge table)', () => {
 
 // QUEUE:Q26/b: held C (input intent `forcePlace`) makes a right click a placement where the ladder would interact with a
 // chest or cast at a mob, on the face the build ray hit. It never makes one where nothing is in reach, never on the left
-// button, and never with the hands full (held: the slam keeps the right click). Exhaustive over the same grid as below.
+// button. Exhaustive over the same grid as below.
 describe('routeMouseVerb — held C forces a placement', () => {
   const DISTS = [0, 1, 5, 23.9, 24, 100, Infinity];
   const BOOLS = [false, true];
@@ -121,19 +111,19 @@ describe('routeMouseVerb — held C forces a placement', () => {
     expect(routeMouseVerb(2, { ...base, meleeHit: true, terrainDist: 2, aimedMobDist: 1, forcePlace: true })).toBe('place');
   });
 
-  it('over every well-formed ctx it places exactly when terrain is in reach and the hands are free, on the right button only', () => {
+  it('over every well-formed ctx it places exactly when terrain is in reach, on the right button only', () => {
     let checked = 0, placed = 0;
-    for (const held of BOOLS) for (const meleeHit of BOOLS) for (const chestTargeted of BOOLS)
+    for (const meleeHit of BOOLS) for (const chestTargeted of BOOLS)
       for (const aimedMobDist of DISTS) for (const terrainDist of DISTS) {
-        const ctx = { held, meleeHit, chestTargeted, chestHasItems: chestTargeted, aimedMobDist, terrainDist };
+        const ctx = { meleeHit, chestTargeted, chestHasItems: chestTargeted, aimedMobDist, terrainDist };
         const forced = routeMouseVerb(2, { ...ctx, forcePlace: true });
-        const want = !held && terrainDist < Infinity ? 'place' : routeMouseVerb(2, ctx);
+        const want = terrainDist < Infinity ? 'place' : routeMouseVerb(2, ctx);
         expect(forced, `button 2, C held, ${JSON.stringify(ctx)}`).toBe(want);
         expect(routeMouseVerb(0, { ...ctx, forcePlace: true }), `button 0, C held, ${JSON.stringify(ctx)}`).toBe(routeMouseVerb(0, ctx));
         if (forced === 'place') placed++;
         checked++;
       }
-    expect(checked).toBe(392);
+    expect(checked).toBe(196);
     expect(placed, 'held C placed in none of the grid, so the sweep judged nothing').toBe(2 * 2 * 7 * 6);
   });
 
@@ -154,18 +144,18 @@ describe('routeMouseVerb — the final returns', () => {
   const DISTS = [0, 1, 5, 23.9, 24, 100, Infinity];
   const BOOLS = [false, true];
 
-  it('is UNREACHABLE across every well-formed ctx — 392 combinations per button', () => {
+  it('is UNREACHABLE across every well-formed ctx — 196 combinations per button', () => {
     // Exhaustive rather than sampled: the claim is "no input reaches this", and a sample cannot say that.
     // Detected by instrumenting the branch conditions in the same order the router evaluates them.
     let reached0 = 0, reached2 = 0, checked = 0;
-    for (const held of BOOLS) for (const meleeHit of BOOLS) for (const chestTargeted of BOOLS)
+    for (const meleeHit of BOOLS) for (const chestTargeted of BOOLS)
       for (const aimedMobDist of DISTS) for (const terrainDist of DISTS) {
         checked++;
-        if (!held && !meleeHit && !(aimedMobDist <= terrainDist) && !(terrainDist < Infinity)) reached0++;
-        if (!held && !(chestTargeted && terrainDist < aimedMobDist)
+        if (!meleeHit && !(aimedMobDist <= terrainDist) && !(terrainDist < Infinity)) reached0++;
+        if (!(chestTargeted && terrainDist < aimedMobDist)
             && !(aimedMobDist <= terrainDist) && !(terrainDist < Infinity)) reached2++;
       }
-    expect(checked, 'the sweep collapsed — this assertion would be vacuous').toBe(392);
+    expect(checked, 'the sweep collapsed — this assertion would be vacuous').toBe(196);
     expect(reached0, 'the button-0 fallback IS reachable with ordinary numbers — the ladder above has a hole').toBe(0);
     expect(reached2, 'the button-2 fallback IS reachable with ordinary numbers — the ladder above has a hole').toBe(0);
   });
@@ -173,7 +163,7 @@ describe('routeMouseVerb — the final returns', () => {
   it('the WHIFF is handled above it, which is what its comment used to claim', () => {
     // No target of any kind: both distances Infinity. `Infinity <= Infinity` is true, so the through-mob
     // guard returns the combat verb and the bottom line is never involved.
-    const nothing = { held: false, meleeHit: false, chestTargeted: false, aimedMobDist: Infinity, terrainDist: Infinity };
+    const nothing = { meleeHit: false, chestTargeted: false, aimedMobDist: Infinity, terrainDist: Infinity };
     expect(routeMouseVerb(0, nothing)).toBe('attack');
     expect(routeMouseVerb(2, nothing)).toBe('cast');
   });
@@ -181,9 +171,9 @@ describe('routeMouseVerb — the final returns', () => {
   it('a NaN distance still yields a VERB rather than undefined', () => {
     // The reason to keep them. An upstream position going bad must not turn into a dead mouse button.
     for (const ctx of [
-      { held: false, meleeHit: false, chestTargeted: false, aimedMobDist: NaN, terrainDist: Infinity },
-      { held: false, meleeHit: false, chestTargeted: false, aimedMobDist: 0, terrainDist: NaN },
-      { held: false, meleeHit: false, chestTargeted: true, aimedMobDist: NaN, terrainDist: NaN },
+      { meleeHit: false, chestTargeted: false, aimedMobDist: NaN, terrainDist: Infinity },
+      { meleeHit: false, chestTargeted: false, aimedMobDist: 0, terrainDist: NaN },
+      { meleeHit: false, chestTargeted: true, aimedMobDist: NaN, terrainDist: NaN },
     ]) {
       expect(routeMouseVerb(0, ctx), `button 0 returned no verb for ${JSON.stringify(ctx)}`).toBe('attack');
       expect(routeMouseVerb(2, ctx), `button 2 returned no verb for ${JSON.stringify(ctx)}`).toBe('cast');
@@ -193,7 +183,7 @@ describe('routeMouseVerb — the final returns', () => {
   it('and the NaN fallback is COMBAT, never a world-mutating verb', () => {
     // The direction matters: mining or placing a block on garbage input edits the player's world. Swinging
     // at nothing does not. If the fallback is ever changed, it must not be changed to 'mine' or 'place'.
-    const ctx = { held: false, meleeHit: false, chestTargeted: true, aimedMobDist: NaN, terrainDist: NaN };
+    const ctx = { meleeHit: false, chestTargeted: true, aimedMobDist: NaN, terrainDist: NaN };
     expect(['mine', 'place', 'interact']).not.toContain(routeMouseVerb(0, ctx));
     expect(['mine', 'place', 'interact']).not.toContain(routeMouseVerb(2, ctx));
   });

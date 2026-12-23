@@ -4,7 +4,6 @@
 //
 // Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
 // vertex colour, black being nothing, so one basic material reads the same on both renderers.
-import { eyeOf } from '../render/playerEye.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -27,8 +26,7 @@ import { flights, pictures, stepArms, resetArms, type Picture } from './armsWorl
 import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
-import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
+import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
 import { isTouchUIMode } from '../input/touchDevice.ts';
@@ -222,7 +220,7 @@ function build() {
   const iceMaterial = new THREE.MeshStandardMaterial({ color: '#BFF0FF', emissive: '#2F9CC8', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.62, flatShading: true });
   const ice = instanced(iceGeometry(), iceMaterial, ICE);
   const shards = instanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#D8F7FF', emissive: '#4FC4EE', emissiveIntensity: 0.9, roughness: 0.15, flatShading: true }), SHARDS);
-  const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8C8071', roughness: 0.95, flatShading: true }), ROCKS);
+  const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 0.95, flatShading: true }), ROCKS);
   const axes = Array.from({ length: 2 }, () => {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -322,14 +320,12 @@ export function ArmsVfx() {
     const told: Partial<Record<Element, number>> = {};
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
-    GameMethods.voidGrip = { seize, release, drop };
-    GameMethods.cataclysm = startCataclysm;
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
       s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
     });
-    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.cataclysm; delete GameMethods.beastPower; resetBeastPower(); };
+    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
   useEffect(() => () => {
     resetArms();
@@ -343,7 +339,6 @@ export function ArmsVfx() {
     stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
-    stepGrip(dt, eyeOf(state.camera));
     stepCataclysms(dt);
     const held = useGameStore.getState();
     const body = held.playerRigidBodyRef?.current?.translation?.();
@@ -383,7 +378,8 @@ export function ArmsVfx() {
       if (p.kind === 'quake') {
         m.position.y += 0.12;
         m.scale.set(p.r * ease, 1, p.r * ease);
-        nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: 0.15, ring: p.r * 0.8 });
+        if (p.bare) m.visible = false;
+        nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: p.bare ? 0.1 : 0.15, ring: p.r * 0.8 });
       } else if (p.kind === 'flash') {
         m.scale.setScalar(p.r * (0.25 + 0.75 * ease));
         m.material.opacity = 0.6 * (1 - u) ** 1.6;
@@ -401,7 +397,7 @@ export function ArmsVfx() {
       }
     }
 
-    // What an imbued spell brings down (arms/cataclysm.ts): the last of each kind is the one drawn.
+    // What is called down (arms/cataclysm.ts): the last of each kind is the one drawn.
     meteor.visible = cloud.visible = hole.visible = false;
     for (const c of sky) {
       if (c.kind === 'burning') {

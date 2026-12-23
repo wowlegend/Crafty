@@ -641,24 +641,24 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     /** A thumb screen's only button for `use`. */
     offer: (): Line | null => (site() && kit.here() && byChest(mine()) && (record().open || rested()) ? 'act.chest' : null),
     bellAhead: (p: Xyz, dir: Xyz) => aimed(p, dir) !== null || (site() && near(p, 60) && mine().on ? true : false),
-    struckBySpell(w: Xyz) {
+    struckBySpell(w: Xyz, weight = 1) {
       const f = fight();
       if (!site() || !near(w, 100)) return false;
       const p = toArena(w), q = onBody(p), r = shellAt(q.x, q.z).r;
       if (f && f.crystal < 4) {
         const c = crystalFoot(f.crystal), h = CRYSTALS[f.crystal]?.h ?? 5;
         if (Math.hypot(q.x - c.x, q.z - c.z) < 2.1 && q.y > c.y - 0.5 && q.y < c.y + h + 0.8) {
-          if (mine().on) land_('crystal', 1.1, w); else { puff('burst', p, 1); say('mission.giant.said.far', 30000); }
+          if (mine().on) land_('crystal', 1.1 * weight, w); else { puff('burst', p, 1); say('mission.giant.said.far', 30000); }
           return true;
         }
       }
       if (f) {
-        for (const e of EYES) { const b = shellPoint(e.r, e.y, e.a); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 2.6) { land_('eye', 1, w); return true; } }
+        for (const e of EYES) { const b = shellPoint(e.r, e.y, e.a); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 2.6) { land_('eye', weight, w); return true; } }
         // As wide as a blade finds it: a spell stops on its shell, 3.6 m off its bone at a corner.
-        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 4) { land_('claw', 1.1, w); return true; }
-        for (const [i, b] of BARNACLES.entries()) { const c = footOf(b); if (f.buds[i] && Math.hypot(q.x - c.x, q.y - c.y - 0.7, q.z - c.z) < 1.7) { land_('bud', 1.1, w, i); return true; } }
+        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 4) { land_('claw', 1.1 * weight, w); return true; }
+        for (const [i, b] of BARNACLES.entries()) { const c = footOf(b); if (f.buds[i] && Math.hypot(q.x - c.x, q.y - c.y - 0.7, q.z - c.z) < 1.7) { land_('bud', 1.1 * weight, w, i); return true; } }
       }
-      return r < 26.5 && q.y < heightAt(r) - 0.1 && q.y > -4.5;
+      return r < 26.5 && q.y < heightAt(r) - 0.1 && q.y > -4.5 && 'wall';
     },
     flash(on: (p: Xyz, more?: number) => boolean) {
       const f = fight();

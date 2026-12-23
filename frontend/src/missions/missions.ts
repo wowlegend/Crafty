@@ -32,6 +32,9 @@ import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
 import { makeRing } from './mend/ring.ts';
+import { makeSecrets } from './secrets/secrets.ts';
+import { WORDS as secretWords } from './secrets/words.ts';
+import { VOICES as secretVoices } from './secrets/voices.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { skullShapes } from './maps/skull.ts';
 import { ringShapes } from './mend/RingView.tsx';
@@ -58,7 +61,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
-  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend);
+  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps);
   let told = getState().missions; // the records as they last were
 
   const here = () => {
@@ -87,7 +90,11 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
-    struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
+    struckBySpell(p, weight = 1) {
+      // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
+      for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
+      return false;
+    },
     /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
@@ -118,10 +125,14 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => all.some((run) => run.use?.()) || again.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
+    use: () => all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
-    mend, ring,
+    cast: secrets.cast,
+    air: secrets.air,
+    tell: secrets.tales.talk,
+    tale: secrets.tales.leads,
+    mend, ring, secrets,
     deck: () => missionRuns().giant?.deck ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: () => all.some((run) => run.catches?.()),
@@ -182,9 +193,10 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     again.tick();
     mend.tick();
     ring.tick();
+    secrets.tick();
     overdue();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -195,6 +207,8 @@ export function installMissions() {
   makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
+  mergeStrings(secretWords);
+  registerVoices(secretVoices);
   for (const m of MISSIONS) {
     if (m.words) mergeStrings(m.words);
     if (m.voices) registerVoices(m.voices);

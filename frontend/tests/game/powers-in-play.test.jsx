@@ -305,6 +305,32 @@ describe('what stands in a spell\'s way', () => {
     }
   });
 
+  it('a mission\'s bell: the greatest spells ring it too, a cataclysm, an idol and the mantle put on', async () => {
+    const { stepCataclysms, resetCataclysms } = await import('../../src/arms/cataclysm.ts');
+    const rung = vi.fn((p) => Math.hypot(p.x, p.y - 3.4, p.z + 11) < 1.25), blows = () => rung.mock.results.flatMap((r, i) => (r.value ? [rung.mock.calls[i][1]] : []));
+    GameMethods.mission = { struckBySpell: rung, waterFace: () => null, clang() {}, aimsPast: () => true };
+    const hold = (n) => { useGameStore.setState({ mana: 100 }); press(n); run(600); rung.mockClear(); release(n); run(200); };
+    wear('weave-great');
+    look(0, 0.7, -40);
+    for (const n of [FIRE, FROST, VOID]) {
+      hold(n);
+      for (let t = 0; t < 3200; t += 50) { run(50, 50); stepCataclysms(0.05); }
+      expect(Math.max(...blows()), `cataclysm ${n}, as hard as a heavy`).toBeGreaterThan(2);
+      resetCataclysms();
+    }
+    for (const [rune, z] of [['many-great', -8], ['pull-great', -9.5]]) {
+      at.z = z;
+      look(0, 0.7, -40);
+      wear(rune);
+      hold(FROST);
+      expect(blows()[0], rune).toBe(1);
+      rung.mockClear();
+      run(5000);
+      expect(blows().every((k) => k < 1), `${rune}: again and again it only touches`).toBe(true);
+    }
+    at.z = 0;
+  });
+
   it('a mission\'s bell: every spell rings it, each once', () => {
     const rung = vi.fn((p) => Math.hypot(p.x, p.y - 1.6, p.z + 6) < 1.25);
     const times = () => rung.mock.results.filter((r) => r.value).length;

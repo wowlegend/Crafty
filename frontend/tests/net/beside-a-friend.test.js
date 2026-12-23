@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
 import { holdProgress } from '../../src/night/shrineHold.js';
-import { applyZoneEffects } from '../../src/game/elementZones.js';
 
 /** What the world shares that is no mission's: its moments, its nights, its monsters' voices and what the ground does to them. */
 let g;
@@ -67,7 +66,7 @@ describe('a monster the host runs', () => {
     g.guest.store.setState({ slowMoLostTotal: 2500 });
     g.run(200);
     const e = near();
-    g.guest.applyZoneEffects([{ kind: 'frozen', pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
+    Object.assign([...g.guest.mobsQuery.entities].find((m) => m.id === e.id), { spellSlowMult: 0.4, spellSlowUntil: g.guest.now() + 900 });
     g.run(300);
     expect(e.spellSlowMult).toBe(0.4);
     expect(e.spellSlowUntil).toBeGreaterThan(g.host.now());
@@ -100,17 +99,17 @@ describe('a monster the host runs', () => {
     expect(voices()).toEqual([]);
   });
 
-  // At any moment between two packets: one that crosses the lure on its way must not undo it.
-  it.each([0, 20, 40, 60])('is slowed by a friend\'s ice and turned by their lure, %i ms on', (ms) => {
+  // At any moment between two packets: one that crosses it on its way must not undo it.
+  it.each([0, 20, 40, 60])('is slowed by a friend\'s ice and hunts when their page says it does, %i ms on', (ms) => {
     const e = near();
-    const paint = (kind) => applyZoneEffects([{ kind, pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
-    paint('frozen');
+    const [theirs] = g.guest.mobsQuery.entities;
+    Object.assign(theirs, { spellSlowMult: 0.4, spellSlowUntil: performance.now() + 1000 });
     g.run(300);
     expect(e.spellSlowMult).toBe(0.4);
     expect(e.spellSlowUntil).toBeGreaterThan(performance.now());
     expect(e.isAggro).toBe(false);
     g.run(ms);
-    paint('resonant');
+    theirs.isAggro = true;
     g.run(300);
     expect(e.isAggro).toBe(true);
   });

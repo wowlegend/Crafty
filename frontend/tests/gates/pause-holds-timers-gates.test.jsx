@@ -176,12 +176,11 @@ describe.each([
 
   it('outlives a hold longer than its life, and then expires on world time', async () => {
     const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
-    const { requestZone } = await import('../../src/game/elemancerChannel.js');
-    const { ZONE_DEFS } = await import('../../src/game/elementZones.js');
-    const life = ZONE_DEFS.burning.ttl;
+    const { requestZone, ZONE } = await import('../../src/game/elementZones.js');
+    const life = ZONE.ttl;
     render(<ElementZoneSystem />);
     const loop = frameLoops[frameLoops.length - 1];
-    const zones = () => getLiveZones().zones.filter((z) => z.kind === 'burning').length;
+    const zones = () => getLiveZones().zones.length;
     let wall = 1e6; // ms
     const frames = (ms) => {
       for (const until = wall + ms; wall < until;) {
@@ -190,7 +189,7 @@ describe.each([
         loop({ clock: { elapsedTime: wall / 1000 } }, 0.1);
       }
     };
-    requestZone({ kind: 'burning', pos: { x: 0, y: 64, z: 0 } });
+    requestZone({ x: 0, y: 64, z: 0 });
     frames(1000);
     expect(zones(), 'the zone was never spawned — nothing below is meaningful').toBe(1);
     const heldMs = (life + 5) * 1000;

@@ -1,22 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
-import { climateFields, computeHeight, wildness, HOME_CALM_INNER, LAIR_SITE, LAIR_CALM_INNER } from '../../src/world/heightAt.js';
+import { climateAt, computeHeight, wildness, HOME_CALM_INNER } from '../../src/world/heightAt.js';
 import { pickBiome } from '../../src/world/biomeTable.js';
 import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
+import { landBeforeMissions } from '../../src/world/heightAt.js';
+import { seaPlace } from '../../src/sea/seaColumn.js';
 
-// REGIONS (World W2, REVIEW:world-w1:regions). Past the home valley a biome is a region about a kilometre across, not a
-// 100 m speckle, with the biomes' shares as before; inside the valley and the lair's arena the climate is exactly what
-// it was. The old fields are written out here, as the control and as the home valley's truth.
-//
-// Mutation-Proof: see the commit's trailer.
+// REGIONS. A biome is a place to walk to, not a speckle a hundred metres wide: about a kilometre across in the wild lands,
+// and round the Hearth a compass, snow behind the village and warm country toward the pirate cove. The old fields are
+// written out here as the control.
 
 const noise2D = makeWorldNoise(DEFAULT_WORLD_SEED).noise2D;
 const before = (x, z) => ({
   moisture: noise2D(x * 0.005, z * 0.005) * 0.5 + 0.5,
   temperature: noise2D((x + 500) * 0.005, (z + 500) * 0.005) * 0.5 + 0.5,
 });
-const now = (x, z) => climateFields(noise2D, x, z);
+const now = (x, z) => climateAt(noise2D, x, z);
 
 /** The biome regions of an n x n grid `step` metres apart from (x0, z0), land only, by `fields`: the area-weighted
  *  mean span (the square root of the mean region area, each region weighted by its area), and each biome's share. */
@@ -61,7 +61,7 @@ function regions(fields, x0, z0, n, step) {
 // A 6.4 km square of the wild lands east of the Hearth, every column past HOME_CALM_OUTER.
 const WILD = { x0: 1200, z0: -3200, n: 400, step: 16 };
 
-describe('the wild lands are regions; the home valley keeps its climate', () => {
+describe('the land is regions, in the wild and at home', () => {
   const was = regions(before, WILD.x0, WILD.z0, WILD.n, WILD.step);
   const is = regions(now, WILD.x0, WILD.z0, WILD.n, WILD.step);
 
@@ -81,22 +81,23 @@ describe('the wild lands are regions; the home valley keeps its climate', () => 
     }
   });
 
-  it('every column of the home valley and the lair\'s arena has exactly the climate it had', () => {
-    const changed = [];
-    for (let x = -HOME_CALM_INNER; x <= HOME_CALM_INNER; x += 7) {
-      for (let z = -HOME_CALM_INNER; z <= HOME_CALM_INNER; z += 7) {
-        if (Math.hypot(x, z) > HOME_CALM_INNER) continue;
-        const a = before(x, z), b = now(x, z);
-        if (a.moisture !== b.moisture || a.temperature !== b.temperature) changed.push([x, z]);
+  it('home has snow on one side, warm country on the other toward the cove, and green between, in any world', () => {
+    for (const seed of [DEFAULT_WORLD_SEED, 777, 4242, 99, 31337]) {
+      const noise = makeWorldNoise(seed).noise2D, { x, z } = seaPlace(noise, landBeforeMissions(noise)), far = Math.hypot(x, z);
+      const at = (metres, aside = 0) => climateAt(noise, (x * metres - z * aside) / far, (z * metres + x * aside) / far).temperature;
+      expect(at(430), `seed ${seed}: the cove's side is not warm`).toBeGreaterThan(0.7);
+      expect(at(-430), `seed ${seed}: the far side is not snow`).toBeLessThan(0.3);
+      for (let a = -90; a <= 90; a += 15) for (let b = -90; b <= 90; b += 15) {
+        expect(at(a, b), `seed ${seed}: no green at the Hearth`).toBeGreaterThan(0.42);
+        expect(at(a, b), `seed ${seed}: no green at the Hearth`).toBeLessThan(0.68);
       }
     }
-    for (let a = 0; a < 360; a += 5) {
-      for (const r of [0, LAIR_CALM_INNER / 2, LAIR_CALM_INNER]) {
-        const x = LAIR_SITE.x + r * Math.cos((a * Math.PI) / 180), z = LAIR_SITE.z + r * Math.sin((a * Math.PI) / 180);
-        const p = before(x, z), q = now(x, z);
-        if (p.moisture !== q.moisture || p.temperature !== q.temperature) changed.push([x, z]);
-      }
-    }
-    expect(changed.slice(0, 5), `${changed.length} calm columns changed climate`).toEqual([]);
+  });
+
+  it('a home region spans hundreds of metres, where it spanned about a hundred', () => {
+    const square = [-HOME_CALM_INNER, -HOME_CALM_INNER, 125, 8];
+    const old = regions(before, ...square).span, span = regions(now, ...square).span;
+    expect(old, 'CONTROL: the old fields already made regions').toBeLessThan(200);
+    expect(span, `home regions span ${Math.round(span)} m, ${Math.round(old)} before`).toBeGreaterThan(280);
   });
 });

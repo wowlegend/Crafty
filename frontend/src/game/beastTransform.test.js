@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeTransformState, decideTransform,
-  ANTICIPATION_SEC, FORM_DURATION_SEC, COOLDOWN_SEC, ENDURANCE_SEC_PER_RANK,
+  ANTICIPATION_SEC, FORM_DURATION_SEC, COOLDOWN_SEC,
 } from './beastTransform.js';
 
 // S2-B1-M3: the beast-transform state machine is a PURE reducer (no React/store/Rapier) so the
@@ -109,10 +109,10 @@ describe('constants are sane', () => {
   });
 });
 
-describe('a longer roar: the form lasts ctx.formDurationSec (game/verbMods.js roarSec), read every tick', () => {
+describe('a longer roar: the form lasts ctx.formDurationSec, read every tick', () => {
   const since = 100;
   const inForm = { ...makeTransformState(), activeSince: since };
-  const longer = FORM_DURATION_SEC + 2 * ENDURANCE_SEC_PER_RANK;
+  const longer = FORM_DURATION_SEC + 6;
 
   it('a longer form is still on past the base length and ends at its own', () => {
     expect(decideTransform(inForm, base({ isBeast: true, now: since + FORM_DURATION_SEC, formDurationSec: longer })).action,
