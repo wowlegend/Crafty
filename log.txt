@@ -1,0 +1,37 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (53 s played in 10 s) {"weapon":"Hunting Spear"} {"steps":1617,"swings":8,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":155}
+STOP first errand (90 s played in 13 s) {} {"steps":2728,"jumps":65,"metres":15}
+::error title=The robot stopped at "first errand" (touch)::walking to the guide (-7, 11) took over 90 s | {"at":[-10.1,52.9,10.2],"health":"210/210","alive":true,"level":3,"coins":73,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP mine and forge (20 s played in 4 s) {} {"steps":621,"jumps":1,"metres":61}
+       11s talking to the smith opened showForge
+       12s talking to the smith opened showForge
+       14s talking to the smith opened showForge
+       16s talking to the smith opened showForge
+       18s talking to the smith opened showForge
+       20s talking to the smith opened showForge
+::error title=The robot stopped at "mine and forge" (touch)::talked to the smith six times without handing the second errand in | {"at":[13,53.9,-6.4],"health":"215/215","alive":true,"level":3,"coins":73,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (6 s played in 2 s) {"metres":28,"steps":62,"health":210} {"steps":190,"jumps":1,"metres":44}
+STOP first night (14 s played in 2 s) {} {"steps":415,"jumps":2,"metres":52}
+::error title=The robot stopped at "first night" (touch)::talked to the healer six times without the dawn errand | {"at":[7.6,52.8,9.4],"health":"210/210","alive":true,"level":3,"coins":75,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-41,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":100,"falls":1,"metres":3}
+       14s fell: {"at":[-41.1,44.8,8.9],"health":"0/230","alive":false,"level":4,"coins":87,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (56 s played in 8 s) {"metres":113,"level":4} {"steps":1706,"casts":5,"dodges":1,"jumps":1,"metres":144}
+ok   bell (112 s played in 23 s) {"walked":185,"level":6,"picks":3,"falls":1} {"steps":3406,"swings":5,"casts":4,"jumps":8,"metres":378}
+       120s walked 185 m to the bell
+ok   mirror (54 s played in 12 s) {"walked":168,"level":7,"falls":1} {"steps":1648,"swings":14,"casts":5,"dodges":2,"roars":2,"jumps":9,"metres":374}
+       244s walked 168 m to the mirror
+ok   pup (109 s played in 21 s) {"metres":330,"rode":276,"rodeFor":16} {"steps":3299,"swings":23,"casts":8,"dodges":4,"jumps":12,"metres":900}
+ok   tower (116 s played in 21 s) {"walked":404,"level":8,"falls":1} {"steps":3506,"swings":10,"casts":2,"jumps":11,"metres":580}
+       448s walked 404 m to the tower
+STOP captain (55 s played in 10 s) {} {"steps":1678,"swings":1,"casts":1,"jumps":7,"metres":450}
+       581s talking to the merchant opened showTradingInterface
+       583s talking to the merchant opened showTradingInterface
+       585s talking to the merchant opened showTradingInterface
+       587s talking to the merchant opened showTradingInterface
+       589s talking to the merchant opened showTradingInterface
+       591s talking to the merchant opened showTradingInterface
+::error title=The robot stopped at "captain" (touch)::talked to the merchant six times without the captain errand | {"at":[-12,53,-5.4],"health":"310/310","alive":true,"level":8,"coins":1132,"day":true,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (161 s played in 37 s) {"tries":1,"level":9,"weapon":"Hunting Spear"} {"steps":4881,"swings":112,"casts":16,"dodges":10,"roars":3,"jumps":9,"metres":1283}
+
+robot (touch): 11 of 15 legs, 15 min of play in 2.9 min; stopped at "first errand", "mine and forge", "first night", "captain"

@@ -1,0 +1,315 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 11,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.1281999999999535,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear"
+   },
+   "game": 53.361,
+   "real": 9.940099999999976,
+   "did": {
+    "steps": 1617,
+    "swings": 8,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 155
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "walking to the guide (-7, 11) took over 90 s | {\"at\":[-10.1,52.9,10.2],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":73,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 90.024,
+   "real": 12.749699999999953,
+   "did": {
+    "steps": 2728,
+    "jumps": 65,
+    "metres": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "talked to the smith six times without handing the second errand in | {\"at\":[13,53.9,-6.4],\"health\":\"215/215\",\"alive\":true,\"level\":3,\"coins\":73,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 20.493,
+   "real": 3.904900000000023,
+   "did": {
+    "steps": 621,
+    "jumps": 1,
+    "metres": 61
+   },
+   "said": [
+    "11s talking to the smith opened showForge",
+    "12s talking to the smith opened showForge",
+    "14s talking to the smith opened showForge",
+    "16s talking to the smith opened showForge",
+    "18s talking to the smith opened showForge",
+    "20s talking to the smith opened showForge"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "steps": 62,
+    "health": 210
+   },
+   "game": 6.27,
+   "real": 2.0468000000000464,
+   "did": {
+    "steps": 190,
+    "jumps": 1,
+    "metres": 44
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "talked to the healer six times without the dawn errand | {\"at\":[7.6,52.8,9.4],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":75,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 13.695,
+   "real": 1.8905,
+   "did": {
+    "steps": 415,
+    "jumps": 2,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.449,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -41,
+     9
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.3,
+   "real": 0.6695,
+   "did": {
+    "steps": 100,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "14s fell: {\"at\":[-41.1,44.8,8.9],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":87,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 4
+   },
+   "game": 56.298,
+   "real": 7.960400000000023,
+   "did": {
+    "steps": 1706,
+    "casts": 5,
+    "dodges": 1,
+    "jumps": 1,
+    "metres": 144
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 185,
+    "level": 6,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 112.398,
+   "real": 23.023599999999977,
+   "did": {
+    "steps": 3406,
+    "swings": 5,
+    "casts": 4,
+    "jumps": 8,
+    "metres": 378
+   },
+   "said": [
+    "120s walked 185 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 168,
+    "level": 7,
+    "falls": 1
+   },
+   "game": 54.384,
+   "real": 11.5515,
+   "did": {
+    "steps": 1648,
+    "swings": 14,
+    "casts": 5,
+    "dodges": 2,
+    "roars": 2,
+    "jumps": 9,
+    "metres": 374
+   },
+   "said": [
+    "244s walked 168 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 330,
+    "rode": 276,
+    "rodeFor": 16
+   },
+   "game": 108.867,
+   "real": 20.60829999999993,
+   "did": {
+    "steps": 3299,
+    "swings": 23,
+    "casts": 8,
+    "dodges": 4,
+    "jumps": 12,
+    "metres": 900
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 404,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 115.698,
+   "real": 20.713199999999954,
+   "did": {
+    "steps": 3506,
+    "swings": 10,
+    "casts": 2,
+    "jumps": 11,
+    "metres": 580
+   },
+   "said": [
+    "448s walked 404 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "talked to the merchant six times without the captain errand | {\"at\":[-12,53,-5.4],\"health\":\"310/310\",\"alive\":true,\"level\":8,\"coins\":1132,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 55.374,
+   "real": 10.34379999999993,
+   "did": {
+    "steps": 1678,
+    "swings": 1,
+    "casts": 1,
+    "jumps": 7,
+    "metres": 450
+   },
+   "said": [
+    "581s talking to the merchant opened showTradingInterface",
+    "583s talking to the merchant opened showTradingInterface",
+    "585s talking to the merchant opened showTradingInterface",
+    "587s talking to the merchant opened showTradingInterface",
+    "589s talking to the merchant opened showTradingInterface",
+    "591s talking to the merchant opened showTradingInterface"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Hunting Spear"
+   },
+   "game": 161.073,
+   "real": 36.67080000000005,
+   "did": {
+    "steps": 4881,
+    "swings": 112,
+    "casts": 16,
+    "dodges": 10,
+    "roars": 3,
+    "jumps": 9,
+    "metres": 1283
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  }
+ ]
+}
