@@ -17,7 +17,7 @@ import type { Phase } from './line.ts';
 import Serpent from './SerpentView.tsx';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
-const LINKS = 26, DROPS = 26, ROD = 9, ROD_M = 1.5;
+const LINKS = 26, ROD = 9, ROD_M = 1.5;
 const TAUT = new THREE.Color('#FF4A1C');
 const SHOWN_S = 3.6; // a caught fish turns in front of the player this long
 
@@ -59,12 +59,6 @@ function flotsamGeometry(id: string) {
 /** What is on screen between frames. */
 interface Seen {
   phase: Phase | null;
-  /** The last splash: seconds since, how big, and where. */
-  splash: number;
-  big: number;
-  sx: number;
-  sy: number;
-  sz: number;
   /** The catch's model, whose it is, seconds it has been shown, and where it is. */
   model: THREE.BufferGeometry | null;
   id: string | null;
@@ -76,28 +70,24 @@ interface Seen {
 
 export function FishingAir() {
   const monster = useGameStore((s) => s.fishMonster);
-  const line = useRef<THREE.InstancedMesh>(null), float = useRef<THREE.Mesh>(null), shade = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null), drops = useRef<THREE.InstancedMesh>(null), fish = useRef<THREE.Mesh>(null);
+  const line = useRef<THREE.InstancedMesh>(null), float = useRef<THREE.Mesh>(null), shade = useRef<THREE.Mesh>(null), fish = useRef<THREE.Mesh>(null);
   const kit = useMemo(() => ({
     float: floatGeometry(),
     disc: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
-    ringGeo: new THREE.RingGeometry(0.86, 1, 32).rotateX(-Math.PI / 2),
     floatMat: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() }),
     fishMat: new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient(), side: THREE.DoubleSide }),
     lineMat: new THREE.MeshBasicMaterial({ toneMapped: false }),
     shadeMat: new THREE.MeshBasicMaterial({ color: '#0A2A3A', transparent: true, opacity: 0, depthWrite: false }),
-    ringMat: new THREE.MeshBasicMaterial({ color: '#F2FBFF', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
-    dropMat: new THREE.MeshBasicMaterial({ color: '#DDF4FF' }),
   }), []);
-  const st = useRef<Seen>({ phase: null, splash: 9, big: 1, sx: 0, sy: 0, sz: 0, model: null, shown: 0, id: null, next: 0 });
-  const fly = useMemo(() => Array.from({ length: DROPS }, (_, i) => ({ a: i * 2.399, out: 0.5 + ((i * 7) % 10) / 9, up: 0.6 + ((i * 13) % 10) / 12 })), []);
+  const st = useRef<Seen>({ phase: null, model: null, shown: 0, id: null, next: 0 });
   useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); st.current.model?.dispose(); fishPose.cast = null; }, [kit]);
 
   useFrame((state, delta) => {
     const dt = worldDelta(delta), s = st.current;
     GameMethods.fishing?.step(dt);
     const c = fishPose.cast, cam = state.camera as THREE.PerspectiveCamera, time = worldNow() / 1000;
-    if (!line.current || !float.current || !shade.current || !ring.current || !drops.current || !fish.current) return;
-    const splash = (big: number) => { s.splash = 0; s.big = big; s.sx = fishPose.fx; s.sy = fishPose.fy; s.sz = fishPose.fz; };
+    if (!line.current || !float.current || !shade.current || !fish.current) return;
+    const splash = (big: number) => GameMethods.scatter?.splash(fishPose.fx, fishPose.fy, fishPose.fz, big * 0.6);
 
     const on = !!c && c.phase !== 'done';
     float.current.visible = line.current.visible = on;
@@ -174,23 +164,6 @@ export function FishingAir() {
       kit.shadeMat.opacity = 0.42 * near;
     }
 
-    s.splash += dt;
-    const k = s.splash / 0.8;
-    ring.current.visible = drops.current.visible = k < 1;
-    if (k < 1) {
-      ring.current.position.set(s.sx, s.sy + 0.12, s.sz);
-      ring.current.scale.setScalar((0.25 + 1.5 * Math.sqrt(k)) * s.big);
-      kit.ringMat.opacity = 0.7 * (1 - k);
-      const t = s.splash;
-      for (let i = 0; i < DROPS; i++) {
-        const d = fly[i], v = 1.1 * d.out * s.big, up = 3.6 * d.up * Math.sqrt(s.big);
-        _p.set(s.sx + Math.cos(d.a) * v * t, s.sy + up * t - 5.2 * t * t, s.sz + Math.sin(d.a) * v * t);
-        const size = 0.055 * s.big * (1 - k);
-        drops.current.setMatrixAt(i, _m.compose(_p, _q.identity(), _s.set(size, size * 1.6, size)));
-      }
-      drops.current.instanceMatrix.needsUpdate = true;
-    }
-
     // The catch: out of the water in an arc, then turning in the air before the player while the card is read.
     const card = useGameStore.getState().fishCard;
     const prey = c?.phase === 'land' && !c.prey.monster ? c.prey : null;
@@ -235,8 +208,6 @@ export function FishingAir() {
       <instancedMesh ref={line} args={[undefined, kit.lineMat, LINKS]} visible={false} frustumCulled={false}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
       <mesh ref={float} geometry={kit.float} material={kit.floatMat} visible={false} />
       <mesh ref={shade} geometry={kit.disc} material={kit.shadeMat} visible={false} renderOrder={3} />
-      <mesh ref={ring} geometry={kit.ringGeo} material={kit.ringMat} visible={false} renderOrder={4} />
-      <instancedMesh ref={drops} args={[undefined, kit.dropMat, DROPS]} visible={false} frustumCulled={false}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
       <mesh ref={fish} material={kit.fishMat} visible={false} frustumCulled={false} />
       {monster && <Serpent />}
     </group>

@@ -9,13 +9,12 @@ import { bound, canBind } from '../game/allegiance.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { FUSE_RADIUS, applyFusion, fuseKey, lookupHybrid } from '../game/hybrids.ts';
 import { wornAdds } from '../game/relics.ts';
-import { clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
+import { SOULBIND_JADE, clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
 import { FUSE_CHANNEL_SEC, SNARE_ARC, SNARE_CHANNEL_SEC, SNARE_HP_FRAC, decideFuse, decideSoulbind } from '../game/soulbind.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Frame, Self } from './self.ts';
 
 const SNARE_RANGE = 12;
-const SOULBIND_JADE = '#3DFFB0';
 
 /** The nearest one the aim holds that can be bound: hostile, no elite, no villager, at or under SNARE_HP_FRAC of its health. Asked every
  *  frame, for holding the aim is the skill. The one the thread is on keeps it, however near another steps. */

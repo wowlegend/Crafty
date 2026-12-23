@@ -212,8 +212,7 @@ export function makeDropsView() {
       const c = new THREE.Color(colour), top = Math.max(c.r, c.g, c.b, 0.01), tint: Tint = [(c.r / top) ** 1.5 * 1.3, (c.g / top) ** 1.5 * 1.3, (c.b / top) ** 1.5 * 1.3];
       if (fightLook.out < 0.5) return;
       const me = playerPoint(at), x = (at.x - me.x) * 0.5, z = (at.z - me.z) * 0.5;
-      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.5, cell: STAR, c: tint, flat: false, held: true });
-      flash({ x, y: -0.6, z, age: 0, life: 0.34, size: 0.55, cell: RING, c: tint, flat: false, held: true });
+      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.42, cell: STAR, c: tint, flat: false, held: true });
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 1.1 + Math.random(); speck(x, -0.6, z, Math.cos(a) * v, 0.7 + Math.random() * 1.4, Math.sin(a) * v, 0.35 + Math.random() * 0.25, 0.03, tint, 0, 2.4, 2, true); }
     },
     /** What it was leaves a body as it falls: a breath of motes off it, wherever it has been thrown to by then. */

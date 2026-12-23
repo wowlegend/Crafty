@@ -78,6 +78,8 @@ export const tower = missionLeg('tower', {
     await p.seconds(2.5);
     if (Math.abs(feet().n - plan.FRONT.n[1]) > 0.5) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
     await go(0, 14.6);
+    // Off by the way in, and round: straight home is back through the door.
+    for (const [x, z] of [[0, 40], [44, 30]]) await p.walk(s.at(x, 0, z), { within: 5, limit: 60, reach: 8, what: 'the way off the tower\'s terrace' });
     return { falls: p.tally.falls };
   },
 });
