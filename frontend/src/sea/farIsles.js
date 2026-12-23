@@ -12,6 +12,8 @@ import { vegRandom } from '../world/worldNoise.js';
 const STRIDE = 2;
 /** Ground lower than this never shows: the far water lies flat over it. */
 const SUNK = SEA_LEVEL - 2.4;
+/** The furthest a vertex sinks under a slope, metres (`under` below). */
+const SINK = 2.5;
 /** Rows of an island's columns read at a step. */
 const ROWS = 12;
 /** The share of columns that grow a tree (world/terrain.worker.js's foliage pass). */
@@ -45,9 +47,12 @@ export function* isleSteps({ sea, index, sample, means, noise2D, landAt, seed })
     positions.push(x, y, z); normals.push(nx / l, ny / l, nz / l); colors.push(c[0], c[1], c[2]);
     return positions.length / 3 - 1;
   };
+  // Where the loaded chunks end on a slope, this mesh must lie under theirs, never over it: over it, the sky shows through
+  // the step between the two. So a vertex sinks by its share of the fall beside it.
+  const under = (i, j) => heights[j * n + i] - Math.min(SINK, 0.45 * Math.max(0, h(i, j) - Math.min(h(i - 1, j), h(i + 1, j), h(i, j - 1), h(i, j + 1))));
   const vertex = (i, j) => {
     const k = j * n + i;
-    if (slot[k] < 0) slot[k] = push((i - reach) * STRIDE + 0.5, heights[k], (j - reach) * STRIDE + 0.5, h(i - 1, j) - h(i + 1, j), 2 * STRIDE, h(i, j - 1) - h(i, j + 1), tones[k]);
+    if (slot[k] < 0) slot[k] = push((i - reach) * STRIDE + 0.5, under(i, j), (j - reach) * STRIDE + 0.5, h(i - 1, j) - h(i + 1, j), 2 * STRIDE, h(i, j - 1) - h(i, j + 1), tones[k]);
     return slot[k];
   };
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {

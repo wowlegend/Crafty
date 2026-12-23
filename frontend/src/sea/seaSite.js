@@ -69,7 +69,7 @@ export function findSea(noise2D, landAt) {
       for (const s of keepOff) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r) cost += 1000 + (s.r - d); }
       const home = Math.atan2(-x, -z) / (Math.PI / 2);
       const turn = ((Math.round(home) % 4) + 4) % 4;
-      cost += Math.abs(home - Math.round(home)) * 40 + (r - RINGS[0]) * 0.05;
+      cost += Math.abs(home - Math.round(home)) * 90 + (r - RINGS[0]) * 0.05;
       if (best && cost >= best.cost) continue;
       const at = { x, z, turn };
 

@@ -52,6 +52,8 @@ function builtGround(lx, lz) {
 }
 const spot = (sea, lx, lz) => { const p = toWorld(sea, lx, lz); return Object.freeze({ x: p.x, y: builtGround(lx, lz), z: p.z }); };
 
+/** Where the walk ends in the sea's frame: on the cove's beach. */
+const WALK_END = 460;
 /** A ship's middle stands this far from the sand her bow is on. */
 const BOW_TO_MIDDLE = 11;
 
@@ -78,7 +80,7 @@ function recordOf(found) {
     tavern: Object.freeze({ ...spot(sea, TAVERN.x, TAVERN.z), half: TAVERN.half, yaw }),
     oldMan: spot(sea, OLD_MAN.x, OLD_MAN.z),
   });
-  return Object.freeze({ ...sea, yaw, r: SEA_R, edge: SHORE_EDGE, share: found.share, wet: found.wet, cove, islands: Object.freeze(islands) });
+  return Object.freeze({ ...sea, yaw, hearth: Object.freeze(toLocal(sea, 0, 0)), r: SEA_R, edge: SHORE_EDGE, share: found.share, wet: found.wet, cove, islands: Object.freeze(islands) });
 }
 
 // Keyed by the noise itself, as the mission sites are. The last one asked for is kept beside the map: one world is read
@@ -88,7 +90,7 @@ let lastNoise = null;
 let lastSea = null;
 
 /**
- * The world's pirate sea: { x, z, turn, yaw, r, edge, cove, islands, share, wet }. `landAt` is the world's land before any
+ * The world's pirate sea: { x, z, turn, yaw, hearth, r, edge, cove, islands, share, wet }. `landAt` is the world's land before any
  * mission or sea shapes it (world/heightAt.js landBeforeMissions).
  */
 export function pirateSea(noise2D, landAt) {
@@ -106,6 +108,14 @@ export function pirateSea(noise2D, landAt) {
 /** A point of the sea's frame in the world, and back (the mission sites' own frame). */
 export const seaToWorld = toWorld;
 export const worldToSea = toLocal;
+
+/** Half the width of the land that carries the walk to the cove, metres. */
+const NECK = 30;
+/** Metres from (lx, lz) to the straight walk between the Hearth and the cove's back. */
+function offTheWalk(hearth, lx, lz) {
+  const dx = hearth.x, dz = hearth.z - WALK_END, t = Math.min(1, Math.max(0, (lx * dx + (lz - WALK_END) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(lx - dx * t, lz - WALK_END - dz * t);
+}
 
 // ---- A column of it --------------------------------------------------------------------------------------------------------
 
@@ -142,6 +152,8 @@ export function seaAt(noise2D, wx, wz, landAt) {
   shore = Math.max(shore, HOME_KEEP + SHORE_EDGE + 6 + fine - Math.sqrt(d2));
   if (shore > INLAND) return null;
   if (nearCove) shore = smax(shore, coveShore(col.lx, col.lz), 14);
+  // The walk from the Hearth comes in dry: where it would cross an inlet, a neck of land carries it.
+  if (col.lz > 380) shore = smax(shore, NECK + 2 * fine - offTheWalk(sea.hearth, col.lx, col.lz), 14);
   col.shore = shore;
   col.open = shore < OFFING && !nearCove;
   return col;
@@ -197,7 +209,8 @@ export function coastColumn(c, noise2D, wx, wz, own) {
       block = q > 0 && coveSand(lx, lz, hold) ? SAND : 0;
     }
     const arms = coveArms(lx, lz);
-    if (groundOf(arms) > ground) { ground = groundOf(arms); block = armRock(lx, lz, arms) ? STONE : 0; }
+    if (groundOf(arms) > ground - 2.5) block = armRock(lx, lz, arms) ? STONE : 0;
+    if (arms > -40) ground = smax(ground, groundOf(arms), 4);
     ground = Math.min(ground, groundOf(dredged(lx, lz)));
   }
   const bed = oceanGroundY(0, own.n, OPEN);
@@ -240,12 +253,11 @@ export function seaTreeless(noise2D, wx, wz, landAt) {
 
 // ---- What grows ------------------------------------------------------------------------------------------------------------
 
-/** Metres between two palms' places, before each is shaken off its grid. */
-const PALM_STEP = 5.4;
-/** How thick they stand on each island, a share of the places, and the most there may be. */
+/** Each place's palms: metres between two of them (before each is shaken off its grid), the share of those places that
+ *  has one, and the most there may be. */
 const PALMS = Object.freeze({
-  wreck: [0.5, 40], skull: [0.4, 13], reef: [0.22, 11], sleeper: [0.3, 24], secret1: [0.35, 5], secret2: [0.3, 2], secret3: [0.3, 4],
-  secret4: [0.4, 7], secret5: [0.3, 6], cove: [0.62, 26],
+  wreck: [5.4, 0.5, 38], skull: [5.4, 0.55, 13], reef: [5.4, 0.35, 11], sleeper: [5.4, 0.32, 22], cove: [5.4, 0.62, 26],
+  secret1: [3.6, 0.5, 5], secret2: [3.6, 0.4, 2], secret3: [3.6, 0.4, 4], secret4: [3.2, 0.8, 5], secret5: [3.4, 0.7, 5],
 });
 /** A steady 0..1 for a place: the palms are the same on every machine. */
 const toss = (i, j, salt) => {
@@ -255,20 +267,23 @@ const toss = (i, j, salt) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+/** The points about a palm's foot that must lie nearly level with it, metres. */
+const AROUND = [[1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]];
+
 /** Every palm in the sea's own frame, found once: the islands are the same in every world. */
 let palms = null;
 function growPalms() {
   const out = [];
   const grow = (key, x0, x1, z0, z1, groundAt, clear, salt) => {
-    const [share, most] = PALMS[key];
+    const [step, share, most] = PALMS[key];
     const found = [];
-    for (let i = Math.ceil(x0 / PALM_STEP); i * PALM_STEP <= x1; i++) for (let j = Math.ceil(z0 / PALM_STEP); j * PALM_STEP <= z1; j++) {
+    for (let i = Math.ceil(x0 / step); i * step <= x1; i++) for (let j = Math.ceil(z0 / step); j * step <= z1; j++) {
       const luck = toss(i, j, salt);
       if (luck > share) continue;
-      const x = (i + (toss(i, j, salt + 1) - 0.5) * 0.8) * PALM_STEP, z = (j + (toss(i, j, salt + 2) - 0.5) * 0.8) * PALM_STEP;
+      const x = (i + (toss(i, j, salt + 1) - 0.5) * 0.8) * step, z = (j + (toss(i, j, salt + 2) - 0.5) * 0.8) * step;
       const up = groundAt(x, z);
       if (!(up >= 0.8 && up <= 7) || clear(x, z)) continue;
-      if (Math.hypot(groundAt(x + 1, z) - groundAt(x - 1, z), groundAt(x, z + 1) - groundAt(x, z - 1)) > 1) continue;
+      if (!(Math.max(...AROUND.map(([dx, dz]) => Math.abs(groundAt(x + dx, z + dz) - up))) < 1.05)) continue; // a slope, or a rock's foot
       found.push({ luck, x, z, up, scale: 0.8 + 0.45 * toss(i, j, salt + 3), yaw: toss(i, j, salt + 4) * Math.PI * 2 });
     }
     out.push(...found.sort((a, b) => a.luck - b.luck).slice(0, most));
