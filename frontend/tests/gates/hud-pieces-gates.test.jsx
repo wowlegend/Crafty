@@ -10,7 +10,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { hudMode } from '../../src/ui/hudLayout.js';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
-import { ObjectiveLine, ClueLine } from '../../src/ui/hud/Way.jsx';
+import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
@@ -95,14 +95,11 @@ describe('the vitals', () => {
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
   });
 
-  it('the powers and the clue take no room until one is given', () => {
-    render(<><Vitals gameSystems={FULL} /><ClueLine /></>);
-    expect([screen.queryByTestId('earned-power'), screen.queryByTestId('clue-line')]).toEqual([null, null]);
-    set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }], clue: 'The bell is under the hill' });
+  it('the earned powers take no room until one is given', () => {
+    render(<Vitals gameSystems={FULL} />);
+    expect(screen.queryByTestId('earned-power')).toBeNull();
+    set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
     expect(screen.getByTestId('earned-power').getAttribute('aria-label')).toBe('Dive');
-    expect(screen.getByTestId('clue-line').textContent).toBe('The bell is under the hill');
-    set({ clue: { key: 'hud.levelReached', vars: { level: 3 } } });
-    expect(screen.getByTestId('clue-line').textContent, 'a clue given as a key').toBe('Level 3');
   });
 });
 

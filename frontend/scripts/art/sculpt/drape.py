@@ -12,7 +12,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 import mesh
-from human import Cloud, Worn, catmull, normals
+from human import THREADS, Cloud, Worn, catmull, normals
 from sdf import Prim, Shell
 
 KEEP = os.environ.get('CRAFTY_DRAPES', os.path.expanduser('~/.cache/crafty-drapes'))
@@ -234,3 +234,15 @@ class Cloth(Worn):
         V, N = np.vstack([v + n * half, v - n * half, strip]), np.vstack([n, -n, out[on], out[on]])
         used, T = np.unique(T, return_inverse=True)
         return V[used], N[used], T.reshape(-1, 3)
+
+
+def covered(*over, margin=0.03, above=-9.0):
+    """For a garment's `hide`: where one of the Falls in `over` lies on it, `margin` metres in from that one's edges, over height `above`."""
+    def f(p):
+        out = np.zeros(len(p), bool)
+        for w in over:
+            d, _n, hem = w.cloud.near(p, w.hem)
+            far = w.cloud.tree.query(p, workers=THREADS[0])[0]
+            out |= (d < 0.006) & (hem > margin) & (far < 0.07)
+        return out & (p[:, 1] > above)
+    return f

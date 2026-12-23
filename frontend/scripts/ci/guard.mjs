@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { isSwitch, liveCommit, setLive } from './live.mjs';
+import { asks, isSwitch, liveCommit, setLive } from './live.mjs';
 import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -236,7 +236,10 @@ async function revert(unit, files) {
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
       if ((await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) })) !== 'success') return { why: `the revert is red: ${failedJobs(sha)}` };
-      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) return { sha };
+      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) {
+        if (met) asks(sha);
+        return { sha };
+      }
     }
     return { why: 'main kept moving' };
   } catch (e) {

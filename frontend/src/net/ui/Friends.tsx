@@ -20,9 +20,9 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
-import { cleanName, colourHex, nameText } from '../names.ts';
+import { colourHex, nameText } from '../names.ts';
 import type { Friend as Known } from '../play.ts';
-import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
@@ -33,6 +33,8 @@ import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
+import { TALL } from '../../powers/form.ts';
+import { WornDragon, type Flown } from '../../powers/fx/WornDragon.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
@@ -535,10 +537,9 @@ const SWING_MS = 700;
 
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
-  const name = cleanName(f.name);
-  const look = (name[0] * 7 + name[1]) % LOOKS;
   const parts = sharedParts();
-  const gltf = useHero(look);
+  const [who, setWho] = useState(f.hero ?? 0);
+  const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
   const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
@@ -549,7 +550,9 @@ function Friend({ f }: { f: Known }) {
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
-  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null });
+  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null, size: 1, wings: 0 });
+  const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
+  const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => f.weapon, [f]);
   const charged = useCallback(() => f.held === true, [f]);
@@ -602,8 +605,17 @@ function Friend({ f }: { f: Known }) {
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
+    if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
-    body.current.visible = built && !!hero && !form && m.sunk < 0.999;
+    // Grown as tall as the trees, or a dragon (powers/form.ts).
+    const giant = alive && f.beast === 'giant', dragon = alive && f.beast === 'dragon';
+    s.size += ((giant ? TALL : 1) - s.size) * (1 - exp(-dt * 6));
+    s.wings += ((dragon ? 1 : 0) - s.wings) * (1 - exp(-dt * 6));
+    if (dragon && !winged) setWinged(true);
+    root.current.scale.setScalar(s.size);
+    body.current.visible = built && !!hero && !form && s.wings < 0.5 && m.sunk < 0.999;
+    flown.on = s.wings;
+    if (s.wings > 0.01) Object.assign(flown, { x, y: feet + 0.95, z, yaw: num(f.yaw), pitch: num(f.pitch), vx: m.vx, vy: m.vy, vz: m.vz, breathes: now - num(f.swingAt, -1e9) < 750 && !f.heavy });
     if (form) {
       const yaw = num(f.yaw), v = m.speed, d = beast.deed;
       d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
@@ -622,10 +634,9 @@ function Friend({ f }: { f: Known }) {
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
       }
       if (l.now) {
-        hero.ready(m.cast, l.now.body.clasping);
         const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
-        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
         hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
@@ -666,7 +677,7 @@ function Friend({ f }: { f: Known }) {
     }
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
-    const tall = form ? form.height + 0.6 : 2.35;
+    const tall = form ? form.height + 0.6 : s.wings > 0.5 ? 3.4 : 2.35 * s.size;
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
@@ -737,6 +748,7 @@ function Friend({ f }: { f: Known }) {
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
+      {winged && <WornDragon read={() => flown} />}
       <primitive object={trail.mesh} />
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />

@@ -923,9 +923,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
-    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
-    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
-    clue: null,
+    // The rounds beside the vitals for the powers earned (ui/hud/Vitals.tsx EarnedPowers).
     powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
@@ -1238,7 +1236,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+        // All of it met the shield (powers/ward.ts).
+        if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1389,11 +1390,12 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
-            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was, with every place it
+            // had: a squad over its cap is let go for good (world/SquadAISystem.tsx).
             const _book = liveRunes(prog?.runeBook);
             const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
             if (!_book && prog) {
-                _talentRefund.unlockedTalents = (_talentRefund.unlockedTalents.soulbind_snare ?? 0) > 0 ? { soulbind_snare: 1 } : {};
+                _talentRefund.unlockedTalents = Object.fromEntries(Object.entries(_talentRefund.unlockedTalents).filter(([id]) => id.startsWith('soulbind_')));
                 _talentRefund.talentPoints = 0;
             }
             const coins = prog?.coins ?? state.coins;

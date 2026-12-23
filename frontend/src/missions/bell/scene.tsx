@@ -16,7 +16,9 @@ import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, VE
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
-import { siteYaw } from '../sites.ts';
+import { siteYaw, toWorld } from '../sites.ts';
+import { placeLandmark, removeLandmark } from '../../world/landmarkDesigns.ts';
+import { FALLEN_KING } from './site.ts';
 import { Stonework } from '../StoneworkView.tsx';
 import { weathered } from '../stonework.ts';
 import { Burst } from '../Burst.tsx';
@@ -251,6 +253,17 @@ function WayIn({ shut }: { shut: boolean }) {
       <GlowLamp at={[-0.6, BOWL_H - 10, -7.6]} lamp={5} />
     </>
   );
+}
+
+/** The king whose hall this was: his head lies over it, and is seen from the way there. */
+export function BellFar({ run }: RunProps) {
+  const site = run.site();
+  useEffect(() => {
+    if (!site) return;
+    placeLandmark({ key: 'bell-king', kind: 'king', ...toWorld(site, FALLEN_KING.x, FALLEN_KING.z), yaw: siteYaw(site) });
+    return () => removeLandmark('bell-king');
+  }, [site]);
+  return null;
 }
 
 export function BellScene({ run }: RunProps) {

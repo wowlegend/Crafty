@@ -21,7 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { liveCommit, setLive, SITE } from '../ci/live.mjs';
+import { isSwitch, ledger, liveCommit, next, setLive, SITE } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -64,9 +64,17 @@ export async function liveLine(sha = 'origin/main') {
   const live = await liveCommit();
   if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
   git('fetch', '--quiet', 'origin', 'main');
-  const behind = Number(git('rev-list', '--count', '--first-parent', `${live}..origin/main`));
+  const since = tryGit('log', '--first-parent', '--format=%s', `${live}..origin/main`);
+  if (since === null) return `live        ${live.slice(0, 10)}, which this clone does not have: git fetch --unshallow`;
+  const behind = since.split('\n').filter((s) => s && !isSwitch(s)).length;
   const has = tryGit('merge-base', '--is-ancestor', sha, live) !== null;
-  return `live        ${live.slice(0, 10)}: ${has ? (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE') : `${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet (main is ${behind} ahead; it goes live every twenty minutes at most)`}`;
+  const said = `live        ${live.slice(0, 10)}: `;
+  if (has || !behind) return said + (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE');
+  const clock = (ms) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
+  const books = ledger(), at = next(books);
+  const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
+  const when = at > Date.now() ? `the next version goes out from ${clock(at)}` : 'the next goes out with the next car that lands, or once no car is on the line';
+  return `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. ${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', an hour after the last, because the full suite says the game cannot be played'}`;
 }
 
 /** The landing lines `orient` prints. */
