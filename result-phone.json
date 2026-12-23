@@ -1,0 +1,115 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.7944000000000233,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 174,
+    "kegBalls": 1,
+    "wreck": 230,
+    "eyeBalls": 2,
+    "skull": 333,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 396,
+    "bottle": 414,
+    "the X": 449,
+    "level": 11
+   },
+   "game": 449.196,
+   "real": 194.869,
+   "did": {
+    "steps": 13612,
+    "swings": 80,
+    "casts": 17,
+    "dodges": 18,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 36,
+    "metres": 5062
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-phone.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "buck": 12,
+     "stand": 27,
+     "walk": 6,
+     "reel": 3,
+     "stomp": 3,
+     "swat": 5
+    },
+    "falls": 0,
+    "thrown": 0,
+    "level": 11
+   },
+   "game": 134.673,
+   "real": 63.631,
+   "did": {
+    "steps": 4081,
+    "swings": 99,
+    "jumps": 1,
+    "metres": 853
+   },
+   "said": [
+    "614s the giant lies down: {\"acts\":{\"buck\":12,\"stand\":27,\"walk\":6,\"reel\":3,\"stomp\":3,\"swat\":5},\"falls\":0,\"thrown\":0}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-phone.jpg"
+  }
+ ],
+ "turned": [
+  {
+   "name": "while the captain talks",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [
+    "covered: \"Arr! A ghost ship ripped my treasure map in \" (mission-card) by \"I\" (crosshair)"
+   ],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-upright-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "while the captain talks",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-sideways-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-upright-at-the-ship-s-wheel-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-sideways-at-the-ship-s-wheel-phone.jpg"
+  }
+ ]
+}

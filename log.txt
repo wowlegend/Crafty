@@ -1,0 +1,15 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... maps, 45 s: 3870 steps, {"at":[152.7,53.3,-222.3],"health":"355/355","alive":true,"level":10,"coins":1716,"day":false,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":null,"foes":["emberhusk 1 m","zombie 5.6 m","moss_brute 15.7 m"],"panel":[]}
+  turned upright while the captain talks: covered: "Arr! A ghost ship ripped my treasure map in " (mission-card) by "I" (crosshair)
+  turned sideways while the captain talks: nothing wrong, 1.25 dots a pixel
+  turned upright at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  turned sideways at the ship's wheel: nothing wrong, 1.25 dots a pixel
+  ... maps, 90 s: 5810 steps, {"at":[-54.8,31.7,-541.6],"health":"375/375","alive":true,"level":11,"coins":1816,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.hull","record":{"heard":true,"seen":true,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 135 s: 9205 steps, {"at":[273.2,31.4,-686.5],"health":"375/375","alive":true,"level":11,"coins":1881,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.path","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":3,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... maps, 180 s: 12547 steps, {"at":[-170.3,31.4,-865.7],"health":"375/375","alive":true,"level":11,"coins":2012,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.sleeper","record":{"heard":true,"seen":true,"wreck":true,"m1":true,"m2":true,"m3":true,"island":false,"dig":false,"done":false,"eyes":3,"ghost":5,"bottle":{"x":-198,"z":42},"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   maps (449 s played in 195 s) {"captain":174,"kegBalls":1,"wreck":230,"eyeBalls":2,"skull":333,"shown":1,"ghostBalls":9,"ghost ship":396,"bottle":414,"the X":449,"level":11} {"steps":13612,"swings":80,"casts":17,"dodges":18,"heavies":1,"roars":1,"jumps":36,"metres":5062}
+  ... giant, 45 s: 16934 steps, {"at":[23.1,41.5,-1157.2],"health":"340/375","alive":true,"level":11,"coins":2212,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"giant","goal":"mission.giant.go.up","record":{"heard":true,"seen":true,"woke":true,"broken":3,"open":false,"beaten":0,"done":false,"owed":false,"lastNight":null},"foes":[],"panel":[]}
+ok   giant (135 s played in 64 s) {"acts":{"buck":12,"stand":27,"walk":6,"reel":3,"stomp":3,"swat":5},"falls":0,"thrown":0,"level":11} {"steps":4081,"swings":99,"jumps":1,"metres":853}
+       614s the giant lies down: {"acts":{"buck":12,"stand":27,"walk":6,"reel":3,"stomp":3,"swat":5},"falls":0,"thrown":0}
+
+robot (phone): 3 of 3 legs, 10 min of play in 4.3 min
