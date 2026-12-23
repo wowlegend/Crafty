@@ -1,0 +1,157 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.3443000000000174,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 29.964,
+   "real": 7.645100000000006,
+   "did": {
+    "steps": 908,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 152
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "9",
+    "left": 16
+   },
+   "game": 64.224,
+   "real": 1.6422000000000117,
+   "did": {
+    "steps": 128,
+    "metres": 29
+   },
+   "said": [
+    "111s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 15.807,
+   "real": 4.149199999999983,
+   "did": {
+    "steps": 479,
+    "swings": 4,
+    "metres": 82
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 1,
+    "wood": 3,
+    "dug": 13,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 21.714,
+   "real": 68.0504,
+   "did": {
+    "steps": 658,
+    "jumps": 1,
+    "metres": 30
+   },
+   "said": [
+    "162s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2
+   },
+   "game": 1334.244,
+   "real": 21.81270000000001,
+   "did": {
+    "steps": 4068,
+    "casts": 2,
+    "metres": 29
+   },
+   "said": [
+    "1517s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 20,
+    "steps": 64,
+    "health": 265
+   },
+   "game": 41.283,
+   "real": 10.095799999999988,
+   "did": {
+    "steps": 1251,
+    "swings": 32,
+    "casts": 2,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 11,
+    "falls": 1,
+    "metres": 183
+   },
+   "said": [
+    "1563s fell: {\"at\":[-10.7,54.6,12.4],\"health\":\"0/265\",\"alive\":false,\"level\":5,\"coins\":178,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.9 m\",\"emberhusk 3.2 m\",\"zombie 3.4 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ],
+ "turned": []
+}

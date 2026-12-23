@@ -1,0 +1,14 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (30 s played in 8 s) {"weapon":"Reaver"} {"steps":908,"swings":20,"casts":11,"dodges":3,"roars":1,"jumps":1,"metres":152}
+ok   first errand (64 s played in 2 s) {"level":3,"coins":64,"at":"9","left":16} {"steps":128,"metres":29}
+       111s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (16 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":479,"swings":4,"metres":82}
+  ... works, 45 s: 3262 steps, {"at":[22.3,54.5,-7.5],"health":"245/245","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 68 s) {"tree":"oak","chops":1,"wood":3,"dug":13,"built":5,"broken":4} {"steps":658,"jumps":1,"metres":30}
+::warning title=A known fault (touch)::162s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1334 s played in 22 s) {"casts":2,"lit":1,"blows":1,"grown":1,"greats":1,"burst":2} {"steps":4068,"casts":2,"metres":29}
+       1517s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (41 s played in 10 s) {"metres":20,"steps":64,"health":265} {"steps":1251,"swings":32,"casts":2,"dodges":6,"roars":2,"jumps":11,"falls":1,"metres":183}
+       1563s fell: {"at":[-10.7,54.6,12.4],"health":"0/265","alive":false,"level":5,"coins":178,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","emberhusk 3.2 m","zombie 3.4 m","zombie 3.5 m"],"panel":[]}
+
+robot (touch): 7 of 7 legs, 25 min of play in 1.9 min
