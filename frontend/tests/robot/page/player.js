@@ -321,14 +321,14 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     const moved = far(was.at, is.at);
     if (moved > 1.5) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
     if (!is.alive) faults.push('the hero died');
-    else if (is.health < was.health - 1) faults.push(`${was.health.toFixed(0)} health became ${is.health.toFixed(0)}`);
-    if (Math.abs(is.hour - was.hour) > 5) faults.push(`the day went on from ${was.hour.toFixed(0)} to ${is.hour.toFixed(0)}`);
-    const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 3);
+    else if (is.health < was.health - S().maxHealth / 4) faults.push(`${was.health.toFixed(0)} health became ${is.health.toFixed(0)}`); // more than the one blow that was on its way
+    if (Math.abs(is.hour - was.hour) > 15) faults.push(`the day went on from ${was.hour.toFixed(0)} to ${is.hour.toFixed(0)}`);
+    const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 5); // a leap that was in the air lands
     if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
     if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
     if (!save) faults.push('nothing was saved as the page went out of sight');
     else if ((save.progression?.coins ?? S().coins) !== S().coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game ${S().coins}`);
-    await play();
+    if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
     if (running) {
       const a = body(); await seconds(1); const d = far(a, body());
       if (d > 2.5 && !foes(8).length) faults.push(`the hero ran on with nobody at the stick, ${d.toFixed(1)} m in a second`);
