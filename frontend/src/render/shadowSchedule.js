@@ -36,6 +36,18 @@ let casterEpoch = 0;
 export function markShadowCastersChanged() {
   casterEpoch += 1;
 }
+const MOVED_M = 0.02;
+const TURNED = Math.cos((0.25 * Math.PI) / 180); // half a degree, the sun's own step, as a quaternion's dot has it
+const stood = new WeakMap();
+/** `o` casts a shadow and is no mob, villager, ally or pickup, which Atmosphere.jsx watches itself: a friend, a bell, a
+ *  mirror. Call it each frame after posing it: the shadow follows once it has moved or turned enough to see. */
+export function casterMoved(o) {
+  const was = stood.get(o);
+  if (was && was.position.distanceTo(o.position) < MOVED_M && Math.abs(was.quaternion.dot(o.quaternion)) > TURNED) return;
+  if (was) { was.position.copy(o.position); was.quaternion.copy(o.quaternion); }
+  else stood.set(o, { position: o.position.clone(), quaternion: o.quaternion.clone() });
+  markShadowCastersChanged();
+}
 export function shadowCasterEpoch() {
   return casterEpoch;
 }

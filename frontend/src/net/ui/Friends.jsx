@@ -26,6 +26,7 @@ import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
+import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
@@ -652,6 +653,7 @@ export function stepMotion(m, f, dt, now) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
+const SHADOW_M = 80; // past the sun's shadow at any tier
 // The ink line is a width on the screen, so it thins with the figure past the first and goes past the second: at 20 m a
 // full one would cover a third of the colour a friend is known by.
 const INK_FULL_M = 8, INK_M = 45;
@@ -832,6 +834,7 @@ function Friend({ f }) {
     root.current.position.set(x, feet, z);
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
+    if (dist < SHADOW_M) { if (m.arc > 0.01) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const form = alive && Object.hasOwn(BEAST_FORMS, f.beast) ? beastGeometry(f.beast) : null;
     body.current.visible = built && !form && m.sunk < 0.999;
