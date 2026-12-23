@@ -23,7 +23,7 @@ export function gameIsUp(s: Partial<GameState> | null | undefined, active: boole
 
 /**
  * May input act on the world: the game has the input, the player is alive, no surface is up, and no moment is being
- * filmed (missions/shotFrames.ts). Not gameStarted:
+ * filmed (missions/shot.ts). Not gameStarted:
  * in play `active` is raised only by a granted lock or the touch entry, both of which mark the game started, and the
  * e2e suite's forcePlay raises it without starting the game (tests/e2e/_boot.js). `active` is getInput().active.
  */

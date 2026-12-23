@@ -29,12 +29,12 @@ import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
-import { makeRing } from './mend/ringStone.ts';
+import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
-import { ringShapes } from './mend/Ring.tsx';
+import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective } from './hud.tsx';
-import { overdue } from './shotFrames.ts';
+import { overdue } from './shot.ts';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
 

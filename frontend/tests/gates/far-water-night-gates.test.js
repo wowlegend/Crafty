@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { ShaderLib } from 'three';
 import * as W from 'three/webgpu';
 import { farWaterNight, farWaterNightGlsl, FAR_WATER_Y } from '../../src/world/farWater.js';
-import { makeFarMaterial } from '../../src/world/FarField.tsx';
-import { farFieldVertices, farInnerRadius, layerMeanLinear, snapCentre, FAR_OUTER, FAR_SKIRT, FAR_SECTORS, FAR_WATER_LINEAR } from '../../src/world/farRings.ts';
+import { makeFarMaterial } from '../../src/world/FarFieldView.tsx';
+import { farFieldVertices, farInnerRadius, layerMeanLinear, snapCentre, FAR_OUTER, FAR_SKIRT, FAR_SECTORS, FAR_WATER_LINEAR } from '../../src/world/farField.ts';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { NIGHT_DESAT, nightOf } from '../../src/render/oceanLook.js';
@@ -20,7 +20,7 @@ import { sampleMood } from '../../src/render/mood.js';
  *
  * Mutation proofs (sh scripts/dev/mutate.sh, each RED):
  *   N1 the far night term is off (its weight 0)                    src/world/farWater.js
- *   N2 the GLSL patch leaves the term out                          src/world/FarField.jsx
+ *   N2 the GLSL patch leaves the term out                          src/world/FarFieldView.tsx
  */
 
 const FRACTIONS = [0.2, 0.25, 0.48, 0.52, 0.55, 0.6, 0.75, 0.9];
@@ -48,7 +48,7 @@ describe('the far water\'s night term', () => {
     const ringEnd = v.positions.length - FAR_SECTORS * 3;
     expect(v.positions[ringEnd + 1], 'SETUP: the last row is not the skirt').toBeCloseTo(v.positions[ringEnd - FAR_SECTORS * 3 + 1] - FAR_SKIRT, 4);
     for (let i = 0; i < ringEnd; i += 3) {
-      // The open sea and a river by their colour, a shoal (sand showing through, farRings.ts SHOAL_M) by its column.
+      // The open sea and a river by their colour, a shoal (sand showing through, farField.js SHOAL_M) by its column.
       const isWater = [0, 1, 2].every((k) => Math.abs(v.colors[i + k] - FAR_WATER_LINEAR[k]) < 1e-6)
         || surfaceBlockAt(v.positions[i], v.positions[i + 2]).isWater;
       const t = farWaterNight(v.positions[i + 1], midnight);

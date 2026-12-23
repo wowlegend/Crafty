@@ -3,7 +3,7 @@ import {
   LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl,
   markChunkLoaded, markChunkUnloaded, loadedChunkSet, loadedChunksVersion, chunkOf,
 } from '../../src/world/loadedChunks.js';
-import { FAR_OUTER } from '../../src/world/farRings.ts';
+import { FAR_OUTER } from '../../src/world/farField.ts';
 
 /**
  * THE FAR FIELD STEPS ASIDE FOR REAL TERRAIN — a mask of loaded chunks the ring's fragment shader discards over

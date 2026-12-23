@@ -8,7 +8,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type LazyExoticComponent } from 'react';
 import { PanelBoundary, onceRetrying } from '../ui/panels/lazyPanels.js';
 
-const loadFarField = onceRetrying(() => import('./FarField.tsx').then((m) => ({ default: m.FarField })));
+const loadFarField = onceRetrying(() => import('./FarFieldView.tsx').then((m) => ({ default: m.FarField })));
 let FarFieldLazy: LazyExoticComponent<ComponentType<{ renderDistance: number }>> | null = null;
 export const FAR_FIELD_RETRIES = 4;
 export const FAR_FIELD_RETRY_MS = 4000;

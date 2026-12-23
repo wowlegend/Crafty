@@ -1,4 +1,4 @@
-// ringStone.ts: the great broken ring before the Hearth. A piece of it rises and joins for each part of the story that is done, the
+// ring.ts: the great broken ring before the Hearth. A piece of it rises and joins for each part of the story that is done, the
 // next time the player is home to see it; the giant's treasure closes it. Before it lie five stones with the same signs: Talk
 // on one whose mission is done goes there, and Talk by a mended place comes home.
 //
@@ -10,7 +10,7 @@ import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
-import { film } from '../shotFrames.ts';
+import { film } from '../shot.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { RING } from './arcs.ts';
 import { stepHeight } from './shards.ts';

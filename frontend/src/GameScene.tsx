@@ -247,7 +247,7 @@ export const GameScene = React.memo(function GameSceneRender({
         camera={{
           fov: 75,
           near: 0.1,
-          // Past the horizon ring (world/farRings.ts HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
           far: 3000,
           position: [0, 30, 0]
         }}
@@ -400,7 +400,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <Ocean />
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
-            formula (world/farRings.ts). Without it the world ended in fog at ~72 m while the camera sees 500. */}
+            formula (world/farField.js). Without it the world ended in fog at ~72 m while the camera sees 500. */}
         <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").
