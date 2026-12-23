@@ -86,13 +86,16 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest)  | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
+ * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
  * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
  */
 export function talkToNearest(store) {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   if (kindleIfNear(store)) return 'kindle';
+  // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
+  if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
   if (GameMethods.mission?.use()) return 'mission';
+  if (GameMethods.ship?.use()) return 'ship';
   const cam = store.gameCamera;
   const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
   if (!villager) {
@@ -138,12 +141,13 @@ export function talkToNearest(store) {
 const CHEST_RANGE = 4.5;
 
 /** What the talk verb would do from here, in talkToNearest's own order, without doing it: { act: 'kindle' | 'talk' | 'chest' |
- *  'hold' | 'fish', who }, or null when a press would do nothing. */
+ *  'hold' | 'fish' | 'ship', who, line }, or null when a press would do nothing. */
 export function actNear(store) {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   const out = store.hearthLit === false || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
+  if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
   const v = nearestVillager(store.gameCamera.position.x, store.gameCamera.position.z);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   const at = store.playerPosition;

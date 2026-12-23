@@ -202,6 +202,7 @@ button.act { top: calc(50% + 44px); z-index: 43; pointer-events: auto; padding: 
 /* a long name must end short of the thumb's column */
 .hud[data-hud='phone'] button.act { left: calc(50% - 22px); font-size: 18px; gap: 7px; padding-inline: 11px 15px; }
 button.act.cut { position: absolute; }
+.act[data-away], button.act[data-away] { top: auto; bottom: calc(var(--b) + 96px); font-size: 18px; opacity: 0.86; }
 
 /* ── What someone says ── */
 .says { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); z-index: 30; transform: translateX(-50%); width: min(560px, calc(100vw - 36px)); padding: 16px 26px 17px; text-align: center;

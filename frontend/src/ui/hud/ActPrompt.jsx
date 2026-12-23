@@ -10,7 +10,7 @@ import { Icon, Key } from '../primitives/index.js';
 import { useHudMode } from '../hudLayout.js';
 
 const LOOK_MS = 200;
-const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish' };
+const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship' };
 
 export const ActPrompt = React.memo(() => {
   const t = useT();
@@ -19,18 +19,19 @@ export const ActPrompt = React.memo(() => {
   useEffect(() => {
     const look = () => setNear((was) => {
       const now = actNear(useGameStore.getState());
-      return now?.act === was?.act && now?.who === was?.who ? was : now;
+      return now?.act === was?.act && now?.who === was?.who && now?.line === was?.line ? was : now;
     });
     look();
     const id = setInterval(look, LOOK_MS);
     return () => clearInterval(id);
   }, []);
   if (!near) return null;
-  const line = t(`act.${near.act}`, { who: npcName(t, near.role, near.who) });
-  if (keys) return <div data-testid="act-prompt" data-act={near.act} className="act halo"><Key>G</Key>{line}</div>;
+  const line = near.line ? t(near.line) : t(`act.${near.act}`, { who: npcName(t, near.role, near.who) });
+  const away = near.line === 'ship.word.wheel' ? '' : undefined; // at the wheel the sea ahead is what matters
+  if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   // It acts on the click, not the lift: a panel that opened under the finger would take the click that follows the lift.
   return (
-    <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} className="act cut" onClick={() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); }}>
+    <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" onClick={() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); }}>
       <Icon name={ICON[near.act]} size={24} />{line}
     </button>
   );

@@ -20,11 +20,12 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 // reached into its shore-ramp share (world/heightAt.js riverAt); the home valley's two kept theirs. On, natural ground
 // is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a crack, before and
 // after a dig on their seam. All four were retaken when the meadow's clumps (world/meadow.js) took the place of the grass
-// tops; (0, 0) again when they met the eased Hearth ground.
+// tops; (0, 0) again when they met the eased Hearth ground, and (-375, -375) when a beach took sand's own tint
+// (world/biomeTable.js groundBiomeId).
 const TODAY = [
   [2, -3, '3ff9a93fc479686d5c2eb5439e8ac146'],
   [0, 0, 'f74fe835fed8aecb85734971374ae99f'],
-  [-375, -375, '51998b239af9bf48d052e51e76bbd29f'],
+  [-375, -375, '23d197d70b77aeb79d7efad5d8fc56c1'],
   [2, 153, 'df31c834dfb9bba4ef4266b960029022'],
 ];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
