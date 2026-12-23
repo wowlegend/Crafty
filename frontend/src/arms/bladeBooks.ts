@@ -81,7 +81,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       return !open;
     },
     takes: callAxe,
-    runs: (move, at, way) => bladeRuns(strikeOf(move), at, way),
+    runs: (move, at, way, soles) => bladeRuns(strikeOf(move), at, way, soles),
     over() {
       if (open) GameMethods.powers?.done(met);
       open = false;
