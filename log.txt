@@ -1,0 +1,9 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (31 s played in 7 s) {"weapon":"Tidepiercer"} {"steps":925,"swings":15,"casts":11,"dodges":6,"roars":1,"jumps":4,"metres":132}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"9","left":17} {"steps":30,"metres":3}
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":325,"metres":54}
+ok   powers (226 s played in 35 s) {"casts":24,"lit":11,"blows":1,"grown":4,"greats":10,"burst":1} {"steps":6853,"swings":1,"casts":24,"jumps":1,"falls":1,"metres":92}
+       291s fell: {"at":[-7.4,52.7,1.4],"health":"0/265","alive":false,"level":4,"coins":110,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.2 m","zombie 3.3 m","emberhusk 5.7 m","zombie 6.8 m"],"panel":[]}
+ok   watchtower (17 s played in 3 s) {"metres":47,"steps":92,"health":305} {"steps":505,"jumps":7,"metres":102}
+
+robot (touch): 6 of 6 legs, 5 min of play in 0.9 min
