@@ -1,0 +1,20 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+ok   first fight (28 s played in 8 s) {"weapon":"Reaver"} {"steps":852,"swings":19,"casts":9,"dodges":4,"roars":1,"metres":161}
+ok   first errand (3 s played in 1 s) {"level":3,"coins":67,"at":"12","left":16} {"steps":99,"jumps":1,"metres":24}
+ok   mine and forge (9 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":266,"metres":53}
+STOP powers (100 s played in 15 s) {} {"steps":3024,"casts":3,"metres":146}
+::error title=The robot stopped at "powers" (touch)::the three rules were not seen: {"casts":3,"lit":2,"blows":1,"grown":0,"greats":0,"burst":0} | {"at":[-36.5,46.8,-29.1],"health":"245/245","alive":true,"level":4,"coins":91,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (11 s played in 5 s) {"metres":83,"steps":171,"health":225} {"steps":336,"jumps":1,"metres":117}
+ok   first night (218 s played in 40 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6596,"swings":97,"casts":19,"dodges":25,"heavies":1,"roars":3,"jumps":6,"metres":562}
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+ok   death (3 s played in 3 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       16s fell: {"at":[8.2,52.9,9],"health":"0/285","alive":false,"level":6,"coins":245,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (199 s played in 31 s) {"metres":113,"level":7} {"steps":6029,"swings":18,"casts":8,"dodges":6,"heavies":1,"roars":1,"jumps":1,"metres":350}
+ok   bell (99 s played in 24 s) {"walked":142,"level":7,"picks":3,"falls":1} {"steps":2996,"swings":1,"casts":5,"jumps":6,"metres":344}
+       254s walked 142 m to the bell
+       288s a fireball at the low bell met nothing: 174 mana, {"x":160.010986328125,"y":36.62009994506836,"z":41.01479721069336}, looking [-95.4,-0.1]
+ok   mirror (56 s played in 16 s) {"walked":169,"level":8,"falls":1} {"steps":1690,"swings":4,"casts":3,"dodges":2,"roars":1,"jumps":9,"metres":338}
+       374s walked 169 m to the mirror
+ok   pup (113 s played in 29 s) {"metres":421,"rode":275,"rodeFor":19} {"steps":3431,"swings":14,"casts":8,"dodges":4,"jumps":9,"metres":956}
+ok   tower (150 s played in 37 s) {"walked":401,"level":9,"falls":1} {"steps":4554,"swings":99,"casts":11,"dodges":19,"heavies":2,"roars":1,"jumps":8,"metres":834}
+       626s walked 401 m to the tower
