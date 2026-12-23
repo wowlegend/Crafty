@@ -79,9 +79,9 @@ interface Body extends Marks {
   chargedUntil?: number;
   wetUntil?: number;
   /** Off its feet, hanging in the air. */
-  /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
-  stillUntil?: number;
+  /** A shade has its eye until then, and where the shade stands, at a player's eye (powers, Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
   lureUntil?: number;
+  lureAt?: Point;
   leaptAt?: number;
   riseFor?: number;
   /** It was a blade that sent it up, and nothing of the void is in it. */
@@ -102,7 +102,6 @@ interface Body extends Marks {
   steadyUntil?: number;
   /** A mighty one: the next break cracks its balance; what knocks it off balance counts double. */
   crackedUntil?: number;
-  looseUntil?: number;
   /** A body of fire, put out until then. */
   outUntil?: number;
   /** The share of its health it loses when its ice breaks; all of it for Everfrost's. */

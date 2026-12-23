@@ -22,7 +22,7 @@
 // face above it, and in play, where that cell is clear, as many again up the lowest point's cell, then one capsule query
 // against the trimeshes: two scans and a query a reading, each allocating Rapier's ray, hit and shape objects; the fit
 // runs only when the body is moved.
-import type * as Rapier from '@dimforge/rapier3d-compat';
+import type Rapier from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import { pointSolid, fitLoadedSpot } from './formFit.ts';
 import { carrierOf } from './movingGround.ts';
