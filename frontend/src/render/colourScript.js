@@ -40,6 +40,7 @@
 //            fire-lit pad pink, a step from maroon.
 import * as THREE from 'three';
 import { aoFloorColor } from '../world/biomeTable.js';
+import { weatherTheAir } from './skyWeather.js';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */
 export const KEY_S = Object.freeze({ night: -0.45, twilight: -0.12, golden: 0.10, day: 0.45 });
@@ -60,7 +61,7 @@ const AUTHORED = {
     ambient: { color: '#7E8496', intensity: 0.42 },
     hemi: { sky: '#7A84A2', ground: '#4A4A56', intensity: 0.68 },
     fog: { color: '#333B58', density: 0.0024 },
-    sky: { top: '#0A1028', mid: '#18234A', horizon: '#34406E' },
+    sky: { top: '#0B1030', mid: '#14284E', horizon: '#354E7C' },
     glow: { color: '#000000', strength: 0 },
     grade: { saturation: -0.10, brightness: 0.03, contrast: 0.02 },
     stars: 1, motes: 1, exposure: 1.7,
@@ -74,7 +75,7 @@ const AUTHORED = {
     sky: { top: '#141C46', mid: '#34447E', horizon: '#8A90C0' },
     glow: { color: '#8A90C0', strength: 0.15 },
     grade: { saturation: -0.02, brightness: 0.03, contrast: 0.04 },
-    stars: 0.5, motes: 0.3, exposure: 1.4,
+    stars: 0.14, motes: 0.3, exposure: 1.4,
   },
   sunrise: {
     sun: { color: '#FFB870', intensity: 2.4 },
@@ -118,7 +119,7 @@ const AUTHORED = {
     sky: { top: '#1A2350', mid: '#3A4C88', horizon: '#9A90C0' },
     glow: { color: '#9A90C0', strength: 0.20 },
     grade: { saturation: 0.0, brightness: 0.03, contrast: 0.04 },
-    stars: 0.5, motes: 0.6, exposure: 1.4,
+    stars: 0.14, motes: 0.6, exposure: 1.4,
   },
 };
 
@@ -231,5 +232,5 @@ export function sampleScript(f, out = _scratch) {
   out.daylight = THREE.MathUtils.smoothstep(ph.s, KEY_S.twilight, KEY_S.day);
   const ao = aoFloorColor([out.ambient.color.r, out.ambient.color.g, out.ambient.color.b]);
   out.aoFloor.setRGB(ao[0], ao[1], ao[2]);
-  return out;
+  return weatherTheAir(out);
 }
