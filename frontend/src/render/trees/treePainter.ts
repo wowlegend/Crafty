@@ -9,7 +9,8 @@ import { drawsPieces } from '../quickDraws.ts';
 import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
 import type { LeafLevel } from './leafLayers.ts';
 
-type MakeMaterials = (layers: FoliageTextures) => Record<'body' | 'shadow', THREE.Material>;
+type Clocks = Record<'time' | 'tick', { value: number }>;
+type MakeMaterials = (layers: FoliageTextures) => { body: THREE.Material & { uniforms: Clocks }; shadow: THREE.Material };
 let makeNodeMaterials: MakeMaterials | null = null;
 /** render/webgpuRenderer.js installs it. */
 export function setTreeMaterials(make: MakeMaterials) { makeNodeMaterials = make; }
@@ -17,11 +18,10 @@ export function setTreeMaterials(make: MakeMaterials) { makeNodeMaterials = make
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
 
-type Uniforms = Record<'time' | 'tick', { value: number }>;
 /** The forest as two meshes, each every shape at every level: what stands in view, and what casts a shadow. */
 export interface PoolPainter {
   casts: 'apart';
-  uniforms: Uniforms | null;
+  uniforms: Clocks | null;
   meshes: [stand: PiecedMesh, cast: PiecedMesh];
   /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow. True when a new shape casts. */
   all(draws: readonly Draw[], grownOf: (shape: string) => readonly Grown[] | null | undefined): boolean;
@@ -56,7 +56,7 @@ export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolP
   const shapes = new Map<string, Shape>(); // `${shape}-${level}` -> where it lies in the pool
   return {
     casts: 'apart',
-    uniforms: (body as THREE.Material & { uniforms?: Uniforms }).uniforms ?? null,
+    uniforms: body.uniforms,
     meshes: [stand, cast],
     all(draws, grownOf) {
       let n = 0, fresh = false;
