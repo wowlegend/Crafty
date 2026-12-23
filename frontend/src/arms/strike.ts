@@ -28,7 +28,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { reached, reachesMob, reachesDragon, dragonOnLine, launch, lightning, show, strikeLater } from './armsWorld.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
@@ -120,7 +120,7 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
     }
     if (!next) return;
     hit.add(next.id);
-    show('bolt', 260, { x: at.x, y: at.y + 0.9, z: at.z, tx: next.position.x, ty: next.position.y + 0.9, tz: next.position.z, seed: Math.random() });
+    lightning({ x: at.x, y: at.y + 0.5, z: at.z }, { x: next.position.x, y: next.position.y + 0.4, z: next.position.z }, 1.1);
     GameMethods.damageMob?.(next.id, Math.round(hurt), 'lightning', 'player-dot', false);
     stagger(next, 350);
     at = next.position;
@@ -296,7 +296,7 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
     if (!noMonsters) { showQuake(s, _at.x, _from.y - 1.2, _at.z, radius); store.triggerCameraShake?.(1.7); }
   } else {
     found = inReach({ kind: 'cone', reach: h ? h.reach : s.moves.reach, arcRad: h ? h.arcRad : s.shape.arcRad });
-    if (h?.kind === 'whirl') show('whirl', 420, { x: _from.x, y: _from.y - 0.35, z: _from.z, r: h.reach, color: trailOf(s) });
+    if (h?.kind === 'whirl' && !noMonsters) show('whirl', 420, { x: _from.x, y: _from.y - 0.35, z: _from.z, r: h.reach, color: trailOf(s) });
   }
 
   const blow: Shove = h

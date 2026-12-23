@@ -136,7 +136,7 @@ const ROWS = [
   ['Galewing Knives', 'galewing-knives', 'knives', 'rare', 'gust', '#BFF3E4'],
   ['Tidepiercer', 'tidepiercer', 'spear', 'rare', 'chill', '#5FD6E8'],
   ['Gravecleaver', 'gravecleaver', 'great', 'rare', 'leech', '#C8A0FF'],
-  ['Stormcaller', 'stormcaller', 'sword', 'legendary', 'chain', '#FFE066'],
+  ['Stormcaller', 'stormcaller', 'sword', 'legendary', 'chain', '#A9CBFF'],
   ['Sunsplitter', 'sunsplitter', 'great', 'legendary', 'sunwave', '#FFC23D'],
   ['Worldbreaker', 'worldbreaker', 'hammer', 'legendary', 'upheaval', '#FF6A2A'],
   ['Everfrost', 'everfrost', 'sword', 'mythic', 'freeze', '#BFF4FF'],
