@@ -7,3 +7,4 @@ playwright-report/
 playwright/.cache/
 .land-main.mjs
 full-results/
+screens/
