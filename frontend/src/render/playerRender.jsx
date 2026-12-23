@@ -26,14 +26,9 @@ import handRightUrl from './models/hand-right.glb?url';
 import handLeftUrl from './models/hand-left.glb?url';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW } from './handPose.js';
 
-// Swing-ribbon scratch, allocated once at the ring's capacity: re-filled in place with needsUpdate, because swapping a
-// BufferAttribute re-uploads the whole buffer anyway.
 const _line = new THREE.Vector3();
 const _ribbonTip = new THREE.Vector3();
 const _ribbonBase = new THREE.Vector3();
-const _ribbonPositions = new Float32Array(TRAIL_CAPACITY * 2 * 3);
-const _ribbonUvs = new Float32Array(TRAIL_CAPACITY * 2 * 2);
-const _ribbonIndices = new Uint16Array(Math.max(0, TRAIL_CAPACITY - 1) * 6);
 
 // The ink outline of the character render language, at the props tier: the gauntlets sit close to the camera.
 const GLOVE_OUTLINE_T = OUTLINE.prop.thickness;
@@ -51,9 +46,10 @@ export const HELD_REST = Object.freeze({
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
  * in the boot chunk: they arrive while the world is still building.
+ * @param {string} url
  */
-function useHeldModel(url) {
-  const [model, setModel] = useState(null);
+export function useHeldModel(url) {
+  const [model, setModel] = useState(/** @type {null | { kit: typeof import('./handModel.jsx'), gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, url: string }} */ (null));
   useEffect(() => {
     let live = true;
     if (url) {
@@ -67,10 +63,14 @@ function useHeldModel(url) {
 }
 
 // Dynamic Camera-Local Sword Ribbon Trail Component
-const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, blade }) => {
+const ProceduralRibbonTrail = ({ handRef, side, cuts, isSwinging, blade }) => {
   const meshRef = useRef(null);
   const geomRef = useRef(null);
   const trailPoints = useRef(makeTrailRing()); // fixed-capacity ring of plain numbers, not objects
+  // Each ribbon's own buffers at the ring's capacity, refilled in place: two knives draw two ribbons in one frame.
+  const buffers = useMemo(() => ({
+    positions: new Float32Array(TRAIL_CAPACITY * 2 * 3), uvs: new Float32Array(TRAIL_CAPACITY * 2 * 2), indices: new Uint16Array(Math.max(0, TRAIL_CAPACITY - 1) * 6),
+  }), []);
 
   const uColor = useMemo(() => new THREE.Color(blade.trail), [blade]);
 
@@ -80,13 +80,13 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, blade }) => {
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((state) => {
-    if (!rightHandRef.current || !meshRef.current || !geomRef.current) return;
+    if (!handRef.current || !meshRef.current || !geomRef.current) return;
 
     const time = state.clock.getElapsedTime();
 
-    if (isSwinging) {
-      _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(rightHandRef.current.matrix);
-      _ribbonBase.set(0, blade.edge[0], HELD_REST.weapon.position[2]).applyMatrix4(rightHandRef.current.matrix);
+    if (isSwinging && cuts.current === side) {
+      _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
+      _ribbonBase.set(0, blade.edge[0], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
       // The RING holds plain numbers, not Vector3s: one entry per swing frame, reused forever.
       pushTrailPoint(trailPoints.current, _ribbonTip, _ribbonBase, time);
     }
@@ -97,8 +97,7 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, blade }) => {
     const N = trailPoints.current.count;
 
     if (N >= 2) {
-      const positions = _ribbonPositions;
-      const uvs = _ribbonUvs;
+      const { positions, uvs, indices } = buffers;
 
       const ring = trailPoints.current;
       for (let i = 0; i < N; i++) {
@@ -126,9 +125,9 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, blade }) => {
       if (!geomRef.current.attributes.position) {
         geomRef.current.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geomRef.current.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-        geomRef.current.setIndex(new THREE.BufferAttribute(_ribbonIndices, 1));
+        geomRef.current.setIndex(new THREE.BufferAttribute(indices, 1));
       }
-      const indexCount = fillRibbonIndices(_ribbonIndices, N);
+      const indexCount = fillRibbonIndices(indices, N);
       geomRef.current.setDrawRange(0, indexCount);
 
       geomRef.current.attributes.position.needsUpdate = true;
@@ -199,11 +198,33 @@ const CAST_S = 0.15;
 // arm carries through and comes home instead of jumping there.
 const TAKE_S = 0.045;
 const SETTLE_S = 0.26;
-const _from = new THREE.Vector3();
-const _fromQ = new THREE.Quaternion();
+const _mirror = new THREE.Vector3();
+// A pair's second knife takes every other cut, with the first one's stroke in a mirror.
+const LEFT_CUT = Object.freeze({ cut: 'across', dir: 1, widthMult: 1 });
 const _qb = new THREE.Quaternion();
 const _elbow = new THREE.Vector3();
 const _look = new THREE.Euler(0, 0, 0, 'YXZ');
+
+const makeHold = () => ({ kind: null, since: 0, blend: 0, aim: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), from: new THREE.Vector3(), fromQ: new THREE.Quaternion() });
+/** Eases `hand`, posed for the gesture `kind`, from where the last gesture left it. `since` is when this one began. */
+function takeOver(hold, hand, kind, since, time, still) {
+  if (still || hold.kind === null) hold.blend = 0;
+  else if (kind !== hold.kind) {
+    hold.since = since;
+    hold.blend = kind === '' ? SETTLE_S : TAKE_S;
+    hold.from.copy(hold.p);
+    hold.fromQ.copy(hold.q);
+  }
+  hold.kind = kind;
+  const b = hold.blend > 0 ? (time - hold.since) / hold.blend : 1;
+  if (b < 1) {
+    const e = 1 - (1 - b) ** 3;
+    hand.position.lerpVectors(hold.from, hand.position, e);
+    hand.quaternion.slerpQuaternions(hold.fromQ, _qb.copy(hand.quaternion), e);
+  }
+  hold.p.copy(hand.position);
+  hold.q.copy(hand.quaternion);
+}
 
 // The ember gauntlets, in view space (the viewmodel camera sits at the origin looking down -z).
 export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }) => {
@@ -253,7 +274,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
   const onRight = useCallback((hand) => onHand('right', hand), [onHand]);
   const onLeft = useCallback((hand) => onHand('left', hand), [onHand]);
   // Where the last gesture left the hand, and when: what the next one, or rest, starts from.
-  const hold = useMemo(() => ({ kind: null, since: 0, blend: 0, still: false, aim: 0, away: 0, p: new THREE.Vector3(), q: new THREE.Quaternion() }), []);
+  const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0 }), []);
+  const holdLeft = useMemo(makeHold, []);
+  const cuts = useRef('right'); // which hand's blade is cutting, so which one leaves a trail
 
   // The fists' rest positions follow the window's aspect (render/viewmodel.js handAnchors), so both stay in frame on a
   // portrait iPad, and so do the swing and the charge (render/handPose.js): their frame scale and their fits are
@@ -303,6 +326,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const sw = still ? stillSweep
         : handSwing(swingLatch.current, attackStartTime.current, attackType === 'melee', performance.now(), swingElapsed);
       const isSwingingMelee = sw !== null;
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide'; // the left hand is on a cord, its block or its knife put away
+      const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0 && !onLine;
+      if (isSwingingMelee) cuts.current = leftCuts ? 'left' : 'right';
       const isCastingSpell = still ? still.kind === 'cast' : attackType === 'spell' && swingElapsed < CAST_S;
 
       // Subtle high-frequency channeling vibrations on attack or cast
@@ -321,8 +347,13 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           anchors.swingFit.set(sw, fit);
         }
         swingPose(t, sw, baseRightPos, aspect, fit, pose);
-        rightHandRef.current.position.set(pose.position.x + noiseX, pose.position.y + noiseY, pose.position.z + noiseZ);
-        rightHandRef.current.rotation.set(pose.rotation[0], pose.rotation[1], pose.rotation[2]);
+        if (leftCuts) { // its own hand waits, drawn back a little
+          rightHandRef.current.position.set(baseRightPos.x + 0.06 * anchors.k.x, baseRightPos.y - 0.08 * anchors.k.y, baseRightPos.z + 0.08);
+          rightHandRef.current.rotation.set(restR[0] - 0.12, restR[1], restR[2]);
+        } else {
+          rightHandRef.current.position.set(pose.position.x + noiseX, pose.position.y + noiseY, pose.position.z + noiseZ);
+          rightHandRef.current.rotation.set(pose.rotation[0], pose.rotation[1], pose.rotation[2]);
+        }
 
         // The off hand draws back out of the blade's way, and what it carries with it.
         const away = still ? 1 : hold.away + (1 - hold.away) * (1 - Math.exp(-worldDelta(delta) * 30));
@@ -333,6 +364,17 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           baseLeftPos.z + 0.1 * away + noiseZ
         );
         leftHandRef.current.rotation.set(restL[0] - 0.12 * away, restL[1], restL[2]);
+        if (leftCuts) {
+          _mirror.set(-baseLeftPos.x, baseLeftPos.y, baseLeftPos.z);
+          let near = anchors.swingFit.get(LEFT_CUT);
+          if (near === undefined) {
+            near = swingFit(LEFT_CUT, _mirror, aspect);
+            anchors.swingFit.set(LEFT_CUT, near);
+          }
+          swingPose(t, LEFT_CUT, _mirror, aspect, near, pose);
+          leftHandRef.current.position.set(-pose.position.x + noiseX, pose.position.y + noiseY, pose.position.z + noiseZ);
+          leftHandRef.current.rotation.set(pose.rotation[0], -pose.rotation[1], -pose.rotation[2]);
+        }
 
         if (held) {
           // The held item keeps its rest pose in the fist; the swing is the hand's.
@@ -393,25 +435,13 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const charging = !isSwingingMelee && !isCastingSpell && (still?.kind === 'charge' || heavyChargeLevel(performance.now()) > 0);
       const kind = isSwingingMelee ? `swing${swingLatch.current.startS}` : isCastingSpell ? 'cast' : charging ? 'charge' : '';
       const hand = rightHandRef.current;
-      if (still || hold.still || hold.kind === null) {
-        hold.blend = 0;
-      } else if (kind !== hold.kind) {
-        // On the gesture's own clock, so a frame that sees it late does not start it late.
-        hold.since = isSwingingMelee || isCastingSpell ? time - swingElapsed : time;
-        hold.blend = kind === '' ? SETTLE_S : TAKE_S;
-        _from.copy(hold.p);
-        _fromQ.copy(hold.q);
-      }
+      // On the gesture's own clock, so a frame that sees it late does not start it late.
+      const since = isSwingingMelee || isCastingSpell ? time - swingElapsed : time;
+      const fixed = !!still || hold.still;
       hold.still = !!still;
-      hold.kind = kind;
-      const b = hold.blend > 0 ? (time - hold.since) / hold.blend : 1;
-      if (b < 1) {
-        const e = 1 - (1 - b) ** 3;
-        hand.position.lerpVectors(_from, hand.position, e);
-        hand.quaternion.slerpQuaternions(_fromQ, _qb.copy(hand.quaternion), e);
-      }
-      hold.p.copy(hand.position);
-      hold.q.copy(hand.quaternion);
+      takeOver(hold, hand, kind, since, time, fixed);
+      if (blade?.pair) takeOver(holdLeft, leftHandRef.current, kind, since, time, fixed);
+      else holdLeft.kind = null;
 
       // The hands' own life, held still for a lookbook's fixed pose; none for a player who turned motion down.
       const dtW = worldDelta(delta);
@@ -423,14 +453,22 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       }
       if (fingers.right) {
         fingers.right.step(dtW, 'grip');
-        const cut = isSwingingMelee ? 1 : 0;
+        const cut = isSwingingMelee && !leftCuts ? 1 : 0;
         hold.aim = still ? cut : hold.aim + (cut - hold.aim) * (1 - Math.exp(-dtW * (cut ? 45 : 9)));
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
-      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
-      if (fingers.left) fingers.left.step(dtW, onLine ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+      if (offItemRef.current) offItemRef.current.visible = !onLine;
+      if (fingers.left) {
+        fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+        const cut = leftCuts ? 1 : 0;
+        holdLeft.aim = still ? cut : holdLeft.aim + (cut - holdLeft.aim) * (1 - Math.exp(-dtW * (cut ? 45 : 9)));
+        if (holdLeft.aim > 1e-3) {
+          const left = leftHandRef.current;
+          _elbow.set(-ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(left.position).applyQuaternion(_qb.copy(left.quaternion).invert());
+          fingers.left.aim(_elbow, holdLeft.aim);
+        }
+      }
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.
       if (slashRef.current) {
@@ -448,13 +486,14 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
     }
   });
 
-  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock;
+  const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair;
   leftHoldsRef.current = holdsBlock;
   const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
 
   return (
     <group ref={swayRef}>
-      {blade && <ProceduralRibbonTrail rightHandRef={rightHandRef} isSwinging={shownAttack === 'melee'} blade={blade} />}
+      {blade && <ProceduralRibbonTrail handRef={rightHandRef} side="right" cuts={cuts} isSwinging={shownAttack === 'melee'} blade={blade} />}
+      {blade?.pair && <ProceduralRibbonTrail handRef={leftHandRef} side="left" cuts={cuts} isSwinging={shownAttack === 'melee'} blade={blade} />}
 
       <mesh ref={slashRef} position={[0, -0.1, -1.0]} visible={false}>
         <primitive object={slashGeometry()} attach="geometry" />
@@ -477,7 +516,13 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
             <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
           </mesh>
         )}
-        <group ref={offItemRef}>{holdsBlock && <HeldBlock blockId={selectedBlock} />}</group>
+        <group ref={offItemRef}>
+          {holdsBlock && <HeldBlock blockId={selectedBlock} />}
+          {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
+          {blade?.pair && heldModel && (
+            <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
+          )}
+        </group>
       </group>
     </group>
   );

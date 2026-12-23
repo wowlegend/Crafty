@@ -238,7 +238,7 @@ export function landStrike(s, { camera, body, wallAt }) {
     });
   }
   // A mission's bells, and the Toll a heavy becomes once its power is won (missions/missions.js).
-  if (GameMethods.mission?.swing(_from, _look, !!h)) landed = true;
+  if (GameMethods.mission?.swing(_from, _look, !!h, wallAt)) landed = true;
   // A friend in a friendly battle (net/duelRun.js), once a blow: a line is a narrow cone there, a ring a near one.
   if (s.last && net.swing?.(_from, _flat, Math.min(7.4, h ? h.reach ?? h.ahead + h.radius : s.moves.reach), h ? h.arcRad ?? (h.kind === 'skewer' ? 0.5 : 1.8) : s.shape.arcRad, h ? 'heavy' : s.shape.finisher ? 'finisher' : 'light')) landed = true;
 

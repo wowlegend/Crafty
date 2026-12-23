@@ -99,6 +99,18 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
+function TravelHint({ live }) {
+  const word = useGameStore((s) => (live ? s.travelHint : null));
+  const t = useT();
+  return word ? (
+    <div data-testid="travel-hint" role="status" className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 max-w-[88vw] text-center text-text font-display text-base tracking-wide"
+      style={{ top: 'calc(50% + 72px)', textShadow: '0 1px 5px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6)' }}>
+      {t(`kite.word.${word}`)}
+    </div>
+  ) : null;
+}
+
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
@@ -479,6 +491,7 @@ export function HUD({
       <HoldBarSlot />
       <SpineCardSlot />
       <MissionCardSlot />
+      <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
