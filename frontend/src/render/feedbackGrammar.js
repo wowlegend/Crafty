@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { isStaggered } from '../game/perfectDodge.js';
+import { spellSlowFactor } from '../game/freeze.js';
 import { OUTLINE, RIM } from './characterStyle.js';
 
 /** The danger colour an edge heats to. Unlit, it reaches the screen as about sRGB (0.95, 0.25, 0.13) through the
@@ -14,6 +15,8 @@ export const DANGER = '#ff3a00';
 /** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (characterStyle.js
  *  FLASH_GLSL), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
+/** The colour of cold, which an edge takes the more the slower ice has made it. */
+export const CHILL = '#7fd4ff';
 // The contact sequence. FLASH holds while the stamp is younger than FLASH_MS OR fewer than MIN_FLASH_FRAMES have been
 // drawn, so a slow frame still shows one; SQUASH then holds for SQUASH_MS AND at least MIN_SQUASH_FRAMES, so it lasts
 // about 50 ms at 120 Hz and at 30 fps alike (a frame count would last 25 ms on one and 100 ms on the other).
@@ -26,6 +29,7 @@ const INK = new THREE.Color(OUTLINE.color);
 const RIM_REST = new THREE.Color(RIM.color);
 const HOT = new THREE.Color(DANGER);
 const WHITE = new THREE.Color(CONTACT);
+const COLD = new THREE.Color(CHILL), COLD_RIM = COLD.clone().multiplyScalar(2); // the rim at rest is pale blue already: cold is brighter too
 
 /** One mob's contact sequence for this frame: 'flash', 'squash' or 'rest'. `seq` is the mob's own record ({} at mount),
  *  advanced here; a new `lastHit` stamp restarts FLASH. */
@@ -70,9 +74,11 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
   out.telegraph = r * r;
   out.flash = flash ? juice : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
-  out.outline.copy(INK).lerp(HOT, out.telegraph);
+  // A spell's cold and a frozen zone's: at a third of its pace the edge is most of the way to ice, held still it is all ice.
+  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow) * (entity.zoneSlowMult || 1)));
+  out.outline.copy(INK).lerp(COLD, out.chill * 0.6).lerp(HOT, out.telegraph);
   if (flash) out.outline.copy(WHITE);
-  out.rim.copy(RIM_REST).lerp(HOT, out.telegraph);
+  out.rim.copy(RIM_REST).lerp(COLD_RIM, out.chill).lerp(HOT, out.telegraph);
   return out;
 }
 
@@ -84,7 +90,7 @@ export function applyMobLook(m, look) {
   else if (m.userData?.rim) {
     m.userData.rim.uRimColor.value.copy(look.rim);
     m.userData.rim.uFlash.value = look.flash;
-    const told = m.userData.told; // a body with no hull says a coming blow with its edge alone
-    if (told) m.userData.rim.uRimStrength.value = told[0] + (told[1] - told[0]) * look.telegraph;
+    const told = m.userData.told; // a body with no hull says a coming blow, and the cold, with its edge alone
+    if (told) m.userData.rim.uRimStrength.value = told[0] + (told[1] - told[0]) * Math.max(look.telegraph, look.chill * 0.5);
   }
 }

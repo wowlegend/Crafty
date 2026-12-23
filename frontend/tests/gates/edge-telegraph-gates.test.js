@@ -57,6 +57,17 @@ describe('mobLook: the windup heats the edge, never the body', () => {
     expect(at({ windupUntil: 1000, staggerUntil: 500 }, 1000 - 0.2 * WINDUP_MS).telegraph, 'a stagger that ended').toBeGreaterThan(0);
   });
 
+  it('ice shows at the edge while it holds, the more the slower it has made it', () => {
+    const cold = (e) => { const o = at(e, 1000); return [o.chill, o.rim.b - o.rim.r]; };
+    const [none, zone, spell, still, over] = [{}, { zoneSlowMult: 0.4 }, { spellSlowMult: 0.3, spellSlowUntil: 2000 }, { spellSlowMult: 0, spellSlowUntil: 2000 }, { spellSlowMult: 0, spellSlowUntil: 900 }].map(cold);
+    expect(none[0]).toBe(0);
+    expect(over).toEqual(none);
+    expect(still[0]).toBe(1);
+    expect(zone[1]).toBeGreaterThan(none[1] * 1.5);
+    expect(spell[1]).toBeGreaterThan(zone[1]);
+    expect(at({ spellSlowMult: 0.3, spellSlowUntil: 2000, windupUntil: 1001 }, 1000).rim.r, 'a blow coming still reads').toBeGreaterThan(0.9);
+  });
+
   it('flash beats telegraph: a mob just hit shows no danger edge', () => {
     expect(at({ windupUntil: 1000, lastHit: 5000 }, 1000 - 0.2 * WINDUP_MS, 5010).telegraph).toBe(0);
     expect(at({ windupUntil: 1000, lastHit: 5000 }, 1000 - 0.2 * WINDUP_MS, 9000).telegraph, 'a hit long past').toBeGreaterThan(0);
