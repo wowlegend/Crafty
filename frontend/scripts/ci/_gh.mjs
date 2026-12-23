@@ -24,7 +24,8 @@ export function setStatus(sha, state, context, description) {
   api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url);
 }
 
-export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=10`).workflow_runs;
+// The runs that play: a PR's own push starts one that does not.
+export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=workflow_dispatch&per_page=10`).workflow_runs;
 
 /** The newest run's word on the sha: 'success', 'failure', or null while none has finished. A job that hits its time
  *  limit leaves the whole run `cancelled`, so that is a failure too. */
