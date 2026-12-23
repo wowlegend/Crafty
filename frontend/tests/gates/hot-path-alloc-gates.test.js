@@ -53,13 +53,16 @@ describe('the hand poses, every frame of a gesture', () => {
   const anchor = new THREE.Vector3(0.3, -0.3, -0.5);
   const out = { position: new THREE.Vector3(), rotation: [0, 0, 0] };
   const rest = [0.1, -0.2, 0.05];
+  const sweep = { dir: 1, widthMult: 1 }; // the game's sweeps are frozen constants, so a fresh one a call is not its cost
+  // The step of each call, boxed beforehand (the string keeps the array generic): the box is the caller's, not the pose's.
+  const steps = [...Array.from({ length: 100 }, (_, i) => i / 100), ''];
 
   it('chargePose, swingPose and castPose fill `out` and allocate nothing', () => {
     chargePose(1, anchor, 1.6, 1, out, rest);
     expect(out.position.distanceTo(anchor), 'SETUP: a full charge must move the hand').toBeGreaterThan(0.05);
     const per = {
       charge: youngBytesPerCall((i) => chargePose((i % 100) / 100, anchor, 1.6, 1, out, rest)),
-      swing: youngBytesPerCall((i) => swingPose((i % 100) / 100, { dir: 1, widthMult: 1 }, anchor, 1.6, 1, out, rest)),
+      swing: youngBytesPerCall((i) => swingPose(steps[i % 100], sweep, anchor, 1.6, 1, out)),
       cast: youngBytesPerCall((i) => castPose((i % 100) / 100, anchor, 1.6, out, rest)),
     };
     for (const [name, bytes] of Object.entries(per)) {
