@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { makeNoise } from './audio/noise.js';
 import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
+import { createVoiceMaker } from './audio/voiceMaker.js';
 import { createMasterBus } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
@@ -146,7 +147,8 @@ export const SoundProvider = ({ children }) => {
     const ctx = audioContext.current;
     const voices = sounds.current;
     let stopMaking = () => {};
-    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices); };
+    const maker = ctx && typeof Worker === 'function' ? createVoiceMaker(ctx) : null;
+    const makeTheRest = () => { stopMaking(); stopMaking = makeVoicesWhenIdle(voices, maker); };
     const bank = ctx ? { hold: (name, make) => { holdVoice(voices, name, make, ctx); makeTheRest(); } } : null;
     liveBank = bank;
     const holdSynth = () => {
@@ -166,6 +168,7 @@ export const SoundProvider = ({ children }) => {
     return () => {
       uninstallRecovery?.();
       stopMaking();
+      maker?.stop();
       if (liveBank === bank) liveBank = null;
     };
   }, []);
