@@ -75,7 +75,7 @@ export function hold(f: Fighter, ms: number, creep = CREEP) {
 export function fighterDelta(f: Fighter, dt: number, slow = 1) {
   const ms = dt * 1000 * (f.held > 0 ? 1 : slow);
   if (f.held <= 0) {
-    if (f.rush <= 0) return dt;
+    if (f.rush <= 0) return ms / 1000;
     const r = Math.min(f.rush, ms);
     f.rush -= ms;
     return (r * RUSH + (ms - r)) / 1000;

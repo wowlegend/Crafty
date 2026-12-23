@@ -12,6 +12,7 @@ import { WORDS as bellWords } from './bell/words.ts';
 import { VOICES as bellVoices } from './bell/voices.ts';
 import { makeMirror } from './mirror/run.ts';
 import { MirrorScene } from './mirror/scene.jsx';
+import { MirrorFar } from './mirror/Beacon.tsx';
 import { WORDS as mirrorWords } from './mirror/words.ts';
 import { VOICES as mirrorVoices } from './mirror/voices.ts';
 import { makePup } from './pup/run.ts';
@@ -36,7 +37,7 @@ import { VOICES as riftVoices } from './rift/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
-  { id: 'mirror', make: makeMirror, Scene: MirrorScene, words: mirrorWords, voices: mirrorVoices },
+  { id: 'mirror', make: makeMirror, Scene: MirrorScene, Far: MirrorFar, words: mirrorWords, voices: mirrorVoices },
   { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
   { id: 'tower', make: makeTower, Scene: TowerScene, Far: TowerFar, words: towerWords, voices: towerVoices },
   { id: 'maps', make: makeMaps, Scene: MapsScene, words: mapsWords, voices: mapsVoices },
