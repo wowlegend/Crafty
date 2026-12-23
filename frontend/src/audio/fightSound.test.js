@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import manifest from './fightManifest.json';
+import { createHearFight, loadGrains, materialOf, sizeOf } from './fightAudio.ts';
+import { createFightMixer } from './fightMixer.ts';
+import { contactSound } from './fightSound.ts';
+
+const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url));
+
+/** A context that keeps what was started and what each gain was told, on a clock the test turns. */
+function bench() {
+  const started = [];
+  const param = (value = 0) => ({ value, told: [], cancelScheduledValues() {}, setTargetAtTime(v, t) { this.told.push(['to', v, t]); } });
+  const node = () => ({ connect() {}, disconnect() {} });
+  const ctx = {
+    currentTime: 0,
+    createGain: () => ({ ...node(), gain: param(1) }),
+    createBiquadFilter: () => ({ ...node(), type: '', frequency: param() }),
+    createPanner: () => ({ ...node(), positionX: param(), positionY: param(), positionZ: param() }),
+    createBufferSource() {
+      const s = { ...node(), buffer: null, playbackRate: param(1), stops: [], start(at) { started.push({ buffer: s.buffer, at, rate: s.playbackRate.value, stops: s.stops }); }, stop(t) { s.stops.push(t); } };
+      return s;
+    },
+  };
+  const grains = Object.fromEntries(Object.entries(manifest.voices).map(([grain, takes]) => [grain, { takes: takes.map((_, take) => ({ grain, take })) }]));
+  const music = param(1), world = param(1);
+  const mixer = createFightMixer({ ctx, out: node(), music, world, grains }, { ear: () => [0, 0, 0] });
+  return { ctx, mixer, started, music, world, hear: createHearFight(mixer, ctx) };
+}
+
+describe('the sound of a fight', () => {
+  it('has the bank its manifest describes: every take is an Ogg file and they fill it', () => {
+    let end = 0;
+    for (const [at, length] of Object.values(manifest.voices).flat()) {
+      expect(at).toBe(end);
+      expect(BANK.toString('latin1', at, at + 4)).toBe('OggS');
+      end = at + length;
+    }
+    expect(end).toBe(BANK.length);
+    expect(BANK.length).toBeLessThan(1_100_000); // fetched after the first gesture, beside the other bank
+  });
+
+  it('gives a harder blow more low end, a lower pitch and a deeper dip, on every material', () => {
+    for (const m of ['flesh', 'hide', 'bone', 'bark', 'chitin', 'stone', 'metal', 'ember', 'ice', 'spirit']) {
+      const of = (force) => {
+        const s = contactSound({ kind: 'edge', force }, m, 'hit');
+        return { low: s.layers.find((l) => l.grain === 'low')?.db ?? -99, pitch: s.layers[0].rate, dip: s.dip?.music ?? 0 };
+      };
+      for (const f of [1, 2, 3, 4]) {
+        const a = of(f), b = of(f + 1);
+        expect([m, f, b.low > a.low, b.pitch < a.pitch, b.dip <= a.dip]).toEqual([m, f, true, true, true]);
+      }
+    }
+  });
+
+  it('never plays a take twice running', () => {
+    const { ctx, hear, started } = bench();
+    for (let i = 0; i < 40; i++) { ctx.currentTime += 1; hear.contact({ kind: 'edge', force: 3 }, 'hide', 'hit', [0, 0, -2]); }
+    const last = {};
+    for (const { buffer } of started) {
+      expect(buffer.take).not.toBe(last[buffer.grain]);
+      last[buffer.grain] = buffer.take;
+    }
+  });
+
+  it('stops the air of a swing on the body it meets, and lets a miss blow through', () => {
+    const { ctx, hear, started } = bench();
+    hear.swing('great', 'light');
+    const air = started.slice();
+    ctx.currentTime = 0.16;
+    expect(air.flatMap((s) => s.stops)).toEqual([]);
+    hear.strikes('zombie', [0, 1, -2]);
+    expect(air.every((s) => s.stops.length === 1)).toBe(true);
+  });
+
+  it('brings the music and the world back after a dip, and a light blow inside a heavy one does not lift it early', () => {
+    const { ctx, hear, music, world } = bench();
+    hear.contact({ kind: 'blunt', force: 5 }, 'stone', 'hit', [0, 0, -2]);
+    const [, back] = music.told;
+    expect(music.told[0][1]).toBeLessThan(0.4);
+    expect(back[1]).toBe(1);
+    ctx.currentTime = 0.1;
+    hear.contact({ kind: 'edge', force: 3 }, 'hide', 'hit', [0, 0, -2]);
+    expect(music.told).toHaveLength(2);
+    expect(world.told.at(-1)[1]).toBe(1);
+  });
+
+  it('plays one low end for one swing through many', () => {
+    const { ctx, hear, started } = bench();
+    for (let i = 0; i < 5; i++) { ctx.currentTime += 0.005; hear.contact({ kind: 'edge', force: 4 }, 'hide', 'hit', [i, 0, -2]); }
+    expect(started.filter((s) => s.buffer.grain === 'low')).toHaveLength(1);
+  });
+
+  it('knows what a mob is made of and how big it is', () => {
+    expect([materialOf('zombie'), materialOf('skeleton'), materialOf('moss_brute'), materialOf('pig')]).toEqual(['hide', 'bone', 'stone', 'flesh']);
+    expect(sizeOf('zombie')).toBeCloseTo(1);
+    expect(sizeOf('moss_brute')).toBeGreaterThan(1.5);
+    expect(sizeOf('skitterling')).toBeLessThan(0.8);
+  });
+
+  it('stays out of the way when its bank is missing or is another file', async () => {
+    const ctx = { decodeAudioData: async () => ({ length: 0 }) };
+    expect(await loadGrains(ctx, (async () => ({ ok: false })))).toBeNull();
+    expect(await loadGrains(ctx, (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(10) })))).toBeNull();
+  });
+});
