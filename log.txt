@@ -1,0 +1,7 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+STOP first fight (25 s played in 6 s) {} {"steps":755,"swings":1,"casts":2,"falls":1,"metres":26}
+       27s fell: {"at":[-2.7,48.2,-22.9],"health":"0/150","alive":false,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 0.8 m","zombie 1.1 m","zombie 1.1 m","emberhusk 1.1 m"],"panel":[]}
+::error title=The robot stopped at "first fight" (keys)::waited 10 s for the Hearth to light when the husk falls | {"at":[-2.7,48.2,-22.9],"health":"0/150","alive":false,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 0.8 m","zombie 1.1 m","zombie 1.1 m","emberhusk 1.1 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 5 legs, 0 min of play in 0.2 min; stopped at "first fight"

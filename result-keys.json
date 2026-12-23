@@ -1,0 +1,40 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.821100000000006,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 10 s for the Hearth to light when the husk falls | {\"at\":[-2.7,48.2,-22.9],\"health\":\"0/150\",\"alive\":false,\"level\":1,\"coins\":4,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skitterling 0.8 m\",\"zombie 1.1 m\",\"zombie 1.1 m\",\"emberhusk 1.1 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 24.915,
+   "real": 5.659399999999994,
+   "did": {
+    "steps": 755,
+    "swings": 1,
+    "casts": 2,
+    "falls": 1,
+    "metres": 26
+   },
+   "said": [
+    "27s fell: {\"at\":[-2.7,48.2,-22.9],\"health\":\"0/150\",\"alive\":false,\"level\":1,\"coins\":4,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skitterling 0.8 m\",\"zombie 1.1 m\",\"zombie 1.1 m\",\"emberhusk 1.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  }
+ ]
+}
