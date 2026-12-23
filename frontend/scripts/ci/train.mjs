@@ -33,6 +33,15 @@ export function afterRed(numbers, own) {
   return { stop: [], next: numbers.slice(0, Math.ceil(numbers.length / 2)) };
 }
 
+/**
+ * PURE. Who boards: a PR already red on its own waits while any other does not, or it would turn the round red for them
+ * all. With nobody else it rides: its red may have been the machine, and a red round stops it with the reason.
+ */
+export function boarding(numbers, own) {
+  const sound = numbers.filter((n) => own[n] !== 'failure');
+  return sound.length ? sound : numbers;
+}
+
 function labelled() {
   return api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`)
     .filter((p) => p.labels.some((l) => l.name === LAND) && p.head.repo?.full_name === p.base.repo.full_name)
@@ -88,7 +97,9 @@ async function round(only) {
   git('fetch', '--quiet', 'origin', 'main');
   git('checkout', '--quiet', '--force', '-B', TRAIN, 'origin/main');
   const riders = [];
+  const sound = boarding(prs.map((p) => p.number), Object.fromEntries(prs.map((p) => [p.number, ciVerdict(p.sha)])));
   for (const pr of prs) {
+    if (!sound.includes(pr.number)) { log(`#${pr.number} is red on its own: after the others`); continue; }
     const no = board(pr);
     if (!no) riders.push(pr);
     else if (no.stop) stop(pr, no.stop);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { afterRed } from '../../scripts/ci/train.mjs';
+import { afterRed, boarding } from '../../scripts/ci/train.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { failedSpecs, landings, unplayable } from '../../scripts/ci/guard.mjs';
 
@@ -11,6 +11,13 @@ describe('the train after a red round', () => {
     expect(afterRed([4], {})).toEqual({ stop: [4], next: [] });
     expect(afterRed([4, 5, 6], { 4: 'success', 5: 'failure', 6: null })).toEqual({ stop: [5], next: [4, 6] });
     expect(afterRed([4, 5, 6], { 4: 'success', 5: 'success', 6: 'success' })).toEqual({ stop: [], next: [4, 5] });
+  });
+});
+
+describe('who boards the train', () => {
+  it('keeps a PR that is red on its own back while a sound one waits, and lets it ride when alone', () => {
+    expect(boarding([4, 5, 6], { 4: 'failure', 5: 'success', 6: null })).toEqual([5, 6]);
+    expect(boarding([4], { 4: 'failure' })).toEqual([4]);
   });
 });
 

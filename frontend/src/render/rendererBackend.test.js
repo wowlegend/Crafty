@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ACESFilmicToneMapping, NeutralToneMapping } from 'three';
 
-const { isWebGPUSearch, isWebGLSearch, chooseWebGPU, configureCreatedRenderer } = await import('./rendererBackend.js');
+const { isWebGPUSearch, isWebGLSearch, chooseWebGPU } = await import('./rendererBackend.js');
+const { configureCreatedRenderer } = await import('./createdRenderer.js');
 
 describe('the renderer flag', () => {
   it('is on only for renderer=webgpu, and off for everything else', () => {
