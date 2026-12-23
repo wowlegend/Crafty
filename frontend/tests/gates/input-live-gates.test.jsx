@@ -327,7 +327,7 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
       cleanup();
       removeLock();
     }
-    expect(PANEL_FLAGS.length, 'the denominator').toBe(16);
+    expect(PANEL_FLAGS.length, 'the denominator').toBe(17);
     expect(stayed, 'panels Esc left open').toEqual([]);
   });
 });

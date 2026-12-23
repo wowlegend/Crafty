@@ -49,6 +49,8 @@ export const selectHudState = (state) => ({
   showControls: state.showControls,
   showFieldGuide: state.showFieldGuide,
   setShowFieldGuide: state.setShowFieldGuide,
+  showPupName: state.showPupName,
+  setShowPupName: state.setShowPupName,
   showWorldManager: state.showWorldManager,
   showFriends: state.showFriends,
   setShowFriends: state.setShowFriends,
@@ -118,7 +120,7 @@ export const HUD_CALLABLE_KEYS = [
   'setShowChestInterface',
   'setActiveChestCoords',
   'setShowCredits',
-  'setShowFieldGuide',
+  'setShowFieldGuide', 'setShowPupName',
   // requestPointerLock is deliberately NOT here. This list means "called UNCONDITIONALLY, so it must be
   // a function"; GameScene installs requestPointerLock on mount and every caller guards with
   // `if (gameState.requestPointerLock)`, so undefined is a supported state. Adding it made the existing
