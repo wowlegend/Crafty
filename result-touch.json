@@ -1,0 +1,128 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.936899999999994,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 29.832,
+   "real": 9.359300000000003,
+   "did": {
+    "steps": 904,
+    "swings": 15,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 157
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 65,
+    "at": "11",
+    "left": 17
+   },
+   "game": 1.056,
+   "real": 0.551800000000003,
+   "did": {
+    "steps": 32,
+    "metres": 8
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Mason's Maul"
+   },
+   "game": 10.527,
+   "real": 3.512699999999997,
+   "did": {
+    "steps": 319,
+    "metres": 55
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 1
+   },
+   "game": 181.302,
+   "real": 37.07570000000001,
+   "did": {
+    "steps": 5494,
+    "swings": 8,
+    "casts": 4,
+    "dodges": 1,
+    "metres": 36
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 20,
+    "steps": 65,
+    "health": 265
+   },
+   "game": 36.531,
+   "real": 11.7165,
+   "did": {
+    "steps": 1107,
+    "swings": 39,
+    "casts": 8,
+    "dodges": 9,
+    "heavies": 1,
+    "roars": 2,
+    "jumps": 6,
+    "metres": 225
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ],
+ "turned": []
+}
