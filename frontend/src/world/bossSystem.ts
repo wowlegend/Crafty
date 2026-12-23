@@ -2,7 +2,7 @@
 // bridge (extracted from AdvancedGameFeatures S3-M4 p4; mounted once in App). Verbatim.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
-import type { NoticeKind } from '../store/gameState.ts';
+import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
@@ -12,28 +12,28 @@ import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
-import { SLOWMO, slowMoAllowed } from '../game/slowMo.ts';
+import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
-import { act, leadsWorld, onAct } from '../net/role.ts';
+import { act, leadsWorld, net, onAct } from '../net/role.ts';
 import { anyPlayerWithin } from '../net/players.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { bossCombat, bossDamage, BOSS_HIDE, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
-import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
+import { bossCombat, bossDamage, BOSS_HIDE, den, dragonPrey, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.ts';
+import { preloadDragon } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { glassDealt } from '../game/relics.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
  *  takes that line from any other. A toast there clears itself, so nothing here is left to set state after an unmount. */
-type Vars = Record<string, unknown>;
-export const bossCall = (key: string, type: NoticeKind, vars?: Vars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
-const bossNotice = (key: string, vars?: Vars) => bossCall(key, 'danger', vars);
+export const bossCall = (key: Line, type: NoticeKind, vars?: NoticeVars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
+const bossNotice = (key: Line, vars?: NoticeVars) => bossCall(key, 'danger', vars);
 /** Write part of the encounter: the store's setBossEncounter takes the whole of it, and the tier and kill night only when
  *  passed, so a write here never moves them. */
 const writeEncounter = (patch: { health?: number; active?: boolean; defeated?: boolean }) => {
@@ -56,6 +56,21 @@ function overLair(): Triple {
     const lair = blightHeartSite();
     const ground = useGameStore.getState().getMobGroundLevel?.(lair.x, lair.z) ?? NaN;
     return [lair.x, Number.isFinite(ground) ? ground + 15 : 35, lair.z];
+}
+
+/** With nobody at its lair for this long, world ms, the dragon goes back to it and the fight waits there. */
+export const LEAVES_MS = 8000;
+
+/** From the killing blow until the slain dragon is gone, world ms: its death clip and a breath over the body. VICTORY pauses
+ *  the world, so it waits for the end of this too. */
+export const DYING_MS = DRAGON_DEATH_S * 1000 + 900;
+
+/** Run `then` when the slain dragon's death has played: a menu opened over it holds it, as it holds the dragon. Returns the
+ *  cancel. */
+function afterItsDeath(then: () => void) {
+    const due = worldNow() + DYING_MS;
+    const interval = setInterval(() => { if (worldNow() >= due) { clearInterval(interval); then(); } }, 50);
+    return () => clearInterval(interval);
 }
 
 /** The arrival on this screen: the call, the freeze, the swell and the shake, none of them in a capture. */
@@ -86,8 +101,9 @@ function slain(tier: number): Effect[] {
             if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
-        // VICTORY for the FIRST dragon only, by the tier it had when it fell, while the story ends with it (missions/story.ts).
-        ['victory', () => { if (tier === 0 && THE_END === 'dragon') useGameStore.setState({ victoryPending: true }); }],
+        // VICTORY for the FIRST dragon only, by the tier it had when it fell, while the story ends with it (missions/story.ts),
+        // once its death has played.
+        ['victory', () => { if (tier === 0 && THE_END === 'dragon') afterItsDeath(() => useGameStore.setState({ victoryPending: true })); }],
     ];
 }
 
@@ -144,8 +160,9 @@ export const useBossSystem = (playerLevel: number) => {
     // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
     const bossPhase = phaseForHealth(bossHealth, bossMaxHealth);
     const bossPositionRef = useRef<Triple | null>(null);
+    const wakeAt = (pos: Triple) => { bossPositionRef.current = pos; den.x = pos[0]; den.z = pos[2]; };
     // On a friend's screen it is drawn from here until the leader's first word on where it is (net/dragonFeed.js).
-    if (bossActive && !bossPositionRef.current && !leadsWorld()) bossPositionRef.current = overLair();
+    if (bossActive && !bossPositionRef.current && !leadsWorld()) wakeAt(overLair());
     const bossSpawned = useRef(false);
     // Bumped by suspendEncounter: the arrival poll below is an effect that returned before arming its interval while a
     // fight was on, and resetting bossSpawned alone would not run it again.
@@ -157,8 +174,8 @@ export const useBossSystem = (playerLevel: number) => {
     // A suspended fight was already entered: its next wake resumes it without the entrance beat. So was a fight the page
     // loaded mid-way (game/bossPersistence.js enteredBefore).
     const resumeQuietly = useRef(enteredBefore(useGameStore.getState()));
-    const dyingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(() => () => clearTimeout(dyingTimer.current), []);
+    const stopDying = useRef<(() => void) | null>(null);
+    useEffect(() => () => stopDying.current?.(), []);
     const bossKilledRef = useRef(false); // idempotency latch: kill side-effects fire EXACTLY once even if damageBoss is called twice in a frame (melee + spell) or the updater double-invokes under StrictMode
     const returnAnnounced = useRef(false);
 
@@ -219,7 +236,7 @@ export const useBossSystem = (playerLevel: number) => {
             const quiet = resumeQuietly.current;
             resumeQuietly.current = false;
             if (!quiet) entrance(bossTier);
-            bossPositionRef.current = overLair();
+            wakeAt(overLair());
             // A RETURN starts a fresh fight at its tier's health (the slain tier sat at 0, defeated). A fight
             // restored by a reload is NOT a return — it is re-placed at the lair with the HP it was saved at
             // (review 2026-09-22: keyed on the tier alone, a reload refilled every wounded return fight).
@@ -234,11 +251,6 @@ export const useBossSystem = (playerLevel: number) => {
         return () => clearInterval(interval);
     }, [playerLevel, bossDefeated, bossTier, stats, rearm]);
 
-    // A fight restored by a reload is on from the first frame: its chunk is wanted now, not at an arrival.
-    useEffect(() => {
-        if (shouldPreloadAtMount(useGameStore.getState())) preloadDragon();
-    }, []);
-
     // On a friend's screen the dragon arrives, turns and goes as the leader's word on it does.
     const seen = useRef({ active: bossActive, phase: bossPhase });
     useEffect(() => {
@@ -249,10 +261,10 @@ export const useBossSystem = (playerLevel: number) => {
         else if (bossActive && bossPhase > was.phase) bossNotice(bossPhase === 1 ? 'notice.bossPhase2' : 'notice.bossPhase3');
     }, [bossActive, bossPhase, bossTier]);
 
-    // The dragon's chunk could not be loaded after every retry (render/dragonLoader.js): the fight is SUSPENDED, not
-    // lost. The bar, the music and the mood end through bossActive's own effects, the HP and the tier stay in the store
-    // (the save writes them), and the lair re-arms once the player has walked out of it, so the next arrival tries the
-    // chunk again and resumes the same fight at the saved HP, without a second entrance.
+    // The dragon's chunk could not be loaded after every retry (render/dragonLoader.js), or nobody is left at the lair (the
+    // watch below): the fight is SUSPENDED, not lost. The bar, the music and the mood end through bossActive's own effects,
+    // the HP and the tier stay in the store (the save writes them), and the lair re-arms once the player has walked out of
+    // it, so the next arrival tries the chunk again and resumes the same fight at the saved HP, without a second entrance.
     const suspendEncounter = useCallback(() => {
         bossSpawned.current = false;
         lairDisarmed.current = true;
@@ -260,6 +272,23 @@ export const useBossSystem = (playerLevel: number) => {
         writeEncounter({ active: false });
         setRearm((n) => n + 1);
     }, []);
+
+    // THE FIGHT IS HELD AT ITS LAIR. Everyone there has fallen or gone: it follows nobody home (render/BossEntity.jsx turns
+    // it round), and after LEAVES_MS it is over, its health kept, until somebody walks back in.
+    useEffect(() => {
+        if (!bossActive) return undefined;
+        let since = null;
+        const interval = setInterval(() => {
+            if (!leadsWorld() || isWorldFrozenNow() || !useGameStore.getState().bossActive) return;
+            if (dragonPrey()) { since = null; return; }
+            since ??= worldNow();
+            if (worldNow() - since < LEAVES_MS) return;
+            suspendEncounter();
+            bossCall('notice.dragonLeaves', 'info');
+            net.tell?.('notice.dragonLeaves', 'info');
+        }, 500);
+        return () => clearInterval(interval);
+    }, [bossActive, suspendEncounter]);
 
     // B2h: the damage only computes the new health; the kill's side effects run in the post-commit effect below, so a
     // throwing reward cannot void the win. It reads the store at the call, so two hits in one frame (melee and a spell)
@@ -296,12 +325,12 @@ export const useBossSystem = (playerLevel: number) => {
         bossKilledRef.current = true;
         const store = useGameStore.getState();
         runBossKillEffects([
-            // The slain dragon stays drawn, collapsing, through the hitstop and the slow motion: set in the same batch
-            // as 'deactivate' so React never commits a frame with the dragon gone.
+            // The slain dragon stays drawn while it dies: set in the same batch as 'deactivate', so React never commits a
+            // frame with the dragon gone.
             ['dying', () => {
                 useGameStore.setState({ dragonDying: true });
-                clearTimeout(dyingTimer.current);
-                dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), HITSTOP.boss + SLOWMO.ms + 100);
+                stopDying.current?.();
+                stopDying.current = afterItsDeath(() => useGameStore.setState({ dragonDying: false }));
             }],
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => { useGameStore.setState({ dragonCalled: false }); writeEncounter({ defeated: true }); }],
@@ -330,7 +359,7 @@ export const useBossSystem = (playerLevel: number) => {
                 preloadDragon();
                 bossSpawned.current = true;
                 bossKilledRef.current = false; // a dev re-spawn can be killed again
-                bossPositionRef.current = [pos[0], pos[1], pos[2]];
+                wakeAt([pos[0], pos[1], pos[2]]);
                 writeEncounter({ active: true });
             } });
             // Wake the dragon at a place, at a phase's health (tests/e2e/coop.spec.js, scripts/play/_scenes.js).
@@ -338,7 +367,7 @@ export const useBossSystem = (playerLevel: number) => {
                 preloadDragon();
                 bossSpawned.current = true;
                 bossKilledRef.current = false;
-                bossPositionRef.current = [pos[0], pos[1], pos[2]];
+                wakeAt([pos[0], pos[1], pos[2]]);
                 Object.assign(bossCombat, { stance: phase === 1 ? 'ground' : 'sky', stanceUntil: Infinity, step: 0, nextAt: 0 });
                 writeEncounter({ health: phase > 0 ? Math.floor(stats.health * stats.phases[phase].hpPercent) : stats.health, active: true });
             });
@@ -364,7 +393,7 @@ export const useBossSystem = (playerLevel: number) => {
             preloadDragon();
             bossSpawned.current = true;
             bossKilledRef.current = false;
-            bossPositionRef.current = [at[0], at[1], at[2]];
+            wakeAt([at[0], at[1], at[2]]);
             writeEncounter({ active: true });
             return { position: [at[0], at[1], at[2]] };
         } });

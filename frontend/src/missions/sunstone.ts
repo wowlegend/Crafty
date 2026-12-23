@@ -1,12 +1,11 @@
 // sunstone.ts — the Mirror Shrine's prize: the hand mirror keeps the sun. A heavy blow throws a flash of daylight the way
 // the player looks. What it falls on reels, what is made of the dark is bared, and an eye across a gap wakes. The Toll
 // rings all round and close (missions/bell/run.ts); this goes far, one way, and stops at a wall.
-import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import type { MissionDeps } from './types.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
-import { act as request, onAct } from '../net/role.js';
 
 /** How far the flash carries, metres, how wide it opens (the cosine off the look), what it does and how often it comes. */
 export const FLASH = Object.freeze({ reach: 15, cos: 0.88, damage: 16, dark: 3, staggerMs: 1900, everyMs: 3500, most: 12 });
@@ -23,19 +22,6 @@ export function makeSunstone({ getState, now, mobs, methods }: Pick<MissionDeps<
   let last = -Infinity;
   /** The flash as it is drawn: from where, which way and when. */
   const fx: { at: Point | null; dir: Point; t: number } = { at: null, dir: { x: 0, y: 0, z: 1 }, t: -Infinity };
-
-  onAct('missions.flash', (args: { ids?: unknown } | null) => {
-    if (!Array.isArray(args?.ids)) return;
-    const ids = new Set(args.ids.slice(0, FLASH.most)), t = now(), s = getState();
-    for (const e of [...mobs()]) {
-      if (!ids.has(e.id) || !(e.health > 0)) continue;
-      s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 0.6, z: e.position.z }, '#FFE6A0', 18, 'arcane');
-      if (runs().some((r) => r.flashed?.(e)) || e.crusted) continue; // a keeper, which only its own mission opens
-      e.staggerUntil = Math.max(e.staggerUntil || 0, t + FLASH.staggerMs);
-      e.windupUntil = 0;
-      methods.damageMob?.(e.id, FLASH.damage * (OF_THE_DARK.has(e.type) ? FLASH.dark : 1), 'arcane', 'player');
-    }
-  });
 
   return {
     fx,
@@ -58,12 +44,14 @@ export function makeSunstone({ getState, now, mobs, methods }: Pick<MissionDeps<
         return !wallAt || wallAt({ x: dx / d, y: dy / d, z: dz / d }, d) >= d - more - 0.6;
       };
       for (const r of runs()) r.flash?.(on);
-      const ids: EntityId[] = [];
-      for (const e of mobs()) {
-        if (ids.length >= FLASH.most) break;
-        if (e.health > 0 && !e.passive && !e.isAlly && e.type !== 'villager' && on(e.position, bodyRadius(e))) ids.push(e.id);
+      const met = [...mobs()].filter((e) => e.health > 0 && !e.passive && !e.isAlly && e.type !== 'villager' && on(e.position, bodyRadius(e)));
+      for (const e of met.slice(0, FLASH.most)) {
+        s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 0.6, z: e.position.z }, '#FFE6A0', 18, 'arcane');
+        if (runs().some((r) => r.flashed?.(e)) || e.crusted) continue; // a keeper, which only its own mission opens
+        e.staggerUntil = Math.max(e.staggerUntil || 0, t + FLASH.staggerMs);
+        e.windupUntil = 0;
+        methods.damageMob?.(e.id, FLASH.damage * (OF_THE_DARK.has(e.type) ? FLASH.dark : 1), 'arcane', 'player');
       }
-      if (ids.length) request('missions.flash', { ids });
       return true;
     },
     reset() { last = -Infinity; fx.at = null; fx.t = -Infinity; },

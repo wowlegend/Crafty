@@ -274,7 +274,7 @@ function letGo(g: Stage, h: Hazard, state: number) {
 }
 
 /** What the rules read: filled in place each frame. */
-const world: HazardWorld = { feet: { x: 0, y: 0, z: 0 }, now: 0, wall: 0, mob: mobById, floorAt: null, blocked: null };
+const world: HazardWorld = { feet: { x: 0, y: 0, z: 0 }, now: 0, mob: mobById, floorAt: null, blocked: null };
 
 function readWorld(camera: { position: Point }) {
   if (stance.bodySeen) {
@@ -283,7 +283,6 @@ function readWorld(camera: { position: Point }) {
     world.feet.x = camera.position.x; world.feet.y = camera.position.y - EYE_HEIGHT_M - BODY_OVER_FEET_M; world.feet.z = camera.position.z;
   }
   world.now = worldNow();
-  world.wall = performance.now();
   world.floorAt = useGameStore.getState().getMobFloor;
 }
 

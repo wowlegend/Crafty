@@ -11,13 +11,15 @@ import {
   type Door, type DoorKey, type MirrorKey,
 } from './plan.ts';
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
-import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
+import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
+import { hasPower } from '../powers.ts';
 import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import type { Line } from '../../i18n/i18n.ts';
 
 export const REWARD = Object.freeze({ power: { xp: 140 }, keeper: { xp: 180 }, treasure: { xp: 350, coins: 200 } });
 const DOOR_KEYS = Object.keys(DOORS) as DoorKey[];
@@ -47,7 +49,7 @@ export type MirrorRun = ReturnType<typeof makeMirror>;
 export function makeMirror(deps: MissionDeps<Game>) {
   const { getState, now, mobs, remove, sites } = deps;
   const id = 'mirror';
-  const kit: MissionKit<MirrorStory, BuiltSite, MirrorEvent> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  const kit: MissionKit<MirrorStory, BuiltSite, MirrorEvent> = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'keeper'] }, deps, changedTo);
   const { record, ask, site, near, local, world } = kit;
   const turnedAt = Object.fromEntries(MIRROR_KEYS.map((k) => [k, -Infinity])) as Record<MirrorKey, number>;
   let beams: Beam[] = []; // as last traced here
@@ -117,10 +119,11 @@ export function makeMirror(deps: MissionDeps<Game>) {
     if (!inside && tracedFor === r) return;
     tracedFor = r;
     const e = keeper();
+    kit.hearCrack(e, 'shadeTear');
     const body = e ? local(e.position.x, e.position.y, e.position.z) : null;
     const bodies = body ? [{ id: 'keeper', at: { x: body.x, h: body.h + 0.6, z: body.z }, r: 1.1 }] : [];
     let holder: Holder | null = null;
-    if (r.power && !getState().missionShot && getState().isAlive !== false && !getState().beastFormActive) {
+    if (hasPower('mirror', getState()) && !getState().missionShot && getState().isAlive !== false && !getState().beastFormActive) {
       const at = { x: p.x, h: p.h - 0.35, z: p.z };
       holder = { at, look: aimFrom(at, p, kit.localDir(look), { bodies, solid }), r: 0.75 };
     }
@@ -141,14 +144,13 @@ export function makeMirror(deps: MissionDeps<Game>) {
     else if (now() - litSince > KEEP.tearMs) { litSince = now(); request('missions.mirror.light'); }
   };
 
-  onAct('missions.mirror.light', () => { const e = keeper(); if (e) tear(e); });
+  onAct('missions.mirror.light', (_, by) => { const e = keeper(); if (e && near(by, REACH_M)) tear(e); });
   /** Light on the keeper: its dark comes off, for a while. */
   function tear(e: Mob) {
     if (e.crusted) {
       e.crusted = false;
       e.staggerUntil = Math.max(e.staggerUntil || 0, now() + 1600);
       e.windupUntil = 0;
-      getState().playSpatialSound?.('shadeTear', [e.position.x, e.position.y, e.position.z], 1, 40);
     }
     e.bareUntil = now() + KEEP.bareMs;
   }
@@ -174,7 +176,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     return MIRRORS[lit.at(-1) ?? 'a'].at;
   };
   /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
-  const whereOf = (goal: string) => {
+  const whereOf = (goal: Line) => {
     switch (goal) {
       case 'mission.mirror.go.one': return MIRRORS.a.at;
       case 'mission.mirror.go.three': return nextMirror();
@@ -190,6 +192,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
   const chestNear = (): 'power' | 'treasure' | null => {
     if (!near(me(), REACH_M)) return null;
     const p = kit.me(), r = record();
+    if (cellAt(mirrorPlan(), p) !== AIR) return null; // through a wall
     const by = (c: Local) => Math.hypot(c.x - p.x, c.h + 0.6 - p.h, c.z - p.z) < 3.2;
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
@@ -255,7 +258,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       return kit.mark({ x: w.x, z: w.z, key: 'compass.mirror', hideWithin: 4 }, objective(record()), whereOf);
     },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
-    flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
+    flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; request('missions.mirror.light'); return true; },
     killed(e: Mob | undefined) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
 
     fx,

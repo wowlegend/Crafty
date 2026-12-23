@@ -282,7 +282,7 @@ function dressAxe(g, weapon) {
   const url = heldBlade(weapon)?.model;
   if (!url) return;
   import('../render/handModel.jsx').then((kit) => kit.loadHeldModel(url)).then((gltf) => {
-    gltf.scene.traverse((o) => { if (o.isMesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
+    gltf.scene.traverse((/** @type {any} */ o) => { if (o.isMesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
   }).catch(() => {});
 }
 
@@ -336,7 +336,7 @@ export function ArmsVfx() {
   useFrame((state, frameDelta) => {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
-    stepArms(dt, playerPoint(state.camera.position));
+    stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
     stepGrip(dt, state.camera);

@@ -2,14 +2,14 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { screenFaults } from './_screenFaults.js';
-import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
 import { ITEMS } from '../../src/data/items.js';
-import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
+import { HOTBAR_BLOCKS } from '../../src/world/Blocks.ts';
 
 // EVERY SCREEN, AT EVERY SIZE, IN BOTH LANGUAGES. Each page of the menu, each counter and each notice that covers the game is
 // raised with a full bag behind it and read at every size a player holds (_screenFaults.js: cut off, covered, crossed, too
 // small, too faint, untranslated), and each is left the way a player leaves it, by its X. A new panel joins by itself: the
-// list below must name every flag of ui/panelState.js.
+// list below must name every flag of ui/panelState.ts.
 // NOT CHECKED: whether it is beautiful, and a text over a picture or a gradient (its contrast is for an eye).
 test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the world
 
@@ -55,7 +55,7 @@ for (const { name, touch, sizes } of HANDS) {
     test.use({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: touch, isMobile: touch });
     test(`every screen can be read and left, under ${name}`, async ({ page }) => {
       test.setTimeout(900000);
-      expect(Object.values(PAGES).sort(), 'a panel of ui/panelState.js that this spec does not open').toEqual([...PANEL_FLAGS].sort());
+      expect(Object.values(PAGES).sort(), 'a panel of ui/panelState.ts that this spec does not open').toEqual([...PANEL_FLAGS].sort());
       await bootDev(page);
       await startPlayActive(page);
       await page.evaluate(({ items, blocks }) => {

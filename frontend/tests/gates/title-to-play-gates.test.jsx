@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+
+// FROM THE TITLE TO THE FIRST MINUTE OF PLAY, through the real App on a desktop, with the two 3D scenes, the HUD and the
+// sound stubbed. The title is left by its own buttons and nothing else, and what a new player is told waits until there
+// is a HUD to read it on. The store's requester stands in for the scene's; the browser's grant is the `active` gate, as
+// Components.jsx sets it.
+const said = vi.hoisted(() => ({ now: [] }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
+vi.mock('../../src/HUD', () => ({ HUD: ({ isPointerLocked, questSystem }) => {
+  said.now = isPointerLocked ? questSystem.notifications.map((n) => n.key || n.text) : [];
+  return null;
+} }));
+vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
+vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
+vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/SoundManager', () => ({
+  SoundProvider: ({ children }) => children,
+  useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
+  useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
+}));
+
+let App, useGameStore, setActive, asks;
+beforeAll(async () => {
+  localStorage.clear();
+  localStorage.setItem('crafty_prologue_v1', '1'); // a lit Hearth: the plain first lines, not the night chunk's
+  ({ useGameStore } = await import('../../src/store/useGameStore'));
+  ({ setActive } = await import('../../src/input/inputState'));
+  App = (await import('../../src/App.jsx')).default;
+  await import('../../src/HUD');
+  await (await import('../../src/ui/panels/lazyPanels.js')).loadPanels();
+}, 60000);
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+  localStorage.removeItem('crafty_onboarded');
+  document.exitPointerLock = vi.fn();
+  asks = vi.fn();
+  said.now = [];
+  setActive(false);
+  useGameStore.setState({ ...useGameStore.getInitialState(), requestPointerLock: asks }, true);
+});
+afterEach(() => { cleanup(); act(() => setActive(false)); vi.useRealTimers(); });
+
+const mount = async () => { await act(async () => { render(<App />); }); };
+const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const build = () => act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+const press = (id) => act(async () => { fireEvent.click(screen.getByTestId(id)); });
+const grant = () => act(async () => { setActive(true); });
+const key = (code) => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true })); });
+const atTitle = () => !!screen.queryByTestId('title-screen') && !useGameStore.getState().gameStarted;
+
+describe('what a new player is told waits for play', () => {
+  it('the first lines come after Start, however long the title was read', async () => {
+    await mount();
+    await build();
+    await wait(60000);
+    expect(localStorage.getItem('crafty_onboarded'), 'marked as told before anything was').toBeNull();
+    await press('title-start');
+    await grant();
+    await wait(1700);
+    expect(said.now).toContain('notice.tip.loop');
+    await wait(7000);
+    expect(said.now).toContain('notice.tip.goal');
+  });
+
+  it('what a load owes, and a dusk that falls due at the title, are read in play, one line after another', async () => {
+    localStorage.setItem('crafty_onboarded', '1');
+    useGameStore.setState({ _bootNotices: [['First thing owed', 'reward'], ['Second thing owed', 'reward']] });
+    await mount();
+    await build();
+    act(() => { useGameStore.getState().addNotification('Dusk is near', 'warn'); }); // as ui/DuskWarning.jsx says it, once a day
+    expect(screen.queryByTestId('title-notice'), 'the title says what belongs to the world').toBeNull();
+    await wait(20000);
+    await press('title-start');
+    await wait(5000); // the browser has not given the mouse yet
+    await grant();
+    await wait(50);
+    expect(said.now).toEqual(['First thing owed']);
+    await wait(4000);
+    expect(said.now).toEqual(['Second thing owed']);
+    await wait(4000);
+    expect(said.now).toEqual(['Dusk is near']);
+    await wait(4000);
+    expect(said.now).toEqual([]);
+  });
+});
+
+describe('the title is left by its own buttons', () => {
+  it('a world that finishes building asks for the mouse only when Start was pressed', async () => {
+    await mount();
+    await build();
+    await wait(200);
+    expect(asks, 'the game began by itself').not.toHaveBeenCalled();
+    cleanup();
+    useGameStore.setState({ isSpawnChunkLoaded: false });
+    await mount();
+    await press('title-start');
+    asks.mockClear();
+    await build();
+    await wait(200);
+    expect(asks, 'Start pressed early was forgotten').toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc over a panel goes back to it, and the panel keys open nothing there', async () => {
+    await mount();
+    await build();
+    await press('title-settings');
+    await key('KeyJ');
+    expect({ journal: useGameStore.getState().showQuestLog, settings: useGameStore.getState().showSettings }).toEqual({ journal: false, settings: true });
+    await key('Escape');
+    expect(useGameStore.getState().showSettings, 'SETUP: Esc did not close Settings').toBe(false);
+    expect({ asks: asks.mock.calls.length, title: atTitle() }).toEqual({ asks: 0, title: true });
+  });
+
+});
+
+describe('a right click on a chest, on Windows, where the menu comes at the release', () => {
+  const rightClick = async (between) => {
+    act(() => { window.document.body.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); });
+    await between?.();
+    const menu = new MouseEvent('contextmenu', { button: 2, bubbles: true, cancelable: true });
+    act(() => { document.body.dispatchEvent(menu); });
+    return menu.defaultPrevented;
+  };
+  it('raises no menu over the chest it opened; one made in the panel keeps its Paste', async () => {
+    await mount();
+    await build();
+    await press('title-start');
+    await grant();
+    const openChest = async () => { await act(async () => { useGameStore.setState({ showInventory: true }); setActive(false); }); };
+    expect(await rightClick(openChest)).toBe(true);
+    expect(await rightClick()).toBe(false);
+  });
+});

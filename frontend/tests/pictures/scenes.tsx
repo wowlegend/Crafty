@@ -58,12 +58,12 @@ const SCENES = {
   creatures: (s) => shelf(s, (n) => /^(creature|form|pet)/.test(n)),
   people: (s) => shelf(s, (n) => !/^(arm|sword|wand|building|crate|hand|landmark|creature|form|pet)/.test(n)),
   cast: async (s) => {
-    const [{ MOB_TYPES, mobEntity }, { MobModel }] = await Promise.all([import('/src/game/mobTypes.ts'), import('/src/render/MobModel.jsx')]);
+    const [{ MOB_TYPES, mobEntity }, { MobModel }] = await Promise.all([import('/src/game/mobTypes.ts'), import('/src/render/MobModel.tsx')]);
     const types = Object.keys(MOB_TYPES), at = rows(s, types.length, { across: 7, wide: 2.8, tall: 2.9 });
     return <>{types.map((type, i) => { const p = at(i); p.y += 1; return <group key={type} name={`the ${type}`}><MobModel entity={mobEntity(type, i + 1, p, 0.4)} /></group>; })}</>;
   },
   dragon: async (s) => {
-    const { Body, gltf } = await (await import('/src/render/dragonModel.js')).loadDragonModel();
+    const { Body, gltf } = await (await import('/src/render/dragonModel.ts')).loadDragonModel();
     s.day();
     s.camera.position.set(9, 5, 14); s.camera.lookAt(0, 2, 0);
     return <group name="the dragon"><Body gltf={gltf} edgeColor="#b05cff" bossPhase={1} glowIntensity={1} headMatRef={{ current: null }} holdRamp={{ current: 0 }} /></group>;

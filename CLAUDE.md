@@ -21,7 +21,9 @@ something a player would notice is a cost: delete it.
    spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
-   moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
+   moves main as they pass. **Landed is not live:** Vercel gives a hundred deployments a day, so main goes live every
+   twenty minutes at most, with every landing since the last (`scripts/ci/live.mjs`). `land.mjs status` says which commit the
+   live page serves; never say live from a merge. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
    A rewrite of many files goes with `go --first`: a PR that changes the same lines then waits for it.

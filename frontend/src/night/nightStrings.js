@@ -3,7 +3,7 @@
 // (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table before it
 // resolves the t() calls, so a key that lives only here resolves there as it will in the game.
 // From strings.js, not i18n.js, which imports the store: scripts/ci/i18n-dead-keys.mjs runs this under plain node.
-import { STRINGS, LOCALES } from '../i18n/strings.js';
+import { STRINGS, LOCALES } from '../i18n/strings.ts';
 
 /**
  * The night's lines, en and zh-CN together, merged when the chunk installs (night/night.js). The units that speak add
@@ -100,14 +100,14 @@ export const NIGHT_STRINGS = {
     'notice.hearthLends': '炉火借你一身火力。按住 R。',
     'notice.emberSleeps': '余烬已用尽。白天战斗和建造可重新积满。',
     'notice.kindled': '火塘燃起，唤醒了你体内的咆哮。一群怪物来了！',
-    'coach.husk': '打倒这个空壳怪！',
+    'coach.husk': '打倒这个尸傀！',
     'coach.light': '它的火跃向炉心',
     'coach.roar': '按住 {key} 化身猛兽',
     'coach.beast': '撕开怪群！',
     'coach.pack': '击败怪群',
-    'coach.brute': '巨兽举起拳头时闪避，然后反击',
+    'coach.brute': '苔藓蛮兽举起拳头时闪避，然后反击',
     'coach.crate': '它掉了一个武器箱，走过去拿！',
-    'notice.lightHearth': '老派克：门口有僵尸！打倒它，它的火会点燃火塘。',
+    'notice.lightHearth': '老派克：门口有尸傀！打倒它，它的火会点燃火塘。',
     'notice.healerBusy': '{who}无法在战斗中为你疗伤。',
     'notice.hearthDoused': '火塘熄灭了。重新点燃它（G）。',
     'notice.hearthRelit': '火塘重新燃起。',

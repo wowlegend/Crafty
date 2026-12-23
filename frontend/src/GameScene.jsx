@@ -1,13 +1,12 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { NeutralToneMapping } from 'three';
 import { useGameStore } from './store/useGameStore';
 import { PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
 import { SpatialAudioController } from './render/SpatialAudioController';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
-import { TIERS, readDeviceSignals } from './render/quality';
+import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
@@ -19,7 +18,7 @@ import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystem } from './EnhancedMagicSystem';
+import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
@@ -29,12 +28,12 @@ import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
-import { FrameCap, governorBounds } from './render/FrameCap.jsx';
+import { FrameCap, governorBounds } from './render/FrameCap.ts';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
-import { NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
+import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
@@ -48,7 +47,6 @@ import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-import { inSession } from './net/role.js';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
 const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
@@ -114,7 +112,8 @@ export const GameScene = React.memo(function GameSceneRender({
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode });
+  // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !withFriends, harness: isCaptureMode });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -131,7 +130,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
   const governor = useRef(null);
-  if (!governor.current) governor.current = createGovernor();
+  if (!governor.current) governor.current = createGovernor(graphicsLostAt());
   const governorStep = useRef((kind, monitor) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
@@ -152,6 +151,8 @@ export const GameScene = React.memo(function GameSceneRender({
   useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
   const withGodRays = useLatch(q.godRays);
+  // So does the ambient light under WebGPU: until a tier shows it, the world writes no albedo and no normal for it.
+  const withAmbient = useLatch(q.ambient);
   const [sunMesh, setSunMesh] = useState(null);
 
   useEffect(() => {
@@ -245,8 +246,7 @@ export const GameScene = React.memo(function GameSceneRender({
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);
-          // On WebGL tone mapping is the <ToneMapping> EFFECT in the composer (the EffectComposer overrides
-          // gl.toneMapping); only a WebGPURenderer, which has no composer yet, gets it here (configureCreatedRenderer).
+          // Under either renderer tone mapping is the post chain's (render/postChain.jsx, render/nodePostFx.jsx).
 
           if (typeof window !== 'undefined') {
             window.__threeScene = scene;
@@ -271,12 +271,10 @@ export const GameScene = React.memo(function GameSceneRender({
           watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
           configureCreatedRenderer(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
-          // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
-          // (tests/e2e/renderer-webgpu.spec.js reads both).
+          // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
           if (import.meta.env.DEV) {
             registerTestHook('readRenderer', () => ({
               backend: trackedRenderer(),
-              neutralToneMapping: gl.toneMapping === NeutralToneMapping,
               terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
               blockAnisotropy: sharedVoxelTextures().anisotropy,
             }));
@@ -372,6 +370,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* <AdaptiveDpr pixelated /> DELETED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): drei's AdaptiveDpr
             acts only on performance.regress(), and nothing in src calls it — it was mounted and never did anything. The
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
+        {WEBGPU && <ChainDrawsAlone />}
         {import.meta.env.DEV && <FrameStall />}
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
@@ -423,7 +422,7 @@ export const GameScene = React.memo(function GameSceneRender({
             {/* After the world and the player: the boot's attempt is taken back on the world's first frame. */}
             <BootSettle />
 
-            <EnhancedMagicSystem />
+            <EnhancedMagicSystemInWorld />
             <ArmsSlot />
             <PowersSlot />
 
@@ -472,9 +471,8 @@ export const GameScene = React.memo(function GameSceneRender({
               This prop stays on its own merits: a redundant buffer is still redundant.
 
               To revert: delete the prop. */}
-          {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
-              PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {/* pmndrs postprocessing is WebGL only: under WebGPU the chain is three's nodes (render/nodePostFx.jsx). */}
+          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} /> : <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
         </Suspense>
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
