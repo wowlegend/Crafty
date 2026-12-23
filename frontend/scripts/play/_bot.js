@@ -34,8 +34,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   const k = { ...SKILLS[skill], ...tune };
   const rng = rngFrom(seed);
   // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
-  // told of it does; otherwise it keeps it for two or more.
-  const mind = { sight: 40, eager: false };
+  // told of it does; otherwise it keeps it for two or more. `stay`: with nothing to fight it does not go back to its post.
+  const mind = { sight: 40, eager: false, stay: false };
   let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
   const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, throws: 0, imbues: 0 };
   let nextVerb = 0, verbUntil = 0, throwAt = 0;
@@ -157,7 +157,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     if (s.voidhandHeld && nowMs > throwAt) { throwAt = nowMs + 800; s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); return 'throw'; }
     if (s.imbueArmed && nowMs > nextCast && list[0]?.d < 16) { nextCast = nowMs + 700; s.performVerb?.(2); m.casts += 1; }
     if (!list.length) {
-      if (home) {
+      if (home && !mind.stay) {
         const d = Math.hypot(home.x - p.x, home.z - p.z);
         if (d > 3.5) { const gap = lookAt(home.x, home.z, p.y + 0.6, dt); if (gap < 0.5) setIntent('moveF', true); return 'home'; }
       }

@@ -284,6 +284,7 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
       const last = waves.at(-1);
       if (last && v?.phase === 'fight') { last.sec = r1(t - at); last.taken = Math.round(w.taken - hp); }
       const offers = R.offers();
+      bot.mind.stay = offers.length > 0;
       if (!offers.length || (doing !== 'idle' && doing !== 'home')) return;
       const pick = offers.find((o) => ['blizzard', 'firestorm', 'bladestorm', 'bloodthorn'].includes(o.id)) ?? offers.find((o) => v?.boons[o.id]) ?? offers[0];
       if (picks.at(-1) !== `${v?.wave}:${pick.id}`) picks.push(`${v?.wave}:${pick.id}`);
