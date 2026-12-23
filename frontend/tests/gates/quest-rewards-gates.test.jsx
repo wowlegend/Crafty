@@ -24,7 +24,7 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { questRewards } from '../../src/game/questRewards.js';
+import { questRewards } from '../../src/game/questRewards.ts';
 
 /** A completed, unclaimed quest carrying the full bundle: xp + (derived) coins + a gear item. */
 const GEAR_QUEST = {

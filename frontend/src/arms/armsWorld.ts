@@ -6,7 +6,7 @@ import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
-import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
+import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';

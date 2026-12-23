@@ -7,7 +7,7 @@ import { useBossSystem } from '../../src/world/bossSystem.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { bossTierStats } from '../../src/game/bossTier.js';
+import { bossTierStats } from '../../src/game/bossTier.ts';
 import { ISOLATED_PREFIX } from '../e2e/_isolatedFailures.js';
 
 // A FAILURE THAT IS ISOLATED IS STILL A FAILURE, AND IT IS SEEN (deep audit 2026-10-30, lane L12;

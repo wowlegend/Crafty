@@ -1,4 +1,4 @@
-// spellMotion.js — per-element MOTION GRAMMAR (v7-S3.1, pure: no THREE / React / clock / RNG).
+// spellMotion.ts — per-element MOTION GRAMMAR (v7-S3.1, pure: no THREE / React / clock / RNG).
 //
 // WHY: the 4 spells read "samey" because SpellProjectileCore drove EVERY element with one shared
 // recipe -- pulse = 1 + sin(phase)*flicker + a hardcoded uniform spin (rotation.x+=.06/.05/.04). Motion
@@ -18,11 +18,17 @@
 //   - shapeSpin   : how fast it turns about each axis, radians a second; null = do not spin. Caller applies only when !capture.
 //   - outerScale  : scale for the outer glow shell (was setScalar(pulse)).
 
+import type { Triple } from '../types/place.ts';
+
 // Deterministic stepped strobe: a square on/off wave with `duty` cycle, derived from a continuous phase.
 // Bright = 1, dim = 0.18 (never fully off, so the bolt still reads between flashes).
-const strobeGate = (phase, freq, duty) => (((phase * freq) % 1) + 1) % 1 < duty ? 1 : 0.18;
+const strobeGate = (phase: number, freq: number, duty: number) => (((phase * freq) % 1) + 1) % 1 < duty ? 1 : 0.18;
 
-export function computeSpellMotion(motion, phase, flicker = 0.12) {
+/** `pulse` is the legacy one, which an untagged spell gets too. */
+export type MotionStyle = 'roil' | 'static' | 'strobe' | 'orbit' | 'pulse';
+export interface SpellMotion { shapeScale: Triple; shapeSpin: Triple | null; outerScale: Triple }
+
+export function computeSpellMotion(motion: MotionStyle | undefined, phase: number, flicker = 0.12): SpellMotion {
   switch (motion) {
     case 'roil': {
       // fire: turbulent, non-uniform, RISING (y taller). Multiple incommensurate sines -> no clean loop.

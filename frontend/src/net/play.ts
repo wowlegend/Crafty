@@ -20,7 +20,7 @@ import { me, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';

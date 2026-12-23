@@ -1,5 +1,5 @@
 /**
- * spells.js — the spell roster (pure data; S3-M2 T1 extraction from EnhancedMagicSystem's
+ * spells.ts — the spell roster (pure data; S3-M2 T1 extraction from EnhancedMagicSystem's
  * component useMemo — a module constant is the same stable reference, one component less
  * to own it). The shape test beside this file locks the four-spell set + combat fields.
  *
@@ -12,6 +12,28 @@
  * separate. Locked by tests/gates/spell-color-unify-gates.test.js.
  */
 import { MAGIC } from '../theme/tokens.js';
+import type { Element } from '../store/gameState.ts';
+
+/** What a spell does to the one it hits, past its damage (EnhancedMagicSystem.jsx). Times are seconds. */
+export type Secondary =
+  | { type: 'burn'; duration: number; damagePerSecond: number; color: string }
+  | { type: 'freeze'; duration: number; slowPercent: number; freezeChance: number; color: string }
+  | { type: 'chain'; maxChains: number; chainRange: number; chainDamageReduction: number; stunDuration: number; color: string }
+  | { type: 'pierce'; pierceCount: number; lifestealPercent: number; color: string };
+export interface Spell {
+  color: string;
+  trailColor: string;
+  particleColor: string;
+  glowColor: string;
+  /** Metres a second. */
+  speed: number;
+  size: number;
+  damage: number;
+  trailLength: number;
+  effect: Element;
+  secondary: Secondary;
+}
+export type SpellId = keyof typeof SPELL_TYPES;
 
 export const SPELL_TYPES = {
     fireball: {
@@ -85,9 +107,9 @@ export const SPELL_TYPES = {
         color: MAGIC.arcane
       }
     }
-  };
+  } satisfies Record<string, Spell>;
 
 /** The spell named `id`, or null: a saved spell name is untrusted, and `constructor` or `toString` is no spell. */
-export function spellTypeOf(id) {
-  return Object.prototype.hasOwnProperty.call(SPELL_TYPES, id) ? SPELL_TYPES[id] : null;
+export function spellTypeOf(id: string): Spell | null {
+  return Object.prototype.hasOwnProperty.call(SPELL_TYPES, id) ? SPELL_TYPES[id as SpellId] : null;
 }

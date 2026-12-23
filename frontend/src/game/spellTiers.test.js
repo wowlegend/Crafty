@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SPELL_TIERS, spellStatsAt } from './spellTiers.js';
-import { SPELL_TYPES } from './spells.js';
+import { SPELL_TIERS, spellStatsAt } from './spellTiers.ts';
+import { SPELL_TYPES } from './spells.ts';
 import { SPELL_MANA_COSTS } from '../GameSystems';
 
 // Spells scale with level (DECISIONS 2026-10-28 W1-H item 6): a spell casts at the highest tier its caster's level has

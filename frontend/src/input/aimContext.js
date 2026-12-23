@@ -6,7 +6,7 @@ import { swingOrigin } from '../combat/swingOrigin.js';
 import { isPointInCone } from '../combat/cone.js';
 import { peekStep, swingShape } from '../game/meleeString.js';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
-import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
+import { bossCombat, bossHitByCone } from '../game/bossCombat.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
 
 /**

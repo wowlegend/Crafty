@@ -3,7 +3,7 @@
 // over the caller's mob snapshot, never physics contacts. The hit event carries pos + normalized
 // flight dir — the seam M4's base-as-anvil wall ray consumes (this module stays wall-agnostic).
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
-import { bossTargets } from './bossCombat.js';
+import { bossTargets } from './bossCombat.ts';
 
 export const HURL_SPEED = 22;        // m/s along camera-forward (M2 stand-in ballpark)
 const HURL_LIFT = 2;          // small initial vy lift -> readable arc (module-internal)

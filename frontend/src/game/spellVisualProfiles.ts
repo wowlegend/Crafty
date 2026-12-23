@@ -1,16 +1,18 @@
 /**
- * spellVisualProfiles.js — the per-element VISUAL personalities (pure data; S3-M2 T2):
+ * spellVisualProfiles.ts — the per-element VISUAL personalities (pure data; S3-M2 T2):
  * ENERGY_PROFILE (projectile/impact/telegraph hues, intensities, turbulence) with
  * _defaultEnergy as the unknown-type fallback contract; SPARK_PROFILE (the GPU spark
  * burst recipes); WAND_CONFIGS (the caster's wand looks). Values verbatim from
  * EnhancedMagicSystem; the test locks the four-element coverage + the fallback.
  */
 import { MAGIC } from '../theme/tokens.js';
+import type { MotionStyle } from './spellMotion.ts';
+import type { SpellId } from './spells.ts';
 
 // B2 spell-color unify: spark + wand-mesh IDENTITY hues derive from the canonical MAGIC palette
 // (theme/tokens), the one element-color SoT. The projectile core/glow (ENERGY_PROFILE below) is the
 // deliberately "pushed-hot" W2-T4 hero VFX and stays hand-tuned — a documented derivative, not drift.
-export const SPARK_PROFILE = {
+export const SPARK_PROFILE: Readonly<Record<SpellId, readonly [color: string, count: number]>> = {
     // [sparkColor, count] per element — identity hue from MAGIC.
     fireball:  [MAGIC.fire, 52],
     iceball:   [MAGIC.ice, 42],
@@ -18,7 +20,24 @@ export const SPARK_PROFILE = {
     arcane:    [MAGIC.arcane, 46],
   };
 
-export const ENERGY_PROFILE = {
+/** What render/spellVfx.jsx draws a spell from; the words are its own branches. */
+export interface Energy {
+  readonly coreColor: string;
+  readonly glowColor: string;
+  readonly midColor: string;
+  readonly glowIntensity: number;
+  readonly glowScale: number;
+  readonly glowOpacity: number;
+  readonly flicker: number;
+  readonly flickerSpeed: number;
+  readonly capturePhase: number;
+  readonly shape: 'teardrop' | 'shards' | 'bolt' | 'sigil' | 'sphere';
+  readonly trail: 'embers' | 'shard' | 'segments' | 'ribbon';
+  readonly impact: 'burst' | 'shatter' | 'fork' | 'rune';
+  readonly motion: MotionStyle;
+  readonly glowShape: 'conform' | 'none' | 'sphere';
+}
+export const ENERGY_PROFILE: Readonly<Record<SpellId, Energy>> = {
   fireball: {
     coreColor: '#FFF4D6',   // white-hot heart (blooms white, edges go orange)
     glowColor: '#FF7A1A',   // saturated fiery orange shell (spec §4 #FF7A3C, pushed hot)
@@ -85,7 +104,7 @@ export const ENERGY_PROFILE = {
   },
 };
 
-export const _defaultEnergy = {
+export const _defaultEnergy: Energy = {
   coreColor: '#FFFFFF', glowColor: '#46E0FF', midColor: '#A0EFFF', glowIntensity: 3.4,
   glowScale: 0.9, glowOpacity: 0.22, flicker: 0.12, flickerSpeed: 10,
   capturePhase: 0.5, shape: 'sphere', trail: 'embers', impact: 'burst', motion: 'pulse', glowShape: 'sphere',
@@ -93,7 +112,7 @@ export const _defaultEnergy = {
 
 // Wand mesh: the handle stays a neutral material; the tip and gem carry the element IDENTITY
 // from MAGIC (B2 unify — was legacy-drifted per wand).
-export const WAND_CONFIGS = {
+export const WAND_CONFIGS: Readonly<Record<SpellId, { readonly handleColor: string; readonly tipColor: string; readonly gemColor: string }>> = {
   fireball: {
     handleColor: '#8B4513',
     tipColor: MAGIC.fire,

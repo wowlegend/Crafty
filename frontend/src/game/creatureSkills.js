@@ -14,7 +14,7 @@
 // place); `stun` milliseconds, in which it neither moves nor strikes. `blink` sets the creature down behind the last foe
 // it struck. `heal` (hit points) and `allyHeal` (a share of each squad member's health) ride a burst or a heal.
 import { ENGAGE_RADIUS } from './squadAI.js';
-import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND } from './bossCombat.js';
+import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND } from './bossCombat.ts';
 
 export const CREATURE_SKILLS = Object.freeze({
   scorchnewt: { kind: 'strike', every: 4, range: 2.6, damage: 8, burn: [3, 3] },

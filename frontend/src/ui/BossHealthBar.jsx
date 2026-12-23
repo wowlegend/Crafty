@@ -2,8 +2,8 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Panel, StatBar, Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
-import { bossNameKey } from '../game/bossTier.js';
-import { bossCombat, strainNow } from '../game/bossCombat.js';
+import { bossNameKey } from '../game/bossTier.ts';
+import { bossCombat, strainNow } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.js';
 import { notificationText } from './notifications.js';
 

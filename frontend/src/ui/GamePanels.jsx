@@ -16,7 +16,7 @@ import { WARD_RADIUS_M } from '../game/lights.js';
 import { idForBlock } from '../world/blockIds.js';
 import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
-import { gearStatRows } from '../game/gearCompare.js';
+import { gearStatRows } from '../game/gearCompare.ts';
 import { isConsumable, consumeEffect } from '../game/consumables.js';
 import { notifyDenied } from './denyToast.js';
 import { replayOnboardingTips } from '../game/onboardingTips.js';

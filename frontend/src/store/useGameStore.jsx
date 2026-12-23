@@ -3,7 +3,7 @@ import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControl
 import { mitigateDamage } from '../utils/combat';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
-import { spellStatsAt } from '../game/spellTiers.js';
+import { spellStatsAt } from '../game/spellTiers.ts';
 import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
@@ -19,7 +19,7 @@ import { addShake, decayShake } from '../game/cameraShakeChannel.js';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
 import { formHide, getBeastForm } from '../game/beasts.js';
-import { BOSS_CONFIG } from '../game/bossConfig.js';
+import { BOSS_CONFIG } from '../game/bossConfig.ts';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';

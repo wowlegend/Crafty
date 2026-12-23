@@ -25,7 +25,7 @@ import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { tickWorldClock } from '../../src/game/worldClock.js';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.js';
+import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.ts';
 import { ecs, mobsQuery } from '../../src/ecs/world.js';
 
 const frameLoops = vi.hoisted(() => []);
@@ -177,7 +177,7 @@ describe.each([
   it('outlives a hold longer than its life, and then expires on world time', async () => {
     const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
     const { requestZone } = await import('../../src/game/elemancerChannel.js');
-    const { ZONE_DEFS } = await import('../../src/game/elementZones.js');
+    const { ZONE_DEFS } = await import('../../src/game/elementZones.ts');
     const life = ZONE_DEFS.burning.ttl;
     render(<ElementZoneSystem />);
     const loop = frameLoops[frameLoops.length - 1];

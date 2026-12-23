@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.ts';
 import { ITEMS } from '../../src/data/items.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
@@ -9,8 +9,8 @@ import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
 import { CRATE } from '../../src/game/crates.js';
 import { ALL_WEAPONS } from '../../src/game/weapons.js';
 import { ALL_RELICS } from '../../src/game/relics.js';
-import { BOSS_LOOT } from '../../src/game/bossConfig.js';
-import { bossTierStats } from '../../src/game/bossTier.js';
+import { BOSS_LOOT } from '../../src/game/bossConfig.ts';
+import { bossTierStats } from '../../src/game/bossTier.ts';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 

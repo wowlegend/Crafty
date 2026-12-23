@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
-import { LOOT_TABLES } from '../../src/data/lootTables.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.ts';
 import { EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
 import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
 import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.js';

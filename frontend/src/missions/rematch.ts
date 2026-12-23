@@ -2,7 +2,7 @@
 // the boss rises again, stronger every time it falls. How often each has fallen again is the world's, kept in the missions'
 // records as `rematch`.
 import { blightHeartSite } from '../world/blightHeart.js';
-import { bossNameKey } from '../game/bossTier.js';
+import { bossNameKey } from '../game/bossTier.ts';
 import { act, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
 import type { GameState } from '../store/gameState.ts';

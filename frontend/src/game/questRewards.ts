@@ -1,4 +1,4 @@
-// questRewards.js — B4 quest rewards (pure math, node-testable).
+// questRewards.ts — B4 quest rewards (pure math, node-testable).
 //
 // Quests used to grant XP ONLY. Now each quest also pays COINS and may grant an ITEM, so completing
 // a quest has a real payoff (gear / mats / recipe) — the way you earn back the gear B6 stripped from
@@ -10,13 +10,12 @@
 /** Default coin payout as a fraction of a quest's xp reward (when no explicit coinReward). */
 export const QUEST_COIN_RATE = 0.4;
 
-/**
- * Normalize a quest's full reward bundle.
- * @param {{ xpReward?: number, coinReward?: number, itemReward?: {item: string, count?: number} }} quest
- * @returns {{ xp: number, coins: number, item: ({item: string, count: number}|null) }}
- */
-export function questRewards(quest) {
-  const q = quest || {};
+/** What a quest says it pays, as its row or a save has it. */
+export interface Paying { readonly xpReward?: number; readonly coinReward?: number; readonly itemReward?: { readonly item: string; readonly count?: number } | null }
+export interface Reward { xp: number; coins: number; item: { item: string; count: number } | null }
+/** Normalize a quest's full reward bundle. */
+export function questRewards(quest: Paying | null | undefined): Reward {
+  const q: Paying = quest || {};
   const xp = Math.max(0, Math.round(Number(q.xpReward) || 0));
   const coins = q.coinReward != null
     ? Math.max(0, Math.round(Number(q.coinReward) || 0))

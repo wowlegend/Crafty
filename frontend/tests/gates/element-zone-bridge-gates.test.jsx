@@ -26,7 +26,7 @@ vi.spyOn(performance, 'now').mockImplementation(() => clock);
 
 import { ElementZoneSystem, getLiveZones } from '../../src/world/ElementZoneSystem.jsx';
 import { requestZone } from '../../src/game/elemancerChannel.js';
-import { clearZones, MAX_ZONES } from '../../src/game/elementZones.js';
+import { clearZones, MAX_ZONES } from '../../src/game/elementZones.ts';
 import { ecs } from '../../src/ecs/world.js';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

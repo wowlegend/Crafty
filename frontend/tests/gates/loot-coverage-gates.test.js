@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.ts';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { NAME_TO_ID } from '../../src/data/items.js';
 

@@ -17,7 +17,7 @@
 import { describe, it, expect } from 'vitest';
 import { blockForId, idForBlock } from '../../src/world/blockIds.js';
 import { forgeOffers } from '../../src/game/forge.js';
-import { LOOT_TABLES } from '../../src/data/lootTables.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.ts';
 
 describe('S6 Slice 3 — mined ore drops its item', () => {
   it('the 4 ore codes drop their lowercase block keys', () => {

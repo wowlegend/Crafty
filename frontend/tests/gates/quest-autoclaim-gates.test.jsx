@@ -5,7 +5,7 @@ import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
-import { questRewards } from '../../src/game/questRewards.js';
+import { questRewards } from '../../src/game/questRewards.ts';
 
 // QUESTS CLAIM THEMSELVES ON COMPLETION (the HUD lane, DECISIONS 2026-10-29 item 96): the claim key (Q) and the
 // tracker's claim button are gone. Driven through the REAL hook and the REAL kill bus: one zombie kill completes two

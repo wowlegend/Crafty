@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ENERGY_PROFILE } from '../../src/game/spellVisualProfiles.js';
+import { ENERGY_PROFILE } from '../../src/game/spellVisualProfiles.ts';
 
 // v7-S3.1 seam-allowlist: the per-element motion grammar (spellMotion.computeSpellMotion) replaced the
 // single shared sin-pulse + the hardcoded uniform spin in SpellProjectileCore. Lock the wiring so a future

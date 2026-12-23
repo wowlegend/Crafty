@@ -1,4 +1,4 @@
-// lootTables.js — pure loot DATA (extracted from QuestSystem.jsx, byte-exact for the
+// lootTables.ts — pure loot DATA (extracted from QuestSystem.jsx, byte-exact for the
 // original rows). The single consumer is QuestSystem (mob-kill loot + chest loot). Kept as a
 // standalone data module so the loot-coverage gate (tests/gates/loot-coverage-gates.test.js)
 // can assert "every hostile MOB_TYPES key drops something" against pure data — no React import.
@@ -9,7 +9,8 @@
 
 // Per-mob drop tables. Keyed by MOB_TYPES key. Each row: { item, chance (0..1], xp }.
 // Relics come from any hostile, by arms/relicPowers.ts.
-export const LOOT_TABLES = {
+export interface MobLoot { readonly item: string; readonly chance: number; readonly xp: number }
+export const LOOT_TABLES: Readonly<Record<string, readonly MobLoot[]>> = {
     pig: [
         { item: 'Bone', chance: 0.3, xp: 2 },
     ],
@@ -58,7 +59,8 @@ export const LOOT_TABLES = {
 };
 
 // Treasure-chest loot. Each row: { item, chance (0..1], effect, value }.
-export const CHEST_LOOT = [
+export interface ChestLoot { readonly item: string; readonly chance: number; readonly effect: 'heal' | 'mana' | 'xp'; readonly value: number }
+export const CHEST_LOOT: readonly ChestLoot[] = [
     { item: 'Health Potion', chance: 0.6, effect: 'heal', value: 30 },
     { item: 'Mana Potion', chance: 0.5, effect: 'mana', value: 40 },
     { item: 'Diamond', chance: 0.15, effect: 'xp', value: 50 },

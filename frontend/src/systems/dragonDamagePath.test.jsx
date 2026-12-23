@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../game/bossCombat.js';
+import { BOSS_HIDE } from '../game/bossCombat.ts';
 import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
@@ -8,8 +8,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { useBossSystem } from '../world/bossSystem.js';
 import { CombatSystem } from './CombatSystem.jsx';
 import { GameMethods } from '../GameMethods';
-import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
+import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
+import { applyZoneEffects, BURN_TICK } from '../game/elementZones.ts';
 import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.js';
 import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
 import { makeBurnManager } from '../game/burnManager.js';
