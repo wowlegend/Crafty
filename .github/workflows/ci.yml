@@ -71,7 +71,7 @@ jobs:
   # full.yml alone.
   play:
     name: play · ${{ matrix.group.name }}
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'land:by-hand')
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
     timeout-minutes: 6
@@ -106,7 +106,7 @@ jobs:
 
   # always(), never !cancelled(): a skipped job reads as success to branch protection.
   ci-ok:
-    name: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'land:by-hand')) && 'ci ok' || 'quick ok' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && 'ci ok' || 'quick ok' }}
     needs: [build, unit, play]
     if: always()
     runs-on: ubuntu-24.04
@@ -120,7 +120,7 @@ jobs:
       - name: Every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          WHOLE: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'land:by-hand') }}
+          WHOLE: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           echo "$RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || [ "$WHOLE $r" = "false skipped" ] || exit 1; done
