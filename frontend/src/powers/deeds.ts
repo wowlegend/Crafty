@@ -77,7 +77,7 @@ export const world: World = {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
     if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
-    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, false); // a crust answers any blow
+    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();
@@ -148,7 +148,7 @@ export function nearDragon(at: Point, r: number) {
 /** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
 export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   if (!nearDragon(at, r)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player', false);
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player');
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);

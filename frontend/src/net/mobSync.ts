@@ -545,7 +545,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (d > 0) {
         e.hitBy = by;
         // A friend's squad or a trap of theirs strikes for nobody's reward, as here.
-        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally', false);
+        GameMethods.damageMob?.(e.id, d, blow.y, blow.o ? 'friend' : 'ally');
       }
       if (k) {
         const len = Math.hypot(k[0], k[1]);

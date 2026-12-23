@@ -7,6 +7,7 @@ import type { DropStep, LootDrop } from '../ecs/entity.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { earthAt } from '../fight/earth.ts';
 import { CRATE } from '../game/crates.ts';
 import { simStream } from '../game/simRandom.js';
 import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
@@ -63,7 +64,8 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
 function landed({ position: p }: LootDrop, playerPos: Flat) {
   const s = useGameStore.getState();
   s.playSpatialSound?.('crateThud', [p.x, p.y, p.z], 1, 40, false);
-  s.triggerGPUSparks?.(new THREE.Vector3(p.x, p.y + 0.15, p.z), EMBER, 26, 'physical');
+  GameMethods.scatter?.dust(p.x, p.y, p.z, earthAt(p.x, p.z).dust, 1.05, 13);
+  s.triggerGPUSparks?.({ x: p.x, y: p.y + 0.3, z: p.z }, EMBER, 34, 'fireball');
   if (Math.hypot(playerPos.x - p.x, playerPos.z - p.z) < FELT_M) s.triggerCameraShake?.(0.7);
 }
 
