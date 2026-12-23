@@ -250,7 +250,7 @@ const poppy = () => posy(5, 4, 0.34, (m, near, r, x, z) => {
 
 const buttercup = () => posy(9, 8, 0.34, (m, near, r, x, z) => {
   const h = r.in(0.2, 0.4);
-  const { top, way } = stem(m, x, z, h, [r.in(-0.08, 0.08), r.in(-0.08, 0.08)], { near, segs: near ? 2 : 1, r: 0.006 });
+  const { top, way } = stem(m, x, z, h, [r.in(-0.08, 0.08), r.in(-0.08, 0.08)], { near, r: 0.006 });
   head(m, { at: top, way: unit(add(way, [r.in(-0.4, 0.4), 0.6, r.in(-0.4, 0.4)])), petals: near ? 5 : 3, long: 0.042, wide: near ? 0.042 : 0.07, open: 0.66, from: mul(PETAL_WHITE, 0.8), to: PETAL_WHITE, eye: near ? lin('#E8A21E') : null, eyeSize: 0.009, bend: h * h * 1.4, near, segs: 1 });
 });
 
@@ -305,7 +305,7 @@ const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
 const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
   const h = r.in(0.72, 1.12), lean = [r.in(-0.08, 0.08), r.in(-0.08, 0.08)];
   stem(m, x, z, h, lean, { near, r: 0.013, colour: lin('#7DA35A') });
-  const rows = near ? 13 : 4, round = near ? 6 : 4;
+  const rows = near ? 18 : 4, round = near ? 6 : 4;
   for (let k = 0; k < rows; k++) {
     const t = k / (rows - 1), y = mix(0.4, 1, t) * h, ty = y / h;
     const size = mix(0.075, 0.024, t ** 1.4) * (near ? 1 : 1.9);
@@ -313,7 +313,7 @@ const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
       const a = (j / round) * TAU + k * 0.55, out = [Math.cos(a), 0, Math.sin(a)];
       const at = [x + lean[0] * ty * ty, y, z + lean[1] * ty * ty];
       leaf(m, {
-        at: add(at, out, 0.01), way: unit(add(out, UP, 0.55)), long: size, wide: size * (near ? 0.85 : 1.1), segs: 1, blunt: 0.75,
+        at: add(at, out, 0.01), way: unit(add(out, UP, 0.8)), long: size * 1.1, wide: size * (near ? 1.05 : 1.1), segs: 1, blunt: 0.75,
         // Each spire is dark in its heart and at its opened foot pale, and its buds are tipped with white.
         from: mul(PETAL_WHITE, 0.45), to: mul(PETAL_WHITE, mix(0.82, 1.1, t)), tint: mix(1, 0.72, t), sap: 0.7, bend: ty * ty * h * 0.55, round: [at[0], y - 0.03, at[2]],
       });
