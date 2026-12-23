@@ -22,6 +22,11 @@ mergeStrings({
 
     'panel.showStats': 'Show Stats (F3)',
     'panel.howToPlay': 'How to Play',
+    'tip.dodge': 'Dodge (Shift) just as a foe lunges: a PERFECT dodge staggers it, and your next hits land harder.',
+    'touchHelp.move': 'Left thumb: walk. Drag on the right half of the screen to look around.',
+    'touchHelp.sword': 'Sword button: strike, or dig the ground you aim at. Hold it for a heavy blow.',
+    'touchHelp.cast': 'Spark button: cast your spell, place a block, or open a chest.',
+    'touchHelp.panels': 'Grid button: your bag, talking to villagers, building and the Journal.',
     'panel.manageWorlds': 'Manage Worlds',
     'panel.resume': 'Resume Game',
 
@@ -92,6 +97,11 @@ mergeStrings({
 
     'panel.showStats': '显示性能数据（F3）',
     'panel.howToPlay': '玩法提示',
+    'tip.dodge': '敌人扑来的一瞬间闪避（Shift）：完美闪避会让它踉跄，你接下来的攻击也更重。',
+    'touchHelp.move': '左手拇指：行走。在屏幕右半边拖动来环顾四周。',
+    'touchHelp.sword': '剑按钮：攻击，或挖开瞄准的地面。按住可蓄力重击。',
+    'touchHelp.cast': '火花按钮：施放法术、放置方块或打开宝箱。',
+    'touchHelp.panels': '网格按钮：背包、与村民交谈、建造和日志。',
     'panel.manageWorlds': '管理世界',
     'panel.resume': '继续游戏',
 

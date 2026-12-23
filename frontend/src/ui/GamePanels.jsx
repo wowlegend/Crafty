@@ -18,7 +18,6 @@ import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
 import { gearStatRows } from '../game/gearCompare.js';
 import { isConsumable, consumeEffect } from '../game/consumables.js';
-import { replayOnboardingTips } from '../game/onboardingTips.js';
 import { castNumbers } from '../utils/spellCast.js';
 import { SPELL_ORDER, spellLabelKey } from '../input/spellPicker.js';
 import { ItemIcon } from './panels/itemUi';
@@ -647,7 +646,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
     );
 });
 
-export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenFriends, onOpenCredits }) => {
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenFriends, onOpenControls, onOpenCredits }) => {
     const gameState = useGameStore(useShallow(state => ({
         lookSensitivity: state.lookSensitivity, setLookSensitivity: state.setLookSensitivity,
         juiceIntensity: state.juiceIntensity, setJuiceIntensity: state.setJuiceIntensity,
@@ -816,14 +815,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
 
                     <hr className="border-ink border-t-chrome my-1" />
 
-                    {/* M6 onboarding recall: re-show the goal/loop tips (the boot toast is localStorage-once,
-                        dead for returning players). Close the panel first so the toasts are visible. */}
-                    <Button
-                        variant="secondary"
-                        size="md"
-                        onClick={() => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }}
-                        className="w-full gap-2"
-                    >
+                    <Button variant="secondary" size="md" onClick={onOpenControls} className="w-full gap-2" data-testid="settings-how-to-play">
                         <Icon name="compass" size={18} className="flex-none" /> {t('panel.howToPlay')}
                     </Button>
 

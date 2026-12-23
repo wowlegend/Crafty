@@ -10,6 +10,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { isCaptureMode } from './devtest/captureMode';
 import { isWorldFrozenNow } from './game/worldClock.js';
 import { isTouchUIMode } from './input/touchDevice';
+import { useActiveInput } from './input/useActiveInput';
 import { Panel, Icon, Toast } from './ui/primitives/index.js';
 import { useT, tIn } from './i18n/i18n.js';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';
@@ -264,7 +265,7 @@ export const useQuestSystem = () => {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
-    const addNotification = useCallback((message, type = 'info', opts = {}) => {
+    const show = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
@@ -275,6 +276,26 @@ export const useQuestSystem = () => {
             setNotifications(prev => prev.filter(x => x.id !== id));
         }, TOAST_MS);
     }, []);
+    // The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the title or over the
+    // waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once. What went wrong at
+    // the title is said there (ui/title/TitleScreen.jsx).
+    const begun = useRef(false);
+    const waiting = useRef([]);
+    const addNotification = useCallback((message, type, opts) => {
+        const s = useGameStore.getState();
+        if (begun.current || !(s.atTitle || s.gameStarted)) show(message, type, opts);
+        else if (s.atTitle && (type === 'warn' || type === 'warning')) useGameStore.setState({ titleNotice: toNotification(message, type, opts) });
+        else waiting.current.push([message, type, opts]);
+    }, [show]);
+    const active = useActiveInput();
+    const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
+    useEffect(() => {
+        if (!inPlay || begun.current) return;
+        begun.current = true;
+        // One after another: together they would share the one four seconds.
+        waiting.current.forEach((args, i) => setTimeout(() => show(...args), i * TOAST_MS));
+        waiting.current = [];
+    }, [inPlay, show]);
 
     // Check and unlock achievements.
     //
