@@ -5,7 +5,7 @@
 // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
 import { computeHeight } from './heightAt.js';
-import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL } from './oceanProfile.js';
 import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.js';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.js';
 import { vegRandom } from './worldNoise.js';
@@ -20,8 +20,8 @@ export const farCell = (level) => 2 << level;
 export const FAR_STEP = 32;
 /** How far the far land is drawn, metres. The camera's far plane (GameScene.jsx) sits past it. */
 export const FAR_REACH = 2850;
-/** The far water's surface where no ocean plane covers it. */
-export const FAR_SEA_Y = 28;
+/** The water's level (world/oceanProfile.js SEA_LEVEL): the lowest anything can stand in the way of the light. */
+export const FAR_SEA_Y = SEA_LEVEL;
 /** The directions the horizon is kept for: k turns of 45 degrees from +z toward +x. */
 export const HORIZON_DIRS = 8;
 
@@ -229,7 +229,7 @@ export function levelBounds(map) {
       let lo = Infinity, hi = -Infinity;
       for (let j = bj * FAR_STEP; j <= Math.min(FAR_N - 1, (bj + 1) * FAR_STEP); j++) {
         for (let i = bi * FAR_STEP; i <= Math.min(FAR_N - 1, (bi + 1) * FAR_STEP); i++) {
-          const y = Math.max(FAR_SEA_Y - 3, map.h[j * FAR_N + i]);
+          const y = map.h[j * FAR_N + i];
           if (y < lo) lo = y;
           if (y > hi) hi = y;
         }
