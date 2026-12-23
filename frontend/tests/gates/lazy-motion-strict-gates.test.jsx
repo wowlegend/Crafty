@@ -45,7 +45,7 @@ const NOOP = () => {};
 const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
 const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
-  showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
+  showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };
@@ -56,7 +56,7 @@ const inApp = ({ children }) => <MotionProvider><SoundProvider>{children}</Sound
 // file: the module the component lives in (what the failure names). marker: what proves THIS component rendered.
 const ROWS = [
   { file: 'MenuSystem.tsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
-    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showSpellUpgrades={false} setShowSpellUpgrades={NOOP}
+    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showPowers={false} setShowPowers={NOOP}
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
       questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },

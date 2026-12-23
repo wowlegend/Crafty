@@ -36,7 +36,7 @@ function Harness() {
       <SoundProvider>
         <TouchControls isWorldBuilt talentsOpen={false} otherPanelOpen={false} onOpenTalents={NOOP} />
         <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={NOOP}
-          showSpellUpgrades={false} setShowSpellUpgrades={NOOP} isPointerLocked={isPointerLocked}
+          showPowers={false} setShowPowers={NOOP} isPointerLocked={isPointerLocked}
           setIsPointerLocked={setActive} showStats={false} setShowStats={NOOP} questSystem={QUEST_STUB} />
       </SoundProvider>
     </MotionProvider>
@@ -44,9 +44,9 @@ function Harness() {
 }
 beforeEach(() => {
   useGameStore.setState({
-    showInventory: false, showForge: false, showMagic: false, showBuildingTools: false, showSettings: false,
+    showInventory: false, showForge: false, showBuildingTools: false, showSettings: false,
     showChestInterface: false, showTradingInterface: false, showWorldManager: false, showCredits: false,
-    showQuestLog: false, showControls: false, showSpellUpgrades: false, showAchievements: false,
+    showQuestLog: false, showControls: false, showPowers: false, showAchievements: false,
     gameStarted: true, isAlive: true, endingPending: false, isWebGLContextLost: false, requestPointerLock: null,
   });
   setActive(true);

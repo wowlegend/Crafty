@@ -11,7 +11,6 @@
 //   • `code` rows are keydown-handled — each must have a live handler.
 //   • Move / mouse / wheel rows are informational (no `code`).
 //   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
-//   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 import type { Line } from '../i18n/i18n.ts';
 import type { TalentId } from './talentTree.ts';
@@ -41,18 +40,18 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'LMB',   label: 'Attack (hold: heavy) / mine', labelKey: 'controls.attack', group: 'Combat' },
   { key: 'RMB',   label: 'Cast / place / interact',  labelKey: 'controls.use',    group: 'Combat' },
   { key: 'C',     code: 'KeyC', label: 'Hold with RMB: place at a chest or a mob', labelKey: 'controls.forcePlace', group: 'Combat' },
-  { key: 'F',     code: 'KeyF', label: 'Cast spell', labelKey: 'controls.cast',   group: 'Combat' },
   { key: 'E',     code: 'KeyE', label: 'Guard, held; raised just in time: parry', labelKey: 'controls.guard', group: 'Combat' },
+  { key: 'V',     code: 'KeyV', label: 'Look from behind the hero, or through their eyes', labelKey: 'controls.view', group: 'Combat' },
   { key: 'T',     code: 'KeyT', label: 'Melee (hold: heavy)', labelKey: 'controls.melee', group: 'Combat' },
-  { key: '1–4',   label: 'Select spell',            labelKey: 'controls.spell',  group: 'Combat' },
   { key: 'Wheel', label: 'Cycle block',             labelKey: 'controls.wheel',  group: 'Combat', panelHide: true },
-  // --- Aspects (the signature identity — R/V/X/Z) ---
-  { key: 'R', code: 'KeyR', verb: 'roar',  talent: 'wildheart_roar',  label: 'WILDHEART — roar',        labelKey: 'controls.roar',  group: 'Aspects' },
-  { key: 'V', code: 'KeyV', verb: 'grab',  talent: 'voidhand_grasp',  label: 'VOIDHAND — grab & hurl',  labelKey: 'controls.grab',  group: 'Aspects' },
-  { key: 'X', code: 'KeyX', verb: 'snare', talent: 'soulbind_snare',  label: 'SOULBIND — snare & fuse', labelKey: 'controls.snare', group: 'Aspects' },
-  { key: 'Z', code: 'KeyZ', verb: 'imbue', talent: 'elemancer_imbue', label: 'ELEMANCER — imbue cast',  labelKey: 'controls.imbue', group: 'Aspects' },
+  // --- Powers (powers/) ---
+  { key: '1–4', label: 'Fire, frost, storm, void (hold: the great one)', labelKey: 'controls.elements', group: 'Aspects' },
+  { key: 'F', code: 'KeyF', label: 'Throw the last element again', labelKey: 'controls.cast', group: 'Aspects' },
+  { key: 'R', code: 'KeyR', label: 'With a full fire: wake the Heart', labelKey: 'controls.awaken', group: 'Aspects' },
+  { key: 'X', code: 'KeyX', verb: 'snare', label: 'Bind a weak monster, or fuse two bound', labelKey: 'controls.bind', group: 'Aspects' },
   // --- Panels: three where there were seven (the HUD lane, DECISIONS 2026-10-29 item 96) ---
-  { key: 'Tab', code: 'Tab',    label: 'Character: gear, spells, talents', labelKey: 'controls.character', group: 'Panels' },
+  { key: 'Tab', code: 'Tab',    label: 'Character: gear and powers', labelKey: 'controls.character', group: 'Panels' },
+  { key: 'K',   code: 'KeyK',   label: 'Powers: elements, runes, the Heart', labelKey: 'controls.powers', group: 'Panels' },
   { key: 'J',   code: 'KeyJ',   label: 'Journal: quests, achievements',           labelKey: 'controls.journal',   group: 'Panels' },
   { key: 'B',   code: 'KeyB',   label: 'Build',                            labelKey: 'controls.build',     group: 'Panels' },
   { key: 'G',   code: 'KeyG',   label: 'Talk (Mara: the Forge) / open chest', labelKey: 'controls.talk',   group: 'Panels' },
