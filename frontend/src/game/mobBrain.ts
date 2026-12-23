@@ -326,7 +326,7 @@ function begin(k: Mind, name: string, ring: Ring, walk: Walk, now: number, attac
   m.actHit = false;
   m.windupMs = Math.round(Math.min(1000, move.windup * slow * quick));
   m.windupUntil = now + m.windupMs;
-  aim(k, move);
+  aim(k, move, now);
   walk.stand();
   walk.face(foe.x, foe.z);
   const from: [number, number, number] = [m.x, m.y, m.z];
@@ -341,11 +341,11 @@ const reachOf = (m: MobPayload, move: Move) => (move.reach ?? 2.5) + longer(m, m
 
 const blow = (m: MobPayload, move: Move) => Math.round(m.damage * (move.hurt ?? 1));
 
-/** Point the move at the player: past them for a dash, away from them for a hop. */
-function aim(k: Mind, move: Move) {
+/** Point the move at the player where they will be when it gets there: past them for a dash, away from them for a hop. */
+function aim(k: Mind, move: Move, now: number) {
   const { m, foe } = k;
   const flight = move.how === 'lob' ? (move.air ?? 900) / 1000 : k.flat / (move.speed || 17);
-  const at = ahead(foe, flight, move.lead);
+  const at = ahead(foe, flight + Math.max(0, m.windupUntil - now) / 1000, move.lead);
   if (move.how !== 'dash' && move.how !== 'hop') { m.actX = at.x; m.actZ = at.z; return; }
   const dx = at.x - m.x, dz = at.z - m.z;
   const d = Math.hypot(dx, dz) || 1;
@@ -363,7 +363,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
 
   if (m.actPhase === 'windup') {
     walk.stand();
-    if (!move.lane && t < AIM_UNTIL * m.windupMs) aim(k, move);
+    if (!move.lane && t < AIM_UNTIL * m.windupMs) aim(k, move, now);
     if (move.how === 'hop') walk.face(foe.x, foe.z);
     else if (move.how !== 'slam') walk.face(m.actX, m.actZ);
     if (now < m.windupUntil) return;
