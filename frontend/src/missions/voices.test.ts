@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VOICES as BELL } from './bell/voices.ts';
 import { VOICES as MIRROR } from './mirror/voices.ts';
+import { VOICES as TOWER } from './tower/voices.ts';
 
 const RATE = 8000;
 const ctx = {
@@ -24,5 +25,8 @@ describe('a mission voice whose pitch moves goes as far as it is written, and no
   });
   it('the crust breaks on a thud that sinks from 90 to 50 Hz, not into silence', () => {
     expect(pitch(BELL.crustCrack, 0.7, 0.9)).toBeCloseTo(54.4, 0);
+  });
+  it('the tower\'s stone lands on a thud that sinks from 70 to 40 Hz, not to 10 and back up', () => {
+    expect(pitch(TOWER.stoneLand, 0.05, 0.2)).toBeCloseTo(51, -1);
   });
 });

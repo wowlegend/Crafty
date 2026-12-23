@@ -162,7 +162,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     request('missions.rift.ready');
   }
   onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
-  onAct('missions.rift.wake', () => { if (!record().run) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
+  onAct('missions.rift.wake', (_args, by) => { if (!record().run && upThere(by)) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
   function finish(way: Way) {

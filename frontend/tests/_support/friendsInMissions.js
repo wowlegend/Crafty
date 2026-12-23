@@ -8,6 +8,7 @@ export const SITES = {
   bell: { id: 'bell', x: 200, z: 0, turn: 0, y: 60, floor: 36 },
   mirror: { id: 'mirror', x: 400, z: 0, turn: 0, y: 60, floor: 61 },
   tower: { id: 'tower', x: 0, z: 300, turn: 0, y: 60, floor: 61 },
+  rift: { id: 'rift', x: -200, z: 0, turn: 0, y: 98, floor: 98 },
 };
 
 async function browser() {

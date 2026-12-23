@@ -68,6 +68,7 @@ describe('the Sunken Bell, start to finish', () => {
       const spot = `on the grass at ${wx}, ${wz}`;
       expect(record().seen, spot).toBe(false);
       expect(goal(), spot).toBe('mission.bell.go.dig');
+      expect(p.run().inside({ x: wx, y, z: wz }), spot).toBe(false);
       p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
       expect(p.methods.mission.riseAt({ x: wx, y, z: wz }), spot).toBe(null);
       p.act(() => p.store.setState({ missions: {} }));
@@ -75,6 +76,7 @@ describe('the Sunken Bell, start to finish', () => {
     const hall = at(0.5, 11, -13);
     p.act(() => p.store.setState({ missions: { bell: { seen: true } } }));
     expect(p.methods.mission.riseAt(hall), 'a fall in the hall').toMatchObject({ kind: 'mission' });
+    expect(p.run().inside(hall)).toBe(true);
     p.act(() => p.store.setState({ missions: {} }));
     frames(2);
   });

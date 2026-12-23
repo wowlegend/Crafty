@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SITES, twoFriends } from '../_support/friendsInMissions.js';
 import { SHAFT } from '../../src/missions/mirror/plan.js';
 import { ROOMS } from '../../src/missions/tower/plan.ts';
+import { payOf, waveOf } from '../../src/missions/rift/rules.ts';
 import { homeSave, joinedSave, readWorldPart, worldPart } from '../../src/net/guestSave.ts';
 import { buildSaveData } from '../../src/game/saveSchema.ts';
 
@@ -182,5 +183,45 @@ describe('the Upside-Down Tower with the host at home', () => {
     expect(Math.abs(e.position.y - before - was)).toBeGreaterThan(5);
     expect(e).toMatchObject({ crusted: false, missionAsleep: false });
     expect(e.staggerUntil).toBeGreaterThan(g.guest.now());
+    // It is as hurt when they come back to it as it was when they left.
+    g.guest.GameMethods.damageMob(e.id, 200, 'physical', 'player');
+    const { health } = e;
+    g.run(600);
+    g.guest.stand(tower.site().x, tower.site().y + 1.6, tower.site().z + 60);
+    g.run(1500);
+    expect(g.host.living('tower')).toHaveLength(0);
+    stand('up', 2, 3);
+    g.run(1500);
+    expect(g.guest.living('tower').map((k) => k.health)).toEqual([health]);
+  });
+});
+
+describe('the Ember Rift with the host at home', () => {
+  it('sends a friend its waves one at a time, pays the friend for each, and calls nobody up there who is not', () => {
+    const run = () => g.host.store.getState().missions?.rift?.run ?? null;
+    g.guest.role.act('missions.rift.wake');
+    g.run(300);
+    expect(run()).toBe(null);
+    const rift = g.guest.run('rift');
+    g.guest.stand(SITES.rift.x, SITES.rift.floor + 1.6, 12);
+    g.run(1000);
+    expect(rift.use()).toBe(true);
+    g.run(15000);
+    expect(run()).toMatchObject({ wave: 1, phase: 'fight' });
+    const wave = g.guest.living('rift');
+    expect(wave.length).toBe(waveOf(1).foes.length);
+    expect(g.host.living('rift')).toHaveLength(wave.length);
+    for (const e of wave) g.guest.GameMethods.damageMob(e.id, 5000, 'physical', 'player');
+    g.run(1000);
+    expect(run()).toMatchObject({ wave: 1, phase: 'rest' });
+    expect(g.guest.got.coins).toBe(payOf(1, true).coins);
+    expect(g.host.got.coins).toBe(0);
+    const [stone] = rift.offers();
+    g.guest.stand(stone.x, SITES.rift.floor + 1.6, stone.z);
+    g.run(200);
+    expect(rift.use()).toBe(true);
+    g.run(15000);
+    expect(run()).toMatchObject({ wave: 2, phase: 'fight' });
+    expect(g.guest.living('rift')).toHaveLength(waveOf(2).foes.length);
   });
 });

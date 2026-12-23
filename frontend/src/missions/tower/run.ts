@@ -451,6 +451,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const inside = all.filter((p) => near(p, REACH_M)).map((p) => ownOf(p)).map((p) => ({ ...p, room: roomAt(p.at) }));
       const inHall = inside.filter((p) => p.room === 'hall');
       if (e && !e.remote) fight(e, inside, inHall);
+      else if (e) hurt = e.health; // the friend whose browser runs it may leave, and it comes back as hurt as it was
       if (!leads) return;
       if (!r.seen && inside.some((p) => p.room === 'attic')) ask('seen');
       if (!r.works && stoneHome(r) && inside.some((p) => p.copy === 'down')) { pressAt ??= t; if (t - Math.max(pressAt, turnedAt) > 700) ask('works'); }
