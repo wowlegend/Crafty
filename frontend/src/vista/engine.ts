@@ -8,7 +8,7 @@ import { again, type Stamp } from './clock.ts';
 import { Grass, GROUP } from './grass.ts';
 import { Ring, type Far } from './ring.ts';
 import type { Taken } from './warp.ts';
-import { StandIns } from './standins.ts';
+import { FURTHEST, JITTER, LAID, StandIns } from './standins.ts';
 
 /** The vista: a meadow drawn by its own small WebGPU renderer, leaf by leaf and hair by hair. */
 type V3 = [number, number, number];
@@ -72,11 +72,11 @@ export class Vista {
   private meshPipes: Record<string, GPURenderPipeline> = {}; private lightPipe!: GPURenderPipeline; private kept: GPUTexture[] = []; private keptGroup!: GPUBindGroup; private keptDepth?: GPUTextureView; private keptRing?: GPUTexture;
   private strands: { name: string; k: number; n: number; tiers: number[]; long: number; r: number; centre: V3; pipe: GPURenderPipeline; depth: GPURenderPipeline; bends: { segs: number; index: GPUBuffer }[]; group: GPUBindGroup; uni: GPUBuffer; data: Float32Array }[] = [];
   private grass!: Grass; private nearPipes: GPURenderPipeline[] = []; private nearGroup!: GPUBindGroup;
-  ring!: Ring; private ringLook!: Look; private ringFrame!: GPUBuffer; private ringSeen!: Seen; private ringData = new Float32Array(260); private ringKept: GPUTexture[] = []; private slicePipe!: GPURenderPipeline; private lastEye: V3 = [0, 0, 0]; private lit = 0;
+  ring!: Ring; private ringLook!: Look; private ringFrame!: GPUBuffer; private ringSeen!: Seen; private ringData = new Float32Array(260); private ringKept: GPUTexture[] = []; private slicePipes: GPURenderPipeline[] = []; private lastEye: V3 = [0, 0, 0]; private lit = 0;
   private things: { items: Far[]; part: Part; key: string; lods: Part['chunks'][number]['lods']; first: number; n: number; centre: V3; radius: number; metres: number[] }[] = [];
   private lamps = new Float32Array(32);
   /** Plain settings a page may change. */
-  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, hairPx: 5, airSteps: 1, standIns: true, ring: true, grass: true, wind: 1 };
+  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, hairPx: 5, airSteps: 1, standIns: true, ring: true, grass: true, wind: 1, fill: 1.3 };
   /** From where the picture being drawn was taken, and the one before it. */
   taken!: Taken;
   /** The time of the frame before. */
@@ -134,7 +134,7 @@ export class Vista {
     this.ring = new Ring(device); this.ring.items = [...this.standIns.items, ...this.things.flatMap((t) => t.items)]; this.ringFrame = device.createBuffer({ size: 1040, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); group('ringFrame', 'frame', [[0, { buffer: this.ringFrame }]]);
     group('ringThings', 'things0', [[0, { buffer: this.ringFrame }], [1, wrap], [2, clamp], [6, T.surf.createView({ dimension: '2d-array' })], [7, T.soil_near.createView()], [8, T.soil_normal.createView()], [9, T.soil_far.createView()]]); group('ringLit', 'lit', [[0, { buffer: this.ringFrame }], [1, wrap], [2, clamp], [3, T.sky.createView()], [4, this.shadow.createView({ dimension: '2d-array' })], [5, cmp], ...this.air.views.map((r, i): [number, GPUBindingResource] => [10 + i, r]), [16, T.clear.createView()], [17, T.clouds.createView()]]);
     layout('last', [{ binding: 0, visibility: FR, texture: tex2d }, { binding: 1, visibility: FR, texture: raw }, { binding: 2, visibility: FR, texture: tex2d }, { binding: 3, visibility: FR, texture: { sampleType: 'depth' } }, { binding: 4, visibility: FR, buffer: {} }, ...[5, 6, 7].map((binding) => ({ binding, visibility: FR, texture: raw }))]);
-    const light = device.createShaderModule({ code: lightShader }), lamp = (last: string, entryPoint: string, targets: GPUTextureFormat[]) => device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [this.layouts.lit, this.layouts[last]] }), vertex: { module: light }, fragment: { module: light, entryPoint, targets: targets.map((format) => ({ format })) } }); this.lightPipe = lamp('last', 'fs', [HDR, HDR]); this.slicePipe = lamp('kept', 'slice', [this.ring.light.format, 'r16float']);
+    const light = device.createShaderModule({ code: lightShader }), lamp = (last: string, entryPoint: string, targets: GPUColorTargetState[]) => device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [this.layouts.lit, this.layouts[last]] }), vertex: { module: light }, fragment: { module: light, entryPoint, targets } }); this.lightPipe = lamp('last', 'fs', [{ format: HDR }, { format: HDR }]); this.slicePipes = [lamp('kept', 'slice', [{ format: this.ring.light.format }, { format: 'r16float' }]), lamp('kept', 'slice', [{ format: this.ring.light.format, blend: LAID }, { format: 'r16float', blend: FURTHEST }])];
   }
 
   private pipe(module: GPUShaderModule, layouts: string[], fs: boolean, constants?: Record<string, number>, buffers?: GPUVertexBufferLayout[], vs = fs ? 'vs' : 'depth'): GPURenderPipeline {
@@ -237,14 +237,14 @@ export class Vista {
   /** One slice of the ring: what is far off that way, drawn, lit, and filed with how far off it is. */
   private drawSlice(enc: GPUCommandEncoder, slice: number, stamp: Stamp) {
     const { device, ring } = this, { w, h } = ring, U = GPUTextureUsage; if (this.ringKept[0]?.width !== w || this.ringKept[0].height !== h) {
-      for (const t of this.ringKept) t.destroy(); this.ringKept = [...KEPT, IDS, DEPTH, ring.light.format, 'r16float' as const].map((format, i) => device.createTexture({ size: [w, h], format, usage: U.RENDER_ATTACHMENT | (i > KEPT.length + 1 ? U.COPY_SRC : U.TEXTURE_BINDING) }));
+      for (const t of this.ringKept) t.destroy(); this.ringKept = [...KEPT, IDS, DEPTH].map((format) => device.createTexture({ size: [w, h], format, usage: U.RENDER_ATTACHMENT | U.TEXTURE_BINDING }));
       this.groups.ringKept = device.createBindGroup({ layout: this.layouts.kept, entries: [0, 1, 2, KEPT.length + 1].map((k, binding) => ({ binding, resource: this.ringKept[k].createView() })) });
     }
-    const [light, off] = this.ringKept.slice(KEPT.length + 2), store = (t: GPUTexture) => ({ view: t.createView(), loadOp: 'clear' as const, storeOp: 'store' as const }), look = this.ringLook; if (!this.skip.has('plants')) this.cull.run(enc, look, this.ringSeen, stamp);
+    const store = (t: GPUTexture) => ({ view: t.createView(), loadOp: 'clear' as const, storeOp: 'store' as const }), look = this.ringLook; if (!this.skip.has('plants')) this.cull.run(enc, look, this.ringSeen, stamp);
     const p = enc.beginRenderPass({ timestampWrites: stamp('ring'), colorAttachments: this.ringKept.slice(0, KEPT.length + 1).map(store), depthStencilAttachment: { view: this.ringKept[KEPT.length + 1].createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     p.setBindGroup(0, this.groups.ringThings); if (!this.skip.has('things')) this.drawThings(p, look, 'kept', slice); p.setBindGroup(0, this.groups.ringFrame); if (!this.skip.has('plants')) this.drawPlants(p, this.ringSeen, 'kept'); p.end();
-    const l = enc.beginRenderPass({ timestampWrites: stamp('ring'), colorAttachments: [light, off].map(store) }); l.setPipeline(this.slicePipe); l.setBindGroup(0, this.groups.ringLit); l.setBindGroup(1, this.groups.ringKept); l.draw(3); l.end();
-    enc.copyTextureToTexture({ texture: light }, { texture: ring.light, origin: ring.place(slice) }, [w, h]); enc.copyTextureToTexture({ texture: off }, { texture: ring.off, origin: ring.place(slice) }, [w, h]);
+    // straight to its place in the ring: the first look as it is, later ones laid over it
+    const n = ring.looks[slice], [x, y] = ring.place(slice), l = enc.beginRenderPass({ timestampWrites: stamp('ring'), colorAttachments: [ring.light, ring.off].map((t) => ({ view: t.createView(), loadOp: 'load', storeOp: 'store' })) }); l.setViewport(x, y, w, h, 0, 1); l.setScissorRect(x, y, w, h); l.setBlendConstant([1 / n, 1 / n, 1 / n, 1 / n]); l.setPipeline(this.slicePipes[n > 1 ? 1 : 0]); l.setBindGroup(0, this.groups.ringLit); l.setBindGroup(1, this.groups.ringKept); l.draw(3); l.end();
   }
 
   /** What turns a place in the world into one in the picture, seen from there. */
@@ -260,7 +260,7 @@ export class Vista {
     const still = mul(P, V), slid = [P[8], P[9]]; if (view.jitter) { P[8] += view.jitter[0] * 2 / width; P[9] += view.jitter[1] * 2 / height; }
     const VP = mul(P, V), sun = norm([plants.sun.dir[0], plants.sun.dir[2], -plants.sun.dir[1]]), row = (M: M4, r: number, k: number): number[] => { const p = [k * M[r] + M[3], k * M[4 + r] + M[7], k * M[8 + r] + M[11], k * M[12 + r] + M[15]], l = Math.hypot(p[0], p[1], p[2]); return p.map((q) => q / l); }, planes = (M: M4) => [row(M, 0, 1), row(M, 0, -1), row(M, 1, 1), row(M, 1, -1)];
     d.set(VP, 0); d.set(invert(VP), 16); d.set(this.prevViewProj, 32); this.taken = { eye, x: [V[0], V[4], V[8]].map((q) => q / P[0]), y: [V[1], V[5], V[9]].map((q) => q / P[5]), f: [0, 1, 2].map((k) => -back[k] + slid[0] * V[k * 4] / P[0] + slid[1] * V[k * 4 + 1] / P[5]), now: still, was: this.prevViewProj, time: this.time, before: this.before, onward: -dot(back, sub(eye, this.lastEye)) }; this.prevViewProj = still; d.set(still, 200); d.set([...eye, this.time], 48); d.set([...sun, Math.tan(plants.sun.angle * Math.PI / 360)], 52); d.set([...plants.sun.colour.map((c) => c * plants.sun.energy), 1], 56); d.set([width, height, 1 / width, 1 / height], 60);
-    d.set([env.clear, env.fog, env.fogtop, env.fogmax], 64); d.set([...env.haze, 1], 68); d.set([...env.haze_near, 1], 72); d.set([...env.hazesun, 1], 76); sh.forEach((s, i) => d.set([...s, 0], 80 + i * 4));
+    d.set([env.clear, env.fog, env.fogtop, env.fogmax], 64); d.set([...env.haze, 1], 68); d.set([...env.haze_near, 1], 72); d.set([...env.hazesun, 1], 76); sh.forEach((s, i) => d.set([...s, 0], 80 + i * 4)); d[116] = this.set.fill;
     // The sun's four slices, each a square round a point ahead of the eye. A slice is drawn again only when the eye has gone an eighth of its width, one of the far ones a frame.
     const fwd: V3 = [-back[0], -back[1], -back[2]], sv = viewMatrix([0, 0, 0], sun, Math.abs(sun[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0]), stale: number[] = [];
     this.slices.forEach((q, i) => {
@@ -275,7 +275,7 @@ export class Vista {
     if (this.set.ring) {
       slice = ring.plan(eye, look.pxPerMetre, Math.atan2(-back[0], back[2]), 2 * Math.atan(Math.tan(view.fov / 2) * width / height * (1 + 2 * Math.abs(view.shift?.[0] ?? 0))));
       if (slice >= 0) {
-        const q = ring.take(slice, eye), e = this.ringData, V2 = new Float32Array([q.x[0], q.y[0], q.back[0], 0, q.x[1], q.y[1], q.back[1], 0, q.x[2], q.y[2], q.back[2], 0, -dot(q.x, eye), -dot(q.y, eye), -dot(q.back, eye), 1]), P2 = new Float32Array([2 / (q.r - q.l), 0, 0, 0, 0, 2 / (q.t - q.b), 0, 0, (q.r + q.l) / (q.r - q.l), (q.t + q.b) / (q.t - q.b), 0, -1, 0, 0, 0.05, 0]), M = mul(P2, V2);
+        const q = ring.take(slice, eye), [jx, jy] = JITTER[(ring.looks[slice] > 1 ? ring.looks[slice] - 1 : this.frameNo) % JITTER.length], e = this.ringData, V2 = new Float32Array([q.x[0], q.y[0], q.back[0], 0, q.x[1], q.y[1], q.back[1], 0, q.x[2], q.y[2], q.back[2], 0, -dot(q.x, eye), -dot(q.y, eye), -dot(q.back, eye), 1]), P2 = new Float32Array([2 / (q.r - q.l), 0, 0, 0, 0, 2 / (q.t - q.b), 0, 0, (q.r + q.l) / (q.r - q.l) + 2 * jx / ring.w, (q.t + q.b) / (q.t - q.b) + 2 * jy / ring.h, 0, -1, 0, 0, 0.05, 0]), M = mul(P2, V2);
         e.set(d); e.set(M, 0); e.set(invert(M), 16); e.set(M, 32); e.set(M, 200); e.set([ring.w, ring.h, 1 / ring.w, 1 / ring.h], 60); e[194] = 0; device.queue.writeBuffer(this.ringFrame, 0, e); this.ringLook = { ...look, planes: planes(M), slice: true };
       }
       ring.write(this.lastEye);

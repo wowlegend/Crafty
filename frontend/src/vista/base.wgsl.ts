@@ -13,7 +13,7 @@ struct Frame {
   hazeNear: vec4f,
   hazeSun: vec4f,
   sh: array<vec4f, 9>,       // the sky's light on a surface that faces n
-  ground: vec4f,             // spare
+  fill: vec4f,               // how much of the sky's light there is beside the real sky's
   cascade: array<mat4x4f, 4>,
   cascadeSize: vec4f,        // metres across
   cascadeDepth: vec4f,       // metres deep

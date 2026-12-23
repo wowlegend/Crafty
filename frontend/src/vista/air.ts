@@ -99,7 +99,7 @@ fn groundLight(l: i32, xz: vec2f) -> vec3f {
       if (h < 0.) { light += through * groundLight(l, p.xz); through = 0.; break; }
       let uv = airUV(l, p.xz, h); let q = textureSampleLevel(glow, airSmp, uv, 0.); let hard = max(textureSampleLevel(rock, airSmp, uv, 0.).r - mine * step(t, size * .6), 0.) * 9.; let stop = exp(-(q.a + hard) * dt); light += through * (1. - stop) * q.rgb; through *= stop; t += dt; if (through < .01) { through = 0.; break; }
     }
-    if (through > 0.) { light += through * skyAt(normalize(vec3f(d.x, max(d.y, .02), d.z)), 7.); }
+    if (through > 0.) { light += through * F.fill.x * skyAt(normalize(vec3f(d.x, max(d.y, .02), d.z)), 7.); }
     all += light; X += light * d.x; Y += light * d.y; Z += light * d.z;
   }
   let w = 1. / ${RAYS}.; all *= w; X *= w * 3.; Y *= w * 3.; Z *= w * 3.;

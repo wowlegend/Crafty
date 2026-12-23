@@ -37,8 +37,8 @@ fn wall(p: vec3f) -> f32 {
   var e = 9.; for (var k = 0; k < 27; k++) { let g = mg + vec3f(f32(k % 3), f32((k / 3) % 3), f32(k / 9)) - 1.; let r = g + hash33(i + g) - f; let q = r - mr; let l = dot(q, q); if (l > 1e-5) { e = min(e, dot(.5 * (mr + r), q / sqrt(l))); } } return e;
 }
 /** A line of that width, never thinner than a point of the picture: then it is fainter instead. */
-fn vein(d: f32, wide: f32, px: f32) -> f32 { let w = max(wide, px * .75); return (1. - smoothstep(w * .6, w * 1.25, d)) * min(1., wide / w * 1.3); }
-fn poured(s: ptr<function, Surf>, g: f32, f: f32) { let k = smoothstep(.35, .68, f); (*s).base = mix((*s).base, mix(vec3f(1., .6, .16), vec3f(1., .8, .42), k) * .35, g); (*s).rough = mix((*s).rough, .28, g); (*s).glow = mix(vec3f(1., .42, .07), vec3f(1., .66, .24), k) * 3.2 * g; }
+fn vein(d: f32, wide: f32, px: f32) -> f32 { let w = max(wide, px * .6); return (1. - smoothstep(w * .6, w * 1.25, d)) * min(1., wide / w * 1.3); }
+fn poured(s: ptr<function, Surf>, g: f32, f: f32) { let k = smoothstep(.35, .68, f); (*s).base = mix((*s).base, mix(vec3f(1., .6, .16), vec3f(1., .8, .42), k) * .35, g); (*s).rough = mix((*s).rough, .28, g); (*s).glow = mix(vec3f(1., .42, .07), vec3f(1., .66, .24), k) * 2.6 * g; }
 @fragment fn fs(i: V, @builtin(front_facing) front: bool) -> Kept {
   var s: Surf; let v = normalize(F.eye.xyz - i.P); s.base = i.c.rgb * i.c.rgb; s.rough = i.c.a; var n = normalize(i.n); var ng = cross(dpdx(i.P), dpdy(i.P)); ng *= sign(dot(ng, v)); let seenFrom = sign(dot(n, ng)); n *= select(1., -1., seenFrom < 0.); s.spec = .5; s.trans = 0.; s.through = vec3f(0.); s.ao = i.ao; s.off = .6; s.glow = vec3f(0.);
   if (KIND == 1u || KIND == 13u) { let a = photo(i.o, i.on, 0, 1.25); let b = photo(i.o + 3.7, i.on, 1, 3.1); s.base *= mix(vec3f(1.), a.rgb, .62) * mix(vec3f(1.), b.rgb, .40); n = pressed(i.P, n, a.a * .011 + b.a * .009); s.spec = .38; }
@@ -56,7 +56,7 @@ fn poured(s: ptr<function, Surf>, g: f32, f: f32) { let k = smoothstep(.35, .68,
   }
   if (KIND == 13u) {   // gold runs where the stone was broken
     let px = length(i.P - F.eye.xyz) * F.options.y; let w = i.o + (rough3(i.o * 1.38, 3) - .5) * .30 * 1.6; let gate = rough3(i.o * vec3f(.9), 2).x; let gate2 = rough3(i.o * 1.7 + 5., 2).y; var g = smoothstep(.90, 1., i.a.x) * smoothstep(.40, .54, rough3(i.o * 1.6, 3).x);
-    if (gate > .42) { g = max(g, vein(wall(w * 1.15) / 1.15, .0085, px) * smoothstep(.42, .52, gate)); } if (gate2 > .54) { g = max(g, vein(wall(w * 3.1) / 3.1, .003, px) * smoothstep(.54, .60, gate2)); } if (g > .003) { poured(&s, g, rough3(i.o * 3., 2).z); }
+    if (gate > .46) { g = max(g, vein(wall(w * 1.15) / 1.15, .0065, px) * smoothstep(.46, .55, gate)); } if (gate2 > .55) { g = max(g, vein(wall(w * 3.1) / 3.1, .0024, px) * smoothstep(.55, .61, gate2)); } if (g > .003) { poured(&s, g, rough3(i.o * 3., 2).z); }
   }
   s.n = n; return keep(s, select(1u, 3u, s.glow.r + s.glow.g + s.glow.b > 0.), went(i.now, i.was));
 }

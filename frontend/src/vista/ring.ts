@@ -21,7 +21,7 @@ fn beyond(E: vec3f, v: vec3f, by: vec2f) -> Beyond {
   let a = (f32(s) + .5) / ${SLICES}. * 6.2831853; let f = vec3f(sin(a), 0., -cos(a)); let r = vec3f(cos(a), 0., sin(a)); let tile = vec2f(f32(s % i32(R.size.z)), f32(s / i32(R.size.z))) * R.size.xy; let span = vec2f(${(2 * WIDE).toFixed(6)}, ${LOW + HIGH}); let vf = dot(v, f); var t = 90. / vf;
   for (var i = 0; i < 4; i++) {
     let P = E + v * t; let push = swayTree(P, clamp(P.y - me.y + 1.5, 0., 14.), F.eye.w); let q = P - push - me.xyz; let zf = max(dot(q, f), 1.); let uv = vec2f(dot(q, r) / zf / span.x + .5, (${HIGH} - q.y / zf) / span.y); if (any(uv < vec2f(0.)) || any(uv >= vec2f(1.))) { return out; }
-    let at = vec2i(tile + clamp(uv * R.size.xy + by, vec2f(0.), R.size.xy - 1.)); let z = textureLoad(ringFar, at, 0).r; let d = select(z, 4000., z <= 0.); out.t = select(d / vf + dot(me.xyz - E, f) / vf, 0., z <= 0.); out.sway = push; if (i == 3) { out.light = textureLoad(ringLight, at, 0).rgb; } t = (d + dot(me.xyz - E, f)) / vf;
+    let at = vec2i(tile + clamp(uv * R.size.xy + by, vec2f(0.), R.size.xy - 1.)); let z = textureLoad(ringFar, at, 0).r; let d = select(z, 4000., z <= 0.); out.t = select(d / vf + dot(me.xyz - E, f) / vf, 0., z <= 0.); out.sway = push; if (i == 3) { let c = textureLoad(ringLight, at, 0); if (c.a < .03 + .94 * fract(by.x * 7.31 + by.y * 3.17 + .5)) { out.t = 0.; } out.light = untuck(c); } t = (d + dot(me.xyz - E, f)) / vf;
   }
   return out;
 }
@@ -29,12 +29,14 @@ fn beyond(E: vec3f, v: vec3f, by: vec2f) -> Beyond {
 
 export class Ring {
   private device: GPUDevice; items: Far[] = []; box: GPUBuffer; private data = new Float32Array((SLICES + 2) * 4); light!: GPUTexture; off!: GPUTexture; w = 0; h = 0; private across = 0; private px = 0; private drawn: (V3 | undefined)[] = []; private stale = new Set<number>();
+  /** How many looks each slice is made of. While nothing moves it gets more. */
+  looks: number[] = [];
   /** How far the eye may go before a slice in sight is drawn anew, metres. */
   set = { move: 0.25, fine: 1 }; stats = { ring: 0 };
   constructor(device: GPUDevice) { this.device = device; this.box = device.createBuffer({ size: this.data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); this.make(8); }
   private make(px: number) {
-    this.px = px; this.light?.destroy(); this.off?.destroy(); this.w = Math.ceil(2 * WIDE * px * this.set.fine); this.h = Math.ceil((LOW + HIGH) * px * this.set.fine); this.across = Math.max(1, Math.min(SLICES, Math.floor(4096 / this.w))); const size = [this.w * this.across, this.h * Math.ceil(SLICES / this.across)], usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
-    this.light = this.device.createTexture({ size, format: this.device.features.has('rg11b10ufloat-renderable') ? 'rg11b10ufloat' : 'rgba16float', usage }); this.off = this.device.createTexture({ size, format: 'r16float', usage }); this.drawn = []; for (const i of this.items) i.mask = 0; this.data.fill(0);
+    this.px = px; this.light?.destroy(); this.off?.destroy(); this.w = Math.ceil(2 * WIDE * px * this.set.fine); this.h = Math.ceil((LOW + HIGH) * px * this.set.fine); this.across = Math.max(1, Math.min(SLICES, Math.floor(4096 / this.w))); const size = [this.w * this.across, this.h * Math.ceil(SLICES / this.across)], usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT;
+    this.light = this.device.createTexture({ size, format: 'rgba8unorm', usage }); this.off = this.device.createTexture({ size, format: 'r16float', usage }); this.drawn = []; for (const i of this.items) i.mask = 0; this.data.fill(0);
   }
   place(s: number): [number, number] { return [(s % this.across) * this.w, Math.floor(s / this.across) * this.h]; }
   /** The light has changed: every slice is drawn anew as its turn comes. */
@@ -50,15 +52,17 @@ export class Ring {
   plan(eye: V3, px: number, yaw: number, fov: number): number {
     if (Math.abs(this.px - px) > 0.5) this.make(px);
     for (const i of this.items) { const d = Math.hypot(i.centre[0] - eye[0], i.centre[2] - eye[2]); i.far = i.always || (d > (i.far ? OUT : IN) + i.reach * 0.3 && i.high - eye[1] < HIGH * 0.94 * (d - i.reach * 0.5)); i.need = i.far ? this.into(i, eye) : 0; }
-    let best = -1, worth = 0;
+    let best = -1, worth = 0, again = -1, fine = 0;
     for (let s = 0; s < SLICES; s++) {
       const a = (s + 0.5) / SLICES * TURN, off = Math.abs(((a - yaw) % TURN + TURN * 1.5) % TURN - Math.PI), seen = off < fov / 2 + HALF * 1.6, was = this.drawn[s], moved = was ? Math.hypot(eye[0] - was[0], eye[1] - was[1], eye[2] - was[2]) : 1e3, need = moved + (this.stale.has(s) ? 2 : 0), w = need > this.set.move ? need * (seen ? 1 : was ? 0.02 : 0.0009) : 0; if (w > worth) { worth = w; best = s; }
+      else if (!worth && seen && was && moved < 1e-4 && this.looks[s] < 8) { const more = 1e-6 * (9 - this.looks[s]); if (more > fine) { fine = more; again = s; } }
     }
+    if (best < 0) best = again;
     this.stats.ring = best < 0 ? 0 : 1; return best;
   }
   /** From here on slice s is what is seen from eye: marks what it holds, and answers with the view it is drawn in. */
   take(s: number, eye: V3): { x: V3; y: V3; back: V3; l: number; r: number; b: number; t: number } {
-    this.drawn[s] = [...eye]; this.stale.delete(s); const bit = 1 << s; for (const i of this.items) i.mask = i.need & bit ? i.mask | bit : i.mask & ~bit;
+    const was = this.drawn[s]; this.looks[s] = was && !this.stale.has(s) && Math.hypot(eye[0] - was[0], eye[1] - was[1], eye[2] - was[2]) < 1e-4 ? this.looks[s] + 1 : 1; this.drawn[s] = [...eye]; this.stale.delete(s); const bit = 1 << s; for (const i of this.items) i.mask = i.need & bit ? i.mask | bit : i.mask & ~bit;
     this.data.set([...eye, 1], s * 4); const a = (s + 0.5) / SLICES * TURN; return { x: [Math.cos(a), 0, Math.sin(a)], y: [0, 1, 0], back: [-Math.sin(a), 0, Math.cos(a)], l: -WIDE, r: WIDE, b: -LOW, t: HIGH };
   }
   write(was: V3) { this.data.set([this.w, this.h, this.across, 1, ...was, 0], SLICES * 4); this.device.queue.writeBuffer(this.box, 0, this.data); }

@@ -20,6 +20,9 @@ const PI = 3.14159265;
 fn sq(x: f32) -> f32 { return x * x; }
 fn hash12(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
+/** Light as it is kept in a picture of eight bits a colour, where several looks at the same thing are laid over each other: what is empty stays empty. */
+fn tuck(c: vec3f) -> vec3f { let q = max(c, vec3f(0.)); return sqrt(q / (1. + max(q.r, max(q.g, q.b)))); }
+fn untuck(a: vec4f) -> vec3f { let q = a.rgb / max(a.a, .004); let s = q * q; return s / max(1. - max(s.r, max(s.g, s.b)), .004); }
 fn dice(p: vec2f) -> vec2f { let k = F.options.x * 5.588; return vec2f(ign(p + k), ign(p.yx + 31.7 + k * 1.7)) - .5; }
 fn toHsv(c: vec3f) -> vec3f {
   let mx = max(c.r, max(c.g, c.b)); let mn = min(c.r, min(c.g, c.b)); let d = mx - mn; var h = 0.;

@@ -41,6 +41,16 @@ export async function bench({ device, adapter, stage, clock, surface, canvas, wr
   };
   await groups[group](); out.wrong = wrong; out.done = true; Object.assign(window, { __bench: out });
 }
+/** What one frame of the title's moving picture costs the card: drawn 4 times over and 24 times over, and the difference shared out. */
+export async function titleBench() {
+  const [{ living }, { WIDE, TALL }] = await Promise.all([import('../ui/title/living.ts'), import('../ui/title/meadowShots.ts')]), rows: unknown[] = [];
+  for (const [what, shot, w, h] of [['title on a laptop', WIDE, 2560, 1440], ['title on a phone', TALL, 860, 1864], ['title on a phone held flat', WIDE, 1864, 860]] as const) {
+    const cost: number[] = []; let size = ''; const began = performance.now(); let up = 0;
+    for (const load of [4, 24]) { const canvas = document.createElement('canvas'); canvas.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px`; document.body.append(canvas); const it = await living(canvas, shot, () => { up ||= performance.now() - began; }, 1000, load), took: number[] = []; for (let k = 0; k < 50; k++) { await new Promise((f) => requestAnimationFrame(f)); took.push(it.last()); } size = `${canvas.width}x${canvas.height}`; it.stop(); canvas.remove(); cost.push(middle(took.slice(15))); }
+    const one = Math.round((cost[1] - cost[0]) / 20 * 1000) / 1000, row = { what, size, up: Math.round(up), one, busyAt30: `${Math.round(one * 3 * 100) / 100}%`, cost }; rows.push(row); console.log('ROW', JSON.stringify(row));
+  }
+  Object.assign(window, { __bench: { group: 'title', rows, done: true } });
+}
 /** A walk through the meadow, frame by frame whatever the card's speed, as a VP9 film in an IVF file: smears show only when things move. */
 export async function film({ device, stage, surface, canvas }: Kit, w = 1280, h = 720, seconds = 6) {
   canvas.width = w; canvas.height = h; const chunks: Uint8Array[] = []; let failed: unknown;

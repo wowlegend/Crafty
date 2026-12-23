@@ -3,7 +3,7 @@ import type { View } from './engine.ts';
 import { loadPack } from './load.ts';
 import { need, Stage } from './stage.ts';
 import { Walker, PLACES } from './walk.ts';
-import { bench, film } from './bench.ts';
+import { bench, film, titleBench } from './bench.ts';
 
 /** The page round the vista: brings the files, walks, and puts Blender's own picture of a place one key away. */
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,7 +14,7 @@ async function picture(file: ArrayBuffer) {
   const b = await createImageBitmap(new Blob([file]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true })!; c.drawImage(b, 0, 0);
   const d = c.getImageData(0, 0, b.width, b.height); return { w: b.width, h: b.height, rgba: new Uint8Array(d.data.buffer) };
 }
-const SIZE = 58e6; let brought = 0;
+const SIZE = 64e6; let brought = 0;
 async function get(name: string): Promise<ArrayBuffer> {
   const r = await fetch(at + name); if (!r.ok || !r.body) throw new Error(`${name}: ${r.status}`); const bits: Uint8Array<ArrayBuffer>[] = [];
   for (const reader = r.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); brought += value.length; bar.style.width = `${Math.min(100, brought / SIZE * 100)}%`; }
@@ -22,6 +22,7 @@ async function get(name: string): Promise<ArrayBuffer> {
 }
 
 async function start() {
+  if (ask.get('bench') === 'title') { words.textContent = 'Timing the title'; await titleBench(); return; }
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) { words.textContent = 'This needs a browser with WebGPU: a current Chrome, Edge or Safari on a computer.'; return; }
   const device = await adapter.requestDevice(need(adapter)); void device.lost.then((l) => { if (l.reason !== 'destroyed') { console.error(`the card stopped: ${l.reason} ${l.message}`); Object.assign(window, { __bench: { failed: l.message || l.reason } }); words.textContent = 'The graphics card stopped. Reload the page to go back in.'; say.hidden = false; } });
   const wrong: string[] = []; device.addEventListener('uncapturederror', (e) => { if (wrong.push(e.error.message) < 5) console.error(e.error.message); });

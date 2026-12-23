@@ -30,13 +30,13 @@ fn hair(s: Surf, P: vec3f, fz: vec3f, sun: f32, air: Lit) -> vec3f {
 fn lit(at: vec2i, px: vec2f, P: vec3f, a: vec4f) -> vec3f {
   let s = kept(a, textureLoad(keptB, at, 0), textureLoad(keptC, at, 0)); let strand = u32(a.a * 255. + .5) >> 6u == 2u; let v = normalize(F.eye.xyz - P);
   let toward = select(s.n, normalize(v - s.n * dot(v, s.n) + 1e-5), strand); let nl = dot(toward, F.sunDir.xyz); var sun = 0.; if (strand || nl > 0. || s.trans > 0.) { let soft = strand || (s.trans > .5 && s.off > 0.); sun = sunSeen(P, toward * select(sign(nl), .5, strand), px, select(0., .012, soft), select(0., .05, soft)); }
-  var lamps = vec3f(0.); let heart = P - F.lamps[7].xyz; if (dot(heart, heart) < F.lamps[7].w) { for (var k = 0; k < 7; k++) { let d = F.lamps[k].xyz - P; let r = dot(d, d) + .03; let c = dot(d, toward) / sqrt(r); lamps += F.lamps[k].w / (12.566 * r) * max(select(c, c * .5 + .5, strand || s.trans > 0.), 0.); } lamps *= smoothstep(F.lamps[7].w, F.lamps[7].w * .5, dot(heart, heart)) * s.ao; }
+  var lamps = vec3f(0.); let heart = P - F.lamps[7].xyz; if (dot(heart, heart) < F.lamps[7].w) { for (var k = 0; k < 7; k++) { let d = F.lamps[k].xyz - P; let r = dot(d, d) + .03; let c = dot(d, toward) / sqrt(r); lamps += .5 * F.lamps[k].w / (12.566 * r) * max(select(c, c * .5 + .5, strand || s.trans > 0.), 0.); } lamps *= smoothstep(F.lamps[7].w, F.lamps[7].w * .5, dot(heart, heart)) * s.ao; }
   let warm = vec3f(1., .56, .17) * lamps * s.base / PI; let air = airLit(P, toward, select(s.off, 1., strand), ign(px + 7.3)); if (strand) { return hair(s, P, toward, sun, air) + warm; } return shade(s, P, sun, air) + warm;
 }
 fn whereIs(q: vec2f, z: f32) -> vec3f { let w = F.invViewProj * vec4f(q, max(z, 1e-6), 1.); return w.xyz / w.w; }
 /** One slice of the ring: its light, and how far off each point is. */
 struct Slice { @location(0) light: vec4f, @location(1) far: f32 };
-@fragment fn slice(i: V) -> Slice { let at = vec2i(i.pos.xy); let z = textureLoad(depth, at, 0); if (z <= 0.) { return Slice(vec4f(0.), 0.); } return Slice(vec4f(lit(at, i.pos.xy, whereIs(i.q, z), textureLoad(keptA, at, 0)), 1.), .05 / z); }
+@fragment fn slice(i: V) -> Slice { let at = vec2i((vec2f(i.q.x, -i.q.y) * .5 + .5) * vec2f(textureDimensions(depth))); let z = textureLoad(depth, at, 0); if (z <= 0.) { return Slice(vec4f(0.), 0.); } return Slice(vec4f(tuck(lit(at, i.pos.xy, whereIs(i.q, z), textureLoad(keptA, at, 0))), 1.), .05 / z); }
 /** The picture's light, and of each point how far it has come across the picture since the one before and how far off it is. */
 struct Out { @location(0) light: vec4f, @location(1) flow: vec4f };
 fn flowOf(P: vec3f, Q: vec3f, z: f32) -> vec4f { return vec4f(went((F.stillViewProj * vec4f(P, 1.)).xyw, (F.prevViewProj * vec4f(Q, 1.)).xyw), min(z, 5e4), 0.); }
