@@ -18,7 +18,7 @@ import { readFileSync, globSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
-import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
@@ -48,7 +48,7 @@ export function tableKeys() {
   return Object.keys(STRINGS.en);
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
-export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
+export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.ts'
   : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts'
   : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.js' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
 

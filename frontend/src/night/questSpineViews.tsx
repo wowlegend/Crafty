@@ -1,16 +1,17 @@
-// questSpineViews.jsx — the quest spine on screen (night/questSpineRun.js moves it): the dialogue card a Talk to a giver
+// questSpineViews.tsx — the quest spine on screen (night/questSpineRun.js moves it): the dialogue card a Talk to a giver
 // shows, the objective line under the compass, and where the story sends the player (ui/following.js). They mount through the
 // boot chunk's slots (HUD.jsx, ui/hud/Way.jsx) once the night chunk installs.
 import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
-import { BEATS, currentBeat } from './questSpine.js';
+import type { GameState, QuestSpine } from '../store/gameState.ts';
+import { useT } from '../i18n/i18n.ts';
+import { BEATS, currentBeat, type BeatId, type Giver } from './questSpine.ts';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
 export const CARD_MS = 12000;
 
 /** The card's last line by what the Talk did: the way to take an offer, what was taken on, what the hand-in paid. */
-const FOOT = { offer: 'spine.takeHint', taken: 'spine.taken', wait: 'spine.waitHint', done: 'spine.paid' };
+const FOOT: Record<NonNullable<GameState['spineCard']>['mode'], string> = { offer: 'spine.takeHint', taken: 'spine.taken', wait: 'spine.waitHint', done: 'spine.paid' };
 
 /** The dialogue card: the giver's name and their line for the beat, then what to do next. Non-modal: the game keeps its
  *  input, and a second Talk is the answer. */
@@ -25,7 +26,7 @@ export function SpineCard() {
     return () => clearTimeout(id);
   }, [shown]);
   const beat = shown ? BEATS[shown.index] : null;
-  if (!beat) return null;
+  if (!shown || !beat) return null;
   const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
     <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode} className="says halo">
@@ -42,7 +43,7 @@ export function SpineObjective() {
   const t = useT();
   const spine = useGameStore((s) => s.questSpine);
   const beat = currentBeat(spine);
-  if (!beat) return null;
+  if (!spine || !beat) return null;
   const who = t(`spine.who.${beat.giver}`);
   return (
     <span data-testid="spine-objective" data-spine-beat={beat.id}>
@@ -51,11 +52,13 @@ export function SpineObjective() {
   );
 }
 
-const PLACE = { forge: { villager: 'smith' }, shrine: { shrine: true }, dragon: { dragon: true } };
+/** The villager, the nearest unlit shrine, or the dragon's lair. */
+export interface Whereabouts { villager?: Giver; shrine?: true; dragon?: true }
+const PLACE: Partial<Record<BeatId, Whereabouts>> = { forge: { villager: 'smith' }, shrine: { shrine: true }, dragon: { dragon: true } };
 
 /** Where the story sends the player now (ui/following.js), or null for a beat done anywhere. */
-export function spineTarget(spine) {
+export function spineTarget(spine: QuestSpine | null): Whereabouts | null {
   const beat = currentBeat(spine);
-  if (!beat) return null;
+  if (!spine || !beat) return null;
   return !spine.accepted || spine.done ? { villager: beat.giver } : PLACE[beat.id] ?? null;
 }

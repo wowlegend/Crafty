@@ -1,42 +1,43 @@
-// night.js — the root of the First Night's own chunk (W3-A task script, U1): the night's code that nothing needs before
+// night.ts — the root of the First Night's own chunk (W3-A task script, U1): the night's code that nothing needs before
 // the world is built rides here, so it costs the boot chunk nothing. night/nightLoader.js fetches it once the world is
 // built and calls installNight once. Named for the chunk it roots: a root called index.js names its chunk
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
-import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
+import { NIGHT_STRINGS, mergeStrings } from './nightStrings.ts';
 import { registerVoices } from '../SoundManager.jsx';
-import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.js';
-import { on, EVENTS } from '../game/eventBus.js';
-import { startSiegeDirector } from './siegeRun.js';
-import { makeGroupPlacer } from './groupPlacement.js';
-import { runKindle } from './kindle.js';
-import { makeFirstFight } from './firstFight.js';
-import { relightHearth, RELIT_NOTICE } from './hearthFlame.js';
-import { act, leadsWorld, net, onAct } from '../net/role.js';
-import { me, nearestPlayer, players } from '../net/players.js';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
-import { show } from '../arms/armsWorld.js';
-import { getInput } from '../input/inputState.js';
-import { GameMethods } from '../GameMethods.js';
-import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
-import { startDawnPayoff } from './dawnPayoff.js';
+import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
+import { on, EVENTS } from '../game/eventBus.ts';
+import { startSiegeDirector } from './siegeRun.ts';
+import { makeGroupPlacer } from './groupPlacement.ts';
+import { runKindle } from './kindle.ts';
+import { makeFirstFight } from './firstFight.ts';
+import { relightHearth, RELIT_NOTICE } from './hearthFlame.ts';
+import { act, leadsWorld, net, onAct } from '../net/role.ts';
+import { me, nearestPlayer, players, type Player } from '../net/players.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { show } from '../arms/armsWorld.ts';
+import { getInput } from '../input/inputState.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.ts';
+import { startDawnPayoff } from './dawnPayoff.ts';
 import { startBloodPay } from './bloodPay.ts';
 import { BloodTally } from './bloodViews.tsx';
 import { CoinField, CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
-import { makeDungeonGuardians } from './dungeonGuardians.js';
-import { makeShrineHold } from './shrineHoldRun.js';
-import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
-import { makeQuestSpine } from './questSpineRun.js';
-import { currentBeat } from './questSpine.js';
-import { SpineCard, SpineObjective, spineTarget } from './questSpineViews.jsx';
-import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
-import { useGameStore } from '../store/useGameStore';
-import { mobsQuery } from '../ecs/world';
-import { seaWholeHere } from '../sea/seaClear.js';
+import { makeDungeonGuardians } from './dungeonGuardians.ts';
+import { makeShrineHold } from './shrineHoldRun.ts';
+import { HoldRing, HoldBar } from './shrineHoldViews.tsx';
+import { makeQuestSpine } from './questSpineRun.ts';
+import { currentBeat } from './questSpine.ts';
+import { SpineCard, SpineObjective, spineTarget } from './questSpineViews.tsx';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { mobsQuery } from '../ecs/world.ts';
+import type { Flat } from '../types/place.ts';
+import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
-import { simStream } from '../game/simRandom.js';
+import { simStream } from '../game/simRandom.ts';
 
 const _look = new Vector3();
 const _spark = new Vector3();
@@ -82,7 +83,7 @@ export function installNight() {
     }),
   });
   // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
-  const atHearth = (by) => !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < KINDLE_RANGE * 3;
+  const atHearth = (by: Flat | null | undefined) => !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < KINDLE_RANGE * 3;
   onAct('night.kindle', (_f, by) => {
     if (!atHearth(by)) return;
     if (runKindle({ store: useGameStore })) net.tell?.('notice.kindled', 'success');
@@ -118,7 +119,7 @@ export function installNight() {
     }, 50);
   }
   // A room is guarded when anyone nears it: the watch looks from each player in turn.
-  let looking = null;
+  let looking: Player | null = null;
   const guardians = makeDungeonGuardians({
     player: () => looking,
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
