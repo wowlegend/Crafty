@@ -61,7 +61,7 @@ export function ItemLook({ name, equipment, children }: { name: BagKey; equipmen
         <div className="look-text" data-testid="relic-effect">{relicEffectText(t, name, relicTier(tiers, name))}</div>
       </>}
       {!relic && !stats && <div className="look-text" data-testid="item-use">{useOf(t, name)}</div>}
-      {!relic && stats && <WeaponLines name={name} temper={temper} className="look-text look-weapon" />}
+      {!relic && stats && <WeaponLines name={name} temper={temper} className="look-text" />}
       {/* The union of both stat sets (game/gearCompare.js): a stat the swap would cost shows as much as one it gains. */}
       {!relic && stats && (
         <div className="stats">
