@@ -32,8 +32,8 @@ jobs:
         run: |
           old=$(( $(date +%s) / 86400 - 7 ))
           git ls-remote origin 'refs/lab/*' | while read -r _ ref; do
-            day=${ref#refs/lab/}; [ "${day%%-*}" -lt "$old" ] && git push -q origin ":$ref"
-          done; true
+            day=${ref#refs/lab/}; if [ "${day%%-*}" -lt "$old" ]; then git push -q origin ":$ref"; fi
+          done
 
   fetch:
     needs: read
