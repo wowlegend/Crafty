@@ -6,6 +6,7 @@ import type { DamageKind } from '../GameMethods.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import type { HurlRequest, SlamRequest } from './hurlChannel.ts';
+import { isDefeated } from '../combat/targeting.ts';
 import { MAX_FRAME_STEP_SEC } from './frameStep.ts';
 import { bossTargets, type BossCombat } from './bossCombat.ts';
 
@@ -22,7 +23,7 @@ export const SLAM_DAMAGE_MULT = 1.3;
 /** A thrown block in the air. */
 export interface Hurl { position: Point; velocity: Point; age: number }
 /** What it may hit: a mob is a point, the dragon (game/bossCombat.ts) a body. */
-type Hittable = { readonly id: EntityId; readonly position: Point; readonly bodyRadius?: number };
+type Hittable = { readonly id: EntityId; readonly position: Point; readonly bodyRadius?: number; readonly health?: number; readonly dyingUntil?: number };
 /** Where it struck, and the way it was going. */
 export interface HurlHit { id: EntityId; pos: Point; dir: Point }
 export interface HurlStep { done: boolean; hit: HurlHit | null }
@@ -47,6 +48,7 @@ export function stepHurl(h: Hurl, dt: number, mobs: readonly Hittable[]): HurlSt
   let nearest: Hittable | null = null;
   let nearestD = HURL_HIT_RADIUS;
   for (const m of mobs) {
+    if (isDefeated(m)) continue; // a body stays in the world while it dissolves, and would stop the block and take nothing
     const dx = m.position.x - h.position.x;
     const dy = m.position.y - h.position.y;
     const dz = m.position.z - h.position.z;
