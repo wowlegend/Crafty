@@ -177,7 +177,8 @@ interface Filled {
   spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
-  damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
+  /** `mine` false: a friend's blow, already worth what their own gear makes it. */
+  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;

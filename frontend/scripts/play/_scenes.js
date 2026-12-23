@@ -98,10 +98,13 @@ function outfit({ level, weapon }) {
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
+const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
+
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60 }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
   outfit({ level, weapon });
+  if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
   const p = body();
   const ids = [];
   group.forEach((type, i) => {
@@ -113,8 +116,10 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
       if (e) ecs.remove(e);
     }
   });
+  const bot = makeBot({ skill, seed, tune });
+  bot.mind.eager = !!form;
   const left = () => mobsQuery.entities.filter((e) => ids.includes(e.id) && e.health > 0).length;
-  const out = await run({ bot: makeBot({ skill, seed, tune }), seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
+  const out = await run({ bot, seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
   return { placed: ids.length, left: left(), ...out };
 }
 
