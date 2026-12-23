@@ -17,10 +17,10 @@ import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.j
 import { getToonGradient } from '../render/characterStyle.js';
 import { WATCHTOWER } from '../world/hubLayout.ts';
 import { landmarkAt } from '../world/shrines.js';
-import { landmarkTop, LIT_EMBER } from '../world/landmarkShapes.js';
-import { travelPose } from './travel.ts';
-import { UPDRAFT, HILL_WIND } from './updrafts.ts';
-import { CORD_AT } from './wingShape.ts';
+import { LIT_EMBER } from '../world/landmarkDesigns.js';
+import { travelPose } from './travel.js';
+import { UPDRAFT, HILL_WIND, liftTop } from './updrafts.js';
+import { CORD_AT } from './wingShape.js';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
 import { TRAVEL_VOICES } from './voices.ts';
 import { makeWindBed } from './windBed.ts';
@@ -103,7 +103,7 @@ const EMBER_TINT = new THREE.Color(LIT_EMBER).multiplyScalar(1.6);
 function shrineColumn(key: ShrineKey): Column | null {
   const c = key.indexOf('_', 1);
   const s = landmarkAt(Number(key.slice(0, c)), Number(key.slice(c + 1)));
-  return s && { x: s.worldX, y: s.surfaceY + 1, z: s.worldZ, h: landmarkTop(s.surfaceY) + UPDRAFT.over - s.surfaceY, r0: 5.5, r1: UPDRAFT.radius - 1, lean: 0, tint: EMBER_TINT };
+  return s && { x: s.worldX, y: s.surfaceY + 1, z: s.worldZ, h: liftTop(s.surfaceY) + UPDRAFT.over - s.surfaceY, r0: 5.5, r1: UPDRAFT.radius - 1, lean: 0, tint: EMBER_TINT };
 }
 
 const additive = () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending });

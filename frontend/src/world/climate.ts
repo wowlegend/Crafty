@@ -54,6 +54,9 @@ export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
   return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
 }
 
+/** How far inland a column is (world/heightAt.ts), about -1 to 1: under -0.35 the sea's shelf takes it. */
+export const continentAt = (worldX: number, worldZ: number) => noise2D(worldX * 0.0011, worldZ * 0.0011);
+
 // What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.ts).
 const OPEN_WATER: Readonly<SurfaceHere> = { surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null };
 

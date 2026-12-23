@@ -223,6 +223,13 @@ function siteAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   return null;
 }
 
+/** How firmly a mission's own ground holds a column against anything else that would shape it: 1 on its flat, 0 past its reach. */
+export function missionHold(noise2D: Noise, wx: number, wz: number, landAt: LandAt): number {
+  const on = siteAt(noise2D, wx, wz, landAt);
+  if (!on || on.plan.sea) return 0;
+  return 1 - smooth01(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
+}
+
 /** Whether a column lies in a mission's bowl: sand there. */
 export function inMissionBowl(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   const on = siteAt(noise2D, wx, wz, landAt);
