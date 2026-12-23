@@ -14,7 +14,7 @@ import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
-export type PetGame = Pick<GameState, 'pup' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
+export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
   | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
@@ -92,6 +92,7 @@ export function stepPet(dt: number) {
     }
     if (can.howlMs && now > howlAt && f.d < can.howlReach) howl(s, can, now);
   }
+  else if (s.missionShot) { tx = pet.x; tz = pet.z; } // it holds still for a film
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
   if (d > stop || (!f && pet.mps > 0.5 && d > NEAR)) {

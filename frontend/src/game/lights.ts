@@ -10,20 +10,22 @@ import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
 
 /** The ward's radius, metres: no natural hostile spawns within it of a lit light (the lantern brief's R). */
 export const WARD_RADIUS_M = 16;
+/** The ward of a place a mission has mended (missions/mend): wide, and it draws no siege. */
+export const HAVEN_WARD_M = 36;
 /** How near the player a lit light must be for the siege to march on it rather than on the player, metres. */
 export const OBJECTIVE_REACH_M = 32;
 
 /** A lit light, or what stands in for one: `r` is its own ward where it has one, `y` the floor a lantern stands on. */
-export interface Light extends Flat { kind: 'hearth' | 'lantern' | 'shrine'; y?: number; r?: number }
+export interface Light extends Flat { kind: 'hearth' | 'lantern' | 'shrine' | 'haven'; y?: number; r?: number }
 /** What the siege may march on: a light, the player's newest build, or the player. */
 export interface Objective extends Flat { kind: Light['kind'] | 'build' | 'player' }
 
 /**
  * The lit lights: the Hearth at its brazier while it is lit with flame above 0, each placed lantern
  * at its cell's centre with `y`, the floor it stands on (a respawn beside it reads that: game/spawnPlacement.js), and
- * each relit shrine (W3-B, the store's litShrines) at its crystal with its own wider ward `r`.
+ * each place a mission has mended, and each relit shrine (W3-B, the store's litShrines) at its crystal with its own wider ward `r`.
  */
-export function litLights({ hearthLit, hearthFlame = 0, lanterns, litShrines }: Partial<Pick<GameState, 'hearthLit' | 'hearthFlame' | 'lanterns' | 'litShrines'>>): Light[] {
+export function litLights({ hearthLit, hearthFlame = 0, lanterns, litShrines, havens }: Partial<Pick<GameState, 'hearthLit' | 'hearthFlame' | 'lanterns' | 'litShrines' | 'havens'>>): Light[] {
   const out: Light[] = [];
   if (hearthLit === true && hearthFlame > 0) out.push({ kind: 'hearth', x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z });
   for (const c of lanterns || []) out.push({ kind: 'lantern', x: c.x + 0.5, z: c.z + 0.5, y: c.y });
@@ -31,6 +33,7 @@ export function litLights({ hearthLit, hearthFlame = 0, lanterns, litShrines }: 
     const p = shrinePoint(key);
     if (p) out.push({ kind: 'shrine', x: p.x, z: p.z, r: SHRINE_WARD_M });
   }
+  for (const h of havens || []) out.push({ kind: 'haven', x: h.x, z: h.z, r: HAVEN_WARD_M });
   return out;
 }
 
@@ -58,7 +61,7 @@ export function nearestLit<L extends Flat>(x: number, z: number, lights: readonl
  *  Hearth is the home the night threatens, so a player out of reach of every light does not pull the siege off it
  *  (DECISIONS 2026-12-13 item 602). */
 export function objectiveFor(player: Flat, lights: readonly Objective[], reach = OBJECTIVE_REACH_M): Objective {
-  const near = nearestLit(player.x, player.z, lights);
+  const near = nearestLit(player.x, player.z, lights.filter((l) => l.kind !== 'haven'));
   if (near && d2(player.x, player.z, near) <= reach * reach) return near;
   return lights.find((l) => l.kind === 'hearth') || { kind: 'player', x: player.x, z: player.z };
 }
