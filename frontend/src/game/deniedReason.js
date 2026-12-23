@@ -42,6 +42,8 @@ export function deniedReason(kind, ctx = '') {
       return t('deny.oldStone');
     case 'crusted-stone':
       return t('deny.crustedStone');
+    case 'crusted-toll':
+      return t('deny.crustedToll');
     // A block set down inside a tower that turns over (missions/tower/run.ts sheds).
     case 'tower-sheds':
       return t('deny.towerSheds');
