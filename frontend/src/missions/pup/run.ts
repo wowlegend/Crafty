@@ -5,7 +5,7 @@ import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts'
 import { missionKit } from '../kit.js';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import type { PupStory } from './rules.ts';
-import type { Spot } from './trail.ts';
+import { stonesOf, type Spot } from './trail.ts';
 import type { PupSite } from './where.ts';
 import { leadsWorld } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
@@ -36,8 +36,6 @@ const MOTHER_MPS = 14;
 
 /** The way the wind blows over a leg: against whoever walks it, a little across. */
 export const windOver = (a: Spot, b: Spot) => { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, x = (a.x - b.x) / d, z = (a.z - b.z) / d; return { x: x * 0.94 - z * 0.34, z: z * 0.94 + x * 0.34 }; };
-/** The standing stones of a windy leg, each a dash from the last. */
-export const stonesOf = (a: Spot, b: Spot) => [0.3, 0.68].map((k, i) => ({ x: a.x + (b.x - a.x) * k + (i ? 1.2 : -1.2), z: a.z + (b.z - a.z) * k + (i ? -1 : 1) }));
 
 export type PupRun = ReturnType<typeof makePup>;
 
