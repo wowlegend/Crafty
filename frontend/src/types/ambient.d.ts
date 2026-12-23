@@ -47,6 +47,9 @@ declare module 'three/src/nodes/core/Node.js' {
   interface NodeExtensions<TNodeType> {
     level(mip: number): this;
   }
+  interface Mat3Extensions {
+    element(column: number): import('three/webgpu').Node<'vec3'>;
+  }
   interface Mat4Extensions {
     element(column: number): import('three/webgpu').Node<'vec4'>;
   }

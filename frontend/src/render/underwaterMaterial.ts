@@ -10,18 +10,19 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, caustics, onScreen, gradable } from './waterNodes.ts';
 import { waterVertex, sheetTargets } from './waterMaterial.ts';
 import { windTime } from './windNode.ts';
+import type { Vec3 } from '../types/nodes.ts';
 
 // Below the surface: the water between the eye and what it looks at (createDepthsMaterial, a sheet over the whole screen),
 // and the surface seen from beneath (createUndersideMaterial). WebGPU path only.
 
-const lin = (hex) => vec3(...new THREE.Color(hex).toArray());
+const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 const MURK = lin('#249FC4'), MURK_LAKE = lin('#2C7F86'), MURK_BOG = lin('#4A5A2C');
-const murk = (kind) => mix(mix(MURK_LAKE, MURK, kind.x), MURK_BOG, kind.z);
+const murk = (kind: Vec3) => mix(mix(MURK_LAKE, MURK, kind.x), MURK_BOG, kind.z);
 /** Light lost to a metre of looking: about 30 m of sight in the open sea, 7 in a swamp. */
-const loss = (kind) => mix(mix(vec3(0.22, 0.1, 0.095), vec3(0.19, 0.055, 0.05), kind.x), vec3(0.3, 0.2, 0.42), kind.z);
+const loss = (kind: Vec3) => mix(mix(vec3(0.22, 0.1, 0.095), vec3(0.19, 0.055, 0.05), kind.x), vec3(0.3, 0.2, 0.42), kind.z);
 
 /** The water's glow along a look: brighter upward, darker the deeper the eye. */
-const glowAlong = (kind, dir) => murk(kind).mul(water.sunLight.mul(1.5).add(water.skyLight.mul(1.4)))
+const glowAlong = (kind: Vec3, dir: Vec3) => murk(kind).mul(water.sunLight.mul(1.5).add(water.skyLight.mul(1.4)))
   .mul(exp(float(SEA_LEVEL).sub(cameraPosition.y).max(0).mul(-0.05))).mul(dir.y.mul(0.55).add(0.75));
 
 export function createDepthsMaterial() {
