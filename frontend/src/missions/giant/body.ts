@@ -16,6 +16,8 @@ import landNormal from './model/land.normal.webp?url';
 import landOrm from './model/land.orm.webp?url';
 import leafColor from './model/leaf.color.webp?url';
 import lightColor from './model/light.color.webp?url';
+import grainUrl from './model/grain.webp?url';
+import { WEBGPU } from '../../render/rendererBackend.js';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
 type SkyFrame = ReturnType<typeof makeSkyFrame>;
@@ -174,6 +176,26 @@ function embers(orm: THREE.Texture): THREE.Texture {
   return asTexture(c);
 }
 
+/** How many times the grain goes over a picture (across, down), how strongly, and where on the ground's picture the beach ends
+ *  (scripts/art/giant/land.py: its strips, from the top row down), 0 for a picture with no ground on it. */
+export interface Grain { times: readonly [number, number]; strength: number; beach: number }
+const GRAIN: Record<'land' | 'chitin', Grain> = { land: { times: [26, 28], strength: 1.5, beach: 0.179 }, chitin: { times: [58, 58], strength: 0.7, beach: 0 } };
+
+/** Lay the grain over a material's colour: stone, turf or sand by what colour is there. Far off its mips are plain grey, so it
+ *  is only there for whoever stands on it. bodyNode.ts is the same for WebGPU. */
+function grained(m: THREE.MeshStandardMaterial, grain: THREE.Texture, { times, strength, beach }: Grain): THREE.MeshStandardMaterial {
+  const f = (x: number) => x.toFixed(3);
+  m.onBeforeCompile = (s) => {
+    s.uniforms.grain = { value: grain };
+    s.fragmentShader = `uniform sampler2D grain;\n${s.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 k = texture2D(grain, vMapUv * vec2(${times.map(f).join()})).rgb, c = diffuseColor.rgb;
+        float v = ${beach > 0 ? `mix(mix(k.r, k.b, 1. - smoothstep(${f(beach - 0.01)}, ${f(beach + 0.01)}, vMapUv.y)), k.g, smoothstep(0.01, 0.07, c.g - c.r))` : 'mix(0.5, k.b, step(c.b, c.r + 0.02))'};
+        diffuseColor.rgb *= max(0., 1. + (v - 0.5) * ${f(strength)}); }`);
+  };
+  m.customProgramCacheKey = () => `giant-grain-${beach}`;
+  return m;
+}
+
 async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
   const t = await new THREE.TextureLoader().loadAsync(url);
   t.flipY = false; t.anisotropy = 8;
@@ -183,8 +205,11 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
 }
 
 export async function loadGiantBody(): Promise<GiantBody> {
-  const [gltf, cc, cn, co, lc, ln, lo, fc, gc] = await Promise.all([model(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
-    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true)]);
+  const [gltf, cc, cn, co, lc, ln, lo, fc, gc, grain, nodes] = await Promise.all([model(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
+    picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false),
+    WEBGPU ? import('./bodyNode.ts') : null]);
+  grain.wrapT = THREE.RepeatWrapping;
+  const over = (m: THREE.MeshStandardMaterial, k: Grain) => (nodes ? nodes.grainedNode(m, grain, k) : grained(m, grain, k));
   const root = new THREE.Group();
   root.name = 'giant';
 
@@ -253,9 +278,9 @@ export async function loadGiantBody(): Promise<GiantBody> {
 
   const mirror = makeHeldSky();
   const materials: Record<Draw, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> = {
-    land: new THREE.MeshStandardMaterial({ map: lc, normalMap: ln, aoMap: lo, roughnessMap: lo, roughness: 1, metalness: 0, vertexColors: true }),
-    chitin: new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true }),
-    leaf: new THREE.MeshStandardMaterial({ map: fc, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, vertexColors: true }),
+    land: over(new THREE.MeshStandardMaterial({ map: lc, normalMap: ln, aoMap: lo, roughnessMap: lo, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.land),
+    chitin: over(new THREE.MeshStandardMaterial({ map: cc, normalMap: cn, aoMap: co, roughnessMap: co, roughness: 1, metalness: 0, vertexColors: true }), GRAIN.chitin),
+    leaf: new THREE.MeshStandardMaterial({ map: fc, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9, metalness: 0, vertexColors: true }),
     // Light added over what it shines from: its tint is how bright it is, so one draw serves every eye and crystal.
     light: new THREE.MeshBasicMaterial({ map: gc, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
@@ -311,7 +336,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
       if (i === 3) shining = k;
       const p = spots[i]!, sink = i === 3 ? crowned : 0;
       for (const s of CRYSTAL_STATES) show(`crystal${i}_${s}`, { x: p.x, y: p.y - sink * 2.6, z: p.z }, s === state && sink < 0.98);
-      shine(`crystal${i}_bare`, k * 0.8, k * 0.8, k * 0.8);
+      shine(`crystal${i}_bare`, k * 0.7, k * 0.7, k * 0.7);
       shine(`crystal${i}_crusted`, k, k, k);
     },
     barnacle(i, state) {
@@ -351,7 +376,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
     dispose() {
       root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
       for (const m of Object.values(materials)) m.dispose();
-      for (const t of [cc, cn, co, lc, ln, lo, fc, gc, mirror.texture, ...coats]) t.dispose();
+      for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, mirror.texture, ...coats]) t.dispose();
       skeleton.dispose();
     },
   };

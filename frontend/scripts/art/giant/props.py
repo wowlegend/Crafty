@@ -105,30 +105,31 @@ def boulder(atlas, seed, flat=0.8, R=9, C=13):
     return faced(p, d.reshape(-1, 3))
 
 
-def box(atlas, key, size, u0=0.0, v0=0.0, du=1.0, dv=0.30, name='plank'):
+def box(atlas, key, size, u0=0.0, v0=0.0, du=1.0, dv=0.30, name='plank', cuts=(-1, -0.33, 0.33, 1)):
     """A board along x, its grain along the picture's columns, its long edges eased."""
     x, y, z = np.asarray(size) / 2
     b = min(y, z) * 0.35
     sec = np.array([[-z + b, y], [z - b, y], [z, y - b], [z, -y + b], [z - b, -y], [-z + b, -y], [-z, -y + b], [-z, y - b]])
-    xs = np.array([-1, -0.33, 0.33, 1]) * x
+    xs = np.array(cuts) * x
+    n_ = len(cuts)
     v, uv = [], []
     rng = np.random.default_rng(int(abs(size[0] * 977)) + 3)
     ends = rng.uniform(-0.12, 0.12, (2, 9))
-    for i in range(4):
+    for i in range(n_):
         for j in range(9):
             q = sec[j % 8]
-            e = ends[0, j % 8] if i == 0 else ends[1, j % 8] if i == 3 else 0
+            e = ends[0, j % 8] if i == 0 else ends[1, j % 8] if i == n_ - 1 else 0
             v.append([xs[i] + e, q[0 + 1] + 0.02 * np.sin(i * 2.1), q[0]])
-            uv.append([u0 + du * i / 3, v0 + dv * j / 8])
+            uv.append([u0 + du * i / (n_ - 1), v0 + dv * j / 8])
     v = np.array(v)
     ax, ay, aw, ah = atlas.at[key]
     uv = np.array(uv) * [aw, ah] + [ax, ay]
     uv = uv / [atlas.W, atlas.H]
-    t = grid_tris(4, 9)
+    t = grid_tris(n_, 9)
     n = unit(v * np.array([0.0, 1 / y, 1 / z]) ** 1.0)
     p = Part(name, 'land', 'body', v, n, uv, t)
     faced(p, n)
-    for i, s in ((0, -1), (3, 1)):  # the sawn ends
+    for i, s in ((0, -1), (n_ - 1, 1)):  # the sawn ends
         ring = v[i * 9:i * 9 + 8]
         base = len(p.v)
         p.v = np.concatenate([p.v, ring]); p.n = np.concatenate([p.n, np.tile([[s, 0, 0]], (8, 1))]); p.uv = np.concatenate([p.uv, uv[i * 9:i * 9 + 8] * 0.2 + uv[i * 9 + 3] * 0.8]); p.c = np.concatenate([p.c, np.full((8, 3), 1.25)])
