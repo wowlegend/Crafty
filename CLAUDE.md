@@ -50,7 +50,7 @@ read: these machines are few, and the full suite needs them.
 
 APP is `frontend/`: run npm from there. Source `frontend/src/`, tests `frontend/tests/` and `frontend/src/**/*.test.js`,
 browser specs `frontend/tests/e2e/`, tools `frontend/scripts/`. React 19, R3F, three.js, Vite, Rapier, zustand, miniplex;
-npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`. The vite dev server carries the test bridge
+npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`. The vite dev server and the e2e build (`vite build --mode e2e`, what the play specs run on) carry the test bridge
 (`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
 also turns on the commit hook (it lints, type-checks and tests what a commit touches, in seconds).
 
