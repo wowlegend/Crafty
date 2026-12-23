@@ -301,7 +301,7 @@ export function splitTombstone(saveData, paidQuestIds = []) {
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear',
@@ -375,6 +375,9 @@ export function buildSaveData(state, { position } = {}) {
       equipment: state.equipment,
       // The tier Mara's Forge tempered each relic to (game/relics.js).
       relicTiers: state.relicTiers,
+      // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
+      crates: state.crates,
+      weaponTemper: state.weaponTemper,
       talentPoints: state.talentPoints,
       unlockedTalents: state.unlockedTalents,
       coins: state.coins,
