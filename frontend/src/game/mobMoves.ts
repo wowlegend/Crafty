@@ -74,7 +74,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
     pool: 'melee', hold: 6.5, sway: 0.3, run: 2.8, near: 1.5,
     moves: {
       lob: { how: 'lob', from: 4.5, to: 15, reach: 2.3, air: 950, burnMs: 3200, windup: 700, rest: 500, cool: 1200, again: 5200, lead: 0.4, weight: 3 },
-      swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 460, rest: 420, cool: 900, then: ['swing', 0.55] },
+      swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 530, rest: 440, cool: 800, then: ['swing', 0.55] },
     },
   },
 
@@ -119,7 +119,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
     pool: 'melee', hold: 3.8, sway: 0.15, run: 3.2, near: 1.7,
     moves: {
       slam: { how: 'slam', from: 0, to: 4.2, reach: 4.6, windup: 980, rest: 950, cool: 700, again: 2600, hurt: 1.1, weight: 2 },
-      back: { how: 'swing', from: 0, to: 3, reach: 3.4, windup: 600, rest: 500, cool: 700, hurt: 0.8 },
+      back: { how: 'swing', from: 0, to: 3, reach: 3.4, windup: 680, rest: 500, cool: 700, hurt: 0.8 },
       charge: { how: 'dash', from: 6, to: 15, reach: 1.6, speed: 15, past: 5, lane: true, windup: 850, rest: 1500, cool: 600, again: 6500, hurt: 1.3, weight: 4 },
     },
   },
