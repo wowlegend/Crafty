@@ -1,6 +1,6 @@
 /**
  * forge.js — Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63): what she can make for a player
- * state, each offer with its price in mined blocks and coins, and the purchase. Pure: no store, React or THREE.
+ * state, each offer with its price in mined blocks and coins, and the purchase. No store, React or THREE.
  *
  * State: `{ inventory: { blocks, tools, magic }, coins, equipment, relicTiers, chests? }`, the store's own fields; `chests`
  * is the store's Map of chest records, each `{ inventory }`.
@@ -13,6 +13,7 @@
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, relicByName, relicTier } from './relics.js';
+import { inSession } from '../net/role.js';
 
 /** The blades the Forge reforges, weakest first (damage in game/equipment.js). */
 export const WEAPON_LINE = Object.freeze(['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword']);
@@ -85,10 +86,10 @@ const count = (v) => {
 const heldIn = (state, bag, key) => count(state?.inventory?.[bag]?.[key]);
 const holds = (state, slot, item) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
 const holdsBlade = (state, blade) => holds(state, 'weapon', blade);
-// A chest is the player's own store (single player: every chest in the world is theirs), so an item kept there is owned.
+// A chest is the player's own store, so an item kept there is owned; with friends in the world it may be anyone's.
 const stores = (state, item) => {
   const chests = state?.chests;
-  if (!chests || typeof chests.values !== 'function') return false;
+  if (!chests || typeof chests.values !== 'function' || inSession()) return false;
   for (const c of chests.values()) if (count(c?.inventory?.[item]) > 0) return true;
   return false;
 };

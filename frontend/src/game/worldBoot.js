@@ -215,8 +215,7 @@ export function bootWorld({ store, session, saves }) {
 export function saveWorldInPlay(getState) {
   const st = getState();
   if (st.isCaptureMode || !st.gameStarted) return false;
-  st.saveActiveWorld(savePosition(st));
-  return true;
+  return st.saveActiveWorld(savePosition(st));
 }
 
 /** The note that brings this tab back to what it holds: its own slot, or a fresh world when it owns none yet. A friend's
@@ -250,16 +249,20 @@ export function leaveTabNote(state, session) {
  * localStorage write, so it has landed before the note; the reload ends the page. A refused note reloads only when
  * `orPlainVisit` (the context-loss recovery and the conflict panel, where staying is worse than the world a plain visit
  * continues, latestOwnedWorld): otherwise the plain visit would land back on the world being left, so the switch is
- * not made and null is returned. `note` may be a function of the state after the save (tabNote: the save mints the slot
+ * not made. Nor is one from a world in play that did not save (a full storage): what was played since its last save would
+ * go with the page. `note` may be a function of the state after the save (tabNote: the save mints the slot
  * of a world that owned none).
  * @param {{ world?: string, fresh?: boolean } | ((state: object) => { world?: string, fresh?: boolean })} note
  * @param {{ getState: () => object, storage: Storage|null, reload: () => void, orPlainVisit?: boolean }} deps
- * @returns {{ world?: string, fresh?: boolean }|null} the note left, or null when the switch was not made
+ * @returns {{ world?: string, fresh?: boolean, refused?: string }} the note left, or why the switch was not made: the
+ *   notice's key
  */
 export function switchWorld(note, { getState, storage, reload, orPlainVisit = false }) {
-  saveWorldInPlay(getState);
+  const { gameStarted, isCaptureMode, _slotDeleted } = getState();
+  const saves = gameStarted && !isCaptureMode && !_slotDeleted;
+  if (!saveWorldInPlay(getState) && saves && !orPlainVisit) return { refused: getState().slotConflict ? 'save.otherTab' : 'save.failed' };
   const left = typeof note === 'function' ? note(getState()) : note;
-  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return null;
+  if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return { refused: 'save.switchRefused' };
   reload();
   return left;
 }

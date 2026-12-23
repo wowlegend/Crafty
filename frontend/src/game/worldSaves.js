@@ -58,8 +58,9 @@ export function writeWorld(id, meta, saveData) {
 /** The most worlds nobody named and nothing was earned in that a browser keeps (pruneEmptySlots). */
 export const KEEP_EMPTY_SLOTS = 3;
 
-// A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData).
-const placeholderName = (w) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
+/** A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData). The
+ *  screens call it by ui/worldName.ts. */
+export const unnamed = (w) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
 const count = (v) => (Array.isArray(v) ? v.length : 0);
 // Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no quest claimed, no shrine reached
 // (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
@@ -73,7 +74,7 @@ function holdsNothing(data) {
 }
 
 /** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */
-export const emptyPlaceholder = (entry, data) => placeholderName(entry) && holdsNothing(data);
+export const emptyPlaceholder = (entry, data) => unnamed(entry) && holdsNothing(data);
 
 /**
  * Delete the empty placeholder worlds beyond the `keep` newest (a placeholder name, nothing earned in it). `keepId`, the
@@ -86,7 +87,7 @@ export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
   const gone = [];
   let kept = 0;
   for (const w of listWorlds()) {
-    if (!placeholderName(w) || !holdsNothing(readWorld(w.id))) continue;
+    if (!unnamed(w) || !holdsNothing(readWorld(w.id))) continue;
     if (w.id === keepId || kept < keep) kept++;
     else gone.push(w.id);
   }
