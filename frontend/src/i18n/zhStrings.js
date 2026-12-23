@@ -275,7 +275,6 @@ export const ZH_STRINGS = {
   'compass.shrine': '神龛 {m}米',
   'compass.blight': '凋敝之心 {m}米',
   'compass.npc': '{name} {m}米',
-  'compass.villager': '村民',
   'compass.chest': '宝箱 {m}米',
   'compass.siege': '围攻',
   'compass.hearth': '火塘 {m}米',

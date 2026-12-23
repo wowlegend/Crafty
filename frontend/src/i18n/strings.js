@@ -319,7 +319,6 @@ export const STRINGS = {
     'compass.shrine': 'SHRINE {m}m',
     'compass.blight': 'BLIGHT HEART {m}m',
     'compass.npc': '{name} {m}m',
-    'compass.villager': 'Villager',
     'compass.chest': 'Chest {m}m',
     'compass.siege': 'SIEGE',
     'compass.hearth': 'HEARTH {m}m',
