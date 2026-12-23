@@ -131,6 +131,22 @@ describe('the giant with two in the world', () => {
     }
   });
 
+  it('a friendly battle, in which nobody is hurt, is no shield from it', async () => {
+    const { host, friend } = w;
+    stand(friend, giant(friend).chestAt());
+    stand(host, { x: 0, y: 16.5, z: 3 });
+    await w.seconds(0.6);
+    friend.act('duel.ask');
+    await w.seconds(0.5);
+    expect(host.S().duel?.phase, 'SETUP: they may battle while it sleeps').toBe('ask');
+    giant(friend).use();
+    await w.seconds(1);
+    expect(w.both.map((p) => p.S().duel)).toEqual([null, null]);
+    friend.act('duel.ask');
+    await w.seconds(0.5);
+    expect(w.both.map((p) => p.S().duel)).toEqual([null, null]);
+  });
+
   it('the last spade of sand on the map\'s X wakes it, for whoever digs; till then there is no chest', async () => {
     const { host, friend } = w;
     host.store.setState({ missions: { maps: { ...DUG, done: false } } });
