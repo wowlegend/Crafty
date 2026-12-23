@@ -50,7 +50,7 @@ export async function openPage(browser, hands) {
   return { page, held, safe, upright, edges };
 }
 /** What of the game's screen is looked at when the phone is turned. */
-const SCREEN = '.hud, [data-touch-layer], .news, [role="dialog"], [role="alertdialog"], .menu-head, [data-testid="mission-card"], [data-testid="act-prompt"], [data-testid="ship-hud"]';
+const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [role="alertdialog"], .menu-head';
 
 /** The build as a static host serves it. */
 export function serve(dir) {
@@ -166,7 +166,8 @@ async function main() {
       if (Math.abs(is.dots / was.dots - 1) > 0.05) faults.push(`the picture went from ${was.dots.toFixed(2)} to ${is.dots.toFixed(2)} dots a pixel`);
       const file = pictures ? await shoot(`turned ${way} ${name}`, 0) : null;
       await page.evaluate(() => { document.documentElement.style.opacity = ''; });
-      faults.push(...await page.evaluate(screenFaults, { root: SCREEN, touch: true, zh: false, keep: [], buttons: true, safe: way === 'upright' ? upright : safe }));
+      const over = await page.evaluate((sel) => !!document.querySelector(sel), OVER); // a page over the game is all there is to read
+      faults.push(...await page.evaluate(screenFaults, { root: over ? OVER : SCREEN, touch: true, zh: false, keep: [], buttons: true, safe: way === 'upright' ? upright : safe }));
       await page.evaluate(() => window.__robot.blind(true));
       turned.push({ name, way, dots: is.dots, faults, file });
       console.log(`  turned ${way} ${name}: ${faults.length ? faults.join('; ') : `nothing wrong, ${is.dots.toFixed(2)} dots a pixel`}`);

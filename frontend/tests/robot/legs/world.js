@@ -52,10 +52,13 @@ export const powers = {
       if (!burns(e) || !there(e)) continue;
       // What it holds is sized 1 to 3 (powers/states.ts): a light blow adds one, and a great one lets it all out, back to 1. Whether it
       // burns after that says nothing, since its neighbours light it again.
-      const had = e.health, size = e.stateSize ?? 1, great = size > 1;
-      if (great) await p.heavy(at); else await p.hit(at);
-      if (e.health >= had || !there(e)) continue; // it stepped out of the way, or fell
-      if (great) { seen.greats += 1; if ((e.stateSize ?? 1) < size) seen.burst += 1; } else { seen.blows += 1; if ((e.stateSize ?? 1) > size) seen.grown += 1; }
+      for (const [great, times, came] of [[false, 'blows', 'grown'], [true, 'greats', 'burst']]) {
+        const had = e.health, size = e.stateSize ?? 1;
+        if (great) await p.heavy(at); else await p.hit(at);
+        if (e.health >= had || !there(e)) break; // it stepped out of the way, or fell
+        seen[times] += 1;
+        if (great ? (e.stateSize ?? 1) < size : (e.stateSize ?? 1) > size) seen[came] += 1; else break;
+      }
       if (seen.blows > 11 && !seen.grown) p.fail(`twelve blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
       if (seen.greats > 11 && !seen.burst) p.fail(`twelve great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
     }

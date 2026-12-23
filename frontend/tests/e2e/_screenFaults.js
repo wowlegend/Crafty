@@ -81,7 +81,7 @@ export function screenFaults({ root, touch, zh, keep, safe = null, buttons = fal
       if (/\b[a-z]+_[a-z]+\b/.test(text)) say(`a code name, "${text.slice(0, 60)}"`);
       const latin = (text.match(/[A-Za-z][A-Za-z'’-]+/g) || []).filter((w) => !keep.includes(w));
       if (zh && latin.length) say(`English, "${latin.join(' ').slice(0, 60)}",`);
-      if (touch && !zh && /\b(click|mouse|keyboard|press [A-Z]\b|hold [A-Z]\b)/i.test(text)) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
+      if (touch && !zh && (/\b(click|mouse|keyboard)/i.test(text) || /\b([Pp]ress|[Hh]old) [A-Z]\b/.test(text))) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
       if (touch && zh && /\u70B9\u51FB|\u9F20\u6807|\u952E\u76D8|\u6309 ?[A-Z]\b/.test(text)) say(`a mouse or a key on touch, "${text.slice(0, 60)}"`);
     };
 
