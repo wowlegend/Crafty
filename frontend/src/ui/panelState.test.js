@@ -7,6 +7,7 @@ import { MenuSystem } from '../MenuSystem.jsx';
 import { loadPanels } from './panels/lazyPanels.js';
 import { SoundProvider } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { selectHudState } from '../store/hudState.ts';
 
 // Locks the menu-overlay / key-gate single-source-of-truth (the 2026-06-07 U-key bug: two hand-kept
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
@@ -115,9 +116,11 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
     }
   });
 
-  it('is SUPPRESSED by VICTORY and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
-    expect(shouldShowResumeOverlay({ ...live, victoryPending: true }), 'a second scrim over Keep exploring').toBe(false);
-    expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
+  it('is SUPPRESSED by every other surface that is its own way back, told as the menu is told of it', () => {
+    // Through selectHudState, which is what the menu reads: the two-tab warning was suppressed here and drawn under PAUSED in the game.
+    const told = (up) => ({ ...selectHudState({ ...useGameStore.getState(), ...live, ...up }), isPointerLocked: false });
+    expect(shouldShowResumeOverlay(told({})), 'SETUP: nothing is up, so it should show').toBe(true);
+    for (const up of ['victoryPending', 'isWebGLContextLost', 'slotConflict', 'visitOver']) expect(shouldShowResumeOverlay(told({ [up]: { id: 'x' } })), `PAUSED is drawn over ${up}`).toBe(false);
   });
 
   it('never throws on empty/null input', () => {

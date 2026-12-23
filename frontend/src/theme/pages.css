@@ -124,6 +124,7 @@
   .creature-look .look-art { width: 84px; height: 76px; } .creature-look .look-art svg { width: 84px; height: 84px; } .creature-look .look-kind { justify-content: flex-start; } .creature-look > .look-kind:last-child { grid-column: 1 / -1; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .feats > .menu-col { overflow-y: auto; }
   .talents { grid-template-columns: 58px minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); gap: 16px; }
   .aspect-tabs { grid-column: auto; grid-template-columns: 1fr; align-content: start; gap: 6px; } .aspect-tab { min-height: 44px; } .aspect-tabs .aspect-tab > span { display: none; }
   .aspect { padding: 6px 0 0; } .aspect h3 { display: none; } .tree { --node-h: 80px; min-height: 286px; } .node { gap: 3px; } .node-rune { width: 46px; height: 46px; } .node-rune svg { width: 24px; height: 24px; } .tree-or { margin-top: 12px; } .talent-points { min-height: 0; font-size: 17px; } .talent-points b { font-size: 34px; }
