@@ -92,7 +92,7 @@ class Tree {
   twigs: number[] | null;
   constructor(level: number, seed: number, bark: Bark) {
     this.level = level;
-    this.twigs = wantsTwigs && level === 0 ? [] : null;
+    this.twigs = wantsTwigs && level < 2 ? [] : null;
     this.r = rng(seed);
     this.bark = bark;
   }
@@ -647,8 +647,8 @@ export type TreeKind = keyof typeof VARIANTS;
 
 /** While true a tree grows its leafy twigs apart from its mesh. */
 let wantsTwigs = false;
-/** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. `apart`: the near level without its leafy twigs, and
- *  those as `twigs`, for leaves of their own. */
+/** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. `apart`: without its leafy twigs, and
+ *  those as `twigs`, for leaves of their own (the near or the mid level). */
 export function growTree(kind: TreeKind, variant: number, level: number, apart = false) {
   if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
   wantsTwigs = apart;

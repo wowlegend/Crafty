@@ -23,7 +23,7 @@ export interface PoolPainter {
   casts: 'apart';
   uniforms: Clocks | null;
   meshes: [stand: PiecedMesh, cast: PiecedMesh];
-  /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow, and after them the near one without its leaves, for the
+  /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow, and after them the near two without their leaves, for the
    *  draws that are `leafy`: theirs are drawn as leaves (render/sward). True when a new shape casts. */
   all(draws: readonly Draw[], grownOf: (shape: string) => readonly Grown[] | null | undefined, leafy?: (d: Draw) => boolean): boolean;
   dispose(): void;
@@ -69,7 +69,7 @@ export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolP
       // The near trees first: what they hide is not shaded.
       for (let level = 0; level < 3; level++) for (const d of draws) {
         if (d.level !== level || d.count === 0) continue;
-        const which = level === 0 && !d.shadow && leafy(d) ? 3 : level, key = `${d.shape}-${which}`;
+        const which = level < 2 && !d.shadow && leafy(d) ? level + 3 : level, key = `${d.shape}-${which}`;
         let shape = shapes.get(key);
         if (!shape) {
           const grown = grownOf(d.shape)?.[which];

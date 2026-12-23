@@ -4,7 +4,7 @@ import { growTree } from './growTree.ts';
 import type { TreeKind } from './forest.ts';
 import { fetchLeafLayers } from './leafLayers.ts';
 
-/** What is asked of it: the leaf and bark layers, or one shape at its three levels, and `apart` its near level with its leaves apart (render/sward). */
+/** What is asked of it: the leaf and bark layers, or one shape at its three levels, and `apart` after them its near and its mid level without their leaves, with the twigs those grow on (render/sward). */
 type Ask = { type: 'layers' } | { type: 'shape'; kind: TreeKind; variant: number; apart?: boolean };
 
 self.onmessage = ({ data }: MessageEvent<Ask>) => {
@@ -14,6 +14,6 @@ self.onmessage = ({ data }: MessageEvent<Ask>) => {
   }
   const { kind, variant, apart } = data;
   const grown = [0, 1, 2].map((level) => growTree(kind, variant, level));
-  if (apart) grown.push(growTree(kind, variant, 0, true));
+  if (apart) grown.push(growTree(kind, variant, 0, true), growTree(kind, variant, 1, true));
   self.postMessage({ type: 'shape', shape: `${kind}-${variant}`, grown, twigs: grown[3]?.twigs }, { transfer: grown.flatMap((g) => [g.place.buffer, g.look.buffer, g.index.buffer]) });
 };

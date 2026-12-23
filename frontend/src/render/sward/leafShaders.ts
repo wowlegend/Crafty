@@ -4,7 +4,7 @@ import { FRAME, HASH, WIND, type Kind } from './swardShaders.ts';
 /** The trees whose own leaves are drawn at once, counted in parts of so many twigs. */
 export const TREES = 512, TWIGS = 256;
 /** Words a tree is kept in: its place, its turn and lean, its look, and where its twigs are. */
-export const TREE_WORDS = 16;
+export const TREE_WORDS = 20;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out. */
 export const LEAVES: Kind = { words: 3, most: 49152, room: 1 << 17, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]] };
 
@@ -28,14 +28,13 @@ ${SORT_TABLE}
 /** Which twigs of the trees near the eye are in sight, where the wind has them now (trees/treeNodeMaterial.ts, the same sums), and how many of each one's leaves. */
 export const TWIGS_SHADER = FRAME + WIND + TWIG + /* wgsl */ `
 struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Twig> };
-struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot: u32, spare: u32 };
+struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot: u32, part: f32, keep: f32, a: u32, b: u32, c: u32 };
 @group(0) @binding(1) var<storage, read_write> near: Near;
 @group(0) @binding(2) var<storage, read> twigs: array<u32>;
 @group(0) @binding(3) var<storage, read> trees: array<Tree>;
 @compute @workgroup_size(64) fn choose(@builtin(workgroup_id) g: vec3u, @builtin(local_invocation_index) l: u32) {
   let tree = trees[g.y]; let i = g.x * 64u + l; if (i >= tree.count) { return; }
-  // afar fewer twigs stand for all of them: they come in no order, so any first part of them is the whole crown
-  let off = max(length(tree.at.xyz + vec3f(0., 5., 0.) - F.eye.xyz) - 4., .3); let whole = .09 * F.eye.w / off * tree.at.w / (2.9 * F.how.x); let keep = clamp(whole * whole, .07, 1.); let part = clamp(keep * 4., .36, 1.); if (f32(i) >= f32(tree.count) * part) { return; } let o = (tree.start + i) * ${TWIG_WORDS}u; let turn = tree.turn;
+  let keep = tree.keep; let part = tree.part; let o = (tree.start + i) * ${TWIG_WORDS}u; let turn = tree.turn;
   let local = vec3f(bitcast<f32>(twigs[o]), bitcast<f32>(twigs[o + 1u]), bitcast<f32>(twigs[o + 2u])); let sb = unpack2x16float(twigs[o + 3u]); let more = unpack4x8unorm(twigs[o + 7u]); let sway = unpack4x8unorm(twigs[o + 8u]);
   var p = vec3f(local.x * turn.x + local.z * turn.y, local.y, local.z * turn.x - local.x * turn.y) * tree.at.w; p += vec3f(turn.z * p.y, 0., turn.w * p.y);
   let w = windAt(tree.at.xz); let t = F.how.z; let phase = tree.look.z * 6.283; let limb = sway.z * 6.283 + phase; let bow = sway.x * w.z * (sin(t * 1.15 + phase) * .14 + .34); let swing = sway.y * 2. * w.z * .2; let s1 = sin(t * 1.9 + limb); let s2 = sin(t * 2.7 + limb * 1.7);
@@ -45,7 +44,7 @@ struct Tree { at: vec4f, turn: vec4f, look: vec4f, start: u32, count: u32, slot:
   let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
   let lod = select(select(select(3u, 2u, px > 4.5), 1u, px > 15.), 0u, px > 46.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
   let crown = turned * octed(more.xy * 2. - 1.);
-  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * keep / part * abs(tree.look.w), 3.), lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, sqrt(1. / keep))));
+  near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * keep / part, 3.) * tree.look.w, lod, tree.start + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, sqrt(1. / keep))));
 }
 `;
 
