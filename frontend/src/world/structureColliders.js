@@ -1,7 +1,7 @@
 // structureColliders.js: what makes a tower, an arch or an outpost building solid.
 //
 // They are drawn models, not terrain, and were drawn only: a player walked through the cabin's wall and fell through the
-// top of an arch. These colliders are the player's (and the hook's, an arrow's, a sound's): they stand in their own
+// top of an arch. These colliders are the player's (and the hook's, a spell's, an arrow's, a sound's): they stand in their own
 // Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So rain, loot, chests,
 // spawns and a mob's footing keep to the land under a building, and the pick and the block in hand reach past it.
 //
@@ -35,8 +35,8 @@ export const HEARTH_SOLIDS = HEARTH_BOXES.filter(({ at, size }) => at[1] + size[
 const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
 
 const BODY_M = 1;
-/** Whether a body at `p` stands in the box `b`, or nearer to it than `room`. */
-export const within = (b, p, room = BODY_M) => Math.abs(p.x - b.x) < b.hx + room && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + room;
+/** Whether a body at `p` stands in the box `b`, or nearer to it than `room`, and `over` above or below it. */
+export const within = (b, p, room = BODY_M, over = 2) => Math.abs(p.x - b.x) < b.hx + room && Math.abs(p.y - b.y) < b.hy + over && Math.abs(p.z - b.z) < b.hz + room;
 const boxCollider = (world, rapier, b) => world.createCollider(
   rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS));
 
@@ -76,8 +76,37 @@ export function createLandmarkColliders(world, rapier) {
   };
 }
 
-/** The lodge and the brazier as colliders. */
-export const hearthColliders = (world, rapier) => HEARTH_SOLIDS.map((b) => boxCollider(world, rapier, b));
+/** A new player begins a metre from the lodge's corner: it is shut unless they stand in it. */
+const LODGE_ROOM_M = 0.5;
+/** Keeps the lodge and the brazier solid, and open while the player is in them: a fall rises beside its lantern, and a lantern
+ *  may hang on the lodge's wall. */
+export function createHearthColliders(world, rapier) {
+  let shut = [];
+  return {
+    at(p) {
+      if (shut.length && HEARTH_SOLIDS.some((b) => within(b, p, 0, 0))) this.clear();
+      else if (!shut.length && !HEARTH_SOLIDS.some((b) => within(b, p, LODGE_ROOM_M))) shut = HEARTH_SOLIDS.map((b) => boxCollider(world, rapier, b));
+    },
+    clear() {
+      for (const c of shut) if (world.getCollider(c.handle)) world.removeCollider(c, false);
+      shut = [];
+    },
+  };
+}
+
+/** (a, b) -> how far from `a` a tower, an arch or a building stands on the way to `b`, metres, or null: what stops a spell
+ *  the land does not (EnhancedMagicSystem.jsx). */
+export function makeStructureProbe(world, rapier) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const structure = (c) => c.collisionGroups() === STRUCTURE_GROUPS;
+  return (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+    if (!(len > 1e-6)) return null;
+    Object.assign(ray.origin, { x: a.x, y: a.y, z: a.z });
+    Object.assign(ray.dir, { x: dx / len, y: dy / len, z: dz / len });
+    return world.castRay(ray, len, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, undefined, structure)?.timeOfImpact ?? null;
+  };
+}
 
 /** A building's own model as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
 export function modelCollider(world, rapier, geometry, pos, rot) {

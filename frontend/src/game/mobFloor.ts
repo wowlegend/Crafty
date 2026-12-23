@@ -130,7 +130,7 @@ export function spawnGroundAt(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x:
   if (!getTop) return null;
   if (!getFloor) { const t = getTop(x, z); return t === null || !Number.isFinite(t) ? null : t; }
   const top = groundTop(getFloor, getTop, x, z);
-  if (top === null) return null;
+  if (top === null || getFloor(x, z, top) === Infinity) return null; // Infinity: a building stands there (world/groundIndex.js)
   for (const [dx, dz] of NEIGHBOURS) if (groundTop(getFloor, getTop, x + dx, z + dz) === null) return null;
   return top;
 }

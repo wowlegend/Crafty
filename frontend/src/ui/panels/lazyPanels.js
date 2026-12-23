@@ -57,22 +57,31 @@ export const SLOT_RETRY_MS = 4000;
  * A piece of the world or the HUD that loads as its own chunk: `load` answers { default: Component }. While it loads, and
  * after it failed, `fallback` stands in its place. One failed fetch at boot (flaky Wi-Fi) drops the piece for some seconds
  * and never the game; the retries are bounded, so a tab left open across a deploy, whose hashed chunk now 404s, stops
- * asking. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
+ * asking. The count is the piece's and not each mounted copy's: the meadow mounts one a chunk, and a player who walked on in
+ * such a tab asked five times more for every chunk they came to. After the last try only a copy mounted later asks again, at
+ * most once a wait. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
  */
 export function lazySlot(load, fallback = null) {
   const loadOnce = onceRetrying(load);
-  let Lazy = null;
+  let Lazy = null, lost = 0, due = 0; // the tries lost in a row, and when the next may be made
   return function Slot(props) {
-    const [attempt, setAttempt] = useState(0);
-    const [failed, setFailed] = useState(false);
+    const [failed, setFailed] = useState(() => performance.now() < due);
     useEffect(() => {
-      if (!failed || attempt >= SLOT_RETRIES) return undefined;
-      const timer = setTimeout(() => { setFailed(false); setAttempt((a) => a + 1); }, SLOT_RETRY_MS * 2 ** attempt);
+      if (!failed || lost > SLOT_RETRIES) return undefined;
+      const timer = setTimeout(() => setFailed(false), due - performance.now());
       return () => clearTimeout(timer);
-    }, [failed, attempt]);
+    }, [failed]);
     if (failed) return fallback;
     const Piece = (Lazy ??= lazy(loadOnce));
-    return createElement(PanelBoundary, { onFail: () => { if (Lazy === Piece) Lazy = null; setFailed(true); } },
+    const onFail = () => {
+      if (Lazy === Piece) {
+        Lazy = null;
+        due = performance.now() + SLOT_RETRY_MS * 2 ** Math.min(lost, SLOT_RETRIES);
+        lost += 1;
+      }
+      setFailed(true);
+    };
+    return createElement(PanelBoundary, { onFail },
       createElement(Suspense, { fallback }, createElement(Piece, props)));
   };
 }

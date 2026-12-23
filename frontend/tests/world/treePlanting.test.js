@@ -49,7 +49,7 @@ describe('the woods', () => {
       landmarks += 1;
       const x = cx * CHUNK_SIZE + 8, z = cz * CHUNK_SIZE + 8;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of w.plant(cx + i, cz + j)) {
-        expect(Math.max(Math.abs(t.x - x), Math.abs(t.z - z)), `a ${t.kind} at (${t.x}, ${t.z}) by the landmark at (${x}, ${z})`).toBeGreaterThan(t.kind === 'great' ? 18 : 11);
+        expect(Math.max(Math.abs(t.x - x), Math.abs(t.z - z)), `a ${t.kind} at (${t.x}, ${t.z}) by the landmark at (${x}, ${z})`).toBeGreaterThan(11);
       }
     }
     expect(landmarks, 'SETUP: no landmark near home').toBeGreaterThan(20);

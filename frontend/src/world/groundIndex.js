@@ -13,8 +13,9 @@
 // So this and the colliders the player stands on hold the same ground at the same moment. A column no chunk covers has no
 // faces, which the callers read as "no data", as they read a cast that met nothing.
 //
-// A BUILDING IS A WALL AND NOT GROUND (setWalls): floorAt answers Infinity in its columns, so a monster walks round it and
-// none spawns there, while topAt still answers the land under it, for loot, chests and rain (world/structureColliders.js).
+// A BUILDING IS A WALL AND NOT GROUND (setWalls): to a body beside it floorAt answers Infinity in its columns, so a monster
+// walks round it and none spawns there. A body in a cellar under it, a point that asks for no headroom (a drop, an orb) and
+// topAt still find the land there (world/structureColliders.js).
 //
 // A CHUNK'S SMOOTH GROUND REACHES HALF A CELL PAST IT, and stops as far short of its other side: its quads are those of the
 // sample edges that start in it, each quad's corners in the four cells round its edge (world/smoothMesher.js). So a point in
@@ -93,8 +94,8 @@ export function createGroundIndex() {
   const chunks = new Map();
   /** @type {Map<number, number[]>} the y of each placed cell over a column */
   const cells = new Map();
-  /** @type {Set<number>} the columns a building stands in, up to `wallTop` */
-  let walls = new Set(), wallTop = 0;
+  /** @type {Set<number>} the columns a building stands in, a wall to feet between `wallFoot` and `wallTop` */
+  let walls = new Set(), wallFoot = 0, wallTop = 0;
 
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
   const ys = [], entering = [], faces = [];
@@ -181,9 +182,10 @@ export function createGroundIndex() {
   }
 
   return {
-    /** The columns [[x, z]] that buildings stand in, up to the height `top`; replaces the last. */
-    setWalls(columns, top) {
+    /** The columns [[x, z]] that buildings stand in, walls to feet between the heights `foot` and `top`; replaces the last. */
+    setWalls(columns, foot, top) {
       walls = new Set(columns.map(([x, z]) => keyOf(x, z)));
+      wallFoot = foot;
       wallTop = top;
     },
     /**
@@ -222,7 +224,7 @@ export function createGroundIndex() {
      */
     floorAt(x, z, feet, clearance, reach) {
       const px = x + OFF_SEAM, pz = z + OFF_SEAM;
-      if (feet < wallTop && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
+      if (clearance !== 0 && feet > wallFoot && feet < wallTop && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
       return floorInColumn(facesAt(px, pz, feet), feet, clearance, reach);
     },
     /** (x, z) -> the height of the first ground down from the sky | null (no data). */

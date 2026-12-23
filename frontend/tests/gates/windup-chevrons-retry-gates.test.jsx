@@ -54,7 +54,7 @@ describe('the windup chevrons\' chunk after a failed load', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.failFirst = h.loads + 1; // the next load fails, the one after succeeds
     const before = h.loads;
-    const { WindupChevronsSlot } = await import('../../src/HUD.jsx');
+    const WindupChevronsSlot = lazySlot(() => import('../../src/ui/WindupChevrons')); // a slot that has lost nothing yet
     const { queryByTestId } = render(<div data-testid="slot"><WindupChevronsSlot /></div>);
     await settle(0);
     expect(h.loads - before, 'SETUP: the chunk was never asked for').toBe(1);
@@ -84,5 +84,21 @@ describe('a piece of the scene whose chunk failed', () => {
     expect(queryByTestId('blocks')).toBeNull();
     expect(loads, 'two pieces of one chunk each asked for it').toBe(3);
     expect(grounds, 'the ground beside it was built again').toBe(1);
+  });
+
+  it('one that never comes is not asked for again by every copy a walk brings', async () => {
+    // The meadow mounts one a chunk: in a tab from before a deploy each new chunk asked five times more.
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let loads = 0;
+    const Meadow = lazySlot(async () => { loads += 1; throw new Error('SIMULATED chunk failure'); });
+    const chunks = (n) => <>{Array.from({ length: n }, (_, i) => <Meadow key={i} />)}</>;
+    const { rerender } = render(chunks(9));
+    await settle(0);
+    for (let i = 0; i < 10; i++) await settle(60000);
+    expect(loads).toBe(1 + SLOT_RETRIES);
+    const minutes = 10;
+    for (let s = 1; s <= minutes * 6; s++) { rerender(chunks(9 + s)); await settle(10000); }
+    expect(loads - 1 - SLOT_RETRIES, `tries in ${minutes} minutes of walking`).toBeLessThanOrEqual(minutes);
   });
 });

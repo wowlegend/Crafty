@@ -155,6 +155,19 @@ describe('the end record stores where a spell ENDED, what ended it, and its age'
     expect(live(), 'the landed spell is still live').toEqual([]);
   });
 
+  it('a building: at its wall, whatever the frame, and from the caster\'s eye, not past the wall they stand at', () => {
+    const wallAt = (z) => (a, b) => (a.z > z && b.z <= z ? (a.z - z) * Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / (a.z - b.z) : null);
+    render(<EnhancedMagicSystem metWall={wallAt(-9)} />);
+    useGameStore.setState({ gameCamera: camera([2, 30, 0], [0, 0, -1]) });
+    cast('fireball');
+    frames(4);
+    expect(spent().map((s) => [s.by, s.z.toFixed(3)])).toEqual([['ground', '-9.000']]);
+    useGameStore.setState({ gameCamera: camera([2, 30, -8], [0, 0, -1]) });
+    cast('fireball'); // its muzzle is at z -10
+    frame(0.01);
+    expect(spent().map((s) => s.z.toFixed(3))).toEqual(['-9.000', '-9.000']);
+  });
+
   it('age: the point the last frame carried it to, and the age that ended it', () => {
     mount();
     useGameStore.setState({ gameCamera: camera([-5, 30, 2], [0.6, 0, 0.8]) }); // level, high: never lands

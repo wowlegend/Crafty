@@ -102,12 +102,15 @@ export default function TreeField({ loaded = loadedTrees }) {
   const worker = useMemo(() => ({ current: null }), []);
   useEffect(() => {
     // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
-    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js).
+    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
+    // error in one that has answered is one shape's, and costs that shape alone.
     let lost = 0, timer = 0;
     const start = () => {
+      let came = false;
       const w = (worker.current = new TreeModelsWorker());
-      w.onmessage = ({ data }) => { stage.current?.told(data); invalidate(); };
+      w.onmessage = ({ data }) => { came = true; stage.current?.told(data); invalidate(); };
       w.onerror = () => {
+        if (came) return;
         w.terminate();
         if (lost < SLOT_RETRIES) timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** lost);
         lost += 1;
