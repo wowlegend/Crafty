@@ -62,9 +62,9 @@ interface Methods {
 
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
   powers: PowersDoor;
-  /** The hand's gesture for a spell (Components.jsx). */
+  /** The hand's gesture for a spell (player/Player.tsx). */
   castPose(el: string): void;
-  /** Send the player's own body up or down at once, metres a second (Components.jsx). */
+  /** Send the player's own body up or down at once, metres a second (player/footing.ts). */
   loft(speed: number): void;
   /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
   roar(): boolean;

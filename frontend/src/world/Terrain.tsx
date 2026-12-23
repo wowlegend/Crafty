@@ -283,7 +283,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // #72 VERB ROUTER: Terrain no longer listens to the mouse (the double-fire defect — design:
     // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md). It OWNS the single 8m
     // build ray + the mine/place/open executors (worker + Rapier stay HERE, off the gated
-    // Components path) and registers them on the GameMethods registry; the ONE Components
+    // player's path) and registers them on the GameMethods registry; player/keys.ts's
     // listener routes each click to exactly one verb and passes the SAME ray hit back in.
     useEffect(() => {
         // R4a: the name->id map used to be a hand-written literal HERE, and a SECOND, independent id->name

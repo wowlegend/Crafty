@@ -8,7 +8,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 /**
  * THE SWORD AGAINST THE DRAGON, THROUGH THE REAL PLAYER (registry REVIEW:w3b:melee-wiring-untested). The pure parts are
  * proven elsewhere (game/bossCombat.test.js: bossHitByCone K4, registerBossHeavy K2/K3); this proves the swing's boss
- * branch in Components.jsx wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
+ * branch in player/swing.ts wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
  * hips) with its centre outside the cone, and only a HEAVY feeds the knockdown chain; a light swing on a staggered
  * dragon chains nothing.
  *

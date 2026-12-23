@@ -6,11 +6,11 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A ROAR WHOSE FORM LOSES ITS ROOM BEFORE THE SWAP COSTS NOTHING (src/Components.jsx roarPaidRef; game/formRefusal.js).
+ * A ROAR WHOSE FORM LOSES ITS ROOM BEFORE THE SWAP COSTS NOTHING (src/player/roar.ts roarPaidRef; game/formRefusal.js).
  *
  * The roar's commit asks whether the form has room before it spends the bar (game/formFit.js formHasRoom), but the swap
  * runs on a later frame, after React's activeBeastForm effect, and a block placed in between can take the room: the swap is
- * refused there, and the bar the roar spent for that form is given back (refuseFormSwap). Components.jsx carries the price
+ * refused there, and the bar the roar spent for that form is given back (refuseFormSwap). player/roar.ts carries the price
  * from the spend to the swap in roarPaidRef; the unit (game/formRefusal.test.js) is handed the price, so nothing proved the
  * Player hands it over (registry REVIEW:chaos-play:roar-refund-wiring-unit-only).
  *

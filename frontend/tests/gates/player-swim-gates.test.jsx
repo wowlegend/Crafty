@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * SWIMMING IN THE SEA AND IN A RIVER (src/Components.jsx, game/swim.js, world/openWater.ts): the Player's own loop over real
+ * SWIMMING IN THE SEA AND IN A RIVER (src/player/Player.tsx, game/swim.js, world/openWater.ts): the Player's own loop over real
  * Rapier on the coast and the river the real terrain worker makes, where they lie on the default seed.
  */
 

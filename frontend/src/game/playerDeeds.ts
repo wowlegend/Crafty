@@ -1,5 +1,5 @@
 // playerDeeds.ts — what the player at this browser is doing with their body, for whoever draws them on a friend's screen
-// (net/play.js). The controller writes it (Components.jsx); the counts only grow, so a reader that misses a moment still
+// (net/play.js). The controller writes it (player/Player.tsx); the counts only grow, so a reader that misses a moment still
 // sees that it happened. Read it transiently, never subscribe.
 export const deeds = { grounded: true, dodging: false, swings: 0, step: 0, heavy: false, casts: 0 };
 

@@ -16,7 +16,7 @@ const SHOULDER = 1.5;
 const HIP = 0.6;
 /** How far to either side of the middle a body still offers something to hit. */
 const SIDE = 0.3;
-/** The body's centre over its feet (Components.jsx: the capsule and the controller's gap). */
+/** The body's centre over its feet (player/Player.tsx: the capsule and the controller's gap). */
 const BODY_CENTRE_M = 0.95;
 /** Where in a column it is asked: its centre, once the index has added its own tenth (game/localPath.js cellCentre). */
 const IN_CELL = 0.4;

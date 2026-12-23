@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * THE KITE ON THE REAL PLAYER (src/Components.jsx, src/travel/): the Player's own frame loop over real Rapier and the real
+ * THE KITE ON THE REAL PLAYER (src/player/Player.tsx, src/travel/): the Player's own frame loop over real Rapier and the real
  * mesher's trimeshes. The unit tests fly the numbers; this proves the loop hands them the body, the keys and the sweep.
  */
 

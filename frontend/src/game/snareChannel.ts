@@ -1,6 +1,6 @@
 /**
  * snareChannel.ts — S2-B3-M4: the TRANSIENT channel-state bridge.
- * Components writes {channeling, targetId, progress, from, to} per frame; SnareTetherSystem
+ * player/snare.ts writes {channeling, targetId, progress, from, to} per frame; SnareTetherSystem
  * reads it in useFrame. Zero store writes per frame (Game-Loop-Isolation). Single slot.
  */
 import type { EntityId } from '../ecs/entity.ts';

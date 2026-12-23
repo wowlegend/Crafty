@@ -1,5 +1,5 @@
 // form.ts: the body two Hearts give the player: the giant's, which is the hero grown as tall as the trees, and the dragon's. What draws the
-// hero, stands the eye and moves the feet asks here (fight/FightHero.tsx, fight/fightView.ts, Components.tsx); titan.ts wakes them.
+// hero, stands the eye and moves the feet asks here (fight/FightHero.tsx, fight/fightView.ts, player/view.ts); titan.ts wakes them.
 import type { Flat, Point } from '../types/place.ts';
 
 /** How tall the giant stands where nothing is over them: the hero is 1.8 m. */

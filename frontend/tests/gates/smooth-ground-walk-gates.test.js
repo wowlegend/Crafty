@@ -9,7 +9,7 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 // SMOOTH LAND WALKS AT LEAST AS FREELY AS THE CUBES IT REPLACES (World W2 U4). The controller climbs a face up to 45
 // degrees and steps 1.05 m; a cube's one-block step is a step, but a smooth hill as steep is a slope, and a slope past
 // 45 degrees is a wall. So the same land is walked both ways: 5x5 chunks the terrain worker builds with the switch off
-// and on, each a Rapier trimesh, and the player's capsule and controller made as Components.jsx makes them, driven on the
+// and on, each a Rapier trimesh, and the player's capsule and controller made as player/Player.tsx makes them, driven on the
 // 1/60 s step as the Player drives it (moveKinematic, gravity, the glue, supportedGround), from 25 starts in 8 directions
 // for 2 s at 6 m/s. A walk stalls when it makes less than half its 12 m or falls through the ground. Smooth land must
 // stall no more than the cubes. (Rapier's controller climbs these smooth slopes even with its climb angle at 30 degrees:

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * WHO PLACED THE CAMERA (src/Components.jsx, the Player's loop; render/followView.js).
+ * WHO PLACED THE CAMERA (src/player/view.ts, the Player's loop; render/followView.js).
  *
  * The player's own beast hides in first person (render/BeastAvatar.jsx, tests/gates/beast-self-view-gates.test.jsx), and
  * first person is the follow placing the camera, not the camera standing near the eye: a crit's shake carries the

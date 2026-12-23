@@ -422,7 +422,7 @@ export const GameScene = React.memo(function GameSceneRender({
             (element-match-fragile + drei/three version-drift prone) AND was untestable in the headless
             harness, so a dead camera slipped with no gate. Ours is lenient (rotates while ANY lock is held)
             + reuses the tested applyLook math + has a unit test. Lock requests target the canvas
-            (requestPointerLock above); lock-state tracking (active/menu) stays in Components' pointerlock
+            (requestPointerLock above); lock-state tracking (active/menu) stays in player/keys.ts's pointerlock
             listeners; the prior drei auto-lock-on-click problem (KEVIN-FIX C4) is gone with drei removed. */}
         <PointerLook />
 

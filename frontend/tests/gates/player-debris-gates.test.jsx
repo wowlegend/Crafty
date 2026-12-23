@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * THE PLAYER LOOP'S OWN QUERIES SEE THE WORLD, NOT THE BLOCK-BREAK DEBRIS (src/Components.jsx: the controller's sweep and
+ * THE PLAYER LOOP'S OWN QUERIES SEE THE WORLD, NOT THE BLOCK-BREAK DEBRIS (src/player/Player.tsx: the controller's sweep and
  * the ledge vault's two rays).
  *
  * The debris a mine bursts is the game's only set of dynamic bodies (world/BlockParticleSystem.jsx): eight 0.25 m cubes a

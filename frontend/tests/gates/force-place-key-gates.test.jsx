@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * HELD C MAKES A RIGHT CLICK A PLACEMENT, THROUGH THE REAL PLAYER (src/Components.jsx: the keydown and keyup, and the
+ * HELD C MAKES A RIGHT CLICK A PLACEMENT, THROUGH THE REAL PLAYER (src/player/keys.ts: the keydown and keyup, and the
  * click's performVerb; input/verbRouter.js; registry QUEUE:Q26/b).
  *
  * The router's ladder is verbRouter.test.js's. This is the seam it cannot see: the window's real keydown and keyup on C

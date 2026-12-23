@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A BODY LEFT IN THE ROCK IS STOOD CLEAR WHERE IT IS (src/Components.jsx, the Player's loop after its spawn branch).
+ * A BODY LEFT IN THE ROCK IS STOOD CLEAR WHERE IT IS (src/player/place.ts, the Player's loop after its spawn branch).
  *
  * A chunk's trimesh is hollow (world/mesher.js closes each chunk), so a body that clipped into the ground touches no face
  * from inside and falls through the rock until the back of a face stops it. Under most of the world that face is the

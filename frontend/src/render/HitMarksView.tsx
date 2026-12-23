@@ -8,7 +8,7 @@ import { makeHitMarks, showWord } from './hitMarks.ts';
 export function HitMarks() {
   const drawn = useMemo(makeHitMarks, []);
   useEffect(() => {
-    // The perfect dodge's (Components.jsx).
+    // The perfect dodge's (player/dodge.ts).
     GameMethods.spawnPerfectText = (p) => showWord('perfect', [p.x, p.y + 0.6, p.z]);
     return () => drawn.dispose();
   }, [drawn]);

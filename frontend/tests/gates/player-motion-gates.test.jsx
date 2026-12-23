@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * HOW THE PLAYER MOVES AND WHAT THE VIEW DOES WITH IT (src/Components.jsx): the Player's own loop over real Rapier, stepped at
+ * HOW THE PLAYER MOVES AND WHAT THE VIEW DOES WITH IT (src/player/Player.tsx): the Player's own loop over real Rapier, stepped at
  * 60, 120 and 144 Hz with @react-three/rapier's 1/60 s accumulator before each frame, on a performance.now the test owns.
  */
 
