@@ -44,7 +44,7 @@ const PIECES = Object.freeze({
   },
   D3: { 'src/night/dawnPayoff.js': 'const dawnPayoffBeat = [];\nexport { dawnPayoffBeat };\n' },
   L2: { 'src/world/blockIds.js': 'export const BLOCK_ID = Object.freeze({ air: 0, lantern: 16 });\n' },
-  L3: { 'src/game/forge.js': "export const forgeOffers = () => [{ id: 'goods:lantern', give: 'lantern' }];\n" },
+  L3: { 'src/game/forge.ts': "export const forgeOffers = () => [{ id: 'goods:lantern', give: 'lantern' }];\n" },
   N8: { 'src/systems/respawnAnchor.js': "import { nearestLit } from '../game/lights.js';\nexport const anchorOf = nearestLit;\n" },
   N2: { 'src/night/spawnContract.js': "import { registerTestHook } from '../devtest/testBridge.js';\nregisterTestHook('ambientAttempts', () => []);\n" },
   R1: { 'src/night/nightStrings.js': "export const NIGHT_STRINGS = { en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' } };\n" },

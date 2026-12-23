@@ -4,6 +4,7 @@
 // A TURN is a request (.claude/rules/coop.md): the world's leader counts it in the record and carries the creatures over;
 // each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
 // they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
+import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Camera, Vector3 } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
 import {
@@ -75,7 +76,7 @@ export type TowerRun = ReturnType<typeof makeTower>;
 export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; remove(mob: Keeper): void }) {
   const { getState, now, mobs, remove } = deps;
   const id = 'tower';
-  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: string, p: Local, rate?: number, reach?: number): void }
+  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
     = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site, near, world } = kit;
 
@@ -91,7 +92,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
   const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
   const mine = () => { const l = kit.me(), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
   const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
-  const sound = (name: string, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
+  const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
   const calm = () => (getState().juiceIntensity ?? 1) === 0;
   const keeper = (): Keeper | null => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
   /** The tortoise as it is drawn: the one that fights, or the one still falling dead. */

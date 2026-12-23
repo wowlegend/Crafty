@@ -17,7 +17,7 @@ import { mkdtempSync, writeFileSync, symlinkSync, mkdirSync, rmSync, existsSync 
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanText, verdict, RULES, EXEMPT, readForScan } from '../../scripts/ci/opsec-scan.mjs';
+import { scanText, verdict, RULES, EXEMPT, PRIVATE_NAMES, readForScan } from '../../scripts/ci/opsec-scan.mjs';
 import { fixtureGit, fixtureGitWith, isolatedGitEnv } from './_isolatedGit.js';
 
 const SCANNER = resolve(dirname(fileURLToPath(import.meta.url)), '../../scripts/ci/opsec-scan.mjs');
@@ -39,7 +39,15 @@ describe('opsec-scan — what it must refuse', () => {
   it('detects credential shapes', () => {
     expect(ids(scanText('ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 'a'))).toEqual(['secret']);
     expect(ids(scanText('AKIAIOSFODNN7EXAMPLE', 'a'))).toEqual(['secret']);
+    const tail = 'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4z';
+    for (const key of [`sk-ant-api03-${tail}`, `sk-proj-${tail}`, `sk_${'0a1b'.repeat(12)}`, `hf_${tail}`, `gho_${tail}`, `ghs_${tail}`]) expect(ids(scanText(`KEY=${key}`, 'a')), key).toEqual(['secret']);
+    expect(ids(scanText('task-cards-and-other-long-hyphenated-words', 'a'))).toEqual([]);
     expect(ids(scanText('-----BEGIN RSA PRIVATE KEY-----', 'a'))).toEqual(['secret']);
+  });
+
+  it('detects the private name in any letter case', () => {
+    const [name] = PRIVATE_NAMES;
+    for (const n of [name, name.toLowerCase(), name.toUpperCase()]) expect(ids(scanText(`made for ${n}`, 'a')), 'a case of it').toEqual(['child-name']);
   });
 
   it('detects agent attribution as a LINE-INITIAL trailer', () => {
