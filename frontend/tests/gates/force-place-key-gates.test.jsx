@@ -75,7 +75,7 @@ beforeEach(() => {
   handed = [];
   GameMethods.castBuildRay = () => ({ toi: 3, normal: { x: 0, y: 1, z: 0 }, targetCoords: '0_50_-3', chestTargeted: true, chestHasItems: true });
   GameMethods.terrainVerbs = { place: () => handed.push('place'), open: () => handed.push('open'), mine: () => handed.push('mine') };
-  useGameStore.setState({ isCaptureMode: false, isAlive: true, gameStarted: true, getMobGroundLevel: () => 50 });
+  useGameStore.setState({ isAlive: true, gameStarted: true, getMobGroundLevel: () => 50 });
 });
 afterEach(() => {
   cleanup();

@@ -18,12 +18,11 @@ import { RIM } from './characterStyle.js';
 // frame; src/world/Terrain.jsx reads it to drive the terrain `mood`/`timeOfDay`.
 export const moodRef = { current: 0 };
 
-// The sun direction <Atmosphere> resolved this frame (mood, day arc, the capture pin — all of it). Written
+// The sun direction <Atmosphere> resolved this frame (mood and day arc). Written
 // there, once per frame; read by anything that must agree with the sky's sun, such as the terrain's cloud
-// shadows. Re-deriving it elsewhere would duplicate the arc and the capture pin, and drift from them.
+// shadows. Re-deriving it elsewhere would duplicate the arc and drift from it.
 export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize() };
-// The cloud cover <Atmosphere> set this frame (0..1; 0 for the sky-studio cards). The terrain's cloud shadows
-// read it so there is never a shadow under a sky with no cloud in it.
+// The cloud cover, 0..1. The terrain's cloud shadows read it so there is never a shadow under a sky with no cloud in it.
 export const cloudCoverRef = { current: 1 };
 // The storm-lightning flash this frame (game/lightning.js flashLight; 0 = none) — <Atmosphere> adds it to the dome and,
 // as white light, to the hemisphere's sky term (hemiWithFlash). Written by <LightningDriver> once per frame, read by
@@ -60,7 +59,7 @@ export const MOOD_SCALARS: Readonly<Record<MoodState, Scalars>> = {
 //              saturation pulled back so the mood is moodier, not gaudy.
 //   obsidian = near-MONO desaturated, crushed shadows, dramatic contrast (boss dread).
 //
-// TUNING KNOBS (eyeball the re-captured explore frame, then nudge these):
+// TUNING KNOBS (eyeball the explore frame, then nudge these):
 //   saturation  HueSaturation.saturation  — colour intensity. Higher = punchier; too
 //               high reads "candy". Explore 0.30 is the warm magic-hour ceiling (Kevin reversed the
 //               restrained-NEUTRAL lock 2026-06-17 W2; was 0.20).
@@ -68,7 +67,7 @@ export const MOOD_SCALARS: Readonly<Record<MoodState, Scalars>> = {
 //               magic-hour "lift" is explore's +0.09 (W2; was +0.05); obsidian crushes to −0.06.
 //   contrast    BrightnessContrast.contrast — tonal punch. Dusk/obsidian add drama.
 // The effect ranges are clamped/blended in MoodGradeDriver; all three are SAFE to retune
-// without touching the shader. Capture-safe: mood is snapped in capture so grade is stable.
+// without touching the shader.
 //
 // The base grade is the colour script's, per key (render/colourScript.js); sampleMood reads only `obsidian` here, as
 // the boss state's grade. tests/render/mood.test.js still pins `explore` against the old neutral lock.
@@ -97,17 +96,8 @@ export { sunArcDirection };
 /** @internal Exported for the tests that enumerate it. */
 export { SUN_ARC_SWING };
 
-/** The fractions capture renders at, DECLARED: noon for a day state, midnight for a night state. */
-export const CAPTURE_SOLAR = { day: 0.25, night: 0.75 } as const;
-
-/**
- * The cycle fraction a capture frame renders at: noon for a day state, midnight for a night state. Never "wherever the
- * boot clock stopped": a capture guard RESETS to a declared value (CLAUDE.md), and night is the clock's now, so a
- * night state pinned at noon would render daylight.
- */
-export function captureCycle({ isDay = true }: { isDay?: boolean } = {}) {
-  return isDay === false ? CAPTURE_SOLAR.night : CAPTURE_SOLAR.day;
-}
+/** The cycle fraction at noon. */
+const NOON = 0.25;
 
 /**
  * The cycle fraction live play renders at. A non-finite or non-number `gameTime` (a corrupt save, a NaN from a
@@ -115,7 +105,7 @@ export function captureCycle({ isDay = true }: { isDay?: boolean } = {}) {
  * key-less world. `cycleFraction` itself keeps its 0, which two tests pin for the day-phase dial.
  */
 export function liveCycle(gameTime: unknown) {
-  return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : CAPTURE_SOLAR.day;
+  return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
 }
 
 // The storm overlay (mood 0..1, t1): fog density x(1 + STORM_FOG*t1), the sky's colours STORM_SKY_GREY*t1 of the way
@@ -209,7 +199,7 @@ function greyToward(c: THREE.Color, a: number) {
  */
 export function sampleMood(mood: unknown, cycle?: number | null, out = _scratch, blood = 0) {
   const m = THREE.MathUtils.clamp(Number(mood) || 0, 0, 2);
-  const f = cycle === undefined || cycle === null ? CAPTURE_SOLAR.day : cycle;
+  const f = cycle === undefined || cycle === null ? NOON : cycle;
   // The noon sun vector: the three mood states' own, lerped on the mood exactly as before.
   const i = Math.min(Math.floor(m), 1), t = m - i;
   const sa = MOOD_SCALARS[STATES[i]].sunPos, sb = MOOD_SCALARS[STATES[i + 1]].sunPos;
@@ -265,7 +255,7 @@ export function sampleMood(mood: unknown, cycle?: number | null, out = _scratch,
 /**
  * THE ONE RESOLVED FRAME: <Atmosphere> resolves it in place once per frame; the dome, the light rig, the sun
  * billboard, the grade and the land read THIS instead of re-sampling the mood with no cycle. A reader that runs before
- * Atmosphere in a frame reads the previous frame's values (the script is continuous, and capture flushes frames before
- * every shot). It starts as the noon day frame, so nothing reads zeros before Atmosphere's first frame.
+ * Atmosphere in a frame reads the previous frame's values (the script is continuous).
+ * It starts as the noon day frame, so nothing reads zeros before Atmosphere's first frame.
  */
 export const skyFrameRef = { current: sampleMood(0, undefined, makeSkyFrame()) };

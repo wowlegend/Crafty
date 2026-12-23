@@ -16,7 +16,6 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
 import { gameIsUp } from '../input/inputLive.js';
-import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { slowMoScale, slowMoLost } from './slowMo.js';
 import { advance, worldNow } from './clock.ts';
@@ -25,7 +24,7 @@ import { inSession, leaderAhead } from '../net/role.ts';
 export { isWorldFrozen, isWorldPaused, playNow, realDelta, worldDelta, worldNow } from './clock.ts';
 
 /** The store's flags, or any object that carries them. */
-type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: boolean; captureMode?: boolean };
+type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: boolean };
 
 /**
  * The player has stopped the game: play has begun, they are alive, and their input is not live (input/inputLive.js):
@@ -36,17 +35,16 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate
  * when the page is hidden (input/blurReset.js clears only held intents), so a hidden page is read as a pause of its own
  * (pausedIn): whoever answers a message comes back to the moment they left.
- * A world with friends in it never stops for one of them. The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
- * holds the world its own way.
+ * A world with friends in it never stops for one of them. The world behind the title keeps running, and the death screen is not a pause.
  */
-export function isPlayPaused(s: Flags = {}, active = s.active, captureMode = s.captureMode) {
-  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !gameIsUp(s, !!active);
+export function isPlayPaused(s: Flags = {}, active = s.active) {
+  return !!s.gameStarted && s.isAlive !== false && !inSession() && !gameIsUp(s, !!active);
 }
 
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
 function pausedIn(state: GameState) {
-  return isPlayPaused(state, getInput().active && !hidden(), isCaptureMode());
+  return isPlayPaused(state, getInput().active && !hidden());
 }
 
 /**

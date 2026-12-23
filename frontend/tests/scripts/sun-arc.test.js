@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PerspectiveCamera, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
 import { BloomEffect } from 'postprocessing';
-import { sunArcDirection, sampleMood, MOOD_SCALARS, SUN_ARC_SWING, CAPTURE_SOLAR, captureCycle } from '../../src/render/mood.js';
+import { sunArcDirection, sampleMood, MOOD_SCALARS, SUN_ARC_SWING } from '../../src/render/mood.js';
 import { SUN_HORIZON_EPS } from '../../src/render/Atmosphere.jsx';
 import { applyPostTier, GatedGodRaysEffect } from '../../src/render/postFx.jsx';
 import { TIERS } from '../../src/render/quality.js';
@@ -28,17 +28,16 @@ import { TIERS } from '../../src/render/quality.js';
  * the two moments the arc exists to create. Hence the gate, and hence a positive epsilon rather than 0:
  * exactly at the horizon is where that projection is least stable.
  *
- * Mutation-Proof: 6 mutations, denominator asserted (8/8 cases collected on every run).
+ * Mutation-Proof: 5 mutations.
  *   M1 elevation ignores the fraction (fixed at noon)      -> arc + day-span cases RED
  *   M2 azimuth ignores the fraction                         -> opposite-horizons case RED
  *   M3 SUN_ARC_SWING -> 0                                   -> opposite-horizons case RED (it would rise
  *      and set on the SAME bearing, which still "arcs" and is the defect a naive check would pass)
  *   M4 noon no longer returns the mood's own bearing         -> noon-preservation case RED (this is what
- *      keeps every committed baseline's sun direction exact)
+ *      keeps every mood's authored sun direction exact)
  *   M5 sampleMood applies the arc even when cycle is omitted -> additive case RED
- *   M6 CAPTURE_SOLAR_FRACTION -> 0.0 (dawn)                  -> capture case RED
  * mood.js / Atmosphere.jsx restored from cp backups and diffed byte-identical after each.
- * The capture constant is mood.js's CAPTURE_SOLAR; the arc lives in render/sunArc.js (re-exported by mood.js).
+ * The arc lives in render/sunArc.js (re-exported by mood.js).
  *
  * BLIND SPOT, stated (R7): nothing here proves the sun LOOKS right moving, nor that the god rays stop
  * cleanly at the horizon in a real frame. Both need the re-baseline already owed since postprocessing
@@ -76,8 +75,7 @@ describe('sun arc geometry', () => {
   });
 
   it('at NOON returns the mood bearing unchanged — every existing look is preserved', () => {
-    // This is what makes the arc a strict addition rather than a re-tune, and what keeps the committed
-    // baselines' sun direction exact (capture pins the fraction to noon).
+    // This is what makes the arc a strict addition rather than a re-tune.
     for (const key of Object.keys(MOOD_SCALARS)) {
       const noon = MOOD_SCALARS[key].sunPos;
       const got = sunArcDirection(noon, 0.25);
@@ -100,21 +98,6 @@ describe('sun arc geometry', () => {
     expect(noArc).toEqual(MOOD_SCALARS.explore.sunPos); // byte-equal to the constant, not merely close
     const arced = [...sampleMood(0, 0).sunPos];          // dawn
     expect(arced[1]).toBeCloseTo(0, 6);                  // and the arc really did apply
-  });
-
-  it('capture pins the solar angle to a DECLARED constant: noon for a day state, midnight for a night state', () => {
-    // CLAUDE.md: "a capture guard must RESET to a declared value, never early-return." Noon is the one
-    // fraction that leaves the mood bearing untouched, so committed day baselines keep their sun direction.
-    // The declared values live in render/mood.js (CAPTURE_SOLAR, captureCycle). Night comes from the clock, so a night
-    // state renders at its declared midnight; pinned at noon it would render daylight.
-    expect(CAPTURE_SOLAR.day).toBe(0.25);
-    const noon = MOOD_SCALARS.explore.sunPos;
-    const pinned = sunArcDirection(noon, CAPTURE_SOLAR.day);
-    expect(pinned.map((x, i) => Math.abs(x - unit(noon)[i]) < 1e-9).every(Boolean)).toBe(true);
-    expect(captureCycle({ isDay: true })).toBe(CAPTURE_SOLAR.day);
-    expect(captureCycle({ isDay: false })).toBe(CAPTURE_SOLAR.night);
-    expect(CAPTURE_SOLAR.night).toBe(0.75);
-    expect(sunArcDirection(noon, captureCycle({ isDay: false }))[1]).toBeLessThan(0); // the night state's sun is down
   });
 
   it('the GodRays pass is gated on the sun being above the horizon (three.js#18446 sign flip)', () => {

@@ -74,15 +74,15 @@ function afterItsDeath(then: () => void) {
     return () => clearInterval(interval);
 }
 
-/** The arrival on this screen: the call, the freeze, the swell and the shake, none of them in a capture. */
+/** The arrival on this screen: the call, the freeze, the swell and the shake. */
 function entrance(tier: number) {
     const s = useGameStore.getState();
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
         // The camera's own shake, never screenShake, which drives the red take-damage vignette.
-        shake: s.isCaptureMode ? null : () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
-        bloom: s.isCaptureMode ? null : () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
-        hitstop: s.isCaptureMode ? null : () => useGameStore.getState().triggerHitstop(ENTRANCE.hitstopMs),
+        shake: () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
+        bloom: () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
+        hitstop: () => useGameStore.getState().triggerHitstop(ENTRANCE.hitstopMs),
     }));
 }
 
@@ -209,7 +209,7 @@ export const useBossSystem = (playerLevel: number) => {
     // Once you are strong enough (level 5), poll for ARRIVAL at the lair (~24 blocks) -- the dragon awakens
     // when you REACH the foreshadowed, compass-marked destination. A useEffect keyed on [playerLevel] does
     // NOT re-fire as the player MOVES, so a poll is required to detect arrival. Transient store reads ->
-    // Game-Loop-Isolation. The DEV forceBossSpawn (boss-closeup fixture) is a separate effect, untouched.
+    // Game-Loop-Isolation.
     //
     // C3 TIERS. Tier 0 keeps that rule exactly (level 5, and a won game never re-arms it). A slain tier
     // (defeated, tier >= 1) waits until bossCanReturn — RETURN_NIGHTS nights since the kill AND LEVEL_STEP
@@ -358,21 +358,12 @@ export const useBossSystem = (playerLevel: number) => {
     useEffect(() => {
         useGameStore.setState({ damageBoss: damageBoss, suspendBossEncounter: suspendEncounter });
         useGameStore.setState({ getBossPosition: () => bossPositionRef.current });
-        // Dev-only force-spawn for the boss-closeup visual fixture: drops the dragon at a
-        // fixed sky-studio position with no level/HP gate. Tree-shaken from prod builds.
         if (import.meta.env.DEV) {
-            useGameStore.setState({ forceBossSpawn: (pos) => {
-                preloadDragon();
-                bossSpawned.current = true;
-                bossKilledRef.current = false; // a dev re-spawn can be killed again
-                wakeAt([pos[0], pos[1], pos[2]]);
-                writeEncounter({ active: true });
-            } });
             // Wake the dragon at a place, at a phase's health (tests/e2e/coop.spec.js, scripts/play/_scenes.js).
             registerTestHook('spawnDragonAt', (pos: Triple, { phase = 0 }: { phase?: number } = {}) => {
                 preloadDragon();
                 bossSpawned.current = true;
-                bossKilledRef.current = false;
+                bossKilledRef.current = false; // a dev re-spawn can be killed again
                 wakeAt([pos[0], pos[1], pos[2]]);
                 Object.assign(bossCombat, { stance: phase === 1 ? 'ground' : 'sky', stanceUntil: Infinity, step: 0, nextAt: 0 });
                 writeEncounter({ health: phase > 0 ? Math.floor(stats.health * stats.phases[phase].hpPercent) : stats.health, active: true });
@@ -409,10 +400,8 @@ export const useBossSystem = (playerLevel: number) => {
     // A5 dangerLevel bridge: an ACTIVE Shadow Dragon drives the obsidian danger mood
     // (dangerLevel=2 -> moodTarget=2 -> the obsidian atmosphere/grade), cleared to 0 on
     // defeat/despawn. Without this, nothing in prod ever writes dangerLevel, so the
-    // boss-obsidian signature mood never fired in real play (S1-audit A5 gap). Capture
-    // fixtures drive mood via dev hooks, so skip there to keep the visual gate stable.
+    // boss-obsidian signature mood never fired in real play (S1-audit A5 gap).
     useEffect(() => {
-        if (useGameStore.getState().isCaptureMode) return;
         useGameStore.getState().setDangerLevel(bossActive ? 2 : 0);
     }, [bossActive]);
 

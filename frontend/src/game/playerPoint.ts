@@ -4,7 +4,7 @@
 // camera, which in first person is the eye. In a beast form the camera holds 4.5 m behind the body (game/transformCam.js
 // heldPose), and a magnet pulling orbs to the camera, or a playerPosition there, would be 4.5 m off the player. The
 // Player loop writes the body's steady eye here once a frame; the readers take it, and the camera only while it is
-// unset: capture and a lookbook pose clear it, so those keep their camera-placed world (render/lookbookSeam.js).
+// unset: a lookbook pose clears it, so it keeps its camera-placed world (render/lookbookSeam.js).
 import type { Point } from '../types/place.ts';
 import { steadyEye } from '../combat/swingOrigin.ts';
 
@@ -17,7 +17,7 @@ export function setPlayerPoint(body: Point) {
   set = true;
 }
 
-/** Forget the point, so the readers take the camera (capture, a lookbook pose, an unmounted player). */
+/** Forget the point, so the readers take the camera (a lookbook pose, an unmounted player). */
 export function clearPlayerPoint() {
   set = false;
 }

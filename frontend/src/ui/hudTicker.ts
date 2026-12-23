@@ -5,7 +5,7 @@
 // frame the canvas drew. Now they subscribe here, and the ticker has two sources:
 //   - while the game canvas is CAPPED, render/FrameCap.jsx claims the ticker and ticks it once per frame it renders, so
 //     the HUD updates exactly when the world does (60 fps, or 30 behind a panel);
-//   - otherwise (Unlimited, the capture harness, the perf probe: FrameCap's loop is not running) the ticker runs its own
+//   - otherwise (Unlimited, the perf probe: FrameCap's loop is not running) the ticker runs its own
 //     rAF. F10 is why this fallback exists: a HUD driven only by FrameCap froze under Unlimited.
 // Module state, deliberately: there is one game canvas and one HUD.
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  moodTarget, sampleMood, makeSkyFrame, CAPTURE_SOLAR, captureCycle, liveCycle, MOOD_SCALARS, MOOD_GRADE,
+  moodTarget, sampleMood, makeSkyFrame, liveCycle, MOOD_SCALARS, MOOD_GRADE,
 } from '../../src/render/mood.js';
 import { sampleScript, makeScriptFrame } from '../../src/render/colourScript.js';
 import { resolveKeyLight, makeKeyLight, moonArcDirection, MOON_NOON } from '../../src/render/keyLight.js';
@@ -17,7 +17,7 @@ import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
  * sampleMood(mood, cycle) is the colour script at the clock's fraction, under the danger overlays: mood 0..1 is the
  * storm (fog thickens, sky greys, key dims, stars hide), mood 1..2 blends to the obsidian boss state, which replaces
  * the colours at any hour. Night is the CLOCK's, not a danger level. Atmosphere resolves it once per frame
- * into skyFrameRef, which every other reader reads. Capture renders noon for a day state and midnight for a night one.
+ * into skyFrameRef, which every other reader reads.
  *
  * The expected values here are built INDEPENDENTLY of mood.js: the script and the key light are sampled directly and
  * the exposure applied as decision 6 states (the rig's intensities and the dome's colours), and the obsidian state is
@@ -96,7 +96,7 @@ describe('the sky frame: the script under the danger overlays', () => {
 
   it('liveCycle: a corrupt gameTime is noon with a lit key, never the key-less dawn', () => {
     for (const t of [NaN, Infinity, -Infinity, undefined, null, 'x']) {
-      expect(liveCycle(t), String(t)).toBe(CAPTURE_SOLAR.day);
+      expect(liveCycle(t), String(t)).toBe(0.25);
       expect(sampleMood(0, liveCycle(t)).keyIntensity, String(t)).toBeGreaterThan(1);
     }
     expect(liveCycle(0)).toBe(0);              // finite time passes through: 0 is dawn
@@ -166,12 +166,5 @@ describe('the sky frame: the script under the danger overlays', () => {
       n++;
     }
     expect(n).toBe(2);
-  });
-
-  it('captureCycle: noon for a day state, midnight for a night state', () => {
-    expect(CAPTURE_SOLAR).toEqual({ day: 0.25, night: 0.75 });
-    expect(captureCycle({ isDay: true })).toBe(0.25);
-    expect(captureCycle({ isDay: false })).toBe(0.75);
-    expect(captureCycle({})).toBe(0.25);
   });
 });

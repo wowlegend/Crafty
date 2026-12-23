@@ -69,15 +69,15 @@ export function isDayAtUnit(t: number): boolean {
 /**
  * Pure pause-gate decision for the real-time day/night ticker: should `gameTime`
  * advance this tick? The clock advances ONLY when the world is built, input is live,
- * the player is not dead, the page is not hidden, and we are not in visual-capture mode. Extracted pure so the
+ * the player is not dead, and the page is not hidden. Extracted pure so the
  * load-bearing determinism + Game-Loop-Isolation contract is exhaustively unit-testable
  * (a guard inversion is caught by a behavioral test, not just a static source gate).
  * The page's visibility is its own guard because on touch nothing drops the input gate when a page is switched away
  * from: a hidden tab's clock ran on, and each tick scheduled a save that refused the visible tab's (DECISIONS
  * 2026-10-31 item 331).
  */
-export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, captureMode, hidden }: { isWorldBuilt?: boolean; active?: boolean; isAlive?: boolean; captureMode?: boolean; hidden?: boolean } = {}): boolean {
-  return !!isWorldBuilt && !!active && isAlive !== false && !captureMode && !hidden;
+export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, hidden }: { isWorldBuilt?: boolean; active?: boolean; isAlive?: boolean; hidden?: boolean } = {}): boolean {
+  return !!isWorldBuilt && !!active && isAlive !== false && !hidden;
 }
 
 /**
@@ -104,7 +104,7 @@ export function clockStep({ gameTime = NaN, isDay, dawnRush }: { gameTime?: numb
 // with nightCount (nights SURVIVED) -- more mobs, more hostile -- then plateaus at a
 // cap so a long run stays bounded. Pure so the escalation contract is exhaustively
 // unit-testable (off any static-text gate); the consumer (SimplifiedNPCSystem) reads
-// store.nightCount and applies these ONLY at night, inside its capture guards.
+// store.nightCount and applies these ONLY at night.
 
 /** Calm day baseline: max concurrent mobs (the pre-M3b literal). */
 export const DAY_MAX_MOBS = 16;

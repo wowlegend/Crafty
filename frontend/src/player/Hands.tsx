@@ -24,15 +24,14 @@ export function Hands({ p: { hands } }: { p: Self }) {
   }, [hands]);
   useLayoutEffect(() => { hands.attack = attack; }, [hands, attack]);
 
-  // Away in a capture's picture and a lookbook's hero pose; an eye pose keeps them.
-  const inCapture = useGameStore((s) => s.isCaptureMode);
+  // Away in a lookbook's hero pose; an eye pose keeps them.
   const posed = useSyncExternalStore(subscribeLookbook, lookbookHidesHands);
   // A worn form hides them rather than unmounting them: a remount compiles their programs again at the form's
   // end, a hitch of a second on a software GPU, just as the view comes back to the eye.
   const inForm = useGameStore((s) => s.beastFormActive);
   return (
     <ViewmodelLayer>
-      {!inCapture && !posed && (
+      {!posed && (
         <>
           <group ref={hands.group} visible={!inForm}>
             <StableMagicHands selectedBlock={selectedBlock} attackType={attack} attackStartTime={hands.start} />

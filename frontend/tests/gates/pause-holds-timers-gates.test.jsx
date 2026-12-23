@@ -21,7 +21,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { tickWorldClock } from '../../src/game/worldClock.js';
 import { nearestShrine } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -45,7 +44,6 @@ const HOLDS = [
 
 beforeEach(() => {
   vi.useFakeTimers();
-  exitCaptureMode();
   useGameStore.setState({ hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0, addNotification: () => {} });
   play();
 });
@@ -147,7 +145,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
     it('standing at the lair while held does not wake it; the release does', async () => {
       const lair = blightHeartSite();
       useGameStore.setState({
-        playerPosition: { x: lair.x, y: 40, z: lair.z }, gameWon: false, isCaptureMode: false, getMobGroundLevel: null,
+        playerPosition: { x: lair.x, y: 40, z: lair.z }, gameWon: false, getMobGroundLevel: null,
         bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
       });
       const { useBossSystem } = await import('../../src/world/bossSystem.js');

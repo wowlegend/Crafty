@@ -31,8 +31,7 @@ export function isSeaColumn(surfaceY: number) {
 // De-island (Kevin "seemingly on an island") EXECUTED in W2-T7 (2026-06-17): the threshold dropped
 // -0.15 -> -0.35 to push every coastline outward, paired with a lower continent-noise frequency in
 // heightAt.ts (0.002 -> 0.0011, bigger landmasses). Measured (seed 12345): nearest deep water moved
-// from 27m to 98m (8-cardinal). The ocean-depth/ocean-coast/hearth capture cameras were re-posed to
-// the new coast in the same slice. OCEAN_FULL_SPAN (the shore->deep RAMP width) is unchanged — it's a
+// from 27m to 98m (8-cardinal). OCEAN_FULL_SPAN (the shore->deep RAMP width) is unchanged — it's a
 // separate concern from WHERE the shore sits; the ramp now runs continent [-0.50, -0.35].
 export const OCEAN_CONTINENT_THRESHOLD = -0.35;
 export const OCEAN_FULL_SPAN = 0.3; // continent in [thr - SPAN, thr] = shore -> full-ocean (ramp width)
@@ -89,8 +88,7 @@ const ease = (s: number) => s * s * (3 - 2 * s);
 // --- W2 stylized-toon ocean SURFACE (summed Gerstner) ---
 // World-space (x,z) in, height around SEA_LEVEL out. 4 summed Gerstner components with world-space
 // phase (k.x*x + k.z*z) so the surface is CROSS-CHUNK coherent (no per-chunk reset) and the Ocean.jsx
-// plane can be re-positioned under the camera without seams. `time` is the wave clock; the Ocean
-// component FREEZES it to a fixed phase in capture mode for byte-stable frames. Pure (no THREE/state)
+// plane can be re-positioned under the camera without seams. `time` is the wave clock. Pure (no THREE/state)
 // -> unit-testable without GL. REPLACES the old voxel-water foam/depth bake (the mesher no longer
 // emits water faces; this animated plane owns the whole ocean surface read).
 // --- REAL-OCEAN SURFACE (true Gerstner, deep-water dispersion) ---
@@ -111,8 +109,7 @@ const ease = (s: number) => s * s * (3 - 2 * s);
 //
 // Six components on a spread of headings: a dominant swell plus wind chop at an angle to it, which is
 // what stops the surface reading as a repeating corduroy. World-space phase keeps it cross-chunk
-// coherent so the plane can slide under the camera without a seam, and `time` is frozen by Ocean.jsx
-// in capture mode, so every frame stays byte-stable.
+// coherent so the plane can slide under the camera without a seam.
 export const GRAVITY = 9.81;
 /** Scales real m/s into game-plausible motion. The DISPERSION RATIO between waves is preserved. */
 export const WAVE_TIME_SCALE = 0.14;
