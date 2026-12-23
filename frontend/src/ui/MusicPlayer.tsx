@@ -22,7 +22,7 @@ type Fade = { timer: ReturnType<typeof setTimeout>; frame: number } | null;
 
 // A refusal is the autoplay policy, which the next gesture answers; anything else is a track that cannot play.
 const onPlayError = (e: unknown) => {
-  const why = e instanceof Error ? e.name : '';
+  const why = e && typeof e === 'object' && 'name' in e ? e.name : '';
   if (why !== 'NotAllowedError' && why !== 'AbortError') console.warn('Music track failed to play:', e);
 };
 const playTrack = (t: Playing) => { const p = t.el.play(); if (p) p.catch(onPlayError); };
