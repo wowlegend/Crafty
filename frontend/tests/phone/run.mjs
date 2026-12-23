@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+/**
+ * run.mjs: the game in an iPhone's own Safari, with Safari's bars on the screen, for what a browser window made to a phone's
+ * measure does not show. On a Mac (phone.yml), in the simulator of the largest iPhone this Xcode has:
+ *   the bars      upright and on its side, with a second tab open so the row of tabs is there too: the picture ends where the
+ *                 page does, every button and word of the game's screen is whole, and nothing scrolls;
+ *   turned        in play, both ways;
+ *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
+ *                 hero has not walked off or been struck, and the picture moves.
+ * A simulator draws with the Mac's own card and offers no WebGPU: how fast a phone is, and what its card can hold, is not
+ * told here. Its Safari, its bars and its pages coming and going are the phone's own.
+ *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 45]
+ * Exit 0 all of it stands, 1 something is wrong (a line for each), 3 this machine could not try.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { BROWSERS, CannotTry, URL_, delay, reason, run, serve } from '../../scripts/visual/safari.mjs';
+import * as inPage from '../../scripts/visual/_safariPage.mjs';
+import { screenFaults } from '../e2e/_screenFaults.js';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const OUT = resolve(arg('out', 'phone-out')), AWAY_S = Number(arg('away', '45'));
+const t0 = Date.now(), say = (text) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${text}`);
+const wrong = [];
+const fault = (what) => { wrong.push(what); console.log(process.env.GITHUB_ACTIONS ? `::error title=In an iPhone's Safari::${what.replaceAll('%', '%25')}` : `WRONG ${what}`); };
+
+/** IN THE PAGE: whether the game ends where the page does, and what is wrong with its screen. `look` is put in as text. */
+const fits = `({ root }) => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.append(probe);
+  const px = getComputedStyle(probe), safe = { top: parseFloat(px.paddingTop), right: parseFloat(px.paddingRight), bottom: parseFloat(px.paddingBottom), left: parseFloat(px.paddingLeft) };
+  probe.remove();
+  const seen = [Math.round(visualViewport.width), Math.round(visualViewport.height)], page = [innerWidth, innerHeight];
+  const canvas = [...document.querySelectorAll('canvas')].filter((c) => c.checkVisibility()).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]?.getBoundingClientRect();
+  const doc = document.scrollingElement, wrong = [];
+  if (canvas) for (const [side, by] of [['bottom', canvas.bottom - innerHeight], ['right', canvas.right - innerWidth], ['top', -canvas.top], ['left', -canvas.left]]) {
+    if (by > 1) wrong.push('the picture runs ' + Math.round(by) + ' px past the ' + side + ' of what can be seen');
+    if (by < -1) wrong.push('the picture stops ' + Math.round(-by) + ' px short of the ' + side);
+  }
+  if (seen[1] < page[1] - 1) wrong.push('the page is ' + page[1] + ' px high and ' + seen[1] + ' of them can be seen');
+  if (doc.scrollHeight > innerHeight + 1) wrong.push('the page scrolls by ' + (doc.scrollHeight - innerHeight) + ' px');
+  return { page, seen, safe, screen: [screen.width, screen.height], wrong: wrong.concat((${screenFaults})({ root, touch: true, zh: false, keep: [], buttons: true, safe })) };
+}`;
+/** IN THE PAGE: where Safari says that everything is, for a picture that is told to stand where it does not. */
+const lies = `() => {
+  const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); };
+  const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0], v = visualViewport, d = document.scrollingElement;
+  const probe = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;visibility:hidden' });
+  document.body.append(probe);
+  const said = 'canvas ' + box(c) + ' root ' + box(document.getElementById('root')) + ' fixed ' + box(probe) + ' html ' + box(document.documentElement) + ' body ' + box(document.body)
+    + ' scrolled ' + [scrollX, scrollY, d.scrollTop, d.scrollHeight, d.clientHeight] + ' seen ' + [v.offsetLeft, v.offsetTop, v.pageTop, v.width, v.height, v.scale].map((n) => Math.round(n * 10) / 10) + ' inner ' + [innerWidth, innerHeight, outerHeight];
+  probe.remove();
+  return said;
+}`;
+const PLAY = '.hud, [data-touch-layer], .hud-edge', TITLE = '[data-testid="title-screen"]', PAGE = '[role="dialog"], .menu-head, .menu-frame';
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  const page = await serve();
+  let phone = null, onSide = false;
+  try {
+    phone = await BROWSERS.iphone(say);
+    say(phone.system);
+    const ask = (fn, value, ms = 60000) => page.ask(fn, value, ms);
+    const until = async (look, what, seconds) => {
+      const stop = Date.now() + seconds * 1000;
+      let last = null;
+      while (Date.now() < stop) {
+        try { const got = await look(); if (got) return got; last = null; } catch (e) { last = reason(e); }
+        await delay(500);
+      }
+      throw new Error(`waited ${seconds} s for ${what}${last ? ` (${last})` : ''}`);
+    };
+    const picture = async (name) => {
+      const file = join(OUT, `${name}.png`);
+      try {
+        await ask('() => { window.__safari.hold = true; }').catch(() => {}); // a screen that is not drawn to is taken in a second
+        await delay(1500);
+        await run('xcrun', ['simctl', 'io', phone.udid, 'screenshot', file], 120000);
+        const [w, h] = (await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])).match(/\d+$/gm).map(Number);
+        if (onSide && h > w) await run('sips', ['--rotate', String(onSide), file]);
+        await run('sips', ['--resampleWidth', onSide ? '1434' : '660', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', file, '--out', file.replace(/png$/, 'jpg')]);
+        await run('rm', [file]);
+      } catch (e) { say(`no picture of ${name}: ${reason(e)}`); } finally { await ask('() => { window.__safari.hold = false; }').catch(() => {}); }
+    };
+    const look = async (name, root) => {
+      const it = await ask(fits, { root });
+      say(`${name}: a page of ${it.page}, ${it.seen} seen of a screen of ${it.screen}, edges ${Object.values(it.safe)}; ${it.wrong.length ? it.wrong.join('; ') : 'nothing wrong'}`);
+      for (const w of it.wrong) fault(`${name}: ${w}`);
+      if (it.wrong.some((w) => /^the pi|^the page/.test(w))) {
+        say(`${name}, as Safari has it: ${await ask(lies)}`);
+        for (const [how, fn] of [['three seconds later', '() => 0'], ['scrolled to its top', '() => { scrollTo(0, 1); scrollTo(0, 0); }'], ['laid out again', "() => { const s = document.documentElement.style; s.height = '100.1%'; document.body.offsetHeight; s.height = ''; }"]]) {
+          await ask(fn); await delay(3000);
+          say(`${name}, ${how}: ${await ask(lies)}`);
+        }
+      }
+      await picture(name);
+      return it;
+    };
+
+    // A tab beside it, as anyone has: on its side Safari then shows its row of tabs under the address.
+    await phone.open(URL_.replace(/\?.*|$/, '').replace(/\/$/, '/other'));
+    await delay(8000);
+    await phone.again();
+    await until(() => ask(inPage.facts, undefined, 20000), 'the page to open', 120).catch(async (e) => { say(reason(e)); await phone.again(); await until(() => ask(inPage.facts, undefined, 20000), 'the page to open, asked for twice', 120); });
+    const spot = await until(async () => { const b = await ask(inPage.where, 'title-start'); return b.clear && b; }, 'Start on the title', 120);
+    await delay(3000);
+    await look('title-upright', TITLE);
+    await ask(inPage.press, { kind: 'touch', x: spot.x, y: spot.y });
+    await until(async () => { const s = await ask(inPage.state); return s.land && s.body && !s.title && s.started; }, 'the land under the player', 240);
+    const tap = await ask(inPage.where, 'touch-tap-to-play');
+    if (tap.there) await ask(inPage.press, { kind: 'touch', x: tap.x, y: tap.y });
+    await until(async () => (await ask(inPage.where, 'touch-action')).clear, 'the touch controls', 120);
+    await delay(10000);
+    say('in the world');
+    // A simulator plays a frame a second, and whoever stands still so long is struck down: here it is the screen that is asked about.
+    await ask('() => { setInterval(() => { const S = window.useGameStore, s = S.getState(); if (s.isAlive) S.setState({ playerHealth: s.maxHealth }); }, 100); }');
+    await look('play-upright', PLAY);
+
+    const turn = async (way) => {
+      await phone.sideways(way);
+      await until(async () => { const [w, h] = (await ask(inPage.controls)).page; return (w > h) === (way !== 'upright'); }, `the screen to turn ${way}`, 60);
+      onSide = way === 'upright' ? false : 270;
+      await delay(6000);
+    };
+    await turn('sideways');
+    await look('play-sideways', PLAY);
+    await ask(inPage.press, { kind: 'touch', ...await ask(inPage.where, 'touch-bag') });
+    await until(() => ask(`() => !!document.querySelector('${PAGE}')`), 'the bag to open', 30);
+    await delay(3000);
+    await look('bag-sideways', PAGE);
+    await ask('() => { const S = window.useGameStore; for (const k of Object.keys(S.getState())) if (/^show[A-Z]/.test(k) && S.getState()[k] === true) S.setState({ [k]: false }); }');
+    await delay(3000);
+
+    // Away, with a thumb on the stick as the call comes.
+    const loads = page.loads, was = await ask(inPage.state);
+    await phone.launch('com.apple.Preferences');
+    say(`another app is in front for ${AWAY_S} s`);
+    await delay(AWAY_S * 1000);
+    await phone.launch('com.apple.mobilesafari');
+    const back = await until(async () => { const s = await ask(inPage.state); return s.game && s; }, 'the game to answer after the phone was away', 90);
+    if (page.loads > loads) fault(`${AWAY_S} s with another app in front, and the page had to load again`);
+    else {
+      const metres = Math.hypot(back.body.x - was.body.x, back.body.z - was.body.z);
+      if (metres > 2) fault(`the hero walked ${metres.toFixed(1)} m while another app was in front`);
+      if (!back.alive) fault('the hero fell while another app was in front');
+      if (back.lostCard) fault('the graphics did not come back after another app was in front');
+      const frames = await ask('() => new Promise((ok) => { let n = 0; const go = () => { if (++n > 4) ok(n); else requestAnimationFrame(go); }; requestAnimationFrame(go); })', undefined, 60000).catch(() => 0);
+      if (!frames) fault('the picture stands still after another app was in front');
+    }
+    await delay(4000);
+    await look('back-again', `${PLAY}, ${PAGE}`);
+    await turn('upright');
+    await look('play-upright-again', PLAY);
+    for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
+  } catch (e) {
+    if (e instanceof CannotTry) throw e;
+    fault(`it could not be played to the end: ${reason(e)}`);
+  } finally {
+    await phone?.close().catch((e) => say(`closing: ${reason(e)}`));
+    page.close();
+  }
+  writeFileSync(join(OUT, 'result.json'), JSON.stringify({ wrong }, null, 1));
+  console.log(wrong.length ? `\n${wrong.length} wrong in an iPhone's Safari` : "\nnothing wrong in an iPhone's Safari");
+  return wrong.length ? 1 : 0;
+}
+
+main().then((code) => process.exit(code), (e) => { console.error(reason(e)); process.exit(e instanceof CannotTry ? 3 : 1); });

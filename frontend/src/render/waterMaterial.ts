@@ -177,7 +177,9 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
 
     const cosT = sqrt(float(1).sub(float(1).sub(V.y.mul(V.y)).mul(0.565)));
     const loss = lerpKind(kind.x, kind.y, kind.z, LOSS);
-    const path = depth.div(cosT).add(depth.mul(0.45));
+    // A river is cut deepest down its middle: from above its banks are pale and its channel dark.
+    const channel = river.mul(smoothstep(1, 9, shape.y)).toVar();
+    const path = depth.div(cosT).add(depth.mul(0.45)).add(channel.mul(3.2));
     const through = exp(loss.mul(path).negate()).toVar();
     const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
     const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
@@ -189,7 +191,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
       .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth)));
     const thin = lerpKind(kind.x, kind.y, kind.z, THIN), deep = lerpKind(kind.x, kind.y, kind.z, DEEP);
-    const own = mix(mix(thin, deep, smoothstep(0.5, 13, depth)), vec3(0.012, 0.03, 0.075), water.night.mul(0.84)).mul(a.a.mul(0.24).add(0.88)).mul(light).toVar();
+    const own = mix(mix(thin, deep, max(smoothstep(0.5, 13, depth), channel.mul(a.a.sub(0.5).mul(0.35).add(0.78)))), vec3(0.012, 0.03, 0.075), water.night.mul(0.84)).mul(a.a.mul(0.24).add(0.88)).mul(light).toVar();
     const body = under.mul(through).add(own.mul(float(1).sub(through))).toVar();
     // Under a storm the sea is slate, the shallows with it: the bright sand it takes its blue from has no sun on it.
     body.assign(mix(body, vec3(luminance(body)).mul(vec3(0.7, 0.98, 1.12)), storm.mul(0.62)).mul(storm.mul(-0.4).add(1)));
