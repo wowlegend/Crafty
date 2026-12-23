@@ -11,21 +11,13 @@ const install = () => {
   const F = window.__fight = {
     S, call, frame,
     seen: [],
-    said: [],
-    /** What a failure says of the place: where the hero stands and looks, and who is near. */
-    scene() {
-      const at = (o) => [o.x, o.y, o.z].map((n) => Number(n.toFixed(2))), { rotation: r } = window.__threeCamera, p = S().playerRigidBodyRef.current.translation();
-      return { hero: at(p), look: [r.x, r.y].map((n) => Number(n.toFixed(2))), active: S().isAlive, near: call('readMobs').filter((m) => Math.hypot(m.x - p.x, m.z - p.z) < 9).map((m) => [m.id, m.type, Math.round(m.health), ...at(m)]) };
-    },
     /** Waits for `ok`, frame by frame, and keeps each move the hero makes on the way. */
     async until(what, ok, ms = 60000) {
       for (const end = performance.now() + ms; ;) {
         const f = call('readFight');
-        if (f.move && f.ms < F.ms) F.said.push(`${f.move}@${Math.round(performance.now())}`);
-        F.ms = f.move ? f.ms : 1e9;
         if (f.move && f.move !== F.seen.at(-1)) F.seen.push(f.move);
         if (ok(f)) return f;
-        if (performance.now() > end) throw new Error(`${what} never came: ${JSON.stringify({ f, seen: F.seen, said: F.said, ...F.scene() })}`);
+        if (performance.now() > end) throw new Error(`${what} never came: ${JSON.stringify({ f, seen: F.seen })}`);
         await frame();
       }
     },
@@ -73,7 +65,7 @@ test('a string of cuts, a great one, the guard, and both views', async ({ page }
   const string = await page.evaluate(async () => {
     const F = window.__fight, id = await F.foe(), was = F.health(id);
     F.seen.length = 0;
-    const cut = async (n) => { F.said.push(`press ${n}@${Math.round(performance.now())} ${JSON.stringify(F.scene())}`); F.mouse('mousedown'); F.mouse('mouseup'); await F.until(`cut ${n}`, (f) => f.move === `light${n}`); };
+    const cut = async (n) => { F.mouse('mousedown'); F.mouse('mouseup'); await F.until(`cut ${n}`, (f) => f.move === `light${n}`); };
     await cut(1);
     await F.until('the first wound', () => F.health(id) < was);
     const one = F.health(id);
