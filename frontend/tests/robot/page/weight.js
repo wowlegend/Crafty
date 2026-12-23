@@ -4,6 +4,7 @@
 import { gpuMemory, trackGpuMemory } from '../../../scripts/perf/_gpuMemory.mjs';
 
 const held = new Map(), of = new Map(); // a texture, a buffer or a renderbuffer -> bytes, and what it is
+const stepped = new WeakSet(); // those with their smaller steps counted in
 let most = 0, now = 0;
 const keep = (thing, bytes, what) => { if (!thing) return; now += bytes - (held.get(thing) ?? 0); held.set(thing, bytes); of.set(thing, what); most = Math.max(most, now); };
 const free = (thing) => { if (!held.has(thing)) return; now -= held.get(thing); held.delete(thing); of.delete(thing); };
@@ -25,7 +26,7 @@ export function weighTheCard() {
     const t = texture(gl, target), bytes = w * h * d * (pixel.get(f) ?? 4) * cube(gl, target) * (levels > 1 ? 4 / 3 : 1);
     keep(t, part ? (held.get(t) ?? 0) + bytes : bytes, `${w}x${h}${d > 1 ? `x${d}` : ''} ${name(f)}`);
   };
-  after('texStorage2D', (gl, [target, levels, f, w, h]) => image(gl, target, f, w, h, 1, levels));
+  after('texStorage2D', (gl, [target, levels, f, w, h]) => { image(gl, target, f, w, h, 1, levels); if (levels > 1) stepped.add(texture(gl, target)); });
   after('texStorage3D', (gl, [target, levels, f, w, h, d]) => image(gl, target, f, w, h, d, levels));
   after('texImage2D', (gl, a) => {
     const [target, level, f] = a, src = a.length > 6 ? { width: a[3], height: a[4] } : a[5];
@@ -34,7 +35,8 @@ export function weighTheCard() {
   });
   after('texImage3D', (gl, [target, level, f, w, h, d]) => image(gl, target, f, w, h, d, 1, level > 0));
   after('compressedTexImage2D', (gl, [target, level, , w, h, , data]) => { const t = texture(gl, target); keep(t, (level ? held.get(t) ?? 0 : 0) + (data?.byteLength ?? 0), `${level ? of.get(t) : `${w}x${h} packed`}`); });
-  after('generateMipmap', (gl, [target]) => { const t = texture(gl, target); if (held.has(t)) keep(t, (held.get(t) * 4) / 3, of.get(t)); });
+  // Made again each time a picture is drawn into it, and held once.
+  after('generateMipmap', (gl, [target]) => { const t = texture(gl, target); if (held.has(t) && !stepped.has(t)) { stepped.add(t); keep(t, (held.get(t) * 4) / 3, of.get(t)); } });
   after('renderbufferStorage', (gl, [, f, w, h]) => keep(gl.getParameter(gl.RENDERBUFFER_BINDING), w * h * (pixel.get(f) ?? 4), `${w}x${h} ${name(f)}`));
   after('renderbufferStorageMultisample', (gl, [, n, f, w, h]) => keep(gl.getParameter(gl.RENDERBUFFER_BINDING), Math.max(1, n) * w * h * (pixel.get(f) ?? 4), `${w}x${h} ${name(f)} times ${n}`));
   after('bufferData', (gl, [target, data]) => {

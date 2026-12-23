@@ -13,6 +13,7 @@
  *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
+ *   --webgpu plays on the renderer most players get, as slowly as a machine without a card draws it
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -102,8 +103,9 @@ async function main() {
   const server = await serve(dir);
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
+  const webgpu = has('webgpu');
   try {
-    browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+    browser = await chromium.launch({ ...(webgpu ? { channel: 'chromium' } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(webgpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
     const { page, held, safe, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
@@ -124,6 +126,7 @@ async function main() {
     }
     const open = async (other = 0) => {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
+      if (webgpu && !await page.evaluate(() => !!window.__gpuMemory?.held.size)) throw new Error('the game was asked for WebGPU and draws without it');
       await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000 });
     };
     const shoot = async (name, wait = 60) => {
@@ -197,7 +200,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?renderer=webgl${save || from ? '' : `&seed=${seed}`}`;
+    const start = `${server.url}/?renderer=${webgpu ? 'webgpu' : 'webgl'}${save || from ? '' : `&seed=${seed}`}`;
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
     const keepGood = async (leg) => {
