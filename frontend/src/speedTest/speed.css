@@ -14,7 +14,8 @@
 
 .speed-page { display: grid; align-content: center; gap: 14px 40px; overflow-y: auto; background: rgb(var(--ui-panel-inset));
   padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); grid-template-columns: minmax(0, 620px); justify-content: center; }
-.speed-none { justify-items: center; text-align: center; font-size: 19px; }
+.speed-none small { display: block; margin-top: 6px; font-size: 15px; color: rgb(var(--ui-text-muted)); }
+.speed-page.speed-none { grid-template-columns: minmax(0, 620px); justify-items: center; text-align: center; font-size: 19px; }
 .speed-page h1 { font: 600 25px/1.15 theme('fontFamily.display'); text-wrap: balance; }
 .speed-page header p { margin-top: 3px; font-size: 16px; color: rgb(var(--ui-text-muted)); }
 .speed-page header p:empty { display: none; }
