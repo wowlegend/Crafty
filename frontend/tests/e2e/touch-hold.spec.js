@@ -47,7 +47,6 @@ import { installWorldHold } from './_worldHold.js';
 //   E6 src/Components.jsx: plausible-wrong, the release throws the heavy whatever the charge -> the half-charged CONTROL
 //   E7 src/ui/TouchControls.jsx: a locked sector does not call onOpenTalents -> the F9 case
 //   E8 src/App.jsx: onOpenTalents unwired -> the F9 case
-//   E9 src/ui/TouchControls.jsx: tap-to-play not withheld while Talents is open -> the F9 case
 //   E10 src/input/aspectWheel.js: plausible-wrong, the Aspect row back at its old offset (ASPECT_ROW_BOTTOM 104, onto
 //       the jump on iPad Pro 11 landscape — review F1) -> the F1 jump case
 //   E11 src/input/aspectWheel.js: the fan's item 0 back on its opener (`-i * step`) -> the F1 sweep (the opener stolen)
@@ -587,14 +586,12 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     const opened = await page
       .waitForFunction(() => !!document.querySelector('[data-testid="progression-panel"]'), null, { timeout: 15000 })
       .then(() => true, () => false);
-    const state = await page.evaluate(() => ({ roar: window.__craftyTest.call('readIntents').roar, active: window.__craftyTest.call('readIntents').active,
-      tapToPlay: !!document.querySelector('[data-testid="touch-tap-to-play"]') }));
+    const state = await page.evaluate(() => ({ roar: window.__craftyTest.call('readIntents').roar, active: window.__craftyTest.call('readIntents').active }));
     const where = JSON.stringify({ tap: tap.log, state });
     console.log(`[touch-hold] F9: ${where}`);
     expect(tap.down?.id, `SETUP: the tap did not land on the roar sector — ${where}`).toBe('touch-aspect-roar');
     expect(opened, `a tap on the locked roar did not open the Talents panel — ${where}`).toBe(true);
     expect(tap.log.some((e) => e.roar === true) || state.roar, `a locked roar wrote its intent — ${where}`).toBe(false);
-    expect(state.tapToPlay, `tap-to-play sits over the open Talents panel — ${where}`).toBe(false);
   });
 
   // REVIEW F1 (2026-10-27): the Aspect opener, now shown to every player, sat on the centre of the jump button, so a new
@@ -627,7 +624,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
 
     // Everything open at once (each opener tapped for real, through aimAt: an opener that is covered is SETUP here),
     // then every control's centre must hit that control and nothing above it.
-    for (const opener of ['touch-panels', 'touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
+    for (const opener of ['touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
     await attached(page, 'touch-aspect-roar', 'the Aspect ring did not open');
     await attached(page, 'touch-spell-fireball', 'the spell ring did not open');
     const sweep = await page.evaluate(() => {
@@ -642,9 +639,11 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     });
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-hold] F1 sweep: ${sweep.length} controls, ${stolen.length} stolen: ${JSON.stringify(stolen)}`);
-    // pause, action, cast, jump, dodge, the tray toggle (6) + 4 tray rows + 2 openers + 4 Aspect + 4 spell sectors = 20,
-    // the same universe touch-layout-gates counts (it adds the joystick base, which is not a button).
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(20);
+    // pause, bag, action, cast, jump, dodge (6) + 2 openers + 4 Aspect + 4 spell sectors = 16, the same universe
+    // touch-layout-gates counts (it adds the joystick base, which is not a button). The prompt beside someone at the
+    // Hearth is a button too, and comes and goes with where the player stands.
+    const standing = sweep.filter((r) => r.control !== 'act-prompt').length;
+    expect(standing, `SETUP: the sweep saw ${standing} controls with everything open — ${JSON.stringify(sweep)}`).toBe(16);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
   });
 

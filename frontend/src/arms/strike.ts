@@ -23,11 +23,11 @@ import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/wea
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
-import { slideMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
@@ -56,7 +56,7 @@ export interface Strike {
   frost?: boolean;
 }
 /** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: THREE.Vector3, reach: number): number }
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
@@ -272,9 +272,15 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   const blow: Shove = h
     ? { shove: h.shove, staggerMs: h.kind === 'flurry' && !s.last ? 0 : h.staggerMs, big, from, toss: s.moves.art === 'upheaval' ? 2.6 : h.kind === 'quake' ? 1.1 : 0 }
     : { shove: s.shape.shoveMult, staggerMs: s.moves.staggerMs, big, from };
+  // A heavy's ring goes out before its blow falls: the Toll cracks a guardian's crust, and the same swing cuts what is under it.
+  if (h && reachesMore(s, wallAt)) landed = true;
   // A copy: a blow can shatter one and its shards break the next.
   const mobs = [...found.mobs];
-  for (const e of mobs) { hitMob(s, e, damage, blow); landed = true; }
+  for (const e of mobs) {
+    if (e.health <= 0) continue; // the Toll, or a shard, got there first
+    hitMob(s, e, damage, blow);
+    landed = true;
+  }
   if (found.dragon && hitDragon(s, store, damage, !!h && (h.kind !== 'flurry' || s.last))) landed = true;
   if (s.frost) store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (h ? 1.5 : 1)));
 
@@ -292,9 +298,10 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
       onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false)),
     });
   }
-  if (reachesMore(s, wallAt)) landed = true;
+  if (!h && reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
+  if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
   if (h && s.last !== false && wornPower(store, 'echo')) {
     const { x, y, z } = _from;
     setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);

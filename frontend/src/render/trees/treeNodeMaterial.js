@@ -67,6 +67,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
       haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)),
       cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
+      wine: uniform(new THREE.Color(1, 1, 1)).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.leaf)), // a red moon's night takes the green out
       // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
       tick: uniform(0),
       time: uniform(0),
@@ -144,7 +145,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       // One leaf from the next: lighter and warmer, darker and cooler.
       const leafy = c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.15, 0.03, -0.14).mul(h)));
       // One tree from the next.
-      const own = leafy.mul(vec3(1).add(vec3(0.15, 0.02, -0.16).mul(look2.x))).mul(look2.y);
+      const own = leafy.mul(vec3(1).add(vec3(0.15, 0.02, -0.16).mul(look2.x))).mul(look2.y).mul(u.wine);
       const wood = c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))).mul(mix(1, look2.y, 0.6));
       const green = mix(vec3(0.075, 0.14, 0.032), vec3(0.24, 0.32, 0.07), texel.g).mul(v.mul(0.8).add(1.05));
       return vec4(mix(mix(wood, green, mossed().mul(0.85)), own, leaf), 1);

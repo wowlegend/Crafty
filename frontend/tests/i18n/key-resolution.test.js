@@ -6,13 +6,15 @@ import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
+import { WORDS as RIFT_WORDS } from '../../src/missions/rift/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
+import { POWER_STRINGS } from '../../src/i18n/powerStrings.ts';
 import '../../src/ui/crates/armsStrings.js'; // merges its lines on import
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
-import '../../src/ui/panels/panelStrings.js'; // so do the panels'
-import '../../src/ui/panels/talentStrings.ts';
 
 // The night chunk's lines join STRINGS at run time (night/night.js installNight, through mergeStrings). They are merged
 // here the same way before anything is read, so the table below is the one t() reads once the night is in: a key that
@@ -21,9 +23,14 @@ import '../../src/ui/panels/talentStrings.ts';
 const NIGHT_MERGED = mergeStrings(NIGHT_STRINGS);
 // The creature roster's chunk merges its lines the same way (creatures/creatureChunk.js installCreatures).
 const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
+// So does the panel chunk (ui/panels/panelBundle.js).
+mergeStrings(MENU_STRINGS);
+mergeStrings(COUNTER_STRINGS);
+mergeStrings(POWER_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
+mergeStrings(RIFT_WORDS); // and whose Rift has a line of its own on the screen
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.
 //

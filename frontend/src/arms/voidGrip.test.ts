@@ -52,8 +52,9 @@ describe("Voidhand's hand", () => {
     expect(lost(wanted)).toBe(0);
   });
 
-  it('takes no captain and nothing out of reach, so the boulder comes instead', () => {
+  it('takes no captain, no blood lord and nothing out of reach, so the boulder comes instead', () => {
     stand(0, -6, { elite: 'captain' });
+    stand(0, -7, { elite: 'bloodlord' });
     stand(0, -30);
     expect(seize(camera)).toBe(false);
     expect(release(camera)).toBe(false);

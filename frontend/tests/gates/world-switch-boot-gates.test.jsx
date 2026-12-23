@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import React from 'react';
-import { render, act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 
@@ -196,9 +196,9 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     act(() => { p.S().damageBoss(100 * BOSS_HIDE); });
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
-    fireEvent.click(screen.getByText('Create New World'));
-    fireEvent.change(screen.getByPlaceholderText(/world name/i), { target: { value: 'Fresh' } });
-    fireEvent.click(screen.getByText('Create'));
+    fireEvent.click(screen.getByTestId('world-create-new'));
+    fireEvent.change(screen.getByTestId('world-name-field'), { target: { value: 'Fresh' } });
+    fireEvent.click(screen.getByTestId('world-name-done'));
     const freshId = p.saves.listWorlds().find((w) => w.name === 'Fresh')?.id;
     expect(freshId, 'SETUP: Create wrote no slot named Fresh').toBeTruthy();
     // B2b: Create's slot holds a new world from the moment it is written, not the level-9 world in play.
@@ -245,8 +245,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
-    const card = screen.getByTestId(`world-row-${calmId}`);
-    fireEvent.click(within(card).getByRole('button', { name: 'Load' }));
+    fireEvent.click(screen.getByTestId(`world-load-${calmId}`));
     const at = globalThis.__reloads.at(-1);
     const fightId = p.S()._sessionWorldId;
     if (at) { p.unload(); p = await pageLoad(); }

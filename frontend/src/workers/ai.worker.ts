@@ -82,7 +82,8 @@ self.onmessage = (e: MessageEvent<MindTick>) => {
       // were the same creature in different meshes — the moss brute looked like a tank and played like a
       // zombie. Undesigned types resolve to the former module-scope constants exactly.
       const archetype = archetypeFor(type);
-      const { meleeRange: MELEE_RANGE, attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
+      const MELEE_RANGE = Math.max(archetype.meleeRange, entity.reach || 0);
+      const { attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
               movement: MOVEMENT } = archetype;
       const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, marching(entity), entity.routed === true);
       

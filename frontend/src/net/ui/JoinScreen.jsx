@@ -23,7 +23,7 @@ export function JoinScreen({ onJoin, onHome }) {
       <div className="title-shade" />
       <div className="title-stage">
         <div className="title-mark"><Wordmark className="w-full" /></div>
-        <div className="title-list" style={{ gap: 14 }}>
+        <div className="title-list join-list">
           <h2 className="font-display text-3xl text-text">{t('coop.join.title')}</h2>
           {waiting ? (
             <>
@@ -32,9 +32,9 @@ export function JoinScreen({ onJoin, onHome }) {
             </>
           ) : (
             <>
-              <p className="title-note">{t('coop.join.about')}</p>
+              <p className="title-note">{t('coop.join.about')} {t('coop.direct')}</p>
               <CardPicker />
-              {problem && <p className="title-note font-semibold" style={{ color: 'rgb(var(--ui-warn))' }} role="alert" data-testid="join-problem">{t(`coop.why.${problem}`)}</p>}
+              {problem && <p className="title-note friends-problem" role="alert" data-testid="join-problem">{t(`coop.why.${problem}`)}</p>}
               <Button variant="primary" size={null} className="title-play" onClick={onJoin} data-testid="join-knock">{t('coop.join.go')}</Button>
               <button type="button" className="title-line" onClick={onHome} data-testid="join-home"><Icon name="globe" size={22} className="flex-none" /><span>{t('coop.join.home')}</span></button>
             </>

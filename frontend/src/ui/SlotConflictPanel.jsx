@@ -1,7 +1,6 @@
-import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { Button, Icon } from './primitives/index.js';
+import { Standstill } from './Standstill.jsx';
 import { goToWorld } from '../game/worldSwitch.js';
 
 // ANOTHER TAB SAVED THIS WORLD. The store's saveActiveWorld refused to write this tab's older state over it and set
@@ -16,19 +15,6 @@ export function SlotConflictPanel() {
   const t = useT();
   const conflict = useGameStore((s) => s.slotConflict);
   if (!conflict) return null;
-  return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-label={t('save.otherTab')}
-      data-testid="slot-conflict-panel"
-      // The same opaque scrim as the context-loss panel (bold-flat, no blur): the world under it is no longer saved.
-      className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink"
-    >
-      <p className="max-w-sm px-6 text-center text-lg font-bold text-text">{t('save.otherTab')}</p>
-      <Button variant="primary" size="lg" data-testid="slot-conflict-reload" onClick={() => goToWorld({ world: conflict.id }, true)}>
-        <Icon name="sword" size={20} className="flex-none" /> {t('ui.reload')}
-      </Button>
-    </div>
-  );
+  // Solid, as the context-loss panel is: the world under it is no longer saved.
+  return <Standstill solid role="alertdialog" testId="slot-conflict-panel" actionTestId="slot-conflict-reload" text={t('save.otherTab')} action={t('ui.reload')} onAction={() => goToWorld({ world: conflict.id }, true)} />;
 }

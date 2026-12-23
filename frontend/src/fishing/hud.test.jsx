@@ -6,7 +6,7 @@ import { mergeStrings } from '../night/nightStrings.js';
 import { RARITY_ORDER } from '../theme/tokens.js';
 import { FISH, FLOTSAM } from './fish.js';
 import { FISHING_STRINGS } from './strings.js';
-import { CatchCard, FishingPrompt } from './hud.jsx';
+import { CatchCard } from './hud.jsx';
 
 mergeStrings(FISHING_STRINGS);
 afterEach(cleanup);
@@ -24,9 +24,5 @@ describe('what fishing says', () => {
       cleanup();
     }
     useGameStore.setState({ fishCard: null });
-  });
-  it('the offer to cast is a button', () => {
-    render(<FishingPrompt />);
-    expect(screen.getByTestId('fishing-prompt').tagName).toBe('BUTTON');
   });
 });
