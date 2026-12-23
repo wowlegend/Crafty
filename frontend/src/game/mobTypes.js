@@ -28,6 +28,7 @@ export const MOB_TYPES = {
 /**
  * The ECS entity of a mob of `type` at `position` (a THREE.Vector3, the spawn contract MobModel reads): the one the
  * spawner makes (systems/SpawnerSystem.jsx), and the one a loaded squad's bound creature is made from (game/squadRoster.js).
+ * @returns {import('../ecs/entity.ts').Mob}
  */
 export function mobEntity(type, id, position, rotation = 0, moveTimer = 0) {
   const m = MOB_TYPES[type];

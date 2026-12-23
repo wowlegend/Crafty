@@ -1,0 +1,175 @@
+// crates.ts — the weapon crate: what it costs, what it holds, its true odds, its guarantees, and what copies become.
+//
+// Bought with coins the player earned in play, never with money. The odds are ODDS, the screen shows ODDS, and the roll
+// reads ODDS. A guarantee counts crates since the last weapon that good, so a long dry run ends at a number the player can
+// see. Pure: state in, state out; the store (buyCrate, openCrate, forgeGiant, temperGiant, sellSpare) applies it.
+import type { GameState } from '../store/gameState.ts';
+import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type Rarity, type Weapon } from './weapons.ts';
+
+type Inventory = GameState['inventory'];
+type Equipment = GameState['equipment'];
+/** What the forge and the stall read of the player; a part not there yet counts as empty. */
+type Holder = Partial<Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'>>;
+
+/** A player's crate record. */
+export interface Crates {
+  opened: number;
+  /** The merchant's first crate is still a present. */
+  gift: boolean;
+  /** Crates since the last weapon at least this good. */
+  rare: number;
+  legendary: number;
+  mythic: number;
+}
+type Kept = 'rare' | 'legendary' | 'mythic';
+
+/** The crate's name in the bag. */
+export const CRATE = 'Weapon Crate';
+export const CRATE_PRICE = 45;
+
+/** The chance of each rarity, in percent. They sum to 100. */
+export const ODDS: Readonly<Record<Rarity, number>> = Object.freeze({ common: 46, uncommon: 30, rare: 16.5, legendary: 6, mythic: 1.5 });
+/** Within this many crates, one at least this good: the count each guarantee is reached at. */
+export const GUARANTEE: Readonly<Record<Kept, number>> = Object.freeze({ rare: 5, legendary: 16, mythic: 45 });
+const KEPT = Object.keys(GUARANTEE) as Kept[];
+
+/** Nothing opened yet. */
+export const EMPTY_CRATES: Readonly<Crates> = Object.freeze({ opened: 0, gift: true, rare: 0, legendary: 0, mythic: 0 });
+
+const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
+/** A saved record, or a fresh one: counts floored and never negative. */
+export function liveCrates(saved: unknown): Crates {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return EMPTY_CRATES;
+  const s: { [K in keyof Crates]?: unknown } = saved;
+  return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic) };
+}
+
+/** Saved tempers, each a giant's name and a whole number up to TEMPER_MAX; anything else is dropped. */
+export function liveTempers(saved: unknown): Record<string, number> {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+  return Object.fromEntries(Object.entries(saved)
+    .map(([name, n]) => [name, Math.min(TEMPER_MAX, whole(n))] as const)
+    .filter(([name, n]) => n > 0 && weaponByName(name)?.giant));
+}
+
+/** How many more crates until each guarantee comes due, at least 1. */
+export const cratesUntil = (crates: Crates) => Object.fromEntries(KEPT.map((k) => [k, Math.max(1, GUARANTEE[k] - crates[k])])) as Record<Kept, number>;
+
+const rank = (rarity: Rarity) => CRATE_RARITIES.indexOf(rarity);
+
+/** The rarity a roll of `u` (0 to 1) gives this record: the odds', raised to any guarantee that is due. */
+export function rollRarity(crates: Crates, u: number): Rarity {
+  let at = Math.min(0.999999, Math.max(0, u)) * 100;
+  let got: Rarity = CRATE_RARITIES[0];
+  for (const r of CRATE_RARITIES) { got = r; at -= ODDS[r]; if (at < 0) break; }
+  for (const k of KEPT) if (crates[k] + 1 >= GUARANTEE[k] && rank(k) > rank(got)) got = k;
+  return got;
+}
+
+/** Open one crate: `rarityU` and `pickU` are two rolls. Returns the weapon and the record after it. */
+export function rollCrate(crates: Crates, rarityU: number, pickU: number): { weapon: Weapon; crates: Crates } {
+  const rarity = rollRarity(crates, rarityU);
+  const pool = CRATE_WEAPONS.filter((w) => w.rarity === rarity);
+  const weapon = pool[Math.min(pool.length - 1, Math.floor(pickU * pool.length))];
+  const next = { ...crates, opened: crates.opened + 1 };
+  for (const k of KEPT) next[k] = rank(rarity) >= rank(k) ? 0 : crates[k] + 1;
+  return { weapon, crates: next };
+}
+
+/**
+ * The strip the reel runs past, the winner at `stop`: every other tile rolled at the crate's own odds, so what flies past
+ * is as rare as the odds say.
+ */
+export function reelStrip(winner: Weapon, random: () => number, length = 42, stop = length - 5) {
+  const out: Weapon[] = [];
+  for (let i = 0; i < length; i++) {
+    out.push(i === stop ? winner : rollCrate({ ...EMPTY_CRATES }, random(), random()).weapon);
+  }
+  return out;
+}
+
+const BAGS = ['blocks', 'tools', 'magic'] as const;
+const bagged = (inventory: Inventory | undefined, item: string) => BAGS.reduce((n, b) => n + whole(inventory?.[b]?.[item]), 0);
+
+/** How many of `name` the player has, in the bag and in hand. */
+export const copiesOf = (state: Holder, name: string | null) => name === null ? 0 : bagged(state?.inventory, name) + (state?.equipment?.weapon === name ? 1 : 0);
+
+/** The inventory with one `item` fewer, or null where no bag holds one. */
+function take(inventory: Inventory, item: string): Inventory | null {
+  const bag = BAGS.find((b) => whole(inventory[b]?.[item]) > 0);
+  return bag ? { ...inventory, [bag]: { ...inventory[bag], [item]: inventory[bag][item] - 1 } } : null;
+}
+const give = (inventory: Inventory, item: string, n = 1): Inventory => ({ ...inventory, blocks: { ...inventory.blocks, [item]: whole(inventory.blocks?.[item]) + n } });
+
+/** What Mara can make of a weapon's copies. */
+export interface Forging {
+  name: string;
+  giant: string;
+  /** Two of a weapon make its giant; with the giant already owned, one spare tempers it. */
+  kind: 'giant' | 'temper';
+  copies: number;
+  /** The forging takes the one in hand, so the screen asks first. */
+  usesHeld: boolean;
+  /** How far the giant is tempered after it. */
+  temper: number;
+}
+
+/** What Mara can make of the copies the player holds, best first. */
+export function forgeable(state: Holder): Forging[] {
+  const out: (Forging & { rank: number })[] = [];
+  for (const w of CRATE_WEAPONS) {
+    const copies = copiesOf(state, w.name);
+    const giant = giantOf(w.name);
+    if (!giant) continue;
+    const inBag = bagged(state?.inventory, w.name);
+    if (copiesOf(state, giant) > 0) {
+      const temper = whole(state?.weaponTemper?.[giant]);
+      if (copies > 0 && temper < TEMPER_MAX) out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'temper', copies, usesHeld: inBag < 1, temper: temper + 1 });
+    } else if (copies >= 2) {
+      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: 0 });
+    }
+  }
+  return out.sort((a, b) => b.rank - a.rank).map(({ rank: _, ...f }) => f);
+}
+
+/**
+ * Forge `name`'s copies as forgeable lists them. A giant made goes to the hand when one of its two was there, else to the
+ * bag. Null when there is nothing to forge.
+ */
+export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'>, name: string) {
+  const offer = forgeable(state).find((o) => o.name === name);
+  if (!offer) return null;
+  let inventory: Inventory = state.inventory;
+  let equipment: Equipment = state.equipment;
+  for (let i = 0; i < (offer.kind === 'giant' ? 2 : 1); i++) {
+    const less = take(inventory, name);
+    if (less) inventory = less;
+    else equipment = { ...equipment, weapon: null };
+  }
+  let weaponTemper = state.weaponTemper;
+  if (offer.kind === 'temper') weaponTemper = { ...weaponTemper, [offer.giant]: offer.temper };
+  else if (offer.usesHeld) equipment = { ...equipment, weapon: offer.giant };
+  else inventory = give(inventory, offer.giant);
+  // The one in hand went into its giant's temper: the giant takes its place if it was in the bag.
+  if (offer.kind === 'temper' && !equipment.weapon) {
+    const less = take(inventory, offer.giant);
+    if (less) { inventory = less; equipment = { ...equipment, weapon: offer.giant }; }
+  }
+  return { offer, inventory, equipment, weaponTemper };
+}
+
+/** The spares the merchant buys: every weapon in the bag, `{ name, have, price }`, dearest first. The one in hand is not
+ *  listed. */
+export function spares(state: Holder) {
+  return Object.keys(state?.inventory?.blocks || {})
+    .map((name) => ({ name, have: bagged(state?.inventory, name), price: weaponByName(name)?.resale || 0 }))
+    .filter((r) => r.have > 0 && r.price > 0)
+    .sort((a, b) => b.price - a.price);
+}
+
+/** Sell one spare: the bag and the coins after it, or null. */
+export function sellSpare(state: Pick<GameState, 'inventory' | 'coins'>, name: string) {
+  const w = weaponByName(name);
+  const inventory = w ? take(state.inventory, name) : null;
+  return w && inventory ? { inventory, coins: whole(state.coins) + w.resale } : null;
+}

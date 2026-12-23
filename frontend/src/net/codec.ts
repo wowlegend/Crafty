@@ -4,6 +4,8 @@
 // kept under MAX_BYTES, one network packet, because a split one is lost if either half is. Everything read here came from
 // another player's browser: a short, malformed or absurd packet decodes to null, never to a NaN in the world.
 
+import type { Point } from '../types/place.ts';
+
 export const MAX_BYTES = 1150;
 const MAGIC = 0xc7;
 const HEAD = 28;
@@ -13,23 +15,36 @@ const BOSS = 16;
 const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's origin
 const ANGLE = 65536 / (Math.PI * 2);
 /** Mobs a packet can carry beside `n` players. */
-export const mobRoom = (n) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
+export const mobRoom = (n: number) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
+
+/** A player in a packet. `swings`, `casts` and `hurts` count, so a lost packet loses no swing. */
+export interface PlayerState {
+  id: number; x: number; y: number; z: number; yaw: number; pitch: number;
+  /** P's bits. */
+  flags: number;
+  /** 0 to 1. */
+  health: number;
+  swings: number; step: number; casts: number; spell: number; hurts: number;
+}
+/** A mob in a packet; the last three in ms: left of a windup, left of a stagger, since its last strike. */
+export interface MobState {
+  id: number; x: number; y: number; z: number; rotation: number; health: number;
+  /** M's bits. */
+  flags: number;
+  windup: number; stagger: number; struck: number;
+}
+/** The dragon while it fights, `stagger` and `down` in ms left. */
+export interface BossState extends Point { yaw: number; stagger: number; down: number }
+export interface State { seq: number; time: number; world: number; players: PlayerState[]; mobs: MobState[]; boss: BossState | null }
 
 export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64 });
 export const M = Object.freeze({ aggro: 1, moving: 2, cover: 4 });
 
-const clamp = (v, lo, hi) => (v > lo ? (v < hi ? v : hi) : lo);
-const byte = (v) => clamp(Math.round(v) || 0, 0, 255);
+const clamp = (v: number, lo: number, hi: number) => (v > lo ? (v < hi ? v : hi) : lo);
+const byte = (v: number) => clamp(Math.round(v) || 0, 0, 255);
 
-/**
- * @param {{ seq: number, time: number, world: number, origin: {x: number, y: number, z: number}, players: object[], mobs: object[] }} s
- *   players: { id, x, y, z, yaw, pitch, flags, health (0..1), swings, step, casts, spell, hurts }: the three counters let a
- *   lost packet lose no swing; mobs: { id, x, y, z, rotation, health, flags, windup, stagger, struck } with the last three
- *   in ms: left of a windup, left of a stagger, since its last strike; boss: the dragon while it fights, { x, y, z, yaw,
- *   stagger, down }, the last two in ms left
- * @returns {ArrayBuffer}
- */
-export function encodeState({ seq, time, world = 0, origin, players, mobs, boss = null }) {
+/** `state` as a packet, its mobs placed from `origin`. */
+export function encodeState({ seq, time, world = 0, origin, players, mobs, boss = null }: Omit<State, 'world' | 'boss'> & { world?: number; origin: Point; boss?: BossState | null }): ArrayBuffer {
   const buf = new ArrayBuffer(HEAD + players.length * PLAYER + mobs.length * MOB + (boss ? BOSS : 0));
   const v = new DataView(buf);
   v.setUint8(0, MAGIC);
@@ -85,23 +100,23 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
 }
 
 /** An angle in [-pi, pi), 0 for anything that is not one. */
-function wrap(a) {
+function wrap(a: number) {
   if (!Number.isFinite(a)) return 0;
   const t = (a + Math.PI) % (Math.PI * 2);
   return (t < 0 ? t + Math.PI * 2 : t) - Math.PI;
 }
 
 const LIMIT_XZ = 1e6;
-const sane = (x, y, z) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Math.abs(y) < 4096; // NaN fails each
+const sane = (x: number, y: number, z: number) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Math.abs(y) < 4096; // NaN fails each
 
 /** The packet as encodeState took it, or null. */
-export function decodeState(buf) {
+export function decodeState(buf: unknown): State | null {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength < HEAD || buf.byteLength > MAX_BYTES) return null;
   const v = new DataView(buf);
   const np = v.getUint8(1), nm = v.getUint8(2), nb = v.getUint8(3) === 1 ? 1 : 0;
   if (v.getUint8(0) !== MAGIC || buf.byteLength !== HEAD + np * PLAYER + nm * MOB + nb * BOSS) return null;
   const ox = v.getInt32(12), oy = v.getInt32(16), oz = v.getInt32(20);
-  const out = { seq: v.getUint16(4), time: v.getUint32(8), world: v.getUint32(24), players: [], mobs: [], boss: null };
+  const out: State = { seq: v.getUint16(4), time: v.getUint32(8), world: v.getUint32(24), players: [], mobs: [], boss: null };
   let o = HEAD;
   for (let i = 0; i < np; i++, o += PLAYER) {
     const p = {
@@ -135,4 +150,4 @@ export function decodeState(buf) {
 }
 
 /** Whether packet `seq` came after `last`, both 16-bit and wrapping. */
-export const newer = (seq, last) => last === null || ((seq - last) & 0xffff) - 1 < 0x7fff;
+export const newer = (seq: number, last: number | null) => last === null || ((seq - last) & 0xffff) - 1 < 0x7fff;

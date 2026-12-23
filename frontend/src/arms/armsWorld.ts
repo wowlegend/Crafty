@@ -1,6 +1,8 @@
-// armsWorld.js — what a weapon leaves in the world once it has been swung: a thrown axe, a wave of light off a great
+// armsWorld.ts — what a weapon leaves in the world once it has been swung: a thrown axe, a wave of light off a great
 // sword, shards about to reach the next frozen monster, bolts, rings and ice. Plain records in module state, stepped on
 // world time by arms/ArmsVfx.jsx, which draws them; nothing here touches React or THREE.
+import type { Mob } from '../ecs/entity.ts';
+import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { canPlayerDamage } from '../combat/targeting.js';
@@ -9,33 +11,58 @@ import { worldNow } from '../game/worldClock.js';
 import { bodySizeOf } from '../game/mobSlide.js';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.js';
 
-/** The flights: `{ kind: 'axe' | 'wave', x, y, z, dx, dz, gone, reach, speed, back, width, damage, onHit, hit:Set, w }`. */
-export const flights = [];
-/** Blows due later on the world clock: `{ at, id, damage }`. */
-const due = [];
-/** One-shot pictures for ArmsVfx: `{ kind, at, life, x, y, z, ... }`, dropped when their life is over. */
-export const pictures = [];
+/** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
+export interface Flight extends Point {
+  kind: 'axe' | 'wave';
+  /** Its way, flat and of length 1. */
+  dx: number;
+  dz: number;
+  /** Metres it flies out, and has flown. */
+  reach: number;
+  gone: number;
+  speed: number;
+  back: boolean;
+  /** Whom it has hit on this leg, by id. */
+  hit: Set<number | string>;
+  width: number;
+  spin: number;
+  giant: boolean;
+  /** The weapon to draw, of an axe. */
+  weapon?: string | null;
+  /** `mob` is null for the dragon. */
+  onHit(mob: Mob | null, flight: Flight): void;
+}
+export const flights: Flight[] = [];
+/** Blows due later on the world clock. */
+const due: { at: number; id: number; damage: number }[] = [];
+
+export type PictureKind = 'burst' | 'bolt' | 'nova' | 'quake' | 'whirl' | 'gust' | 'thrust';
+/** What a picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends. */
+interface Look extends Point { r?: number; dx?: number; dz?: number; tx?: number; ty?: number; tz?: number; color?: string; seed?: number }
+export interface Picture extends Look { kind: PictureKind; at: number; life: number }
+/** One-shot pictures for ArmsVfx, dropped when their life is over. */
+export const pictures: Picture[] = [];
 
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */
-export function show(kind, life, fields) {
+export function show(kind: PictureKind, life: number, fields: Look) {
   if (pictures.length >= PICTURE_CAP) pictures.shift();
-  const p = { kind, at: worldNow(), life, ...fields };
+  const p: Picture = { kind, at: worldNow(), life, ...fields };
   pictures.push(p);
   return p;
 }
 
 /** Everything the player may hit within `r` (flat) of (x, z), feet within `up` of `y`; the dragon as its target id. */
-export function* reached(x, y, z, r, up = 3) {
+export function* reached(x: number, y: number, z: number, r: number, up = 3): Generator<Mob> {
   for (const e of mobsQuery.entities) {
     if (!canPlayerDamage(e) || Math.abs(e.position.y - y) > up) continue;
     if (Math.hypot(e.position.x - x, e.position.z - z) <= r + bodyRadius(e)) yield e;
   }
 }
-export const bodyRadius = (e) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };
+export const bodyRadius = (e: Mob) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };
 
 /** Whether the dragon's head, chest or hips come within `r` of the segment from (x, y, z) along (dx, dz) for `len`. */
-export function dragonOnLine(x, y, z, dx, dz, len, r) {
+export function dragonOnLine(x: number, y: number, z: number, dx: number, dz: number, len: number, r: number) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
   for (const p of pts) {
@@ -46,12 +73,12 @@ export function dragonOnLine(x, y, z, dx, dz, len, r) {
   return false;
 }
 
-export function launch(f) {
+export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
   flights.push({ gone: 0, back: false, hit: new Set(), spin: 0, ...f });
 }
 
 /** The shards of a monster that broke at `at` ({ x, y, z }): everything near takes some, and the frozen break in turn. */
-export function throwShards(at, maxHealth) {
+export function throwShards(at: Point, maxHealth: number) {
   const now = worldNow();
   show('burst', 700, { x: at.x, y: at.y + 0.9, z: at.z, seed: Math.random() });
   for (const e of reached(at.x, at.y, at.z, SHARD_RADIUS)) {
@@ -62,10 +89,10 @@ export function throwShards(at, maxHealth) {
 }
 
 /** A blow of `damage` on `id` after `ms` of world time. */
-export const strikeLater = (id, damage, ms) => { due.push({ at: worldNow() + ms, id, damage }); };
+export const strikeLater = (id: number, damage: number, ms: number) => { due.push({ at: worldNow() + ms, id, damage }); };
 
 /** One frame: `dt` world seconds, `player` where a thrown axe comes back to. */
-export function stepArms(dt, player) {
+export function stepArms(dt: number, player: Point) {
   const now = worldNow();
   for (let i = due.length - 1; i >= 0; i--) {
     if (due[i].at > now) continue;
@@ -78,7 +105,7 @@ export function stepArms(dt, player) {
 }
 
 /** Moves one flight; true when it is over. */
-function stepFlight(f, dt, player) {
+function stepFlight(f: Flight, dt: number, player: Point) {
   f.spin += dt * 22;
   const step = f.speed * dt;
   if (f.back) {

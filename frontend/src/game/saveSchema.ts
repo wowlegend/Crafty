@@ -1,5 +1,5 @@
 /**
- * saveSchema.js — the ONE save-payload serializer (schema source of truth) + a
+ * saveSchema.ts — the ONE save-payload serializer (schema source of truth) + a
  * version-gated migration seam. Local-first. Replaces the 4 duplicated inline payload
  * literals (store.saveGame + WorldManager x3). Pure: takes a state snapshot, returns a
  * JSON-safe object (Maps -> entry arrays). No store/React/axios imports.
@@ -9,26 +9,56 @@ import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
+import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
+import type { Point } from '../types/place.ts';
+
+type Items = Record<string, number>;
+/** What a save may hold and nobody has looked at yet. */
+type Bag = Record<string, unknown>;
+
+/** A save as this build writes it. */
+export type SaveData = ReturnType<typeof buildSaveData>;
+type Loose<T> = T extends object ? { [K in keyof T]?: T[K] } : T;
+/**
+ * A save as it comes back from storage: the same names, any of them missing, and what older builds wrote beside them. A
+ * name not in here is one that nothing ever saved.
+ */
+export type Stored = { [K in keyof SaveData]?: Loose<SaveData[K]> } & {
+  created_at?: string;
+  progression?: { attributes?: Bag };
+};
+
+/** What a save held that this build does not write (splitTombstone), and the migrations it has run. */
+export interface Tombstone {
+  progression?: Bag;
+  game_state?: Bag;
+  quests?: Quest[];
+  inventory?: Record<string, Items>;
+  chests?: Record<string, Items>;
+  migrated?: string[];
+}
+interface Quest { id: string; completed?: boolean; claimed?: boolean; [more: string]: unknown }
+interface QuestDef { readonly id: string; readonly title: string; readonly xpReward: number; readonly itemReward?: { readonly item: string; readonly count: number } }
 
 export const SAVE_VERSION = 2; // 1 = pre-A3 (no progression); 2 = A3 progression slice
 
-const mapEntries = (m) => (m instanceof Map ? Array.from(m.entries()) : Array.isArray(m) ? m : []);
+const mapEntries = <V>(m: Map<string, V> | [string, V][] | undefined): [string, V][] => (m instanceof Map ? Array.from(m.entries()) : Array.isArray(m) ? m : []);
 
 // THE TOMBSTONE PASS-THROUGH (plan row 20; DECISIONS 2026-10-28 W1-H items 4 and 10). A key under `progression` or
 // `game_state` that this build does not write is kept as loaded (the store's `_tombstone`) and written back on every
 // save, so a build that stops writing a field, or one rolled back behind a build that added one, loses nothing. It
 // holds for one SAVE_VERSION: a save stamped older than this build carries nothing forward, so bumping SAVE_VERSION is
 // the act that closes these doors. Live keys are spread after the bag, so a tombstoned value never shadows one.
-const TOMBSTONE_SLICES = ['progression', 'game_state'];
+const TOMBSTONE_SLICES = ['progression', 'game_state'] as const;
 
 /** An object that is not an array or null: the shape of every save slice and record read here and in game/ember.js. */
-export const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+export const isPlainObject = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // The placement-count quests no longer offered (DECISIONS 2026-10-28 W1-H item 10), with the rewards their QUEST_LIST
 // rows paid on a claim. A save's active entry for one is held in the tombstone like an unknown key, so a rollback finds
 // its progress where it was. One the save holds completed and unclaimed is paid on load (`migrateRetired`) and becomes
 // claimed, as the claim the player could no longer make would have left it.
-export const RETIRED_QUESTS = Object.freeze({
+export const RETIRED_QUESTS: Readonly<Record<string, QuestDef>> = Object.freeze({
   builder: Object.freeze({ id: 'builder', title: 'Builder', xpReward: 50, itemReward: Object.freeze({ item: 'wood', count: 24 }) }),
   architect: Object.freeze({ id: 'architect', title: 'Architect', xpReward: 150 }),
   world_builder: Object.freeze({ id: 'world_builder', title: 'World Builder', xpReward: 400 }),
@@ -37,18 +67,18 @@ export const RETIRED_QUESTS = Object.freeze({
   first_blood: Object.freeze({ id: 'first_blood', title: 'First Blood', xpReward: 30 }),
 });
 export const RETIRED_QUEST_IDS = new Set(Object.keys(RETIRED_QUESTS));
-const isRetiredQuest = (q) => isPlainObject(q) && RETIRED_QUEST_IDS.has(q.id);
+const isRetiredQuest = (q: unknown): q is Quest => isPlainObject(q) && typeof q.id === 'string' && RETIRED_QUEST_IDS.has(q.id);
 
 /**
  * `questState` with the retired quests taken out of its active list, and the ids in `claimedIds` (paid on this load)
  * added to its claimed set: what the quest hook is seeded from. Pure.
  */
-export function liveQuestState(questState, claimedIds = []) {
+export function liveQuestState(questState: unknown, claimedIds: string[] = []) {
   if (!isPlainObject(questState)) return questState;
   const retiredActive = Array.isArray(questState.quests) && questState.quests.some(isRetiredQuest);
   if (!retiredActive && !claimedIds.length) return questState;
   const out = { ...questState };
-  if (retiredActive) out.quests = questState.quests.filter((q) => !isRetiredQuest(q));
+  if (Array.isArray(out.quests)) out.quests = out.quests.filter((q) => !isRetiredQuest(q));
   if (claimedIds.length) {
     const prior = Array.isArray(questState.completedQuestIds) ? questState.completedQuestIds : [];
     out.completedQuestIds = [...new Set([...prior, ...claimedIds])];
@@ -56,15 +86,27 @@ export function liveQuestState(questState, claimedIds = []) {
   return out;
 }
 
+/** What one migration pays or repairs. */
+interface Owed {
+  reward?: ReturnType<typeof questRewards>;
+  claimQuestId?: string;
+  title?: string;
+  talentPoints?: number;
+  respec?: boolean;
+  bossState?: Bag;
+}
+/** Named in every save it has run on, so it runs once. Null: this save is not owed it, now or later. */
+interface Migration { name: string; run(saveData: Stored | null | undefined): Owed | null }
+
 // THE MIGRATION RECORD. The tombstone writes a retired key back on every save, so a migration that reads one would run
 // again on every load. Each migration has a name, and a save lists the names it has run (top-level `migrated`). The list
 // is read whatever the save's version, and every migration reads the save itself rather than the tombstone: bumping
 // SAVE_VERSION stops carrying held keys, but must neither re-run a migration nor skip one that a pre-bump save is owed.
-const questMigration = (def) => ({
+const questMigration = (def: QuestDef): Migration => ({
   name: `quests.${def.id}`,
   run(saveData) {
-    const quests = Array.isArray(saveData?.questState?.quests) ? saveData.questState.quests : [];
-    const q = quests.find((e) => isPlainObject(e) && e.id === def.id);
+    const quests: unknown[] = Array.isArray(saveData?.questState?.quests) ? saveData.questState.quests : [];
+    const q = quests.filter(isPlainObject).find((e) => e.id === def.id);
     if (!q || !q.completed || q.claimed) return null;
     return { reward: questRewards(def), claimQuestId: def.id, title: def.title };
   },
@@ -79,12 +121,13 @@ export const ATTRIBUTE_POINTS_PER_TALENT = 5;
 const PRE_CUT_ATTRIBUTE_BASE = Object.freeze({ strength: 10, agility: 10, intellect: 10, armor: 0 });
 
 /** The attribute points a pre-Cut `attributes` record holds, spent and unspent; a non-finite or negative field adds 0. */
-export function attributePointsHeld(attributes) {
+export function attributePointsHeld(attributes: unknown): number {
   if (!isPlainObject(attributes)) return 0;
-  const pos = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  const pos = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
   let points = pos(attributes.attributePoints);
   for (const [stat, base] of Object.entries(PRE_CUT_ATTRIBUTE_BASE)) {
-    if (typeof attributes[stat] === 'number') points += pos(attributes[stat] - base);
+    const held = attributes[stat];
+    if (typeof held === 'number') points += pos(held - base);
   }
   return Math.floor(points);
 }
@@ -92,9 +135,9 @@ export function attributePointsHeld(attributes) {
 /** The name the Cut's talent refund is recorded under. A store that has loaded nothing starts with it recorded too. */
 export const TALENT_CUT = 'talents.cut';
 
-const talentCutMigration = Object.freeze({
+const talentCutMigration: Migration = Object.freeze({
   name: TALENT_CUT,
-  run(saveData) {
+  run(saveData: Stored | null | undefined) {
     const prog = saveData?.progression;
     // A save with no `attributes` holds a post-Cut build and is owed nothing, and is recorded all the same: a build from
     // before the Cut writes `attributes` into every save it touches, so after a rollback the record is the only thing
@@ -114,13 +157,13 @@ const talentCutMigration = Object.freeze({
 export const BOSS_WIPE_REPAIR = 'boss.resumeWipe';
 const WIPE_HEALTH = 700;
 const WIPE_WINDOW_END = Date.parse('2026-10-31T07:09:42Z');
-const bossWipeRepair = Object.freeze({
+const bossWipeRepair: Migration = Object.freeze({
   name: BOSS_WIPE_REPAIR,
-  run(saveData) {
-    const created = Date.parse(saveData?.created_at);
+  run(saveData: Stored | null | undefined) {
+    const created = Date.parse(saveData?.created_at ?? '');
     if (Number.isFinite(created) && created >= WIPE_WINDOW_END) return {};
     const b = saveData?.game_state?.bossState;
-    if (!isPlainObject(b) || !(Number.isFinite(b.tier) && b.tier >= 1)) return {};
+    if (!isPlainObject(b) || !(typeof b.tier === 'number' && Number.isFinite(b.tier) && b.tier >= 1)) return {};
     if (b.health !== WIPE_HEALTH || b.active !== false || b.defeated !== false) return {};
     return { bossState: { ...b, health: 0, active: false, defeated: true } };
   },
@@ -128,7 +171,7 @@ const bossWipeRepair = Object.freeze({
 
 export const RETIRED_MIGRATIONS = Object.freeze([...Object.values(RETIRED_QUESTS).map(questMigration), talentCutMigration, bossWipeRepair]);
 
-const readMigrated = (saveData) => (isPlainObject(saveData) && Array.isArray(saveData.migrated)
+const readMigrated = (saveData: unknown): string[] => (isPlainObject(saveData) && Array.isArray(saveData.migrated)
   ? saveData.migrated.filter((name) => typeof name === 'string')
   : []);
 
@@ -136,12 +179,13 @@ const readMigrated = (saveData) => (isPlainObject(saveData) && Array.isArray(sav
  * What loading `saveData` owes for retired keys whose migration it has not run, and the record once paid. Pure.
  * `talentPoints` and `respec` are the Cut's talent refund (above): points to add, and whether every held rank comes back.
  * `bossState` is the resume wipe's repair (above): the encounter to load in place of the save's, or null.
- * @returns {{xp: number, coins: number, items: Array<{item: string, count: number}>, claimedQuestIds: string[],
- *   paidTitles: string[], talentPoints: number, respec: boolean, bossState: ?object, migrated: string[]}}
  */
-export function migrateRetired(saveData, migrations = RETIRED_MIGRATIONS) {
+export function migrateRetired(saveData: Stored | null | undefined, migrations: readonly Migration[] = RETIRED_MIGRATIONS) {
   const migrated = [...new Set(readMigrated(saveData))];
-  const owed = { xp: 0, coins: 0, items: [], claimedQuestIds: [], paidTitles: [], talentPoints: 0, respec: false, bossState: null, migrated };
+  const owed: {
+    xp: number; coins: number; items: { item: string; count: number }[]; claimedQuestIds: string[]; paidTitles: string[];
+    talentPoints: number; respec: boolean; bossState: Bag | null; migrated: string[];
+  } = { xp: 0, coins: 0, items: [], claimedQuestIds: [], paidTitles: [], talentPoints: 0, respec: false, bossState: null, migrated };
   for (const m of migrations) {
     if (migrated.includes(m.name)) continue;
     const r = m.run(saveData);
@@ -161,7 +205,7 @@ export function migrateRetired(saveData, migrations = RETIRED_MIGRATIONS) {
   return owed;
 }
 
-const withHeldQuests = (questState, held) => {
+const withHeldQuests = (questState: Bag | null, held: Quest[] | undefined): Bag | null => {
   if (!Array.isArray(held) || !held.length) return questState;
   const base = isPlainObject(questState) ? questState : {};
   return { ...base, quests: [...(Array.isArray(base.quests) ? base.quests : []), ...held] };
@@ -169,7 +213,7 @@ const withHeldQuests = (questState, held) => {
 
 // The quest spine (night/questSpine.js) rides in the quest log's record as `spine`. The store holds it apart from the log
 // the quest hook mirrors, so it joins here; a world with no spine record writes the log as it was.
-const withSpine = (questState, spine) => (isPlainObject(spine) ? { ...(isPlainObject(questState) ? questState : {}), spine } : questState);
+const withSpine = (questState: Bag | null, spine: QuestSpine | null | undefined): (Bag & { spine?: QuestSpine }) | null => (spine ? { ...questState, spine } : questState);
 
 // Inventory keys no build spends any more: the crystal currency and the wand it bought (DECISIONS 2026-10-28 W1-H item
 // 6), the pickaxe, a weapon below the sword every profile holds, whose line the Forge's blades replace (2026-10-29
@@ -177,7 +221,7 @@ const withSpine = (questState, spine) => (isPlainObject(spine) ? { ...(isPlainOb
 // leave every live container on load, each bag of the inventory and each chest, so nothing shows a dead item and no
 // chest can hand one back to the bag, and ride the tombstone back into the same container in the save, for one
 // SAVE_VERSION like the progression keys.
-export const RETIRED_INVENTORY_KEYS = Object.freeze([
+export const RETIRED_INVENTORY_KEYS: readonly string[] = Object.freeze([
   'crystals', 'wand', 'pickaxe',
   'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh',
   // No path gave either scroll and no effect read one (TRIAGE:item-economy-after-the-cut).
@@ -188,19 +232,19 @@ export const RETIRED_INVENTORY_KEYS = Object.freeze([
  * `equipment` with a retired pickaxe in hand replaced by the sword, the first blade of the Forge's line (damage 8 to 10,
  * so no hand gets weaker); the same object when the hand holds anything else. Pure.
  */
-export function liveEquipment(equipment) {
+export function liveEquipment(equipment: GameState['equipment']): GameState['equipment'] {
   return isPlainObject(equipment) && equipment.weapon === 'pickaxe' ? { ...equipment, weapon: 'sword' } : equipment;
 }
 
-const holdsRetired = (items) => isPlainObject(items) && RETIRED_INVENTORY_KEYS.some((k) => Object.prototype.hasOwnProperty.call(items, k));
-const withoutRetired = (items) => Object.fromEntries(Object.entries(items).filter(([k]) => !RETIRED_INVENTORY_KEYS.includes(k)));
-const onlyRetired = (items) => Object.fromEntries(Object.entries(items).filter(([k]) => RETIRED_INVENTORY_KEYS.includes(k)));
-const chestEntries = (chests) => (Array.isArray(chests) ? chests.filter((e) => Array.isArray(e) && e.length === 2) : []);
+const holdsRetired = (items: unknown): items is Items => isPlainObject(items) && RETIRED_INVENTORY_KEYS.some((k) => Object.prototype.hasOwnProperty.call(items, k));
+const withoutRetired = (items: Items): Items => Object.fromEntries(Object.entries(items).filter(([k]) => !RETIRED_INVENTORY_KEYS.includes(k)));
+const onlyRetired = (items: Items): Items => Object.fromEntries(Object.entries(items).filter(([k]) => RETIRED_INVENTORY_KEYS.includes(k)));
+const chestEntries = (chests: unknown): [string, Chest][] => (Array.isArray(chests) ? chests.filter((e) => Array.isArray(e) && e.length === 2) : []);
 
 /** `inventory` with the retired keys taken out of every bag (the same object when it holds none). Pure. */
-export function liveInventory(inventory) {
+export function liveInventory(inventory: GameState['inventory']): GameState['inventory'] {
   if (!isPlainObject(inventory) || !Object.values(inventory).some(holdsRetired)) return inventory;
-  return Object.fromEntries(Object.entries(inventory).map(([bag, items]) => [bag, holdsRetired(items) ? withoutRetired(items) : items]));
+  return Object.fromEntries(Object.entries(inventory).map(([bag, items]) => [bag, holdsRetired(items) ? withoutRetired(items) : items])) as GameState['inventory'];
 }
 
 // A block edit's key: the cell's integer x_y_z (the store's worldBlocks).
@@ -210,35 +254,32 @@ const CELL_KEY = /^-?\d+_-?\d+_-?\d+$/;
  * The block edits of a save that name a cell: its [key, block] pairs whose key is `x_y_z`. A save comes from
  * localStorage and may hold anything, and a key the terrain worker's message cannot split (store
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
- * into the same throw.
- * @param {unknown} blocks a save's world_data.blocks
- * @returns {Array<[string, number]>} (what each cell holds is taken as it was saved)
+ * into the same throw. What each cell holds is taken as it was saved.
  */
-export function liveBlocks(blocks) {
+export function liveBlocks(blocks: unknown): [string, number][] {
   return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && CELL_KEY.test(e[0])) : [];
 }
 
 // A shrine's key: its chunk's integer cx_cz (world/shrines.js landmarkAt, the same place in every world).
 const SHRINE_KEY = /^-?\d+_-?\d+$/;
-const shrineKeys = (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && SHRINE_KEY.test(k)))] : []);
+const shrineKeys = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && SHRINE_KEY.test(k)))] : []);
 
 /**
  * A save's shrine record: the shrines its world has reached, the shrines whose reward chest has been opened and the
  * shrines relit (W3-B), each a list of chunk keys. A save from before the record, or one holding anything else, has
  * reached none and lit none. Pure.
- * @returns {{ reached: string[], rewarded: string[], lit: string[] }}
  */
-export function liveShrines(shrines) {
+export function liveShrines(saved: unknown) {
+  const shrines = isPlainObject(saved) ? saved : null;
   return { reached: shrineKeys(shrines?.reached), rewarded: shrineKeys(shrines?.rewarded), lit: shrineKeys(shrines?.lit) };
 }
 
 /**
  * A save's missions: each mission's own record by its id, as saved, for missions/ to make safe when it reads one. A save
  * from before them has begun none. Pure.
- * @returns {Record<string, object>}
  */
-export function liveMissions(missions) {
-  return isPlainObject(missions) ? Object.fromEntries(Object.entries(missions).filter(([, r]) => isPlainObject(r))) : {};
+export function liveMissions(missions: unknown): GameState['missions'] {
+  return isPlainObject(missions) ? Object.fromEntries(Object.entries(missions).filter((e): e is [string, Bag] => isPlainObject(e[1]))) : {};
 }
 
 /**
@@ -246,33 +287,34 @@ export function liveMissions(missions) {
  * no pair, or chests that are no list, are dropped, as liveBlocks drops its: a hand-edited blob threw in the load's
  * reducer (the deep audit's ultra-state-saves-input-2). Pure.
  */
-export function liveChests(chests) {
-  return chestEntries(chests).map((e) => (isPlainObject(e[1]) && holdsRetired(e[1].inventory)
+export function liveChests(chests: unknown): [string, Chest][] {
+  return chestEntries(chests).map((e): [string, Chest] => (isPlainObject(e[1]) && holdsRetired(e[1].inventory)
     ? [e[0], { ...e[1], inventory: withoutRetired(e[1].inventory) }]
     : e));
 }
 
 // The held keys go under the live ones of the same bag or chest, so a live key of the same name always wins.
-const withHeldInventory = (inventory, held) => {
-  if (!isPlainObject(held) || !isPlainObject(inventory)) return inventory;
-  const out = { ...inventory };
-  for (const [bag, items] of Object.entries(held)) out[bag] = { ...items, ...(isPlainObject(inventory[bag]) ? inventory[bag] : {}) };
-  return out;
+type Inventory = GameState['inventory'];
+const withHeldInventory = (inventory: Inventory | undefined, held: Tombstone['inventory']): Inventory | undefined => {
+  if (!held || !inventory) return inventory;
+  const out: Record<string, Items> = { ...inventory };
+  for (const [bag, items] of Object.entries(held)) out[bag] = { ...items, ...out[bag] };
+  return out as Inventory;
 };
-const withHeldChests = (entries, held) => {
-  if (!isPlainObject(held)) return entries;
+const withHeldChests = (entries: [string, Chest][], held: Tombstone['chests']): [string, Chest][] => {
+  if (!held) return entries;
   return entries.map(([coords, chest]) => (Object.prototype.hasOwnProperty.call(held, coords) && isPlainObject(chest)
     ? [coords, { ...chest, inventory: { ...held[coords], ...(isPlainObject(chest.inventory) ? chest.inventory : {}) } }]
     : [coords, chest]));
 };
 
 /**
- * What `saveData` holds that this build does not write, as `{ progression?, game_state?, quests?, inventory?, chests? }`:
+ * What `saveData` holds that this build does not write:
  * `inventory` maps a bag to its retired keys and `chests` maps a chest's coords to its own. A retired quest in
  * `paidQuestIds` is not held, since this load has claimed it. Pure.
  */
-export function splitTombstone(saveData, paidQuestIds = []) {
-  const bag = {};
+export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): Tombstone {
+  const bag: Tombstone = {};
   if (!isPlainObject(saveData) || !(Number(saveData.version) >= SAVE_VERSION)) return bag;
   const inventory = saveData.player_data?.inventory;
   if (isPlainObject(inventory)) {
@@ -283,8 +325,9 @@ export function splitTombstone(saveData, paidQuestIds = []) {
   if (chests.length) bag.chests = Object.fromEntries(chests.map(([coords, chest]) => [coords, onlyRetired(chest.inventory)]));
   const written = buildSaveData({});
   for (const slice of TOMBSTONE_SLICES) {
-    if (!isPlainObject(saveData[slice])) continue;
-    const unknown = Object.entries(saveData[slice]).filter(([key]) => !Object.prototype.hasOwnProperty.call(written[slice], key));
+    const held = saveData[slice];
+    if (!isPlainObject(held)) continue;
+    const unknown = Object.entries(held).filter(([key]) => !Object.prototype.hasOwnProperty.call(written[slice], key));
     if (unknown.length) bag[slice] = Object.fromEntries(unknown);
   }
   const held = Array.isArray(saveData.questState?.quests)
@@ -295,7 +338,7 @@ export function splitTombstone(saveData, paidQuestIds = []) {
 }
 
 /**
- * The store keys a save records: exactly the keys buildSaveData reads (tests/gates/autosave-trigger-gates traces them),
+ * The store keys a save records: exactly the keys buildSaveData reads,
  * the boss fight's through serializeBossState and the loaded save's own carry, `_tombstone`, among them. A change to
  * any of them schedules an autosave (game/autosave.js).
  */
@@ -307,18 +350,20 @@ export const PERSISTED_KEYS = Object.freeze([
   'questSpine', 'missions', 'travelGear',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
-]);
+] as const);
+/** What buildSaveData may read: a field not listed above would be saved and never cause a save. */
+type Persisted = Partial<Pick<GameState, (typeof PERSISTED_KEYS)[number]>>;
 
 // A vital as a save records it: the value when it is below the maximum, and nothing at full, so a load stands a player
 // saved at full at the maximum it derives (a new world's placeholder 100 is not a wound of a level-1 maximum of 150).
-const wound = (v, max) => (Number.isFinite(v) && v < max ? v : undefined);
+const wound = (v: number | undefined, max: number | undefined) => (v !== undefined && max !== undefined && Number.isFinite(v) && v < max ? v : undefined);
 
 /**
  * A vital as a load restores it: the save's, under the maximum the load derives, or that maximum when the save holds
  * none, or nothing a living player can have (`min` is the least a living player holds: health above 0, mana from 0).
  * A refresh is then no heal (DECISIONS 2026-10-31 item 330). Pure.
  */
-export const loadedVital = (v, max, min) => (Number.isFinite(v) && v >= min ? Math.min(v, max) : max);
+export const loadedVital = (v: unknown, max: number, min: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min ? Math.min(v, max) : max);
 
 /**
  * Where a save stands the player when it is loaded: the centre of the BASE capsule over the body's lower end (a load
@@ -330,21 +375,20 @@ export const loadedVital = (v, max, min) => (Number.isFinite(v) && v >= min ? Ma
  * While a load's spot is pending (`resumeSpawn`, until the Player places the body there), the save keeps that spot: the
  * body is in the sky freeze over the origin until the world is built, then held, and a save then wrote the freeze over
  * the place the world was saved at.
- * @param {{playerRigidBodyRef?: {current: ?{translation: () => {x: number, y: number, z: number}, collider?: (i: number) => ?{halfHeight: () => number, radius: () => number}}}, playerPosition?: object, resumeSpawn?: ?{x: number, y: number, z: number}}} state
  */
-export function savePosition(state) {
+export function savePosition(state: Pick<GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>): Point {
   const r = state.resumeSpawn;
   if (r && [r.x, r.y, r.z].every(Number.isFinite)) return { x: r.x, y: r.y, z: r.z };
   const rb = state.playerRigidBodyRef && state.playerRigidBodyRef.current;
   const t = rb && rb.translation ? rb.translation() : null;
   if (!t) return state.playerPosition;
-  const c = typeof rb.collider === 'function' ? rb.collider(0) : null;
+  const c = rb && typeof rb.collider === 'function' ? rb.collider(0) : null;
   const lift = c ? BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius - c.halfHeight() - c.radius() : 0;
   return { x: t.x, y: t.y + lift, z: t.z };
 }
 
-export function buildSaveData(state, { position } = {}) {
-  const tomb = isPlainObject(state._tombstone) ? state._tombstone : {};
+export function buildSaveData(state: Persisted, { position }: { position?: Point } = {}) {
+  const tomb: Tombstone = state._tombstone ?? {};
   return {
     version: SAVE_VERSION,
     migrated: Array.isArray(tomb.migrated) ? [...tomb.migrated] : [],
@@ -429,9 +473,8 @@ export function buildSaveData(state, { position } = {}) {
  * a save with no position sets no resumeSpawn), no health or mana, so the load stands the player at full as Respawn
  * does, and the death counted in the quest stats. Without it a refresh on the death screen resumes the player alive
  * where they fell.
- * @param {object} saveData a buildSaveData result
  */
-export function asRespawned(saveData) {
+export function asRespawned(saveData: SaveData) {
   const { position: _fell, health: _hp, mana: _mana, ...player } = saveData.player_data || {};
   const qs = saveData.questState;
   const stats = isPlainObject(qs) && isPlainObject(qs.stats) ? qs.stats : null;
@@ -443,7 +486,7 @@ export function asRespawned(saveData) {
 }
 
 /** Forward-compat: normalize legacy inventory keys; tolerate versionless/progression-less saves. */
-export function migrateSaveData(saveData) {
+export function migrateSaveData(saveData: Stored): Stored {
   if (!saveData || typeof saveData !== 'object') return saveData;
   const out = { ...saveData };
   if (out.player_data?.inventory) {
