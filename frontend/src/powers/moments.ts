@@ -118,7 +118,7 @@ export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 /** The Heart is full, and wakes. */
 export function awaken(): boolean {
   if (woken()) return false;
-  if (becomesBeast(build.heart)) return GameMethods.roar!();
+  if (becomesBeast(build.heart) || (S().beastFormActive && GameMethods.roar)) return GameMethods.roar!();
   if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
   Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + AWAKE_MS });
   setWoken(awake.until);
