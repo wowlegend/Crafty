@@ -6,12 +6,13 @@
  *   node scripts/visual/media.mjs [--only home-day,home-night] [--out dir] [--still .3] [--scale 2] [--fps 24]
  *   node scripts/visual/media.mjs --look      one page kept open: a line of `shot moment` in, a picture out, _shots.mjs read again each time
  *
- * It films the dev server's game, where a shot can reach any module of it. Writes <out>/<shot>/0000.jpg and on; --still draws that one moment
- * of each shot (0 to 1) as <out>/<shot>.jpg, which is how to look for a view on a cloud machine. On a Mac it draws on the
- * card (media.yml), elsewhere on the processor (local-eyes.mjs).
+ * It films the dev server's game, where a shot can reach any module of it. Writes <out>/<shot>/0000.jpg and on, and <out>/<shot>.mp4 of them for
+ * media-encode.mjs; --still draws that one moment of each shot (0 to 1) as <out>/<shot>.jpg. On a Mac it draws on the card, elsewhere on the
+ * processor (local-eyes.mjs), which takes four of them about fifteen minutes a film at --scale 1.25.
  * Exit 0 = every shot made; 3 = could not, with the reason.
  */
 import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -81,6 +82,14 @@ const step = (page, o) => page.evaluate(async ({ pose, cycle, at, t, ms, take })
   return take ? window.__grabStep(() => f.clock.step(ms)) : f.clock.step(ms).then(() => null);
 }, o);
 
+/** Draw again. The clouds marched while nothing was drawn are not in the sky's picture, so it starts over; and in small parts, since every tree and
+ *  rock goes to the card in the same frame, and a card held too long may drop its work with all that was sent for it. */
+const see = (page) => page.evaluate(async () => {
+  const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
+  f.see();
+  cloudMap.fresh = true; cloudMap.slice = 32;
+});
+
 /** `shot` set up and standing: the land about it loaded, what it puts there arrived, the light settled. */
 async function stage(page, shot, t) {
   const place = await page.evaluate(async ({ where, ready, begin, each, weather }) => {
@@ -103,13 +112,9 @@ async function stage(page, shot, t) {
   await settle(400);
   await page.evaluate(async () => { const f = window.__film; await f.ready?.(f.tools); f.each = f.next; });
   for (let ms = 0; ms < (shot.wait ?? 0); ms += 100) { await step(page, still); await new Promise((r) => { setTimeout(r, 100); }); }
-  await page.evaluate(async () => {
-    const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
-    f.see();
-    cloudMap.fresh = true; // the clouds marched while nothing was drawn are not in the sky's picture: it starts over
-  });
+  await see(page);
   // What eases in (light, leaves, the frames laid one over another) has settled before the first picture.
-  for (let i = 0; i < Number(arg('settle', process.platform === 'darwin' ? 90 : 12)); i++) await step(page, { ...still, ms: 1000 / 30 });
+  for (let i = 0; i < Number(arg('settle', process.argv.includes('--look') ? 12 : 170)); i++) await step(page, { ...still, ms: 1000 / 30 });
   await page.evaluate(() => { const f = window.__film; return f.begin?.(f.tools); });
   return { still, place };
 }
@@ -127,6 +132,7 @@ async function film(page, name, shot) {
       if (data) save(join(OUT, name, `${String(k).padStart(4, '0')}.jpg`), data);
     }
   }
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(OUT, name, '%04d.jpg'), '-c:v', 'libx264', '-preset', 'fast', '-crf', '8', '-pix_fmt', 'yuv420p', join(OUT, `${name}.mp4`)]);
   say(`${name}: ${total} pictures`);
 }
 
@@ -137,11 +143,7 @@ async function picture(page, name, shot, t, file = name) {
     await page.evaluate(() => window.__film.blind());
     still.t = t;
     for (; still.at < t * shot.seconds * 1000; still.at += 25) await step(page, { ...still, ms: 25 });
-    await page.evaluate(async () => {
-    const f = window.__film, { cloudMap } = await f.tools.use('/src/render/cloudMapNode.ts');
-    f.see();
-    cloudMap.fresh = true; // the clouds marched while nothing was drawn are not in the sky's picture: it starts over
-  });
+    await see(page);
     for (let i = 0; i < 10; i++) await step(page, { ...still, ms: 1 });
   }
   save(join(OUT, `${file}.jpg`), await step(page, { ...still, ms: 1000 / 60, take: true }));

@@ -1,5 +1,5 @@
 // _shots.mjs: every moving picture of the game shown outside it (the README's), as the camera and the scene that make it. media.mjs
-// films them in the running game. A look that changes, or a new thing to see, is a line here and one run of media.yml.
+// films them in the running game. A look that changes, or a new thing to see, is a line here and one run of it.
 //
 //   size      the window filmed, CSS pixels        at        the time of day, 0 dawn, .25 noon, .5 dusk, .75 midnight
 //   seconds   of the finished film                 weather   game/weather.ts, held
@@ -48,6 +48,31 @@ const family = async ({ S, use }) => {
 };
 const stay = ({ t }) => {
   for (const [m, x, z] of window.__family) { m.speed = 0; m.passive = true; m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-3 + Math.sin(t * 6.283) * 2 - x, 29 - z); }
+};
+
+/** The three a player may be, before the village gate: each a friend's body as another player sees it, doing one thing it does best. */
+const heroes = async ({ L, S, store, use, clock }) => {
+  const [{ openWorld, currentPlay, useCoop }, { mobsQuery, ecs }, { EYE_OVER_FEET_M }] = await Promise.all(['/src/net/session.ts', '/src/ecs/world.ts', '/src/net/ui/Friends.tsx'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ withFriends: true });
+  await openWorld();
+  window.__heroes = [[1, -4.6, 24.6, 'Galewing Knives'], [0, -3, 24.9, 'Iron Sword'], [2, -1.4, 24.3, null]].map(([hero, x, z, weapon], i) => ({
+    id: 900 + i, self: false, name: ['', ''], colour: [2, 5, 4][i], x, y: S().getMobGroundLevel(x, z) + EYE_OVER_FEET_M, z, yaw: Math.atan2(x + 3.2, z - 31), pitch: 0, alive: true, grounded: true,
+    dodging: false, gliding: false, held: false, away: false, beast: null, hero, weapon, level: 5, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
+    emote: null, deck: null, seen: true, track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: 0, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
+  }));
+  currentPlay().friends.splice(0, 9, ...window.__heroes);
+  useCoop.setState((c) => ({ version: c.version + 1 }));
+  for (let i = 0; i < 30; i++) await clock.step(33);
+  L.three().scene.traverse((o) => { if (/^friend-(tag|marker)$/.test(o.name)) o.traverse((m) => m.layers.disableAll()); }); // no names over them
+};
+
+const showing = ({ ms }) => {
+  if (ms < 1) { window.__did = 0; return; }
+  const [wayfinder, warden, spellblade] = window.__heroes, now = performance.now();
+  const swing = (f, step, heavy = false) => () => Object.assign(f, { swingAt: now, swingStep: step, heavy }), cast = (f, spell) => () => Object.assign(f, { castAt: now, spell });
+  const acts = [[500, swing(warden, 1)], [950, swing(warden, 2)], [1300, swing(wayfinder, 1)], [1600, swing(warden, 3, true)], [1700, swing(wayfinder, 2)], [2150, swing(wayfinder, 3)], [2400, cast(spellblade, 'lightning')], [3300, cast(spellblade, 'arcane')]];
+  while (acts[window.__did]?.[0] <= ms) acts[window.__did++][1]();
 };
 
 /** The night the moon comes up red, and what comes over the snow with it. */
@@ -133,8 +158,8 @@ export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 6, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
-  ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 6, loop: 0.8, where: atSea, each: sailing, wait: 1500,
-    camera: (t, p) => { const run = t * 6 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
+  ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 5, loop: 0.8, where: atSea, each: sailing, wait: 1500,
+    camera: (t, p) => { const run = t * 5 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 3.4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
   dragon: { size: [1280, 640], at: 0.52, seconds: 6, loop: 0.8, wait: 1500,
     where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/world/bossSystem.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
     ready: ({ L }) => { L.dragon({ pose: 'roar' }); },
@@ -143,6 +168,7 @@ export const SHOTS = {
     camera: (t, p) => ({ eye: inPlace(p, lerp([-5.2, 1.5, 9], [1.2, 2.6, 11], ease(t))), look: inPlace(p, lerp([0.8, 2.2, 0], [2, 3.4, 0], ease(t))), fov: 52 }) },
   'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, wait: 600, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
   family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 50.3, 18], fov: 48 }) },
+  heroes: { size: [1280, 640], at: 0.08, weather: 'fair', seconds: 6, loop: 0.8, ready: heroes, each: showing, begin: () => {}, wait: 3000, camera: (t) => ({ eye: [-3.3 + sway(t, 0.4), 2.1, 29.9], look: [-3, 49.8, 24.6], fov: 34 }) },
   'home-day': { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: WIDE },
   'home-day-tall': { size: [640, 800], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: TALL },
   'home-night': { size: [1280, 720], at: 0.74, weather: 'clear', seconds: 7, loop: 1, ready: comers, each: coming, begin: () => {}, wait: 3000, camera: WIDE },
