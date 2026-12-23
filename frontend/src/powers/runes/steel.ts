@@ -40,7 +40,7 @@ export function crescent(b: Blow, r: number, worth: number, el: Element | null =
   const up = cut.cut === 'down' ? 1.25 : cut.cut === 'across' ? 0.12 : 0.55;
   flights.push({
     kind: 'crescent', el: el ?? 'steel', x: b.from.x + b.dir.x * 1.1, y: b.from.y - 0.25, z: b.from.z + b.dir.z * 1.1, vx: b.dir.x * v, vy: eye.dir.y * v * 0.7, vz: b.dir.z * v,
-    born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: up * -cut.dir,
+    born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: b.slant ?? up * -cut.dir,
   });
   slash(b.heavy ? 2.4 : 1.4, b.from);
 }

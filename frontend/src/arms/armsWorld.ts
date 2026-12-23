@@ -135,7 +135,7 @@ export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFl
   for (let i = due.length - 1; i >= 0; i--) {
     if (due[i].at > now) continue;
     const [d] = due.splice(i, 1);
-    GameMethods.damageMob?.(d.id, d.damage, d.type || 'iceball', d.source || 'player', false);
+    GameMethods.damageMob?.(d.id, d.damage, d.type || 'iceball', d.source || 'player');
   }
   for (let i = pictures.length - 1; i >= 0; i--) if (now - pictures[i].at > pictures[i].life) pictures.splice(i, 1);
   if (dt <= 0) return;
