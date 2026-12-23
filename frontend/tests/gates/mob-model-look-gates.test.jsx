@@ -113,6 +113,14 @@ describe('the mounted MobModel wears the contact sequence', () => {
     await h.unmount();
   });
 
+  it('a creature of a friend\'s squad strikes with its own body when their browser says it struck', async () => {
+    const { h, entity } = await mount('zombie');
+    Object.assign(entity, { isMob: undefined, isCompanion: true, swung: true });
+    await h.step(1);
+    expect(entity.lastAttackTime, 'what its strike clip plays from').toBeGreaterThan(0);
+    await h.unmount();
+  });
+
   it('a killing blow shows its contact before the dissolve, and a mob killed mid-windup drops its danger edge', async () => {
     const { h, entity, parts, hulls } = await mount('zombie');
     entity.windupUntil = T + WINDUP_MS / 2 + 400;

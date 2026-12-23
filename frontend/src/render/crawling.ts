@@ -5,8 +5,7 @@ import type { Object3D } from 'three';
 import { Crawler, type CrawlPlan } from '../motion/crawl.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { kindOf } from '../game/mobMoves.ts';
-import type { Mob } from '../ecs/entity.ts';
-import { sideOf } from './recorded.ts';
+import { sideOf, type Fighter } from './recorded.ts';
 
 interface Kind extends CrawlPlan {
   /** Its size beside the spider's: how far it throws itself about, m. */
@@ -88,7 +87,7 @@ export function makeCrawling(root: Object3D): Crawling {
 }
 
 /** One frame, as render/recorded.ts has it: dt world seconds, now and wnow the wall's clock and the world's, ms. Says whether it is dead. */
-export function stepCrawling(me: Crawling, entity: Mob | null, dt: number, now: number, wnow: number, floorAt: ((x: number, z: number, y: number) => number | null) | null): boolean {
+export function stepCrawling(me: Crawling, entity: Fighter | null, dt: number, now: number, wnow: number, floorAt: ((x: number, z: number, y: number) => number | null) | null): boolean {
   const { body, kind } = me, { ask } = body, { k } = kind, t = (wnow + me.born) / 1000, turn = entity?.rotation || 0;
   let open = 0, bite = 0, stir = 0;
   me.busy = false;

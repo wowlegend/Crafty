@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { EffectComposerContext } from '@react-three/postprocessing';
-import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
+import { HueSaturationEffect, BrightnessContrastEffect, type Effect } from 'postprocessing';
 import { skyFrameRef } from './mood.ts';
 import { liveEffect } from './liveEffect.js';
 
@@ -15,9 +15,10 @@ import { liveEffect } from './liveEffect.js';
 // number and the bloom added after them is lost: a black hole in the glow round every fire of the dragon's arena. So
 // neither effect hands one on; render/nodePostFx.jsx brightnessContrastNode is the same for WebGPU.
 const FLOOR = 'outputColor.rgb=max(outputColor.rgb,0.0);}';
-function floorAtBlack(effect: { getFragmentShader(): string; setFragmentShader(shader: string): void }) {
-  const shader = effect.getFragmentShader();
-  if (!shader.endsWith(FLOOR)) effect.setFragmentShader(shader.replace(/\}\s*$/, FLOOR));
+function floorAtBlack(effect: Effect) {
+  const own = effect as unknown as { getFragmentShader(): string; setFragmentShader(shader: string): void }; // kept for its subclasses
+  const shader = own.getFragmentShader();
+  if (!shader.endsWith(FLOOR)) own.setFragmentShader(shader.replace(/\}\s*$/, FLOOR));
 }
 
 export const MoodGradeDriver = () => {
