@@ -6,7 +6,7 @@
 // corrections; seen from the deck, that tenth is nothing. The leader still decides who has the wheel, takes her back the
 // moment that player lets go, falls, or is not heard from, and keeps where she lies. Alone, all of this is one comparison.
 import { useGameStore } from '../store/useGameStore';
-import { act, inSession, leadsWorld, onAct, type Actor } from '../net/role.ts';
+import { act, inSession, isNumber, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import { shareVessel, type VesselPose } from '../net/vessels.ts';
 import type { Hull, Way } from './sail.ts';
@@ -81,16 +81,16 @@ export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly:
       if (helm() === 0 && inSession() && leadsWorld() && document.visibilityState === 'hidden') { setHelm(NOBODY); Object.assign(hull, { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 }); }
     },
   });
-  onAct('ship.helm', (args: { take?: unknown } | null, by) => {
+  onAct('ship.helm', (args, by) => {
     if (args?.take !== true) { if (helm() === by.id) setHelm(NOBODY); return; }
     if (helm() === NOBODY && Math.hypot(by.x - hull.x, by.z - hull.z) < REACH_M) setHelm(by.id);
   });
-  onAct('ship.fire', (args: Partial<Shot> | null, by) => {
+  onAct('ship.fire', (args, by) => {
     const { at, v, left } = args ?? {}, now = performance.now();
-    if (helm() !== by.id || !isTriple(at) || !isTriple(v) || !Number.isFinite(left) || now - shotAt < 450) return;
+    if (helm() !== by.id || !isTriple(at) || !isTriple(v) || !isNumber(left) || now - shotAt < 450) return;
     if (Math.hypot(at[0] - hull.x, at[2] - hull.z) > REACH_M || Math.hypot(...v) > 140) return;
     shotAt = now;
-    fly(at, v, Math.min(5, Math.max(0, left!)));
+    fly(at, v, Math.min(5, Math.max(0, left)));
   });
   onAct('ship.call', (_args, by) => call(by));
 }

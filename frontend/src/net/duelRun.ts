@@ -36,14 +36,14 @@ export function createDuelRun() {
       const from = by && all().find((p) => p.id === by.id);
       if (from?.alive && mayDuel(store.getState())) write(ask(from, nearby(from, all())));
     }),
-    onAct('duel.answer', (yes, by) => { if (by) write(answer(duel(), by.id, yes === true, all())); }),
+    onAct('duel.answer', (yes: unknown, by) => { if (by) write(answer(duel(), by.id, yes === true, all())); }),
     onAct('duel.quit', (_, by) => { if (by) write(leave(duel(), by.id)); }),
     onAct('duel.hit', (a, by) => {
       const now = performance.now();
       const from = all().find((p) => p.id === by?.id), to = all().find((p) => p.id === a?.to);
-      const next = strike(duel(), from, to, a?.k, now - (last.get(`${by?.id} ${a?.to}`) ?? -Infinity));
+      const next = strike(duel(), from, to, a?.k, now - (last.get(`${by.id} ${a?.to}`) ?? -Infinity));
       if (next === duel()) return;
-      last.set(`${by.id} ${a.to}`, now);
+      last.set(`${by.id} ${a?.to}`, now);
       write(next);
     }),
     store.subscribe((s, was) => { if (s.duel !== was.duel) heard(s.duel); }),
