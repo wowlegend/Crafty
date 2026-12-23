@@ -16,7 +16,7 @@ export async function loadPack(get: (name: string) => Promise<ArrayBuffer>, pict
     const out = new Uint8Array(c.n * c.stride); if (c.codec === 'v') MeshoptDecoder.decodeVertexBuffer(out, c.n, c.stride, from); else MeshoptDecoder.decodeIndexBuffer(out, c.n, 4, from); return out;
   };
   const data = Object.fromEntries(Object.entries(man.arrays).map(([n, a]) => [n, take(a)]));
-  const parts = man.parts.map(({ v, i, ...p }) => ({ ...p, points: take(v), index: new Uint32Array(take(i).buffer), lods: p.lods ?? [{ first: 0, n: p.ni, error: 0 }] }));
+  const parts = man.parts.map(({ v, i, ...p }) => ({ ...p, points: take(v), index: new Uint32Array(take(i).buffer) }));
   const pictures = Object.fromEntries(await Promise.all(Object.entries(man.tex).map(async ([n, t]): Promise<[string, Picture]> => {
     if (t.data) return [n, { format: 'rgb9e5ufloat', w: t.w!, h: t.h!, layers: 1, data: take(t.data) }];
     const [colour, alpha] = await Promise.all(t.files!.map(async (f) => picture(await get(f)))), layers = t.layers ?? 1; if (alpha) for (let i = 0; i < colour.rgba.length; i += 4) colour.rgba[i + 3] = alpha.rgba[i];

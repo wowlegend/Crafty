@@ -21,9 +21,10 @@ fn squeeze(c: vec3f) -> vec3f { return c / (1. + max(c.r, max(c.g, c.b))); }
 fn loosen(c: vec3f) -> vec3f { return c / max(1. - max(c.r, max(c.g, c.b)), 1e-3); }
 fn ycc(c: vec3f) -> vec3f { return vec3f(dot(c, vec3f(.25, .5, .25)), dot(c, vec3f(.5, 0., -.5)), dot(c, vec3f(-.25, .5, -.25))); }
 fn rgb(c: vec3f) -> vec3f { let t = c.x - c.z; return vec3f(t + c.y, c.x + c.z, t - c.y); }
-/** The past, sharper than a plain blend of four points: Catmull and Rom's curve in five looks. */
+override EDGE = -.5;
+/** The past, sharper than a plain blend of four points: Catmull and Rom's curve in five looks. More edge than theirs rings, and each frame rings louder. */
 fn before(uv: vec2f) -> vec4f {
-  let size = vec2f(textureDimensions(past)); let p = uv * size; let c = floor(p - .5) + .5; let f = p - c; let w0 = f * (-.5 + f * (1. - .5 * f)); let w1 = 1. + f * f * (-2.5 + 1.5 * f); let w2 = f * (.5 + f * (2. - 1.5 * f)); let w3 = f * f * (-.5 + .5 * f);
+  let size = vec2f(textureDimensions(past)); let p = uv * size; let c = floor(p - .5) + .5; let f = p - c; let w0 = EDGE * f * (1. + f * (f - 2.)); let w1 = 1. + f * f * ((EDGE + 2.) * f - EDGE - 3.); let w2 = f * (-EDGE + f * (2. * EDGE + 3. - (EDGE + 2.) * f)); let w3 = EDGE * f * f * (1. - f);
   let w12 = w1 + w2; let t0 = (c - 1.) / size; let t3 = (c + 2.) / size; let t12 = (c + w2 / w12) / size; let a = w12.x * w0.y; let b = w0.x * w12.y; let m = w12.x * w12.y; let d = w3.x * w12.y; let e = w12.x * w3.y; let mid = textureSampleLevel(past, smpClamp, t12, 0.);
   let s = a * textureSampleLevel(past, smpClamp, vec2f(t12.x, t0.y), 0.).rgb + b * textureSampleLevel(past, smpClamp, vec2f(t0.x, t12.y), 0.).rgb + m * mid.rgb + d * textureSampleLevel(past, smpClamp, vec2f(t3.x, t12.y), 0.).rgb + e * textureSampleLevel(past, smpClamp, vec2f(t12.x, t3.y), 0.).rgb;
   return vec4f(max(s / (a + b + m + d + e), vec3f(0.)), mid.a);
@@ -49,7 +50,7 @@ struct Round { @location(0) mean: vec4f, @location(1) dev: vec4f, @location(2) d
   if (any(uv < vec2f(0.)) || any(uv > vec2f(1.)) || M.first > .5) { return vec4f(loosen(me), .5); }
   let was = before(uv); var h = ycc(squeeze(was.rgb)); let pace = length((uv - i.uv) * vec2f(textureDimensions(past))); let hid = textureLoad(roundDeep, near, 0).z; let e = dev * mix(1.35, 1., smoothstep(.5, 4., pace)) + 2e-4; let q = abs((h - mean) / e); let far = max(q.x, max(q.y, q.z)); h = select(h, mean + (h - mean) / far, far > 1.);
   // a point of the frame that fell right here counts for much, one that fell half a step away for little
-  let mine = mix(me, bestLight, smoothstep(.15, .6, best)); let trust = clamp(best, .04, 1.); let count = min(was.a / max(sqrt(far), 1.), M.keep) * (1. - hid); return vec4f(loosen(rgb(mix(h, ycc(mine), trust / (count + trust)))), count + trust);
+  let mine = mix(mix(me, bestLight, smoothstep(.15, .6, best)), rgb(mean), hid * .6); let trust = clamp(best, .04, 1.); let count = min(was.a / max(sqrt(far), 1.), mix(M.keep, M.pad.x, smoothstep(.02, .15, pace))) * (1. - hid * select(.7, 1., far > 1.)); return vec4f(loosen(rgb(mix(h, ycc(mine), trust / (count + trust)))), count + trust);
 }
 @fragment fn still(i: V) -> @location(0) vec4f {
   let small = vec2f(textureDimensions(now)); let ratio = f32(textureDimensions(past).x) / small.x; let p = i.uv * small - M.jitter; let near = vec2i(floor(p)); let most = vec2i(small) - 1; var sum = vec3f(0.); var weight = 0.; var wide = vec3f(0.); var wideWeight = 0.;
@@ -67,6 +68,10 @@ export class Steady {
     this.frame = device.createBindGroup({ layout: f, entries: [{ binding: 0, resource: { buffer: frame } }, { binding: 2, resource: device.createSampler({ minFilter: 'linear', magFilter: 'linear' }) }] });
     ['around', 'moving', 'still'].forEach((entryPoint, i) => { this.pipes[entryPoint] = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [f, this.layouts[i]] }), vertex: { module }, fragment: { module, entryPoint, targets: i ? [{ format: HDR }] : [{ format: HDR }, { format: HDR }, { format: HDR }] } }); });
   }
+  /** For whoever moves the picture on: how far each place went across, how far down, and how far off it is. */
+  get flow(): [GPUTexture, GPUTexture, GPUTexture] { return [this.round[0], this.round[1], this.round[2 + this.flip]]; }
+  /** How much of the past counts where things move, in frames that fell just right: every move softens it, so more is worse. */
+  brisk = 1.5;
   /** Begins the picture again with the next frame. */
   clear() { this.count = 0; this.wasStill = false; }
   /** How many frames are in the picture. */
@@ -76,7 +81,7 @@ export class Steady {
     if (this.both[0]?.width !== w || this.both[0]?.height !== h) { for (const t of this.both) t.destroy(); this.both = [0, 1].map((i) => make(`steady${i}`, w, h)); this.count = 0; } if (this.round[0]?.width !== now.width || this.round[0]?.height !== now.height) { for (const t of this.round) t.destroy(); this.round = [0, 1, 2, 3].map((i) => make(`round${i}`, now.width, now.height)); }
     // a move that ends goes on from what is there, which counts for the few frames it is worth
     this.count = still && this.wasStill ? this.count + 1 : Math.min(this.count, still ? 8 : 60) + 1; this.wasStill = still;
-    const from = this.both[this.turn], to = this.both[this.turn = 1 - this.turn]; this.device.queue.writeBuffer(this.uni, 0, new Float32Array([still ? 1 : 0, this.count < 2 ? 1 : 0, keep, 0.42, jitter[0], -jitter[1], 0, 0]));
+    const from = this.both[this.turn], to = this.both[this.turn = 1 - this.turn]; this.device.queue.writeBuffer(this.uni, 0, new Float32Array([still ? 1 : 0, this.count < 2 ? 1 : 0, keep, 0.42, jitter[0], -jitter[1], this.brisk, 0]));
     const pass = (name: string, layout: number, into: GPUTexture[], e: [number, GPUBindingResource][]) => { const p = enc.beginRenderPass({ colorAttachments: into.map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), timestampWrites: stamp('steady') }); p.setPipeline(this.pipes[name]); p.setBindGroup(0, this.frame); p.setBindGroup(1, this.device.createBindGroup({ layout: this.layouts[layout], entries: e.map(([binding, resource]) => ({ binding, resource })) })); p.draw(3); p.end(); };
     if (still) pass('still', 2, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }]]);
     else { const deep = this.round[2 + (this.flip = 1 - this.flip)]; pass('around', 0, [this.round[0], this.round[1], deep], [[0, now.createView()], [1, depth.createView()], [6, went.createView()], [7, this.round[3 - this.flip].createView()]]); pass('moving', 1, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }], [4, this.round[0].createView()], [5, this.round[1].createView()], [8, deep.createView()]]); }

@@ -14,7 +14,7 @@ async function picture(file: ArrayBuffer) {
   const b = await createImageBitmap(new Blob([file]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true })!; c.drawImage(b, 0, 0);
   const d = c.getImageData(0, 0, b.width, b.height); return { w: b.width, h: b.height, rgba: new Uint8Array(d.data.buffer) };
 }
-const SIZE = 57e6; let brought = 0;
+const SIZE = 58e6; let brought = 0;
 async function get(name: string): Promise<ArrayBuffer> {
   const r = await fetch(at + name); if (!r.ok || !r.body) throw new Error(`${name}: ${r.status}`); const bits: Uint8Array<ArrayBuffer>[] = [];
   for (const reader = r.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); brought += value.length; bar.style.width = `${Math.min(100, brought / SIZE * 100)}%`; }
@@ -27,7 +27,7 @@ async function start() {
   const wrong: string[] = []; device.addEventListener('uncapturederror', (e) => { if (wrong.push(e.error.message) < 5) console.error(e.error.message); });
   const pack = await loadPack(get, picture); words.textContent = 'Planting it'; await new Promise((f) => setTimeout(f, 30));
   const format = navigator.gpu.getPreferredCanvasFormat(), surface = canvas.getContext('webgpu')!; surface.configure({ device, format, alphaMode: 'opaque' });
-  const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor); stage.scale = Number(ask.get('fine') ?? 0.6);
+  const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor); stage.scale = Number(ask.get('fine') ?? 0.6); stage.parts = Number(ask.get('parts') ?? 2); let paused = ask.has('still');
   if (ask.has('film')) { stage.vista.set.airSteps = 8; await film({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
   if (ask.has('bench')) { words.textContent = 'Timing it'; await bench({ device, adapter, stage, clock, surface, canvas, wrong }, ask.get('bench') || 'card'); return; }
 
@@ -35,14 +35,14 @@ async function start() {
   const other = document.createElement('button'); other.textContent = 'Blender\u2019s picture (C)'; other.onclick = () => show(blender.style.visibility !== 'visible'); foot.append(other);
   const hint = document.createElement('span'); hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb walks, right thumb looks' : 'WASD walks, drag looks, Shift runs'; foot.append(hint);
   /** Blender drew these places from these very spots, so its picture lies over the live one point for point. */
-  function show(on: boolean) { if (on) { walker.go(walker.place); blender.src = `${at}blender-${PLACES[walker.place].name}.webp`; } blender.style.visibility = on ? 'visible' : 'hidden'; other.setAttribute('aria-pressed', String(on)); }
+  function show(on: boolean) { paused = on || ask.has('still'); if (on) { walker.go(walker.place); blender.src = `${at}blender-${PLACES[walker.place].name}.webp`; } blender.style.visibility = on ? 'visible' : 'hidden'; other.setAttribute('aria-pressed', String(on)); }
   addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'KeyC') show(blender.style.visibility !== 'visible'); else if (/^Digit[1-9]$/.test(e.code) && PLACES[Number(e.code[5]) - 1]) { walker.go(Number(e.code[5]) - 1); show(false); } });
 
   let last = performance.now(), before = '', shown = 0; const times: number[] = []; let scale = Number(ask.get('scale') ?? 0);
   function frame(now: number) {
-    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); times.push(now - last); if (times.length > 60) times.shift(); last = now; walker.step(dt);
+    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); times.push(now - last); if (times.length > 60) times.shift(); last = now; walker.step(dt); if (!paused) stage.vista.time += dt;
     const box = [canvas.clientWidth * devicePixelRatio, canvas.clientHeight * devicePixelRatio], fit = scale || Math.min(1, Math.sqrt(2560 * 1440 / (box[0] * box[1]))), w = Math.max(8, Math.round(box[0] * fit)), h = Math.max(8, Math.round(box[1] * fit)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; before = ''; }
-    const view: View = walker.view(w / h), key = JSON.stringify(view), still = key === before; before = key; if (still && stage.steady.depthOf > 400) return;
+    const view: View = walker.view(w / h), key = JSON.stringify(view), still = key === before && paused; before = key; if (still && stage.steady.depthOf > 400) return;
     clock?.start(); const enc = device.createCommandEncoder(); stage.draw(enc, view, w, h, surface.getCurrentTexture().createView(), still, clock?.stamp); const back = clock?.finish(enc); device.queue.submit([enc.finish()]); back?.();
     if (now - shown > 500) { shown = now; const f = clock?.frames.at(-1), mean = times.reduce((a, b) => a + b, 0) / times.length; count.textContent = `${Math.round(1000 / mean)} frames a second${f ? `\n${f.whole.toFixed(1)} ms on the card` : ''}\n${w} x ${h}`; }
   }

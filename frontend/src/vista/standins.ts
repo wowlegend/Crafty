@@ -7,7 +7,7 @@ import type { Look } from './cull.ts';
  * stands before and behind stays right. What is near is always drawn leaf by leaf, and so is anything whose picture is not ready.
  */
 type V3 = [number, number, number];
-type Clump = { tree: boolean; centre: V3; half: V3; reach: number; members: number[]; spot?: Spot; from?: V3; fine?: number; seen: number; state: number };
+type Clump = { tree: boolean; centre: V3; half: V3; reach: number; members: number[]; spot?: Spot; from?: V3; fine?: number; seen: number; state: number; wait: number };
 type Spot = { x: number; y: number; w: number; h: number };
 type Rect = { l: number; r: number; b: number; t: number; x: V3; y: V3; z: V3; d: number };
 
@@ -22,6 +22,7 @@ struct Tile { vp: mat4x4f, rect: vec4f, eye: vec4f, x: vec4f, y: vec4f, z: vec4f
 /** Keeps a list of free room in the big picture: shelves of a few heights, each cut into lengths. */
 class Shelves {
   private shelves: { y: number; h: number; free: [number, number][] }[] = []; private top = 0; private w: number; private h: number;
+  get size() { return this.w * this.h; }
   constructor(w: number, h: number) { this.w = w; this.h = h; }
   take(w: number, h: number): Spot | null {
     const H = Math.max(32, Math.ceil(2 ** (Math.ceil(Math.log2(h) * 2) / 2) / 8) * 8), W = Math.ceil(w / 16) * 16; if (W > this.w) return null;
@@ -74,7 +75,7 @@ export class StandIns {
   tiles: GPUBuffer; state: GPUBuffer; private which: GPUBuffer; private shown: GPUBuffer; private kept: GPUTexture; private keptOff: GPUTexture; private lit: GPUTexture; private litOff: GPUTexture; depth: GPUTexture; gbuffer: GPUTexture[];
   private lightPipe: GPURenderPipeline; private showPipe: GPURenderPipeline; private lightGroups: GPUBindGroup[]; private showGroup: GPUBindGroup; private frame = 0; private fresh: number[] = []; private from = new Map<number, [number, number]>(); private seen = 0;
   /** Nearest a stand-in may be, how many points it may be wrong by, how much finer than the frame it is drawn, how many new ones a frame, and how many points those may have in all. */
-  set = { near: 9, wrong: 0.9, fine: 1.25, most: 24, room: 6e5 }; stats = { shown: 0, fresh: 0, leafy: 0 };
+  set = { near: 9, wrong: 0.9, fine: 1.25, most: 24, room: 6e5 }; stats = { shown: 0, fresh: 0, leafy: 0, full: 0, held: 0, wants: 0, thin: 1 }; private thin = 1;
   constructor(device: GPUDevice, bounds: Float32Array, own: boolean[], keptFormats: GPUTextureFormat[], layouts: { lit: GPUBindGroupLayout; kept: GPUBindGroupLayout; frame: GPUBindGroupLayout }, room: [number, number] = [4096, 4096], cell = 3) {
     this.device = device; this.shelves = new Shelves(...room); const n = bounds.length / 6; this.stateData = new Uint32Array(n);
     // a tree is a clump of its own, and what grows on the ground goes by the square it stands in
@@ -82,7 +83,7 @@ export class StandIns {
     if (by.size > MOST) throw new Error(`${by.size} clumps`);
     this.clumps = [...by.values()].map((members) => {
       const lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9]; for (const i of members) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], bounds[i * 6 + k]); hi[k] = Math.max(hi[k], bounds[i * 6 + 3 + k]); }
-      const half = lo.map((v, k) => (hi[k] - v) / 2) as V3; return { tree: own[members[0]], centre: lo.map((v, k) => (v + hi[k]) / 2) as V3, half, reach: Math.hypot(...half), members, seen: 0, state: 0 };
+      const half = lo.map((v, k) => (hi[k] - v) / 2) as V3; return { tree: own[members[0]], centre: lo.map((v, k) => (v + hi[k]) / 2) as V3, half, reach: Math.hypot(...half), members, seen: 0, state: 0, wait: 0 };
     });
     const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, buf = (size: number) => device.createBuffer({ size, usage: S }), U = GPUTextureUsage, warm: GPUTextureFormat = device.features.has('rg11b10ufloat-renderable') ? 'rg11b10ufloat' : 'rgba16float', tex = (size: number[], format: GPUTextureFormat, usage: number) => device.createTexture({ size, format, usage });
     this.tiles = buf(this.tileData.byteLength); this.state = buf(n * 4); this.which = buf(256); this.shown = buf(MOST * 4);
@@ -105,7 +106,7 @@ export class StandIns {
   }
   /** Decides, for this eye, what is drawn leaf by leaf, what has a stand-in, and which are drawn anew. */
   plan(look: Look): boolean {
-    this.frame++; const eye = look.eye as V3, { near, wrong, fine, most } = this.set, wants: { i: number; worth: number }[] = [], shown: number[] = []; this.dirty.clear(); let leafy = 0;
+    this.frame++; const eye = look.eye as V3, { near, wrong, fine, most } = this.set, px = look.pxPerMetre * this.thin, wants: { i: number; worth: number }[] = [], shown: number[] = []; this.dirty.clear(); let leafy = 0;
     this.clumps.forEach((c, i) => {
       const dx = c.centre[0] - eye[0], dy = c.centre[1] - eye[1], dz = c.centre[2] - eye[2], d = Math.hypot(dx, dy, dz); let out = -1e9; for (const p of look.planes) out = Math.max(out, -(p[0] * c.centre[0] + p[1] * c.centre[1] + p[2] * c.centre[2] + p[3]) - c.reach); let state = 0;
       // how far to the box round it, and not to a ball: a tall tree is thin
@@ -113,25 +114,28 @@ export class StandIns {
       if (away > near) {
         if (c.from && c.spot) {
           const f = c.from, ax = c.centre[0] - f[0], ay = c.centre[1] - f[1], az = c.centre[2] - f[2], was = Math.hypot(ax, ay, az), turn = Math.sqrt(Math.max(0, 1 - ((ax * dx + ay * dy + az * dz) / (was * d)) ** 2)), thick = Math.min(c.reach, 0.5 * Math.hypot(c.half[0], c.half[2]) + 0.3);
-          const off = turn * thick / d * look.pxPerMetre + Math.abs(Math.log(was / d)) * 5 + Math.abs(Math.log((c.fine || 0.2) / look.pxPerMetre)) * 5; if (off < wrong * 5) state = 1; if (off > wrong && out < d * 0.15) wants.push({ i, worth: off + (out < 0 ? 100 : 0) }); if (state && out < 0) shown.push(i);
-        } else if (out < d * 0.15) wants.push({ i, worth: (out < 0 ? 1000 : 50) + c.members.length / d });
+          const off = turn * thick / d * look.pxPerMetre + Math.abs(Math.log(was / d)) * 5 + Math.abs(Math.log((c.fine || 0.2) / px)) * 5; if (off < wrong * 5) state = 1; if (off > wrong && out < d * 0.15 && c.wait < this.frame) wants.push({ i, worth: off + (out < 0 ? 100 : 0) }); if (state && out < 0) shown.push(i);
+        } else if (out < d * 0.15 && c.wait < this.frame) wants.push({ i, worth: (out < 0 ? 1000 : 50) + c.members.length / d });
         if (out < 0) c.seen = this.frame;
       }
       if (!state && out < 0) leafy++; if (c.state !== state) { c.state = state; this.dirty.add(i); }
     });
+    let held = 0; for (const c of this.clumps) if (c.spot) held += c.spot.w * c.spot.h;
     // new ones go side by side into the drawing, tallest first, as many as fit
-    wants.sort((a, b) => b.worth - a.worth); this.fresh = []; let x = 0, y = 0, row = 0, room = this.set.room; const jobs: { i: number; c: Clump; q: Rect; w: number; h: number }[] = [], k = look.pxPerMetre * fine; for (const { i } of wants.slice(0, most)) { const c = this.clumps[i], q = this.fit(c, eye), w = Math.min(DRAW[0], Math.ceil((q.r - q.l) * k) + 2), h = Math.min(DRAW[1], Math.ceil((q.t - q.b) * k) + 2); room -= w * h; if (room < 0 && jobs.length) break; jobs.push({ i, c, q, w, h }); } jobs.sort((a, b) => b.h - a.h);
+    wants.sort((a, b) => b.worth - a.worth); this.fresh = []; let full = 0, x = 0, y = 0, row = 0, room = this.set.room; const jobs: { i: number; c: Clump; q: Rect; w: number; h: number }[] = [], k = px * fine; for (const { i } of wants) { if (jobs.length >= most) break; const c = this.clumps[i], q = this.fit(c, eye), A = (q.r - q.l) * (q.t - q.b) * k * k; if (A > 12e5) { c.wait = this.frame + 90; continue; } const w = Math.min(DRAW[0], Math.ceil((q.r - q.l) * k) + 2), h = Math.min(DRAW[1], Math.ceil((q.t - q.b) * k) + 2); room -= w * h; if (room < 0 && jobs.length) break; jobs.push({ i, c, q, w, h }); } jobs.sort((a, b) => b.h - a.h);
     for (const { i, c, q, w, h } of jobs) {
       if (x + w > DRAW[0]) { x = 0; y += row; row = 0; } if (y + h > DRAW[1]) continue;
-      if (!c.spot || c.spot.w < w || c.spot.h < h || c.spot.w > w * 2 + 32) { if (c.spot) { this.shelves.give(c.spot); c.spot = undefined; } c.spot = this.shelves.take(w, h) ?? this.makeRoom(w, h) ?? undefined; if (!c.spot) { c.from = undefined; if (c.state) { c.state = 0; this.dirty.add(i); } continue; } }
-      row = Math.max(row, h); c.from = [...eye]; c.fine = look.pxPerMetre; if (!c.state && !shown.includes(i)) shown.push(i); c.state = 1 | ((i + 1) << 1); this.dirty.add(i); this.fresh.push(i); this.from.set(i, [x, y]);
+      if (!c.spot || c.spot.w < w || c.spot.h < h || c.spot.w > w * 2 + 32) { if (c.spot) { this.shelves.give(c.spot); c.spot = undefined; } c.spot = this.shelves.take(w, h) ?? this.makeRoom(w, h) ?? undefined; if (!c.spot) { full++; c.wait = this.frame + 20; c.from = undefined; if (c.state) { c.state = 0; this.dirty.add(i); } continue; } }
+      row = Math.max(row, h); c.from = [...eye]; c.fine = px; if (!c.state && !shown.includes(i)) shown.push(i); c.state = 1 | ((i + 1) << 1); this.dirty.add(i); this.fresh.push(i); this.from.set(i, [x, y]);
       // the picture's own view: forward to the middle, cut to the clump's edges, from one to nothing in depth
       const { l, r, b, t, x: X, y: Y, z: Z, d } = q, sx = 2 / (r - l), sy = 2 / (t - b), ox = -(r + l) / (r - l), oy = -(t + b) / (t - b), e = [X, Y, Z].map((a) => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2])), T = this.tileData, o = i * TILE_BYTES / 4;
       for (let k = 0; k < 3; k++) { T[o + k * 4] = sx * X[k] + ox * Z[k]; T[o + k * 4 + 1] = sy * Y[k] + oy * Z[k]; T[o + k * 4 + 2] = 0; T[o + k * 4 + 3] = Z[k]; } T[o + 12] = sx * e[0] + ox * e[2]; T[o + 13] = sy * e[1] + oy * e[2]; T[o + 14] = 0.05; T[o + 15] = e[2];
       T.set([w / DRAW[0], h / DRAW[1], (2 * x + w) / DRAW[0] - 1, 1 - (2 * y + h) / DRAW[1], ...eye, d, ...X, l, ...Y, b, ...Z, c.tree ? 1 : 0, c.spot.x, c.spot.y, c.spot.x + w, c.spot.y + h, r, t, c.centre[1] - c.half[1], 0], o + 16); this.device.queue.writeBuffer(this.tiles, i * TILE_BYTES, T, o, TILE_BYTES / 4); x += w;
     }
+    // when there is no more room every picture gets a little smaller, and grows again once there is
+    if (full) this.thin = Math.max(0.5, this.thin * 0.94); else if (this.thin < 1 && this.frame % 60 === 0 && held < 0.6 * this.shelves.size) this.thin = Math.min(1, this.thin * 1.06);
     for (const i of this.dirty) for (const m of this.clumps[i].members) this.stateData[m] = this.clumps[i].state; if (this.dirty.size) this.device.queue.writeBuffer(this.state, 0, this.stateData);
-    this.seen = shown.length; if (this.seen) this.device.queue.writeBuffer(this.shown, 0, new Uint32Array(shown)); if (this.fresh.length) this.device.queue.writeBuffer(this.which, 0, new Uint32Array(this.fresh)); this.stats = { shown: this.seen, fresh: this.fresh.length, leafy }; return this.fresh.length > 0;
+    this.seen = shown.length; if (this.seen) this.device.queue.writeBuffer(this.shown, 0, new Uint32Array(shown)); if (this.fresh.length) this.device.queue.writeBuffer(this.which, 0, new Uint32Array(this.fresh)); this.stats = { shown: this.seen, fresh: this.fresh.length, leafy, full, held: Math.round(held / 1e4) / 100, wants: wants.length, thin: Math.round(this.thin * 100) / 100 }; return this.fresh.length > 0;
   }
   /** Lets go of the pictures nobody has looked at for longest. */
   private makeRoom(w: number, h: number): Spot | null {

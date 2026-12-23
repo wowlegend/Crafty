@@ -35,6 +35,12 @@ const LAST = SHARED + /* wgsl */ `
 @group(1) @binding(1) var glowB: texture_2d<f32>;
 @group(1) @binding(2) var glowC: texture_2d<f32>;
 @group(1) @binding(3) var around: texture_2d<f32>;
+@group(1) @binding(4) var aside: texture_2d<f32>;      // how far to the side to look, when the picture is moved on (warp.ts)
+fn sharp(uv: vec2f) -> vec3f {
+  let size = vec2f(textureDimensions(a)); let p = uv * size; let c = floor(p - .5) + .5; let f = p - c; let w0 = f * (-.5 + f * (1. - .5 * f)); let w1 = 1. + f * f * (-2.5 + 1.5 * f); let w2 = f * (.5 + f * (2. - 1.5 * f)); let w3 = f * f * (-.5 + .5 * f);
+  let w = w1 + w2; let t0 = (c - 1.) / size; let t3 = (c + 2.) / size; let t = (c + w2 / w) / size; let k = vec4f(w.x * w0.y, w0.x * w.y, w3.x * w.y, w.x * w3.y); let m = w.x * w.y;
+  return max(k.x * textureSampleLevel(a, smp, vec2f(t.x, t0.y), 0.).rgb + k.y * textureSampleLevel(a, smp, vec2f(t0.x, t.y), 0.).rgb + m * textureSampleLevel(a, smp, t, 0.).rgb + k.z * textureSampleLevel(a, smp, vec2f(t3.x, t.y), 0.).rgb + k.w * textureSampleLevel(a, smp, vec2f(t.x, t3.y), 0.).rgb, vec3f(0.)) / (k.x + k.y + k.z + k.w + m);
+}
 /** AgX, as Blender has it. */
 fn film(c0: vec3f) -> vec3f {
   let A = mat3x3f(.6274, .0691, .0164, .3293, .9195, .0880, .0433, .0113, .8956); let B = mat3x3f(.856627153315983, .137318972929847, .11189821299995, .0951212405381588, .761241990602591, .0767994186031903, .0482516061458583, .101439036467562, .811302368396859);
@@ -44,11 +50,11 @@ fn film(c0: vec3f) -> vec3f {
   return clamp(mat3x3f(1.6605, -.1246, -.0182, -.5876, 1.1329, -.1006, -.0728, -.0083, 1.1187) * c, vec3f(0.), vec3f(1.));
 }
 @fragment fn fs(i: V) -> @location(0) vec4f {
-  var c = max(textureLoad(a, vec2i(i.p.xy), 0).rgb, vec3f(0.)) * exp2(G.ev); let self_ = wide(lum(c)); let far = textureSampleLevel(around, smp, i.uv, 0.); let gC = textureSampleLevel(glowC, smp, i.uv, 0.).rgb;
-  c += (textureSampleLevel(glowA, smp, i.uv, 0.).rgb * .45 + textureSampleLevel(glowB, smp, i.uv, 0.).rgb * .32 + gC * .23) * G.bloom * 4.;
+  var uv = i.uv; var c: vec3f; if (G.pad.x > .5) { uv += textureSampleLevel(aside, smp, uv, 0.).xy; c = sharp(uv); } else { c = max(textureLoad(a, vec2i(i.p.xy), 0).rgb, vec3f(0.)); } c *= exp2(G.ev); let self_ = wide(lum(c)); let far = textureSampleLevel(around, smp, uv, 0.); let gC = textureSampleLevel(glowC, smp, uv, 0.).rgb;
+  c += (textureSampleLevel(glowA, smp, uv, 0.).rgb * .45 + textureSampleLevel(glowB, smp, uv, 0.).rgb * .32 + gC * .23) * G.bloom * 4.;
   c = c * (1. - G.bloom * .35) + (far.rgb + gC * G.bloom * 4.) * G.bloom * .35;
   let l = lum(c); let t = l / (l + .25); c *= mix(G.shadow, G.high, t);
-  let o = max(sqrt(max(sq(1.1 * G.px) - .25, 0.)), .5) / vec2f(G.width, G.height); var near = 0.; for (var k = 0; k < 4; k++) { near += wide(lum(textureSampleLevel(a, smp, i.uv + o * vec2f(f32(k & 1) * 2. - 1., f32(k >> 1) * 2. - 1.), 0.).rgb) * exp2(G.ev)) * .25; }
+  let o = max(sqrt(max(sq(1.1 * G.px) - .25, 0.)), .5) / vec2f(G.width, G.height); var near = 0.; for (var k = 0; k < 4; k++) { near += wide(lum(textureSampleLevel(a, smp, uv + o * vec2f(f32(k & 1) * 2. - 1., f32(k >> 1) * 2. - 1.), 0.).rgb) * exp2(G.ev)) * .25; }
   c *= exp(clamp((near - far.a) * G.clar, -.5, .5) + clamp((self_ - near) * G.fine, -.4, .4));
   let e = i.uv - .5; c = film(c) * (1. - G.vig * pow(dot(e, e) * 2., 1.3));
   c = select(1.055 * pow(max(c, vec3f(1e-9)), vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308));
@@ -62,9 +68,9 @@ export const LOOK = { ev: 0.6, sat: 1.36, power: 1.52, bloom: 0.06, shadow: [0.9
 export class Finish {
   private device: GPUDevice; private uni: GPUBuffer; private smp: GPUSampler; private pipes: Record<string, GPURenderPipeline> = {}; private w = 0; private h = 0; private made: GPUTexture[] = [];
   private soft: GPUTexture[] = []; private bright: GPUTexture[] = []; private blurred: { mid: GPUTexture; out: GPUTexture; from: GPUTexture; which: number }[] = []; private groups = new WeakMap<GPUTexture, Map<string, GPUBindGroup>>();
-  look = { ...LOOK };
+  look = { ...LOOK }; private nowhere: GPUTexture;
   constructor(device: GPUDevice, format: GPUTextureFormat) {
-    this.device = device; this.uni = device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); this.smp = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
+    this.device = device; this.nowhere = device.createTexture({ size: [1, 1], format: 'rg16float', usage: GPUTextureUsage.TEXTURE_BINDING }); this.uni = device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); this.smp = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
     const pipe = (code: string, formats: GPUTextureFormat[], constants?: Record<string, number>) => { const module = device.createShaderModule({ code }); return device.createRenderPipeline({ layout: 'auto', vertex: { module }, fragment: { module, constants, targets: formats.map((f) => ({ format: f })) } }); };
     this.pipes.first = pipe(FIRST, [HDR, HDR]); this.pipes.halve = pipe(HALVE, [HDR, HDR]); this.pipes.last = pipe(LAST, [format]); for (let k = 0; k < 4; k++) for (const a of [0, 1]) this.pipes[`blur${k}${a}`] = pipe(BLUR, [HDR], { ACROSS: a, WHICH: k });
   }
@@ -82,14 +88,16 @@ export class Finish {
     let of = this.groups.get(a); if (!of) this.groups.set(a, of = new Map()); let g = of.get(name);
     if (!g) { g = this.device.createBindGroup({ layout: this.pipes[name].getBindGroupLayout(0), entries: [...(name === 'halve' ? [] : [{ binding: 0, resource: { buffer: this.uni } }]), { binding: 1, resource: this.smp }, { binding: 2, resource: a.createView() }, ...(b ? [{ binding: 3, resource: b.createView() }] : [])] }); of.set(name, g); } return g;
   }
-  run(enc: GPUCommandEncoder, light: GPUTexture, out: GPUTextureView, stamp: Stamp = () => undefined) {
+  run(enc: GPUCommandEncoder, light: GPUTexture, out: GPUTextureView, stamp: Stamp = () => undefined, edge = 0, aside?: GPUTexture, fresh = true) {
     const { width: w, height: h } = light; this.size(w, h); const L = this.look;
-    this.device.queue.writeBuffer(this.uni, 0, new Float32Array([L.ev, L.sat, L.power, L.bloom, ...L.shadow, L.vig, ...L.high, L.clar, L.fine, w / 1100, w, h, ...this.blurs, 0, 0, 0, 0, 0, 1, 0, 0]));
+    this.device.queue.writeBuffer(this.uni, 0, new Float32Array([L.ev, L.sat, L.power, L.bloom, ...L.shadow, L.vig, ...L.high, L.clar, L.fine + edge, w / 1100, w, h, ...this.blurs, 0, 0, 0, 0, 0, 1, aside ? 1 : 0, 0]));
     const pass = (label: string, name: string, to: GPUTexture[] | GPUTextureView, groups: GPUBindGroup[]) => { const p = enc.beginRenderPass({ colorAttachments: (Array.isArray(to) ? to.map((t) => t.createView()) : [to]).map((view) => ({ view, loadOp: 'clear' as const, storeOp: 'store' as const })), timestampWrites: stamp(label) }); p.setPipeline(this.pipes[name]); groups.forEach((g, i) => p.setBindGroup(i, g)); p.draw(3); p.end(); };
+    if (fresh) {
     pass('finish', 'first', [this.soft[0], this.bright[0]], [this.group('first', light)]);
     for (let k = 1; k < 5; k++) pass('finish', 'halve', [this.soft[k], this.bright[k]], [this.group('halve', this.soft[k - 1], this.bright[k - 1])]);
     for (const b of this.blurred) { pass('finish', `blur${b.which}1`, [b.mid], [this.group(`blur${b.which}1`, b.from)]); pass('finish', `blur${b.which}0`, [b.out], [this.group(`blur${b.which}0`, b.mid)]); }
-    const own = this.device.createBindGroup({ layout: this.pipes.last.getBindGroupLayout(1), entries: this.blurred.map((b, binding) => ({ binding, resource: b.out.createView() })) });
+    }
+    const own = this.device.createBindGroup({ layout: this.pipes.last.getBindGroupLayout(1), entries: [...this.blurred.map((b) => b.out), aside ?? this.nowhere].map((t, binding) => ({ binding, resource: t.createView() })) });
     pass('finish', 'last', out, [this.group('last', light), own]);
   }
 }
