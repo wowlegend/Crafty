@@ -47,16 +47,16 @@ export function streamRapier() {
     };
 }
 
-// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.js says why).
+// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.ts says why).
 export function bakeBlockTexels() {
     return {
         name: 'crafty:bake-block-texels',
         apply: 'build',
         load: {
-            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.js$/ },
+            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.ts$/ },
             async handler() {
                 const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
-                    import('./src/world/proceduralTextures.js'), import('./src/world/blockTexels.js'), import('./src/world/materialGrammar.js'),
+                    import('./src/world/proceduralTextures.ts'), import('./src/world/blockTexels.ts'), import('./src/world/materialGrammar.ts'),
                 ]);
                 const texels = paintBlockTexels();
                 const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);
