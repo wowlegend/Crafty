@@ -36,6 +36,8 @@ import { bossTierStats } from '../../src/game/bossTier.js';
  *   W0 identity (a comment edit)                                               -> must SURVIVE
  */
 
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The 3D world, stood in: it records the dragon props, and it runs, so its first frame takes back the boot's attempt
 // (systems/BootSettle.jsx).
 vi.mock('../../src/GameScene', () => ({

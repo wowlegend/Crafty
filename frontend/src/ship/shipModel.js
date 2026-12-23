@@ -3,7 +3,7 @@
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from '../render/modelDecoder.ts';
 import { MAST } from './shipShape.js';
 import { RIG } from './shipRig.js';
 import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.js';
@@ -146,7 +146,7 @@ export function makeShip(assets) {
 
   const cloths = ['main', 'jib', 'top', 'flag'].map((kind) => {
     const c = makeCloth(kind), g = new THREE.BufferGeometry();
-    const position = new THREE.BufferAttribute(c.pos, 3).setUsage(THREE.DynamicDrawUsage), normal = new THREE.BufferAttribute(c.nrm, 3).setUsage(THREE.DynamicDrawUsage);
+    const position = new THREE.BufferAttribute(c.pos, 3), normal = new THREE.BufferAttribute(c.nrm, 3);
     g.setAttribute('position', position); g.setAttribute('normal', normal);
     g.setAttribute('uv', new THREE.BufferAttribute(c.uv, 2)); g.setAttribute('uv1', new THREE.BufferAttribute(c.uv1, 2));
     g.setIndex(new THREE.BufferAttribute(c.index, 1));

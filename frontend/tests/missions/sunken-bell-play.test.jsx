@@ -207,6 +207,22 @@ describe('the Sunken Bell, start to finish', () => {
     expect(bodyAt().h).toBeGreaterThan(22);
   });
 
+  it('once the game is won the hall has a stone that calls the Warden back, stronger', () => {
+    p.act(() => { p.store.setState({ gameWon: true }); });
+    p.teleport(at(1.8, 1.5, -17.5));
+    seconds(1);
+    expect(S().callStone).toMatchObject({ id: 'bell', tier: 1 });
+    expect(p.methods.mission.use()).toBe(true);
+    const warden = p.mobs().find((e) => e.warden);
+    expect(warden).toMatchObject({ crusted: true, again: 1 });
+    expect(warden.maxHealth).toBe(Math.round((340 + 26 * S().level) * 1.5));
+    p.act(() => { warden.crusted = false; p.methods.damageMob(warden.id, 99999); });
+    seconds(0.5);
+    expect(S().missions.rematch).toMatchObject({ bell: 1 });
+    expect(record().done).toBe(true);
+    p.act(() => { p.store.setState({ gameWon: false }); });
+  });
+
   it('a player who falls into the well from the grass floats, before the mission and after', () => {
     const done = S().missions;
     for (const missions of [{}, done]) {

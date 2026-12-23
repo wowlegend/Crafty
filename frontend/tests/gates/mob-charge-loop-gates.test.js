@@ -13,7 +13,7 @@ import {
  * brute homed like a beeline (sidestepping re-aimed it) and, once past the player, the vector flipped — it
  * oscillated across the player all fight. Green gate, broken mob.
  *
- * So this drives the REAL loop: `buildMobPayload` (what AIWorkerSystem sends) -> the real ai.worker.js,
+ * So this drives the REAL loop: `buildMobPayload` (what AIWorkerSystem sends) -> the real ai.worker.ts,
  * run through a `self` shim exactly as mob-senses-gates does -> `applyMobUpdate` (what AIWorkerSystem
  * stores) -> the next payload. Any state the worker returns and the main thread fails to send back dies
  * between ticks — which is also how `wanderRoll`, returned by the worker and stored by the main thread,
@@ -36,7 +36,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 /** One real worker tick. */
 function aiTick(data) {

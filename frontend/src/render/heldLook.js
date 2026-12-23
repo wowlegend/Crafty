@@ -6,8 +6,10 @@ import { installValueFloor } from './valueFloor.js';
 import { WEBGPU } from './rendererBackend.js';
 
 const W = 128, H = 64;
-// Repaint when a colour has moved this far, as a share of the brightest: the clock turns slowly.
+// Repaint when a colour has moved this far, as a share of the brightest, or the light has turned this many radians: the
+// clock turns slowly, and three filters each picture for rough surfaces in a hundred small draws.
 const DRIFT = 0.04;
+const TURN = 0.15;
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -29,7 +31,8 @@ function cloudField() {
 }
 
 /** The sky a held thing mirrors: `texture` is an equirect picture (world directions), `paint(frame)` redraws it from a sky
- *  frame when that frame has moved enough to see, and says whether it did. */
+ *  frame when that frame has moved enough to see, and says when it is done: at once, or `rows` of its rows a call, so a
+ *  repaint in play is a millisecond in each of a few frames and not all of it in one. */
 export function makeHeldSky() {
   const data = new Uint16Array(W * H * 4).fill(THREE.DataUtils.toHalfFloat(1));
   const texture = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -44,21 +47,30 @@ export function makeHeldSky() {
   const dir = new THREE.Vector3();
   const key = new THREE.Vector3();
   const half = THREE.DataUtils.toHalfFloat;
-  function paint(f) {
+  const painting = { skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(), hemiGround: new THREE.Color(), keyColor: new THREE.Color(), keyIntensity: 0, hemiIntensity: 0, daylight: 0 };
+  let row = H; // the next to paint; H when the picture is whole
+  function begin(f) {
     const cols = [f.skyTop, f.skyMid, f.skyHorizon, f.hemiGround, f.keyColor];
     cols.forEach((c, i) => { now[i * 3] = c.r; now[i * 3 + 1] = c.g; now[i * 3 + 2] = c.b; });
     now[15] = f.keyIntensity / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
     let far = 0;
-    for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]));
+    for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]) * (i > 15 && i < 19 ? DRIFT / TURN : 1));
     if (far < DRIFT) return false;
     was.set(now);
     key.fromArray(f.keyDir).normalize();
+    for (const k in painting) { if (painting[k].isColor) painting[k].copy(f[k]); else painting[k] = f[k]; }
+    row = 0;
+    return true;
+  }
+  function paint(sky, rows = H) {
+    if (row === H && !begin(sky)) return false;
+    const f = painting, end = Math.min(H, row + rows);
     // The land under a haze of sky: silver that mirrors bare warm earth reads as brown iron.
     const lit = 0.42 * Math.min(1.2, f.hemiIntensity + f.keyIntensity * 0.25);
     const grey = (f.hemiGround.r + f.hemiGround.g + f.hemiGround.b) / 3;
     const cloud = 0.55 + 0.75 * f.daylight;
     const k = f.keyIntensity;
-    for (let y = 0; y < H; y++) {
+    for (let y = row; y < end; y++) {
       const lat = (y + 0.5) / H * Math.PI - Math.PI / 2; // row 0 looks straight down (a DataTexture's first row is v = 0)
       const up = Math.sin(lat), flat = Math.cos(lat);
       const toMid = smooth(0.02, 0.3, up), toTop = smooth(0.25, 0.95, up), land = smooth(0.02, -0.06, up);
@@ -80,6 +92,8 @@ export function makeHeldSky() {
         }
       }
     }
+    row = end;
+    if (row < H) return false;
     texture.needsUpdate = true;
     texture.needsPMREMUpdate = true;
     // three's WebGLRenderer filters a picture once and keeps that for as long as the picture lives.
