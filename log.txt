@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (29 s played in 9 s) {"weapon":"Mason's Maul"} {"steps":870,"swings":16,"casts":8,"dodges":7,"roars":1,"jumps":1,"metres":154}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":66,"at":"11","left":17} {"steps":27,"metres":2}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":268,"metres":52}
+ok   watchtower (22 s played in 4 s) {"metres":180,"steps":525,"health":245} {"steps":680,"metres":214}
+
+robot (touch): 5 of 5 legs, 1 min of play in 0.3 min
