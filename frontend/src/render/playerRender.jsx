@@ -3,6 +3,7 @@
 // view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import { lineHand, travelPose } from '../travel/travel.js';
 import { useFrame } from '@react-three/fiber';
 import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
@@ -27,6 +28,7 @@ import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW
 
 // Swing-ribbon scratch, allocated once at the ring's capacity: re-filled in place with needsUpdate, because swapping a
 // BufferAttribute re-uploads the whole buffer anyway.
+const _line = new THREE.Vector3();
 const _ribbonTip = new THREE.Vector3();
 const _ribbonBase = new THREE.Vector3();
 const _ribbonPositions = new Float32Array(TRAIL_CAPACITY * 2 * 3);
@@ -232,6 +234,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
 
   const swayRef = useRef();
   const leftHoldsRef = useRef(false);
+  const offItemRef = useRef(null);
   const sway = useMemo(() => makeSway(), []);
   // Each hand's own bones and clips (render/handModel.jsx), stepped below.
   const fingers = useRef({ right: null, left: null }).current;
@@ -376,6 +379,11 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           wandRef.current.position.y = held.position[1];
         }
       }
+      // The hook's line runs from the off hand (src/travel/HookLine.jsx), thrown out toward where it bites.
+      if (lineHand.k > 0) {
+        leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
+        leftHandRef.current.rotation.x += 0.5 * lineHand.k;
+      }
 
       const charging = !isSwingingMelee && !isCastingSpell && (still?.kind === 'charge' || heavyChargeLevel(performance.now()) > 0);
       const kind = isSwingingMelee ? `swing${swingLatch.current.startS}` : isCastingSpell ? 'cast' : charging ? 'charge' : '';
@@ -415,7 +423,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      if (fingers.left) fingers.left.step(dtW, leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
+      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
+      if (fingers.left) fingers.left.step(dtW, onLine ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.
       if (slashRef.current) {
@@ -462,7 +472,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
             <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
           </mesh>
         )}
-        {holdsBlock && <HeldBlock blockId={selectedBlock} />}
+        <group ref={offItemRef}>{holdsBlock && <HeldBlock blockId={selectedBlock} />}</group>
       </group>
     </group>
   );

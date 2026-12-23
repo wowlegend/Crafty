@@ -244,3 +244,126 @@ describe('the kite, flown by the real Player', () => {
     expect(at().y).toBeGreaterThan(TOP);
   });
 });
+
+describe('the hook, thrown by the real Player', () => {
+  beforeEach(() => {
+    h.owns = ['hook'];
+    for (const key of KEYS) markChunkLoaded(key);
+  });
+  afterEach(() => { for (const key of KEYS) markChunkUnloaded(key); });
+  const tapHook = (hz = 60) => { setIntent('hook', true); frame(hz); setIntent('hook', false); };
+  /** Stand at `p` on the ground and look at `at`. */
+  const aim = (p, to) => {
+    placeBody(h.world, h.body, { x: p[0], y: STAND, z: p[1] });
+    run(0.4);
+    h.camera.lookAt(...to);
+    h.camera.updateMatrixWorld();
+  };
+
+  it('a tap that began and ended between two frames still throws it', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 35.4, -5]);
+    setIntent('hook', true);
+    setIntent('hook', false);
+    run(0.2);
+    expect(travelPose.line).toBeGreaterThan(0);
+  });
+  for (const hz of [60, 144]) {
+    it(`${hz} Hz: thrown near the lip of a cliff, a tap brings the player up onto it`, () => {
+      standPlayer(hz);
+      aim([-6, 8], [-6, 35.4, -5]);
+      tapHook(hz);
+      run(2.5, hz);
+      expect(at().y).toBeGreaterThan(FACE.top);
+      expect(at().z).toBeLessThan(-5);
+      expect(travelPose.mode).toBe(null);
+    });
+  }
+  it('thrown at the middle of a face it leaves the player hanging there; jump leaps, back drops', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 32.6, -5]);
+    tapHook();
+    run(1.5);
+    expect(travelPose.mode).toBe('hang');
+    const y0 = at().y;
+    run(1);
+    expect(Math.abs(at().y - y0)).toBeLessThan(0.4);
+    tapJump();
+    expect(travelPose.mode).toBe('fling');
+    run(0.3);
+    expect(at().y).toBeGreaterThan(y0 + 1.5);
+  });
+  for (const hz of [5, 8]) {
+    it(`${hz} Hz: a machine that slow still hauls a player off the ground`, () => {
+      standPlayer(60);
+      aim([-6, 8], [-6, 35.4, -5]);
+      tapHook(hz);
+      run(1.5, hz);
+      expect(at().y).toBeGreaterThan(FACE.top);
+    });
+  }
+  it('thrown at a wall straight ahead it brings the player to it and leaves them on their feet', () => {
+    standPlayer(60);
+    aim([-6, 6], [-6, at().y + 0.6, -5]);
+    tapHook();
+    run(1.5);
+    expect(travelPose.mode).toBe(null);
+    const x0 = at().x;
+    setIntent('moveR', true);
+    run(0.5);
+    setIntent('moveR', false);
+    expect(Math.abs(at().x - x0)).toBeGreaterThan(1);
+  });
+  it('thrown while backing away, it still hauls', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 35.4, -5]);
+    setIntent('moveB', true);
+    tapHook();
+    run(1.5);
+    setIntent('moveB', false);
+    expect(at().y).toBeGreaterThan(FACE.top);
+  });
+  it('held past the bite, letting the key go lets the line go, and the speed is kept', () => {
+    standPlayer(60);
+    aim([-6, 15], [-6, 34, -5]);
+    setIntent('hook', true);
+    run(0.5);
+    expect(travelPose.mode).toBe('haul');
+    setIntent('hook', false);
+    frame(60);
+    expect(travelPose.mode).toBe('fling');
+    expect(travelPose.speed).toBeGreaterThan(12);
+    run(2);
+    expect(travelPose.mode).toBe(null);
+    expect(y()).toBeGreaterThan(TOP);
+  });
+  it('out of a fling a jump press opens the kite', () => {
+    h.owns = ['hook', 'glider'];
+    standPlayer(60);
+    placeBody(h.world, h.body, { x: -6, y: 60, z: 6 });
+    run(0.15);
+    h.camera.lookAt(-6, 30, -2);
+    h.camera.updateMatrixWorld();
+    tapHook();
+    run(0.35);
+    expect(travelPose.mode).toBe('haul');
+    tapJump(); // off the line
+    expect(travelPose.mode).toBe('fling');
+    run(0.1);
+    tapJump(); // and onto the wind
+    expect(travelPose.mode).toBe('glide');
+  });
+  it('thrown at the sky, or without a hook, it moves nobody', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 90, 8.1]);
+    tapHook();
+    run(0.5);
+    expect(travelPose.mode).toBe(null);
+    h.owns = [];
+    aim([-6, 8], [-6, 33, -5]);
+    tapHook();
+    run(0.5);
+    expect(travelPose.mode).toBe(null);
+    expect(y()).toBeCloseTo(STAND, 1);
+  });
+});
