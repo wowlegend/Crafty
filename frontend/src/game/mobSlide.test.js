@@ -25,11 +25,13 @@ describe('a blow throws a monster', () => {
     expect(heft(mob('zombie', { elite: 'captain' }))).toBeLessThan(heft(mob('zombie')) * 0.5);
   });
 
-  it('never through a wall', () => {
-    const e = mob('zombie');
-    slideMob(e, 0, -1, 3, 0);
-    run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
-    expect(e.position.z).toBeGreaterThan(-1.2);
+  it('never through a wall, not even one that climbs', () => {
+    for (const type of ['zombie', 'spider']) {
+      const e = mob(type);
+      slideMob(e, 0, -1, 3, 0);
+      run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
+      expect([type, e.position.z > -1.2]).toEqual([type, true]);
+    }
   });
 
   it('into the air and down again when the blow lifts', () => {
