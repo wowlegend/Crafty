@@ -1,0 +1,97 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.8136999999999532,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer"
+   },
+   "game": 62.337,
+   "real": 10.457100000000093,
+   "did": {
+    "steps": 1889,
+    "swings": 28,
+    "casts": 13,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 182
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 86,
+    "at": "10",
+    "left": 17
+   },
+   "game": 3.267,
+   "real": 0.9472000000001862,
+   "did": {
+    "steps": 99,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Tidepiercer"
+   },
+   "game": 8.976,
+   "real": 2.073,
+   "did": {
+    "steps": 272,
+    "metres": 51
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 27,
+    "steps": 77,
+    "health": 260
+   },
+   "game": 7.59,
+   "real": 1.9115,
+   "did": {
+    "steps": 230,
+    "metres": 61
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
