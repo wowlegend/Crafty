@@ -66,11 +66,13 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // Two sizes of ledge: beds a dozen metres thick, and the courses they are laid in.
   const beds = readWhere(rocky, cloths.cloth, vec2(lift.div(150), broad.r.mul(0.35).add(0.5)), [0.5, 0.5, 0.5, 0.5]).toVar('beds');
   const ledge = sin(lift.mul(0.52)).mul(0.5).add(0.5).toVar('ledge');
+  // Whole reaches of a cliff show no bedding at all: there the streaks have it.
+  const bedded = smoothstep(0.34, 0.62, lump.a.mul(0.6).add(mid.a.mul(0.4))).toVar('bedded');
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   const grey = mix(c3('#9C9287'), c3('#CDC3B2'), smoothstep(0.36, 0.66, beds.r));
   const rust = mix(c3('#B0683D'), c3('#E8BE86'), smoothstep(0.36, 0.66, beds.r));
   const bareRock = mix(grey, rust, arid).mul(mix(0.68, 1.12, smoothstep(0.22, 0.72, streak.g)))
-    .mul(mix(0.80, 1.06, smoothstep(0.02, 0.42, ledge)))
+    .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
   const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
@@ -106,7 +108,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const s3 = slopes(p.xz.div(57));
   const craggy = stony.mul(float(1).sub(white.mul(0.6))).toVar('craggy');
   // Along the face the streaks' slopes turn it left and right; each ledge turns its lip up and its foot down.
-  const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(0.17)), 0));
+  const across = vec3(side.y.mul(s2.b), 0, side.x.mul(s2.b).negate()).mul(0.75).add(vec3(0, s2.a.mul(0.25).sub(cos(lift.mul(0.52)).mul(bedded).mul(0.2)), 0));
   const bump = vec3(s1.r, 0, s1.g).mul(mix(0.16, 0.34, max(white, craggy))).add(vec3(s1.b, 0, s1.a).mul(craggy.mul(0.42)))
     .add(vec3(s3.b, 0, s3.a).mul(near.mul(0.07))).add(across.mul(craggy));
   const normal = normalize(n.add(bump)).toVar('landNormal');
