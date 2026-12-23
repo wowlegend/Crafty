@@ -18,4 +18,4 @@ hang on springs (`render/springBones.js`). A death is a fall and then the dissol
 **The toon ramp** is a soft band, not three hard steps: hard steps drew contour lines across a rounded cheek. The mobs'
 ink is 2.8 px, not 5, because a carved edge needs less help than a box.
 
-`build-character.py` still builds the Duskhound, the ox and the boar until they are carved too.
+`build-character.py` still builds the ox and the boar until they are carved too.
