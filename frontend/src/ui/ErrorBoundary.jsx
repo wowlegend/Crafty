@@ -31,14 +31,19 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div data-testid="error-boundary" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', background: '#181411', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-          <div style={{ maxWidth: '560px', width: '100%', background: '#2A2420', border: '4px solid #100D0B', borderRadius: '12px', boxShadow: '8px 8px 0 #100D0B', padding: '28px', color: '#ECECEF' }}>
-            <h1 style={{ margin: '0 0 12px', color: '#C9A86A', fontSize: '28px', fontWeight: 800, letterSpacing: '0.5px' }}>{t('error.title')}</h1>
-            <p style={{ margin: '0 0 16px', color: '#D8D0C6' }}>{t('error.body')}</p>
-            <p style={{ margin: '0 0 18px', fontWeight: 700, color: '#F2B33D', fontSize: '14px', wordBreak: 'break-word' }}>{this.state.error && this.state.error.toString()}</p>
-            <button data-testid="error-reload" onClick={() => window.location.reload()} style={{ background: '#C9A86A', color: '#100D0B', border: '3px solid #100D0B', borderRadius: '8px', boxShadow: '3px 3px 0 #100D0B', padding: '10px 18px', fontWeight: 800, fontSize: '15px', cursor: 'pointer' }}>{t('ui.reload')}</button>
+        <div data-testid="error-boundary" style={{ boxSizing: 'border-box', minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '20px', background: 'radial-gradient(90% 60% at 50% 110%, #5A2410, #0D181F 70%)', fontFamily: "'Alegreya Sans', system-ui, sans-serif", userSelect: 'text' }}>
+          <div style={{ boxSizing: 'border-box', width: '100%', maxWidth: '560px', minWidth: 0, background: '#13212A', border: '2px solid #3A5664', padding: '28px 26px', color: '#F6F0E2', fontSize: '17px', lineHeight: 1.4 }}>
+            <svg viewBox="0 0 40 60" width="34" height="51" aria-hidden="true" style={{ display: 'block', marginBottom: '14px' }}>
+              <path fill="#E8641F" d="M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z" />
+              <path fill="#FFA23A" d="M21 17 L25 28 L31 27 L31 43 L25 60 H15 L8 47 L10 33 L15 35Z" />
+              <path fill="#FFEAB0" d="M20 34 L24 42 L26 49 L22 60 H17 L13 50Z" />
+            </svg>
+            <h1 style={{ margin: '0 0 8px', fontFamily: 'Grenze, Georgia, serif', fontSize: '31px', lineHeight: 1.15, fontWeight: 600 }}>{t('error.title')}</h1>
+            <p style={{ margin: '0 0 20px' }}>{t('error.body')}</p>
+            <button data-testid="error-reload" onClick={() => window.location.reload()} style={{ minHeight: '48px', background: 'linear-gradient(180deg, #FFC873, #F39A35 55%, #DE7A22)', color: '#2A1204', border: '2px solid #FFEBC4', padding: '10px 26px', fontFamily: 'Grenze, Georgia, serif', fontWeight: 600, fontSize: '20px', cursor: 'pointer' }}>{t('ui.reload')}</button>
+            <p style={{ margin: '20px 0 0', color: '#A9BAC0', fontSize: '15px', overflowWrap: 'anywhere' }}>{this.state.error && this.state.error.toString()}</p>
             {import.meta.env.DEV && this.state.errorInfo && (
-              <pre data-testid="error-stack" style={{ whiteSpace: 'pre-wrap', fontSize: '11px', color: '#A8A096', marginTop: '18px', maxHeight: '40vh', overflow: 'auto' }}>
+              <pre data-testid="error-stack" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '13px', color: '#A9BAC0', margin: '14px 0 0', maxHeight: '30vh', overflow: 'auto' }}>
                 {this.state.errorInfo.componentStack}
               </pre>
             )}

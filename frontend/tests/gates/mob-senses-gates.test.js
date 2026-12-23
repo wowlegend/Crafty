@@ -5,7 +5,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // ZERO protection, which makes building strategically pointless in a game whose whole loop is
 // build-by-day / survive-the-night — the 18-domain review's worst-damage-to-core-fantasy finding.
 //
-// THIS GATE RUNS THE WORKER. The first version asserted the fix by regexing ai.worker.js for `canReach(`,
+// THIS GATE RUNS THE WORKER. The first version asserted the fix by regexing ai.worker.ts for `canReach(`,
 // and scripts/ci/gate-shape.mjs rejected it on the spot: "a new gate should EXECUTE the module it guards,
 // not regex its text", refusing to let the source-grep population grow. It was right, and executing turns
 // out to be easy — the worker is a plain module that assigns `self.onmessage`, so shimming `self` lets the
@@ -16,10 +16,10 @@ let onmessage;
 
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
-// The worker's own constants (ai.worker.js): AGGRO_RANGE 20, MELEE_RANGE 2.5, ATTACK_COOLDOWN 1500.
+// The worker's own constants (ai.worker.ts): AGGRO_RANGE 20, MELEE_RANGE 2.5, ATTACK_COOLDOWN 1500.
 const NOW = 10_000_000;
 const mob = (over = {}) => ({
   id: 'm1', passive: false, x: 0, y: 0, z: 0, targetX: 0, targetZ: 0, isMoving: false, isAggro: true,

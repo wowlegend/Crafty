@@ -7,8 +7,7 @@ import { useInputManager } from '../../src/InputManager.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { ecs } from '../../src/ecs/world.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
-import { talk, talkToNearest, TALK_RANGE } from '../../src/input/talk.js';
-import { TRAY_PANELS, activateTrayRow } from '../../src/ui/touchTray.js';
+import { talkToNearest, TALK_RANGE, talk, talkOpenedPanel } from '../../src/input/talk.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 // MARA'S FORGE, THROUGH THE CARD AND THE TALK VERB (DECISIONS 2026-10-29 items 60-65). The real ForgePanel against the
@@ -30,6 +29,8 @@ const { ForgePanel } = await import('../../src/ui/panels/ForgePanel.jsx');
 
 const S = () => useGameStore.getState();
 const tid = (id) => screen.getByTestId(id);
+/** Look at an offer, as a press on its row does: its price and its hammer are drawn for the one looked at. */
+const look = (id) => fireEvent.click(tid(`forge-offer-${id}`));
 const npc = (role, at) => {
   const def = HUB_NPCS.find((n) => n.role === role);
   const e = makeNpcEntity(def, `npc_${role}`, 20);
@@ -54,16 +55,17 @@ describe('the Forge card', () => {
     useGameStore.setState({ coins: 12 });
     render(<ForgePanel onClose={() => {}} />);
     // The id tests/e2e/forge.spec.js waits on after G: the card, by the dialog's own name.
-    expect(screen.getByRole('dialog', { name: "Mara's Forge" }).contains(tid('forge-panel')), 'the card is not inside its dialog').toBe(true);
-    expect(tid('forge-offer-weapon:Iron Sword').textContent, 'the weapon line does not read as the reforge it sells')
+    expect(screen.getByRole('dialog', { name: "Mara's Forge" })).toBe(tid('forge-panel'));
+    expect(tid('forge-look').textContent, 'the weapon line does not read as the reforge it sells')
       .toContain('Reforge Stone Sword into Iron Sword');
-    expect(tid('forge-price-weapon:Iron Sword-iron').textContent).toBe('4 Iron Ore (have 4)');
-    expect(tid('forge-price-weapon:Iron Sword-coins').textContent).toBe('30 coins (have 12)');
+    expect(tid('forge-price-weapon:Iron Sword-iron').textContent).toBe('Iron Ore4 / 4');
+    expect(tid('forge-price-weapon:Iron Sword-coins').textContent).toBe('coins12 / 30');
     expect(tid('forge-price-weapon:Iron Sword-coins').dataset.short, 'a price the player is short of is not marked').toBe('true');
     expect(tid('forge-price-weapon:Iron Sword-iron').dataset.short).toBe('false');
     expect(tid('forge-relic-none'), 'with no relic worn the relic line says nothing').toBeTruthy();
     for (const id of ['goods:chest', 'goods:cobblestone', 'goods:glass']) expect(tid(`forge-offer-${id}`)).toBeTruthy();
-    expect(tid('forge-price-goods:chest-wood').textContent).toBe('8 Oak Wood (have 16)');
+    look('goods:chest');
+    expect(tid('forge-price-goods:chest-wood').textContent).toBe('Oak Wood16 / 8');
     expect(tid('forge-coins').textContent).toBe('12');
   });
 
@@ -80,8 +82,8 @@ describe('the Forge card', () => {
   it('the weapon line reads as the reforge it sells in Chinese too', () => {
     useGameStore.setState({ coins: 12, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
-    expect(tid('forge-offer-weapon:Iron Sword').textContent, 'the Chinese weapon line does not read as the reforge it sells')
-      .toContain('把石剑重铸成铁剑');
+    expect(tid('forge-look').textContent, 'the Chinese weapon line does not read as the reforge it sells')
+      .toContain('把Stone Sword重铸成Iron Sword');
   });
 
   it('a press on Buy with enough spends the shown price, puts the new blade in hand and sounds', () => {
@@ -110,6 +112,7 @@ describe('the Forge card', () => {
   it('a worn relic is offered its next tier, and the tier is bought', () => {
     useGameStore.setState({ coins: 40, equipment: { ...S().equipment, relic: 'Prism Shard' }, inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, gold: 3 } } });
     render(<ForgePanel onClose={() => {}} />);
+    look('relic:Prism Shard:2');
     fireEvent.click(tid('forge-buy-relic:Prism Shard:2'));
     expect(S().relicTiers).toEqual({ 'Prism Shard': 2 });
     expect(tid('forge-offer-relic:Prism Shard:3')).toBeTruthy();
@@ -122,7 +125,8 @@ describe('the Forge card', () => {
     for (const piece of ['Wooden Shield', 'Leather Helmet', 'Leather Chestplate', 'Leather Boots']) {
       expect(tid(`forge-offer-armour:${piece}`), `the card offers no ${piece}`).toBeTruthy();
     }
-    expect(tid('forge-price-armour:Leather Helmet-Leather').textContent).toBe('3 Leather (have 3)');
+    look('armour:Leather Helmet');
+    expect(tid('forge-price-armour:Leather Helmet-Leather').textContent).toBe('Leather3 / 3');
     fireEvent.click(tid('forge-buy-armour:Leather Helmet'));
     expect(S().equipment.head, 'the bought helmet is not worn').toBe('Leather Helmet');
     expect([S().inventory.blocks.Leather, S().inventory.blocks.String]).toEqual([0, 0]);
@@ -140,10 +144,12 @@ describe('the Forge card', () => {
   it('the temper offer says what the next tier does, in the player\'s locale', () => {
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Ember Fang' } });
     render(<ForgePanel onClose={() => {}} />);
+    look('relic:Ember Fang:2');
     expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your roar lasts 8 s longer.');
     cleanup();
     useGameStore.setState({ relicTiers: { 'Ember Fang': 2 }, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
+    look('relic:Ember Fang:3');
     expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：你的咆哮多持续 12 秒。');
   });
 });
@@ -187,6 +193,7 @@ describe('a double press buys one thing', () => {
     useGameStore.setState({ coins: 140, equipment: { ...S().equipment, relic: 'Prism Shard' },
       inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, gold: 3, diamond: 3 } } });
     render(<ForgePanel onClose={() => {}} />);
+    look('relic:Prism Shard:2');
     const tierTwo = tid('forge-buy-relic:Prism Shard:2');
     fireEvent.click(lineBuy('relic'));
     fireEvent.click(lineBuy('relic'));
@@ -205,6 +212,7 @@ describe('a double press buys one thing', () => {
 
   it('a pointer press on Buy does not take focus, so a key meant for the game cannot press it; a Buy focused by hand holds focus', () => {
     render(<ForgePanel onClose={() => {}} />);
+    look('goods:chest');
     const chest = tid('forge-buy-goods:chest');
     // In the game Tab never reaches a Buy (InputManager closes the Forge on it), so focus is set by hand: this shows a
     // focused Buy holds focus and keeps its keys if a later build lets focus reach it.
@@ -219,7 +227,7 @@ describe('a double press buys one thing', () => {
 describe('the talk verb', () => {
   const at = (x, z) => useGameStore.setState({ gameCamera: { position: new THREE.Vector3(x, 21.6, z) }, openNearbyChest: () => null });
 
-  it('beside Mara opens the Forge and selects her; the touch tray\'s Talk button does the same and yields control', () => {
+  it('beside Mara opens the Forge and selects her; the touch prompt yields control to it', () => {
     npc('smith', [8, -7]);
     npc('healer', [10, 8]);
     at(8 + TALK_RANGE - 0.5, -7);
@@ -227,17 +235,15 @@ describe('the talk verb', () => {
     expect(S().showForge).toBe(true);
     expect(S().selectedVillager?.npcName).toBe('Mara the Smith');
     useGameStore.setState({ showForge: false });
-    const row = TRAY_PANELS.find((r) => r.talk);
-    expect(row?.id, 'the tray has no Talk button').toBe('talk');
-    expect(activateTrayRow(row, S()), 'opening the Forge from the tray did not yield control to it').toBe(true);
+    expect(talkOpenedPanel(talk(S())), 'opening the Forge did not yield control to it').toBe(true);
     expect(S().showForge).toBe(true);
   });
 
-  it('beside the healer heals and opens nothing, so the tray keeps the player in play', () => {
+  it('beside the healer heals and opens nothing, so the player stays in play', () => {
     npc('healer', [10, 8]);
     at(10, 9);
     useGameStore.setState({ playerHealth: 10 });
-    expect(activateTrayRow(TRAY_PANELS.find((r) => r.talk), S())).toBe(false);
+    expect(talkOpenedPanel(talk(S()))).toBe(false);
     expect(S().playerHealth).toBe(S().maxHealth);
     expect(S().showForge).toBe(false);
   });

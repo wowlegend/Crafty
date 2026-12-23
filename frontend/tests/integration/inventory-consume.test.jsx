@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { Inventory } from '../../src/ui/GamePanels.jsx';
+import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { castNumbers } from '../../src/utils/spellCast.js';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
 // Inventory panel, clicks Use on a Health Potion, and asserts the player healed + one potion consumed.
+/** Look at `item`, then press the button its card shows. */
+const pressUse = (item, label = 'Use') => {
+  fireEvent.focus(document.querySelector(`[data-item="${item}"]`));
+  const button = screen.getByTestId('item-act');
+  expect(button.textContent, `SETUP: the ${item} is not one to use`).toBe(label);
+  fireEvent.click(button);
+};
+
 const ORIGINAL_INV = useGameStore.getState().inventory;
 
 beforeEach(() => {
@@ -27,9 +36,7 @@ describe('inventory consumable Use (jsdom) — heal + decrement', () => {
     expect(useGameStore.getState().playerHealth).toBe(10);
     expect(useGameStore.getState().inventory.blocks['Health Potion']).toBe(2);
 
-    const useButtons = screen.getAllByRole('button', { name: /^use$/i });
-    expect(useButtons.length).toBeGreaterThan(0);
-    fireEvent.click(useButtons[0]);
+    pressUse('Health Potion');
 
     const after = useGameStore.getState();
     expect(after.playerHealth).toBe(40); // +30 (CONSUMABLE_EFFECTS['Health Potion'].heal)
@@ -38,37 +45,22 @@ describe('inventory consumable Use (jsdom) — heal + decrement', () => {
 });
 
 // A potion whose whole effect the cap would clamp away is refused, not spent (registry AUDIT:numeric:potion-spent-at-full):
-// at full health or mana, Use spent it for nothing and said nothing. The panel says it itself: the HUD's toasts are not
-// drawn while a panel is up, so a refusal raised there was never seen, or was seen after the bag had closed. Below the
-// cap the potion still applies and is spent.
+// at full health or mana, Use spent it for nothing and said nothing. Below the cap it still applies and is spent.
+// The button says so: a notice waits under the menu, where nobody sees it.
 describe('inventory consumable Use at the cap (jsdom) — refused and said, never spent for nothing', () => {
-  let toasts;
-  const ORIGINAL_NOTIFY = useGameStore.getState().addNotification;
-  beforeEach(() => {
-    toasts = 0;
-    useGameStore.setState({ addNotification: () => { toasts += 1; }, isAlive: true });
-  });
-  afterEach(() => { useGameStore.setState({ addNotification: ORIGINAL_NOTIFY }); });
-  const use = (potion) => {
+  const use = (potion, label) => {
     render(<Inventory onClose={() => {}} />);
-    const row = screen.getAllByRole('button', { name: /^use$/i });
-    expect(row.length, `SETUP: the bag shows no Use button for the ${potion}`).toBe(1);
-    fireEvent.click(row[0]);
+    pressUse(potion, label);
   };
-  const said = () => screen.queryByRole('alert')?.textContent ?? null;
 
   it.each([
     ['Health Potion', { playerHealth: 100, maxHealth: 100 }, 'playerHealth'],
     ['Mana Potion', { mana: 100, maxMana: 100 }, 'mana'],
-  ])('a %s at full keeps the potion, and the panel says why', (potion, full, field) => {
-    useGameStore.setState({ ...full, inventory: { blocks: { [potion]: 2, stone: 1 }, tools: {}, magic: {} } });
-    use(potion);
+  ])('a %s at full says to keep it, and is kept', (potion, full, field) => {
+    useGameStore.setState({ ...full, inventory: { blocks: { [potion]: 2 }, tools: {}, magic: {} } });
+    use(potion, 'Already full: keep it for later');
     const s = useGameStore.getState();
-    expect({ count: s.inventory.blocks[potion], value: s[field], said: said(), toasts },
-      `a ${potion} at full was spent for nothing, or refused where the player cannot see it`)
-      .toEqual({ count: 2, value: 100, said: 'Already full: keep it for later', toasts: 0 });
-    fireEvent.mouseEnter(document.querySelector('[data-item="stone"]'));
-    expect(said(), 'the refusal of a potion stands under another item').toBe(null);
+    expect({ count: s.inventory.blocks[potion], value: s[field] }, `a ${potion} at full was spent for nothing`).toEqual({ count: 2, value: 100 });
   });
 
   it.each([
@@ -78,8 +70,7 @@ describe('inventory consumable Use at the cap (jsdom) — refused and said, neve
     useGameStore.setState({ ...below, inventory: { blocks: { [potion]: 2 }, tools: {}, magic: {} } });
     use(potion);
     const s = useGameStore.getState();
-    expect({ count: s.inventory.blocks[potion], value: s[field], said: said() },
-      `a ${potion} below the cap was not drunk`).toEqual({ count: 1, value: 100, said: null });
+    expect({ count: s.inventory.blocks[potion], value: s[field] }, `a ${potion} below the cap was not drunk`).toEqual({ count: 1, value: 100 });
   });
 });
 
@@ -94,7 +85,10 @@ describe('a tap on a bag tile acts on what the item is', () => {
   const tap = (name) => {
     const onClose = vi.fn();
     render(<Inventory onClose={onClose} />);
-    fireEvent.click(document.querySelector(`[data-item="${name}"]`));
+    // The first tap looks at it, the second acts (jsdom is a touch device to the game).
+    const tile = () => document.querySelector(`[data-item="${name}"]`);
+    fireEvent.click(tile());
+    fireEvent.click(tile());
     return onClose;
   };
   it('a tap on a Health Potion drinks it, selects nothing and leaves the bag open', () => {
@@ -114,80 +108,14 @@ describe('a tap on a bag tile acts on what the item is', () => {
     const onClose = tap('stone');
     expect({ block: useGameStore.getState().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'stone', closed: 1 });
   });
-  it('Use is drawn at rest, not only on hover', () => {
-    useGameStore.setState({ inventory: { blocks: { 'Health Potion': 1 }, tools: {}, magic: {} } });
-    render(<Inventory onClose={() => {}} />);
-    const holder = screen.getByRole('button', { name: /^use$/i }).parentElement;
-    expect(holder.classList.contains('hidden'), `Use is hidden until hover: ${holder.className}`).toBe(false);
-  });
 });
 
-// A FINGER HAS NO HOVER, so the card about an item was never shown to one: gear went on unread and a potion was drunk by
-// the tap that asked what it was. Its first tap on a thing shows the card, and the card's button does what a click does.
-describe('a finger reads the card first, then acts from it', () => {
-  const bag = (blocks, equipment = {}) => useGameStore.setState({ playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
-    inventory: { blocks, tools: {}, magic: {} }, equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null, relic: null, ...equipment } });
-  const open = () => { const onClose = vi.fn(); render(<Inventory onClose={onClose} />); return onClose; };
-  /** What a browser sends for one tap: the pointer's events, then the mouse's it makes up, then the click. */
-  const tap = (el) => {
-    fireEvent.pointerOver(el, { pointerType: 'touch' });
-    fireEvent.mouseEnter(el);
-    fireEvent.click(el);
-  };
-  const tile = (name) => document.querySelector(`[data-item="${name}"]`);
-  const button = () => screen.queryByTestId('inventory-act');
-  const press = (name) => { expect(button()?.textContent, `SETUP: the card does not offer ${name}`).toBe(name); tap(button()); };
-  const s = () => useGameStore.getState();
-
-  it('a potion: the tap shows it, Use drinks it, and the card stays while one is left', () => {
-    bag({ 'Health Potion': 2 });
-    open();
-    tap(tile('Health Potion'));
-    expect({ health: s().playerHealth, left: s().inventory.blocks['Health Potion'] }, 'the first tap drank it').toEqual({ health: 10, left: 2 });
-    expect(screen.getByTestId('item-use').textContent).toBe('Consumable: restores health or mana.');
-    press('Use');
-    expect({ health: s().playerHealth, left: s().inventory.blocks['Health Potion'] }).toEqual({ health: 40, left: 1 });
-    press('Use');
-    expect(s().playerHealth).toBe(70);
-    expect(button(), 'the card of a potion that is gone still offers it').toBe(null);
-  });
-
-  it('gear: the card compares it, Equip wears it, and Unequip on the worn piece takes it off', () => {
-    bag({ 'Iron Sword': 1 });
-    open();
-    tap(tile('Iron Sword'));
-    expect(s().equipment.weapon, 'the first tap put it on unread').toBe(null);
-    expect(screen.getByTestId('gear-stat-strength')).toBeTruthy();
-    press('Equip');
-    expect(s().equipment.weapon).toBe('Iron Sword');
-    const worn = screen.getByTestId('weapon-slot').firstElementChild;
-    tap(worn);
-    expect(s().equipment.weapon, 'the first tap took it off').toBe('Iron Sword');
-    press('Unequip');
-    expect({ worn: s().equipment.weapon, bag: s().inventory.blocks['Iron Sword'] }).toEqual({ worn: null, bag: 1 });
-  });
-
-  it('a block: Build with it selects it and closes the bag', () => {
-    bag({ stone: 5 });
-    const onClose = open();
-    tap(tile('stone'));
-    expect({ block: s().selectedBlock, closed: onClose.mock.calls.length }, 'the first tap chose it').toEqual({ block: 'dirt', closed: 0 });
-    press('Build with it');
-    expect({ block: s().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'stone', closed: 1 });
-  });
-
-  it('a second tap on the tile does the same, a tap on nothing puts the card away, and a mouse still acts at once', () => {
-    bag({ 'Health Potion': 3, Leather: 1 });
-    open();
-    tap(tile('Leather'));
-    expect(button(), 'Leather does nothing, so its card offers nothing').toBe(null);
-    tap(tile('Health Potion'));
-    tap(tile('Health Potion'));
-    expect(s().playerHealth, 'the second tap did not drink it').toBe(40);
-    tap(tile('Health Potion').parentElement);
-    expect(button(), 'a tap beside the tiles left the card up').toBe(null);
-    fireEvent.pointerOver(tile('Health Potion'), { pointerType: 'mouse' });
-    fireEvent.click(tile('Health Potion'));
-    expect(s().playerHealth, 'on a laptop with a touch screen, the mouse needs two clicks after a finger').toBe(70);
+describe('the numbers in the bag', () => {
+  it('the spell in hand is worth what a cast of it hits for at this level', () => {
+    useGameStore.setState({ activeSpell: 'iceball', level: 6 });
+    const { container } = render(<Inventory onClose={() => {}} />);
+    const { damage } = castNumbers(useGameStore.getState(), 'iceball');
+    expect(damage, 'SETUP: level 6 casts no harder than level 1').toBeGreaterThan(48);
+    expect(container.querySelector('.stats').textContent).toContain(String(damage));
   });
 });

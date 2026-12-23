@@ -2,7 +2,7 @@ import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button } from '../../ui/primitives/index.js';
-import { COLOURS, nameText, randomName } from '../names.ts';
+import { COLOURS, nameText, randomName } from '../names.js';
 import { setCard, useCoop } from '../session.js';
 
 /** Which name and colour friends will see. The name is drawn from a list, never typed (net/names.js says why). */

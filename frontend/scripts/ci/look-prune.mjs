@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml's judge job) and First Night takes
- * (refs/first-night/<sha>-take-<n>) and two-player pictures (refs/coop/<sha>, coop.yml) that nothing reads any more.
+ * (refs/first-night/<sha>-take-<n>), two-player pictures (refs/coop/<sha>, coop.yml) and the robot player's
+ * (refs/robot/<sha>-<hands>, robot.yml) that nothing reads any more.
  *
  * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never
  * garbage: the repo grows by every sheet forever unless something deletes them. A sheet is read by a session judging
@@ -43,7 +44,7 @@ function gh(args) {
 if (import.meta.main) {
   const apply = process.argv.includes('--apply');
   const repo = process.env.GITHUB_REPOSITORY || 'wowlegend/crafty';
-  const refs = ['look', 'first-night', 'coop'].flatMap((ns) => JSON.parse(gh([`repos/${repo}/git/matching-refs/${ns}`]))
+  const refs = ['look', 'first-night', 'coop', 'robot'].flatMap((ns) => JSON.parse(gh([`repos/${repo}/git/matching-refs/${ns}`]))
     .filter((r) => r.ref.startsWith(`refs/${ns}/`)));
   const sheets = refs.map((r) => {
     let date = null;

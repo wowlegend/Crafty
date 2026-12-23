@@ -61,7 +61,7 @@ function WindupChevrons() {
     };
     const allOff = () => { for (let i = 0; i < CHEVRON_MAX; i++) write(i, '0', '', '0', '', ''); };
     // The frame's size, read only on a tick that places a chevron and then kept until the window resizes: this tick runs
-    // after the Compass and the AbilityBar write their styles, so a read on every tick could force a layout each frame.
+    // after the compass and the powers write their styles, so a read on every tick could force a layout each frame.
     let w = 0, h = 0, measured = false;
     const remeasure = () => { measured = false; };
     window.addEventListener('resize', remeasure);

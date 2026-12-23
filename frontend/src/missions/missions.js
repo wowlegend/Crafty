@@ -1,6 +1,7 @@
 // missions.js — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.js), and gives the game its
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import { makeShapesAhead } from './pieces.tsx';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
@@ -21,7 +22,7 @@ import { missionRuns, rematches, setMissionRuns } from './live.js';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
-import { MissionCard, MissionObjective, missionTask } from './hud.jsx';
+import { MissionCard, MissionObjective } from './hud.jsx';
 import { MissionScene } from './scene.jsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
@@ -125,6 +126,7 @@ export function makeMissions(deps) {
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
+  makeShapesAhead();
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {
@@ -144,7 +146,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, task: missionTask, open: (s) => !!s.callStone || !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

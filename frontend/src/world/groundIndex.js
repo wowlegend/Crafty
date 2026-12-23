@@ -8,8 +8,7 @@
 // centre's faces are also kept until something over that column changes.
 //
 // WHAT CHANGES A COLUMN, and nothing else does:
-//  - its chunk's mesh lands, is replaced or goes (setChunk, dropChunk: Terrain.jsx ChunkMesh, in the effects that make and
-//    remove the trimesh);
+//  - its chunk's mesh lands, is replaced or goes (setChunk, dropChunk: world/land.js, with the trimesh);
 //  - a cell is placed, or its stand-in retires (addCell, removeCell: world/placedCellColliders.js, with the cuboid).
 // So this and the colliders the player stands on hold the same ground at the same moment. A column no chunk covers has no
 // faces, which the callers read as "no data", as they read a cast that met nothing.

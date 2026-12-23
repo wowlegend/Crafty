@@ -1324,7 +1324,7 @@ export const Player = ({ isWorldBuilt }) => {
         }
       }
       useGameStore.getState().setTargetEntity(_aimed
-        ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly }
+        ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: !!_aimed.elite }
         : null);
       // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
       const _rs = useGameStore.getState();

@@ -1,85 +1,101 @@
+// The Journal's quests: the story at the left with the missions under it, the bounties at the right. It only tells: a
+// finished quest pays itself, and the story moves by talking to people.
 import React from 'react';
-import { Modal, Panel, Icon, Button } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { questTitle, questDescription, questGiver, questLore } from '../game/questText.js';
-import { useStoryTasks } from './storyTasks.ts';
+import { questTitle, questDescription } from '../game/questText.js';
+import { BEATS, currentBeat } from '../night/questSpine.js';
+import { STORY } from '../missions/story.ts';
+import { missionRuns } from '../missions/live.js';
+import { Icon, Panel } from './primitives/index.js';
+import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
-// The Journal's Quests tab (J): what the story asks and the mission in hand, whole, then each counter quest with its giver,
-// what they said (game/questLore.js), its objective and its count. It is only read: a quest claims itself.
+/** The dictionary's words for `key`, or `authored` where it has none. */
+const said = (t, key, vars, authored = null) => { const s = t(key, vars); return s === key ? authored : s; };
+
+/** Where the story stands: the beat now, who asked for it, and a cube for each beat told. */
+function Story() {
+  const t = useT();
+  const spine = useGameStore((s) => s.questSpine);
+  const told = !!useGameStore((s) => s.spineViews); // its words come with the night's chunk
+  const beat = currentBeat(spine);
+  if (!told) return null;
+  const who = beat && t(`spine.who.${beat.giver}`);
+  return (
+    <section data-testid="quest-story">
+      <Heading note={<span className="pips text-accent" aria-hidden>{BEATS.map((b, i) => <i key={b.id} data-on={i < (spine?.index ?? 0)} />)}</span>}>{t('quests.story')}</Heading>
+      <Panel variant="base" className="story">
+        {beat ? <>
+          <h4>{t(`spine.${beat.id}.title`)}</h4>
+          {spine.accepted && <p className="story-says">{t(`spine.${beat.id}.${spine.done ? 'offer' : 'wait'}`)}<small>{who}</small></p>}
+          <p className="story-now">{!spine.accepted ? t('quests.offer', { who }) : spine.done ? t('quests.back', { who }) : t(`spine.${beat.id}.ask`)}</p>
+        </> : <p className="story-now">{t('quests.told')}</p>}
+      </Panel>
+    </section>
+  );
+}
+
+/** The missions heard of, in the story's order. */
+function Missions() {
+  const t = useT();
+  const missions = useGameStore((s) => s.missions);
+  // a mission's words come with the missions' chunk; until then t() hands back the key
+  const known = STORY.map((id) => ({ id, name: t(`mission.${id}.title`), record: missions?.[id] }))
+    .filter((m) => m.name !== `mission.${m.id}.title` && m.record && Object.values(m.record).some((v) => v === true));
+  if (!known.length) return null;
+  return (
+    <section data-testid="quest-missions">
+      <Heading>{t('quests.missions')}</Heading>
+      <div className="mission-list">
+        {known.map(({ id, name, record }) => {
+          const goal = record.done ? null : missionRuns()?.[id]?.goal();
+          return <div key={id} className="mission" data-done={record.done === true}><Icon name={record.done ? 'check' : 'scroll'} size={22} /><span><b>{name}</b>{(record.done || goal) && <small>{record.done ? t('quests.done') : t(goal)}</small>}</span></div>;
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Bounty({ quest: q }) {
+  const t = useT();
+  const locale = useGameStore((s) => s.locale) || 'en';
+  const target = q.target || 1;
+  const n = Math.min(target, q.progress || 0);
+  const nth = /^bounty_(\d+)$/.exec(q.id);
+  const giver = said(t, `quest.${q.id}.giver`, undefined, q.giver);
+  const lore = said(t, `quest.${q.id}.lore`, undefined, q.lore);
+  return (
+    <div className="bounty" data-testid="quest-row" data-quest={q.id}>
+      <span className="bounty-icon">{q.icon && <Icon name={q.icon} size={30} />}</span>
+      <div className="bounty-words">
+        <h4>{nth ? t('quest.bounty.title', { n: Number(nth[1]) + 1 }) : questTitle(t, locale, q)}</h4>
+        <p>{questDescription(t, locale, q)}</p>
+        {lore && <p className="bounty-lore">{lore}</p>}
+        {giver && <small>{giver}</small>}
+      </div>
+      <div className="bounty-far">
+        <b>{n} / {target}</b>
+        {q.xpReward > 0 && <small>{t('quests.pays', { xp: q.xpReward })}</small>}
+      </div>
+      <i className="bounty-bar" aria-hidden><i style={{ transform: `scaleX(${n / target})` }} /></i>
+    </div>
+  );
+}
+
 export const QuestLog = React.memo(({ quests = [], onClose }) => {
-    const t = useT();
-    const locale = useGameStore((s) => s.locale) || 'en';
-    const tasks = useStoryTasks(t);
-    return (
-        <Modal
-            testId="quest-log-panel"
-            label={t('panel.questLog')}
-            className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in"
-            onClose={onClose}
-        >
-            <Panel
-                variant="raise"
-                shadow="shadow-elev-xl"
-                className="w-[460px] max-w-[95vw] max-h-full overflow-hidden p-0 flex flex-col"
-                onClick={e => e.stopPropagation()}
-            >
-                {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bar-top bg-panel-raise border-b-chrome border-ink flex-none">
-                    <div className="flex items-center gap-3">
-                        <Icon name="scroll" size={26} className="text-accent" />
-                        <span className="font-display text-xxl tracking-wide">{t('panel.questLog')}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
-                        <Icon name="close" size={18} />
-                    </Button>
-                </div>
-
-                <div className="flex flex-col gap-3 px-5 pt-5 pb-5 overflow-y-auto">
-                    {tasks.map((task) => (
-                        <Panel key={task.id} variant="inset" className="p-3" style={{ '--edge': 'rgb(var(--ui-accent) / 0.8)' }} data-testid={`journal-task-${task.id}`}>
-                            <div className="flex items-center gap-2 text-text font-bold text-sm">
-                                <Icon name="compass" size={16} className="text-accent flex-none" />
-                                <span className="flex-1 min-w-0">{task.title}</span>
-                            </div>
-                            {task.giver && <div className="text-[11px] text-accent uppercase tracking-wider mt-0.5">{task.giver}</div>}
-                            {task.said && <div className="text-xs text-text-muted italic mt-1 leading-snug">{task.said}</div>}
-                            <div className="text-xs text-text font-bold mt-2 leading-snug first-letter:uppercase">{task.next}</div>
-                        </Panel>
-                    ))}
-                    {quests.map((q) => {
-                        const target = q.target || 1;
-                        const pct = Math.min(100, Math.round(((q.progress || 0) / target) * 100));
-                        return (
-                            <Panel key={q.id} variant="inset" className="p-3">
-                                <div className="flex items-center gap-2 text-text font-bold text-sm">
-                                    {q.icon && <Icon name={q.icon} size={16} className="text-accent flex-none" />}
-                                    <span className="flex-1 min-w-0">{questTitle(t, locale, q)}</span>
-                                    {q.completed && <Icon name="check" size={15} className="text-success flex-none" />}
-                                </div>
-                                {q.giver && <div className="text-[11px] text-accent uppercase tracking-wider mt-0.5">{questGiver(t, q)}</div>}
-                                {q.lore && <div className="text-xs text-text-muted italic mt-1 leading-snug">{questLore(t, q)}</div>}
-                                <div className="text-[11px] text-text-muted mt-2">{questDescription(t, locale, q)}</div>
-                                {/* Objective progress */}
-                                <div className="mt-1.5">
-                                    <div className="h-2 rounded-sm bg-panel-inset border-chrome border-ink overflow-hidden">
-                                        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
-                                    </div>
-                                    <div className="text-[10px] text-text-muted tabular-nums text-right mt-0.5">{q.progress || 0} / {target}</div>
-                                </div>
-                            </Panel>
-                        );
-                    })}
-                    {quests.length + tasks.length === 0 && (
-                        <div className="text-text-muted text-sm text-center py-6">{t('quest.none')}</div>
-                    )}
-                </div>
-
-                {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center bar-bottom border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none empty:hidden">
-                    {t('panel.footer.journal')}
-                </div>
-            </Panel>
-        </Modal>
-    );
+  const t = useT();
+  return (
+    <MenuPage testId="quest-log-panel" label={t('panel.questLog')} onClose={onClose}>
+      <div className="menu-cols quests">
+        <div className="quests-told menu-scroll"><Story /><Missions /></div>
+        <div className="menu-col">
+          <Heading note={quests.length || null}>{t('quests.bounties')}</Heading>
+          <div className="menu-scroll bounties">
+            {quests.map((q) => <Bounty key={q.id} quest={q} />)}
+            {quests.length === 0 && <p className="menu-key">{t('quests.none')}</p>}
+          </div>
+        </div>
+      </div>
+    </MenuPage>
+  );
 });

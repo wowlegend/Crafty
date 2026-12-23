@@ -14,15 +14,13 @@ import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
-import type { Say } from '../i18n/names.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { firstState } from './useGameStore.jsx';
-
-/** What the story or a mission asks of the player now, in words: the Journal's card (ui/storyTasks.ts). */
-export interface StoryTask { id: string; title: string; next: string; giver?: string; said?: string | null }
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
 export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
@@ -127,7 +125,7 @@ interface Filled {
   performVerb: Published<(button: 0 | 2) => Verb | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;
@@ -163,7 +161,7 @@ interface Filled {
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
   spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
-  spineViews: { Card: ComponentType; Objective: ComponentType; task(t: Say, spine: QuestSpine | null): StoryTask | null; open(spine: QuestSpine): boolean } | null;
+  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
   litShrines: ShrineKey[];
@@ -176,7 +174,7 @@ interface Filled {
   missionCard: { id: string; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; task(t: Say): StoryTask | null; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;
@@ -199,11 +197,11 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
-  spawnEnemyProjectile: Published<(from: Place, at: Place) => void>;
+  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
-  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
+  damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
