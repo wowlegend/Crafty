@@ -5,6 +5,9 @@ import { GameMethods } from '../GameMethods';
 import { setActive, setIntent } from '../input/inputState.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
 import { shipDoor } from './ship.ts';
+import { dockSolids, planks } from '../sea/dock.ts';
+import { seaHere } from '../sea/seaHere.js';
+import { seaToWorld } from '../sea/pirateSea.js';
 
 const camera = new THREE.PerspectiveCamera();
 const at = { x: 0, y: 0, z: 0 };
@@ -51,4 +54,29 @@ it.each([0.8, 1.6, 2.4, 3.1, -1.5])('and whichever way she lay, the sailor wakes
   expect(shipDoor.aboard()).toBe(true);
   const place = shipDoor.deckPlace()!;
   expect(Math.hypot(place.x, place.z - 5.5)).toBeLessThan(0.3);
+});
+
+it('a player saved on the cove\'s dock wakes on it, though they had sunk before its planks came; one saved in the water beside it swims', () => {
+  const sea = seaHere(), load = (lx: number, y: number) => {
+    const p = seaToWorld(sea, lx, 410);
+    shipDoor.moor({ x: sea.x, z: sea.z, yaw: 0 });
+    Object.assign(at, { x: p.x, y, z: p.z });
+    useGameStore.setState({ worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  };
+  const deck = dockSolids[0].at[1] + dockSolids[0].half[1];
+  planks.up = false;
+  load(0.6, 27);
+  frame(); frame();
+  expect(at.y, 'nothing to stand on yet').toBe(27);
+  planks.up = true;
+  frame();
+  expect(at.y).toBeGreaterThan(deck + 0.9);
+  expect(at.y).toBeLessThan(deck + 1.4);
+  at.y = 27; // and once: whoever dives in after that has dived in
+  frame();
+  expect(at.y).toBe(27);
+  load(4, 27);
+  frame();
+  expect(at.y).toBe(27);
+  expect(shipDoor.aboard()).toBe(false);
 });

@@ -28,9 +28,9 @@ import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, t
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
 import { NOBODY, askWheel, count, helm, lastShot, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
 import { showBall, showShot, stepSeen } from './shots.ts';
-import { BELL } from '../sea/dock.ts';
+import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
-import { seaToWorld } from '../sea/pirateSea.js';
+import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
@@ -255,12 +255,18 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   keepWheel();
 
   // A world saved at sea is loaded at sea: whoever stood on her then stands on her now. Her code comes after the world, so by
-  // now they may have sunk through where her deck will be.
+  // now they may have sunk through where her deck will be. The dock beside her comes with it, and its planks a moment later.
   if (woke && body && ready && !s.resumeSpawn) {
-    woke = false;
-    const p = body.translation();
-    fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
-    if (!rider.on && s.isAlive !== false && aboard(_d, 9)) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
+    const p = body.translation(), feet = p.y - FEET_M, up = !rider.on && s.isAlive !== false, dock = up ? dockOver(p) : null;
+    fromShip({ x: p.x, y: feet, z: p.z }, _d);
+    const hers = up && aboard(_d, 9), sunk = !hers && dock !== null && feet < dock - 0.3;
+    woke = sunk && !planks.up;
+    if (sunk && planks.up) {
+      const y = dock + FEET_M + 0.25;
+      camera.position.y += y - p.y;
+      placeBody(physics, body, { x: p.x, y, z: p.z });
+    }
+    if (hers) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
   }
 
   // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world.
@@ -322,6 +328,11 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     publish(near, calls);
   } else publish();
   if (rider.on) publish();
+}
+/** The height of the cove's dock over a place in the world, or null beside it. */
+function dockOver(p: Vec) {
+  const l = worldToSea(seaHere(), p.x, p.z);
+  return plankAt(l.x, l.z);
 }
 /** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. */
 let ashore = true;
