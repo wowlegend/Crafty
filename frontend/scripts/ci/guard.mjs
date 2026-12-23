@@ -75,17 +75,23 @@ export function landings(activity, green, head) {
   return null;
 }
 
-/** Split a push the train made into the PRs it carried: each `Land #n` merge on its first-parent line. */
-function split({ before, after }) {
-  const line = git('rev-list', '--first-parent', '--reverse', '--format=%H %s', '--no-commit-header', `${before}..${after}`).split('\n');
-  if (!line.every((l) => /^\w+ Land #\d+/.test(l))) return [{ before, after, pr: null }];
+/** PURE. Split a push into the PRs it carried. `commits` are the push's, oldest first: { sha, parent, subject }, `parent` the
+ *  first one. The train's cars are a chain of `Land #n` merges from the old main; what is left after it is a landing made by
+ *  hand, which may have taken cars in on its way. */
+export function split({ before, after }, commits) {
+  const units = [];
   let from = before;
-  return line.map((l) => {
-    const unit = { before: from, after: l.slice(0, 40), pr: Number(/#(\d+)/.exec(l)[1]) };
-    from = unit.after;
-    return unit;
-  });
+  for (const { sha, parent, subject } of commits) {
+    const pr = /^Land #(\d+)/.exec(subject)?.[1];
+    if (!pr || parent !== from) continue;
+    units.push({ before: from, after: sha, pr: Number(pr) });
+    from = sha;
+  }
+  if (from !== after) units.push({ before: from, after, pr: null });
+  return units;
 }
+const carried = (push) => split(push, git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%P%x09%s', `${push.before}..${push.after}`).split('\n').filter(Boolean)
+  .map((l) => l.split('\t')).map(([sha, parents, subject]) => ({ sha, parent: parents.split(' ')[0], subject })));
 
 const top = () => git('rev-parse', '--show-toplevel');
 const tree = resolve('..', '..', 'guard-tree');
@@ -215,7 +221,7 @@ async function main(dir) {
   if (!fresh.length) return say('failure', still);
   // The landings since each one passed. The longest range holds them all.
   const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
-  const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(split);
+  const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(carried);
   if (!line) return say('failure', `broke, and no landing to look in: ${names(fresh)}`);
   for (const f of fresh) {
     f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));

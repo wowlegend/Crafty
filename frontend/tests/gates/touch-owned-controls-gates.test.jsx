@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
-import { getInput } from '../../src/input/inputState.js';
+import { getInput, setActive } from '../../src/input/inputState.js';
 
 // ON TOUCH, A TAP ON A CONTROL REACHES THE CONTROL, WHILE THE WORLD STILL TAKES A TAP ON THE WORLD.
 //
@@ -24,8 +24,8 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
-function tap(el) {
-  const touch = { identifier: 7, target: el, clientX: 400, clientY: 300, pageX: 400, pageY: 300 };
+function tap(el, x = 400, y = 300) {
+  const touch = { identifier: 7, target: el, clientX: x, clientY: y, pageX: x, pageY: y };
   const mk = (type) => {
     const ev = new Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(ev, 'changedTouches', { value: [touch] });
@@ -64,7 +64,15 @@ describe('touch on the controls over the live game, through the real App', () =>
     // PRESENCE: the router is live and owns a touch on the world.
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
-    cancelled.bag = tap(await screen.findByTestId('touch-bag'));
+    const bag = await screen.findByTestId('touch-bag');
+    // The bag acts on the lift and calls its click off itself (input/touchTap.ts), so what is read is the menu opening.
+    // jsdom lays nothing out: every box is the point 0,0.
+    act(() => {
+      tap(bag, 0, 0);
+      cancelled.bag = !useGameStore.getState().showInventory;
+      useGameStore.setState({ showInventory: false }); // before it draws: the panel's chunk is not this gate's subject
+      setActive(true);
+    });
 
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
     await act(async () => { await vi.dynamicImportSettled(); });

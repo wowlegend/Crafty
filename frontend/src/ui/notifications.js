@@ -8,6 +8,7 @@
 // answer each time.
 import { STRINGS } from '../i18n/strings.js';
 import { t as translate } from '../i18n/i18n.js';
+import { itemName } from './menu/names.js';
 
 /** How long a toast is on screen, ms; a repeat inside it is dropped (the dedupe window is one toast's life). */
 export const TOAST_MS = 4000;
@@ -31,14 +32,16 @@ export const admits = (recent, dedupe, now, windowMs = TOAST_MS) => {
   return at === undefined || now - at >= windowMs;
 };
 
-/** A var as shown: a `{ key, vars }` value (a name: a boss, a hunt's title, a reward) translated by `t`, its own vars
- *  first; a list joined with the language's separator. */
-const shownVar = (v, t) => {
-  if (Array.isArray(v)) return v.map((x) => shownVar(x, t)).join(t('notice.listSep'));
-  return v && typeof v === 'object' && typeof v.key === 'string' ? t(v.key, shownVars(v.vars, t)) : v;
+/** A var as shown: a `{ key, vars }` value (a name: a boss, a quest, a reward) translated by `t`, its own vars first, or
+ *  its `or` where no table holds the key yet (the menu's lines come with its chunk); a list joined with the language's
+ *  separator; and under `item` or `items`, what the bag calls a thing by its name. */
+const shownVar = (v, t, name) => {
+  if (Array.isArray(v)) return v.map((x) => shownVar(x, t, name)).join(t('notice.listSep'));
+  if (v && typeof v === 'object' && typeof v.key === 'string') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }
+  return typeof v === 'string' && (name === 'item' || name === 'items') ? itemName(t, v) : v;
 };
 /** A notification's vars, each as shown. */
-const shownVars = (vars, t) => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v, t)])) : vars);
+const shownVars = (vars, t) => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v, t, k)])) : vars);
 
 /** The words a notification shows: its key in the current language, its names in it too, else its text. */
 export const notificationText = (n, t = translate) => (n.key ? t(n.key, shownVars(n.vars, t)) : n.text);
