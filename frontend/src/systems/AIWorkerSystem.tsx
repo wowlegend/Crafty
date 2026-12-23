@@ -69,7 +69,7 @@ function landLeaps(camera: Camera, floorAt: GameState['getMobFloor']) {
     if (!e.pounce || isSliding(e)) continue;
     const attack = e.pounce;
     e.pounce = null;
-    if (isDefeated(e) || isHeld(e, worldNow())) continue;
+    if (isDefeated(e) || e.gripped || isHeld(e, worldNow())) continue;
     const friend = friendPrey(attack);
     const p = friend ?? playerSensePoint(camera, _target);
     if (!canReach(p.x - e.position.x, p.y - e.position.y, p.z - e.position.z, LAND_BITE_M)) continue;

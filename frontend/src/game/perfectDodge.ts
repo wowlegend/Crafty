@@ -13,7 +13,7 @@ import type { Point } from '../types/place.ts';
 import { LEAP_RANGE } from './mobSenses.ts';
 import { HITSTOP } from './trauma.js';
 import { isDefeated } from '../combat/targeting.ts';
-import { heldByIce } from './freeze.js';
+import { heldByIce } from './freeze.ts';
 
 /** The late part of the windup a dodge must land in: generous, for web input latency. */
 export const PERFECT_WINDOW_MS = 220;

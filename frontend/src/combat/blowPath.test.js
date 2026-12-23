@@ -59,6 +59,9 @@ describe('and nothing else does', () => {
     expect(hits(floorAt, [0.8, -0.8], [0.9, 1.8])).toBe(true);
     expect(hits(floorAt, [0.2, -0.8], [0.3, 1.8])).toBe(false);
   });
+  it('and one at a body that has lost its place is answered at all', () => {
+    expect(blowLands(land(), { x: NaN, z: 0 }, G, { x: 1, z: 0 }, G)).toBe(true);
+  });
   it('with no land under it to ask, a blow lands', () => {
     expect(blowLands(null, { x: 0, z: 0 }, 0, { x: 1, z: 0 }, 0)).toBe(true);
     expect(hits(createGroundIndex().floorAt, [0, 0], [2, 0])).toBe(true);

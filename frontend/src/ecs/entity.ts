@@ -74,7 +74,7 @@ interface Body extends Marks {
   isCoverSeeking?: boolean;
   /** A wall last stood between it and its prey then, world. */
   walledAt?: number;
-  /** The leap it is in the air of: the blow it lands with (systems/AIWorkerSystem.jsx). */
+  /** The leap it is in the air of: the blow it lands with (systems/AIWorkerSystem.tsx). */
   pounce?: MobAttack | null;
   /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
   chargeX?: number;

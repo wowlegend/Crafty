@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
-import { GameMethods } from '../GameMethods';
+import { GameMethods } from '../GameMethods.ts';
 
 type Box = readonly [number, number, number];
 

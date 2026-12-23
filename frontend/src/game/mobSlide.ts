@@ -39,6 +39,7 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   if (d < 1e-3) return;
   const m = metres * heft(e);
   e.slide = { x: (dx / d) * m, z: (dz / d) * m };
+  e.pounce = null; // struck out of the air, a leap bites nobody
   e.knockback = null;
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
 }
