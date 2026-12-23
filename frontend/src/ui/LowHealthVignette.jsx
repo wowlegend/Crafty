@@ -1,7 +1,7 @@
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { dangerNow } from '../game/lowHealth';
+import { useDanger } from './useDanger.js';
 
 /**
  * LowHealthVignette — the survival-legibility DANGER cue: a red edge vignette that fades IN + PULSES as
@@ -12,15 +12,16 @@ import { dangerNow } from '../game/lowHealth';
  * in the HUD; zIndex below DamageDirection (38) so a directional hit-glow still layers over it.
  */
 export default function LowHealthVignette() {
-  const intensity = useGameStore(dangerNow);
-  if (intensity <= 0) return null; // safe HP, death (and all capture frames) -> nothing
+  const intensity = useDanger();
+  const calm = useGameStore((s) => s.reducedMotion);
+  if (intensity <= 0) return null; // safe HP, death, a pause (and all capture frames) -> nothing
 
   const peak = 0.16 + 0.55 * intensity; // edge opacity scales with how-critical
   const bg = 'radial-gradient(ellipse 78% 78% at 50% 50%, transparent 48%, rgba(198,18,26,0.9) 100%)';
   const base = { position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 37, background: bg };
 
-  // Capture-determinism: if ever captured (a low-HP fixture), hold a fixed opacity (no animated pulse).
-  if (isCaptureMode()) return <div style={{ ...base, opacity: peak }} />;
+  // Under Reduced Motion the edge stands and does not pulse, and in a captured frame too.
+  if (calm || isCaptureMode()) return <div style={{ ...base, opacity: peak }} />;
 
   // In play: pulse the opacity; faster + deeper toward 0 HP (a quickening heartbeat).
   const period = 1.4 - 0.7 * intensity;

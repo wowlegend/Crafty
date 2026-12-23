@@ -17,6 +17,7 @@ import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { GameUI } from '../../src/ui/GameHud.jsx';
 import DamageDirection from '../../src/ui/DamageDirection.jsx';
 import LowHealthVignette from '../../src/ui/LowHealthVignette.jsx';
+import { setActive } from '../../src/input/inputState.js';
 import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 
 // EVERY ANIMATED PANEL RENDERS `m`, UNDER THE APP'S OWN STRICT LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30).
@@ -102,12 +103,12 @@ const ROWS = [
   { file: 'ui/DamageDirection.jsx', name: 'DamageDirection', marker: () => document.querySelector('div[style*="z-index: 38"]'),
     ui: () => { useGameStore.setState({ lastHitDir: { angle: 0, t: 1 } }); return <DamageDirection />; } },
   { file: 'ui/LowHealthVignette.jsx', name: 'LowHealthVignette', marker: () => document.querySelector('div[style*="z-index: 37"]'),
-    ui: () => { useGameStore.setState({ playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } },
+    ui: () => { setActive(true); useGameStore.setState({ gameStarted: true, playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } }, // only in play
 ];
 
 const INITIAL = useGameStore.getInitialState();
 beforeEach(() => { useGameStore.setState(INITIAL, true); });
-afterEach(() => { cleanup(); restorePageClock(); useGameStore.setState(INITIAL, true); });
+afterEach(() => { cleanup(); setActive(false); restorePageClock(); useGameStore.setState(INITIAL, true); });
 
 describe('the provider is strict and its features are live (the instrument sees both ways)', () => {
   it('a motion.div under the app provider throws, naming the rule', () => {
