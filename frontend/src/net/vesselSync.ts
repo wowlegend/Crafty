@@ -6,7 +6,8 @@ import { sharedVessels, type VesselPose } from './vessels.ts';
 
 const MAGIC = 0xc8;
 /** Between two packets while she moves, while she has just come to rest, and while she lies still, ms: where she lies is in the
- *  store too (ship/ship.ts), and a slow line has no room to hear it again. */
+ *  store too (ship/ship.ts), and a slow line has no room to hear it again. A friend who has her says it on, for the leader takes
+ *  her back from one it does not hear (ship/crew.ts). */
 const EVERY_MS = 66, STILL_MS = 1000, MOORED_MS = 5000;
 /** Told at the full rate this long after she stopped: the last packet is the one that says where. And how long the next few last. */
 const SETTLES_MS = 400, RESTS_MS = 4000;
@@ -73,7 +74,7 @@ export function createVesselSync({ host, self, peers }: { host: boolean; self: (
           const pose = vessel.read(), was = said.get(name) ?? { pose: null, at: -Infinity, movedAt: now };
           if (moved(pose, was.pose)) was.movedAt = now;
           const still = now - was.movedAt;
-          if (now - was.at < (still < SETTLES_MS ? EVERY_MS : still < RESTS_MS ? STILL_MS : pose ? MOORED_MS : Infinity) - 4) continue;
+          if (now - was.at < (still < SETTLES_MS ? EVERY_MS : still < RESTS_MS || (pose && pilot !== 0) ? STILL_MS : pose ? MOORED_MS : Infinity) - 4) continue;
           said.set(name, { pose, at: now, movedAt: was.movedAt });
           send(name, encodeVessel(name, pilot, now, pose), now);
           continue;
