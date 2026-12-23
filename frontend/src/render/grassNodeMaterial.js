@@ -93,7 +93,7 @@ export function createGrassNodeMaterial(textures) {
     const own2 = vec2(lean2.y.negate(), lean2.x);
     const faced = select(dot(own2, across).lessThan(0), own2.negate(), own2);
     const wide = normalize(mix(faced, across, smoothstep(4, 22, d).mul(0.65).add(0.3))).toVar();
-    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.64)).mul(smoothstep(0, 0.25, grow)).mul(mix(0.72, 1.12, smoothstep(0.1, 0.8, high)));
+    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.64)).mul(smoothstep(0, 0.25, grow)).mul(mix(0.4, 1.12, smoothstep(0.03, 0.55, high)));
     const taper = pow(max(float(1).sub(t), 0), 0.62).mul(t.mul(0.5).add(0.85));
     const p = centre.add(vec3(wide.x, 0, wide.y).mul(side.mul(w).mul(taper)));
 

@@ -79,6 +79,13 @@ export const coverVaryings = {
 class CoverLighting extends PhongLightingModel {
   constructor() { super(false); }
 
+  /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. */
+  indirect(builder) {
+    super.indirect(builder);
+    const { reflectedLight } = builder.context;
+    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.56, 0.84, 0.74), coverVaryings.fx.x));
+  }
+
   direct({ lightDirection, lightColor, reflectedLight }) {
     const { fx } = coverVaryings;
     const facing = dot(normalView, lightDirection);
@@ -88,21 +95,22 @@ class CoverLighting extends PhongLightingModel {
     reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(front));
     const against = pow(clamp(dot(positionViewDirection.negate(), lightDirection), 0, 1), 3);
     const through = fx.x.mul(against.mul(1.5).add(0.16));
-    reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.18, 1.12, 0.55)).mul(through));
+    reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.08, 1.1, 0.62)).mul(through));
     const half = normalize(lightDirection.add(positionViewDirection));
-    const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(fx.y).mul(float(1).sub(nightShare.mul(0.75)));
+    const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(max(fx.y, 0)).mul(float(1).sub(nightShare.mul(0.75)));
     reflectedLight.directSpecular.addAssign(lightColor.mul(glint).mul(0.12));
   }
 }
 
 /** A lit material whose vertex stage places everything itself, from `place()`, and writes `coverVaryings`. */
 export class CoverNodeMaterial extends MeshLambertNodeMaterial {
-  constructor(name, place) {
+  /** `paint(albedo)`, when given, works the colour over in the fragment stage. */
+  constructor(name, place, paint = (c) => c) {
     super({ side: THREE.DoubleSide });
     this.name = name;
     const { albedo, normal, world, fx } = coverVaryings;
     this.positionNode = place();
-    this.colorNode = vec4(landGradeNode(albedo, mood), 1);
+    this.colorNode = vec4(landGradeNode(paint(albedo), mood), 1);
     this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
     this.aoNode = fx.z;
     this.emissiveNode = albedo.mul(fx.w);
