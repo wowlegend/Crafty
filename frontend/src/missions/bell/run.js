@@ -342,7 +342,8 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     clang(mob, source) {
       if (mob.mission !== id || (source !== 'player' && source !== undefined)) return;
       const t = now();
-      if (t - (mob.clangAt || 0) < 350) return;
+      // A friend's Toll cracks the crust when the leader answers it, a moment after their blow: it is no slip.
+      if (t - (mob.clangAt || 0) < 350 || t - lastToll < 400) return;
       mob.clangAt = t;
       const p = mob.position;
       getState().playSpatialSound?.('clang', [p.x, p.y, p.z], 1, 24);
