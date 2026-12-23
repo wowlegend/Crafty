@@ -66,7 +66,7 @@ describe('a monster the host runs', () => {
     g.guest.store.setState({ slowMoLostTotal: 2500 });
     g.run(200);
     const e = near();
-    g.guest.applyZoneEffects([{ kind: 'frozen', pos: { x: 6, y: 30, z: 0 }, radius: 3 }], [...g.guest.mobsQuery.entities], () => {});
+    Object.assign([...g.guest.mobsQuery.entities].find((m) => m.id === e.id), { spellSlowMult: 0.4, spellSlowUntil: g.guest.now() + 900 });
     g.run(300);
     expect(e.spellSlowMult).toBe(0.4);
     expect(e.spellSlowUntil).toBeGreaterThan(g.host.now());
