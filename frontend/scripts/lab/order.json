@@ -1,212 +1,92 @@
 {
  "fetch": [
   {
-   "url": "https://ambientcg.com/get?file=Bark012_1K-JPG.zip",
-   "to": "Bark012.zip"
+   "url": "https://ambientcg.com/get?file=Wood066_1K-JPG.zip",
+   "to": "Wood066.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bark014_1K-JPG.zip",
-   "to": "Bark014.zip"
+   "url": "https://ambientcg.com/get?file=Wood051_1K-JPG.zip",
+   "to": "Wood051.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
-   "to": "Bark007.zip"
+   "url": "https://ambientcg.com/get?file=Wood049_1K-JPG.zip",
+   "to": "Wood049.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=WoodFloor041_1K-JPG.zip",
-   "to": "WoodFloor041.zip"
+   "url": "https://ambientcg.com/get?file=Wood095_1K-JPG.zip",
+   "to": "Wood095.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=WoodFloor043_1K-JPG.zip",
-   "to": "WoodFloor043.zip"
+   "url": "https://ambientcg.com/get?file=Ivory001A_1K-JPG.zip",
+   "to": "Ivory001A.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=WoodFloor040_1K-JPG.zip",
-   "to": "WoodFloor040.zip"
+   "url": "https://ambientcg.com/get?file=Ivory002A_1K-JPG.zip",
+   "to": "Ivory002A.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Planks023A_1K-JPG.zip",
-   "to": "Planks023A.zip"
+   "url": "https://ambientcg.com/get?file=Ice003_1K-JPG.zip",
+   "to": "Ice003.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Planks037A_1K-JPG.zip",
-   "to": "Planks037A.zip"
+   "url": "https://ambientcg.com/get?file=Ice002_1K-JPG.zip",
+   "to": "Ice002.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock058_1K-JPG.zip",
-   "to": "Rock058.zip"
+   "url": "https://ambientcg.com/get?file=Lava004_1K-JPG.zip",
+   "to": "Lava004.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
-   "to": "Rock030.zip"
+   "url": "https://ambientcg.com/get?file=Lava005_1K-JPG.zip",
+   "to": "Lava005.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock051_1K-JPG.zip",
-   "to": "Rock051.zip"
+   "url": "https://ambientcg.com/get?file=Plaster001_1K-JPG.zip",
+   "to": "Plaster001.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock062_1K-JPG.zip",
-   "to": "Rock062.zip"
+   "url": "https://ambientcg.com/get?file=Marble012_1K-JPG.zip",
+   "to": "Marble012.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock061_1K-JPG.zip",
-   "to": "Rock061.zip"
+   "url": "https://ambientcg.com/get?file=Travertine009_1K-JPG.zip",
+   "to": "Travertine009.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Rock063_1K-JPG.zip",
-   "to": "Rock063.zip"
+   "url": "https://ambientcg.com/get?file=Bark001_1K-JPG.zip",
+   "to": "Bark001.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Moss002_1K-JPG.zip",
-   "to": "Moss002.zip"
+   "url": "https://ambientcg.com/get?file=Metal034_1K-JPG.zip",
+   "to": "Metal034.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
-   "to": "Ground037.zip"
+   "url": "https://ambientcg.com/get?file=Gravel041_1K-JPG.zip",
+   "to": "Gravel041.zip"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bricks097_1K-JPG.zip",
-   "to": "Bricks097.zip"
+   "url": "https://api.polyhaven.com/files/pine_bark",
+   "to": "ph/pine_bark.json"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bricks089_1K-JPG.zip",
-   "to": "Bricks089.zip"
+   "url": "https://api.polyhaven.com/files/sakura_bark",
+   "to": "ph/sakura_bark.json"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bricks100_1K-JPG.zip",
-   "to": "Bricks100.zip"
+   "url": "https://api.polyhaven.com/files/bark_brown_02",
+   "to": "ph/bark_brown_02.json"
   },
   {
-   "url": "https://ambientcg.com/get?file=Bricks112B_1K-JPG.zip",
-   "to": "Bricks112B.zip"
+   "url": "https://api.polyhaven.com/files/rocky_trail",
+   "to": "ph/rocky_trail.json"
   },
   {
-   "url": "https://ambientcg.com/get?file=Tiles143_1K-JPG.zip",
-   "to": "Tiles143.zip"
+   "url": "https://api.polyhaven.com/files/thatch_roof_angled",
+   "to": "ph/thatch_roof_angled.json"
   },
   {
-   "url": "https://ambientcg.com/get?file=PavingStones138_1K-JPG.zip",
-   "to": "PavingStones138.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Bricks066_1K-JPG.zip",
-   "to": "Bricks066.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground106_1K-JPG.zip",
-   "to": "Ground106.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=ScatteredLeaves009_1K-JPG.zip",
-   "to": "ScatteredLeaves009.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground085_1K-JPG.zip",
-   "to": "Ground085.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground067_1K-JPG.zip",
-   "to": "Ground067.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground108_1K-JPG.zip",
-   "to": "Ground108.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Grass005_1K-JPG.zip",
-   "to": "Grass005.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Grass008_1K-JPG.zip",
-   "to": "Grass008.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground080_1K-JPG.zip",
-   "to": "Ground080.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Ground093C_1K-JPG.zip",
-   "to": "Ground093C.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Leather030_1K-JPG.zip",
-   "to": "Leather030.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Leather033A_1K-JPG.zip",
-   "to": "Leather033A.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Leather037_1K-JPG.zip",
-   "to": "Leather037.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Fabric061_1K-JPG.zip",
-   "to": "Fabric061.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Fabric085_1K-JPG.zip",
-   "to": "Fabric085.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Carpet016_1K-JPG.zip",
-   "to": "Carpet016.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Metal055A_1K-JPG.zip",
-   "to": "Metal055A.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Metal053B_1K-JPG.zip",
-   "to": "Metal053B.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Metal048C_1K-JPG.zip",
-   "to": "Metal048C.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Snow014_1K-JPG.zip",
-   "to": "Snow014.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip",
-   "to": "Snow010A.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
-   "to": "RoofingTiles014A.zip"
-  },
-  {
-   "url": "https://ambientcg.com/get?file=RoofingTiles015A_1K-JPG.zip",
-   "to": "RoofingTiles015A.zip"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=wood",
-   "to": "acg/wood.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=ivory",
-   "to": "acg/ivory.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=plaster",
-   "to": "acg/plaster.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=ice",
-   "to": "acg/ice.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=lava",
-   "to": "acg/lava.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=thatch",
-   "to": "acg/thatch.json"
-  },
-  {
-   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=16&include=displayData&q=marble",
-   "to": "acg/marble.json"
+   "url": "https://api.polyhaven.com/files/brown_mud_leaves_01",
+   "to": "ph/brown_mud_leaves_01.json"
   }
  ],
  "animate": [],
