@@ -1,5 +1,5 @@
 /**
- * useActiveInput.js — React projection of the inputState `active` gate.
+ * useActiveInput.ts — React projection of the inputState `active` gate.
  *
  * `inputState.active` is the single source of truth for "is input live"
  * (pointer-lock enter/exit today; a touch-focus model in S3). The game LOOP

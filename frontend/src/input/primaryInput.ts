@@ -1,5 +1,5 @@
 /**
- * primaryInput.js — the primary attack's press and release, as the game publishes them to every input that has a
+ * primaryInput.ts — the primary attack's press and release, as the game publishes them to every input that has a
  * release (touch-hold lane, review round 3; plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
  *
  * WHY THIS IS ITS OWN MODULE. The input-time hold (heavyAttack.inputTime) is only as good as the wiring that hands it
@@ -24,23 +24,37 @@
  * `now` is the handler's clock (performance.now in the game); `at` is used only when it is a reading on that clock
  * (heavyAttack.inputTime). Pure wiring: no React, no DOM, no Three.
  */
+import type { GameMethods } from '../GameMethods.ts';
+import type { GameState, PressSource, Pressed } from '../store/gameState.ts';
 import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.js';
 
-/**
- * @param {{ performVerb: (button: number) => string | undefined, setState: (patch: object) => void,
- *           getState: () => { voidhandHeld?: boolean, beastFormActive?: boolean },
- *           isInputLive: () => boolean, throwHeavy: () => void, now: () => number }} deps
- * @returns {{ pressPrimary(button: number, source: string, at?: number): string | undefined,
- *             releasePrimary(source: string, at?: number): void, pressKey(at?: number): void,
- *             presses(): Record<string, number>, verbs(): Record<string, string | null>, remove(): void }}
- */
-export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now, rod = () => null }) {
+interface Deps {
+  /** What a click of the mouse's `button` does here (Components.jsx). */
+  performVerb(button: number): Pressed | undefined;
+  setState(patch: Partial<GameState>): void;
+  getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
+  isInputLive(): boolean;
+  throwHeavy(): void;
+  now(): number;
+  /** Fishing's door, once its chunk is in. */
+  rod?(): Pick<NonNullable<typeof GameMethods.fishing>, 'press' | 'release'> | null | undefined;
+}
+export interface PrimaryInput {
+  pressPrimary(button: number, source: PressSource, at?: number): Pressed | undefined;
+  releasePrimary(source: PressSource, at?: number): void;
+  pressKey(at?: number): void;
+  presses(): Partial<Record<PressSource, number>>;
+  verbs(): Partial<Record<PressSource, Pressed | null>>;
+  remove(): void;
+}
+
+export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now, rod = () => null }: Deps): PrimaryInput {
   // Presses per source, for the dev test bridge: the e2e F2 case asserts a real tap presses once as 'touch' and never
   // as 'mouse'. One integer per press, not per frame. `verbs` is the verb each source's last press was routed to, null
   // when the router refused it (input dead, no body): a failed click then names the verb it became.
-  const presses = { mouse: 0, touch: 0 };
-  const verbs = { mouse: null, touch: null };
-  const pressPrimary = (button, source, at) => {
+  const presses: Partial<Record<PressSource, number>> = { mouse: 0, touch: 0 };
+  const verbs: Partial<Record<PressSource, Pressed | null>> = { mouse: null, touch: null };
+  const pressPrimary: PrimaryInput['pressPrimary'] = (button, source, at) => {
     presses[source] = (presses[source] || 0) + 1;
     // A line in the water has the hands: the press strikes and reels (fishing/fishing.js).
     if (button === 0 && isInputLive() && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
@@ -53,7 +67,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   };
   // `source` is the input coming up: only the one holding the charge can release it (R9.3 — T's keyup used to end a
   // charge the mouse held).
-  const releasePrimary = (source, at) => {
+  const releasePrimary: PrimaryInput['releasePrimary'] = (source, at) => {
     const t = now();
     rod()?.release();
     // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
@@ -62,7 +76,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   };
   // T, the melee key (Kevin 2026-06-28), has no verb router: Components swings at its keydown, and the charge is the
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).
-  const pressKey = (at) => {
+  const pressKey: PrimaryInput['pressKey'] = (at) => {
     const st = getState();
     if (!st.voidhandHeld) pressHeavy(now(), 'key', at);
   };

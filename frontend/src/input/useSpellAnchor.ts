@@ -1,5 +1,5 @@
 /**
- * useSpellAnchor.js — React projection of where the touch spell row sits: its right anchor in px, from the viewport's
+ * useSpellAnchor.ts — React projection of where the touch spell row sits: its right anchor in px, from the viewport's
  * height (aspectWheel.js `spellAnchorRight`, review round 2).
  *
  * Both touch layers read it — the hit-targets (TouchControls) and the glyphs (TouchControlsSurface) — so the two cannot

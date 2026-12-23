@@ -2,20 +2,30 @@
 // verb (Components.jsx performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
 // Two builders would drift, and then the crosshair would promise a verb the click does not fire.
 import * as THREE from 'three';
+import type { GameMethods } from '../GameMethods.ts';
+import type { BuildHit } from '../missions/types.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Point } from '../types/place.ts';
 import { swingOrigin } from '../combat/swingOrigin.js';
 import { isPointInCone } from '../combat/cone.js';
 import { peekStep, swingShape } from '../game/meleeString.js';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
-import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
+import { AIM_CONE_RANGE, AIM_CONE_ARC, type ClickAim } from './verbRouter.ts';
 
-/**
- * @param {{camera: THREE.Camera, body: {translation: () => {x:number,y:number,z:number}}, store: object,
- *   methods: {checkMobsInMeleeCone?: Function, castBuildRay?: Function}, now: number, forcePlace: boolean}} a
- *   store is the game store's state; methods is GameMethods; now is performance.now() (the string's clock)
- * @returns {{ctx: object, hit: ?object}} the router's ctx, and the build ray's hit the terrain verbs act on
- */
-export function aimContext({ camera, body, store, methods, now, forcePlace }) {
+interface Aim {
+  camera: THREE.Camera;
+  body: { translation(): Point };
+  /** The game store's state. */
+  store: Pick<GameState, 'voidhandHeld' | 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks'>;
+  methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
+  /** performance.now(), the string's clock. */
+  now: number;
+  forcePlace: boolean;
+}
+
+/** The router's ctx, and the build ray's hit the terrain verbs act on. */
+export function aimContext({ camera, body, store, methods, now, forcePlace }: Aim): { ctx: ClickAim; hit: BuildHit } {
   const lookDir = new THREE.Vector3();
   camera.getWorldDirection(lookDir);
   const aimDir = lookDir.clone();              // true aim (vertical kept) for the aim cone

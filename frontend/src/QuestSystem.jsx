@@ -9,7 +9,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { isCaptureMode } from './devtest/captureMode';
 import { isWorldFrozenNow } from './game/worldClock.js';
-import { isTouchUIMode } from './input/touchDevice';
+import { isTouchUIMode } from './input/touchDevice.ts';
 import { Panel, Icon, Toast } from './ui/primitives/index.js';
 import { useT, tIn } from './i18n/i18n.js';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';

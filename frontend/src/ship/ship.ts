@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent } from '../input/inputState.js';
-import { isInputLive } from '../input/inputLive.js';
+import { isInputLive } from '../input/inputLive.ts';
 import { worldNow } from '../game/worldClock.js';
 import { placeBody } from '../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';

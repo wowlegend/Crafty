@@ -5,7 +5,7 @@ import React from 'react';
 import { useT } from '../i18n/i18n.js';
 import { m } from 'framer-motion';
 import { Slot, Button, Icon } from './primitives/index.js';
-import { isTouchUIMode } from '../input/touchDevice';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../world/Blocks';
 import { ControlsHint } from './CombatInstructions.jsx';
 import { useHudMode } from './hudLayout.js';

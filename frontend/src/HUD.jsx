@@ -13,7 +13,7 @@ import { AnimatePresence } from 'framer-motion';
 import { GameUI } from './ui/GameHud';
 import { Crosshair } from './ui/Crosshair.jsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions';
-import { isTouchUIMode } from './input/touchDevice';
+import { isTouchUIMode } from './input/touchDevice.ts';
 import {
   PlayerHealthBar,
   PlayerManaBar,
@@ -43,7 +43,7 @@ import {
 import { lineNotification } from './ui/notifications.js';
 import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 import { PanelBoundary, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.js';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.ts';
 
 // The music waits for the player's first press anyway.
 const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.jsx'));

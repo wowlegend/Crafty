@@ -3,7 +3,7 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { isDuskApproaching } from '../game/dayPhase';
 import { duskNotice } from '../game/ember.js';
-import { isTouchUIMode } from '../input/touchDevice';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 
 /**
  * DuskWarning — the actionable "night is coming" pre-warning that completes the siege loop:

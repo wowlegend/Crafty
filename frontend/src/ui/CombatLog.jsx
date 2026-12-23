@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { isCaptureMode } from '../devtest/captureMode';
-import { isTouchUIMode } from '../input/touchDevice';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 import { Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { notificationText } from './notifications.js';

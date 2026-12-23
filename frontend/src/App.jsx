@@ -15,10 +15,10 @@ import { useEmberAccrual } from './world/accrualHooks';
 
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
-import { useActiveInput } from './input/useActiveInput';
+import { useActiveInput } from './input/useActiveInput.ts';
 import TouchSlot from './ui/TouchSlot.jsx';
 import { openTalents } from './ui/touchTray';
-import { isTouchDevice } from './input/touchDevice';
+import { isTouchDevice } from './input/touchDevice.ts';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
 import { Waking } from './ui/title/Waking.jsx';
@@ -36,7 +36,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.ts';
 import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and

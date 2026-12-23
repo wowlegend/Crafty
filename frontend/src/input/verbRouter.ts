@@ -1,26 +1,35 @@
-// verbRouter.js — #72: the mouse VERB ROUTER. One click -> exactly ONE verb. Pure (no
+// verbRouter.ts — #72: the mouse VERB ROUTER. One click -> exactly ONE verb. Pure (no
 // React/Three/Rapier imports; node-testable). Design-of-record:
 // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md — target-priority ladder,
 // no lanes, no modes, day/night NEVER routes. The two base-destructive mis-routes (melee->mine,
 // cast->place at a live target) are impossible by construction; ties break toward combat.
 //
-// ctx — built once per click by the single Components listener:
-//   held         voidhandHeld (M3's SM re-skins attack/cast to HURL/SLAM downstream — this
-//                router is UNCHANGED at M3; held also short-circuits terrain: you AIM at your
-//                own wall for the 3x anvil hurl, it must never mine)
-//   meleeHit     a mob/boss is in the LIVE melee cone (the same call damage uses ->
-//                router-says-attack ≡ swing-lands)
-//   aimedMobDist nearest mob/boss in the narrow aim cone (mobs are COLLIDER-LESS — the Rapier
-//                ray passes through them, so this pure-math distance is the through-mob guard)
-//   terrainDist  toi of the single 8m build ray (Infinity if no hit)
-//   chestTargeted the ray hit resolves to a placed chest
-//   chestHasItems that chest currently stores something — the difference between removing a chest
-//                you placed and destroying one with your things in it
-//   forcePlace   the player holds the place key (input intent `forcePlace`, C): a right click places on the face the
-//                build ray hit where the ladder would interact with a chest or cast at a mob (QUEUE:Q26/b). Terrain
-//                nearer than the mob already places, so what C adds is a block at or beyond the mob: under its feet,
-//                where the mob then stands on it (game/mobFloor.js), or on the wall behind it. The deliberate
-//                exception to "never place onto a mob": the player asked for a block there.
+import type { Verb } from '../store/gameState.ts';
+
+/** What the aim is at, built once per click (aimContext.ts). */
+export interface ClickAim {
+  /** voidhandHeld (M3's SM re-skins attack/cast to HURL/SLAM downstream — this router is UNCHANGED at M3; held also
+   *  short-circuits terrain: you AIM at your own wall for the 3x anvil hurl, it must never mine). */
+  held: boolean;
+  /** A mob/boss is in the LIVE melee cone (the same call damage uses -> router-says-attack ≡ swing-lands). */
+  meleeHit: boolean;
+  /** Nearest mob/boss in the narrow aim cone (mobs are COLLIDER-LESS — the Rapier ray passes through them, so this
+   *  pure-math distance is the through-mob guard). */
+  aimedMobDist: number;
+  /** toi of the single 8m build ray (Infinity if no hit). */
+  terrainDist: number;
+  /** The ray hit resolves to a placed chest. */
+  chestTargeted: boolean;
+  /** That chest currently stores something — the difference between removing a chest you placed and destroying one with
+   *  your things in it. */
+  chestHasItems: boolean;
+  /** The player holds the place key (input intent `forcePlace`, C): a right click places on the face the build ray hit
+   *  where the ladder would interact with a chest or cast at a mob (QUEUE:Q26/b). Terrain nearer than the mob already
+   *  places, so what C adds is a block at or beyond the mob: under its feet, where the mob then stands on it
+   *  (game/mobFloor.ts), or on the wall behind it. The deliberate exception to "never place onto a mob": the player asked
+   *  for a block there. */
+  forcePlace: boolean;
+}
 
 export const AIM_CONE_RANGE = 24;          // ~spell range; through-mob guard reach
 export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide PI/2 melee arc)
@@ -38,7 +47,7 @@ export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide
 // `undefined`, which downstream reads as no verb — a click that silently does nothing while the player
 // keeps clicking. Deleting these as "dead code" is exactly the mistake this comment exists to prevent;
 // src/input/verbRouter.test.js pins both halves so the next reader does not have to re-derive it.
-export function routeMouseVerb(button, ctx) {
+export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
   const { held, meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
   if (button === 0) {
     if (held) return 'attack';                       // -> HURL at M3; never mines the anvil wall

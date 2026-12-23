@@ -8,8 +8,8 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 // touch layer leaves them to it; tests/e2e/hud-at-rest.spec.js taps it with a finger at 820x1180. On desktop the HUD
 // shows only under pointer lock, where nothing reaches it: the Journal (J) holds the list. Quests claim themselves when
 // they complete, so the tracker offers no claim at all.
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+import { isTouchUIMode } from '../../src/input/touchDevice.ts';
 import { QuestTracker, leadQuest } from '../../src/QuestSystem.jsx';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 

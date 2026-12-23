@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 
 let TOUCH = false;
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
 
 import { useRef } from 'react';
 import { useInputManager } from '../../src/InputManager.jsx';
@@ -13,8 +13,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.js';
 import { tickWorldClock, isWorldFrozen } from '../../src/game/worldClock.js';
-import { routeExpressVerb } from '../../src/input/expressVerbs.js';
-import { requestGameLock } from '../../src/input/pointerLock.js';
+import { routeExpressVerb } from '../../src/input/expressVerbs.ts';
+import { requestGameLock } from '../../src/input/pointerLock.ts';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { ecs } from '../../src/ecs/world.js';
 import { useShallow } from 'zustand/react/shallow';

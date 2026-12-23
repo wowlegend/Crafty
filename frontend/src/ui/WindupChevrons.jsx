@@ -6,7 +6,7 @@ import {
 } from '../game/windupChevrons.js';
 import { worldNow } from '../game/worldClock.js';
 import { mobsQuery } from '../ecs/world';
-import { isTouchDevice } from '../input/touchDevice.js';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 

@@ -28,7 +28,7 @@ import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
 import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
-import { isTouchUIMode } from '../input/touchDevice.js';
+import { isTouchUIMode } from '../input/touchDevice.ts';
 
 const SHARDS = 220;
 const ROCKS = 90;

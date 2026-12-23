@@ -17,9 +17,9 @@ import { render, cleanup, act } from '@testing-library/react';
 //
 // The desktop/touch split matters here too: the log is a keyboard's, and touch draws none, since the joystick and the
 // tray hold the left edge (DECISIONS 2026-10-29 item 92).
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 vi.mock('../../src/devtest/captureMode', () => ({ isCaptureMode: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
+import { isTouchUIMode } from '../../src/input/touchDevice.ts';
 import { isCaptureMode } from '../../src/devtest/captureMode';
 import { CombatLog, nextLog, LOG_MS, LOG_CAP } from '../../src/ui/CombatLog.jsx';
 

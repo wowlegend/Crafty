@@ -6,7 +6,7 @@ import { useT } from '../../i18n/i18n.js';
 import { Button } from '../../ui/primitives/index.js';
 import { Icon } from '../../ui/primitives/Icon.jsx';
 import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
-import { isTouchDevice } from '../../input/touchDevice';
+import { isTouchDevice } from '../../input/touchDevice.ts';
 import { colourHex, nameText } from '../names.js';
 import { act } from '../role.js';
 import { me } from '../players.js';

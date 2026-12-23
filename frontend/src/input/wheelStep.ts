@@ -1,4 +1,4 @@
-// wheelStep.js — the scroll wheel walks the hotbar one slot per notch, not one per event.
+// wheelStep.ts — the scroll wheel walks the hotbar one slot per notch, not one per event.
 //
 // One slot per wheel event would spin the bar through dozens of slots on a trackpad swipe (many small events and a
 // momentum tail after the fingers lift), move it on a 0.01 px nudge and walk it backwards on a sideways swipe; and a coal,
@@ -23,16 +23,15 @@ export const GESTURE_GAP_MS = 80;
 const LINE_PX = 40;
 const PAGE_PX = 800;
 
-/**
- * A stepper for one listener. Feed it every wheel event; it returns -1, 0 or +1 slots.
- * @returns {(e: { deltaX?: number, deltaY?: number, deltaMode?: number, timeStamp: number }) => -1 | 0 | 1}
- */
+type Turn = Partial<Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>> & Pick<WheelEvent, 'timeStamp'>;
+
+/** A stepper for one listener. Feed it every wheel event; it returns -1, 0 or +1 slots. */
 export function makeWheelStepper() {
   let moved = 0;
   let dir = 0;
   let last = -Infinity;
   let stepped = false;
-  return (e) => {
+  return (e: Turn): -1 | 0 | 1 => {
     const unit = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? PAGE_PX : 1;
     const dy = (e.deltaY || 0) * unit;
     const dx = (e.deltaX || 0) * unit;
@@ -57,7 +56,7 @@ export function makeWheelStepper() {
  * PURE. The hotbar slot `step` slots on from `index` in a bar of `size`. A selection that is not on the bar (index -1:
  * a coal, iron or potion tile chosen from the inventory) comes back to the first slot, so the wheel is never dead.
  */
-export function nextHotbarSlot(index, step, size) {
+export function nextHotbarSlot(index: number, step: number, size: number) {
   if (index < 0) return 0;
   return (index + step + size) % size;
 }

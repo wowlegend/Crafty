@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import * as verbRouter from '../../src/input/verbRouter.js';
+import * as verbRouter from '../../src/input/verbRouter.ts';
 
 describe('verb-router seam gates (#72)', () => {
   it('the router LOADS in a bare node environment — purity proved by construction, not by grep', () => {

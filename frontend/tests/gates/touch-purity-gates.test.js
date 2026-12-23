@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   joystickToMove, applyLook, makeTouchRouter,
   LOOK_BASE_SENSITIVITY, MAX_PITCH, DEFAULT_DEADZONE,
-} from '../../src/input/touchMath.js';
+} from '../../src/input/touchMath.ts';
 
 /**
  * `touchMath.js` — the pure touch units, DRIVEN. Until 2026-09-22 nothing executed them.

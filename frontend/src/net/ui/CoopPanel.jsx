@@ -5,7 +5,7 @@ import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.js';
 import { colourHex, nameText } from '../names.js';
 import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
 import { normalizeCode } from '../signal.js';
-import { isTouchDevice } from '../../input/touchDevice';
+import { isTouchDevice } from '../../input/touchDevice.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { CardPicker } from './CardPicker.jsx';
 import { COOP_STRINGS } from './coopStrings.js';

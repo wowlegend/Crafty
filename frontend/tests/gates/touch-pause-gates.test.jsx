@@ -9,7 +9,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 // hit-testing, so this drives the two halves of the tap separately and asserts which one pauses.
 // The lived check is tests/e2e/pause-freezes-world.spec.js (the touch case), which CI runs.
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

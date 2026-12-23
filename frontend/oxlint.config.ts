@@ -23,11 +23,11 @@ const GAME = [
   // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
   {
     selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
-    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.js: iOS has no exitPointerLock',
+    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.ts: iOS has no exitPointerLock',
   },
   {
     selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
-    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
+    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.ts, never document.body',
   },
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {

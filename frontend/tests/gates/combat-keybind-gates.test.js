@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeExpressVerb, EXPRESS_VERBS } from '../../src/input/expressVerbs.js';
+import { routeExpressVerb, EXPRESS_VERBS } from '../../src/input/expressVerbs.ts';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 
 // F CASTS, T MELEES (Kevin, 2026-06-28: magic is the marquee feature, so the prime key gets it).

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { isTouchDevice } from '../input/touchDevice.js';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { talk } from '../input/talk.js';
 
 const TAUGHT = 'crafty_helm_taught', TIMES = 3, SHOW_MS = 16000;

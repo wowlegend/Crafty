@@ -1,5 +1,5 @@
 /**
- * blurReset.js — clear held input intents when the window loses focus (B8, 18-domain review).
+ * blurReset.ts — clear held input intents when the window loses focus (B8, 18-domain review).
  *
  * The keyboard listeners (Components.jsx) set movement intents on keydown and clear them on keyup. But
  * when the window loses focus — alt-tab, cmd-tab, clicking another window — the browser delivers the
@@ -8,15 +8,13 @@
  * intents on `blur` and `visibilitychange`->hidden fixes it. Pure wiring around `clearHeldIntents` (so it
  * stays node/jsdom-testable); it does NOT touch the `active` gate — pointer-lock owns that.
  */
-import { clearHeldIntents } from './inputState.js';
+import { clearHeldIntents } from './inputState.ts';
 
 /**
  * Wire focus-loss -> clearHeldIntents on `win` (defaults to the global window). Returns a cleanup fn that
  * removes the listeners. No-op when there is no window (SSR / node without jsdom).
- * @param {Window} [win]
- * @returns {() => void} cleanup
  */
-export function installBlurReset(win = typeof window !== 'undefined' ? window : undefined) {
+export function installBlurReset(win: Window | undefined = typeof window !== 'undefined' ? window : undefined): () => void {
   if (!win || typeof win.addEventListener !== 'function') return () => {};
   const doc = win.document;
   const onBlur = () => clearHeldIntents();
