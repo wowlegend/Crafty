@@ -243,7 +243,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
-    const card = screen.getAllByRole('heading', { level: 3 }).map((h) => h.closest('.bg-gray-700')).find((c) => c && c.textContent.includes(p.saves.listWorlds().find((w) => w.id === calmId).name));
+    const card = screen.getByTestId(`world-row-${calmId}`);
     fireEvent.click(within(card).getByRole('button', { name: 'Load' }));
     const at = globalThis.__reloads.at(-1);
     const fightId = p.S()._sessionWorldId;

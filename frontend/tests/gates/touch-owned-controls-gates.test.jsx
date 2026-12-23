@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import 'three'; // whole before App's chunks ask for it both ways at once: Node cannot require() a module still loading
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput } from '../../src/input/inputState.js';
 
@@ -23,8 +24,8 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
-function tap(el) {
-  const touch = { identifier: 7, target: el, clientX: 400, clientY: 300, pageX: 400, pageY: 300 };
+function tap(el, x = 400, y = 300) {
+  const touch = { identifier: 7, target: el, clientX: x, clientY: y, pageX: x, pageY: y };
   const mk = (type) => {
     const ev = new Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(ev, 'changedTouches', { value: [touch] });
@@ -64,7 +65,13 @@ describe('touch on the controls over the live game, through the real App', () =>
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
     const gear = await screen.findByTestId('hud-settings');
-    cancelled.gear = tap(gear.querySelector('svg') || gear);
+    // The gear acts on the lift and calls its click off itself (input/touchTap.ts), so what is read is Settings opening.
+    // jsdom lays nothing out: every box is the point 0,0.
+    act(() => {
+      tap(gear.querySelector('svg') || gear, 0, 0);
+      cancelled.gear = !useGameStore.getState().showSettings;
+      useGameStore.setState({ showSettings: false }); // before it draws: the panel's chunk is not this gate's subject
+    });
 
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
