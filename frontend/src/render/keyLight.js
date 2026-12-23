@@ -23,10 +23,11 @@ import { solarPhase } from './colourScript.js';
 export const MOON_NOON = Object.freeze([0.284, 0.53, -0.799]);
 /** The key fades to 0 within this much `s` of the horizon, on both sides. */
 export const HORIZON_FADE = 0.06;
+const _phase = { s: 0, rising: true, f: 0 };
 
 /** The moon's unit direction at cycle fraction `f`: the sun's arc on MOON_NOON, half a cycle behind. */
 export function moonArcDirection(f, out = [0, 0, 0]) {
-  return sunArcDirection(MOON_NOON, solarPhase(f).f - 0.5, out);
+  return sunArcDirection(MOON_NOON, solarPhase(f, _phase).f - 0.5, out);
 }
 
 /** A fresh result to write into (persistent arrays and one Color; nothing is allocated per frame). */
@@ -44,7 +45,7 @@ const copy3 = (dst, src) => { dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
  * (a persistent scratch when omitted: read or copy it before the next call).
  */
 export function resolveKeyLight(noonSunPos, f, frame, out = _out) {
-  const { s, f: ff } = solarPhase(f);
+  const { s, f: ff } = solarPhase(f, _phase);
   sunArcDirection(noonSunPos, ff, out.sunDir);
   moonArcDirection(ff, out.moonDir);
   const fade = THREE.MathUtils.smoothstep(Math.abs(s), 0, HORIZON_FADE);

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
@@ -43,7 +44,12 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 // (imbueChain) and how wide it paints (zoneRadiusMult).
 function requestImbuedZone(projectile) {
   const mods = useGameStore.getState().getVerbMods();
-  requestZone({ kind: projectile.imbueKind, pos: projectile.position, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  // On the ground under where it met something, which may be a monster's chest.
+  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
+  const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
+  requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
+  GameMethods.cataclysm?.(projectile.imbueKind, pos);
 }
 
 // The spell quests count spells, not hits: a bolt that pierces three enemies, or arcs through them, is one spell landed.
@@ -54,8 +60,9 @@ const countLanding = (projectile) => {
 };
 
 export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender() {
-  const playSpatialSound = useGameStore(state => state.playSpatialSound);
-  const { playMagicCast, playMagicHit, playMagicExplosion } = useGameSounds();
+  // New functions every render: read through a ref, or each render would install the casts below in the store again.
+  const sounds = useRef(null);
+  sounds.current = useGameSounds();
   const [projectiles, setProjectiles] = useState([]);
   const [spellImpacts, setSpellImpacts] = useState([]);
   const [chainArcs, setChainArcs] = useState([]); // chain-lightning inter-target bolts (transient)
@@ -213,14 +220,14 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     setSpellImpacts(prev => (prev.length > 24 ? [...prev.slice(prev.length - 24), newImpact] : [...prev, newImpact]));
 
     // Phase 11: Spatial Impact Sound (unchanged — gameplay/audio preserved).
-    if (playSpatialSound) {
-      playSpatialSound('magicHit', position, 1.0, 30);
-      if (spellType === 'fireball') playSpatialSound('magicExplosion', position, 0.8, 50);
+    if (store.playSpatialSound) {
+      store.playSpatialSound('magicHit', position, 1.0, 30);
+      if (spellType === 'fireball') store.playSpatialSound('magicExplosion', position, 0.8, 50);
     } else {
-      playMagicHit();
-      if (spellType === 'fireball') playMagicExplosion();
+      sounds.current.playMagicHit();
+      if (spellType === 'fireball') sounds.current.playMagicExplosion();
     }
-  }, [playSpatialSound, playMagicHit, playMagicExplosion]);
+  }, []);
 
   useEffect(() => {
     useGameStore.setState({ castSpell: (spellType = 'fireball') => {
@@ -239,11 +246,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
 
       // Phase 11: Spatial Cast Sound
-      if (playSpatialSound && camera) {
-        playSpatialSound('magicCast', camera.position, 1.0, 10);
-      } else {
-        playMagicCast();
-      }
+      const { playSpatialSound } = useGameStore.getState();
+      if (playSpatialSound) playSpatialSound('magicCast', camera.position, 1.0, 10);
+      else sounds.current.playMagicCast();
 
       const direction = new THREE.Vector3();
       camera.getWorldDirection(direction);
@@ -294,7 +299,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       if (!(way.lengthSq() > 0.5)) return;
       way.normalize();
       spawnTelegraph(position, way, type);
-      playSpatialSound?.('magicCast', position, 1.0, 20);
+      useGameStore.getState().playSpatialSound?.('magicCast', position, 1.0, 20);
       projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
     }});
@@ -350,13 +355,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
         }
       } else if (projectile.age > projectile.maxAge) {
         createSpellImpact(projectile.position, projectile.type);
+        if (projectile.imbueKind) requestImbuedZone(projectile);
         keep = false;
         spentBy = 'age';
       } else {
         if (landed) {
           createSpellImpact(projectile.position, projectile.type);
-          // S2-B4-M5: the imbued impact paints the element zone (the age-out above is a
-          // FIZZLE by design — no zone, no refund; recorded in the M5 plan).
           if (projectile.imbueKind) {
             requestImbuedZone(projectile);
             projectile.imbueKind = null;
@@ -458,10 +462,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
+            if (projectile.imbueKind) requestImbuedZone(projectile);
             createSpellImpact(projectile.position, projectile.type);
-            if (playSpatialSound) {
-              playSpatialSound('magicHit', projectile.position, 1.2, 30);
-            }
+            store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;
             spentBy = 'boss';
           }
@@ -481,10 +484,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       }
     }
 
+    const ended = survivingProjectiles.length < projectilesRef.current.length;
     projectilesRef.current = survivingProjectiles;
-
-    const lengthChanged = survivingProjectiles.length !== projectiles.length;
-    if (projectilesDirty.current || lengthChanged) {
+    if (projectilesDirty.current || ended) {
       setProjectiles([...survivingProjectiles]);
       projectilesDirty.current = false;
     }

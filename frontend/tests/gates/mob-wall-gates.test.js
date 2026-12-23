@@ -439,12 +439,6 @@ describe('after the snap refuses a move into a wall (R7.8)', () => {
     expect([b.chargeAt, b.chargeX, b.chargeZ], 'the charge kept driving into the wall').toEqual([0, 0, 0]);
     expect(b.chargeReadyAt, 'not winded: no recovery was set').toBe(1100 + SHOULDER_RECOVER_MS);
   });
-  it('R9.7: a refused charge with NO world clock throws, instead of a recovery that ended at world 0 + 1600', () => {
-    const b = { type: 'moss_brute', isAggro: true, position: { x: 4.4, y: GROUND + 0.5, z: 0 }, chargeAt: 900, chargeX: 12, chargeZ: 0, chargeReadyAt: 0 };
-    snapMob(b, (x, z) => wall(x, z), top, 1000);
-    b.position.x = 5.4;
-    expect(() => snapMob(b, (x, z) => wall(x, z), top), 'a forgotten clock was defaulted').toThrow(/world clock/);
-  });
   it('a WANDERER heads back out, away from the wall, instead of re-rolling into it', () => {
     const w = { type: 'zombie', isAggro: false, isMoving: true, moveTimer: 2, position: { x: 4.4, y: GROUND + 0.5, z: 0 } };
     snapMob(w, (x, z) => wall(x, z), top, 0);

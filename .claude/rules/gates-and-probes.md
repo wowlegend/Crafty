@@ -16,6 +16,12 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   all on main on a real GPU. A landing waits for the groups named in `ci.yml`: add a spec there only if the game is not playable when it fails, it is
   steady, and its group stays under about 3 minutes.
 
+- **The robot player** (`node tests/robot/run.mjs`, `robot.yml`): plays the build players get from the title on, by the keys
+  or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
+  read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
+  a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
+- **Old saves** (`tests/saves/`): a change to what a save holds writes one first (`write-save.mjs`, its README).
+
 What makes one mean something:
 1. Prove the instrument before you assert an absence: "nothing moved" means nothing from a dead probe. Put the preconditions
    in the failure message (was the player alive, was input on, was the world built).

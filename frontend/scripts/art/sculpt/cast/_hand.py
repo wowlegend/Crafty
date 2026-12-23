@@ -414,3 +414,9 @@ class LeftShell(HandShell):
     def attributes(self, p, bones):
         c, _ = Shell.attributes(self, p, bones)
         return c, finger_weights(p * MIRROR, bones, self.finger)
+
+
+# What each colour is made of (matter.py); the stones are the game's to light.
+MATTER = {SKIN: 'skin', NAIL: 'smooth', KNUCKLE: 'skin', LEATHER: 'leather', LEATHER2: 'leather', THREAD: 'cloth', GOLD: 'metal', GOLD2: 'metal', RIM: 'metal', CLOTH: 'cloth', CLOTH2: 'cloth', LINEN: 'cloth', '*': 'leather'}
+APART = True
+FINE = {'*': .55}

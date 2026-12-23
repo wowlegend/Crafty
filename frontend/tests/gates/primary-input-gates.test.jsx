@@ -159,7 +159,7 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
     expect(isHeavyHeld(), 'the grab left the charge held').toBe(false);
   });
 
-  it('a press charges only on a LEFT press that ATTACKED, out of a beast form and with the voidhand empty (4 of 4)', () => {
+  it('a press charges only on a LEFT press that ATTACKED with the voidhand empty (3 of 3), and in a beast form on any left press', () => {
     // PRESENCE: the plain case charges.
     const ok = rig();
     ok.store.pressPrimary(0, 'touch', T0);
@@ -168,7 +168,6 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
     const refused = [
       ['a right press', { button: 2 }],
       ['a press that mined', { verb: 'mine' }],
-      ['a press in a beast form', { state: { beastFormActive: true } }],
       ['a press with the voidhand full', { state: { voidhandHeld: true } }],
     ];
     let checked = 0;
@@ -180,6 +179,10 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
       checked += 1;
     }
     expect(checked).toBe(refused.length);
+    const beast = rig({ verb: 'mine', state: { beastFormActive: true } });
+    beast.store.pressPrimary(0, 'touch', T0);
+    expect(isHeavyHeld()).toBe(true);
+    cancelHeavy();
   });
 
   it('presses are counted per source (the e2e F2 case reads them through the dev bridge)', () => {
@@ -236,8 +239,8 @@ describe('T charges from the keydown\'s own time, by the primary\'s rules', () =
     expect(r.thrown.length, 'PRESENCE: T\'s own keyup must throw').toBe(1);
   });
 
-  it('T charges nothing in a beast form or with the voidhand full (2 of 2)', () => {
-    const refused = [['a beast form', { beastFormActive: true }], ['the voidhand full', { voidhandHeld: true }]];
+  it('T charges nothing with the voidhand full', () => {
+    const refused = [['the voidhand full', { voidhandHeld: true }]];
     let checked = 0;
     for (const [name, state] of refused) {
       const r = rig({ state });

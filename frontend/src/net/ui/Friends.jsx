@@ -27,6 +27,7 @@ import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
+import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
@@ -274,7 +275,7 @@ function beastGeometry(element) {
 }
 
 /** The joints as three bones, under one root, in the rest pose the geometry was painted in. */
-function makeBones() {
+export function makeBones() {
   const root = new THREE.Group();
   const list = RIG.map(([name, x, y, z, parent]) => {
     const bone = new THREE.Bone();
@@ -344,7 +345,7 @@ export function makeMotion() {
   return {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
-    move: 0, air: 0, away: 0, land: 0, inAir: false,
+    move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
     arc: 0, arcSpin: 0, arcStep: 0, cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(RIG.length * 3), hipX: 0, hipY: 0, hipZ: 0,
@@ -403,6 +404,7 @@ export function stepMotion(m, f, dt, now) {
   m.phase = (m.phase + m.back * (speed / stride) * dt * 2 * PI) % (2 * PI);
   const grounded = f.grounded !== false;
   m.air += ((grounded ? 0 : 1) - m.air) * soften(grounded ? 16 : 10);
+  m.glide += ((f.gliding === true && alive ? 1 : 0) - m.glide) * soften(9);
   if (m.inAir && grounded) m.land = 1;
   m.inAir = !grounded;
   m.land = max(0, m.land - dt * 5);
@@ -485,6 +487,19 @@ export function stepMotion(m, f, dt, now) {
     add(B.legR, -0.55 * w, 0, 0); add(B.shinR, 1.05 * w, 0, 0);
     add(B.spine, 0.3 * w, 0, 0);
     m.hipY -= 0.13 * w;
+  }
+
+  // --- Under a kite: both hands up on its cords, the body slung forward, the legs trailing.
+  if (m.glide > 0.01) {
+    const w = m.glide, sway = sin(t * 1.9), fast = min(1, speed / 26);
+    mix(B.hips, 0.35 + 0.35 * fast, 0, 0.05 * sway, w);
+    mix(B.spine, 0.1, 0, 0, w);
+    mix(B.head, -0.35 - 0.3 * fast, 0, 0, w);
+    mix(B.armL, -2.95 - 0.3 * fast, 0, 0.3, w); mix(B.foreL, -0.12, 0, 0, w);
+    mix(B.armR, -2.95 - 0.3 * fast, 0, -0.3, w); mix(B.foreR, -0.12, 0, 0, w); mix(B.handR, 0.9, 0, 0, w);
+    mix(B.legL, 0.3 + 0.08 * sway, 0.05, 0.06, w); mix(B.shinL, 0.35, 0, 0, w);
+    mix(B.legR, 0.12 - 0.08 * sway, -0.05, -0.06, w); mix(B.shinR, 0.6, 0, 0, w);
+    mix(B.cape, 0.9 + 0.1 * sin(t * 11), 0, 0, w); mix(B.hem, 0.5 + 0.2 * sin(t * 13 - 1), 0, 0, w); mix(B.cap, 0.6, 0, 0, w);
   }
 
   // The head follows the look, the chest a little behind it.
@@ -981,6 +996,7 @@ function Friend({ f }) {
         <group ref={body} visible={built}>
           <FriendBody colour={colour} look={look} bones={bones} weapon={weapon} />
         </group>
+        <FriendKite m={m} over={EYE_OVER_FEET_M} />
         <mesh ref={beast} visible={false} castShadow geometry={beastGeometry('fire').geometry}>
           <MobToonMaterial color="#ffffff" vertexColors />
         </mesh>
