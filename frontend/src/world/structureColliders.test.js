@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { solidBoxes, createLandmarkColliders, hearthColliders, modelCollider, LAND_ONLY } from './structureColliders.js';
+import { solidBoxes, createLandmarkColliders, createHearthColliders, makeStructureProbe, modelCollider, LAND_ONLY } from './structureColliders.js';
+import { WALL_FOOT_Y, WALL_TOP_Y } from './StructureColliders.jsx';
 import { createGroundIndex } from './groundIndex.js';
 import { outpostWalls, LODGE, HUB_BUILDINGS, HUB_FOOT_Y } from './hubLayout.js';
 import { HEARTH_BRAZIER } from './homeAnchor.js';
 import { mobGridsAt, findLocalPath, clampMove, snapMob, cellCentre, gridOrigin } from '../game/localPath.js';
 import { steerGoalCell } from '../game/mobSteering.js';
-import { spawnGroundAt } from '../game/mobFloor.js';
+import { spawnGroundAt, floorUnderPoint } from '../game/mobFloor.js';
 import { castRayNearest } from './buildRay.js';
 import { landmarkAt } from './shrines.js';
 
@@ -75,7 +76,7 @@ describe('towers, arches and buildings are solid to the player, and not ground',
 describe('the buildings at home stand in everyone\'s way', () => {
   it('a player who walks from the start to the lodge meets its wall, and its roof carries them', () => {
     const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-    hearthColliders(world, RAPIER);
+    createHearthColliders(world, RAPIER).at({ x: 0, y: 52.4, z: 0 });
     world.step();
     const toLodge = new RAPIER.Ray({ x: 0, y: 53, z: 0 }, { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 });
     expect(world.castRay(toLodge, 20, true)?.timeOfImpact).toBeCloseTo(Math.SQRT2, 3);
@@ -84,12 +85,44 @@ describe('the buildings at home stand in everyone\'s way', () => {
     expect(80 - world.castRay(down, 80, true).timeOfImpact).toBeGreaterThan(HUB_FOOT_Y + 3);
   });
 
+  it('a fall that rises inside the lodge can walk out of it, and it shuts behind them', () => {
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 }), hearth = createHearthColliders(world, RAPIER);
+    hearth.at({ x: 0, y: 52.4, z: 0 });
+    const shut = world.colliders.len();
+    expect(shut, 'SETUP: the lodge is not solid').toBeGreaterThan(3);
+    hearth.at({ x: LODGE.pos[0], y: HUB_FOOT_Y + 4.3, z: LODGE.pos[1] });
+    expect(world.colliders.len(), 'it opened under a player on its roof').toBe(shut);
+    hearth.at({ x: LODGE.pos[0] - 1, y: 52.4, z: LODGE.pos[1] });
+    expect(world.colliders.len()).toBe(0);
+    hearth.at({ x: LODGE.pos[0] - 4, y: 52.4, z: LODGE.pos[1] });
+    expect(world.colliders.len()).toBe(shut);
+  });
+
+  it('a spell is stopped by a house, an arch and a shrine\'s pillar, and by nothing else', () => {
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    createHearthColliders(world, RAPIER).at({ x: 0, y: 52.4, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 5, 5).setTranslation(-0.5, 53, -2.5)); // the land's, or a mission's: not this probe's
+    const arch = sites(1), spire = sites(0);
+    const c = createLandmarkColliders(world, RAPIER);
+    for (const s of [arch, spire]) {
+      c.at({ x: s.worldX + 40, y: 90, z: s.worldZ });
+      world.step();
+      const met = makeStructureProbe(world, RAPIER);
+      for (const b of solidBoxes(s)) expect(met({ x: b.x - b.hx - 30, y: b.y, z: b.z }, b), `a box of the ${s.type ? 'arch' : 'shrine'}`).toBeLessThanOrEqual(30 + 1e-3);
+      expect(met({ x: s.worldX - 30, y: 250, z: s.worldZ }, { x: s.worldX + 30, y: 250, z: s.worldZ })).toBeNull();
+    }
+    const met = makeStructureProbe(world, RAPIER), eye = { x: 1, y: 53, z: -2.5 };
+    expect(met(eye, { x: -9, y: 53, z: -2.5 })).toBeCloseTo(2, 3); // the lodge's east wall stands at x -1
+    expect(met(eye, { x: -0.9, y: 53, z: -2.5 })).toBeNull();
+    expect(met(eye, eye)).toBeNull();
+  });
+
   const TOP = 52;
   const home = () => {
     const index = createGroundIndex();
     const flat = { positions: new Float32Array([0, TOP, 0, 0, TOP, 16, 16, TOP, 0, 16, TOP, 16]), indices: new Uint32Array([0, 1, 2, 2, 1, 3]) };
     for (let cx = -2; cx <= 1; cx++) for (let cz = -2; cz <= 1; cz++) index.setChunk(cx, cz, flat);
-    index.setWalls(outpostWalls(), HUB_FOOT_Y + 2.5);
+    index.setWalls(outpostWalls(), WALL_FOOT_Y, WALL_TOP_Y);
     return index;
   };
   /** One monster walked by the worker's own steps from (x, z) to the goal; the columns it stood in. */
@@ -118,6 +151,29 @@ describe('the buildings at home stand in everyone\'s way', () => {
       expect(left, `the one behind the ${b.kind ?? 'lodge'} never came`).toBeLessThanOrEqual(1);
       expect([...trod].filter((c) => walls.has(c)), `it walked through the ${b.kind ?? 'lodge'}`).toEqual([]);
     }
+  });
+
+  it('from every side, and to a player at any corner of the hamlet', () => {
+    const index = home(), walls = new Set(outpostWalls().map(String));
+    const goals = [HEARTH_BRAZIER, ...[LODGE, ...HUB_BUILDINGS].flatMap(({ pos: [x, z] }) => [[3.6, 0], [-3.6, 0], [0, 3.6], [0, -3.6]].map(([dx, dz]) => ({ x: x + dx, z: z + dz })))]
+      .filter((g) => !walls.has(`${Math.floor(g.x + 0.1)},${Math.floor(g.z + 0.1)}`));
+    const stuck = [];
+    for (const goal of goals) for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, { left } = march(index, Math.cos(a) * 22, Math.sin(a) * 22, goal);
+      if (left > 1.5) stuck.push(`from ${(a * 57.3).toFixed(0)} deg to (${goal.x.toFixed(1)}, ${goal.z.toFixed(1)}): ${left.toFixed(1)} m short`);
+    }
+    expect(stuck).toEqual([]);
+  });
+
+  it('a cellar dug under a house is open, and a drop in a house lies on its floor, not on the roof built over it', () => {
+    const index = home(), [x, z] = LODGE.pos;
+    const box = (lo, hi) => { index.addCell(Math.floor(x), lo, Math.floor(z)); for (let y = lo + 1; y < hi; y++) index.addCell(Math.floor(x), y, Math.floor(z)); };
+    box(60, 61); // a player's roof over the lodge
+    expect(index.floorAt(x, z, TOP)).toBe(Infinity);
+    expect(floorUnderPoint(index.floorAt, index.topAt, x, z, TOP + 0.8)).toBeCloseTo(TOP, 6);
+    index.setChunk(-1, -1, null); // the ground dug away under it, down to a floor at 41
+    box(40, 41);
+    expect(index.floorAt(x, z, 41)).toBe(41);
   });
 
   it('nothing spawns in a building or against its wall, and what falls there lies on the land', () => {

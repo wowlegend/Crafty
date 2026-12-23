@@ -9,7 +9,6 @@ import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.js';
 import { hearthDistance } from './homeAnchor.js';
 import { treelessAt } from './treeless.js';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
-import { besideLandmark } from './landmarks.js';
 
 const GRASS = 1, DIRT = 2, SAND = 4, SNOW = 5;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -98,7 +97,6 @@ const GREAT_FLORA = new Set(['forest', 'plains_tree', 'flowers', 'jungle']);
 function greatSite(noise2D, wx, wz) {
   // Mid-chunk, so the whole trunk stands in one.
   const x = chunkOf(wx) * CHUNK_SIZE + 8, z = chunkOf(wz) * CHUNK_SIZE + 8;
-  if (besideLandmark(x, z, ROOM.great)) return null;
   const s = columnSurface(noise2D, x, z);
   if (s.surfaceBlock !== GRASS || !GREAT_FLORA.has(s.biome.flora) || s.surfaceY > 80 || s.surfaceY < BEACH_BAND_TOP + 3) return null;
   if (groundRise(noise2D, x, z) > 1.6 || groundRise(noise2D, x + 5, z) > 2.4 || groundRise(noise2D, x, z + 5) > 2.4) return null;

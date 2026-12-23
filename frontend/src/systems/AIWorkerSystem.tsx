@@ -6,7 +6,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
 import { floorsFor, mobGridsAt, snapMob } from '../game/localPath.ts';
-import { groundForMover } from '../game/mobFloor.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 
@@ -189,9 +189,9 @@ export const AIWorkerSystem = () => {
       // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
       // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
       if (store.getMobGroundLevel && (capture || (frame + i) % NPC_GROUND_PROBE_EVERY === 0)) {
-        // The floor under its feet (a hub NPC under an awning stays under it, R7.1); the patrol is scripted, not
-        // stepped, so a floorless column falls back to its top as a climber's would.
-        const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y - 0.5, true);
+        // The floor under its feet (a hub NPC under an awning stays under it, R7.1), asked as a point: the patrol is
+        // scripted, not stepped, and brushes the houses, whose columns are a wall to a body (world/groundIndex.js).
+        const gy = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
         if (gy != null && Number.isFinite(gy)) {
           // Under capture, SNAP to the ground too -- a lerp toward it is another run-dependent pose.
           e.position.y = capture ? gy + 0.5 : e.position.y + ((gy + 0.5) - e.position.y) * 0.1;
