@@ -74,7 +74,7 @@ function frame() {
   const before = h.body.wakeUp.mock.calls.length;
   let threw = null;
   try {
-    h.frame({ camera: h.camera, clock: { getElapsedTime: () => 0 } }, 1 / 60);
+    h.frame({ camera: h.camera, clock: { elapsedTime: 0 } }, 1 / 60);
   } catch (e) {
     threw = String(e && e.message);
   }

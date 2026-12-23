@@ -187,7 +187,7 @@ describe.each([
       for (const until = wall + ms; wall < until;) {
         wall += 100;
         tickWorldClock(wall);
-        loop({ clock: { getElapsedTime: () => wall / 1000 } }, 0.1);
+        loop({ clock: { elapsedTime: wall / 1000 } }, 0.1);
       }
     };
     requestZone({ kind: 'burning', pos: { x: 0, y: 64, z: 0 } });

@@ -82,7 +82,7 @@ const ProceduralRibbonTrail = ({ handRef, side, cuts, isSwinging, blade }) => {
   useFrame((state) => {
     if (!handRef.current || !meshRef.current || !geomRef.current) return;
 
-    const time = state.clock.getElapsedTime();
+    const time = state.clock.elapsedTime;
 
     if (isSwinging && cuts.current === side) {
       _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
@@ -314,7 +314,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = stillSweep ? still.t * stillSweep.durationS
         : still?.kind === 'cast' ? still.t * CAST_S
-          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) - bite.current.held : 0;
+          : attackStartTime.current > 0 ? (state.clock.elapsedTime - attackStartTime.current) - bite.current.held : 0;
       // The blade stops in what it hits: while the blow freezes the world the swing waits with it.
       if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
       else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);

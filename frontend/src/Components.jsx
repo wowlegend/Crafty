@@ -6,7 +6,7 @@ import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale } from './game/hitstop.js';
-import { realDelta, worldNow, playNow } from './game/worldClock.js';
+import { realDelta, worldNow, playNow, isWorldPaused } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
@@ -66,6 +66,7 @@ const HELD_DAMP_PER_S = 25;
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
 const NO_KEYS = Object.freeze({});
+const STOPPED = Object.freeze({ x: 0, z: 0 });
 const UP = { x: 0, y: 1, z: 0 };
 let camBall = null;
 /**
@@ -669,10 +670,22 @@ export const Player = ({ isWorldBuilt }) => {
     }
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
 
+  /** A death or a fall out of the world: no run, fall, shove, roll or flight goes on where the player rises. */
+  const dropMotion = () => {
+    velocityY.current = 0;
+    knockbackVelocity.current.set(0, 0, 0);
+    planarVelRef.current = STOPPED;
+    if (dodgeStateRef.current.isActive) {
+      dodgeStateRef.current.isActive = false;
+      useGameStore.setState({ isPlayerInvincible: null });
+    }
+    resetTravel(travelRef.current);
+  };
+
   const handsRef = useRef(null);
   const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
-    // hitstop to its own motion below (hitstopScale), so the blow lands without the view seizing up.
+    // hitstop to its own motion below (bodyDt), so the blow lands without the view seizing up.
     const delta = realDelta(frameDelta);
     // Cleared every frame, set only where the follow places the camera below (render/followView.js): every other branch
     // that places it, and every early return, leaves the view marked as not the follow.
@@ -900,11 +913,13 @@ export const Player = ({ isWorldBuilt }) => {
         // A wider snare (Wide Snare, Snare Knot) widens the aim cone; Communion raises the share of health a target binds at.
         const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, vmods.snareArc) || [];
         // nearest snareable: weakened (at or under snareHpFrac of its health), hostile and bindable (no elite, no villager)
+        // The one the tether is on keeps it, however near another steps: a channel ends on its own creature or not at all.
+        const bound = soulbindSMRef.current.channeling ? soulbindSMRef.current.targetId : null;
         let best = null, bestD = Infinity;
         for (const e of candidates) {
           if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
           const dx = e.position.x - sFrom.x, dz = e.position.z - sFrom.z;
-          const d = dx * dx + dz * dz;
+          const d = e.id === bound ? -1 : dx * dx + dz * dz;
           if (d < bestD) { bestD = d; best = e; }
         }
         if (best) { snareTargetId = best.id; snareTarget = best; }
@@ -1025,8 +1040,8 @@ export const Player = ({ isWorldBuilt }) => {
       cancelHeavy(); // a heavy's charge dies with the player (this branch returns before the input checks below)
       endString(); // and so does the light string, with any buffered press
       resetStance(); // and so does the stance: no fight carries across a respawn
-      resetTravel(travelRef.current);
-      knockbackVelocity.current.x = knockbackVelocity.current.z = 0; // no shove waits for the respawn
+      dropMotion(); // every dead frame: the blow that killed shoves after it has
+      transformCamRef.current.active = false; // a form's view behind the body ends with it
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       const translation = rigidBodyRef.current.translation();
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, translation.x, 0.85);
@@ -1057,7 +1072,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (spawnPosSet.current && isVoidFall(currentTrans.y)) {
       console.warn('Player fell into void; teleporting to safety.');
       returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // the respawn's way: the camera goes too
-      resetTravel(travelRef.current);
+      dropMotion();
       return;
     }
 
@@ -1188,7 +1203,7 @@ export const Player = ({ isWorldBuilt }) => {
     const dodge = dodgeStateRef.current;
     // The dodge answers the hands, so its cooldown runs on the frame clock through a hitstop or a slow-mo, where the
     // Aspects' run on the world's: a dodge pressed inside a freeze (a perfect dodge's own, the dragon's tell) still rolls.
-    const nowTime = state.clock.getElapsedTime();
+    const nowTime = state.clock.elapsedTime;
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
     if (!isLocked || locoState.beastFormActive) {
       cancelHeavy(); // a form entered mid-charge drops it too (R9.2)
@@ -1257,6 +1272,10 @@ export const Player = ({ isWorldBuilt }) => {
         }
       }
     }
+
+    // The body's own time: what holds the world, a hitstop or the pause, holds a jump, a roll and a shove where they are,
+    // and they go on from there. Read after the roll, since a perfect one starts its freeze. The view runs on `delta`.
+    const bodyDt = isWorldPaused() ? 0 : delta * worldTimeScale(performance.now(), useGameStore.getState().hitstopUntil);
 
     // THE LIGHT STRING's buffered press (game/meleeString.js) fires the frame its cooldown ends. Lost input, a form and
     // death have already ended the string above, so a press buffered before them fires nothing.
@@ -1420,7 +1439,7 @@ export const Player = ({ isWorldBuilt }) => {
     const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
     if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
-      velocityY.current = swimVelocity(velocityY.current, feetY, waterFace, hop, delta);
+      velocityY.current = swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
       if (hop) { setIntent('jump', false); lastJumpPressRef.current = null; }
     } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
@@ -1435,7 +1454,7 @@ export const Player = ({ isWorldBuilt }) => {
       velocityY.current = GLUE_VELOCITY;
     } else {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
-      velocityY.current = applyGravity(velocityY.current, loco.gravityMult, delta);
+      velocityY.current = applyGravity(velocityY.current, loco.gravityMult, bodyDt);
     }
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
@@ -1447,8 +1466,8 @@ export const Player = ({ isWorldBuilt }) => {
     if (trip) velocityY.current = trip.vel.y;
 
     // Decay knockback velocity using exponential spring dampening
-    knockbackVelocity.current.x *= Math.exp(-delta * 8.0);
-    knockbackVelocity.current.z *= Math.exp(-delta * 8.0);
+    knockbackVelocity.current.x *= Math.exp(-bodyDt * 8.0);
+    knockbackVelocity.current.z *= Math.exp(-bodyDt * 8.0);
     if (Math.abs(knockbackVelocity.current.x) < 0.05) knockbackVelocity.current.x = 0;
     if (Math.abs(knockbackVelocity.current.z) < 0.05) knockbackVelocity.current.z = 0;
 
@@ -1457,7 +1476,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     if (dodge.isActive) {
       // Progressively update dodge elapsed time
-      dodge.timeElapsed += delta;
+      dodge.timeElapsed += bodyDt;
       
       if (dodge.timeElapsed >= dodge.duration) {
         dodge.isActive = false;
@@ -1486,14 +1505,14 @@ export const Player = ({ isWorldBuilt }) => {
       const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
-      const ramped = stanceWalk(mv, stance, loco, walkMult, planarVelRef.current, delta);
+      const ramped = stanceWalk(mv, stance, loco, walkMult, planarVelRef.current, bodyDt);
       planarVelRef.current = ramped;
       desiredVelX = ramped.x;
       desiredVelZ = ramped.z;
-    }
+    } else planarVelRef.current = STOPPED; // the walk ends with the input: no run left over to finish when it comes back
     if (mounted && !dodge.isActive && !trip?.on) {
       camera.rotation.order = 'YXZ';
-      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, delta);
+      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, bodyDt);
       desiredVelX = v.x;
       desiredVelZ = v.z;
       planarVelRef.current = dodgeBurst(v.x, v.z);
@@ -1510,12 +1529,6 @@ export const Player = ({ isWorldBuilt }) => {
     const nextVelX = desiredVelX + knockbackVelocity.current.x;
     const nextVelZ = desiredVelZ + knockbackVelocity.current.z;
 
-    // S1-D-M1: Non-blocking hitstop. While `hitstopUntil` is in the future, clamp the
-    // player's per-frame motion toward zero — a brief micro-freeze that reads as impact
-    // weight. Replaces the old main-thread busy-wait (which froze the whole tab). Cheap
-    // store read; 0 = inactive. Capture mode never reaches here (early return above).
-    const hitstopScale = worldTimeScale(performance.now(), useGameStore.getState().hitstopUntil);
-
     // E-ter: kick the camera when the PLAYER is hit. Every other kick fires from the verb that caused it;
     // this one originates in the store (damagePlayer), which has no camera, so the controller polls the hit
     // stamp instead of subscribing — a reactive subscription here is exactly the Game-Loop-Isolation trap.
@@ -1530,9 +1543,9 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Calculate displacement vector
     const displacement = new THREE.Vector3(
-      nextVelX * delta * hitstopScale,
-      velocityY.current * delta * hitstopScale,
-      nextVelZ * delta * hitstopScale
+      nextVelX * bodyDt,
+      velocityY.current * bodyDt,
+      nextVelZ * bodyDt
     );
 
     // S2-B1-M1: consume the one-shot beast-form ENTER swap HERE -- after every early-return
@@ -1571,24 +1584,28 @@ export const Player = ({ isWorldBuilt }) => {
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
       if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
-      else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), delta);
+      else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), bodyDt);
+      // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.
+      if (!trip?.on && velocityY.current > 0 && asked.y > 1e-4 && moved.y < asked.y * 0.3) velocityY.current = 0;
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing
     const horizontalSpeed = Math.sqrt(nextVelX * nextVelX + nextVelZ * nextVelZ);
     
+    // The motion setting (0 with reduced motion) scales all that moves the view and is not the player's own doing.
+    const motion = Math.min(1, useGameStore.getState().juiceIntensity ?? 1);
     let targetFov = 75;
     if (trip?.on) targetFov = viewFov();
     else if (velocityY.current < -15) targetFov = 85; // falling fast
     else if (horizontalSpeed > 5) targetFov = 75 + (horizontalSpeed - 5) * 1.5; // moving fast
 
-    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.1);
+    camera.fov = THREE.MathUtils.lerp(camera.fov, 75 + (targetFov - 75) * motion, 0.1);
     camera.updateProjectionMatrix();
 
     const time = state.clock.elapsedTime;
     let bobOffset = 0;
     if (isGrounded && horizontalSpeed > 1) {
-      bobOffset = Math.sin(time * 15) * EYE_BOB_M;
+      bobOffset = Math.sin(time * 15) * EYE_BOB_M * motion;
     }
 
     // Locomotion audio (interleave): surface-keyed footsteps in stride + a landing thud. Game-Loop
@@ -1644,8 +1661,12 @@ export const Player = ({ isWorldBuilt }) => {
     // camera-target offset alongside the shake. Below the isCaptureMode early-return -> never in a baseline.
     const kick = stepKick(kickRef.current, delta);
 
-    // Sync camera to rigid body — smoothly lerp to eliminate 120Hz/ProMotion physics sync stutter
-    const translation = rigidBodyRef.current.translation();
+    // The view stands where this frame's move ends, not where the last world step left the body: the steps come at 60 Hz,
+    // so on a faster screen the stepped body moves 23 cm on one frame and nothing on the next. What is drawn on the body
+    // (a beast, the block in the void hand) stands there too, over Rapier's own interpolation, which runs a step behind
+    // and unevenly between 60 Hz and its multiples. A teleport drops the move still owed, so nothing smears across one.
+    const translation = rigidBodyRef.current.nextTranslation();
+    playerVisualAnchorRef.current?.parent.position.copy(translation);
 
     // S2-B1-M7a: while the third-person TRANSFORM-CAM window is active (roar reveal), OVERRIDE the FPV
     // follow with the behind+above reveal pose (easing FPV->TPV->FPV via the envelope). Transient ref
@@ -1667,10 +1688,7 @@ export const Player = ({ isWorldBuilt }) => {
           to: { x: 0, y: 0, z: 0 }, back: { x: 0, y: 0, z: 0 }, from: { x: 0, y: 0, z: 0 },
           flat: { x: 0, y: 0, z: 0 }, fwd: { x: 0, y: 0, z: 0 } });
         h.eye.x = translation.x; h.eye.y = translation.y + EYE_HEIGHT_M; h.eye.z = translation.z;
-        // The aim hangs from the anchor's interpolated world point (the avatar's), not the stepped body.
-        const anchor = playerVisualAnchorRef.current;
-        if (anchor) anchor.getWorldPosition(h.aim); else h.aim.set(translation.x, translation.y, translation.z);
-        h.aim.y += BOOM_AIM_Y;
+        h.aim.set(translation.x, translation.y + BOOM_AIM_Y, translation.z);
         camera.getWorldDirection(h.dir);
         // One ball a frame from the aim back along the boom: a wall or the ground pulls it in, clear of it every way.
         h.back.x = -h.dir.x; h.back.y = -h.dir.y; h.back.z = -h.dir.z;
@@ -1717,16 +1735,13 @@ export const Player = ({ isWorldBuilt }) => {
     }
 
     if (!tc.active) {
-      const targetX = translation.x + shakeX + kick.x;
       // The saddle's height, as far as the roof over it lets the eye go.
       const roof = riding() ? sweepCamera(world, rapier, { x: translation.x, y: translation.y + EYE_HEIGHT_M, z: translation.z }, UP, MOUNTS[riding()].eye, rigidBodyRef.current, filterPredicate, GameMethods.placedCells?.unindexed()) : null;
-      const targetY = translation.y + EYE_HEIGHT_M + rideEye(delta, roof ?? undefined) + bobOffset + shakeY + kick.y;
-      const targetZ = translation.z + shakeZ + kick.z;
-
-      // Use 0.85 lerp factor: eliminates camera coupling latency entirely while absorbing micro-stutter
-      camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 0.85);
-      camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, 0.85);
-      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 0.85);
+      camera.position.set(
+        translation.x + shakeX + kick.x * motion,
+        translation.y + EYE_HEIGHT_M + rideEye(delta, roof ?? undefined) + bobOffset + shakeY + kick.y * motion,
+        translation.z + shakeZ + kick.z * motion,
+      );
       markFollowView(true);
     }
 
@@ -1752,7 +1767,7 @@ export const Player = ({ isWorldBuilt }) => {
     // Sync attackStartTime at-action-time in game loop
     if (attackType !== lastAttackTypeRef.current) {
       if (attackType !== null) {
-        attackStartTime.current = state.clock.getElapsedTime();
+        attackStartTime.current = state.clock.elapsedTime;
       }
       lastAttackTypeRef.current = attackType;
     }

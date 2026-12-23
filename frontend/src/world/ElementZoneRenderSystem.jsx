@@ -87,7 +87,7 @@ export function ElementZoneRenderSystem() {
 
     const store = useGameStore.getState(); // transient read (Game-Loop-Isolation)
     const zones = getLiveZones().zones;
-    const now = isCaptureMode() ? 0 : state.clock.getElapsedTime();
+    const now = isCaptureMode() ? 0 : state.clock.elapsedTime;
 
     // dawn: scorch doesn't outlive the night; the 2-frame grace absorbs the
     // renderer-before-bridge order on the flip frame (see the header note).
