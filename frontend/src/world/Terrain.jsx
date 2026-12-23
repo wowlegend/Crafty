@@ -12,9 +12,6 @@ import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { Outlines } from '../render/Outlines.jsx';
-import { OUTLINE } from '../render/characterStyle';
-import { TIERS } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
@@ -250,8 +247,6 @@ export const TreasureChestsRender = () => {
     // Fallback OUTSIDE the selector: inside it, `|| []` allocates a fresh array on every evaluation and
     // the reference-equality check can never hold. The key is declared in the store, so this is belt only.
     const chests = useGameStore(state => state.treasureChestsList) || [];
-    const qualityTier = useGameStore(state => state.qualityTier) || 'low';
-    const charOutline = (TIERS[qualityTier] || TIERS.low).charOutline;
     // A chest casts the sun's shadow and is none of the dynamic casters Atmosphere watches, so the shadow map renders on
     // demand (render/shadowSchedule.js) when one comes or goes, as it does for a chunk's mesh.
     const chestKey = chests.map((c) => c.id).join('|');
@@ -274,7 +269,6 @@ export const TreasureChestsRender = () => {
                             emissive="#b8860b" // Goldenrod pulse
                             emissiveIntensity={0.2}
                         />
-                        {charOutline && <Outlines thickness={OUTLINE.prop.thickness} color={OUTLINE.color} toneMapped={false} />}
                     </mesh>
                     {/* Locked clasp (silver latch) */}
                     <mesh position={[0, 0, 0.41]}>
@@ -321,7 +315,7 @@ const HomeAnchorRender = () => {
                 <Cube position={[0, 1.0, 0]} size={[3.0, 2.4, 3.0]} color={WOOD} castShadow={false} />
                 <Cube position={[0, 2.55, 0]} size={[3.6, 0.5, 3.6]} color={ROOF} castShadow={false} />
                 <Cube position={[0, 3.05, 0]} size={[2.4, 0.5, 2.4]} color={ROOF} castShadow={false} />
-                <Cube position={[0, 0.9, 1.55]} size={[0.9, 1.6, 0.12]} color="#2A1C12" outline={0} castShadow={false} />
+                <Cube position={[0, 0.9, 1.55]} size={[0.9, 1.6, 0.12]} color="#2A1C12" castShadow={false} />
             </group>
             {/* the brazier — a stone bowl on a post + a glowing ember (capture-null) */}
             <group position={[2.4, 0, 2.4]}>
