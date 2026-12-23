@@ -13,6 +13,7 @@ const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
 const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
+const { SHIN_M } = await import('./heroBody.tsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
 const friend = (over = {}) => ({
@@ -38,6 +39,7 @@ async function world(list) {
   mounted = root;
   const { scene, camera } = root.three();
   camera.position.set(0, 1.62, 5);
+  if (list.some((f) => !f.beast)) await vi.waitFor(async () => { await root.step(1); if (!scene.getObjectByName('friend-body')) throw new Error('the body has not loaded'); }, { timeout: 8000 });
   return {
     root, scene, camera,
     bodies: () => { const out = []; scene.traverse((o) => { if (o.name === 'friend') out.push(o); }); return out; },
@@ -98,7 +100,7 @@ describe('who is here', () => {
     const f = friend({ x: 4, y: 12 + EYE_OVER_FEET_M, z: -3, yaw: 0.8 });
     const w = await world([f]);
     await w.step(30);
-    for (const side of ['shinL', 'shinR']) expect(w.at(w.find(side), 0, -0.44 * 0.86, 0).y).toBeCloseTo(12, 1);
+    for (const side of ['shin_L', 'shin_R']) expect(w.at(w.find(side), 0, -SHIN_M, 0).y).toBeCloseTo(12, 1);
     const head = w.find('head');
     const ahead = w.at(head, 0, 0, 1).sub(w.at(head)).setY(0).normalize();
     expect(ahead.dot(new THREE.Vector3(-Math.sin(0.8), 0, -Math.cos(0.8)))).toBeGreaterThan(0.97);
@@ -114,9 +116,9 @@ describe('the feet keep pace with the ground', () => {
     const way = [-Math.sin(off), -Math.cos(off)];
     const walk = (dt) => { f.x += way[0] * speed * dt; f.z += way[1] * speed * dt; };
     await w.step(60, walk);
-    const legs = [w.find('shinL'), w.find('shinR')], hips = w.find('hips');
+    const legs = [w.find('shin_L'), w.find('shin_R')], hips = w.find('hips');
     const along = (v) => v.x * way[0] + v.z * way[1];
-    const read = () => { const hip = along(w.at(hips)); return legs.map((s) => { const v = w.at(s, 0, -0.44 * 0.86, 0); return { over: along(v), ahead: along(v) - hip, up: v.y }; }); };
+    const read = () => { const hip = along(w.at(hips)); return legs.map((s) => { const v = w.at(s, 0, -SHIN_M, 0); return { over: along(v), ahead: along(v) - hip, up: v.y }; }); };
     let last = read(), planted = 0;
     const dt = 1 / 240;
     for (let i = 0; i < 400; i++) {
@@ -137,7 +139,7 @@ describe('the feet keep pace with the ground', () => {
     const beats = async (speed) => {
       const f = friend();
       const w = await world([f]);
-      const leg = w.find('legL');
+      const leg = w.find('thigh_L');
       let crossings = 0, was = 0;
       await w.step(60, (dt) => { f.z -= speed * dt; });
       for (let i = 0; i < 180; i++) {
@@ -158,7 +160,7 @@ describe('the feet keep pace with the ground', () => {
 });
 
 describe('what they are doing shows', () => {
-  const blade = (w) => w.at(w.find('handR'), 0, 0, 1);
+  const blade = (w) => w.at(w.find('fistR'), 0, 0, 1);
 
   it('a swing sweeps the blade across, and the next one back', async () => {
     const f = friend();
@@ -190,11 +192,11 @@ describe('what they are doing shows', () => {
       return fists;
     };
     const [sword] = await inHand('sword-diamond');
-    expect(sword.parent.name).toBe('handR');
+    expect(sword.parent.name).toBe('fistR');
     const front = w.at(sword, 0, 0.6, 0).sub(w.at(sword)); // where the blade points: forward of the body, which looks down -Z
     expect(front.z).toBeLessThan(-0.3);
     f.weapon = 'Twin Knives';
-    expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['foreL', 'handR']);
+    expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['fistL', 'fistR']);
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
   });
 
@@ -239,7 +241,7 @@ describe('the emotes', () => {
     const f = friend();
     const w = await world([f]);
     await w.step(20);
-    const pose = () => { const out = []; for (const b of ['armL', 'foreL', 'armR', 'spine', 'head']) out.push(...w.find(b).rotation.toArray().slice(0, 3)); return out; };
+    const pose = () => { const out = []; for (const b of ['arm_L', 'fore_L', 'arm_R', 'spine', 'head']) out.push(...w.find(b).rotation.toArray().slice(0, 3)); return out; };
     const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
     const rest = pose();
     f.emote = { kind, at: now };

@@ -2,7 +2,7 @@ import { TAU, bell, noise, synth } from '../voices.js';
 import type { Voices } from '../types.ts';
 
 /** The storm hounds' voices, `(ctx) => AudioBuffer`, by name. */
-export const VOICES: Voices = {
+export const VOICES = {
   // The storm hounds: a long howl that climbs and falls, a small yip, a whimper, and the shout of one that has grown.
   stormHowl: (ctx) => {
     let ph = 0;
@@ -29,4 +29,4 @@ export const VOICES: Voices = {
     [293.66, 440, 587.33, 880].forEach((f, i) => { const s = t - i * 0.12; if (s > 0) v += bell(f, s, 1.3) * 0.26; });
     return (v + noise() * 0.25 * Math.exp(-t * 5)) * (1 - k);
   }),
-};
+} satisfies Voices;

@@ -122,7 +122,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
         const m = markers[i];
         const w = written[m.id];
         const s = slotRefs.current[m.id];
-        if (s && w.text !== m.text) {
+        if (s?.text && w.text !== m.text) { // no text while the HUD is being taken down: the ticker can come once more
           s.text.textContent = m.text;
           w.text = m.text;
           const shape = m.text.replace(/\d/g, '0');
@@ -141,7 +141,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
         const w = written[SLOTS[i].id];
         const p = w.at;
         w.at = null;
-        if (!s) continue;
+        if (!s?.pip) continue;
         // Each property is written only when it changes: a style write of the value already there is still a write
         // (the browser records it), and standing still this strip should write nothing. Compared in tenths of a pixel,
         // so a string is made only to be written.

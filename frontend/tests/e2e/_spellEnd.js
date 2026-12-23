@@ -1,5 +1,5 @@
 // The verdict rule of mob-floor.spec.js's fireball test, kept out of the spec so a unit gate can drive it
-// (tests/gates/spell-end-verdict-gates.test.js): the spec can only be run in a browser, where the cases that matter —
+// (tests/gates/spec-verdicts.test.js): the spec can only be run in a browser, where the cases that matter —
 // a mob ending the spell 6 m out, a boss ending it at 2 m — are a matter of luck and frame length.
 //
 // A cast is { muzzle: {x, y, z}, end: { by, x, y, z } | null }: where the spell started, and the spell's own record

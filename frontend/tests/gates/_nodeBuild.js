@@ -11,6 +11,7 @@ const stubCanvas = () => ({ style: {}, width: 1, height: 1, addEventListener() {
 export function buildOnlyRenderer({ webgl, features = [] }) {
   const renderer = new W.WebGPURenderer({ forceWebGL: webgl, canvas: stubCanvas() });
   renderer._bindings = undefined;
+  renderer.backend.renderer = renderer; // init() sets it; the WGSL builder asks it for the sample count of a depth read
   // The WGSL builder asks for optional device features (float32-filterable and the like); with no device, a device
   // that has none of them, which is the program the plainest WebGPU adapter would get.
   // `features` names the ones a test's adapter has.

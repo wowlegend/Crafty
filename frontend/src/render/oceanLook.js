@@ -7,7 +7,13 @@
 //   glint     the key light's mirror image off the wave normal: the sun by day, the moon at night (the frame's key).
 //   The Fresnel and the glint are added after `<opaque_fragment>` and before `<fog_fragment>`, so the fog covers
 //   them like everything else; foam suppresses both, since foam is matte.
+//   ripples   the small waves the sheet is too coarse for bend the light from a picture (render/seaPicture.ts): the sun's
+//             road breaks into sparkles, and each ripple takes its own piece of the sky.
+//   depth     world/seaDepth.ts says how deep the water is: pale and clear over the sand, surf along the shore, and
+//             nothing seen through it where it is deep, so the edge of the loaded seabed never shows.
 import * as THREE from 'three';
+import { seaPicture } from './seaPicture.ts';
+import { depthPicture, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 
 /** The water's MeshStandardMaterial surface (sRGB hexes), read by render/Ocean.jsx and by the colour model the ocean
  *  gates measure foam against. */
@@ -28,6 +34,14 @@ export const GLINT_LOBE = Object.freeze([0.9, 0.99]);
 /** The glint's colour per unit of key light (keyColor x keyIntensity). At the noon key this matches the luminance the
  *  fixed highlight band had, and it stays under the bloom threshold on lit water, which no glint is cleared to cross. */
 export const GLINT_GAIN = 0.1;
+/** Water over sand (sRGB), and what a wave's crest lets through. */
+export const SHALLOW_HEX = '#5FEBD2';
+/** The picture's scale on the water, tiles to the metre, and how each of its two layers drifts, tiles to the second. */
+export const RIPPLES = Object.freeze({ a: 0.062, b: 0.147, driftA: Object.freeze([0.016, 0.009]), driftB: Object.freeze([-0.021, 0.026]), bend: 0.42 });
+/** Metres of water: pale until the second, and seen through until `clear`. */
+export const SHALLOWS = Object.freeze({ from: 0.4, to: 8, clear: 4 });
+/** Past this many metres from the eye nothing shows through deep water, and shallow. */
+export const SEEN_THROUGH = Object.freeze({ deep: [8, 36], shallow: [30, 110] });
 /** The night sea. A cyan albedo under the blue night sky keeps all its chroma while the land beside it loses half of
  *  its own (the light gates' model and the real-GPU midnight frames agree), so a calm midnight sea read as lit tropical
  *  water. By night the water's albedo gives up NIGHT_DESAT of its chroma toward its own luminance and its emissive
@@ -53,6 +67,9 @@ export function oceanLookUniforms() {
     uKeyLight: { value: new THREE.Color(0, 0, 0) },
     uFoamColor: { value: new THREE.Color(FOAM_HEX) },
     uNight: { value: 0 },
+    uShallow: { value: new THREE.Color(SHALLOW_HEX) },
+    uRipple: { value: seaPicture() },
+    uDepth: { value: depthPicture },
   };
 }
 
@@ -73,16 +90,42 @@ const DECLARATIONS = [
   'uniform vec3 uKeyLight;',
   'uniform vec3 uFoamColor;',
   'uniform float uNight;',
+  'uniform vec3 uShallow;',
+  'uniform sampler2D uRipple;',
+  'uniform sampler2D uDepth;',
+  'uniform float uTime;',
   'varying float vFoam;',
+  'varying vec3 vSea;', // world x, world z, and how high the wave stands
 ].join('\n');
 
+const v2 = ([x, y]) => `vec2(${f(x)}, ${f(y)})`;
 const FOAM_INTO_ALBEDO = [
+  `vec3 oA = texture2D(uRipple, vSea.xy * ${f(RIPPLES.a)} + uTime * ${v2(RIPPLES.driftA)}).rgb;`,
+  `vec3 oB = texture2D(uRipple, vec2(vSea.y, -vSea.x) * ${f(RIPPLES.b)} + uTime * ${v2(RIPPLES.driftB)}).rgb;`,
+  'vec2 oRip = (oA.xy - 0.5) * 2.0 + vec2(0.5 - oB.y, oB.x - 0.5) * 1.6;',
+  `float oDepth = texture2D(uDepth, vSea.xy * ${f(1 / SPAN_M)}).r * ${f(RANGE_M)} - ${f(SHOAL_M)};`,
+  `float oPale = 1.0 - smoothstep(${f(SHALLOWS.from)}, ${f(SHALLOWS.to)}, oDepth);`,
+  // Light comes through a crest as it does through a shallow.
+  'float oGlow = max(oPale * oPale, 0.42 * smoothstep(0.1, 1.9, vSea.z));',
+  'diffuseColor.rgb = mix(diffuseColor.rgb, uShallow, oGlow);',
+  'float oFar = length(vViewPosition);',
+  `float oShut = mix(smoothstep(${f(SEEN_THROUGH.deep[0])}, ${f(SEEN_THROUGH.deep[1])}, oFar), smoothstep(${f(SEEN_THROUGH.shallow[0])}, ${f(SEEN_THROUGH.shallow[1])}, oFar), oPale);`,
+  `diffuseColor.a = mix(mix(0.5, 0.93, smoothstep(0.0, ${f(SHALLOWS.clear)}, oDepth)), 1.0, oShut);`,
+  // Surf: a line that breathes at the water's edge, and rows of it coming in over the shoal.
+  // Close by, the foam has holes finer than either layer.
+  'float oFine = mix(texture2D(uRipple, vSea.xy * 0.41 + uTime * vec2(0.03, -0.02)).b, 0.55, smoothstep(6.0, 40.0, oFar));',
+  'float oLace = min(1.0, (oA.b * 0.65 + oB.b * 0.75) * (0.4 + 1.1 * oFine));',
+  'float oIn = oDepth + (oA.x - 0.5) * 1.1;',
+  'float oSurf = 1.0 - smoothstep(0.15, 0.75, oIn + 0.22 * sin(uTime * 0.9 + oB.y * 4.0)) + 0.8 * smoothstep(0.72, 1.0, sin(oIn * 3.1 + uTime * 1.15)) * (1.0 - smoothstep(0.7, 3.4, oDepth));',
   `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), uNight * ${f(NIGHT_DESAT)});`,
   `totalEmissiveRadiance *= 1.0 - uNight * ${f(NIGHT_EMISSIVE_DIM)};`,
-  `float oFoam = clamp(vFoam, 0.0, 1.0) * ${f(FOAM_WEIGHT)};`,
+  `float oFoam = clamp(vFoam * (0.25 + 1.1 * oLace) + oSurf * (0.35 + 0.9 * oLace), 0.0, 1.0) * ${f(FOAM_WEIGHT)};`,
+  'diffuseColor.a = max(diffuseColor.a, oFoam);',
   'diffuseColor.rgb = mix(diffuseColor.rgb, uFoamColor, oFoam);',
   'totalEmissiveRadiance *= 1.0 - oFoam;',
 ].join('\n');
+
+const RIPPLES_BEND = `normal = normalize(normal + (viewMatrix * vec4(oRip.x, 0.0, oRip.y, 0.0)).xyz * ${f(RIPPLES.bend)});`;
 
 const SKY_AND_GLINT = [
   'vec3 oN = normalize(geometryNormal);',
@@ -104,6 +147,7 @@ function after(src, anchor, text) {
 export function patchOceanFragment(fragmentShader) {
   let out = `${DECLARATIONS}\n${fragmentShader}`;
   out = after(out, '#include <color_fragment>', FOAM_INTO_ALBEDO);
+  out = after(out, '#include <normal_fragment_maps>', RIPPLES_BEND);
   out = after(out, '#include <opaque_fragment>', SKY_AND_GLINT);
   return out;
 }

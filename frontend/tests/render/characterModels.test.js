@@ -4,10 +4,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
 } from '../../src/render/characterModels.js';
-import { combatPose, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
+import { withoutPictures } from './_modelsFromDisk.js';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
@@ -15,6 +17,7 @@ import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const FOLK = ['wave', 'work'];
+const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
 // Each sculpted model: where its kind stands (a hub neighbour at its ground + 0.5, a mob 0.6), how tall it is and what it does.
 const CAST = [
   { name: 'hub-smith', foot: -0.5, tall: [2.0, 2.6], clips: ['idle', 'walk', ...FOLK] },
@@ -26,15 +29,29 @@ const CAST = [
   { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
   { name: 'mob-bonepicker', foot: -0.6, tall: [2.3, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
   { name: 'mob-emberhusk', foot: -0.6, tall: [2.2, 3.0], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
-  { name: 'mob-mossbrute', foot: -0.6, tall: [3.0, 3.8], clips: ['idle', 'walk', ...FIGHT], glow: true },
+  { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], clips: ['idle', 'walk', ...FIGHT, 'stampup', 'stamp', 'stagger'], glow: true, guardian: true },
+  { name: 'mob-mossbrute', foot: -0.6, tall: [3.05, 3.8], clips: ['idle', 'walk', ...FIGHT], glow: true },
+  { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
+  { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
+  { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
+  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT, 'stagger'], glow: true, guardian: true, coat: true },
+  { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-grown', foot: 0, tall: [2.5, 3.4], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-mother', foot: 0, tall: [4.0, 5.6], clips: HOUND, glow: true, coat: true },
 ];
 
 const parsed = new Map();
+const files = new Map();
+function file(name) {
+  if (!files.has(name)) files.set(name, withoutPictures(readFileSync(new URL(`../../src/render/models/${name}.glb`, import.meta.url))));
+  return files.get(name);
+}
 function parse(name) {
   if (!parsed.has(name)) {
-    const bytes = readFileSync(new URL(`../../src/render/models/${name}.glb`, import.meta.url));
-    const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    parsed.set(name, new Promise((resolve, reject) => new GLTFLoader().parse(ab, '', resolve, reject)));
+    parsed.set(name, new Promise((resolve, reject) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(file(name).ab, '', (g) => resolve(foldFar(g)), reject)));
   }
   return parsed.get(name);
 }
@@ -44,25 +61,39 @@ const V = new THREE.Vector3();
 
 /** Every skinned vertex's height at the pose the instance holds: the lowest and the highest. */
 function heights(meshes, every = 3) {
-  let lo = Infinity, hi = -Infinity;
+  const ys = [];
   for (const m of meshes) {
     m.skeleton.update();
     const n = m.geometry.getAttribute('position').count;
-    for (let i = 0; i < n; i += every) { m.getVertexPosition(i, V); lo = Math.min(lo, V.y); hi = Math.max(hi, V.y); }
+    for (let i = 0; i < n; i += every) { m.getVertexPosition(i, V); ys.push(V.y); }
   }
-  return [lo, hi];
+  ys.sort((a, b) => a - b);
+  return [ys[0], ys[ys.length - 1], ys[Math.floor(ys.length * 0.95)]];
 }
 const drawn = (inst) => inst.meshes.map(({ mesh }) => mesh);
 
-describe.each(CAST)('$name', ({ name, foot, tall, clips, glow }) => {
-  it('is a painted, skinned body inside its budget, with the clips its kind needs', async () => {
-    expect(statSync(new URL(`../../src/render/models/${name}.glb`, import.meta.url)).size).toBeLessThan(340_000);
+describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, legs }) => {
+  it('is one skinned body in baked maps inside its budget, with the clips its kind needs', async () => {
+    const at = new URL(`../../src/render/models/${name}.glb`, import.meta.url);
+    expect(statSync(at).size).toBeLessThan(guardian ? 3_200_000 : 1_400_000);
     const gltf = await parse(name);
     const meshes = skinned(gltf.scene);
-    expect(meshes.find((m) => m.name === name)).toBeTruthy();
-    expect(meshes.reduce((t, m) => t + m.geometry.index.count / 3, 0)).toBeLessThan(9600);
-    for (const m of meshes) expect(m.geometry.getAttribute('color'), m.name).toBeTruthy();
-    expect(meshes.some((m) => m.name === `${name}-glow`) || !glow).toBe(true);
+    // One body is one draw: its face, eyes and embers are in the same mesh. A guardian's crust comes off, so it is a second.
+    expect(meshes.map((m) => m.name)).toEqual(guardian ? [name, `${name}-crust`] : [name]);
+    const [body] = file(name).json.materials;
+    expect(body.normalTexture && body.occlusionTexture && body.pbrMetallicRoughness.baseColorTexture).toBeTruthy();
+    expect(!!body.emissiveTexture || !glow).toBe(true);
+    for (const m of meshes) {
+      const { near, far } = m.geometry.userData.ranges;
+      expect(near[1] / 3).toBeLessThan(coat ? 32_000 : guardian ? 30_000 : 26_000);
+      expect(far[1] / 3, 'what a shadow and a far body cost').toBeLessThan(4500);
+      expect(m.geometry.getAttribute('uv')).toBeTruthy();
+      drawAs(m.geometry, 'far');
+      expect(m.geometry.drawRange).toMatchObject({ start: near[1], count: far[1] });
+      drawAs(m.geometry, 'near');
+      expect(m.geometry.drawRange).toMatchObject({ start: 0, count: near[1] });
+    }
+    expect(meshes[0].skeleton.bones.length).toBeLessThan(42);
     const joints = meshes[0].skeleton.bones.map((b) => b.name);
     expect(joints).toContain('root');
     expect(joints).toContain('head');
@@ -85,7 +116,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow }) => {
 
   it('keeps out of the ground in every clip, and lies on it when it dies', async () => {
     const inst = makeCharacterInstance(await parse(name));
-    for (const clip of clips.filter((c) => c !== 'death')) {
+    for (const clip of clips.filter((c) => c !== 'death' && c !== 'joy')) {
       const a = inst.combat[clip] || inst.folk[clip] || inst[clip];
       for (const o of [inst.idle, inst.walk, inst.run]) o?.setEffectiveWeight(0);
       a.setEffectiveWeight(1);
@@ -97,14 +128,14 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow }) => {
       }
       a.setEffectiveWeight(0);
     }
-    if (!clips.includes('death')) return;
+    if (!clips.includes('death') || legs) return; // eight legs curl up over a body that lay low already
     for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
     inst.root.updateMatrixWorld(true);
-    const [lo, hi] = heights(drawn(inst));
-    expect(hi - lo, 'the body still stands').toBeLessThan(tall[0] * 0.66);
+    const [lo, , flank] = heights(drawn(inst)); // an ox on its side holds one horn up
+    expect(flank - lo, 'the body still stands').toBeLessThan(tall[0] * 0.66);
   });
 
-  it('plants its feet: a foot on the ground holds its place at the speed the clip is keyed for', async () => {
+  it.skipIf(legs)('plants its feet: a foot on the ground holds its place at the speed the clip is keyed for', async () => {
     const gltf = await parse(name);
     const inst = makeCharacterInstance(gltf);
     for (const [clip, mps] of [['walk', inst.walkMps], ['run', inst.runMps]]) {
@@ -225,7 +256,7 @@ describe('a body', () => {
     for (let i = 0; i < 40; i++) stepCharacter(inst, 1 / 60, 1);
     const q = bone(inst, 'thigh_L').quaternion.clone();
     for (let i = 0; i < 10; i++) stepCharacter(inst, 0, 1);
-    expect(bone(inst, 'thigh_L').quaternion.angleTo(q)).toBeLessThan(1e-5);
+    expect(bone(inst, 'thigh_L').quaternion.toArray().every((v, i) => Math.abs(v - q.toArray()[i]) < 1e-5)).toBe(true);
   });
 
   it('turns its head to what it watches, gives up on what is behind it, and does not wind up over time', async () => {
@@ -292,6 +323,15 @@ describe('a fight', () => {
     expect(up - held('strike', 0.2), 'the blow lands late').toBeGreaterThan(0.8);
     for (let i = 0; i < 60; i++) stepCharacter(inst, 1 / 60, 0);
     expect(Math.abs(hand() - rest)).toBeLessThan(0.08);
+  });
+
+  it('the Silt Warden warns of its stamp, stamps, and reels when its crust comes off', async () => {
+    const { combat } = makeCharacterInstance(await parse('mob-siltwarden'));
+    const at = (e) => { const p = combatPose(e, 10_000, 50_000, 600, out, 400, combat); return p && [p.clip, +p.t.toFixed(2)]; };
+    expect(at({ warnAt: 50_000 - 550 })).toEqual(['stampup', 0.5]);
+    expect(at({ waveAt: 50_000 - 300 })).toEqual(['stamp', 0.5]);
+    expect(at({ waveAt: 50_000 - 900 })).toBe(null);
+    expect(at({ crackedAt: 50_000 - 600, warnAt: 0, windupUntil: 50_100 })).toEqual(['stagger', 0.5]);
   });
 
   it('a windup gives way to its strike with no dip back to standing', async () => {

@@ -5,7 +5,7 @@
 // leaving the camera outside 1 m on three crits in four after the follow's 0.85 lerp, so where the drawn camera stands
 // cannot say whether the player is looking out of their own eyes; which branch placed it can. The loop clears
 // this at the top of every frame and sets it in the follow branch, so the roar's reveal, capture, a lookbook pose and
-// the death branch leave it clear. Read as the frame draws (render/BeastAvatar.jsx), after every frame callback has
+// the death branch leave it clear. Read as the frame draws (render/BeastAvatar.tsx), after every frame callback has
 // run. A module flag on purpose: written and read per frame, never rendered (Game-Loop Isolation).
 
 let _follow = false;

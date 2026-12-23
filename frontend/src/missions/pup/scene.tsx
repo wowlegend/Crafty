@@ -10,8 +10,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { TIERS } from '../../render/quality.js';
 import { lightningFlashRef } from '../../render/mood.js';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
-import { MOUNTS, riding } from '../../pets/ride.ts';
-import { STAGES } from '../../pets/pup.ts';
+import { riding } from '../../pets/ride.ts';
 import { Post, Rock, Worn, type Look } from '../pieces.tsx';
 import { STEP_M, type Spot } from './trail.ts';
 import { LAST, LEGS, sanitize } from './rules.ts';
@@ -239,7 +238,7 @@ export function PupScene({ run }: RunProps) {
     return () => {
       const m = run.mother;
       if (!m.placed || riding() === 'mother') return null;
-      at.x = m.x; at.y = m.y; at.z = m.z; at.yaw = m.yaw; at.mps = m.mps; at.scale = MOUNTS.mother.scale;
+      at.x = m.x; at.y = m.y; at.z = m.z; at.yaw = m.yaw;
       return at;
     };
   }, [run]);
@@ -248,8 +247,7 @@ export function PupScene({ run }: RunProps) {
     return () => {
       const c = run.cub;
       if (run.record().pet || !c.x) return null;
-      const joy = Math.max(0, c.happyUntil - worldNow());
-      at.x = c.x; at.y = c.y + (joy ? Math.abs(Math.sin(joy / 110)) * 0.2 : 0); at.z = c.z; at.yaw = c.yaw; at.mps = c.mps; at.scale = STAGES[1].scale;
+      at.x = c.x; at.y = c.y; at.z = c.z; at.yaw = c.yaw;
       return at;
     };
   }, [run]);
@@ -273,8 +271,8 @@ export function PupScene({ run }: RunProps) {
       <HollowLog at={[last.x, g(last.x, last.z) - 0.1, last.z]} yaw={inward} />
       <Boulder at={[last.x + Math.cos(inward) * 3.2, g(last.x + Math.cos(inward) * 3.2, last.z - Math.sin(inward) * 3.2) + 0.2, last.z - Math.sin(inward) * 3.2]} r={1.5} turn={1} />
       {!r.pet && <PooledLight position={[last.x, g(last.x, last.z) + 1, last.z]} intensity={5} distance={9} color="#7FE3FF" />}
-      <HoundBody read={readMother} />
-      <HoundBody read={readCub} />
+      <HoundBody kind="mother" read={readMother} mind={run.mother} />
+      <HoundBody kind="pup" read={readCub} mind={run.cub} />
     </>
   );
 }

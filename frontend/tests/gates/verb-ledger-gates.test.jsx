@@ -57,6 +57,7 @@ vi.mock('../../src/world/terrain.worker.js?worker', () => ({
 vi.mock('../../src/SoundManager', () => ({
   useGameSounds: () => ({ playBlockPlace: () => { H.places++; }, playBlockBreak: (pos) => { H.breaks.push(pos); } }),
 }));
+vi.mock('../../src/render/TreeField.jsx', () => ({ default: () => null }));
 vi.mock('../../src/render/Meadow.jsx', () => ({ MeadowChunk: () => null, MeadowDriver: () => null }));
 vi.mock('../../src/render/HubRender', () => ({ HubRender: () => null }));
 

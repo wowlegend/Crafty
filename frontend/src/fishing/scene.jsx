@@ -8,7 +8,8 @@ import { GameMethods } from '../GameMethods';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { getToonGradient } from '../render/characterStyle.js';
 import { handAnchors, installValueFloor, VIEWMODEL } from '../render/viewmodel.js';
-import { SEA_LEVEL, gerstnerDisplace } from '../world/oceanProfile.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { seaFaceAt } from '../world/seaFace.ts';
 import { FISH_BY_ID } from './fish.js';
 import { fishGeometry, wriggle } from './fishModel.js';
 import { fishPose } from './fishPose.js';
@@ -88,7 +89,7 @@ export function FishingAir() {
       tipInWorld(cam, _a);
       const sway = c.phase === 'fight' ? Math.sin(c.sway) * Math.min(2.6, c.dist * 0.22) : 0;
       const x = at.x + at.dx * c.dist - at.dz * sway, z = at.z + at.dz * c.dist + at.dx * sway;
-      const face = Math.max(SEA_LEVEL - 0.4, gerstnerDisplace(x, z, state.clock.elapsedTime).y);
+      const face = Math.max(SEA_LEVEL - 0.4, seaFaceAt(x, z));
       if (c.phase !== s.phase) {
         if (c.phase === 'wait' && s.phase === 'out') splash(0.6);
         if (c.phase === 'bite') splash(1.1);

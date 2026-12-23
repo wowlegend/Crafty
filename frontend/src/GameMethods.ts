@@ -5,10 +5,14 @@
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
+import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 
+/** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
+export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
+export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
 export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
@@ -17,12 +21,20 @@ type Tint = string | number | Color;
 interface Methods {
   // systems/CombatSystem.jsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
-  damageMob(id: EntityId, damage?: number, type?: string, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
   /** Set it alight: `dps` for `secs` (EnhancedMagicSystem.jsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
+  /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
+  /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
+  takeRelic(name: string): boolean;
+  /** Voidhand's hand on a monster (arms/voidGrip.ts); each answers false when there is none to take or to let go. */
+  voidGrip: { seize(camera: unknown): boolean; release(camera: unknown, slam?: boolean): boolean; drop(): void };
+  /** What an imbued spell of zone `kind` brings down at `pos` (arms/cataclysm.ts). */
+  cataclysm(kind: string, pos: { x: number; y: number; z: number }): void;
+  beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
   checkMobCollision(pos: Point, range?: number, excludeIds?: Iterable<EntityId> | null): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
@@ -50,6 +62,9 @@ interface Methods {
   // missions/missions.js
   mission: MissionDoor;
   hasPower(name: Power): boolean;
+
+  // ship/ship.ts
+  ship: ShipDoor;
 
   // fishing/fishing.js
   fishing: {
