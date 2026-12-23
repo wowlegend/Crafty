@@ -8,6 +8,7 @@ import { isTouchUIMode } from './input/touchDevice';
 import { requestGameLock } from './input/pointerLock.js';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { useHudMode } from './ui/hudLayout.js';
+import { bloodMoonUp } from './game/bloodMoon.ts';
 import { Vitals } from './ui/hud/Vitals.jsx';
 import { Belt } from './ui/hud/Belt.jsx';
 import { Way } from './ui/hud/Way.jsx';
@@ -111,6 +112,12 @@ function SpineCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The blood moon's count (night/bloodViews.tsx), while one is up. A small screen's top is full: its player reads it at dawn.
+function BloodTallySlot({ mode }) {
+  const Tally = useGameStore((s) => (s.bloodViews && bloodMoonUp(s) ? s.bloodViews.Tally : null));
+  return Tally && (mode === 'keys' || mode === 'tall') ? <Tally /> : null;
+}
+
 /** The coins carried, once there are any. */
 const Purse = React.memo(() => {
   const coins = useGameStore((s) => s.coins);
@@ -156,6 +163,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <Vitals gameSystems={gameSystems} />
             <Belt gameState={gameState} level={experienceSystem.playerLevel} xpProgress={experienceSystem.xpProgress} />
             <Purse />
+            <BloodTallySlot mode={mode} />
             <RadialMinimap />
             <ActPrompt />
             <SpineCardSlot />
