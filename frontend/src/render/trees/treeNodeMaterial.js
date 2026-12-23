@@ -17,7 +17,7 @@ import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 const lightOf = (texel) => texel.r.mul(texel.r).mul(4);
 /** One leaf from the next: lighter and warmer, darker and cooler; and the brown of the twig that carries it. */
 export const leafPaint = (own, texel) => mix(vec3(0.115, 0.075, 0.048), own.mul(vec3(1).add(vec3(0.34, 0.06, -0.3).mul(texel.g.sub(0.5).mul(2)))), texel.b)
-  .mul(lightOf(texel).mul(0.85).add(0.15));
+  .mul(lightOf(texel).pow(1.35).mul(0.9).add(0.1));
 export const barkPaint = (own, texel) => own.mul(lightOf(texel).mul(0.9).add(0.1));
 
 /** The slope of a picture laid by `at` over a surface that faces `n` in view space, turned into a facing of its own.
@@ -42,11 +42,11 @@ export class TreeLighting extends LightingModel {
     const facing = dot(normalView, lightDirection);
     // Bark takes a soft lambert. A crown is thousands of leaves at every angle: its light rolls over the edge.
     const bark = clamp(facing.mul(0.86).add(0.14), 0, 1);
-    const crown = smoothstep(-0.42, 0.88, facing).mul(mix(0.5, 1.08, ao));
+    const crown = smoothstep(-0.36, 0.98, facing).mul(mix(0.5, 1.08, ao));
     // Sun through the leaf: strongest looking into it, and a steady glow on whatever turns its back to it.
     const into = pow(clamp(dot(positionViewDirection.negate(), lightDirection), 0, 1), 3);
     const behind = clamp(facing.mul(-0.6).add(0.4), 0, 1);
-    const glow = through.mul(into.mul(0.95).add(0.45)).mul(behind).mul(GLOW);
+    const glow = through.mul(into.mul(0.95).add(0.36)).mul(behind).mul(GLOW);
     const lit = mix(vec3(bark), vec3(crown).add(glow), leaf);
     reflectedLight.directDiffuse.addAssign(lightColor.mul(lit).mul(diffuseColor.rgb).div(Math.PI));
     const half = normalize(lightDirection.add(positionViewDirection));
@@ -57,10 +57,10 @@ export class TreeLighting extends LightingModel {
     const { irradiance, reflectedLight } = builder.context;
     const { ao, leaf, key } = this.s;
     // Where the sky is shut out the light that is left has come through leaves: cool and green, never black.
-    const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.62, 0.78, 0.66), leaf);
-    const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.3, leaf));
+    const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.5, 0.64, 0.6), leaf);
+    const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.15, leaf));
     // A sunlit crown is full of light that has already been through a leaf or two: it fills the shade under it.
-    const filled = key.mul(mix(vec3(0.075, 0.075, 0.07), vec3(0.3, 0.38, 0.17), leaf)).mul(ao.mul(0.65).add(0.35));
+    const filled = key.mul(mix(vec3(0.075, 0.075, 0.07), vec3(0.2, 0.26, 0.13), leaf)).mul(ao.mul(0.7).add(0.3));
     // A leaf's skin gives back a little of the sky as it is: it keeps deep shade airy and blue.
     const sheen = irradiance.mul(mix(vec3(0.02), vec3(0.036, 0.042, 0.052), leaf)).mul(ao.mul(0.65).add(0.35));
     reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).add(sheen).div(Math.PI));
@@ -176,7 +176,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       flat.assign(select(dot(flat, positionView).greaterThan(0), flat.negate(), flat));
       const own = sloped(mix(crown, flat, leaf), slopes, uv()).toVar();
       // Near, each leaf has a facing of its own; afar they are one soft mass.
-      return normalize(mix(own, mix(crown, own, mix(0.55, 0.14, smoothstep(6, 50, eye))), leaf));
+      return normalize(mix(own, mix(crown, own, mix(0.78, 0.2, smoothstep(5, 45, eye))), leaf));
     })();
     // A leaf asks for the sun's shadow from a step toward the sun: its own crown's front never speckles it, and the masses
     // between it and the sun still shade it.

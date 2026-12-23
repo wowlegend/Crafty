@@ -270,9 +270,9 @@ def twigs(card):
 def litter(card, kinds):
     """Fallen leaves, singly, thinning toward the edge."""
     r = card.r
-    for i in range(46):
+    for i in range(74):
         a, d = r.random() * 2 * np.pi, 0.42 * r.random() ** 0.62 * BIG
-        L = BIG * r.uniform(0.065, 0.105)
+        L = BIG * r.uniform(0.045, 0.08)
         card.leaf(kinds[i % len(kinds)], BIG / 2 + np.cos(a) * d, BIG / 2 + np.sin(a) * d, r.random() * 2 * np.pi, L, light=r.uniform(0.6, 1.3), warm=r.normal(0, 0.3), roll=r.normal(0, 0.5))
 
 

@@ -252,7 +252,9 @@ const daisy = () => posy(3, 6, 0.3, (m, near, r, x, z) => {
 const poppy = () => posy(5, 4, 0.34, (m, near, r, x, z) => {
   const h = r.in(0.46, 0.74);
   const { top, way } = stem(m, x, z, h, [r.in(-0.14, 0.14), r.in(-0.14, 0.14)], { near });
-  head(m, { at: top, way: unit(add(way, [r.in(-0.3, 0.3), 0.4, r.in(-0.3, 0.3)])), petals: near ? 5 : 4, long: 0.088, wide: 0.1, open: 0.6, droop: -0.2, from: mul(PETAL_WHITE, 0.42), to: PETAL_WHITE, eye: lin('#2B2430'), eyeSize: 0.02, bend: h * h * 1.4, near, start: r() });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.3, 0.3), 0.4, r.in(-0.3, 0.3)])), petals: near ? 6 : 4, long: 0.072, wide: near ? 0.062 : 0.08, open: near ? 0.5 + 0.12 * r() : 0.5, droop: -0.35, from: mul(PETAL_WHITE, 0.2), to: mul(PETAL_WHITE, 1.1), eye: lin('#2B2430'), eyeSize: 0.015, bend: h * h * 1.4, near, segs: near ? 3 : 1, start: r() });
+  // A ring of pale stamens round the dark heart.
+  if (near) for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; leaf(m, { at: add(top, way, 0.012), way: unit(add(way, [Math.cos(a) * 0.8, 0, Math.sin(a) * 0.8])), long: 0.026, wide: 0.007, segs: 1, from: lin('#3A2E30'), to: lin('#F2DC8A'), bend: h * h * 1.4 }); }
   if (near) tuftLeaves(m, near, r, x, z, 2, 0.24, 0.04, lin('#86A06A'));
 });
 
@@ -451,10 +453,12 @@ const clover = () => both((m, near) => {
   }
 });
 
+/** What a fallen leaf keeps of its kind's colour. */
+const FALLEN = [0.62, 0.56, 0.5];
 const litter = () => both((m, near) => {
   // A photographed scatter of leaves on a sheet that lies on the ground corner by corner, and a few that stand off it.
   const cuts = near ? 4 : 2, half = 0.72, fx = [0, 0.3, 0, 0];
-  for (let z = 0; z <= cuts; z++) for (let x = 0; x <= cuts; x++) m.v([(x / cuts * 2 - 1) * half, 0.012, (z / cuts * 2 - 1) * half], UP, PETAL_WHITE, 1, fx, [x / cuts, z / cuts, LAYER.litter]);
+  for (let z = 0; z <= cuts; z++) for (let x = 0; x <= cuts; x++) m.v([(x / cuts * 2 - 1) * half, 0.012, (z / cuts * 2 - 1) * half], UP, FALLEN, 1, fx, [x / cuts, z / cuts, LAYER.litter]);
   for (let z = 0; z < cuts; z++) for (let x = 0; x < cuts; x++) { const a = z * (cuts + 1) + x, b = a + cuts + 1; m.t(a, b, a + 1); m.t(a + 1, b, b + 1); }
   if (!near) return;
   const r = dice(59);
