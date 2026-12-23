@@ -7,6 +7,7 @@ export const TOUCH_STRINGS = {
   en: {
     'gear.hint': 'Tap anything to look at it.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
+    'ui.resume_hint': 'Tap to go on.',
     'notice.element.frost': 'Frost is yours: flick the power button left. Hold for a wall of ice',
     'notice.element.storm': 'Storm is yours: flick the power button right. Hold to become the lightning',
     'notice.element.void': 'Void is yours: flick the power button down. Hold to pick a monster up and throw it',
@@ -17,7 +18,8 @@ export const TOUCH_STRINGS = {
     'notice.tip.dodge': 'Tap dodge just as a foe lunges: it staggers, and your next hits land harder.',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the glowing one beside it throws your magic!',
     'villager.greet.talents': 'A storm is brewing. New levels bring runes: tap the glowing rune to choose yours!',
-    // A mission's own lines (missions/tower/words.ts).
+    // The missions' lines (missions/strings.ts, missions/tower/words.ts).
+    'mission.open': 'open the chest: tap the prompt',
     'mission.tower.go.out': 'look up at the front door and tap the hook button to catch its edge',
     'mission.tower.card.done.text': 'Tap the hook button and it pulls you to walls, ledges and anything it can bite. The front door is open, high over the valley.',
     'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and tap the prompt to open!',
@@ -33,6 +35,7 @@ export const TOUCH_STRINGS = {
   'zh-CN': {
     'gear.hint': '轻点物品即可查看。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
+    'ui.resume_hint': '点一下画面继续。',
     'notice.element.frost': '冰霜归你了：向左轻扫力量键，按住立起冰墙',
     'notice.element.storm': '雷电归你了：向右轻扫力量键，按住化身闪电',
     'notice.element.void': '虚空归你了：向下轻扫力量键，按住抓起怪物扔出去',
@@ -43,6 +46,7 @@ export const TOUCH_STRINGS = {
     'notice.tip.dodge': '在敌人扑来的瞬间点闪避按钮：完美闪避会让它踉跄，你接下来的几击更重。',
     'villager.greet.attack': '你好，旅行者！大按钮挥剑，旁边发光的按钮施放魔法！',
     'villager.greet.talents': '风暴将至。升级会带来符文：点发光的符文来选择！',
+    'mission.open': '打开宝箱：点提示',
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
     'villager.greet.chests': '未开启的宝箱里藏着丰厚的战利品。靠近后点提示即可打开！',

@@ -11,6 +11,10 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 
 // A notice as the toast stack shows it in English: a dictionary key with its vars, or plain text as written.
 const noteText = (msg, o) => notificationText(toNotification(msg, 'info', o), (k, v) => tIn('en', k, v));
+import { MISSION_CHESTS } from '../../src/missions/sites.js';
+
+/** What a world begun on this build records: it is owed no repair, and no mission was laid over it. */
+const NEW_WORLD = ['talents.cut', 'boss.resumeWipe', ...MISSION_CHESTS];
 
 // WHAT AN OLD SAVE CANNOT SHOW ABOUT THE CUT. The saves of tests/saves prove that a world from before it opens whole, is
 // paid once and plays; these are the cases no save on file holds: a save from a build newer than this one, a rollback
@@ -193,7 +197,7 @@ describe('the migration record', () => {
     useGameStore.getState().loadWorldData({ ...fixture(), migrated: ['progression.oldBank', 7, 'progression.oldBank'] });
     expect(onDisk().migrated, 'a load dropped a recorded name, or kept a junk one').toEqual(['progression.oldBank', 'talents.cut', 'boss.resumeWipe']);
     useGameStore.getState().startNewWorld('local_fresh');
-    expect(onDisk().migrated, 'a new world inherited the last world\'s record').toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated, 'a new world inherited the last world\'s record').toEqual(NEW_WORLD);
   });
 });
 
@@ -233,9 +237,9 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
   });
 
   it('a session that has loaded nothing writes the record, and so does a new world', () => {
-    expect(onDisk().migrated, 'a save from a session that loaded nothing lacks the record').toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated, 'a save from a session that loaded nothing lacks the record').toEqual(NEW_WORLD);
     useGameStore.getState().startNewWorld('local_fresh');
-    expect(onDisk().migrated).toEqual(['talents.cut', 'boss.resumeWipe']);
+    expect(onDisk().migrated).toEqual(NEW_WORLD);
   });
 
   it('a post-Cut save loaded here is recorded, so a rollback writing attributes into it cannot respec it', () => {

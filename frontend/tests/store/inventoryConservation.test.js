@@ -54,4 +54,15 @@ describe('M5 #15 inventory correctness invariants', () => {
     expect(useGameStore.getState().inventory.blocks['Diamond Sword']).toBe(1);
     expect(useGameStore.getState().equipment.weapon).toBe(null);
   });
+
+  it('the plain sword a save from before the Forge holds comes off into the bag a player sees, and goes back on', () => {
+    reset({ blocks: { 'Stone Sword': 1 }, tools: { sword: 0 }, magic: {} }); // every profile keys it in the bag nothing shows
+    useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon: 'sword' } }));
+    const S = () => useGameStore.getState();
+    S().unequipItem('weapon');
+    expect(S().inventory.blocks.sword).toBe(1);
+    S().equipItem('weapon', 'sword');
+    S().equipItem('weapon', 'Stone Sword');
+    expect(S().inventory.blocks).toEqual({ sword: 1, 'Stone Sword': 0 });
+  });
 });

@@ -16,7 +16,7 @@ import { mergeStrings } from '../../src/night/nightStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { HeartPage, RuneChoice } from '../../src/ui/powers/HeartPage.tsx';
 import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
-import { FightPad } from '../../src/ui/touch/FightPad.tsx';
+import { FightPad } from '../../src/ui/touch/FightPadView.tsx';
 import { ViewRow, viewIcon, type View } from '../../src/ui/viewChoice.tsx';
 import { Icon } from '../../src/ui/primitives/index.js';
 import { TOP_CLUSTER } from '../../src/ui/thumbCluster.js';

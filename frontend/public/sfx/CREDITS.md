@@ -1,6 +1,6 @@
 # Crafty's recorded sounds
 
-`bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 by Leon Lin
+`src/audio/bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 by Leon Lin
 (<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.
 
 The monsters' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with

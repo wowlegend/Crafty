@@ -54,9 +54,8 @@ function menuProps(overrides = {}) {
   // above with their partial, dropping requestPointerLock and every panel flag. Latent here — no current
   // caller overrides gameState — and it bit the touch-entry gate the moment one did, so it is fixed in
   // both rather than left as a trap for the next person who copies this helper.
-  // The requester lives in the store, where GameScene installs it: enterPlay reads the store at the call, after a close
-  // control's own write, so the render's gameState cannot decide whether a surface is still up.
-  useGameStore.setState({ requestPointerLock: gameState.requestPointerLock ?? null });
+  // App hands MenuSystem a slice of the store, and the overlay reads the store itself: the two hold the same state here.
+  useGameStore.setState({ isSpawnChunkLoaded: true, ...gameState });
   return {
     showAchievements: false, setShowAchievements: NOOP,
     showPowers: false, setShowPowers: NOOP,
@@ -75,7 +74,7 @@ beforeEach(() => {
     showInventory: false, showForge: false, showBuildingTools: false,
     showSettings: false, showChestInterface: false, showTradingInterface: false,
     showWorldManager: false, showCredits: false, showQuestLog: false,
-    gameStarted: true, isAlive: true,
+    gameStarted: true, isAlive: true, isSpawnChunkLoaded: true,
   });
 });
 afterEach(() => { cleanup(); setActive(false); vi.restoreAllMocks(); });
@@ -108,13 +107,24 @@ describe('ESC -> pause -> ESC with a REFUSED relock (Kevin 2026-08-05)', () => {
 
 describe('the resume overlay actually RENDERS and actually recovers', () => {
   it('renders over the stranded state and offers a labelled way back', () => {
-    render(<MenuSystem {...menuProps()} />);
+    const { rerender } = render(<MenuSystem {...menuProps({ isPointerLocked: true })} />);
+    rerender(<MenuSystem {...menuProps()} />);
     const overlay = screen.getByTestId('resume-overlay');
     expect(overlay).toBeTruthy();
     expect(overlay.getAttribute('role')).toBe('dialog');
     // the copy must come from i18n, not a hardcoded string (both locales are gated elsewhere)
     expect(overlay.textContent).toContain('Paused');
     expect(screen.getByTestId('resume-button')).toBeTruthy();
+  });
+
+  it('after a Start pressed before the world was ready it says so, and blames no released mouse', () => {
+    const props = menuProps();
+    useGameStore.setState({ isSpawnChunkLoaded: false });
+    render(<MenuSystem {...props} />);
+    expect(screen.queryByTestId('resume-overlay'), 'PAUSED over the waking world, with no canvas to lock').toBeNull();
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    expect(screen.getByTestId('resume-overlay').textContent, 'the world is built and the lock was refused').toContain('The world is awake');
+    expect(screen.getByTestId('resume-overlay').textContent).not.toMatch(/Paused|released the mouse/);
   });
 
   it('CLICKING it re-requests pointer lock — the fresh user gesture the browser demands', () => {
