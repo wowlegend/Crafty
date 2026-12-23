@@ -22,14 +22,14 @@ afterAll(closeServer);
 /** What a page of the game is made of, by the name the tests use. */
 const FILES = {
   store: '/src/store/useGameStore.jsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.jsx',
-  worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.js', deeds: '/src/game/playerDeeds.js',
-  ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.js', live: '/src/missions/live.js', stamp: '/src/missions/stamp.js', ward: '/src/missions/ward.js', mirror: '/src/missions/mirror/run.js',
+  worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.js',
+  ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.ts', live: '/src/missions/live.ts', stamp: '/src/missions/stamp.ts', ward: '/src/missions/ward.ts', mirror: '/src/missions/mirror/run.ts',
   climate: '/src/world/climate.js', height: '/src/world/heightAt.js', chunks: '/src/world/chunkLayout.js', edits: '/src/world/cellEdits.js', mine: '/src/world/mineAtHit.js', place: '/src/world/placeAtHit.js',
-  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.js', panels: '/src/ui/panelState.js',
+  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.js',
 };
 const SYSTEMS = {
-  WorldClockTicker: '/src/systems/WorldClockTicker.jsx', SpawnerSystem: '/src/systems/SpawnerSystem.jsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.jsx',
-  CombatSystem: '/src/systems/CombatSystem.jsx', XPOrbSystem: '/src/systems/XPOrbSystem.jsx', LootSystem: '/src/systems/LootSystem.jsx',
+  WorldClockTicker: '/src/systems/WorldClockTicker.jsx', SpawnerSystem: '/src/systems/SpawnerSystem.tsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.tsx',
+  CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.jsx', LootSystem: '/src/systems/LootSystem.jsx',
 };
 const nothing = () => {};
 
