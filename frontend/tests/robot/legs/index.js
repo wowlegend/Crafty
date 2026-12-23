@@ -7,14 +7,16 @@ import { bell } from '../missions/bell.js';
 import { mirror } from '../missions/mirror.js';
 import { pup } from '../missions/pup.js';
 import { tower } from '../missions/tower.js';
+import { maps } from '../missions/maps.js';
+import { giant } from '../missions/giant.js';
 
 export const LEGS = [
   title,
   firstFight,
   firstErrand,
   mineAndForge,
-  powers,
   glide,
+  powers,
   nightAtHearth('first night', 'dawn'),
   { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
   death,
@@ -25,4 +27,6 @@ export const LEGS = [
   tower,
   nightAtHearth('captain', 'captain'),
   dragon,
+  maps,
+  giant,
 ];
