@@ -3,14 +3,14 @@
 // modifier. They leave out a talent that moves the same key (Wide Snare adds to snareArc, game/talentTree.js).
 import { relicByName } from '../game/relics.ts';
 import { foldVerbMods, VERB_BASE } from '../game/verbMods.ts';
-import type { Vars } from '../i18n/i18n.ts';
+import type { Line, Say } from '../i18n/i18n.ts';
 
 /** Roman numerals for the tiers a relic can reach (game/relics.js RELIC_MAX_TIER). */
 export const TIER_NUMERAL = Object.freeze(['', 'I', 'II', 'III']);
 
 type Verb = NonNullable<NonNullable<ReturnType<typeof relicByName>>['verb']>;
 // Each verb's string key, and the amounts English writes as a word ("one more", "twice"), which take their own key.
-const WORDS: Readonly<Record<Verb, Readonly<{ all: string; [n: number]: string }>>> = Object.freeze({
+const WORDS: Readonly<Record<Verb, Readonly<{ all: Line; [n: number]: Line }>>> = Object.freeze({
   roar: { all: 'relic.roar' },
   grab: { all: 'relic.grab', 1: 'relic.grab.one' },
   snare: { all: 'relic.snare', 2: 'relic.snare.two' },
@@ -18,7 +18,7 @@ const WORDS: Readonly<Record<Verb, Readonly<{ all: string; [n: number]: string }
 });
 
 /** What relic `name` does at `tier`, through `t`; '' for a name no relic has. */
-export function relicEffectText(t: (key: string, vars?: Vars) => string, name: string, tier: number) {
+export function relicEffectText(t: Say, name: string, tier: number) {
   const relic = relicByName(name);
   if (relic?.power) return t(`relic.power.${relic.power}`, { n: relic.n[Math.min(relic.n.length, Math.max(1, tier)) - 1] });
   const words = relic && WORDS[relic.verb];

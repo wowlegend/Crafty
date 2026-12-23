@@ -8,6 +8,7 @@
 // always phase-consistent). `shouldAdvanceClock` is the pure pause-gate decision the
 // real-time ticker (useDayNightClock) evaluates each tick -- pure so it is exhaustively
 // unit-testable, keeping the load-bearing determinism contract off a static-text gate.
+import type { Line } from '../i18n/i18n.ts';
 
 /** Units of `gameTime` per half-cycle (one day half OR one night half). */
 export const HALF_CYCLE_UNITS = 600;
@@ -153,12 +154,12 @@ export function siegeParams(nightCount: number | null | undefined, zoneTier = 0)
  * night clamps to night 1 (never "Night 0"). A dictionary key and its vars, for the notification channel
  * (ui/notifications.js), so it reads in the player's language when it shows.
  */
-const SIEGE_TIERS: readonly (readonly [upTo: number, key: string])[] = Object.freeze([
+const SIEGE_TIERS: readonly (readonly [upTo: number, key: Line])[] = Object.freeze([
   [1, 'notice.siege.first'], [2, 'notice.siege.harder'], [4, 'notice.siege.intensifies'], [6, 'notice.siege.ferocious'],
   [Infinity, 'notice.siege.relentless'],
 ]);
 
-export function siegeWarning(nightCount: number | null | undefined): { key: string; vars: { n: number } } {
+export function siegeWarning(nightCount: number | null | undefined): { key: Line; vars: { n: number } } {
   const n = Math.max(1, Math.floor(Number(nightCount) || 0) || 1);
   return { key: SIEGE_TIERS.find(([upTo]) => n <= upTo)![1], vars: { n } };
 }
