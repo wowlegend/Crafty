@@ -42,7 +42,7 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hi
   });
   const again = () => { for (const m of touched) for (const q of [m].flat()) q.needsUpdate = true; };
   again();
-  let best = Infinity, clock = window.__clock ?? performance.now();
+  let best = Infinity, clock = Math.max(window.__clock ?? 0, performance.now());
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
   try {
@@ -72,7 +72,7 @@ async function on({ share = 1, grass = 'plain', frames = 30 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
-  let clock = window.__clock ?? performance.now();
+  let clock = Math.max(window.__clock ?? 0, performance.now());
   window.__pp.hold();
   for (let i = 0; i < frames; i++) { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); await queue.onSubmittedWorkDone(); }
   window.__clock = clock;
