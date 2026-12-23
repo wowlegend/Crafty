@@ -18,7 +18,9 @@ import { reloadPage } from '../game/pageReload.js';
 export function ContextLossPanel({ reload = reloadPage }) {
   const t = useT();
   const lost = useGameStore((s) => s.isWebGLContextLost);
-  if (!lost) return null;
+  // The title has its own way back (ui/title/TitleScreen.jsx), and nothing on it is lost with the graphics.
+  const covered = useGameStore((s) => s.titleCovering);
+  if (!lost || covered) return null;
   const resume = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload });
   return (
     <div

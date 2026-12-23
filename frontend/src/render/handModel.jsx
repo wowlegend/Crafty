@@ -1,6 +1,7 @@
 // The player's sculpted hands and what they hold (scripts/art/sculpt/cast hand_r, hand_l, sword_*, wand), drawn in the
 // viewmodel by render/playerRender.jsx. A lazy chunk: it brings three's GLTFLoader and the skinned instance with it.
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,6 +9,8 @@ import { Outlines } from './Outlines.jsx';
 import { OUTLINE, getToonGradient } from './characterStyle.js';
 import { GAUNTLET, installValueFloor } from './viewmodel.js';
 import { WAND } from './heldItems.js';
+import { heldParts, stirHeld } from './heldLook.js';
+import { worldDelta } from '../game/worldClock.js';
 
 const INK_T = OUTLINE.prop.thickness;
 // How fast the fingers take a new grip, a second.
@@ -123,21 +126,27 @@ export const Hand = React.memo(({ gltf, core, onHand }) => {
   );
 });
 
-/** Whatever the hand holds, as it was carved: one painted mesh, and a `*-glow` part drawn unlit over the bloom. */
-export const Held = React.memo(({ gltf }) => {
-  const parts = useMemo(() => {
-    const out = [];
-    gltf.scene.traverse((o) => { if (o.isMesh) out.push({ name: o.name, geometry: o.geometry, glow: /-glow$/.test(o.name) }); });
-    return out;
-  }, [gltf]);
-  const mats = useMemo(() => ({ paint: painted(), glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }) }), []);
-  useEffect(() => () => { mats.paint.dispose(); mats.glow.dispose(); }, [mats]);
-  return parts.map((p) => (
-    <mesh key={p.name} name={p.name} geometry={p.geometry} material={p.glow ? mats.glow : mats.paint} frustumCulled={false}>
-      {!p.glow && <Outlines angle={0} thickness={INK_T} color={GAUNTLET.ink} toneMapped={false} />}
-    </mesh>
-  ));
+/** Whatever the hand holds, as it was forged (scripts/art/forge): its parts in their own baked materials, the loose ones
+ *  adrift and its light alive (render/heldLook.js). */
+export const Held = React.memo(({ gltf, sky = null, shadow = false }) => {
+  const held = useMemo(() => heldParts(gltf, { sky }), [gltf, sky]);
+  const root = useRef();
+  const clock = useRef(0);
+  useEffect(() => () => { for (const p of held.parts) p.material.dispose(); }, [held]);
+  useFrame((_, delta) => {
+    if (!held.alive || !root.current) return;
+    clock.current += worldDelta(delta);
+    stirHeld(held, root.current.children, clock.current);
+  });
+  return (
+    <group ref={root}>
+      {held.parts.map((p) => (
+        <mesh key={p.key} name={p.key} geometry={p.geometry} material={p.material} position={held.at[p.node] ?? ORIGIN} renderOrder={p.order} frustumCulled={false} castShadow={shadow && p.kind === 'paint'} />
+      ))}
+    </group>
+  );
 });
+const ORIGIN = Object.freeze([0, 0, 0]);
 
 let _gem = null;
 /** The wand's gem: one cut stone, in the active spell's colour. */

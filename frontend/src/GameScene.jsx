@@ -5,7 +5,6 @@ import { useGameStore } from './store/useGameStore';
 import { Preload, PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
 import { SpatialAudioController } from './render/SpatialAudioController';
-import { WeatherSystem } from './render/WeatherSystem';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
@@ -26,12 +25,12 @@ import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
+import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
 import { isPerfProbe } from './devtest/perfProbe';
 import { PROBE_DPR } from './devtest/perfScenarios';
 import { e2eDpr } from './devtest/e2eDpr.js';
@@ -39,12 +38,13 @@ import { PerfProbeSystem } from './devtest/PerfProbeSystem';
 import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
-import { FrameStats } from './ui/panels/lazyPanels.js';
+import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { NodePostFxSlot } from './render/postFxSlot.jsx';
-import { paceFor } from './render/canvasPace.js';
+import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
+import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
 import { SUN_SHAFTS } from './render/sunShafts.js';
@@ -59,11 +59,12 @@ import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-import { COOP } from './net/coopFlag.js';
 import { inSession } from './net/role.js';
 
-const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
-// particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
+// Rain and the element zones wait for the world, as the arms' pictures do.
+const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -103,7 +104,6 @@ const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then(
 // Step 2: Spatial Audio Controller — bridges SoundProvider buffers to THREE.PositionalAudio with custom cavern reverb
 // SpatialAudioController extracted -> src/render/SpatialAudioController.jsx (v6 de-monolith A2.6).
 
-// Weather materials + WeatherSystem extracted -> src/render/WeatherSystem.jsx (v6 de-monolith A2.5).
 
 // Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
 // pointer-lock controls). Suppressed in capture mode (the harness pins the camera). Renders nothing.
@@ -202,6 +202,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Studio-card captures (character/boss/spell-cast close-ups) suppress the explore-scene
   // motes so the warm cloud doesn't drift across the framed hero. Always false in gameplay
   // (a mount toggle that flips only during capture setup, never in the hot loop).
+  const withFriends = useGameStore((s) => s.withFriends);
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -210,12 +211,13 @@ export const GameScene = React.memo(function GameSceneRender({
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
+  const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
@@ -411,7 +413,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <CaptureClockTicker />
         <WorldClockTicker />
         {/* render/canvasPace.js `governor`: never under the capture harness or the perf probe, and never behind the
-            title, whose 10 fps pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
+            title, whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
           // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
           // `low` under any transient FPS dip and never recovered. onIncline mirrors it:
@@ -453,7 +455,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): every decision now goes through governorStep, i.e.
           // render/tierGovernor.js — a decline blocks re-inclining to that tier for 60 s and the second decline
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
-          // it counts rendered frames, so behind the title (paced to 10 fps) it read a slow GPU and declined; an unmount
+          // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
           governorSamples(pace, frameCap) && (
             <PerformanceMonitor
@@ -495,7 +497,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <WeatherSystem />
+        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -512,7 +514,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <ElementZoneRenderSystem />
+          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             {import.meta.env.DEV && <PerfProbeSystem />}
             <SpatialAudioController />
@@ -524,10 +526,11 @@ export const GameScene = React.memo(function GameSceneRender({
             <BootSettle />
 
             <EnhancedMagicSystem />
+            <ArmsSlot />
 
             <NPCSystem />
 
-            {CoopScene && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
 
             <Nametags />
 

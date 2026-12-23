@@ -39,6 +39,22 @@ const CUTS = Object.freeze({
     [0.76, [-0.86, 0.02, -0.18], [-0.84, -0.4, -0.38]],
     [1, [-0.98, -0.06, 0], [-0.86, -0.46, 0.2]],
   ],
+  // A spear: drawn back past the hip, driven straight out, held at full length a beat and pulled home.
+  thrust: [
+    [0, [0.02, 0.1, 0.2], [0.06, 0.2, -0.96]],
+    [0.22, [-0.04, 0.12, 0.12], [0.02, 0.14, -0.99]],
+    [0.46, [-0.24, 0.16, -0.5], [-0.05, 0.1, -0.99]],
+    [0.66, [-0.25, 0.15, -0.54], [-0.05, 0.08, -0.99]],
+    [1, [-0.04, 0.06, 0], [0.08, 0.26, -0.96]],
+  ],
+  // A hammer or an axe's last blow: up over the shoulder, then straight down in front.
+  slam: [
+    [0, [0.02, 0.26, 0.14], [0.2, 0.86, 0.46]],
+    [0.36, [-0.14, 0.52, 0.06], [0.06, 0.8, 0.6]],
+    [0.56, [-0.32, 0.4, -0.32], [-0.08, 0.5, -0.86]],
+    [0.7, [-0.4, 0.02, -0.4], [-0.12, -0.34, -0.93]],
+    [1, [-0.36, -0.04, -0.26], [-0.1, -0.4, -0.9]],
+  ],
 });
 
 /** Where the right elbow is, in view space at AUTHORED_CAMERA, while the arm cuts: the forearm runs from the fist to here. */
@@ -134,11 +150,12 @@ function cutKeys(keys) {
 const ACROSS = cutKeys(CUTS.across);
 const BACK = cutKeys(CUTS.back);
 const DOWN = cutKeys(CUTS.down);
-const cutOf = (sweep) => (sweep.dir < 0 ? BACK : sweep.widthMult > 1 ? DOWN : ACROSS);
+const KEYS = { across: ACROSS, back: BACK, down: DOWN, thrust: cutKeys(CUTS.thrust), slam: cutKeys(CUTS.slam) };
+const cutOf = (sweep) => KEYS[sweep.cut] || (sweep.dir < 0 ? BACK : sweep.widthMult > 1 ? DOWN : ACROSS);
 
 const mix = (rows, i, s) => rows[i] + (rows[i + ROW] - rows[i]) * s;
 
-/** The step-`t` pose of a sweep { dir, widthMult } (game/meleeString.js slashSweep) from `anchor`, its offset scaled by
+/** The step-`t` pose of a sweep { cut, dir, widthMult } (game/meleeString.js slashSweep) from `anchor`, its offset scaled by
  *  `fit`. The cut is fastest through its middle and slows into its end. */
 export function swingPose(t, sweep, anchor, aspect, fit = 1, out = { position: new THREE.Vector3(), rotation: [0, 0, 0] }) {
   const k = frameScale(aspect, VIEWMODEL.fov, _k);

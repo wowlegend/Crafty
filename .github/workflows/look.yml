@@ -11,21 +11,14 @@ name: look (real GPU)
 # storybook reference and main's last frames (scripts/visual/look-judge.mjs) and publishes them. Advice, never a check: a
 # landing does not wait for it. The frames are for reading.
 #
-# The account has five macOS runners and the full suite needs three after every landing. So main is shot as it moves (a
-# landing that comes while one waits replaces it) and a PR only when somebody will read its frames: it carries `look`.
+# The account has five macOS runners and the full suite needs four after every landing. So main is shot once an hour, as
+# the baseline, and a PR only when somebody will read its frames: it carries `look`.
 on:
   pull_request:
     branches: [main]
     types: [labeled, synchronize, reopened]
-  push:
-    branches: [main]
-    paths:
-      - 'frontend/src/**'
-      - 'frontend/public/**'
-      - 'frontend/index.html'
-      - 'frontend/vite.config.*'
-      - 'frontend/scripts/visual/**'
-      - 'frontend/package-lock.json'
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
