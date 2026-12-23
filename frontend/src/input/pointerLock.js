@@ -37,7 +37,7 @@ export function notePress(e) {
  * locked: a lock goes on the canvas (input-and-pointer-lock.md).
  *
  * Never while a surface is up (input/inputLive.js): under a lock every click goes to the canvas, so a lock taken with a
- * panel, VICTORY or the death screen still drawn leaves its control unclickable and the clicks editing the world behind
+ * panel, the ending or the death screen still drawn leaves its control unclickable and the clicks editing the world behind
  * it. So `state` must be the store's state read after the caller's own writes (useGameStore.getState() at the call), not
  * a snapshot from before them.
  * @param {object} state the store's state, read at the call

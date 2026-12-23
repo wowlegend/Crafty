@@ -8,6 +8,7 @@ describe('which music plays', () => {
     expect(musicScene({ fightSize: 1, missionHere: 'bell', isDay: true }).track).toBe('fight');
     expect(musicScene({ missionHere: 'bell', isDay: true }).track).toBe('temple');
     expect(musicScene({ missionHere: null, isDay: false }).track).toBe('night');
+    expect(musicScene({ endingPending: true, bossActive: true, fightSize: 3, isDay: false }), 'the ending over them all').toEqual({ track: 'day', level: 1 });
   });
 
   it('has a file for every scene', () => {

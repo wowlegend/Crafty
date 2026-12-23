@@ -19,7 +19,7 @@ export const EVENTS = Object.freeze({
   levelUp: 'levelUp',
   /** () — an achievement unlocked or a quest completed. */
   reward: 'reward',
-  /** () — the win screen appeared. */
+  /** () — the first dragon fell, or the ending came up. */
   victory: 'victory',
   /** (night: number, gameTime: number) — the clock crossed into night `night` (store setGameTime; never a load). */
   nightfall: 'nightfall',

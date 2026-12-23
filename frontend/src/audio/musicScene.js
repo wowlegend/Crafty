@@ -10,7 +10,8 @@ const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
 const PLACE = { bell: 'temple', mirror: 'temple', shrine: 'temple', tower: 'temple', pirate: 'pirate', maps: 'pirate' };
 
 /** PURE. `{ track, level }` for the store's state. */
-export function musicScene({ bossActive, fightSize = 0, missionHere, isDay }) {
+export function musicScene({ endingPending, bossActive, fightSize = 0, missionHere, isDay }) {
+  if (endingPending) return { track: 'day', level: 1 }; // it is morning in the ending's picture, whatever the hour was
   if (bossActive) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
   return { track: PLACE[missionHere] ?? (isDay ? 'day' : 'night'), level: 1 };

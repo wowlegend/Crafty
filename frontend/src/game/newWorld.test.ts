@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { bootWorld } from './worldBoot.js';
 import { listWorlds, readWorld, writeWorld } from './worldSaves.js';
 import { buildSaveData } from './saveSchema.js';
-import { freshSeed, givenName, nextName, startWorld } from './newWorld.ts';
+import { freshSeed, givenName, keptName, nextName, startWorld } from './newWorld.ts';
 
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('./pageReload.js', () => ({ reloadPage: reload }));
@@ -26,7 +26,7 @@ afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); v
 describe('a new world beside the one that was won', () => {
   it('is day one in the land asked for, and the won world is saved and listed', () => {
     useGameStore.setState({ coins: 950 }); // earned since the last autosave
-    expect(startWorld({ name: 'Skyhold', seed: 777 })).toBe(true);
+    expect(startWorld({ name: 'Skyhold', seed: 777, keep: 'Skyhold' })).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(listWorlds().map((w) => w.name).sort()).toEqual(['Skyhold', 'Skyhold II']);
     expect(readWorld('won').progression).toMatchObject({ level: 17, coins: 950 });
@@ -38,7 +38,7 @@ describe('a new world beside the one that was won', () => {
   });
 
   it('keeps its land through a refresh before it was ever played', () => {
-    startWorld({ name: 'A New Land', seed: 4001 });
+    startWorld({ name: 'A New Land', seed: 4001, keep: 'Skyhold' });
     boot();
     const id = S()._sessionWorldId;
     sessionStorage.setItem('crafty.boot', JSON.stringify({ world: id })); // the note a page leaves as it goes (leaveTabNote)
@@ -51,7 +51,7 @@ describe('a new world beside the one that was won', () => {
     const refuse = (what: RegExp) => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (what.test(k)) throw new Error('full'); set.call(this, k, v); });
     for (const what of [/crafty\.boot/, /crafty_world_save_local/, /crafty_world_save_won/]) {
       const spy = refuse(what);
-      expect(startWorld({ name: 'A New Land', seed: 5 }), String(what)).toBe(false);
+      expect(startWorld({ name: 'A New Land', seed: 5, keep: 'Skyhold' }), String(what)).toBe(false);
       spy.mockRestore();
       expect(listWorlds().map((w) => w.id), String(what)).toEqual(['won']);
     }
@@ -65,10 +65,12 @@ describe('a new world beside the one that was won', () => {
     expect(nextName('A', ['A', ...Array.from({ length: 9 }, (_, i) => `A ${['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i]}`)])).toBe('A 11');
   });
 
-  it('knows a name the player gave from one an autosave did', () => {
-    expect(givenName()).toBe('Skyhold');
+  it('leaves a world its player never named under a name they can find again, and theirs alone', () => {
+    expect([givenName(), keptName('The Won Frontier')]).toEqual(['Skyhold', 'Skyhold']);
     writeWorld('won', { name: 'Save_12/23/2026, 6:00:00 AM', is_owner: true }, buildSaveData(S()));
-    expect(givenName()).toBeNull();
+    expect([givenName(), keptName('The Won Frontier')]).toEqual([null, 'The Won Frontier']);
+    expect(startWorld({ name: 'A New Land', seed: 5, keep: keptName('The Won Frontier') })).toBe(true);
+    expect(listWorlds().map((w) => w.name).sort()).toEqual(['A New Land', 'The Won Frontier']);
   });
 
   it('a fresh seed is one a world may have, and another than the last', () => {

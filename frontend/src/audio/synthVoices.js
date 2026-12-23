@@ -654,8 +654,8 @@ export const makeFanfare = (ctx) => {
     return buffer;
 };
 
-// The CLIMAX payoff sting -- a grander sibling of the reward fanfare for the one biggest beat (the Blight
-// Heart shattered -> VictoryOverlay). A quick ascending major run that RESOLVES into a held C-major triad,
+// The CLIMAX payoff sting -- a grander sibling of the reward fanfare for the biggest beats (the first dragon's
+// fall, the ending). A quick ascending major run that RESOLVES into a held C-major triad,
 // longer + fuller than the fanfare so the win feels earned, not like just another quest-complete.
 export const makeVictorySound = (ctx) => {
     if (!ctx) return null;
@@ -730,7 +730,7 @@ export const VOICES = {
   siegeHorn: makeSiegeHorn,   // day->night transition sting
   dawnChime: makeDawnChime,   // night->day transition sting
   fanfare: makeFanfare,       // reward beat (level-up / achievement / quest complete)
-  victory: makeVictorySound,  // the climax payoff sting (Blight Heart shattered -> VictoryOverlay)
+  victory: makeVictorySound,  // the climax payoff sting (the ending, and the first dragon's fall)
   blockPlace: (ctx) => makeTone(ctx, 200, 0.1, 'square'),
   blockBreak: (ctx) => makeTone(ctx, 150, 0.15, 'sawtooth'),
   footstep: (ctx) => makeNoise(ctx, 0.05),
