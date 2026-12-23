@@ -7,6 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
 import { worldNow } from '../../src/game/worldClock.js';
 import { isHostile } from '../../src/combat/targeting.js';
+import { hazards } from '../../src/game/mobHazards.ts';
 import { bossCombat } from '../../src/game/bossCombat.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
@@ -123,6 +124,21 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       dodgeAt = 0;
       if (held) { s.releasePrimary?.('mouse'); held = false; }
       setIntent(dodgeSide, true); setIntent('dodge', true); m.dodges += 1;
+      return 'dodge';
+    }
+    // A ring under its feet, or fire: once it has seen it, it goes the short way out, by a dodge when it is quick.
+    for (const h of hazards) {
+      if (h.kind === 'line') continue;
+      const out = h.r + 0.5 - Math.hypot(p.x - h.x, p.z - h.z);
+      if (out <= 0) continue;
+      const key = `h${h.id}`;
+      if (!seen.has(key)) seen.set(key, nowMs + k.reactMs * (1.2 + rng() * 0.6) + (rng() < k.dodge + 0.35 || h.kind === 'fire' ? 0 : 1e6));
+      if (nowMs < seen.get(key)) continue;
+      const yaw = s.gameCamera.rotation.y, x = p.x - h.x || 0.01, z = p.z - h.z;
+      const ahead = -x * Math.sin(yaw) - z * Math.cos(yaw), right = x * Math.cos(yaw) - z * Math.sin(yaw);
+      const way = Math.abs(ahead) > Math.abs(right) ? (ahead > 0 ? 'moveF' : 'moveB') : right > 0 ? 'moveR' : 'moveL';
+      setIntent(way, true);
+      if (h.kind !== 'fire' && out > 0.8) { setIntent('dodge', true); m.dodges += 1; }
       return 'dodge';
     }
     const near = list.filter((t) => t.d < 9).length;

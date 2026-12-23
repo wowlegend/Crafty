@@ -285,7 +285,8 @@ export const AIWorkerSystem = () => {
     const wall = performance.now();
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
       const { x, y, z } = e.position;
-      const slow = (e.zoneSlowMult || 1) * spellSlowFactor(e, wall); // a zone's slow and a spell's
+      // A zone's slow and a spell's; and one in Voidhand's hand, or thrown from it, does nothing at all.
+      const slow = e.gripped ? 0 : (e.zoneSlowMult || 1) * spellSlowFactor(e, wall);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];
