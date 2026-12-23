@@ -89,7 +89,7 @@ export async function draw({ files, views, time, w, h, rows, zoom, look, bg, lab
 
 /** One weapon slantwise across a square, on nothing: drawn over black and over white, so its light and its ice keep the
  *  share of what is behind them. */
-export async function icon({ url, time, crate, pair }, size = 256, over = 3) {
+export async function icon({ url, time, crate, pair }, size = 256, over = size > 400 ? 2 : 3) {
   const n = size * over;
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   r.setSize(n, n);
