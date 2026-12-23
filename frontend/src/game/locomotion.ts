@@ -1,4 +1,4 @@
-// Locomotion math (S3-M5 part 2) — extracted PURE from the Player loop (Components.jsx:799/1005-1022).
+// Locomotion math (S3-M5 part 2) — extracted PURE from the Player loop (player/stride.ts, player/footing.ts).
 // The velocityY.current assignments stay in Player; these are the numbers. Pinned to the old literals.
 import { asked, planarBasis, type MoveKeys } from './dodge.ts';
 export const BASE_MOVE_SPEED = 14;     // horizontal speed before the form move-mult (10 -> 14 2026-06-18: travel felt slow, esp. to the far Blight-Heart — Kevin)

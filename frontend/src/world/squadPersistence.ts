@@ -115,7 +115,7 @@ export function installSquadPersistence(store: StoreApi<GameState>, { onWaiting 
     rebuilt = new Set(alliesQuery.entities);
     if (waiting.length) onWaiting?.();
   };
-  // The cap (the snare gate, Components.jsx, and the release, game/allegiance.js releaseOverCap) counts bodies, so a
+  // The cap (the snare gate, player/snare.ts, and the release, game/allegiance.js releaseOverCap) counts bodies, so a
   // bind made while saved creatures waited could fill their slots, and the release would then take the weakest, often
   // the saved creatures. The saved squad comes first: the binds made since, newest first, give their slots back.
   const joinWaiting = () => {

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { classicColours } from './placeModels.ts';
 import type { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+import { seeThrough } from './seeThrough.ts';
 import type { hearthFireNodes } from './hearthFireNode.ts';
 
 /** `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it. */
@@ -21,7 +22,7 @@ export function makePlaceMaterial(variant: Variant = {}): { material: THREE.Mate
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fx; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = fx.y;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 1.6;');
   };
-  return { material, prepare: classicColours };
+  return { material: variant.opens ? seeThrough(material, true) : material, prepare: classicColours };
 }
 
 let fire: typeof hearthFireNodes | null = null;

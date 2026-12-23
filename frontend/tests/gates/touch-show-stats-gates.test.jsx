@@ -72,7 +72,7 @@ describe('Show Stats on touch, through the real App', () => {
     GameMethods.powers = { press: (n) => thrown.push(n), release() {}, releaseAll() {}, awaken() {} };
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
     fireEvent.click(await screen.findByTestId('title-start'));
     await screen.findByTestId('touch-action');
     useGameStore.setState({

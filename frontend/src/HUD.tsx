@@ -209,7 +209,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());
-          // A finger has no lock to be granted, and the death dropped its input (Components.jsx resetInput): without this
+          // A finger has no lock to be granted, and the death dropped its input (player/Player.tsx resetInput): without this
           // the player rose behind PAUSED while the five safe seconds ran out.
           if (isTouchDevice()) setActive(true);
         }} />

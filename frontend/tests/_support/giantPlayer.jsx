@@ -7,7 +7,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, setIntent, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock, worldDelta, worldNow } = await import('../../src/game/worldClock.js');

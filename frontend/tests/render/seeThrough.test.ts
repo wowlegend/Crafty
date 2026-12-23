@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, ShaderLib, UniformsUtils } from 'three';
+import { MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, ShaderLib, UniformsUtils } from 'three';
 import { lookPast, seeThrough, sightline } from '../../src/render/seeThrough.ts';
 
 describe('a great body opens round the hero it hides', () => {
@@ -13,6 +13,12 @@ describe('a great body opens round the hero it hides', () => {
     for (const text of [shader.vertexShader, shader.fragmentShader]) expect(text.match(/varying vec3 vViewPosition;/g)).toHaveLength(1);
     expect(shader.vertexShader).toContain('vViewPosition = -');
     expect(m.customProgramCacheKey()).not.toBe(make().customProgramCacheKey());
+  });
+  it('leaves a place its floor', () => {
+    const { vertexShader, fragmentShader, uniforms } = ShaderLib.lambert, shader = { vertexShader, fragmentShader, uniforms: UniformsUtils.clone(uniforms) }, m = seeThrough(new MeshLambertMaterial(), true);
+    m.onBeforeCompile(shader as unknown as Parameters<typeof m.onBeforeCompile>[0], null as never);
+    expect(shader.fragmentShader).toMatch(/viewMatrix[^\n]*gone = 0\.0;[\s\S]*< gone\) discard;/);
+    expect(m.customProgramCacheKey()).not.toBe(seeThrough(new MeshLambertMaterial()).customProgramCacheKey());
   });
   it('knows where the hero is from the lens', () => {
     const c = new PerspectiveCamera(); c.position.set(0, 0, 5); c.updateMatrixWorld();

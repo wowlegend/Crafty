@@ -23,7 +23,7 @@ interface RunProps { run: GiantRun }
 const SEEN_M = 900;
 /** How near it is solid. */
 const SOLID_M = 170;
-/** The camera takes up this much of the way to the player's body each frame (Components.jsx): what they ride does the same, or it trembles under them. */
+/** The camera takes up this much of the way to the player's body each frame (player/view.ts): what they ride does the same, or it trembles under them. */
 const FOLLOW = 0.85;
 const CROWN = [0, 1, 2, 3] as const;
 

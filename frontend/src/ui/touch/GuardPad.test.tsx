@@ -43,7 +43,7 @@ describe('the guard under a thumb', () => {
     render(<GuardPad live />);
     pass(200);
     fireEvent.pointerDown(shield()!, { pointerId: 5 });
-    playerFight.guard(false); // what the controller does meanwhile (Components.jsx), and the water (playerFight.afoot)
+    playerFight.guard(false); // what the controller does meanwhile (player/stride.ts), and the water (playerFight.afoot)
     pass(150);
     expect(playerFight.guardHeld).toBe(true);
     fireEvent.pointerUp(shield()!, { pointerId: 5 });

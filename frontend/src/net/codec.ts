@@ -14,6 +14,7 @@ const MOB = 18;
 const BOSS = 16;
 const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's origin
 const DECK = 512; // a place on a deck, to 1/512 m
+const ACT = 16; // how far into a move, to 16 ms
 const ANGLE = 65536 / (Math.PI * 2);
 /** Mobs a packet can carry beside `n` players. */
 export const mobRoom = (n: number) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
@@ -28,6 +29,8 @@ export interface PlayerState {
   swings: number; /** Of the string, up to 15. */ step: number; /** Their guard: 0 down, 1 up, 2 so freshly up that it turns a blow. */ guard: number; casts: number; spell: number; hurts: number;
   /** On something that carries them: their feet and the way they look in its own space, which is what is true while it moves. */
   deck?: DeckPlace | null;
+  /** The move of a fight they are in, which one it is since they came, and how far into it, ms (fight/friendFight.ts). */
+  act?: number; acts?: number; actMs?: number;
 }
 export interface DeckPlace extends Point { yaw: number; /** Whose back it is: the ship's decks (ship/ship.ts) for none. */ on?: 'giant' }
 /** A mob in a packet; the last three in ms: left of a windup, left of a stagger, since its last strike. */
@@ -77,6 +80,9 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setUint8(o + 21, p.casts & 255);
     v.setUint8(o + 22, byte(p.spell));
     v.setUint8(o + 23, p.hurts & 255);
+    v.setUint8(o + 24, byte(p.act ?? 0));
+    v.setUint8(o + 25, (p.acts ?? 0) & 255);
+    v.setUint8(o + 26, byte((p.actMs ?? 0) / ACT));
     if (p.deck) {
       v.setUint8(o + 28, p.deck.on ? 2 : 1);
       v.setInt16(o + 29, clamp(p.deck.x, -60, 60) * DECK);
@@ -143,6 +149,7 @@ export function decodeState(buf: unknown): State | null {
       x: v.getFloat32(o + 4), y: v.getFloat32(o + 8), z: v.getFloat32(o + 12),
       yaw: v.getInt16(o + 16) / ANGLE, pitch: v.getInt16(o + 18) / ANGLE,
       step: v.getUint8(o + 20) & 15, guard: v.getUint8(o + 20) >> 6, casts: v.getUint8(o + 21), spell: v.getUint8(o + 22), hurts: v.getUint8(o + 23),
+      act: v.getUint8(o + 24), acts: v.getUint8(o + 25), actMs: v.getUint8(o + 26) * ACT,
       deck: deckAt(v, o + 28),
     };
     if (!sane(p.x, p.y, p.z)) return null;

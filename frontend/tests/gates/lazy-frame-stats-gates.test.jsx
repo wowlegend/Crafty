@@ -34,7 +34,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
   };
 });
 vi.mock('../../src/world/Terrain', () => ({ MinecraftWorld: () => null }));
-vi.mock('../../src/Components', () => ({ Player: () => null }));
+vi.mock('../../src/player/Player.tsx', () => ({ Player: () => null }));
 
 const { GameScene } = await import('../../src/GameScene.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');

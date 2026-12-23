@@ -315,14 +315,14 @@ async function main() {
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);
         prefix = `${id}-${locale}`;
         if (screens.includes('title-world')) {
-          await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
+          await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
           await page.waitForTimeout(6000);
           await shot(page, 'title-world'); say(`${prefix}-title-world`);
         }
         if (screens.includes('title')) { await SCREENS.title(page); await shot(page, 'title'); say(`${prefix}-title`); }
         const rest = screens.filter((s) => !s.startsWith('title'));
         if (rest.length) {
-          await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
+          await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
           await page.evaluate((stock) => {
             window.__craftyTest.call('setQualityTier', 'low');
             const s = window.useGameStore.getState();
