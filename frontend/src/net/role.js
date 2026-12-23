@@ -52,3 +52,20 @@ export function setNetRole(next, send = null) {
   role = next;
   toLeader = next === 'guest' ? send : null;
 }
+
+/**
+ * What the session does for the game's own systems, each null while the player is alone (net/mobSync.js fills them in).
+ * A mob another browser runs carries `remote: true`: it is drawn and struck here, and moved, fed and killed there.
+ *   hit(entity, damage, type, source): a blow landed here on a remote mob
+ *   strike(prey, attack): a mob run here struck the friend `prey`
+ *   arrow(from, to): an archer run here let fly
+ *   killed(entity, source) -> source: a mob run here died; answers whose kill it is for this browser's player
+ *   taken(entity): a mob was bound into this player's squad
+ *   spawnsHere() -> boolean: whether this browser fills the land round its player with mobs
+ *   retire(entity): take a remote mob out of the world with no kill (game/retireMob.js)
+ *   tell(key, kind): show the leader's notice on every friend's screen too
+ *   groundFor(x, z) -> boolean: a friend stands near (x, z), so a mob placed there has someone to walk it though the
+ *     ground is not loaded here
+ *   save(position): the guest's own save, in place of the world's; set for as long as the page shows another's world
+ */
+export const net = { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null, save: null };
