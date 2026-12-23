@@ -1,19 +1,21 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   Fn, If, Discard, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, floor, fract, fwidth, int, length, max, min, mix,
   modelViewMatrix, positionGeometry, pow, select, sin, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4,
 } from 'three/tsl';
-import { PREMULTIPLIED, markSlots } from './hazardMarkMaterial.js';
+import { PREMULTIPLIED, markSlots } from './hazardMarkMaterial.ts';
+import type { HazardMaterial, MarkUniforms } from './hazardMarkMaterial.ts';
 
-// The monsters' marks for three's WebGPURenderer: render/hazardMarkMaterial.js's GLSL written again as nodes, term for
+// The monsters' marks for three's WebGPURenderer: render/hazardMarkMaterial.ts's GLSL written again as nodes, term for
 // term. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
 
-const hash21 = Fn(([p]) => {
+const hash21 = Fn(([p]: [Node<'vec2'>]) => {
   const q = fract(p.xyx.mul(0.1031)).toVar();
   q.addAssign(dot(q, q.yzx.add(33.33)));
   return fract(q.x.add(q.y).mul(q.z));
 });
-const noise21 = Fn(([p]) => {
+const noise21 = Fn(([p]: [Node<'vec2'>]) => {
   const i = floor(p);
   const f0 = fract(p);
   const f = f0.mul(f0).mul(float(3).sub(f0.mul(2)));
@@ -22,13 +24,13 @@ const noise21 = Fn(([p]) => {
     mix(hash21(i.add(vec2(0, 1))), hash21(i.add(vec2(1, 1))), f.x), f.y);
 });
 /** The GLSL's `rough`: value noise, two octaves. */
-export const rough = Fn(([p]) => noise21(p).mul(0.65).add(noise21(p.mul(2.3).add(7.1)).mul(0.35)));
+export const rough = Fn(([p]: [Node<'vec2'>]) => noise21(p).mul(0.65).add(noise21(p.mul(2.3).add(7.1)).mul(0.35)));
 
 /** The marks' node material, the twin of the classic ShaderMaterial, its uniforms under the same names. */
-export function createHazardMarkNodeMaterial() {
+export function createHazardMarkNodeMaterial(): HazardMaterial<MarkUniforms> {
   const marks = markSlots(), mores = markSlots();
-  const uMark = uniformArray(marks, 'vec4');
-  const uMore = uniformArray(mores, 'vec4');
+  const uMark = uniformArray<'vec4'>(marks, 'vec4');
+  const uMore = uniformArray<'vec4'>(mores, 'vec4');
   const uTime = uniform(0);
   const aCell = attribute('aCell', 'vec4');
   const slot = int(aCell.w.add(0.5));
@@ -101,8 +103,7 @@ export function createHazardMarkNodeMaterial() {
     If(a.lessThan(0.004), () => { Discard(); });
     return vec4(color.mul(a), cover.mul(a));
   })();
-  material.uniforms = { uTime, uMark: { value: marks }, uMore: { value: mores } };
   material.name = 'monster marks (node)';
-  return material;
+  return Object.assign(material, { uniforms: { uTime, uMark: { value: marks }, uMore: { value: mores } } });
 }
 

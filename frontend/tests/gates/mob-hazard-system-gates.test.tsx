@@ -3,18 +3,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 
 // The monsters' hazards and arrows as the game runs them: the real systems stepped through R3F, the real store's health,
-// its per-attacker lockout and its hitstop. The rules alone are src/game/mobHazards.test.js's and enemyProjectiles.test.js's.
+// its per-attacker lockout and its hitstop. The rules alone are src/game/mobHazards.test.ts's and enemyProjectiles.test.js's.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
-const { MobHazardSystem } = await import('../../src/systems/MobHazardSystem.jsx');
-const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.jsx');
+const { MobHazardSystem } = await import('../../src/systems/MobHazardSystem.tsx');
+const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { castHazard, hazards } = await import('../../src/game/mobHazards.js');
+const { castHazard, hazards } = await import('../../src/game/mobHazards.ts');
 const { stanceFrame } = await import('../../src/game/combatStance.js');
 const { stance } = await import('../../src/game/stanceState.js');
-const { tickWorldClock } = await import('../../src/game/worldClock.js');
-const { ecs } = await import('../../src/ecs/world.js');
-const { MARK_SLOTS } = await import('../../src/render/hazardMarkMaterial.js');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { MARK_SLOTS } = await import('../../src/render/hazardMarkMaterial.ts');
 
 const BODY = { x: 0, y: 40.95, z: 0 }; // on ground at y 40
 let r = null, mob = null, real;
@@ -106,5 +106,20 @@ describe('two archers', () => {
     await r.step(60);
     expect(hits).toHaveLength(2);
     for (const h of hits) expect(h).toBeGreaterThan(0);
+  });
+});
+
+describe('an archer that looses', () => {
+  it('is told whether the arrow flew: not at a player behind solid ground, nor at a point led into it', async () => {
+    const wall = (a, b) => (a.x - 3) * (b.x - 3) < 0 && Math.min(a.z, b.z) < 2; // from z 2 up, x 3 is open
+    r = await mountR3F(<EnemyProjectileSystem blocked={wall} />);
+    const flying = () => { let n = 0; r.three().scene.traverse((o) => { if (o.isInstancedMesh && o.visible) n = Math.max(n, o.count); }); return n; };
+    const shot = { damage: 9, owner: 1, speed: 15 };
+    expect(S().spawnEnemyProjectile([12, 40.5, 0], [0, 41.6, 0], shot)).toBe(false);
+    await r.step(1);
+    expect(flying()).toBe(0);
+    expect(S().spawnEnemyProjectile([12, 40.5, 6], [0, 41.6, 6], shot)).toBe(true);
+    await r.step(1);
+    expect(flying()).toBe(1);
   });
 });

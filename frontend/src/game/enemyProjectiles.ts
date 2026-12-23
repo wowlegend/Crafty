@@ -1,7 +1,32 @@
-// Pure rules of the arrows archers loose (systems/EnemyProjectileSystem.jsx draws them): where one leaves the bow, its
+// Pure rules of the arrows archers loose (systems/EnemyProjectileSystem.tsx draws them): where one leaves the bow, its
 // flight, what stops it and whom it hits. An arrow's position is its point's, moved in place; nothing is allocated for a
 // frame in which none lands.
+import type { Vector3 } from 'three';
+import type { Point, Triple } from '../types/place.ts';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import type { Blocked } from './mobHazards.ts';
+
+/** What an archer's arrow is: its damage, the archer, whose lockout it hurts under, and its speed, metres a second. */
+export interface ArrowShot {
+  damage?: number;
+  owner?: number | null;
+  speed?: number;
+}
+export interface Arrow {
+  id: number;
+  damage: number;
+  /** The lockout its hit goes to the store under. */
+  key: string;
+  age: number;
+  /** Seconds it still stands in what it struck; 0 in flight. */
+  stuck: number;
+  whistled: boolean;
+  /** Its point. */
+  position: Vector3;
+  velocity: Vector3;
+}
+/** One that met the player, and the point it is shown to come from. */
+export interface Landed { arrow: Arrow; from: Triple }
 
 const SPEED_SCALE = 60; // a velocity is what an arrow covers in a sixtieth of a second
 /** m/s, three metres a second more than a player runs: from twelve metres off there is time to see it and step aside. */
@@ -41,7 +66,7 @@ export const ARROW_SOURCE_BACK_M = 4;
  * metre out from its chest along the unit `dir`, or null when `blocked(a, b)` finds solid ground between its chest and
  * the target, so an archer holds its arrow at a player behind a wall rather than loosing into it.
  */
-export function arrowLaunch(pos, target, blocked = null) {
+export function arrowLaunch(pos: Triple | number[], target: Triple | number[], blocked: Blocked | null = null): { origin: Point; dir: Point } | null {
   const from = { x: pos[0], y: pos[1] + ARCHER_DRAW_HEIGHT, z: pos[2] };
   const to = { x: target[0], y: target[1], z: target[2] };
   const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
@@ -56,16 +81,16 @@ export function arrowLaunch(pos, target, blocked = null) {
  * An arrow in the air, from arrowLaunch's `shot`. It hurts for its own damage and under its own archer's lockout key: with
  * one key for all of them, two arrows that landed together hurt as one.
  */
-export function makeArrow(id, shot, Vector3, { damage = ARROW_DAMAGE, owner = null, speed = ARROW_SPEED } = {}) {
+export function makeArrow(id: number, shot: { origin: Point; dir: Point }, Vec: typeof Vector3, { damage = ARROW_DAMAGE, owner = null, speed = ARROW_SPEED }: ArrowShot = {}): Arrow {
   return {
     id, damage, key: `arrow:${owner ?? `a${id}`}`, age: 0, stuck: 0, whistled: false,
-    position: new Vector3(shot.origin.x, shot.origin.y, shot.origin.z),
-    velocity: new Vector3(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(speed / SPEED_SCALE),
+    position: new Vec(shot.origin.x, shot.origin.y, shot.origin.z),
+    velocity: new Vec(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(speed / SPEED_SCALE),
   };
 }
 
 /** The point of the player's body nearest `p`, given their eye. */
-function nearestOfBody(p, eye) {
+function nearestOfBody(p: Point, eye: Point) {
   _body.x = eye.x;
   _body.y = Math.min(eye.y + BODY_UP, Math.max(eye.y - BODY_DOWN, p.y));
   _body.z = eye.z;
@@ -73,10 +98,10 @@ function nearestOfBody(p, eye) {
 }
 
 /** A root, not Math.hypot: that boxes its arguments, and this runs for every slice of every arrow. */
-const gap = (a, b) => { const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return Math.sqrt(x * x + y * y + z * z); };
+const gap = (a: Point, b: Point) => { const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return Math.sqrt(x * x + y * y + z * z); };
 
 /** Put `p`, whose last slice from _from met something solid, with its point just inside it. */
-function lodge(p, blocked) {
+function lodge(p: Arrow, blocked: Blocked) {
   let lo = 0, hi = 1;
   const { x, y, z } = p.position;
   for (let i = 0; i < 4; i++) {
@@ -88,7 +113,7 @@ function lodge(p, blocked) {
   p.stuck = ARROW_STUCK_SEC;
 }
 
-const NONE = Object.freeze([]);
+const NONE: readonly Landed[] = Object.freeze([]);
 
 /**
  * Advance every arrow by `dt` world seconds, dropping from `list` the ones that are done. `eye` is the player's.
@@ -96,10 +121,9 @@ const NONE = Object.freeze([]);
  * slice meets it sticks there for a while and can hurt nobody, and one inside the hit radius lands only with nothing solid
  * between it and the player. `heard(p, 'whistle' | 'stuck')` is told of the two sounds an arrow makes. Returns the arrows
  * that landed, each with the point it came from, a few metres back along its flight, so the hit is shown from its side.
- * @returns {readonly { arrow: any, from: number[] }[]}
  */
-export function stepEnemyProjectiles(list, dt, eye, blocked = null, heard = null) {
-  let landed = NONE;
+export function stepEnemyProjectiles(list: Arrow[], dt: number, eye: Point, blocked: Blocked | null = null, heard: ((p: Arrow, what: 'whistle' | 'stuck') => void) | null = null): readonly Landed[] {
+  let landed: Landed[] | null = null;
   const total = Math.min(Number.isFinite(dt) && dt > 0 ? dt : 0, ENEMY_PROJECTILE_FRAME_CAP_SEC);
   let kept = 0;
   for (let i = 0; i < list.length; i++) {
@@ -126,12 +150,11 @@ export function stepEnemyProjectiles(list, dt, eye, blocked = null, heard = null
     if (hit) {
       const v = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) || 1;
       const k = ARROW_SOURCE_BACK_M / v;
-      if (landed === NONE) landed = [];
-      /** @type {any[]} */ (landed).push({ arrow: p, from: [p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k] });
+      (landed ??= []).push({ arrow: p, from: [p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k] });
       continue;
     }
     if (p.stuck > 0 || p.age < ENEMY_PROJECTILE_TTL_SEC) list[kept++] = p;
   }
   list.length = kept;
-  return landed;
+  return landed ?? NONE;
 }

@@ -1,6 +1,6 @@
 # Monsters mark the ground before they strike it
 
-- One call, `castHazard` in `src/game/mobHazards.js`: a slam's ring, a lob of fire, a burning patch, the lane of a charge.
+- One call, `castHazard` in `src/game/mobHazards.ts`: a slam's ring, a lob of fire, a burning patch, the lane of a charge.
   Each browser judges it against its own player; the one that runs the mob tells the others, in ms still to go.
 - A mark refused (twelve are up, or a place that makes no sense) means no blow: nobody is hit by what they could not see.
 - One language for danger: hot red-orange, an outline at the full reach at once, a fill that meets it at the strike, and a

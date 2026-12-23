@@ -39,9 +39,9 @@ vi.mock('./moteNodeMaterial.js', () => ({ createMoteNodeMaterial: createMoteNode
 const createImpactMarkNode = () => ({ name: 'impact marks (node)' });
 vi.mock('./impactMarkNodeMaterial.js', () => ({ createImpactMarkNodeMaterial: createImpactMarkNode }));
 const createHazardMarkNode = () => ({ name: 'monster marks (node)' });
-vi.mock('./hazardMarkNodeMaterial.js', () => ({ createHazardMarkNodeMaterial: createHazardMarkNode }));
+vi.mock('./hazardMarkNodeMaterial.ts', () => ({ createHazardMarkNodeMaterial: createHazardMarkNode }));
 const createHazardPuffNode = () => ({ name: 'hazard fire and dust (node)' });
-vi.mock('./hazardPuffNodeMaterial.js', () => ({ createHazardPuffNodeMaterial: createHazardPuffNode }));
+vi.mock('./hazardPuffNodeMaterial.ts', () => ({ createHazardPuffNodeMaterial: createHazardPuffNode }));
 const installFloorNode = (m) => m;
 vi.mock('./valueFloorNode.js', () => ({ installValueFloorNode: installFloorNode }));
 const NodeOutlinesStub = () => null;
@@ -62,8 +62,8 @@ const { mobToonMaterialClass, setMobToonMaterialClass } = await import('./MobToo
 const { ribbonMaterialFactory, setRibbonMaterialFactory } = await import('./ribbonMaterial.js');
 const { moteMaterialFactory, setMoteMaterialFactory } = await import('./moteMaterial.js');
 const { impactMarkMaterialFactory, setImpactMarkMaterialFactory } = await import('./impactMarkMaterial.js');
-const { hazardMarkMaterialFactory, setHazardMarkMaterialFactory } = await import('./hazardMarkMaterial.js');
-const { hazardPuffMaterialFactory, setHazardPuffMaterialFactory } = await import('./hazardPuffMaterial.js');
+const { hazardMarkMaterialFactory, setHazardMarkMaterialFactory } = await import('./hazardMarkMaterial.ts');
+const { hazardPuffMaterialFactory, setHazardPuffMaterialFactory } = await import('./hazardPuffMaterial.ts');
 const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFloor.js');
 const { outlinesComponent, setOutlinesComponent } = await import('./Outlines.jsx');
 const { nodePostFx, setNodePostFx } = await import('./postFxSlot.jsx');

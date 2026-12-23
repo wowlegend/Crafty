@@ -586,11 +586,13 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
         useGameStore.getState().setGetMobFloor(ground.floorAt);
+        useGameStore.getState().setGetGroundRev(ground.rev);
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
+            useGameStore.getState().setGetGroundRev(null);
         };
     }, [ground]);
 

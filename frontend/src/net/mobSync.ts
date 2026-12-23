@@ -26,7 +26,7 @@ import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './
 import { me } from './players.ts';
 import type { Player } from './players.ts';
 import { net } from './role.ts';
-import { isHazardKind, spawnHazard } from '../game/mobHazards.js';
+import { isHazardKind, spawnHazard } from '../game/mobHazards.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;

@@ -179,6 +179,20 @@ describe('over the worker\'s own ground', () => {
 });
 
 describe('when the ground changes', () => {
+  it('says so with its number, and only then: what is kept of it (the store\'s getGroundRev) is good for as long as that stands', () => {
+    const index = createGroundIndex();
+    const changed = (call) => { const was = index.rev(); call(); return index.rev() > was; };
+    const flat = { positions: new Float32Array([0, 5, 0, 0, 5, 16, 16, 5, 0]), indices: new Uint32Array([0, 1, 2]) };
+    expect(changed(() => index.setChunk(0, 0, flat))).toBe(true);
+    expect(changed(() => { index.floorAt(3, 3, 6); index.topAt(3, 3); })).toBe(false);
+    expect(changed(() => index.addCell(3, 5, 3))).toBe(true);
+    expect(changed(() => index.removeCell(3, 9, 3)), 'no such cell').toBe(false);
+    expect(changed(() => index.removeCell(3, 5, 3))).toBe(true);
+    expect(changed(() => index.setChunk(0, 0, flat)), 'meshed again').toBe(true);
+    expect(changed(() => index.dropChunk(4, 4)), 'never loaded').toBe(false);
+    expect(changed(() => index.dropChunk(0, 0))).toBe(true);
+  });
+
   let g, rnd;
   const HOME = [-CHUNK_SIZE, 2 * CHUNK_SIZE, -CHUNK_SIZE, 2 * CHUNK_SIZE];
   /** Ask the index for every column centre of the box, so an answer it fails to forget is there to be given. */

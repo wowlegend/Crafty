@@ -10,8 +10,8 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
 import { createBossCombat } from '../../src/game/bossCombat.js';
-import { castHazard, clearHazards, stepHazards } from '../../src/game/mobHazards.js';
-import { makeArrow, stepEnemyProjectiles } from '../../src/game/enemyProjectiles.js';
+import { castHazard, clearHazards, stepHazards } from '../../src/game/mobHazards.ts';
+import { makeArrow, stepEnemyProjectiles } from '../../src/game/enemyProjectiles.ts';
 
 /**
  * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).

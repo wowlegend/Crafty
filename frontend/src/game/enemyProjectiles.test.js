@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { stepEnemyProjectiles, arrowLaunch, makeArrow, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ARROW_SPEED, ARROW_HIT_RADIUS, ARROW_STUCK_SEC, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch, makeArrow, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ARROW_SPEED, ARROW_HIT_RADIUS, ARROW_STUCK_SEC, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.ts';
 import { BASE_MOVE_SPEED } from './locomotion.js';
 
 /** An arrow at `pos` flying along the unit `dir`, as an archer's shot leaves the bow. */

@@ -12,7 +12,7 @@ async function browser() {
   const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus, hazards] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
-    import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'), import('../game/mobHazards.js'),
+    import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'), import('../game/mobHazards.ts'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });

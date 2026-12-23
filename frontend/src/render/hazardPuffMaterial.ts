@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { NOISE_GLSL, PREMULTIPLIED } from './hazardMarkMaterial.js';
+import { NOISE_GLSL, PREMULTIPLIED } from './hazardMarkMaterial.ts';
+import type { HazardMaterial } from './hazardMarkMaterial.ts';
 
-// Fire, smoke and dust of the monsters' hazards (systems/MobHazardSystem.jsx): one instanced quad a puff, in one draw. A
+// Fire, smoke and dust of the monsters' hazards (systems/MobHazardSystem.tsx): one instanced quad a puff, in one draw. A
 // puff is written once, when it is born, and flies by itself after that: its place, its size and its fading are all read
 // off the hazards' clock, which is the world's, so a hitstop holds the flames with everything else.
 
@@ -104,16 +105,21 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
+/** What the system writes each frame, under one name in both materials: the hazards' clock, and what falls on dust and smoke. */
+export interface PuffUniforms {
+  uTime: { value: number };
+  uLight: { value: THREE.Vector3 };
+}
+
 /** The puffs' WebGL material. */
-function makeClassicHazardPuffMaterial() {
-  return new THREE.ShaderMaterial({
-    vertexShader, fragmentShader, uniforms: { uTime: { value: 0 }, uLight: { value: new THREE.Vector3(1, 1, 1) } }, ...PREMULTIPLIED,
-  });
+function makeClassicHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
+  const uniforms: PuffUniforms = { uTime: { value: 0 }, uLight: { value: new THREE.Vector3(1, 1, 1) } };
+  return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED }), { uniforms });
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardPuffMaterial;
-export function setHazardPuffMaterialFactory(m) { make = m; }
+export function setHazardPuffMaterialFactory(m: typeof make) { make = m; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const hazardPuffMaterialFactory = () => make;
 /** The puffs' material from whichever factory is installed. */

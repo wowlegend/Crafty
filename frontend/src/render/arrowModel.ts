@@ -1,6 +1,6 @@
-// arrowModel.js: what an archer's arrow looks like: a shaft, a pale head and three feathers, and behind it a streak that
+// arrowModel.ts: what an archer's arrow looks like: a shaft, a pale head and three feathers, and behind it a streak that
 // shows where it came from in the dark. Two geometries, each drawn once for every arrow in the air
-// (systems/EnemyProjectileSystem.jsx). The point is at the origin and the arrow flies along +Z.
+// (systems/EnemyProjectileSystem.tsx). The point is at the origin and the arrow flies along +Z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -10,11 +10,11 @@ const HEAD = 0.24;
 const STREAK = 4.4;
 
 /** `geometry` in one colour, or in one at its front and another at its back. */
-function tint(geometry, front, back = front) {
+function tint(geometry: THREE.BufferGeometry, front: string, back = front) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry;
   const p = g.attributes.position;
   g.computeBoundingBox();
-  const { min, max } = g.boundingBox;
+  const { min, max } = g.boundingBox!;
   const f = new THREE.Color(front), b = new THREE.Color(back), c = new THREE.Color();
   const color = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) c.lerpColors(b, f, (p.getZ(i) - min.z) / Math.max(1e-6, max.z - min.z)).toArray(color, i * 3);

@@ -1,28 +1,79 @@
-// mobHazards.js: the danger monsters put on the ground. A slam's ring fills and strikes once, a lob's fire flies to its
+// mobHazards.ts: the danger monsters put on the ground. A slam's ring fills and strikes once, a lob's fire flies to its
 // mark and burns there, a fire hurts whoever stands in it, a line shows where a charge will run. The rules and the live
-// list; systems/MobHazardSystem.jsx steps them once a frame, draws them and hands the hits to the store.
+// list; systems/MobHazardSystem.tsx steps them once a frame, draws them and hands the hits to the store.
 //
 // Each browser judges a hazard against its own player only, so a dodge is always the dodger's own. The browser that runs
-// the mob casts it and tells the others (net/mobSync.js), with times as ms still to go: no two clocks agree.
-import { isDefeated } from '../combat/targeting.js';
-import { DRAPE_STEP } from '../render/groundDrape.js';
-import { net } from '../net/role.js';
-import { isStaggered } from './perfectDodge.js';
+// the mob casts it and tells the others (net/mobSync.ts), with times as ms still to go: no two clocks agree.
+import { isDefeated } from '../combat/targeting.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { DRAPE_STEP } from '../render/groundDrape.ts';
+import { net } from '../net/role.ts';
+import type { Point } from '../types/place.ts';
+import { isStaggered } from './perfectDodge.ts';
+import type { FloorAt } from './mobFloor.ts';
 import { spellSlowFactor } from './freeze.js';
 
-/** @typedef {'slam' | 'lob' | 'fire' | 'line'} HazardKind */
-/**
- * What a caller gives. `x, y, z` is the middle of the ring, the landing spot, or the line's end; `r` its radius, or half
- * the line's width; `from` where the lob is thrown from or the line starts; `height` how far a lob's arc rises over the
- * straight way; `burn` what the fire a lob leaves costs a tick. The rest is in LIMITS.
- * @typedef {{ kind: HazardKind, x: number, y?: number, z: number, r?: number, warnMs?: number, damage?: number,
- *   owner?: number | string | null, from?: number[] | null, ttlMs?: number, tickMs?: number, height?: number, burn?: number }} HazardSpec
- * `age` is the ms of world time it has lived; it strikes, lands or ends at `warnMs`, a fire at `ttlMs`. `slot` and
- * `trail` are the drawing's own.
- * @typedef {{ id: number, kind: HazardKind, x: number, y: number, z: number, r: number, warnMs: number, damage: number,
- *   owner: number | string | null, fx: number, fy: number, fz: number, ttlMs: number, tickMs: number, height: number,
- *   burn: number, age: number, ticks: number, spared: number, seen: boolean, slot: number, trail: number, px: number, py: number, pz: number }} Hazard
- */
+export type HazardKind = 'slam' | 'lob' | 'fire' | 'line';
+
+/** What a caller gives; what it leaves out is in LIMITS. (x, z) is the middle of the ring, the landing spot, or the line's end. */
+export interface HazardSpec {
+  kind: HazardKind;
+  x: number;
+  /** About the height of the ground there; the mark finds the floor itself. A lob or a line may leave it out. */
+  y?: number;
+  z: number;
+  /** Its radius, or half the line's width, metres. */
+  r?: number;
+  /** Until it strikes, lands or, for a line, is run, ms of world time. */
+  warnMs?: number;
+  damage?: number;
+  /** The mob whose it is: it falls with it, and its hits share that mob's lockout. */
+  owner?: number | null;
+  /** Where a lob is thrown from, or a line starts: a lob and a line must have one. */
+  from?: readonly number[] | null;
+  /** How long a fire burns, or the one a lob leaves; 0 for a lob that leaves none. */
+  ttlMs?: number;
+  tickMs?: number;
+  /** How far a lob's arc rises over the straight way, metres. */
+  height?: number;
+  /** What the fire a lob leaves costs a tick. */
+  burn?: number;
+}
+
+/** One on the ground or in the air now. */
+export interface Hazard {
+  readonly id: number;
+  readonly kind: HazardKind;
+  readonly x: number;
+  y: number;
+  readonly z: number;
+  readonly owner: number | null;
+  readonly r: number;
+  readonly damage: number;
+  readonly warnMs: number;
+  /** Where it was thrown from, or starts. */
+  readonly fx: number;
+  readonly fy: number;
+  readonly fz: number;
+  ttlMs: number;
+  readonly tickMs: number;
+  readonly height: number;
+  readonly burn: number;
+  /** Ms of world time it has lived: it strikes, lands or ends at `warnMs`, a fire at `ttlMs`. */
+  age: number;
+  /** A fire's burns so far, and the age it spares the player until. */
+  ticks: number;
+  spared: number;
+  /** Its mob was on this screen once. */
+  seen: boolean;
+  /** The drawing's own: its sheet, and how far along its age it has given off smoke. */
+  slot: number;
+  trail: number;
+  /** Where a lob was at the last step. */
+  px: number;
+  py: number;
+  pz: number;
+}
 
 /** How many can lie on the ground at once: marks (rings, lanes and landing spots), of them lobs in the air, and fires. */
 export const MARK_CAP = 12;
@@ -38,19 +89,19 @@ const FREE_WAY = 0.12;
 /** The lob a caller gives no `burn` for leaves a fire that costs this share of its hit each tick. */
 const BURN_SHARE = 0.3;
 
-const LIMITS = {
+const LIMITS: Record<'r' | 'warnMs' | 'ttlMs', Record<HazardKind, number>> = {
   r: { slam: 3, lob: 2.2, fire: 2, line: 1 },
   warnMs: { slam: 900, lob: 1100, fire: 0, line: 700 },
   ttlMs: { slam: 0, lob: 0, fire: 4000, line: 0 },
 };
 
-/** Every hazard alive now, in no order. Read it, never keep one: the bot and the HUD walk it each frame. @type {Hazard[]} */
-export const hazards = [];
+/** Every hazard alive now, in no order. Read it, never keep one: the bot and the HUD walk it each frame. */
+export const hazards: Hazard[] = [];
 let nextId = 1;
 
-export const isHazardKind = (k) => typeof k === 'string' && Object.hasOwn(LIMITS.r, k);
-const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
-const count = (fire, lobsOnly) => {
+export const isHazardKind = (k: unknown): k is HazardKind => typeof k === 'string' && Object.hasOwn(LIMITS.r, k);
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const count = (fire: boolean, lobsOnly: boolean) => {
   let n = 0;
   for (const h of hazards) if (lobsOnly ? h.kind === 'lob' : fire ? h.kind === 'fire' && h.ttlMs > 0 : h.kind !== 'fire') n += 1;
   return n;
@@ -59,13 +110,11 @@ const count = (fire, lobsOnly) => {
 /**
  * Put a hazard in this browser's world. Null when it makes no sense or the ground already holds all it can, and then the
  * monster should not strike either: a blow with no mark is one nobody could have seen.
- * @param {HazardSpec} spec
- * @returns {Hazard | null}
  */
-export function spawnHazard(spec) {
-  const { kind, x, y = NaN, z, from = null, owner = null } = spec ?? {};
-  if (!Object.hasOwn(LIMITS.r, kind) || !Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const start = Array.isArray(from) && from.length === 3 && from.every(Number.isFinite) ? from : null;
+export function spawnHazard(spec: HazardSpec): Hazard | null {
+  const { kind, x, y = NaN, z, from = null, owner = null } = spec;
+  if (!isHazardKind(kind) || !Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const start = from && from.length === 3 && from.every(Number.isFinite) ? from : null;
   const level = Number.isFinite(y) ? y : start ? start[1] : NaN;
   if (!Number.isFinite(level) || ((kind === 'lob' || kind === 'line') && !start)) return null;
   if (kind === 'fire') {
@@ -73,8 +122,7 @@ export function spawnHazard(spec) {
   } else if (count(false, false) >= MARK_CAP || (kind === 'lob' && count(false, true) >= LOB_CAP)) return null;
   const damage = num(spec.damage, 0, 500, kind === 'fire' ? 4 : kind === 'line' ? 0 : 15);
   const way = start ? Math.hypot(x - start[0], z - start[2]) : 0;
-  /** @type {Hazard} */
-  const h = {
+  const h: Hazard = {
     id: nextId++, kind, x, y: level, z, owner,
     r: num(spec.r, 0.3, 14, LIMITS.r[kind]), damage,
     warnMs: num(spec.warnMs, 1, 20000, LIMITS.warnMs[kind]),
@@ -87,8 +135,8 @@ export function spawnHazard(spec) {
   return h;
 }
 
-/** The one call the monsters' brain makes: here, and on every friend's screen. @param {HazardSpec} spec */
-export function castHazard(spec) {
+/** The one call the monsters' brain makes: here, and on every friend's screen. */
+export function castHazard(spec: HazardSpec): Hazard | null {
   const h = spawnHazard(spec);
   if (h) net.hazard?.(h);
   return h;
@@ -101,13 +149,13 @@ export function clearHazards() {
 
 /** The oldest fire goes out at the next step: a new one matters more, and the list is not cut while it is walked. */
 function retireOldestFire() {
-  let old = null;
+  let old: Hazard | null = null;
   for (const h of hazards) if (h.kind === 'fire' && h.ttlMs > 0 && (!old || h.age > old.age)) old = h;
   if (old) old.ttlMs = 0;
 }
 
 /** Where a lob is `k` (0..1) of its way along: a straight line lifted by a parabola. Written into `out`. */
-export function lobAt(h, k, out) {
+export function lobAt<P extends Point>(h: Hazard, k: number, out: P): P {
   out.x = h.fx + (h.x - h.fx) * k;
   out.y = h.fy + (h.y - h.fy) * k + 4 * h.height * k * (1 - k);
   out.z = h.fz + (h.z - h.fz) * k;
@@ -116,42 +164,56 @@ export function lobAt(h, k, out) {
 
 /** The lockout key a hit goes to the store under: each monster's own, and each of its kinds of blow. A fire's ticks take
  *  turns at two, since the store refuses a second hit under one key within the half second a tick is long. */
-export const hazardKey = (h) => `${h.kind}:${h.owner ?? `h${h.id}`}${h.kind === 'fire' ? `:${h.ticks & 1}` : ''}`;
+export const hazardKey = (h: Hazard) => `${h.kind}:${h.owner ?? `h${h.id}`}${h.kind === 'fire' ? `:${h.ticks & 1}` : ''}`;
 
-/**
- * What the rules ask of the world. `feet` is where this browser's player stands; `floorAt` the floor under a mover whose
- * feet are at `y` (the store's getMobFloor); `mob` the monster of an id, or null; `blocked` whether solid ground lies between two points.
- * @typedef {{ feet: {x: number, y: number, z: number}, now: number, wall: number, mob: (id: number | string) => any,
- *   floorAt: ((x: number, z: number, y: number) => number | null) | null,
- *   blocked?: ((a: object, b: object) => boolean) | null }} HazardWorld
- * What the drawing and the store hear. `hurt` is a hit on this browser's player.
- * @typedef {{ hurt: (h: Hazard) => void, struck: (h: Hazard) => void, landed: (h: Hazard, short: boolean) => void,
- *   ended: (h: Hazard, calledOff: boolean) => void }} HazardSink
- */
+/** Whether solid ground lies between two points (world/segmentProbe.js). */
+export type Blocked = (a: Readonly<Point>, b: Readonly<Point>) => boolean;
 
-/** Whether the monster that raised `h` can no longer bring it down: dead, gone, staggered or frozen. One this browser was
+/** What the rules ask of the world. */
+export interface HazardWorld {
+  /** Where this browser's player stands. */
+  feet: Point;
+  /** The world's clock, and the wall's, which a spell's slow runs on (game/freeze.js). */
+  now: number;
+  wall: number;
+  mob: (id: number) => Mob | null;
+  floorAt: FloorAt | null;
+  blocked: Blocked | null;
+}
+
+/** What the drawing and the store hear. */
+export interface HazardSink {
+  /** It hit this browser's player. */
+  hurt: (h: Hazard) => void;
+  struck: (h: Hazard) => void;
+  /** A lob came down, or, `short`, met a wall on its way. */
+  landed: (h: Hazard, short: boolean) => void;
+  ended: (h: Hazard, calledOff: boolean) => void;
+}
+
+/** Whether the monster that raised `h` can no longer bring it down: dead, gone, staggered, frozen or in the player's grip. One this browser was
  *  never shown (a friend's, far off) is taken at its caster's word. */
-function calledOff(h, world) {
+function calledOff(h: Hazard, world: HazardWorld) {
   if (h.owner === null) return false;
   const e = world.mob(h.owner);
   if (!e) return h.seen;
   h.seen = true;
-  return isDefeated(e) || isStaggered(e, world.now) || spellSlowFactor(e, world.wall) === 0;
+  return isDefeated(e) || !!e.gripped || isStaggered(e, world.now) || spellSlowFactor(e, world.wall) === 0;
 }
 
 /** Whether the player's feet are over the ground `h` lies on, within `r` across and under `up` metres above it. */
-function reaches(h, world, up) {
+function reaches(h: Hazard, world: HazardWorld, up: number) {
   const { x, y, z } = world.feet;
   const d = Math.hypot(x - h.x, z - h.z);
   if (!(d <= h.r)) return false;
   const floor = world.floorAt ? world.floorAt(x, z, y) : null;
   const ground = typeof floor === 'number' && Number.isFinite(floor) ? floor : h.y;
-  // The mark climbs with the ground it is drawn on (render/groundDrape.js) and no further: a wall's top is not in it.
+  // The mark climbs with the ground it is drawn on (render/groundDrape.ts) and no further: a wall's top is not in it.
   return Math.abs(ground - h.y) <= DRAPE_STEP + d && y - ground < up;
 }
 
 /** The mark sits on the floor under the place it was cast at, whatever height the caller knew. */
-function settle(h, world) {
+function settle(h: Hazard, world: HazardWorld) {
   const floor = world.floorAt ? world.floorAt(h.x, h.z, h.y + 0.5) : null;
   if (typeof floor === 'number' && Number.isFinite(floor)) h.y = floor;
   lobAt(h, 0, _at);
@@ -162,7 +224,7 @@ const _at = { x: 0, y: 0, z: 0 };
 const _was = { x: 0, y: 0, z: 0 };
 
 /** Whether a wall or a roof stops the lob between its last place and this one. */
-function wallStops(h, world) {
+function wallStops(h: Hazard, world: HazardWorld) {
   const k = h.age / h.warnMs;
   lobAt(h, Math.min(1, k), _at);
   _was.x = h.px; _was.y = h.py; _was.z = h.pz;
@@ -171,24 +233,19 @@ function wallStops(h, world) {
 }
 
 /** The fire a lob leaves, burning from the moment it landed. */
-function kindle(h, late) {
+function kindle(h: Hazard, late: number) {
   const fire = spawnHazard({ kind: 'fire', x: h.x, y: h.y, z: h.z, r: h.r, damage: h.burn, owner: h.owner, ttlMs: h.ttlMs, tickMs: h.tickMs });
   if (fire) fire.age = late;
 }
 
 /** Every other fire of the same monster spares the player for a tick after `h` burned them, so two patches laid over each
  *  other cost what one does. */
-function shareTheBurn(h) {
+function shareTheBurn(h: Hazard) {
   for (const o of hazards) if (o !== h && o.kind === 'fire' && o.owner !== null && o.owner === h.owner) o.spared = o.age + o.tickMs * 0.98;
 }
 
-/**
- * Move every hazard on by `ms` of WORLD time: nothing moves through a hitstop or a pause.
- * @param {number} ms
- * @param {HazardWorld} world
- * @param {HazardSink} sink
- */
-export function stepHazards(ms, world, sink) {
+/** Move every hazard on by `ms` of WORLD time: nothing moves through a hitstop or a pause. */
+export function stepHazards(ms: number, world: HazardWorld, sink: HazardSink) {
   if (!(ms > 0)) return;
   const n = hazards.length; // a lob's fire joins the list behind these, and lives from the next step
   let kept = 0;
@@ -205,7 +262,7 @@ export function stepHazards(ms, world, sink) {
 }
 
 /** One hazard's step; whether it lives on. */
-function advance(h, ms, world, sink) {
+function advance(h: Hazard, ms: number, world: HazardWorld, sink: HazardSink) {
   if ((h.kind === 'slam' || h.kind === 'line') && calledOff(h, world)) { sink.ended(h, true); return false; }
   h.age += ms;
   if (h.kind === 'fire') {

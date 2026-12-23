@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { stepEnemyProjectiles, arrowLaunch, makeArrow, ARROW_STUCK_SEC } from '../game/enemyProjectiles.js';
-import { arrowGeometry, streakGeometry } from '../render/arrowModel.js';
-import { worldDelta } from '../game/worldClock.js';
-import { playerSensePoint } from './playerSensePoint.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { stepEnemyProjectiles, arrowLaunch, makeArrow, ARROW_STUCK_SEC } from '../game/enemyProjectiles.ts';
+import type { Arrow } from '../game/enemyProjectiles.ts';
+import type { Blocked } from '../game/mobHazards.ts';
+import { arrowGeometry, streakGeometry } from '../render/arrowModel.ts';
+import { worldDelta } from '../game/worldClock.ts';
+import { playerSensePoint } from './playerSensePoint.ts';
+import type { Triple } from '../types/place.ts';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
 
-// The archers' arrows: their flight and hits (the rules are game/enemyProjectiles.js) and two instanced draws for all of
+// The archers' arrows: their flight and hits (the rules are game/enemyProjectiles.ts) and two instanced draws for all of
 // them, the arrow and its streak, hidden while none is about. The live list is a ref: nothing re-renders.
 
 /** The arrows that can be about at once, the ones standing in walls too. */
@@ -28,9 +31,9 @@ const _axis = new THREE.Vector3(1, 0, 0);
 const _shiver = new THREE.Quaternion();
 
 /** The whistle is a sword's own rush of air played high, and the thud wood set hard into place. */
-function hear(p, what) {
+function hear(p: Arrow, what: 'whistle' | 'stuck') {
   const { playSpatialSound } = useGameStore.getState();
-  const at = [p.position.x, p.position.y, p.position.z];
+  const at: Triple = [p.position.x, p.position.y, p.position.z];
   if (what === 'whistle') playSpatialSound?.('swing', at, 1.9, 7);
   else playSpatialSound?.('blockPlace:wood', at, 1.7, 6);
 }
@@ -39,11 +42,11 @@ function hear(p, what) {
  * `blocked(a, b)` says whether solid ground lies between two points; without it (a scene with no physics world) arrows
  * fly through everything, as a test of the flight alone wants.
  */
-export const EnemyProjectileSystem = ({ blocked = null }) => {
-  const live = useRef([]);
+export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | null }) => {
+  const live = useRef<Arrow[]>([]);
   const nextId = useRef(0);
-  const arrows = useRef(null);
-  const streaks = useRef(null);
+  const arrows = useRef<THREE.InstancedMesh>(null);
+  const streaks = useRef<THREE.InstancedMesh>(null);
   const { camera } = useThree();
   const look = useMemo(() => ({
     arrow: arrowGeometry(),
@@ -68,11 +71,12 @@ export const EnemyProjectileSystem = ({ blocked = null }) => {
     const delta = worldDelta(frameDelta); // an arrow cannot land on you while the world is frozen
     const list = live.current;
     const a = arrows.current, s = streaks.current;
-    if (list.length === 0 || !camera || !a || !s) {
-      if (a?.visible) a.visible = s.visible = false;
+    if (!a || !s) return;
+    if (list.length === 0) {
+      a.visible = s.visible = false;
       return;
     }
-    // It is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
+    // It is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.ts).
     const landed = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked, hear);
     for (const { arrow, from } of landed) useGameStore.getState().damagePlayer?.(arrow.damage, 'projectile', from, arrow.key);
     let flying = 0;
