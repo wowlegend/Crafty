@@ -28,6 +28,14 @@ export const JUDGED_ASPECT = 16 / 9;
 // render/webgpuRenderer.js installs the cascades' maker here after init (render/sunCascadesNode.js): three's WebGPU
 // build stays out of the boot chunk, and under the WebGL renderer there is no maker and the sun keeps its one map.
 let makeCascades = null;
+let soften = null;
+/** The soft edge of the sun's shadow (render/sunShadowFilter.ts), for a tier's one map as for the cascades. */
+export function setShadowSoftener(fn) { soften = fn; }
+export function softenShadow(shadow) {
+  if (!shadow) return;
+  if (soften) soften(shadow);
+  else shadow.bias = -0.0001;
+}
 export function setSunCascadeFactory(make) { makeCascades = make; }
 export const sunCascadeFactory = () => makeCascades;
 

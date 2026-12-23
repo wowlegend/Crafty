@@ -36,8 +36,8 @@ const writeEncounter = (patch) => {
     const s = useGameStore.getState();
     s.setBossEncounter({ health: s.bossHealth, active: s.bossActive, defeated: s.bossDefeated, ...patch });
 };
-/** Where the lookbook wakes the dragon: LOOKBOOK_DRAGON_CLEAR_M from the lair toward the spawn, clear of the lair's
- *  9 m monolith (world/landmarkShapes.js monolithBoxes), and in the air over that ground, where its first phase flies (13 m
+/** Where the lookbook wakes the dragon: LOOKBOOK_DRAGON_CLEAR_M from the lair toward the spawn, over the lair's bare
+ *  floor (its walls begin 30 m out, scripts/art/build-landmark.py lair), and in the air over that ground, where its first phase flies (13 m
  *  up, render/BossEntity.jsx) and a camera below it sees it against the sky rather than the lair's black ground. */
 const LOOKBOOK_DRAGON_HOVER_M = 12;
 const LOOKBOOK_DRAGON_CLEAR_M = 14;

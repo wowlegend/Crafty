@@ -2,7 +2,7 @@ import React from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button, Icon } from '../../ui/primitives/index.js';
-import { TitleBackdrop } from '../../ui/title/TitleBackdrop.jsx';
+import { TitleBackdrop } from '../../ui/title/TitleBackdrop.tsx';
 import { Wordmark } from '../../ui/title/Wordmark.jsx';
 import { giveUp, useCoop } from '../session.js';
 import { CardPicker } from './CardPicker.jsx';
@@ -19,7 +19,7 @@ export function JoinScreen({ onJoin, onHome }) {
   const waiting = WAITING[status];
   return (
     <div className="title" data-testid="join-screen">
-      <TitleBackdrop className="title-paint" />
+      <TitleBackdrop />
       <div className="title-shade" />
       <div className="title-stage">
         <div className="title-mark"><Wordmark className="w-full" /></div>

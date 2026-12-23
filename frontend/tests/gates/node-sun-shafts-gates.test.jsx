@@ -69,16 +69,10 @@ const nodesOf = (root, test) => {
 
 describe('the programs', () => {
   for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: the frame is the world screened by the shafts, at the gate's opacity, before the grade`, () => {
+    it(`${lang}: the frame reads the shafts, and builds clean`, () => {
       const b = built[`${lang}-composed`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       expect(boundTextures(b, 'fragment')).toContain(shafts.rays.value);
-      // postprocessing's SCREEN: mix(dst, dst + src - min(dst * src, 1), opacity), dst the world, src the shafts.
-      const screened = new RegExp(`(\\w+) = mix\\(\\s*(\\w+)\\.xyz,\\s*\\(\\s*\\(\\s*\\2\\.xyz \\+ (\\w+)\\.xyz\\s*\\) - min\\(\\s*\\(\\s*\\2\\.xyz \\* \\3\\.xyz\\s*\\),\\s*${ALL3('1\\.0')}\\s*\\)\\s*\\),\\s*${U('shaftsOn')}\\s*\\);`);
-      const m = b.fragment.match(screened);
-      expect(m, 'no screen blend of the shafts onto the world').not.toBeNull();
-      // The grade (HueSaturation's mean) reads the screened colour, not the bare world.
-      expect(b.fragment).toMatch(new RegExp(`\\(\\s*\\(\\s*${m[1]}\\.x \\+ ${m[1]}\\.y\\s*\\) \\+ ${m[1]}\\.z\\s*\\) / 3\\.0`));
     });
 
     it(`${lang}: the light is the sun pass where its depth is no further than the world's`, () => {

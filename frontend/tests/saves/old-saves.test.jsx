@@ -251,12 +251,14 @@ describe.each(SAVES)('%s', (name, save) => {
 
   it('lets them strike, dig and build', () => {
     const { x, y, z } = p.body();
-    const ahead = { x, y: y - 0.9, z: z + 2 };
+    // Two metres off to some side: a wall of the village may stand on the others, and it is not theirs to dig.
+    const round = [[0, 2], [2, 0], [-2, 0], [0, -2]].map(([dx, dz]) => ({ x: x + dx, y: y - 0.9, z: z + dz }));
     const held = S().selectedBlock;
     const dug = () => [...S().worldBlocks.values()].filter((id) => id === 0).length;
     const left = () => S().inventory.blocks[held];
     let was = dug();
-    expect(p.press(ahead, 0)).toBe('mine');
+    const ahead = round.find((at) => p.press(at, 0) === 'mine');
+    expect(ahead, 'nothing to dig on any side').toBeDefined();
     expect(dug()).toBe(was + 1);
     was = left();
     expect(p.press(ahead, 2)).toBe('place');
