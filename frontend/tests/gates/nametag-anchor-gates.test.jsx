@@ -109,3 +109,22 @@ describe('the mounted nametag stands at nametagY', () => {
     await h.unmount();
   });
 });
+
+describe('the health bars', () => {
+  it('are one draw: a fighter\'s board and its health over it, none for a friend, none left when a mob goes', async () => {
+    useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+    const half = addMob('zombie', -3), whole = addMob('zombie', 3);
+    half.health = half.maxHealth / 2; whole.health = whole.maxHealth;
+    addMob('pig', 0);
+    const h = await mountR3F(<Nametags />);
+    await h.step(1);
+    const bars = h.three().scene.getObjectByName('nametag-bars');
+    const wide = (i) => { const m = new THREE.Matrix4(), s = new THREE.Vector3(); bars.getMatrixAt(i, m); m.decompose(new THREE.Vector3(), new THREE.Quaternion(), s); return s.x; };
+    expect(bars.count).toBe(4);
+    expect([0, 1, 2, 3].map(wide)).toEqual([1.03, 0.5, 1.03, 1].map((x) => expect.closeTo(x, 4)));
+    ecs.remove(added.shift());
+    await h.step(2);
+    expect(bars.count, 'a bar stayed in the air over nothing').toBe(2);
+    await h.unmount();
+  });
+});
