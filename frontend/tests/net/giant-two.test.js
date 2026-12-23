@@ -41,6 +41,7 @@ describe('the giant with two in the world', () => {
     for (const p of w.both) { p.resume(); p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true, pup: null }); p.go({ x: 0, z: 0 }); }
     w.host.store.setState({ gameWon: false, giantFight: null, missions: { giant: NEW, maps: DUG }, gameTime: 100, isDay: true, nightCount: 4 });
     await w.seconds(1);
+    for (const p of w.both) giant(p).step(9); // flat asleep again: with no fight and no scene nothing else lays it down
   });
 
   for (const [title, both] of [['a friend beats it alone while the host is at home, and it is the world\'s', false], ['two beat it side by side', true]]) {
@@ -102,6 +103,25 @@ describe('the giant with two in the world', () => {
     host.show();
     await w.seconds(2, drawn);
     expect(fight(friend).n).toBe(fight(host).n);
+  });
+
+  it('a friend who stands on its back is seen to stand there, while it bucks and while it walks', async () => {
+    const { host, friend } = w, spot = { x: 0, y: 14.1, z: 10 };
+    await play(friend, [], 0);
+    await w.seconds(8);
+    const at = { x: 0, z: 0, yaw: 0 };
+    for (const [act, len, to] of [['buck', 2.5, at], ['walk', 3, { x: 8, z: -6, yaw: 1.2 }]]) {
+      host.store.setState({ giantFight: { ...fight(host), n: fight(host).n + 7, act, len, from: host.game.clock.worldNow(), at, to, crystal: 1 } });
+      let worst = 0;
+      await w.seconds(len - 0.1, () => {
+        // As the last frame drew them, on the giant of that frame.
+        const f = host.friends()[0], q = giant(host).bodyWorld(spot);
+        if (fight(friend).act === act && giant(friend).into() > 0.2) worst = Math.max(worst, Math.hypot(f.x - q.x, f.y - EYE - q.y, f.z - q.z));
+        for (const p of w.both) giant(p).step(1 / 30);
+        friend.page.camera.position.set(...Object.values(giant(friend).bodyWorld(spot)).map((v, i) => v + (i === 1 ? EYE : 0)));
+      });
+      expect(worst, `metres off where they stand, while it does this: ${act}`).toBeLessThan(0.35);
+    }
   });
 
   it('the last spade of sand on the map\'s X wakes it, for whoever digs; till then there is no chest', async () => {

@@ -5,7 +5,7 @@
 // Every browser holds the same giant from that state and the clock, and answers for its own player only: what strikes them,
 // what throws them, what they hit. A blow is a request (net/role.ts).
 import type { World } from '@dimforge/rapier3d-compat';
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import {
@@ -20,7 +20,7 @@ import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
-import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
+import type { CompassMark, Deck, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
@@ -38,7 +38,7 @@ import { getWeaponBaseDamage } from '../../game/equipment.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
-  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef'>>;
+  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
 
@@ -85,7 +85,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const toWorld = (p: Flat & { y?: number }) => { const s = site()!; return { x: p.x + s.x, y: (p.y ?? 0) + s.floor, z: p.z + s.z }; };
 
   // The body's frame, both ways.
-  const _m = new Matrix4(), _v = new Vector3();
+  const _m = new Matrix4(), _v = new Vector3(), _turn = new Quaternion();
   const onBody = (p: Xyz): Xyz => { _v.set(p.x, p.y, p.z).applyMatrix4(_m.copy(rig.body).invert()); return { x: _v.x, y: _v.y, z: _v.z }; };
   const offBody = (p: Xyz): Xyz => { _v.set(p.x, p.y, p.z).applyMatrix4(rig.body); return { x: _v.x, y: _v.y, z: _v.z }; };
   const bodyWorld = (p: Xyz) => toWorld(offBody(p));
@@ -537,8 +537,20 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const chestAt = () => (record().open ? { x: 0, y: 14.72, z: 0 } : CHEST);
   const byChest = (m: Mine) => { const c = chestAt(); return !fight() && !mapped() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
 
+  const deck: Deck = {
+    // A friend's own giant stands where the leader's does, and not where this one stood a tenth of a second ago.
+    deckPlace() {
+      if (!site() || !fight() || !near(me(), NEAR_M)) return null;
+      const m = mine();
+      return m.on || (m.hangs && m.r < 29) ? { ...m.q, yaw: (getState().gameCamera?.rotation.y ?? 0) - pose.yaw, on: 'giant' } : null;
+    },
+    onShip: (p, out) => { const w = bodyWorld(p); return out.set(w.x, w.y, w.z); },
+    hull: () => ({ yaw: pose.yaw, rudder: 0 }),
+    get turn() { return _turn.setFromRotationMatrix(rig.body); },
+  };
+
   return {
-    id, site, record, ask, changed, mapped, wake: WAKE_M,
+    id, site, record, ask, changed, mapped, deck, wake: WAKE_M,
     /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea. */
     claims: () => !!site() && !mapped() && near(me(), kit.here() ? WAKE_M + 45 : WAKE_M), pose, rig, fight, puffs, spits, swell, chestAt,
     clock, bodyWorld,

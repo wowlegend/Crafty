@@ -1,7 +1,9 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
 import type { ComponentType } from 'react';
+import type { Quaternion, Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import type { DeckPlace } from '../net/codec.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
@@ -116,8 +118,19 @@ export interface MissionRun {
   changed?(): void;
   /** Another world was loaded. */
   reset?(): void;
+  /** Itself, where it is something that moves with players on its back. */
+  deck?: Deck;
   /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
   rematch?: Rematch;
+}
+
+/** What carries players, as the ship does (ship/ship.ts shipDoor): friends are drawn by their place on it. */
+export interface Deck {
+  /** Where this browser's player is on it, or null. */
+  deckPlace(): DeckPlace | null;
+  onShip(p: Readonly<Point>, out: Vector3): Vector3;
+  hull(): { readonly yaw: number; readonly rudder: number };
+  readonly turn: Quaternion;
 }
 
 /** A boss that can be fought again, in its own place. */
@@ -161,6 +174,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   ring: HomeRing;
   /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
   stepsAt(x: number, z: number): number | null;
+  deck(): Deck | null;
   mark(): CompassMark | null;
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */
