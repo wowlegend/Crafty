@@ -116,9 +116,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'panel.muteAll': '全部静音',
 
   'ui.respawn': '重生',
-  'ui.keepExploring': '继续探索',
   'overlay.deathLine': '边境又带走了一位旅人。',
-  'overlay.victoryLine': '凋敝之心已被粉碎，这片边境属于你了。',
+  'ending.unloaded': '你通关了 Crafty！这片边境属于你，一切都会保留。继续探索吧。',
   'panel.questLog': '任务日志',
   'panel.controls': '操作说明',
   'quest.defeatType': '击败 {count} 个{mob}',

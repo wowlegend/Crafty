@@ -32,6 +32,7 @@ import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
+import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
@@ -58,7 +59,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [giant, setGiant] = useState(() => weaponMoves(weaponNow()).giant);
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, float: 0, head: 1.2 });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -128,8 +129,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
     say.floor = outside ? groundAt : undefined;
+    say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
+    w.open += ((OPEN.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
+    hero.ready(w.open, rec.body.clasping);
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
     const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
@@ -140,11 +144,6 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
-      // At the top of the water its head is out, whatever the waves do; under it, it is where it is.
-      const face = doing === 'swim' ? playerFight.face : null;
-      if (doing === 'swim') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); w.head += (_v.y - soles - w.head) * (1 - Math.exp(-dt * 1.5)); }
-      w.float += ((face === null ? 0 : Math.max(-0.6, Math.min(1.4, face + 0.14 - soles - w.head))) - w.float) * (1 - Math.exp(-dt * 9));
-      g.position.y += w.float;
       if (me.move?.live.length) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
       fx.shown.space = null; fx.shown.of = null;
     } else {
@@ -155,10 +154,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       g.position.copy(_e).sub(_v.set(0, EYE_M, 0).applyQuaternion(g.quaternion));
       const turn = wrap(view - w.yaw) / h, pitching = (camera.rotation.x - w.pitch) / h, bob = Math.min(1, speed / 5);
       const at = state.clock.elapsedTime * 15;
-      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching);
+      own.arms.lay(g, { x: -Math.cos(at / 2) * 0.012 * bob, y: EYE_M - Math.sin(at) * 0.01 * bob, z: 0.06 }, real, turn, pitching, rec.body.clasping);
       fx.shown.of = me;
       fx.shown.space = _m.copy(g.matrixWorld).multiply(_shift.makeTranslation(own.arms.shift.x, own.arms.shift.y, own.arms.shift.z));
     }
+    hero.stow.step(outside && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
     w.yaw = view; w.pitch = camera.rotation.x;
@@ -197,6 +197,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     </>
   );
 }
+/** Its hands are taken, and no blow of theirs is on its way. */
+const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
+const inPool = () => playerFight.pool ?? 0;
+/** What it does with an open hand. */
+const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 

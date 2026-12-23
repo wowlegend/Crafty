@@ -3,7 +3,7 @@
 // the price depends on gates only the frame loop sees (a target in the aim, a pair near, a charge already running), so
 // each Aspect reducer returns 'short' or 'unpaid' and the frame loop raises that notice.
 //
-// The keydown listener is on window, so a letter typed into a text field, pressed behind a panel or VICTORY, or pressed
+// The keydown listener is on window, so a letter typed into a text field, pressed behind a panel or the ending, or pressed
 // while dead reaches it. On touch the input gate stays up under those surfaces, so the gate alone is not the answer: the
 // Aspect machines in the frame loop read isInputLive (input/inputLive.js), and a press they would ignore says nothing
 // (Shift arms no dodge then either). The check sits here, where no caller can leave it out, as routeExpressVerb keeps its
