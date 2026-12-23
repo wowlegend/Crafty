@@ -12,11 +12,12 @@ import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './le
 import { TWIG_WORDS } from './twigs.ts';
 import { CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { skyFrameRef } from '../mood.ts';
+import { askAgain } from '../../utils/askAgain.ts';
 import tuftsUrl from './tufts.bin?url';
 
 const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THREE.Vector2();
 type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
-const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, SRC = 0x4, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
+const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
 /** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
 export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.35 } };
@@ -33,8 +34,9 @@ export class Sward {
   set = { ...SWARD_TIERS.high, all: false };
   /** scripts/perf/play-perf.mjs does a part many times over, to price it. */
   times = { choose: 1, draw: 1, mark: 1, empty: 1, points: 1, leaves: 1 };
-  private table: Uint32Array<ArrayBuffer> | null = null;
-  private kit: ReturnType<Sward['make']> | null = null;
+  private kit: Awaited<ReturnType<Sward['make']>> | null = null;
+  /** Counts what was asked for and what was given up: an answer to an older question is thrown away. */
+  private turn = 0;
   private data = new Float32Array(FRAME_FLOATS);
   private whole = new Int32Array(this.data.buffer);
   private frame = 100;
@@ -49,9 +51,19 @@ export class Sward {
   /** The tufts are here and it draws. */
   ready = false;
 
-  async load() { this.table = new Uint32Array(await (await fetch(tuftsUrl)).arrayBuffer()); }
+  /** Everything it draws with, off the page: a frame of play never waits for it. */
+  async load(device: GPUDevice) {
+    const turn = ++this.turn;
+    const table = new Uint32Array(await askAgain(async () => {
+      const answer = await fetch(tuftsUrl);
+      if (!answer.ok) throw new Error(`the tufts: ${answer.status}`);
+      return answer.arrayBuffer();
+    }));
+    const kit = await this.make(device, table);
+    if (turn !== this.turn) this.drop(kit); else this.kit = kit;
+  }
 
-  private make(device: GPUDevice, table: Uint32Array<ArrayBuffer>) {
+  private async make(device: GPUDevice, table: Uint32Array<ArrayBuffer>) {
     const buffer = (label: string, size: number, usage = S | D) => device.createBuffer({ label, size, usage }), shader = (code: string) => device.createShaderModule({ code });
     const frame = buffer('sward frame', FRAME_FLOATS * 4, U | D), tufts = buffer('tufts', table.byteLength), twigs = buffer('twigs', TWIG_ROOM * TWIG_WORDS * 4), trees = buffer('trees near', TREES * TREE_WORDS * 4);
     device.queue.writeBuffer(tufts, 0, table);
@@ -59,22 +71,25 @@ export class Sward {
     const layouts = { choose: device.createBindGroupLayout({ entries: [...kinds(['uniform', 'storage', 'read-only-storage'], C), ...(['unfilterable-float', 'float', 'float', 'float'] as const).map((sampleType, i) => ({ binding: 3 + i, visibility: C, texture: { sampleType } })), { binding: 7, visibility: C, sampler: {} }] }), trees: device.createBindGroupLayout({ entries: kinds(['uniform', 'storage', 'read-only-storage', 'read-only-storage'], C) }), count: device.createBindGroupLayout({ entries: kinds([null, 'storage', null, null, null, null, 'storage', null, null, 'storage'], C) }), pieces: device.createBindGroupLayout({ entries: kinds(['uniform', 'storage', 'storage', 'read-only-storage', 'storage', 'storage', 'storage', null, 'read-only-storage'], C) }), finish: device.createBindGroupLayout({ entries: kinds(['uniform', 'storage', null, null, 'storage', null, 'storage', 'storage'], C) }), before: device.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, texture: { sampleType: 'depth' } }] }), marks: device.createBindGroupLayout({ entries: (['uint', 'depth', 'depth'] as const).map((sampleType, binding) => ({ binding, visibility: C, texture: { sampleType } })) }), seen: device.createBindGroupLayout({ entries: kinds(['uniform', 'read-only-storage', 'storage', 'read-only-storage', 'storage'], C) }), draw: device.createBindGroupLayout({ entries: kinds(['uniform', 'read-only-storage', 'read-only-storage', 'read-only-storage', 'read-only-storage'], V | FR) }) };
     const layout = (...bindGroupLayouts: GPUBindGroupLayout[]) => device.createPipelineLayout({ bindGroupLayouts }), bind = (l: GPUBindGroupLayout, ...r: (GPUBuffer | null)[]) => device.createBindGroup({ layout: l, entries: r.flatMap((q, binding) => (q ? [{ binding, resource: { buffer: q } }] : [])) });
     /** All that one kind of piece is chosen, remembered and drawn with. */
-    const field = (name: string, kind: Kind, table: GPUBuffer, code: (lod: number) => string) => {
-      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 64), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT | SRC), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
-      const expand = shader(expandShader(kind)), step = (entryPoint: string, ...l: GPUBindGroupLayout[]) => device.createComputePipeline({ layout: layout(...l), compute: { module: expand, entryPoint } });
-      const draws = lods.map(([rows, across], lod) => {
+    const field = async (name: string, kind: Kind, table: GPUBuffer, code: (lod: number) => string) => {
+      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 64), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
+      const expand = shader(expandShader(kind)), step = (entryPoint: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: expand, entryPoint } });
+      const draws = lods.map(async ([rows, across], lod) => {
         const module = shader(code(lod)), tip = rows * across, one: number[] = []; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, c = a + across; one.push(a, a + 1, c + 1, a, c + 1, c); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; one.push(a, a + 1, tip); }
         const index = new Uint16Array(one.length * 256); for (let i = 0; i < 256; i++) for (let j = 0; j < one.length; j++) index[i * one.length + j] = i * (tip + 1) + one[j]; const indices = buffer(`${name} of a draw`, Math.ceil(index.byteLength / 4) * 4, INDEX | D); device.queue.writeBuffer(indices, 0, index, 0, index.length & ~1);
-        return { indices, pipe: device.createRenderPipeline({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
+        return { indices, pipe: await device.createRenderPipelineAsync({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
       });
-      return { b, draws, count: step('count', layouts.count), expand: step('expand', layouts.pieces, layouts.before), finish: step('finish', layouts.finish), counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
+      const [count, expandAll, finish] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish)]);
+      return { b, draws: await Promise.all(draws), count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
     };
-    const grass = field('blades', GRASS, tufts, drawShader), leaves = field('leaves', LEAVES, twigs, leafShader);
-    return { device, frame, tufts, twigs, trees, layouts, grass, leaves, fields: [grass, leaves], smooth: device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear' }), choose: device.createComputePipeline({ layout: layout(layouts.choose), compute: { module: shader(CHOOSE) } }), chooseTwigs: device.createComputePipeline({ layout: layout(layouts.trees), compute: { module: shader(TWIGS_SHADER) } }), near: bind(layouts.trees, frame, leaves.b.near, twigs, trees), mark: device.createComputePipeline({ layout: layout(layouts.seen, layouts.marks), compute: { module: shader(markShader(GRASS, LEAVES)) } }), seen: [0, 1].map((i) => bind(layouts.seen, frame, grass.b.near, grass.b.seen[i], leaves.b.near, leaves.b.seen[i])) };
+    const compute = (code: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: shader(code) } });
+    const [grass, leaves, choose, chooseTwigs, mark] = await Promise.all([field('blades', GRASS, tufts, drawShader), field('leaves', LEAVES, twigs, leafShader),
+      compute(CHOOSE, layouts.choose), compute(TWIGS_SHADER, layouts.trees), compute(markShader(GRASS, LEAVES), layouts.seen, layouts.marks)]);
+    return { device, frame, tufts, twigs, trees, layouts, grass, leaves, fields: [grass, leaves], smooth: device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear' }), choose, chooseTwigs, mark, near: bind(layouts.trees, frame, leaves.b.near, twigs, trees), seen: [0, 1].map((i) => bind(layouts.seen, frame, grass.b.near, grass.b.seen[i], leaves.b.near, leaves.b.seen[i])) };
   }
 
   /** The last picture's depths, for what could not be seen in it. */
-  private last(kit: ReturnType<Sward['make']>, before: GPUTexture | null | undefined) {
+  private last(kit: Awaited<ReturnType<Sward['make']>>, before: GPUTexture | null | undefined) {
     const key = before ?? (this.none ??= kit.device.createTexture({ size: [1, 1], format: 'depth32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT }));
     if (this.depths?.key !== key) this.depths = { key, group: kit.device.createBindGroup({ layout: kit.layouts.before, entries: [{ binding: 0, resource: key.createView({ aspect: 'depth-only' }) }] }) };
     return this.depths.group;
@@ -82,7 +97,7 @@ export class Sward {
 
   /** One picture of it, as `camera` sees it, at the size of `world`: the target that the world is about to be drawn to, which still holds the last one. */
   update(renderer: WebGPURenderer, camera: THREE.PerspectiveCamera, world: THREE.RenderTarget | null) {
-    if (!this.table) return; const backend = renderer.backend as unknown as Backend, { device } = backend, kit = this.kit ??= this.make(device, this.table), { grass, fields } = kit, { data, whole, set, times } = this;
+    const { kit } = this, backend = renderer.backend as unknown as Backend, { device } = backend; if (kit?.device !== device) return; const { grass, fields } = kit, { data, whole, set, times } = this;
     if (world) _size.set(world.width, world.height); else renderer.getDrawingBufferSize(_size); const w = _size.x, h = _size.y;
     if (!this.ids || this.target.width !== w || this.target.height !== h) { this.target.setSize(w, h); renderer.initRenderTarget(this.target); this.ids?.destroy(); this.ids = device.createTexture({ label: 'which blade', size: [w, h], format: 'r32uint', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }); this.marks = null; }
     const [colour, lie] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
@@ -93,7 +108,7 @@ export class Sward {
     data.set(this.past, PAST); this.past.set(data.subarray(0, 16)); data.set([lens[10], lens[14], before && this.ready ? 1 : 0, 0], PAST + 16);
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, 0], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
-    if (this.told !== crowns.version) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
+    if (this.told < 0) crowns.forget(); if (this.told !== crowns.version && crowns.twigs) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const enc = device.createCommandEncoder({ label: 'sward' });
     // what was seen is kept for six pictures and then six more, in two books that take turns
     if (this.frame % 6 === 0) { this.book = 1 - this.book; for (const { b } of fields) enc.clearBuffer(b.seen[this.book]); }
@@ -113,5 +128,7 @@ export class Sward {
     if (kind === 'points') pass.setScissorRect(0, 0, 1, 1); for (const f of fields.slice(...DRAWS[kind])) { pass.setBindGroup(0, f.draw); f.draws.forEach(({ pipe, indices }, i) => { pass.setPipeline(pipe); pass.setIndexBuffer(indices, 'uint16'); pass.drawIndexedIndirect(f.b.args, i * 20); }); } pass.end(); } device.queue.submit([enc.finish()]); this.ready = true;
   }
 
-  dispose() { if (this.kit) for (const q of [this.kit.frame, this.kit.tufts, this.kit.twigs, this.kit.trees, ...this.kit.fields.flatMap((f) => [...Object.values(f.b).flat(), ...f.draws.map((d) => d.indices)])]) q.destroy(); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
+  private drop(kit: Awaited<ReturnType<Sward['make']>>) { for (const q of [kit.frame, kit.tufts, kit.twigs, kit.trees, ...kit.fields.flatMap((f) => [...Object.values(f.b).flat(), ...f.draws.map((d) => d.indices)])]) q.destroy(); }
+
+  dispose() { this.turn++; this.told = -1; if (this.kit) this.drop(this.kit); this.ids?.destroy(); this.none?.destroy(); this.target.dispose(); this.none = this.depths = null; this.kit = null; this.ids = null; this.marks = this.maps = null; this.ready = false; }
 }

@@ -561,10 +561,6 @@ const stump = () => both((m, near) => {
   });
 });
 
-/**
- * A chiselled stone: a ball cut by planes, its edges a little worn. Its faces take the light flat, its edges catch it
- * and its hollows and foot hold shade, all painted in; the land's own colour settles on what faces up.
- */
 /** Smooth noise from -1 to 1, a metre to a hill. */
 function bumps([x, y, z]: V3, seed: number) {
   const i = [Math.floor(x), Math.floor(y), Math.floor(z)], f = [x - i[0], y - i[1], z - i[2]].map((t) => t * t * (3 - 2 * t));
@@ -572,6 +568,10 @@ function bumps([x, y, z]: V3, seed: number) {
   const side = (c: number) => mix(mix(at(0, 0, c), at(1, 0, c), f[0]), mix(at(0, 1, c), at(1, 1, c), f[0]), f[1]);
   return mix(side(0), side(1), f[2]);
 }
+/**
+ * A chiselled stone: a ball cut by planes, its edges a little worn. Its faces take the light flat, its edges catch it
+ * and its hollows and foot hold shade, all painted in; the land's own colour settles on what faces up.
+ */
 function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 15, sink = 0.28, depth = [0.56, 0.86], strata = 0, tint = 1 }: {
   at?: V3; size?: V3; cuts?: number; sink?: number; depth?: [number, number]; strata?: number; tint?: number;
 } = {}) {

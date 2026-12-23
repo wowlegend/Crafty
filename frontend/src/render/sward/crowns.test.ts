@@ -56,3 +56,11 @@ test('the high tier wears blades and leaves, until the address asks for more or 
   vi.stubGlobal('location', { search: '?grass=plain' });
   expect(thickOn('high')).toBe(false);
 });
+
+test('a new list on the card is filled again, though nobody came or went', () => {
+  frame([tree(3)]);
+  expect(crowns.fresh()).toBeGreaterThan(0);
+  expect(crowns.fresh()).toBe(0);
+  crowns.forget();
+  expect(crowns.fresh()).toBeGreaterThan(0);
+});

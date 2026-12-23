@@ -270,7 +270,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     if (element || finish) {
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
       const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
-      if (finish) (await load('/src/store/useGameStore')).useGameStore.setState({ gameStarted: true, worldDrawn: true }); // no title to build behind
+      (await load('/src/store/useGameStore')).useGameStore.setState({ gameStarted: true, worldDrawn: true }); // no title to build behind
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });

@@ -106,7 +106,7 @@ function Grass({ map, make }: { map: CoverMap; make: Factories['grass'] }) {
       a.needsUpdate = true;
     }
   });
-  return <>{thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
+  return <>{drawsPieces && thickOn(tier) && <SwardView bodies={material.userData.slots} shown={isShown} onStands={setStands} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
 
 export default function GroundCover() {
