@@ -19,6 +19,7 @@ import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
 import { mineTarget } from './buildTarget.js';
 import { readReticle } from '../input/reticle.js';
+import { eyeOf } from '../render/playerEye.ts';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
@@ -82,8 +83,8 @@ const TargetOutline = () => {
         }
 
         const now = state.clock.elapsedTime;
-        camRotVec.set(camera.rotation.x, camera.rotation.y, camera.rotation.z);
-        const posDeltaSq = camera.position.distanceToSquared(lastCameraPos.current);
+        camRotVec.set(eyeOf(camera).rotation.x, eyeOf(camera).rotation.y, eyeOf(camera).rotation.z);
+        const posDeltaSq = eyeOf(camera).position.distanceToSquared(lastCameraPos.current);
         const rotDeltaSq = camRotVec.distanceToSquared(lastCameraRot.current);
         
         // Throttled raycast: Only update at 20Hz OR if camera moved/rotated significantly
@@ -92,11 +93,11 @@ const TargetOutline = () => {
         }
         
         lastCast.current = now;
-        lastCameraPos.current.copy(camera.position);
+        lastCameraPos.current.copy(eyeOf(camera).position);
         lastCameraRot.current.copy(camRotVec);
 
-        camera.getWorldDirection(direction);
-        const rayStart = camera.position;
+        eyeOf(camera).getWorldDirection(direction);
+        const rayStart = eyeOf(camera).position;
         
         const ray = new rapier.Ray(
             { x: rayStart.x, y: rayStart.y, z: rayStart.z },
@@ -287,7 +288,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // src/world/blockIds.js, so they cannot drift again. Locked by block-id-gates.test.js.
 
         // The single per-click build ray (world/buildRay.js), which also sees the cells placed since the last step.
-        const castBuildRay = () => castBuildRayFrom(world, rapier, camera, placedCells.unindexed());
+        const castBuildRay = () => castBuildRayFrom(world, rapier, eyeOf(camera), placedCells.unindexed());
 
         // The executors live in mineAtHit.js and placeAtHit.js so the unit suite drives the real verbs; the worker stays here.
         const mine = (h) => mineAtHit(h, { post: (msg) => worker.postMessage(msg), editCells: cellEdits.request, playBreak: playBlockBreak });
