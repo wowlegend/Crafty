@@ -3,6 +3,8 @@
 // older achievements only counted kills and blocks. Each verb is counted in the quest stats' `verbs` map from the
 // verbUsed event (the frame loop emits it the moment the verb goes out); a broken siege counts in `sieges`.
 
+import type { IconName } from '../ui/primitives/Icon.tsx';
+
 /** The verbs the frame loop reports through EVENTS.verbUsed. */
 export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'imbue'] as const;
 export type Verb = (typeof VERBS)[number];
@@ -28,7 +30,7 @@ export interface Mark {
   readonly id: string;
   readonly title: string;
   readonly description: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly verb?: Verb;
   readonly stat?: Counted;
   readonly target?: number;
