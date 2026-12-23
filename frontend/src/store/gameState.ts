@@ -201,6 +201,8 @@ interface Filled {
   holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
+  /** Where the great ring stands in this world (world/ringSpot.ts). */
+  ringAt: import('../world/ringSpot.ts').RingSpot;
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;

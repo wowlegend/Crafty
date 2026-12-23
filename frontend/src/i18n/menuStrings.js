@@ -2,7 +2,7 @@
 // (ui/panels/panelBundle.js), so the page that boots carries none of it. Items keep their English name as the save's key;
 // what a player reads is `item.<key>` (ui/menu/names.js).
 import { ITEMS } from '../data/items.js';
-import { BLOCK_TYPES } from '../world/Blocks.js';
+import { BLOCK_TYPES } from '../world/Blocks.ts';
 import { GIANT_PREFIX } from '../game/weapons.ts';
 
 const WEAPON_ZH = {
@@ -43,6 +43,7 @@ export const MENU_STRINGS = {
     'build.cube': 'Cube', 'build.cube.what': '{n} by {n} by {n}', 'build.delete': 'Remove', 'build.delete.what': 'Take back what you placed, {n} by {n} by {n}',
     'set.sound': 'Sound', 'set.play': 'Play', 'set.picture': 'Picture', 'set.back': 'Back to the title', 'set.howTo': 'How to play',
     'set.feedback.what': 'How hard the screen shakes and stops on a hit', 'set.motion.what': 'No shaking and no hit stops',
+    'set.view': 'Fight view', 'set.view.what': 'Where you see the fight from. You can change it any time.', 'set.view.behind': 'Behind the hero', 'set.view.eyes': 'The hero\u2019s eyes',
     'set.smooth': 'Smoothest motion', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and keeps a laptop cool.', 'set.stats': 'Performance numbers (F3)',
     'quests.story': 'The story', 'quests.told': 'The story is told. The frontier is free.', 'quests.offer': 'Next: {who} has something to ask.', 'quests.back': 'Done. Go back to {who}.',
     'quests.missions': 'Missions', 'quests.done': 'Done', 'quests.bounties': 'Bounties', 'quests.none': 'No bounties now. The next comes when you finish one.', 'quests.pays': '{xp} XP', 'quest.bounty.title': 'Bounty {n}',
@@ -73,6 +74,7 @@ export const MENU_STRINGS = {
     'build.cube': '立方体', 'build.cube.what': '{n} × {n} × {n}', 'build.delete': '拆除', 'build.delete.what': '收回你放下的方块，{n} × {n} × {n}',
     'set.sound': '声音', 'set.play': '操作', 'set.picture': '画面', 'set.back': '返回标题', 'set.howTo': '玩法说明',
     'set.feedback.what': '命中时画面震动与停顿的强度', 'set.motion.what': '没有震动，也没有命中停顿',
+    'set.view': '战斗视角', 'set.view.what': '从哪里看战斗，随时可以切换。', 'set.view.behind': '主角身后', 'set.view.eyes': '主角眼中',
     'set.smooth': '最流畅的画面', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，笔记本更凉爽。', 'set.stats': '性能数据（F3）',
     'quests.story': '主线', 'quests.told': '故事已经讲完。边境自由了。', 'quests.offer': '下一步：{who}有事相托。', 'quests.back': '已完成。回去找{who}。',
     'quests.missions': '使命', 'quests.done': '已完成', 'quests.bounties': '悬赏', 'quests.none': '暂时没有悬赏。完成一项后会有新的。', 'quests.pays': '{xp} 经验', 'quest.bounty.title': '悬赏 {n}',

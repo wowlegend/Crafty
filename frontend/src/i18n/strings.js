@@ -60,7 +60,7 @@ export const STRINGS = {
     'notice.xp': '+{n} XP',
     'notice.coins': '+{n} coins',
     'notice.itemCount': '+{n} {item}',
-    'notice.mobDropped': 'Mob dropped: {items}',
+    'notice.mobDropped': 'Dropped: {items}',
     'notice.chestDropped': 'Chest dropped: {items}',
     'notice.looted': 'Looted: {items}',
     'notice.lootedMany': 'Looted: {n} items',

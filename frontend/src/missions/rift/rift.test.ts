@@ -7,7 +7,7 @@ import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { wornPower } from '../../game/relics.ts';
 import { BEAM, overRock, riftSite } from './site.ts';
 import { BOONS, BOON_IDS, boonNumber, isGold, offerThree, type Boons } from './boons.ts';
-import { FRESH, isBossWave, payOf, sanitize, step, strengthOf, waveOf } from './rules.ts';
+import { FRESH, isBossWave, nextPrize, payOf, sanitize, step, strengthOf, waveOf } from './rules.ts';
 import { powersOf } from './powers.ts';
 import { makeRift } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -53,6 +53,7 @@ describe('a run', () => {
       expect(waveOf(w, 3).foes.length).toBeGreaterThan(foes.length);
     }
     expect(payOf(5, false).crate).toBe(true);
+    expect([nextPrize(0), nextPrize(15), nextPrize(99)]).toEqual([[15, 'legendary'], [25, 'mythic'], null]);
   });
 });
 
