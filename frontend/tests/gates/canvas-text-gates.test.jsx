@@ -4,20 +4,12 @@ import React from 'react';
 import * as THREE from 'three';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-// drei's <Text> stands in as a named group: troika needs a font and a worker this environment does not have.
-vi.mock('@react-three/drei', async () => {
-  const R = await import('react');
-  return { Text: R.forwardRef(function Text(_props, ref) { return R.createElement('group', { ref, name: 'drei-text' }); }) };
-});
 const { mountR3F } = await import('./_r3f.jsx');
 const { CanvasText, CanvasTextComponent } = await import('../../src/render/canvasText.jsx');
-const { Text, setTextComponent, textComponent } = await import('../../src/render/Text.jsx');
 
 /**
- * NAMETAGS UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). drei's <Text>
- * is troika's SDF glyphs, drawn by an onBeforeCompile patch three's WebGPURenderer does not run: every mob's nametag
- * would be a blank quad. render/canvasText.jsx draws the label into a canvas on a plane. jsdom has no 2D canvas, so the
- * canvas's context is a recorder: the gate reads what was drawn, in what colour, and where the plane sits.
+ * NAMETAGS (render/canvasText.jsx): the label is drawn into a canvas on a plane, on both renderers. jsdom has no 2D
+ * canvas, so the canvas's context is a recorder: this reads what was drawn, in what colour, and where the plane sits.
  */
 
 let calls;
@@ -104,24 +96,5 @@ describe('the text component', () => {
     const freed = vi.spyOn(m.material.map, 'dispose');
     await h.unmount();
     expect(freed).toHaveBeenCalled();
-  });
-
-  it('the game\'s <Text> is the canvas one only in a WebGPU canvas, once that renderer installs it', async () => {
-    const dreiDefault = textComponent();
-    const mount = async (webgpu) => {
-      const ref = React.createRef();
-      const h = await mountR3F(<Text ref={ref} fontSize={0.34}>wolf</Text>, { webgpu });
-      const out = ref.current instanceof CanvasText ? 'canvas' : ref.current?.name;
-      await h.unmount();
-      return out;
-    };
-    expect([await mount(false), await mount(true)]).toEqual(['drei-text', 'drei-text']);
-    setTextComponent(CanvasTextComponent);
-    try {
-      expect(await mount(true)).toBe('canvas');
-      expect(await mount(false), 'a WebGL canvas draws troika\'s text, which it can').toBe('drei-text');
-    } finally {
-      setTextComponent(dreiDefault);
-    }
   });
 });

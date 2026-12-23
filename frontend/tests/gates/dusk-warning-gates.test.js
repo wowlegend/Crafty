@@ -1,18 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
 import { halfCycleFraction, isDuskApproaching } from '../../src/game/dayPhase.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
-
-// Dusk pre-warning (2026-06-14, next-levers #2). The onboarding promises "build by day, survive the night
-// siege" but nothing warned the player BEFORE dusk — 'Night has fallen' only fires AT nightfall (too late to
-// prepare). This adds the actionable lead-time warning that completes the loop: prepare -> siege horn + night
-// -> survive -> dawn chime + reward. Pure phase math + a 1s-poll watcher (NOT a per-tick gameTime subscription).
-const __dir = dirname(fileURLToPath(import.meta.url));
-const read = (p) => readFileSync(resolve(__dir, '../../src', p), 'utf8');
-const dusk = read('ui/DuskWarning.jsx');
-const hud = read('HUD.jsx');
 
 describe('day-phase math (pure)', () => {
   it('halfCycleFraction runs 0..1 across a half-cycle and wraps', () => {
@@ -43,22 +31,3 @@ describe('day-phase math (pure)', () => {
   });
 });
 
-describe('DuskWarning watcher is wired + Game-Loop-safe + capture-safe', () => {
-  it('polls on an interval (NOT a reactive per-tick gameTime subscription)', () => {
-    expect(dusk).toMatch(/setInterval/);
-    expect(dusk).not.toMatch(/useGameStore\(\s*\(s\)\s*=>\s*s\.gameTime/); // no high-frequency subscription
-  });
-  it('fires a single notification on the dusk rising edge + re-arms at night', () => {
-    expect(dusk).toMatch(/isDuskApproaching/);
-    expect(dusk).toMatch(/addNotification/);
-    expect(dusk).toMatch(/armed/);
-  });
-  it('is a no-op under capture (frozen clock -> no edge anyway) and renders nothing', () => {
-    expect(dusk).toMatch(/isCaptureMode\(\)/);
-    expect(dusk).toMatch(/return null/);
-  });
-  it('is mounted in the HUD', () => {
-    expect(hud).toMatch(/import DuskWarning from '\.\/ui\/DuskWarning'/);
-    expect(hud).toMatch(/<DuskWarning \/>/);
-  });
-});

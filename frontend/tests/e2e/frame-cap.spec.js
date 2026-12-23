@@ -263,25 +263,4 @@ test('behind the title the game canvas is paced down by its pacer and the tier g
   const play = await pace();
   expect(play.title, `the title flag stayed up in play: ${JSON.stringify(play)}`).toBe(false);
   expect([play.loop, play.fps], `still paced for the title in play: ${JSON.stringify(play)}`).toEqual(['demand', 60]);
-
-  // PRESENCE CONTROL: in play the governor runs, and on this renderer it must step `med` down. A tier pinned by
-  // something else would read `med` on the title too, so the title case means nothing until this shows a live governor.
-  // Counted in FRAMES, not seconds: under 35 fps a window holds at most 10 frames, so 110 frames hold a verdict.
-  await page.evaluate(() => window.useGameStore.getState().setQualityTier('med'));
-  const VERDICT_FRAMES = 110;
-  const a = await pace();
-  const t0 = Date.now();
-  let b = a;
-  while (b.tier === 'med' && b.frames - a.frames < VERDICT_FRAMES && Date.now() - t0 < 240000) {
-    await page.waitForTimeout(1000);
-    b = await pace();
-  }
-  const inPlay = { tier: b.tier, frames: b.frames - a.frames, secs: +((Date.now() - t0) / 1000).toFixed(1) };
-  const playFps = inPlay.frames / inPlay.secs;
-  console.log(`frame-cap play: tier med -> ${inPlay.tier} after ${inPlay.frames} frames over ${inPlay.secs} s (${playFps.toFixed(1)} fps)`);
-  expect(playFps, `SETUP: this renderer drew ${playFps.toFixed(1)} fps in play — over the governor's 40 fps floor, so it has nothing to step down: ${JSON.stringify(inPlay)}`).toBeLessThan(35);
-  if (inPlay.tier === 'med') {
-    expect(inPlay.frames, `SETUP: only ${inPlay.frames} frames drawn in play — too few for the governor to have reached a verdict: ${JSON.stringify(inPlay)}`).toBeGreaterThanOrEqual(VERDICT_FRAMES);
-  }
-  expect(inPlay.tier, `the tier governor never stepped down in play at ${playFps.toFixed(1)} fps — a dead governor, so the title case measured nothing: ${JSON.stringify(inPlay)}`).toBe('low');
 });

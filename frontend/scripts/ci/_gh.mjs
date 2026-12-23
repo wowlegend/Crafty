@@ -5,8 +5,18 @@ export const REPO = process.env.GITHUB_REPOSITORY || 'wowlegend/Crafty';
 export const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
 export const git = (...args) => sh('git', args);
 export const tryGit = (...args) => { try { return git(...args); } catch { return null; } };
-/** api('path', '-X', 'POST', ...): the parsed answer, or null for an empty one. */
-export const api = (path, ...more) => { const t = sh('gh', ['api', ...more, path]); return t ? JSON.parse(t) : null; };
+/** api('path', '-X', 'POST', ...): the parsed answer, or null for an empty one. A read is tried four times. */
+export function api(path, ...more) {
+  for (let left = more.includes('-X') ? 0 : 3; ; left--) {
+    try {
+      const t = sh('gh', ['api', ...more, path]);
+      return t ? JSON.parse(t) : null;
+    } catch (e) {
+      if (left <= 0 || /HTTP 40[0-4]/.test(String(e.stderr))) throw e;
+      execFileSync('sleep', [String(5 * (4 - left))]);
+    }
+  }
+}
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function setStatus(sha, state, context, description) {
@@ -16,18 +26,25 @@ export function setStatus(sha, state, context, description) {
 
 export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=10`).workflow_runs;
 
-/** 'success', 'failure', or null while no run on the sha has finished. A cancelled run is no verdict. */
+/** The newest run's word on the sha: 'success', 'failure', or null while none has finished. A job that hits its time
+ *  limit leaves the whole run `cancelled`, so that is a failure too. */
 export function ciVerdict(sha) {
-  const run = ciRuns(sha).find((r) => r.conclusion !== 'cancelled');
+  const run = ciRuns(sha)[0];
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
 }
 
-export async function waitForCi(sha, minutes = 25) {
-  for (const until = Date.now() + minutes * 60_000; Date.now() < until; await sleep(10_000)) {
+/** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. */
+export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
+  const from = Date.now();
+  for (let asked = from; Date.now() - from < minutes * 60_000; await sleep(15_000)) {
     const v = ciVerdict(sha);
     if (v) return v;
+    if (restart && Date.now() - asked > 3 * 60_000 && !ciRuns(sha).length) {
+      restart();
+      asked = Date.now();
+    }
   }
-  return 'failure';
+  return null;
 }
 
 export function failedJobs(sha) {

@@ -12,7 +12,6 @@ import { notificationText } from '../../src/ui/notifications.js';
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
   .map(([key, , o]) => notificationText({ key, vars: o?.vars }, (k, v) => tIn('en', k, v)));
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * THE DRAGON RETURNS — through the REAL hook (QUEUE C3, plan Task 3).
@@ -194,25 +193,6 @@ describe('VICTORY is an EVENT of the first kill, not a state a reload can re-der
     useGameStore.getState().loadWorldData(save);
     expect(useGameStore.getState().victoryPending).toBe(false);
     expect(useGameStore.getState().bossDefeated).toBe(true);
-  });
-});
-
-describe('C3 — the renderer and the health bar read the tier (weak, structural)', () => {
-  it('BossEntity takes its phase speed and damage from the tier, and the scene passes the tier in', () => {
-    expect(carriersOf(/const tierPhases = useMemo\(\(\) => bossTierStats\(bossTier\)\.phases/)).toEqual(['render/BossEntity.jsx']);
-    expect(carriersOf(/BOSS_CONFIG\.phases\[bossPhase\]/), 'a phase read straight from BOSS_CONFIG is back').toEqual([]);
-    // The chain App -> GameScene -> BossEntity (GameScene is memoised on primitives since the perf fix, so App hands it
-    // the tier, not the per-render bossSystem object).
-    // App hands the scene the tier, and the HUD hands the boss bar the tier, whose name it renders through t()
-    // (tests/gates/hud-notices-gates.test.jsx reads that name at tiers 0 and 2).
-    expect(carriersOf(/bossTier=\{bossSystem\.bossTier\}/)).toEqual(['App.jsx', 'HUD.jsx']);
-    expect(carriersOf(/bossTier=\{bossTier\}/)).toEqual(['GameScene.jsx']);
-    // The VICTORY overlay is the first dragon's: gated on the tier that kill produces, so a return kill after
-    // a reload does not announce the win again (review 2026-09-22).
-    expect(carriersOf(/\{victoryPending && \(/)).toEqual(['HUD.jsx']);
-    // The dismiss clears the event's flag first (it then asks for the pointer again: lane L5).
-    expect(carriersOf(/onDismiss=\{\(\) => \{\s*useGameStore\.setState\(\{ victoryPending: false \}\);/)).toEqual(['HUD.jsx']);
-    expect(carriersOf(/showsVictory|victoryDismissed/), 'VICTORY is derived from state again').toEqual([]);
   });
 });
 

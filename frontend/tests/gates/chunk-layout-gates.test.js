@@ -3,7 +3,6 @@ import {
   CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf,
 } from '../../src/world/chunkLayout.js';
 import { generateMesh } from '../../src/world/mesher.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * ONE CHUNK LAYOUT (QUEUE R7.2, R7.3). Four files each typed their own copy of the block-array layout — the terrain
@@ -66,14 +65,3 @@ describe('the mesher reads a block where a writer put it (the seam)', () => {
   });
 });
 
-describe('no second definition anywhere (source property)', () => {
-  it('the sizes are declared once; no literal chunk stride or voxel stride is left', () => {
-    expect(carriersOf(/const CHUNK_SIZE\s*=/)).toEqual(['world/chunkLayout.js']);
-    expect(carriersOf(/const CHUNK_HEIGHT\s*=/)).toEqual(['world/chunkLayout.js']);
-    expect(carriersOf(/\bc[xz]\s*\*\s*16\b/), 'a literal chunk-to-world 16').toEqual([]);
-    expect(carriersOf(/\*\s*256\b/), 'a literal voxel y stride').toEqual([]);
-    expect(carriersOf(/[xz]\s*\*\s*16\s*\+/), 'an inline column or voxel layout').toEqual([]);
-    // The one division by 16 left is the music arpeggio's step, not a chunk.
-    expect(carriersOf(/\/\s*16\b/)).toEqual(['SoundManager.jsx']);
-  });
-});

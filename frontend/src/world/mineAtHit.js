@@ -25,14 +25,14 @@ function payBrokenBlocks(broken) {
  * the chest it was), counted once toward Miner and Deep Digger and heard where the block was. Any other removal, the
  * dragon's smash, pays, counts and sounds nothing: no player asked for it.
  * @param {{x: number, y: number, z: number, blockType: number, source?: string, drop?: string}} payload
- * @param {(pos: {x: number, y: number, z: number}) => void} [playBreak] the break sound (Terrain.jsx hands it in)
+ * @param {(pos: {x: number, y: number, z: number}, blockType: number) => void} [playBreak] the break sound (Terrain.jsx hands it in)
  */
 export function creditBrokenBlock(payload, playBreak) {
     if (payload.source !== 'player') return;
     const store = useGameStore.getState();
     if (payload.drop === 'chest') store.addToInventory('chest', 1);
     else payBrokenBlocks([payload]);
-    playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 });
+    playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
     store.onBlockBreak?.();
 }
 
@@ -106,7 +106,7 @@ function mineFootprint(h, store, editCells, playBreak) {
             const newBlocks = new Map(s.worldBlocks);
             for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
             s.setWorldBlocks(newBlocks);
-            playBreak?.(h.hitPoint);
+            playBreak?.(h.hitPoint, broken[0]?.blockType);
             s.onBlockBreak?.();
             resolve(applied.length);
         });

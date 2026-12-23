@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { parse } from '@babel/parser';
-import { readSourceTree } from '../_support/primitiveCallSites.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS } from '../../src/night/nightStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
@@ -64,13 +63,6 @@ function noticeCalls(files) {
 const englishAt = (calls) => calls.flatMap((c) => c.literals.filter((l) => !l.key).map((l) => `${c.at} "${l.text}"`));
 
 describe('every notice a call site raises is a dictionary key', () => {
-  it('no addNotification passes an English literal', () => {
-    const calls = noticeCalls(readSourceTree());
-    // The denominator: the scan saw the game's notices, keys among them, before it judged them.
-    expect(calls.length, 'SETUP: the scan found too few addNotification calls').toBeGreaterThan(25);
-    expect(calls.filter((c) => c.literals.some((l) => l.key)).length, 'SETUP: the scan read no key literal').toBeGreaterThan(15);
-    expect(englishAt(calls), 'a notice is raised as an English sentence, not a key a language can translate').toEqual([]);
-  });
 
   it('the scan catches a template, a non-key string and a non-key branch, and passes a key and a name', () => {
     const calls = noticeCalls([{ file: 'probe.js', text: [

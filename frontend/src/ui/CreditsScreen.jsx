@@ -70,6 +70,23 @@ export const CreditsScreen = React.memo(({ onClose }) => {
                         <CreditRow label={t('credits.font_puhuiti')} license={t('credits.license_free_commercial')} />
                     </Panel>
 
+                    {/* Sounds: earshot's MIT licence asks for its notice (public/sfx/CREDITS.md holds it whole) */}
+                    <Panel variant="inset" bg="bg-slot" className="flex flex-col gap-2 px-4 py-3">
+                        <span className="text-xs text-text-muted uppercase tracking-widest">{t('credits.sounds_heading')}</span>
+                        <div className="flex items-baseline justify-between gap-3">
+                            <a
+                                href="https://github.com/Leonxlnx/earshot"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-accent underline underline-offset-2 hover:text-accent-raise"
+                            >
+                                earshot, Leon Lin
+                            </a>
+                            <span className="text-xs text-text-muted uppercase tracking-wide whitespace-nowrap">MIT</span>
+                        </div>
+                        <span className="text-xs text-text-muted leading-snug">{t('credits.sounds_note')}</span>
+                    </Panel>
+
                     {/* Built with */}
                     <div className="text-xs text-text-muted text-center leading-snug">{t('credits.built_with')}</div>
 
