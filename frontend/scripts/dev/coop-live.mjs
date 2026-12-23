@@ -41,7 +41,7 @@ try {
     git('push', '-f', 'origin', `${blob}:${REF}`);
     console.log('the world is open');
     await see('coop-knock', 6 * 60000);
-    await page.getByTestId('coop-knock').getByRole('button').first().click();
+    await page.keyboard.press('KeyO'); // the mouse is the game's while it plays
   } else {
     let code = null;
     for (let i = 0; i < 60 && !code; i++) {
