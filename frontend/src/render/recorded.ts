@@ -7,6 +7,9 @@ import { stepAt, type Motion } from '../motion/pack.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import type { Mob } from '../ecs/entity.ts';
 
+/** What a body reads of the creature it is: any of it, and never its id. */
+export type Fighter = Partial<Omit<Mob, 'id'>>;
+
 /** The blows a body may have, in the order it throws them. */
 const BLOWS = ['swipeR', 'swipeL', 'swipeR', 'slam'] as const;
 
@@ -28,7 +31,7 @@ export function sideOf(x: number, z: number, turn: number): { side: 'F' | 'B' | 
 }
 
 /** One frame: `dt` world seconds, at `mps` over the ground. now and wnow are the wall's clock and the world's, ms. Says whether it is dead. */
-export function stepRecorded(me: Recorded, entity: Mob | null, dt: number, mps: number, now: number, wnow: number): boolean {
+export function stepRecorded(me: Recorded, entity: Fighter | null, dt: number, mps: number, now: number, wnow: number): boolean {
   const { body } = me;
   if (entity?.dyingUntil) {
     if (!me.dead) { me.dead = true; body.play('die', { blend: 90 }); }
@@ -63,7 +66,7 @@ export function stepRecorded(me: Recorded, entity: Mob | null, dt: number, mps: 
 }
 
 /** Throw the next blow as a windup starts, so that its edge goes live as the windup runs out. */
-function swing(me: Recorded, entity: Mob, wnow: number): void {
+function swing(me: Recorded, entity: Fighter, wnow: number): void {
   const { body } = me, until = entity.windupUntil ?? 0;
   if (until > wnow && until !== me.windup && me.blows.length && !me.reeling) {
     me.windup = until;
