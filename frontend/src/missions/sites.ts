@@ -39,6 +39,11 @@ export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; }
 export const missionChests = (id: string) => `chests.missions.${id}`;
 export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
 
+/** How far a great stone's level round of bare earth reaches from its middle, and where the land is its own again. */
+export const SEAL_M = 5, SEAL_EASE_M = 9;
+/** How far from it no tree stands, so it is seen from the way to it. */
+export const SEAL_CLEAR_M = 14;
+
 const smooth01 = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 /** A point of the site's local frame in the world, and back. Quarter turns: 0 leaves +z as +z. */
@@ -185,6 +190,11 @@ export function shape(plan: SitePlan, site: Frame & { y: number }, land: number,
       y = (site.y - b.depth + 0.5) * (1 - k) + y * k;
     }
   }
+  if (plan.seal) {
+    // Level under a stone's steps, and eased into the ground round them.
+    const r = Math.hypot(p.x - plan.seal.x, p.z - plan.seal.z);
+    if (r < SEAL_EASE_M) y += (site.y + 0.5 - y) * (1 - smooth01((r - SEAL_M) / (SEAL_EASE_M - SEAL_M)));
+  }
   return y;
 }
 
@@ -226,12 +236,19 @@ export function inMissionBowl(noise2D: Noise, wx: number, wz: number, landAt: La
   return !!on?.plan.bowl && Math.hypot(on.p.x, on.p.z) < on.plan.bowl.rim;
 }
 
+/** Whether a column lies under a mission's great stone: bare earth there. */
+export function underSeal(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
+  const on = siteAt(noise2D, wx, wz, landAt), at = on?.plan.seal;
+  return !!at && Math.hypot(on.p.x - at.x, on.p.z - at.z) < SEAL_M;
+}
+
 /** Whether a mission keeps a column clear of trees: its bowl and what it leads out by. */
 export function missionTreeless(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   const on = siteAt(noise2D, wx, wz, landAt);
   if (!on) return false;
   if (on.plan.bowl && Math.hypot(on.p.x, on.p.z) < on.plan.bowl.rim + 4) return true;
   if (boxDistance(on.plan.box, on.p.x, on.p.z) < on.plan.bare) return true;
+  if (on.plan.seal && Math.hypot(on.p.x - on.plan.seal.x, on.p.z - on.plan.seal.z) < SEAL_CLEAR_M) return true;
   return on.plan.clear.some((c) => Math.hypot(on.p.x - c.x, on.p.z - c.z) < c.r);
 }
 export { planOf as missionPlan };

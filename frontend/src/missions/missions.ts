@@ -27,6 +27,8 @@ import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
+import { makeMend } from './mend/mend.ts';
+import { sealShapes } from './mend/Seal.tsx';
 import { hasPower } from './powers.ts';
 import { MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
@@ -49,6 +51,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
+  const mend = makeMend(deps, () => all);
+  let told = getState().missions; // the records as they last were
 
   const here = () => {
     const p = getState().playerPosition;
@@ -108,6 +112,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
     stones: again.stones,
+    mend,
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
@@ -164,14 +169,15 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
     again.tick();
+    mend.tick();
     overdue();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
-  makeShapesAhead();
+  makeShapesAhead(sealShapes);
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {
