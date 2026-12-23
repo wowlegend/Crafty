@@ -32,10 +32,10 @@ const red = (hex: string, over: number) => new THREE.Color(hex).multiplyScalar(h
 // Twice as far over the bloom's threshold as any monster's eyes, so the halo carries across the field on the one night the
 // whole sky is red.
 const BLOOD_EYES = red('#ff0c08', 2.4);
-// On a body whose glow is a skin of coals, not a pair of eyes: at the eyes' strength it would be a lamp.
-const BLOOD_COALS = red('#ff1408', 0.7);
+// Where more of the body glows than a pair of eyes, that strength would be a lamp: a cluster of eyes, a skin of coals.
+const LESS: Record<string, THREE.Color> = { spider: red('#ff0c08', 1.2), skitterling: red('#ff0c08', 1.2), emberhusk: red('#ff1408', 0.7) };
 /** What lights the glow a blood monster of `type` is painted with. */
-export const bloodGlow = (type: string) => (type === 'emberhusk' ? BLOOD_COALS : BLOOD_EYES);
+export const bloodGlow = (type: string) => LESS[type] ?? BLOOD_EYES;
 
 const SIZED_TO = 0.7; // the pieces are drawn for a head this wide and scale with the head's own width
 // The crown's shards round the head, from the front: each one's height, the tallest over the brow.
@@ -46,7 +46,7 @@ const CROWN_LEAN = 0.3; // radians outward
 export function rankPieces(rank: string, d: WearDims): Piece[] {
   const { headTop: top, headZ: z, headW, chestTop, chestW, chestBack } = d;
   const k = headW / SIZED_TO;
-  const shard = (on: Piece['on'], pos: Triple, w: number, h: number, rot: Triple): Piece => ({ on, stuff: 'blood', pos, box: [w * k, h * k, w * k], rot, shard: true });
+  const shard = (on: Piece['on'], pos: Triple, w: number, h: number, rot: Triple, stuff: Stuff = 'blood'): Piece => ({ on, stuff, pos, box: [w * k, h * k, w * k], rot, shard: true });
   if (rank === 'blood') {
     const x = 0.3 * headW;
     return [
@@ -66,8 +66,8 @@ export function rankPieces(rank: string, d: WearDims): Piece[] {
     ]));
   }
   if (rank !== 'ember' && rank !== 'captain') return [];
-  const coal = (x: number, w: number, h: number): Piece => ({ on: 'head', stuff: 'ember', pos: [x, top + (h / 2) * k, z], box: [w * k, h * k, w * k] });
-  const crest = [coal(0, 0.12, 0.36), coal(-0.3 * headW, 0.1, 0.22), coal(0.3 * headW, 0.1, 0.22)];
+  const coal = (x: number, h: number, lean: number) => shard('head', [x, top + h * k * 0.3, z], h * 0.42, h, [0, 0, lean], 'ember');
+  const crest = [coal(0, 0.44, 0), coal(-0.28 * headW, 0.3, 0.3), coal(0.28 * headW, 0.3, -0.3)];
   if (rank === 'ember') return crest;
   const x = chestW * 0.3, back = chestBack - 0.06;
   return [...crest,
