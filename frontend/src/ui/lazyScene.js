@@ -10,11 +10,11 @@ import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
-const scene = Promise.all([
-  import('../GameScene.jsx'),
-  rendererChosen.then((webgpu) => (webgpu ? null : import('../render/postChain.jsx'))),
-  loadBlockTexels(),
-]).then(([m]) => m.GameScene);
+// The post chain waits its turn: the page fetches it beside the scene, and both import three.
+const scene = Promise.all([import('../GameScene.jsx'), rendererChosen, loadBlockTexels()]).then(async ([m, webgpu]) => {
+  if (!webgpu) await import('../render/postChain.jsx');
+  return m.GameScene;
+});
 // A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
 
