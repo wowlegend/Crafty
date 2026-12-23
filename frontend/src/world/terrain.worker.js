@@ -165,6 +165,40 @@ self.onmessage = function(e) {
     self.postMessage({ type: 'cells_edited', payload: { id, applied, broken } });
     for (const [key, { cx, cz, blocks }] of named) postChunkMesh(cx, cz, key, blocks);
   }
+  // Cells a friend changed (net/worldSync.js), wherever they are: every one is kept for when its chunk loads, and only a
+  // chunk drawn now is written and meshed again.
+  else if (type === 'friend_edits') {
+    const drawn = new Map();
+    // Null puts a cell back as it was made, which only making its chunk again can tell.
+    const remade = new Set();
+    for (const [x, , z, blockType] of payload.cells) if (blockType === null) remade.add(`${chunkOf(x)}_${chunkOf(z)}`);
+    for (const [x, y, z, blockType] of payload.cells) {
+      const cx = chunkOf(x), cz = chunkOf(z);
+      const lx = x - cx * CHUNK_SIZE, lz = z - cz * CHUNK_SIZE;
+      const key = `${cx}_${cz}`;
+      const blocks = remade.has(key) ? null : chunks.get(key);
+      const index = getIndex(lx, y, lz);
+      if (blockType === null) chunkModifications.get(key)?.delete(index);
+      else if (blocks) {
+        const was = blocks[index];
+        writeVoxel(cx, cz, lx, y, lz, blocks, index, blockType);
+        if (blockType === 0 && was !== 0) self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        drawn.set(key, [cx, cz]);
+        if (smoothGround) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      } else {
+        if (!chunkModifications.has(key)) chunkModifications.set(key, new Map());
+        chunkModifications.get(key).set(index, blockType);
+      }
+    }
+    for (const key of remade) {
+      if (!chunks.has(key)) continue;
+      const [cx, cz] = key.split('_').map(Number);
+      dropChunk(key);
+      chunkBlocks(cx, cz, key);
+      drawn.set(key, [cx, cz]);
+    }
+    for (const [key, [cx, cz]] of drawn) if ((!smoothGround || loadedKeys.has(key)) && chunks.has(key)) postChunkMesh(cx, cz, key, chunks.get(key));
+  }
   else if (type === 'unload') {
     const { cx, cz } = payload;
     if (smoothGround) {

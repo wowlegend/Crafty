@@ -5,11 +5,13 @@
     "src/workers/ai.worker.js!",
     "src/world/terrain.worker.js!",
     "src/pwa/sw.js!",
+    "api/coop.js!",
     "tests/**/*.{test,spec}.{js,jsx}",
     "scripts/**/*.{js,mjs}"
   ],
   "project": [
     "src/**/*.{js,jsx}!",
+    "api/**/*.js!",
     "!src/**/*.test.{js,jsx}!",
     "tests/_support/**/*.js",
     "!src/brand.js!",
