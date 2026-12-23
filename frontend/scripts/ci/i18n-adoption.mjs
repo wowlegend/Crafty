@@ -79,8 +79,8 @@ const isProse = (s) => {
 // DEV-ONLY surfaces are not product copy. DebugOverlay renders exclusively behind
 // `import.meta.env.DEV` (App.jsx:802) and is tree-shaken out of the shipped bundle, so a player can
 // never read it in any locale. Counting it inflated the ledger by 12 and would have sent someone
-// translating strings that do not ship. `devtest/` is the same case by construction.
-const DEV_ONLY = [/^src\/ui\/DebugOverlay\.jsx$/, /^src\/devtest\//];
+// translating strings that do not ship. `devtest/` is the same case by construction, and so is a test beside its module.
+const DEV_ONLY = [/^src\/ui\/DebugOverlay\.jsx$/, /^src\/devtest\//, /\.test\.[jt]sx$/];
 
 // The DETECTOR, as a pure function of source text. Extracted as a seam because the accuracy of this
 // function is the whole gate: it has already shipped two distinct false-positive classes (a comparison

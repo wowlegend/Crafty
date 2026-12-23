@@ -92,6 +92,8 @@ async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
   });
   await page.getByTestId('ending-screen').waitFor({ timeout: 20000 });
   await page.waitForTimeout(wait);
+  // A slow machine is still fading in: the telling's own animations end first (the picture's slow drift goes on).
+  if (wait > 3000) await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 6000).map((a) => a.finished)));
   if (press) await page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 30000 });
   if (press) { await page.getByTestId(press).click(); await page.waitForTimeout(700); }
 }
