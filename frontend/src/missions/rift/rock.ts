@@ -5,11 +5,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockShape } from '../pieces.tsx';
 import { LIP, RADIUS, edgeAt } from './site.ts';
 
-/** The burning cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
+/** The golden cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
 export const CRACKS_M = 56;
 /** The rock is drawn this far past the voxels it hides, and stands this much over them. */
 const PAST = 0.75, PROUD = 0.05;
-const TURNS = 220, RINGS = 15;
+const TURNS = 132, RINGS = 15;
 
 /** The drawn edge along a bearing: the island's, or the lip's where that runs farther out. */
 function rim(a: number) {
@@ -57,12 +57,22 @@ function shaded(g: THREE.BufferGeometry, shade: (x: number, y: number, z: number
   return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
 }
 
+/** Moss over a shape's stone, as much at each corner as `much` says, 0 to 1. */
+function mossy(g: THREE.BufferGeometry, much: (x: number, y: number, z: number) => number) {
+  const p = g.getAttribute('position'), c = g.getAttribute('color');
+  for (let i = 0; i < p.count; i++) {
+    const k = Math.min(1, Math.max(0, much(p.getX(i), p.getY(i), p.getZ(i))));
+    c.setXYZ(i, c.getX(i) * (1 - k * 0.62), c.getY(i) * (1 - k * 0.36), c.getZ(i) * (1 - k * 0.8));
+  }
+  return g;
+}
+
 export interface Island { top: THREE.BufferGeometry; under: THREE.BufferGeometry }
 /** The island in its own frame, `floor` at 0; both parts carry the cracks' picture seen from above. */
 export function island(): Island {
   const top = new THREE.BufferGeometry(), under = new THREE.BufferGeometry();
   const tp = [0, PROUD, 0], ti: number[] = [], up: number[] = [], ui: number[] = [];
-  const steps = [0.35, 0.7, 0.9, 1];
+  const steps = [0.12, 0.22, 0.32, 0.42, 0.52, 0.6, 0.68, 0.76, 0.83, 0.89, 0.94, 1];
   for (const s of steps) for (let i = 0; i < TURNS; i++) {
     const a = (i / TURNS) * Math.PI * 2, r = rim(a) * s;
     tp.push(Math.sin(a) * r, s === 1 ? -0.12 : PROUD, Math.cos(a) * r);
@@ -80,8 +90,8 @@ export function island(): Island {
       const side = Math.min(1, s * 5), into = Math.max(0, (s - 0.2) / 0.8), r = R * (1 + 0.03 * Math.sin(side * Math.PI)) * (1 - into) + 0.02;
       const deep = 3 + 10.5 * Math.sqrt(Math.max(0, 1 - (Math.min(r, body) / (body + 0.5)) ** 2));
       const x = Math.sin(a) * r, z = Math.cos(a) * r, spike = Math.max(0, lump(x * 1.6, z * 1.6)) ** 2 * 3.2 * into;
-      const rough = lump(x + side * 3, z - side * 2) * 0.35 * Math.min(1, s * 6);
-      up.push(x * (1 + rough * 0.02), -0.12 - side * (deep - 0.12) * (into > 0 ? 1 : side) - spike - rough * 0.6, z * (1 + rough * 0.02));
+      const on = Math.min(1, s * 6), rough = lump(x + side * 3, z - side * 2) * 0.35 * on, chip = Math.sin(i * 127.1 + k * 311.7) * on; // broken, not worn
+      up.push(x * (1 + rough * 0.03 + chip * 0.018), -0.12 - side * (deep - 0.12) * (into > 0 ? 1 : side) - spike - rough * 0.9 - chip * 0.35, z * (1 + rough * 0.03 + chip * 0.018));
     }
   }
   for (let k = 0; k < RINGS; k++) for (let i = 0; i < TURNS; i++) {
@@ -96,10 +106,12 @@ export function island(): Island {
     g.setIndex([...i]);
     g.computeVertexNormals();
   }
-  shaded(top, (x, _y, z) => 0.82 + 0.1 * lump(x * 0.8, z * 0.8));
-  // Darker toward its root, and warm where its own fire lights it.
-  shaded(under, (_x, y) => Math.max(0.42, 1 + y * 0.05), (y) => Math.min(0.9, Math.max(0, -y - 3) * 0.08));
-  return { top, under };
+  mossy(shaded(top, (x, _y, z) => 0.82 + 0.1 * lump(x * 0.8, z * 0.8)), (x, _y, z) => (Math.hypot(x, z) / RADIUS) * 1.25 - 0.95 + 0.55 * lump(x * 0.9, z * 0.9));
+  // Darker toward its root, and warm where its own light falls on it.
+  const cut = under.toNonIndexed();
+  cut.computeVertexNormals();
+  mossy(shaded(cut, (_x, y) => Math.max(0.5, 1 + y * 0.045), (y) => Math.min(0.3, Math.max(0, -y - 3) * 0.03)), (x, y, z) => 0.75 + y * 0.42 + 0.5 * lump(x, z));
+  return { top, under: cut };
 }
 
 /** The standing stones: ten, and a gap each side of the lip. Where each stands, how tall and how it leans. */
@@ -142,7 +154,7 @@ export function stones() {
       parts.push(g);
     }
   });
-  return shaded(mergeGeometries(parts)!, (_x, y) => 0.55 + Math.min(0.5, y * 0.12));
+  return mossy(shaded(mergeGeometries(parts)!, (_x, y) => 0.7 + Math.min(0.35, y * 0.09)), (x, y, z) => (y > 3.4 ? (y - 3.4) * 0.5 : 0.5 - y * 0.6) + 0.45 * lump(x * 1.4, z * 1.4 + y));
 }
 
 /** The pieces that broke off, on their way round the island: `tier` 0 or 1, each turning its own way. */

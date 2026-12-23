@@ -1,0 +1,97 @@
+// pack.ts: a body's recorded moves, as scripts/art/motion/pack.py writes them: for each clip, every joint's turn and the hips'
+// place at a steady rate. They come beside the models, a second of motion in about two kilobytes, when a fighter first needs them.
+export interface Clip {
+  readonly name: string;
+  readonly frames: number;
+  readonly fps: number;
+  /** How long it lasts at its own pace. */
+  readonly ms: number;
+  readonly loop: boolean;
+  /** The ground speed a gait's feet mean, m/s; 0 for a clip that is no gait. */
+  readonly mps: number;
+  /** For a blow, when its edge is live: from the end of its wind-up, ms. */
+  readonly live: readonly [number, number] | null;
+  /** How far ahead its feet have carried the body by then, [ms, metres]; the clip itself stays in place. */
+  readonly step: readonly (readonly [number, number])[] | null;
+  /** x y z w for each joint of each frame. */
+  readonly turns: Float32Array;
+  /** The hips' place in the model, for each frame. */
+  readonly place: Float32Array;
+}
+export interface Motion { readonly joints: readonly string[]; readonly clips: ReadonlyMap<string, Clip> }
+
+interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; mps?: number; live?: [number, number]; step?: [number, number][] }> }
+const STEP = 1 / (2047 * Math.SQRT2);
+
+/** Read an unzipped pack. */
+export function readMotion(raw: ArrayBuffer): Motion {
+  const size = new DataView(raw).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, size))) as Head;
+  const bytes = new Uint8Array(raw, 4 + size);
+  const J = head.joints.length, clips = new Map<string, Clip>();
+  for (const [name, c] of Object.entries(head.clips)) {
+    const { n } = c, still = new Set(c.still);
+    const rows = head.joints.map((_, j) => (still.has(j) ? 1 : n));
+    const tops = rows.reduce((a, b) => a + b, 0), count = tops * 3 + n * 3;
+    let top = c.at, low = c.at + tops;
+    // Each number is its change since the last frame, folded so that small changes either way are small, low bytes first.
+    const next = () => { const z = bytes[low] | (bytes[low + count] << 8); low++; return (z >>> 1) ^ -(z & 1); };
+    const turns = new Float32Array(n * J * 4), place = new Float32Array(n * 3), three = [0, 0, 0].map(() => new Float32Array(n));
+    for (let j = 0; j < J; j++) {
+      for (const t of three) { let v = 0; for (let i = 0; i < rows[j]; i++) { v += next(); t[i] = v * STEP; } }
+      for (let i = 0; i < n; i++) {
+        const r = i < rows[j] ? i : 0, k = bytes[top + r], a = three[0][r], b = three[1][r], d = three[2][r], at = (i * J + j) * 4;
+        // The largest of the four is left out and always positive.
+        for (let q = 0, s = 0; q < 4; q++) turns[at + q] = q === k ? Math.sqrt(Math.max(0, 1 - a * a - b * b - d * d)) : three[s++][r];
+      }
+      top += rows[j];
+    }
+    for (let q = 0; q < 3; q++) for (let i = 0, v = 0; i < n; i++) { v += next(); place[i * 3 + q] = v * head.place; }
+    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, mps: c.mps ?? 0, live: c.live ?? null, step: c.step ?? null, turns, place });
+  }
+  return { joints: head.joints, clips };
+}
+
+/** How far ahead `clip` has carried the body by `ms`. */
+export function stepAt(clip: Clip, ms: number): number {
+  const s = clip.step;
+  if (!s) return 0;
+  let i = 0;
+  while (i < s.length - 2 && s[i + 1][0] <= ms) i++;
+  const [t0, a] = s[i], [t1, b] = s[i + 1];
+  return a + (b - a) * Math.max(0, Math.min(1, (ms - t0) / (t1 - t0)));
+}
+
+const packs = new Map<string, Promise<Motion>>();
+/** The moves at `url`, fetched and read once for the session. */
+export function loadMotion(url: string): Promise<Motion> {
+  let p = packs.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => {
+      if (!r.ok || !r.body) throw new Error(`no moves at ${url}`);
+      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }).then(readMotion);
+    packs.set(url, p);
+    p.catch(() => packs.delete(url));
+  }
+  return p;
+}
+
+/** Several packs of one body as one: a weapon's own moves over what every weapon shares. A later pack's clip wins. */
+export function joinMotion(...parts: readonly Motion[]): Motion {
+  const joints = [...new Set(parts.flatMap((p) => p.joints))], clips = new Map<string, Clip>();
+  for (const p of parts) {
+    const same = p.joints.length === joints.length && p.joints.every((j, i) => j === joints[i]);
+    const from = joints.map((j) => p.joints.indexOf(j)), J = joints.length, W = p.joints.length;
+    for (const [name, c] of p.clips) {
+      if (same) { clips.set(name, c); continue; }
+      const turns = new Float32Array(c.frames * J * 4);
+      for (let i = 0; i < c.frames; i++) for (let j = 0; j < J; j++) {
+        const to = (i * J + j) * 4, at = (i * W + from[j]) * 4;
+        if (from[j] < 0) turns[to + 3] = 1; else turns.set(c.turns.subarray(at, at + 4), to);
+      }
+      clips.set(name, { ...c, turns });
+    }
+  }
+  return { joints, clips };
+}
