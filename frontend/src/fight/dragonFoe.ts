@@ -16,8 +16,6 @@ export interface Great {
   stands(me: Vec3, look: number, keeps: boolean): boolean;
   /** `share` of the weapon's own damage. Says whether that killed it or broke its footing. */
   hurt: ((share: number, blow: Blow, move: Move) => 'killed' | 'broke' | null) | null;
-  /** How far an eye gets from `from` along `dir` (world) before this body is in its way: `far` where it is not. */
-  clear(from: Vec3, dir: Vec3, far: number): number;
   /** The blow it was turned away from throws it open. */
   parried(): void;
   /** Until then (performance.now) its body stands still, in the blade. */
@@ -107,20 +105,6 @@ class DragonFoe implements Great {
     // It answers to its own machine: nothing of a blow stays on it here but the bend.
     f.reaction = null; f.move = null; f.slide.x = f.slide.z = 0; f.poise = 0; f.up = 0;
     return true;
-  }
-
-  clear(from: Vec3, dir: Vec3, far: number) {
-    const { f, shape } = this;
-    if (!bossCombat.active || f.dead || bossCombat.airborne || Math.hypot(bossCombat.position.x - from.x, bossCombat.position.z - from.z) > 11) return far;
-    const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
-    for (const { a, b, r } of shape) for (let i = 0; i < 4; i++) {
-      // Balls along the limb are near enough to a rod for an eye.
-      const u = i / 3, lx = a[0] + (b[0] - a[0]) * u, ly = a[1] + (b[1] - a[1]) * u, lz = a[2] + (b[2] - a[2]) * u;
-      const x = f.x + lx * c + lz * s - from.x, y = f.y + ly - from.y, z = f.z - lx * s + lz * c - from.z;
-      const along = x * dir.x + y * dir.y + z * dir.z, off = x * x + y * y + z * z - along * along, wide = r + 0.35;
-      if (along > 0 && off < wide * wide) far = Math.min(far, Math.max(0, along - Math.sqrt(wide * wide - off)));
-    }
-    return far;
   }
 
   parried() {
