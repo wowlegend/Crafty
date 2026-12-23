@@ -13,7 +13,7 @@
  *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
- *   --webgpu plays on the renderer most players get, as slowly as a machine without a card draws it
+ *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -23,7 +23,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { chromium } from '@playwright/test';
+import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -65,6 +65,26 @@ export function serve(dir) {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
 }
 
+/** Another maker's browser with everything at its defaults: what it blocks and what it makes up, a player there gets too. */
+const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' };
+const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
+
+/** IN THE PAGE: what this browser gives the game, for one line beside the others'. */
+async function offers() {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const card = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  const disk = await navigator.storage?.estimate?.().catch(() => null);
+  const drawn = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = drawn.getContext('2d');
+  g.fillStyle = '#4a7'; g.fillRect(0, 0, 64, 64);
+  const px = g.getImageData(0, 0, 64, 64).data;
+  return {
+    webgpu: card ? `${card.info?.vendor} ${card.info?.architecture}`.trim() || 'yes' : 'none', webgl: gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'none', largest: gl?.getParameter(gl.MAX_TEXTURE_SIZE),
+    cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory ?? 'not told', storage: disk ? `${Math.round(disk.quota / 1048576)} MB` : 'not told', worker: 'serviceWorker' in navigator,
+    sound: new AudioContext().sampleRate, clock: (() => { const t = performance.now(); let u = t; while (u === t) u = performance.now(); return +(u - t).toFixed(3); })(),
+    canvas: px.some((v, i) => v !== [68, 170, 119, 255][i % 4]) ? 'made up a little' : 'as drawn', agent: navigator.userAgent.split(') ').at(-1),
+  };
+}
+
 /** The robot's own code as one script, for the page to run before the game's. */
 export async function bundleRobot() {
   const out = await build({
@@ -104,9 +124,9 @@ async function main() {
   const server = await serve(dir);
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
-  const webgpu = has('webgpu');
+  const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
   try {
-    browser = await chromium.launch({ ...(webgpu ? { channel: 'chromium' } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(webgpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
+    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
@@ -127,22 +147,21 @@ async function main() {
     }
     const open = async (other = 0) => {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
-      if (webgpu && !await page.evaluate(() => !!window.__gpuMemory?.held.size)) throw new Error('the game was asked for WebGPU and draws without it');
-      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000 });
+      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(o.blind); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000, blind: !theirs });
     };
     const shoot = async (name, wait = 60) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
         await page.evaluate(async (n) => { if (n) await window.__robot.step(n); window.__robot.blind(false); await window.__robot.step(2); }, wait);
         await page.screenshot({ path: file, type: 'jpeg', quality: 70, scale: 'css', timeout: 60000 });
-        await page.evaluate(() => window.__robot.blind(true));
+        await page.evaluate((on) => window.__robot.blind(on), !theirs);
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
     };
     const pictures = arg('pictures', 'all') === 'all';
     // What the page holds, once all it let go of is swept up: its own memory, and the card's.
-    const memory = await page.context().newCDPSession(page);
-    await page.exposeFunction('__robotWeigh', async (what) => {
+    const memory = theirs === 'firefox' ? null : await page.context().newCDPSession(page);
+    if (memory) await page.exposeFunction('__robotWeigh', async (what) => {
       await memory.send('HeapProfiler.collectGarbage');
       const [heap, card] = [await memory.send('Runtime.getHeapUsage'), await page.evaluate(() => window.__robot.weight())];
       const w = { page: Math.round((heap.usedSize + (heap.embedderHeapUsedSize ?? 0) + (heap.backingStorageSize ?? 0)) / 1048576), card: card.now, cardMost: card.most };
@@ -200,7 +219,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?renderer=${webgpu ? 'webgpu' : 'webgl'}${save || from ? '' : `&seed=${seed}`}`;
+    const start = `${server.url}/?${theirs ? '' : 'renderer=webgl&'}${save || from ? '' : `seed=${seed}`}`;
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
     const keepGood = async (leg) => {
@@ -215,10 +234,12 @@ async function main() {
       return (await page.evaluate(() => window.__robot.play('title'))).error;
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (theirs) console.log(`${theirs} ${browser.version()} gives ${JSON.stringify(results.gives = await page.evaluate(offers))}`);
     if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
+    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
     const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;

@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save", "long", "long-webgpu"]' || '["keys", "touch"]') }}
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save", "long"]' || '["keys", "touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,8 +57,8 @@ jobs:
       - name: Play, and publish the log and the pictures
         env:
           REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
-          HANDS: ${{ matrix.who == 'save' && 'touch' || startsWith(matrix.who, 'long') && 'phone' || matrix.who }}
-          LEGS: ${{ startsWith(matrix.who, 'long') && 'title,first fight,long haul' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,powers,watchtower' || '' }}
+          HANDS: ${{ matrix.who == 'save' && 'touch' || matrix.who == 'long' && 'phone' || matrix.who }}
+          LEGS: ${{ matrix.who == 'long' && 'title,first fight,long haul' || matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,works,powers,watchtower' || '' }}
           SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
         run: |
           mkdir -p robot-out
@@ -70,7 +70,7 @@ jobs:
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands "$HANDS" --keep-going ${LEGS:+--legs "$LEGS"} ${SAVE:+--save "$SAVE"} ${{ matrix.who == 'long-webgpu' && '--webgpu' || '' }} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
+          node tests/robot/run.mjs --hands "$HANDS" --keep-going ${LEGS:+--legs "$LEGS"} ${SAVE:+--save "$SAVE"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
           tail -n +1 -F --pid=$robot "$RUNNER_TEMP/log.txt" &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?

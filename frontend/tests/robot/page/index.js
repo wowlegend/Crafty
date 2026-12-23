@@ -33,11 +33,6 @@ GL.getExtension = function ask(name) {
   return ext;
 };
 
-if (window.GPUQueue) {
-  const submit = GPUQueue.prototype.submit;
-  GPUQueue.prototype.submit = function send(...a) { if (!blind) submit.apply(this, a); };
-}
-
 let player = null, byHand = null;
 const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
 window.__robot = {
