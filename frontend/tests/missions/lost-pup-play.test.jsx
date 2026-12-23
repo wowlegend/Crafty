@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { LAST, LEGS } = await import('../../src/missions/pup/rules.ts');
-const { stonesOf } = await import('../../src/missions/pup/run.ts');
+const { stonesOf } = await import('../../src/missions/pup/trail.ts');
 const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.ts');
 const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');
@@ -142,8 +142,11 @@ describe('the Lost Pup, start to finish', () => {
     const m = p.run().mother, s = p.site();
     walkTo(m.x - s.x, m.z - s.z, { within: 4, limit: 8 });
     expect(goal()).toBe('mission.pup.go.climb');
+    p.act(() => { S().enterBeastForm('fire'); }); // still roaring from the fight
+    expect(S().beastFormActive).toBe(true);
     use();
     expect(riding()).toBe('mother');
+    expect(S().beastFormActive, 'and a person again').toBe(false);
     const coins = S().coins ?? 0;
     let top = 0, t = 0, still = 0;
     const seen = h.camera.position.y - bodyAt().h;
