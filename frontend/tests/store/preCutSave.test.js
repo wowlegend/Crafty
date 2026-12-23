@@ -215,6 +215,7 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
   const postCut = () => {
     useGameStore.setState({ level: 6, talentPoints: 1, unlockedTalents: { wildheart_roar: 1, wildheart_endurance: 2 } });
     const blob = onDisk();
+    delete blob.progression.runeBook; // written before the powers
     useGameStore.setState(useGameStore.getInitialState(), true);
     return blob;
   };
@@ -225,7 +226,7 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     return back;
   };
   let notes;
-  const cutNotes = () => notes.filter((n) => n.startsWith('Your talents changed'));
+  const cutNotes = () => notes.filter((n) => n.startsWith('Magic is new'));
   beforeEach(() => {
     notes = [];
     useGameStore.setState({ addNotification: (msg, _type, o) => notes.push(noteText(msg, o)) });
@@ -248,14 +249,13 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
       useGameStore.setState({ addNotification: (msg, _type, o) => notes.push(noteText(msg, o)) });
       useGameStore.getState().loadWorldData(rolledBack(blob, 10));
       const s = useGameStore.getState();
-      expect(s.unlockedTalents, 'a post-Cut build was respecced after a rollback wrote attributes').toEqual({ wildheart_roar: 1, wildheart_endurance: 2 });
-      expect(s.talentPoints, 'a post-Cut save was paid the refund after a rollback').toBe(1);
+      expect(s.runeBook.was, 'a post-Cut save was paid the refund after a rollback wrote attributes').toEqual({ talents: { wildheart_roar: 1, wildheart_endurance: 2 }, points: 1 });
+      expect(s.unlockedTalents, 'the beast it had is gone').toEqual({ wildheart_roar: 1 });
     }
-    expect(cutNotes()).toEqual([]);
     // The control: the same rolled-back blob with no record is taken for a pre-Cut save and refunded.
     useGameStore.setState(useGameStore.getInitialState(), true);
     useGameStore.getState().loadWorldData({ ...rolledBack(postCut(), 10), migrated: [] });
-    expect(useGameStore.getState().talentPoints, 'SETUP: an unrecorded save with attributes was not refunded').toBe(1 + 3 + 2);
+    expect(useGameStore.getState().runeBook.was, 'SETUP: an unrecorded save with attributes was not refunded').toEqual({ talents: {}, points: 1 + 3 + 2 });
   });
 
   it('every load ends a held grab: the refund\'s respec, and any other world', () => {
@@ -268,7 +268,7 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     }
   });
 
-  it('the refund notice counts the points after the load paid a retired quest\'s XP', () => {
+  it('the notice counts the runes to choose after the load paid a retired quest\'s XP, and is said once', () => {
     const f = fixture();
     const q = f.questState.quests.find((e) => e.id === 'builder');
     Object.assign(q, { progress: q.target, completed: true, claimed: false });
@@ -276,22 +276,20 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     useGameStore.getState().loadWorldData(f);
     const s = useGameStore.getState();
     expect(s.level, 'SETUP: the Builder XP did not level the player').toBe(6);
-    expect(s.talentPoints).toBe(8 + 1);
-    expect(cutNotes()).toEqual(['Your talents changed: 9 points to spend (Tab)']);
+    expect(s.runeBook.owed, 'eight points, and the level the Builder brought').toHaveLength(8 + 1);
+    expect(cutNotes()).toEqual(['Magic is new! 9 runes are yours to choose: press K']);
+    notes.length = 0;
+    const again = onDisk();
+    useGameStore.getState().loadWorldData(again);
+    expect(useGameStore.getState().runeBook.owed).toHaveLength(9);
+    expect(cutNotes(), 'a save of this build was told its magic is new').toEqual([]);
   });
 
-  it('one point reads singular, and a refund with nothing to spend raises no notice', () => {
-    const one = fixture();
-    Object.assign(one.progression, { talentPoints: 0, unlockedTalents: {}, attributes: { ...PRE_CUT_DEFAULTS, attributePoints: 5 } });
-    useGameStore.getState().loadWorldData(one);
-    expect(cutNotes()).toEqual(['Your talents changed: 1 point to spend (Tab)']);
-    notes.length = 0;
+  it('a save with nothing to choose raises no notice', () => {
     const none = fixture();
-    Object.assign(none.progression, { talentPoints: 0, unlockedTalents: {}, attributes: { ...PRE_CUT_DEFAULTS, attributePoints: 4 } });
-    useGameStore.setState(useGameStore.getInitialState(), true);
-    useGameStore.setState({ addNotification: (msg, _type, o) => notes.push(noteText(msg, o)) });
+    Object.assign(none.progression, { level: 1, currentXP: 0, talentPoints: 0, unlockedTalents: {}, attributes: { ...PRE_CUT_DEFAULTS, attributePoints: 4 } });
     useGameStore.getState().loadWorldData(none);
-    expect(useGameStore.getState().talentPoints, 'SETUP: a save holding 4 attribute points was paid a talent point').toBe(0);
-    expect(cutNotes(), 'a refund with nothing to spend told the player to spend points').toEqual([]);
+    expect(useGameStore.getState().runeBook.owed).toEqual([]);
+    expect(cutNotes()).toEqual([]);
   });
 });

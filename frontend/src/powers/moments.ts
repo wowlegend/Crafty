@@ -20,6 +20,9 @@ import { wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
 import { sound } from './weight.ts';
+import { HEARTS_DO, becomesBeast } from './hearts.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { notifyDenied } from '../ui/denyToast.js';
 
 const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
 /** The rune worn in a place, and how great it is. */
@@ -27,6 +30,8 @@ const worn = (p: Place): [Deed, number] | null => { const f = build.worn[p]; ret
 /** Every rune that answers `k`, whatever its place. */
 function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: number) => void) {
   for (const p of PLACES) { const w = worn(p), f = w?.[0][k]; if (w && f) call(f as NonNullable<Deed[K]>, w[1]); }
+  const h = woken() ? HEARTS_DO[awake.heart!]?.[k] : undefined;
+  if (h) call(h as NonNullable<Deed[K]>, 3);
 }
 
 let now_: Blow | null = null;
@@ -76,7 +81,11 @@ export function done(landed: boolean) {
 }
 
 /** A quick spell is thrown: true when a rune throws it in its own way. */
-export function thrown(el: Cast): boolean { const w = worn('spell'); return !!w?.[0].thrown?.(el, w[1]); }
+export function thrown(el: Cast): boolean {
+  if (woken()) HEARTS_DO[awake.heart!]?.thrown?.(el, 3);
+  const w = worn('spell');
+  return !!w?.[0].thrown?.(el, w[1]);
+}
 /** Whether a rune takes this great spell for its own. */
 export const replaces = (el: Cast) => !!worn('great')?.[0].replaces?.(el);
 export function sent(el: Cast, on: Mob | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
@@ -101,7 +110,9 @@ export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 
 /** The Heart is full, and wakes. */
 export function awaken(): boolean {
-  if (woken() || !S().spendEmber?.(100)) return false;
+  if (woken()) return false;
+  if (becomesBeast(build.heart)) return GameMethods.roar!();
+  if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
   Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + AWAKE_MS });
   setWoken(awake.until);
   const b = me(), el = bladeHolds() ?? 'storm';
@@ -117,6 +128,7 @@ export function awaken(): boolean {
   shake(2.6);
   S().triggerBloomSpike?.(200);
   lightBlade(el, AWAKE_MS);
+  HEARTS_DO[build.heart]?.wakes?.();
   return true;
 }
 export const floats = () => air.on && !air.slam;
@@ -124,10 +136,11 @@ export const floats = () => air.on && !air.slam;
 /** One frame of what the moments left under way. */
 export function stepMoments(dt: number) {
   each('step', (f, n) => f(dt, n));
-  if (awake.heart && worldNow() >= awake.until) { awake.heart = null; emptyBlade(); }
+  if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
 }
 export function clearMoments() {
   for (const f of Object.values(DEEDS)) for (const p of PLACES) f[p].clear?.();
+  if (awake.heart) HEARTS_DO[awake.heart]?.clear?.();
   clearFields();
   dropCarry();
   dropBodies();

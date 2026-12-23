@@ -46,7 +46,7 @@ const PANELS_CLOSED = {
 function titleProps(overrides = {}) {
   const props = {
     showAchievements: false, setShowAchievements: NOOP,
-    showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: vi.fn(),
     questSystem: QUEST_STUB,

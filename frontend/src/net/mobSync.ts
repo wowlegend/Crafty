@@ -26,6 +26,7 @@ import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './
 import { me } from './players.ts';
 import type { Player } from './players.ts';
 import { net } from './role.ts';
+import { createHoldSync } from './holdSync.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -165,6 +166,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
   const budgets = new Map<PlayerId, { at: number; n: number }>();
+  let rolled = 0;
   let blows: { e: Mob; d: number; y: DamageKind; own: boolean }[] = [];
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
@@ -176,6 +178,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const shownTo = (id: PlayerId) => { let seen = shown.get(id); if (!seen) shown.set(id, (seen = new Map())); return seen; };
   /** A record's mob as it stands in this world, null once it is gone from it (swept, or never drawn). */
   const drawn = (r: Known): Mob | null => (r.entity && ecs.has(r.entity) ? r.entity : (r.entity = null));
+
+  const holds = createHoldSync({
+    find, send,
+    hearers: (e, from) => (host ? friends().map((f) => f.id).filter((id) => id !== from && (shown.get(id)?.has(e.id) || known.get(e.id)?.owner === id)) : from === null ? [0] : []),
+  });
 
   /* ---------- what this browser tells the others ---------- */
 
@@ -508,6 +515,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const m = me();
       if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: Math.min(d, 500), key: mobLockoutKey({ id: i }) });
     },
+    holds(from, msg) { if (may(from)) holds.heard(from, msg); },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
       const r = named(id);
@@ -592,6 +600,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         }
         blows = [];
       }
+      rolled += 1;
+      holds.step(rolled % 15 === 0);
       // A perfect dodge staggers a mob with no blow: that is told too.
       const now = worldNow();
       for (const r of known.values()) {
@@ -609,6 +619,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
+      holds.stop();
       Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */

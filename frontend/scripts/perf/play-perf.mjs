@@ -417,7 +417,7 @@ async function measurePlay(browser, url, report) {
 
 /** Six husks, always six, round a player who never stops: a swing every 0.4 s, a bolt every 0.9 s, the Heart awake. */
 async function measureFight(browser, url, report) {
-  for (const [name, search] of [['plain', ''], ['powers', '&powers=steel']]) {
+  for (const [name, search] of [['plain', '&powers=off'], ['powers', '&powers=steel']]) {
     const p = await openPlay(browser, url, search);
     try {
       await p.page.evaluate(() => {
@@ -429,6 +429,7 @@ async function measureFight(browser, url, report) {
         window.__ppFight = setInterval(() => {
           const s = store.getState();
           store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: 100 });
+          lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
           for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
           key('KeyR', 'keydown'); key('KeyR', 'keyup');
         }, 250);

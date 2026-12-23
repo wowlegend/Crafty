@@ -14,8 +14,8 @@ import { STRINGS, LOCALES } from '../i18n/strings.js';
  */
 export const NIGHT_STRINGS = {
   en: {
-    'notice.hearthLends': 'The Hearth lends you its fire. Hold R.',
-    'notice.emberSleeps': 'Your ember is spent. Fight and build by day to fill it.',
+    'notice.hearthLends': 'The Hearth lends you its fire. Press R!',
+    'notice.emberSleeps': 'Your fire is spent. Fight with your magic to fill it again.',
     'notice.kindled': 'The Hearth burns, and wakes a roar in you. A pack is coming!',
     'notice.lightHearth': 'Old Pike: a Husk at the gate! Strike it down, and its fire will light the Hearth.',
     'notice.healerBusy': '{who} cannot mend you in a fight.',
@@ -92,8 +92,8 @@ export const NIGHT_STRINGS = {
     'spine.dragon.done': 'The frontier is free. The Hearth will tell this one for a long time.',
   },
   'zh-CN': {
-    'notice.hearthLends': '炉火借你一身火力。按住 R。',
-    'notice.emberSleeps': '余烬已用尽。白天战斗和建造可重新积满。',
+    'notice.hearthLends': '炉火借你一身火力。按 R！',
+    'notice.emberSleeps': '火焰已用尽。用魔法战斗来重新积满。',
     'notice.kindled': '火塘燃起，唤醒了你体内的咆哮。一群怪物来了！',
     'notice.lightHearth': '老派克：门口有僵尸！打倒它，它的火会点燃火塘。',
     'notice.healerBusy': '{who}无法在战斗中为你疗伤。',

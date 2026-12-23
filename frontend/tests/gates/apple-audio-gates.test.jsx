@@ -143,7 +143,7 @@ const PANELS_CLOSED = {
 const NOOP = () => {};
 function titleMenu() {
   return createElement(MenuSystem, {
-    showAchievements: false, setShowAchievements: NOOP, showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP, isPointerLocked: false, setIsPointerLocked: vi.fn(),
     questSystem: { achievements: [], unlockedAchievements: [], stats: {}, quests: [] },
     gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: undefined },

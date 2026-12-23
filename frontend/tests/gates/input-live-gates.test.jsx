@@ -33,7 +33,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 // useInputManager, the real TouchControls, the real world clock and the real express router: every surface (each
 // PANEL_FLAG, VICTORY, the lost-context panel, the two-tab conflict panel and the death screen) by the worst opener, a
 // bare store write that drops no gate, and by each real opener this harness can drive (the panel keys, G to a
-// villager, the bag, the Talk prompt, the locked Aspect sector). With the surface up:
+// villager, the bag, the Talk prompt). With the surface up:
 //   - no live verb: the wheel moves no hotbar slot, a spell key selects no spell, F routes to no verb;
 //   - the world holds (tickWorldClock, isWorldFrozen), except at a death, which is not a pause;
 //   - its control is reachable: on desktop the pointer is not locked (under a lock every click goes to the canvas); on
@@ -94,8 +94,7 @@ function Game() {
   if (!TOUCH) return null;
   return (
     <>
-      <TouchControls isWorldBuilt talentsOpen={hook.showSpellUpgrades} otherPanelOpen={hook.showAchievements}
-        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), hook)} />
+      <TouchControls isWorldBuilt powersOpen={hook.showPowers} otherPanelOpen={hook.showAchievements} />
       <ActPrompt key={looks} />
     </>
   );
@@ -177,15 +176,14 @@ const KEYS = [
   { surface: 'showQuestLog', opener: 'KeyJ', open: () => key('KeyJ', 'j') },
   { surface: 'showControls', opener: 'KeyH', open: () => key('KeyH', 'h') },
   { surface: 'showBuildingTools', opener: 'KeyB', open: () => key('KeyB', 'b') },
+  { surface: 'showPowers', opener: 'KeyK', open: () => key('KeyK', 'k') },
   { surface: 'showForge', opener: 'G to the smith', open: () => { addVillager('smith'); key('KeyG', 'g'); } },
   { surface: 'showTradingInterface', opener: 'G to the merchant', open: () => { addVillager('merchant'); key('KeyG', 'g'); } },
 ];
-const pointerUp = (id) => act(() => { fireEvent.pointerUp(screen.getByTestId(id)); });
 const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
 const TOUCH_OPENERS = [
   { surface: 'showInventory', opener: 'the bag', open: () => click('touch-bag') },
   { surface: 'showTradingInterface', opener: 'the prompt beside the merchant', open: () => { addVillager('merchant'); act(() => { look(); }); click('act-prompt'); } },
-  { surface: 'showSpellUpgrades', opener: 'a locked Aspect sector', open: () => { pointerUp('touch-aspects'); click('touch-aspect-roar'); } },
 ];
 
 function enterPlay() {
@@ -319,17 +317,17 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
         const fn = (im && im[setterOf(flag)]) || useGameStore.getState()[setterOf(flag)];
         fn(true);
       });
-      const open = flag === 'showSpellUpgrades' || flag === 'showAchievements' ? im[flag] : useGameStore.getState()[flag];
+      const open = flag === 'showPowers' || flag === 'showAchievements' ? im[flag] : useGameStore.getState()[flag];
       if (!open) stayed.push(`${flag}: SETUP: did not open`);
       key('Escape');
       const s = useGameStore.getState();
-      const still = flag === 'showSpellUpgrades' || flag === 'showAchievements' ? im[flag] : s[flag];
+      const still = flag === 'showPowers' || flag === 'showAchievements' ? im[flag] : s[flag];
       if (still) stayed.push(flag);
       if (s.selectedVillager !== null || s.activeChestCoords !== null) stayed.push(`${flag}: the villager or chest was kept`);
       cleanup();
       removeLock();
     }
-    expect(PANEL_FLAGS.length, 'the denominator').toBe(17);
+    expect(PANEL_FLAGS.length, 'the denominator').toBe(16);
     expect(stayed, 'panels Esc left open').toEqual([]);
   });
 });
@@ -342,8 +340,8 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICT
     const gameState = useGameStore(useShallow(selectHudState));
     return (
       <SoundProvider>
-        <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showSpellUpgrades={false}
-          setShowSpellUpgrades={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
+        <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
+          setShowPowers={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
           setShowStats={() => {}} questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }} />
       </SoundProvider>
     );

@@ -31,8 +31,8 @@ export function useInputManager(gameState, gameSystems) {
   // The Talents panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
   const showAchievements = useGameStore((s) => s.showAchievements);
   const setShowAchievements = useGameStore((s) => s.setShowAchievements);
-  const showSpellUpgrades = useGameStore((s) => s.showSpellUpgrades);
-  const setShowSpellUpgrades = useGameStore((s) => s.setShowSpellUpgrades);
+  const showPowers = useGameStore((s) => s.showPowers);
+  const setShowPowers = useGameStore((s) => s.setShowPowers);
 
   useEffect(() => {
     // One slot per notch, not per event (input/wheelStep.js): a trackpad swipe used to spin the bar through 30 slots.
@@ -102,15 +102,17 @@ export function useInputManager(gameState, gameSystems) {
       }
 
       if (live || anyPanelOpen) {
-        // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, spells, talents)
+        // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, powers)
         // and J the Journal (quests, feats), each on its first tab, or closes the group when one of its tabs is up
         // (ui/panelGroups.js). Each closes every other panel first, from the one list.
         const group = event.code === 'Tab' ? 'character' : event.code === 'KeyJ' ? 'journal' : null;
-        if (group || event.code === 'KeyH' || event.code === 'KeyB') {
+        const runes = event.code === 'KeyK';
+        if (group || runes || event.code === 'KeyH' || event.code === 'KeyB') {
           event.preventDefault();
           event.stopImmediatePropagation();
           let target;
           if (group) target = toggleGroupTarget(group, state);
+          else if (runes) target = state.showPowers ? null : 'showPowers';
           else if (event.code === 'KeyH') target = state.showControls ? null : 'showControls';
           else target = state.showBuildingTools ? null : 'showBuildingTools';
           applyPanelWrites(panelWrites(target), state);
@@ -167,6 +169,6 @@ export function useInputManager(gameState, gameSystems) {
   return {
     showStats, setShowStats,
     showAchievements, setShowAchievements,
-    showSpellUpgrades, setShowSpellUpgrades
+    showPowers, setShowPowers
   };
 }

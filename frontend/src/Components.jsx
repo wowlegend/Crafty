@@ -10,7 +10,7 @@ import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow } from './game/
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
-import { makeTransformState, decideTransform } from './game/beastTransform.js';
+import { ANTICIPATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
@@ -118,7 +118,7 @@ import { installPrimaryMouse } from './input/compatMouse.js';
 import { installPrimaryInput } from './input/primaryInput.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
-import { denyAspectPress } from './input/aspectDeny.js';
+import { VERB_LEVELS } from './arms/verbGifts.ts';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
@@ -427,8 +427,15 @@ export const Player = ({ isWorldBuilt }) => {
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       velocityY.current = 0;
     };
-    Object.assign(GameMethods, { loft, castPose, carry });
-    return () => { if (GameMethods.loft === loft) for (const k of ['loft', 'castPose', 'carry']) delete GameMethods[k]; };
+    // One press turns: the intent is held for as long as the change takes (game/beastTransform.js).
+    const roar = () => {
+      if (useGameStore.getState().beastFormActive || useGameStore.getState().beastCharging) return false;
+      setIntent('roar', true);
+      setTimeout(() => setIntent('roar', false), ANTICIPATION_SEC * 1000 + 250);
+      return true;
+    };
+    Object.assign(GameMethods, { loft, castPose, carry, roar });
+    return () => { if (GameMethods.loft === loft) for (const k of ['loft', 'castPose', 'carry', 'roar']) delete GameMethods[k]; };
   }, [camera, world]);
 
   const triggerSpellCast = useCallback(() => {
@@ -507,34 +514,13 @@ export const Player = ({ isWorldBuilt }) => {
         if (isInputLive(useGameStore.getState(), getInput().active)) setIntent('dodge', true);
       }
 
-      // S2-B1-M3: roar -> the abstract 'roar' intent (consumed by the transform SM in useFrame).
-      // A locked Aspect verb teaches the unlock path at the press, once: a held key's auto-repeat says nothing more. An
-      // unlocked verb the bar cannot pay for is told by the frame loop, where its reducer sees every other gate.
-      if (e.code === 'KeyR' && GameMethods.powers) { if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) GameMethods.powers.awaken(); }
-      else if (e.code === 'KeyR') {
-        setIntent('roar', true);
-        if (!e.repeat) denyAspectPress('roar', useGameStore.getState());
+      // R wakes the Heart, V is the void's key as 4 is, and X binds a monster (powers/, game/soulbind.js).
+      if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) {
+        if (e.code === 'KeyR') GameMethods.powers?.awaken();
+        else if (e.code === 'KeyV') GameMethods.powers?.press(3);
+        else if (e.code === 'KeyX' && !(useGameStore.getState().unlockedTalents?.soulbind_snare > 0)) notifyDenied('bind-shut', VERB_LEVELS[0][0]);
       }
-
-      // S2-B2-M1: grab -> the abstract 'grab' intent (VOIDHAND SM in useFrame). KeyV (KeyG = chest/trade).
-      if (e.code === 'KeyV') {
-        setIntent('grab', true);
-        if (!e.repeat) denyAspectPress('grab', useGameStore.getState());
-      }
-
-      // S2-B3-M4: snare -> the abstract 'snare' intent (SOULBIND SM in useFrame).
-      // The Aspect-verb row: R=roar, V=grab, X=snare. (KeyT is the melee-attack key below — not an Aspect verb.)
-      if (e.code === 'KeyX') {
-        setIntent('snare', true);
-        if (!e.repeat) denyAspectPress('snare', useGameStore.getState());
-      }
-
-      // S2-B4-M5: imbue -> the abstract 'imbue' intent (the ELEMANCER latch in useFrame).
-      // The Aspect-verb row completes: R=roar, V=grab, X=snare, Z=imbue.
-      if (e.code === 'KeyZ') {
-        setIntent('imbue', true);
-        if (!e.repeat) denyAspectPress('imbue', useGameStore.getState());
-      }
+      if (e.code === 'KeyX') setIntent('snare', true);
 
       // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.js). C, not Alt: on
       // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
@@ -547,8 +533,7 @@ export const Player = ({ isWorldBuilt }) => {
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
       const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express && !e.repeat && GameMethods.ship?.verb()) return;
-      if (express === 'cast' && GameMethods.powers) { if (!e.repeat) GameMethods.powers.press(); }
-      else if (express === 'cast') triggerSpellCast();
+      if (express === 'cast') { if (!e.repeat) GameMethods.powers?.press(); }
       else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
       else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
       else if (express === 'melee' && !e.repeat) { // a held T CHARGES a heavy now; its key-repeat used to spam taps
@@ -560,6 +545,7 @@ export const Player = ({ isWorldBuilt }) => {
     };
     const handleKeyUp = (e) => {
       if (e.code === 'KeyF') GameMethods.powers?.release();
+      else if (e.code === 'KeyV') GameMethods.powers?.release(3);
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -572,21 +558,7 @@ export const Player = ({ isWorldBuilt }) => {
         setIntent('jump', false);
       }
 
-      if (e.code === 'KeyR') {
-        setIntent('roar', false);
-      }
-
-      if (e.code === 'KeyV') {
-        setIntent('grab', false);
-      }
-
-      if (e.code === 'KeyX') {
-        setIntent('snare', false);
-      }
-
-      if (e.code === 'KeyZ') {
-        setIntent('imbue', false);
-      }
+      if (e.code === 'KeyX') setIntent('snare', false);
 
       if (e.code === 'KeyC') setIntent('forcePlace', false);
       if (e.code === 'KeyQ') setIntent('hook', false);
@@ -955,7 +927,7 @@ export const Player = ({ isWorldBuilt }) => {
         now: verbNow,
         canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && alliesQuery.entities.length < squadCap,
         // Read at the start and again at the bind: another verb may spend from the bar while the channel runs.
-        canPay: barPays(SNARE_COST),
+        canPay: !!GameMethods.powers || barPays(SNARE_COST), // binding is free where the fire is the Heart's alone
         targetId: snareTargetId,
       });
       soulbindSMRef.current = ssm;
@@ -963,7 +935,7 @@ export const Player = ({ isWorldBuilt }) => {
       if (saction === 'unpaid') {
         clearSnareState();
       } else if (saction === 'bind') {
-        stv.spendEmber(SNARE_COST); // canPay above read the bar with nothing spent since
+        if (!GameMethods.powers) stv.spendEmber(SNARE_COST); // canPay above read the bar with nothing spent since
         const ally = GameMethods.captureMob ? GameMethods.captureMob(ssm.targetId ?? snareTargetId) : null;
         if (ally) {
           emit(EVENTS.verbUsed, 'snare');
@@ -1004,7 +976,7 @@ export const Player = ({ isWorldBuilt }) => {
         alive: stv.isAlive,
         now: verbNow,
         canStart: !!fusePair && !!lookupHybrid(fusePair[0].baseType || fusePair[0].type, fusePair[1].baseType || fusePair[1].type),
-        canPay: barPays(FUSE_COST),
+        canPay: !!GameMethods.powers || barPays(FUSE_COST),
         pairKey: fusePair ? fuseKey(fusePair[0].id, fusePair[1].id) : null,
       });
       fuseSMRef.current = fsm;
@@ -1013,7 +985,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (faction === 'fuse' && fusePair) {
         const hy = applyFusion(ecs, fusePair[0], fusePair[1]);
         if (hy) {
-          stv.spendEmber(FUSE_COST); // only for a hybrid made; canPay above read the bar with nothing spent since
+          if (!GameMethods.powers) stv.spendEmber(FUSE_COST); // only for a hybrid made; canPay above read the bar with nothing spent since
           if (stv.playSpatialSound) {
             // the bind chime down-pitched = the v1 fuse swell (deliberate reuse; M7 may upgrade)
             stv.playSpatialSound('bind', [hy.position.x, hy.position.y, hy.position.z], 0.7, 25);
@@ -1289,6 +1261,7 @@ export const Player = ({ isWorldBuilt }) => {
         if (perfect.length > 0) {
           dodge.lastDodgeTime = nowTime - dodge.cooldown;
           emit(EVENTS.verbUsed, 'perfectDodge');
+          GameMethods.powers?.parried(perfect[0] ?? null);
           const st = useGameStore.getState();
           st.triggerHitstop?.(PERFECT_HITSTOP_MS);
           for (const m of perfect) {

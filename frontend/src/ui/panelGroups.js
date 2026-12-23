@@ -9,8 +9,7 @@ import { PANEL_FLAGS } from './panelState.js';
 export const PANEL_GROUPS = Object.freeze({
   character: Object.freeze([
     { id: 'gear', flag: 'showInventory', icon: 'backpack', labelKey: 'panel.tab.gear' },
-    { id: 'spells', flag: 'showMagic', icon: 'magic', labelKey: 'panel.tab.spells' },
-    { id: 'talents', flag: 'showSpellUpgrades', icon: 'star', labelKey: 'panel.tab.talents' },
+    { id: 'powers', flag: 'showPowers', icon: 'magic', labelKey: 'panel.tab.powers' },
   ]),
   journal: Object.freeze([
     { id: 'quests', flag: 'showQuestLog', icon: 'scroll', labelKey: 'panel.tab.quests' },
