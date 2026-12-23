@@ -206,4 +206,26 @@ describe('the stage', () => {
     stage.dispose();
     expect(group.children).toEqual([]);
   });
+
+  it('asks a second worker for what the first was lost with, and for nothing it had sent', () => {
+    let asked = [];
+    const stage = createTreeStage({ group: new THREE.Group(), webgpu: false, grow: (m) => asked.push(m) });
+    const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2]);
+    const frame = (now) => stage.frame({ camera: look(-10, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
+    frame(0);
+    frame(1);
+    const first = asked;
+    expect(first.map((m) => m.type), 'SETUP: the stage asked for no shape').toContain('shape');
+    asked = [];
+    stage.again();
+    frame(2);
+    expect(asked).toEqual(first);
+    stage.told({ type: 'layers', levels: [{ data: new Uint8Array(256 * 256 * 4), width: 256, height: 256 }] });
+    for (const m of first) if (m.type === 'shape') stage.told({ type: 'shape', shape: `${m.kind}-${m.variant}`, grown: [0, 1, 2].map((l) => growTree(m.kind, m.variant, l)) });
+    asked = [];
+    stage.again();
+    frame(3);
+    expect(asked).toEqual([]);
+    stage.dispose();
+  });
 });

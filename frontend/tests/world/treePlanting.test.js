@@ -5,6 +5,7 @@ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { hearthDistance, HEARTH_CLEAR } from '../../src/world/homeAnchor.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { TREE_KINDS } from '../../src/world/treeKinds.js';
 
 const world = (seed) => {
@@ -38,6 +39,20 @@ describe('the woods', () => {
     const count = new Map();
     for (const t of trees) { const k = `${Math.floor(t.x / 24)},${Math.floor(t.z / 24)}`; count.set(k, (count.get(k) ?? 0) + 1); }
     expect(Math.max(...count.values())).toBeGreaterThan(14);
+  });
+
+  it('keep clear of every shrine and arch', () => {
+    // Two oaks and a pine stood in the plinth of the shrine at (40, -104), the first from home.
+    let landmarks = 0;
+    for (let cx = -24; cx <= 24; cx++) for (let cz = -24; cz <= 24; cz++) {
+      if (!isLandmarkChunk(cx, cz)) continue;
+      landmarks += 1;
+      const x = cx * CHUNK_SIZE + 8, z = cz * CHUNK_SIZE + 8;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of w.plant(cx + i, cz + j)) {
+        expect(Math.max(Math.abs(t.x - x), Math.abs(t.z - z)), `a ${t.kind} at (${t.x}, ${t.z}) by the landmark at (${x}, ${z})`).toBeGreaterThan(t.kind === 'great' ? 18 : 11);
+      }
+    }
+    expect(landmarks, 'SETUP: no landmark near home').toBeGreaterThan(20);
   });
 
   it('keep off steep ground', () => {
