@@ -43,7 +43,8 @@ vi.mock('@react-three/fiber', async (orig) => ({
 const {
   postFxBuilds, useBloomOnce, useGodRaysOnce, applyPostTier, setGodRaysOn, setBloomMipmap, liveEffects, PostTierDriver,
 } = await import('../../src/render/postFx.jsx');
-const { BloomSpikeDriver, BLOOM_BASE } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BloomSpikeDriver } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BLOOM_BASE } = await import('../../src/render/bloomIntensity.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');

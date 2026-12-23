@@ -11,9 +11,9 @@ import { Matrix4, Object3D, Vector3 } from 'three';
 //     grid that turned with it moved every edge at every redraw. The light itself follows the sun smoothly; only its
 //     shadow waits.
 
-/** The least the sun turns before its shadows turn with it: a 10 m tree's shadow moves 4 cm, well inside its
+/** The least the sun turns before its shadows turn with it: a 10 m tree's shadow moves 6 cm, well inside its
  *  soft edge (render/sunShadowFilter.ts), so the shade creeps and never steps. */
-export const SUN_STEP_DEG = 0.2;
+export const SUN_STEP_DEG = 0.3;
 const COS_STEP = Math.cos((SUN_STEP_DEG * Math.PI) / 180);
 
 const ORIGIN = new Vector3();
