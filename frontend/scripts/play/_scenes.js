@@ -10,6 +10,7 @@ import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
+import { VERB_LEVELS } from '../../src/arms/verbGifts.ts';
 import { CRATE } from '../../src/game/crates.ts';
 
 const clock = window.__clock;
@@ -94,6 +95,9 @@ async function freshDuel(seed, stepMs) {
 function outfit({ level, weapon }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
+  const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
+  if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
@@ -104,6 +108,7 @@ const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', ar
 async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
   outfit({ level, weapon });
+  useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
   if (form) useGameStore.setState((q) => ({ activeSpell: SPELL_FOR[form], ember: 100, unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 } }));
   const p = body();
   const ids = [];
@@ -251,4 +256,40 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   return result;
 }
 
-export const SCENES = { duel, opening, night, dragon };
+/** A run of the Ember Rift, from its heart to the player's fall: how long each wave took and what it cost. `picks: 'rough'` takes
+ *  the first power there is, anything else the golden one or one already begun. */
+async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
+  await freshDuel(seed, stepMs);
+  outfit({ level, weapon });
+  const { missionRuns } = await import('../../src/missions/live.js');
+  const { toWorld } = await import('../../src/missions/sites.js');
+  for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }
+  const R = missionRuns().rift, site = R.site(), rb = S().playerRigidBodyRef.current;
+  const p = toWorld(site, 0, 8);
+  for (let i = 0; i < 12; i++) { rb.setTranslation({ x: p.x, y: site.floor + 1.5, z: p.z }, true); await settle(300, stepMs); }
+  const coins = S().coins, waves = [], picks = [];
+  R.use();
+  if (from > 1) useGameStore.setState((q) => ({ missions: { ...q.missions, rift: { ...q.missions.rift, run: { ...q.missions.rift.run, wave: from } } } }));
+  const bot = makeBot({ skill, seed, tune, home: { x: site.x, z: site.z }, leash: 20 });
+  bot.mind.sight = 40;
+  bot.mind.eager = true;
+  let at = 0, hp = 0;
+  const out = await run({
+    bot, seconds, stepMs, until: () => !R.record().run,
+    each: (doing, w, t) => {
+      const v = R.view();
+      if (v && v.phase === 'fight' && waves.length < v.wave - from + 1) { waves.push({ wave: v.wave, sec: 0, taken: 0, foes: v.left }); at = t; hp = w.taken; }
+      const last = waves.at(-1);
+      if (last && v?.phase === 'fight') { last.sec = r1(t - at); last.taken = Math.round(w.taken - hp); }
+      const offers = R.offers();
+      if (!offers.length || (doing !== 'idle' && doing !== 'home')) return;
+      const pick = offers.find((o) => ['blizzard', 'firestorm', 'bladestorm', 'bloodthorn'].includes(o.id)) ?? offers.find((o) => v?.boons[o.id]) ?? offers[0];
+      if (picks.at(-1) !== `${v?.wave}:${pick.id}`) picks.push(`${v?.wave}:${pick.id}`);
+      if (bot.walk(pick.x, pick.z, stepMs / 1000, 2.6)) R.use();
+    },
+  });
+  delete out.killTimes;
+  return { level, reached: waves.at(-1)?.wave ?? 0, coins: S().coins - coins, waves: waves.map((w) => `${w.wave}: ${w.sec}s -${w.taken}`), picks, card: S().missionCard, ...out };
+}
+
+export const SCENES = { duel, opening, night, dragon, rift };

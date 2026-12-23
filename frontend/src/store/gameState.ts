@@ -15,6 +15,7 @@ import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
+import type { RiftPowers } from '../game/relics.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { DamageSource } from '../GameMethods.ts';
@@ -181,11 +182,13 @@ interface Filled {
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
-  missionCard: { id: string; at: number; title?: string; text?: string; over?: string } | null;
+  /** `vars` fill the numbers in its words. */
+  missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
+  riftPowers: RiftPowers | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;

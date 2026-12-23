@@ -58,7 +58,7 @@ async function mount(type, { elite = null, juice = 1 } = {}) {
   const h = await mountR3F(<MobModel entity={entity} />);
   await h.step(1);
   const root = h.three().scene.children[0];
-  const model = root.children[0];
+  const model = root.children[0].children[0]; // inside the group that makes a giant of it
   const parts = [];
   const hulls = [];
   model.traverse((o) => {
@@ -77,7 +77,7 @@ const sig = (m) => {
 describe('the mounted MobModel wears the contact sequence', () => {
   it('the drawn model names the mob it draws, so the lookbook matches a model to its own mob, not to one nearby', async () => {
     const { h, entity, model } = await mount('zombie');
-    const root = model.parent;
+    const root = model.parent.parent;
     expect(root.name, 'the group the lookbook counts').toBe('mob');
     expect(root.userData.entity, 'the model\'s own mob').toBe(entity);
     await h.unmount();

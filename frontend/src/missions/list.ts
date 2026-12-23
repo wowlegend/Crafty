@@ -22,10 +22,16 @@ import { makeTower } from './tower/run.ts';
 import { TowerFar, TowerScene } from './tower/scene.tsx';
 import { WORDS as towerWords } from './tower/words.ts';
 import { VOICES as towerVoices } from './tower/voices.ts';
+import { makeRift } from './rift/run.ts';
+import { RiftFar, RiftScene } from './rift/scene.tsx';
+import { WORDS as riftWords } from './rift/words.ts';
+import { VOICES as riftVoices } from './rift/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
   { id: 'mirror', make: makeMirror, Scene: MirrorScene, words: mirrorWords, voices: mirrorVoices },
   { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
   { id: 'tower', make: makeTower as Mission['make'], Scene: TowerScene, Far: TowerFar, words: towerWords, voices: towerVoices },
+  // No part of the story: it is there from the start and never done.
+  { id: 'rift', make: makeRift as Mission['make'], Scene: RiftScene, Far: RiftFar, words: riftWords, voices: riftVoices },
 ];

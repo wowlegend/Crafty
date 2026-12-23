@@ -43,7 +43,7 @@ const groundAt = (x: number, z: number, y: number): number => {
 };
 // Who leads a night is too much to lift.
 const LEADS = new Set(['captain', 'bloodlord']);
-const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && !LEADS.has(e.elite ?? '') && !e.mission && !e.dyingUntil;
+const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && !LEADS.has(e.elite ?? '') && (!e.mission || (e.mission === 'rift' && !e.missionBoss)) && !e.dyingUntil;
 
 function letGo(e?: Mob | null) {
   if (!e) return;

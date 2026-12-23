@@ -51,7 +51,7 @@ function Tag({ entity }) {
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
-    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity)];
+    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity) * (entity.missionSize || 1)];
     g.position.set(entity.position.x, entity.position.y + lift.current[1], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = tag.text; textRef.current.color = tag.color; }

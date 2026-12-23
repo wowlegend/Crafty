@@ -333,6 +333,7 @@ export const STRINGS = {
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
+    'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
     // World manager.
     'spell.fire': 'Flame Bolt',
     'spell.ice': 'Frost',

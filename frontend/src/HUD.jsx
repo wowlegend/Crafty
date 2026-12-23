@@ -77,9 +77,9 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
-// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds.
+// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
 function MissionCardSlot() {
-  const Card = useGameStore((s) => (s.missionCard ? s.missionViews?.Card : null));
+  const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
   return Card ? <Card /> : null;
 }
 
