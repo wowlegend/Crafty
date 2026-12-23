@@ -13,7 +13,7 @@ export const RIG = Object.freeze({
   sprit: Object.freeze({ root: Object.freeze([0, 2.68, -8.5]), tip: Object.freeze([0, 4.05, -12.75]) }),
   flag: Object.freeze({ top: 16.55, height: 0.95, length: 3.1 }),
   /** Where the shrouds come down to her side, along her. */
-  shrouds: Object.freeze([-3.0, -2.2, -1.4, 1.05]),
+  shrouds: Object.freeze([-3.1, -2.25, -1.4]),
   /** The ring in the quarterdeck that the mainsheet comes down to. */
   sheetRing: Object.freeze([0, 3.0, 7.75]),
 });

@@ -71,6 +71,12 @@ def normals(h, strength):
     return n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5
 
 
+def warm(v, k):
+    """A picture of tones round 1 as wood: the darker the grain, the redder."""
+    v = np.clip(1 + (v - 1) * k, 0.05, None)
+    return np.stack([v ** 0.86, v ** 1.02, v ** 1.2], -1)
+
+
 def stuffs():
     honey = load('planks-honey').transpose(1, 0, 2)          # planks along x, 64 pixels each
     grain = load('wood-grain-3', 'orh')[..., 2]
@@ -91,8 +97,7 @@ def stuffs():
             lum = s.mean(-1)
             base = blur(np.repeat(lum.mean(0)[None], 8, 0), 90, 0)[0]
             s = s / base[None, :, None]                       # joints in the source change its tone; ours are at x = 0
-            s = s / s.mean((0, 1)) * 0.62
-            s = 0.62 + (s - 0.62) * 1.25
+            s = warm(s.mean(-1) / s.mean(), 1.3) * 0.62
             s *= (1 + g * 0.55)[..., None]
             end = np.minimum(x, SIZE - x)                     # pixels to the plank's end
             seam = np.clip((edge - 0.4) / 3.2, 0, 1) * np.clip((end - 0.6) / 2.6, 0, 1)
@@ -112,8 +117,7 @@ def stuffs():
             a = 0.5 + 0.5 * seam
         elif name == 'beam':
             p = lin(resize(pale[300:300 + n * 2], SIZE, n))
-            s = p / p.mean((0, 1)) * 0.6
-            s = (0.6 + (s - 0.6) * 1.6) * (1 + g * 0.8)[..., None]
+            s = warm(p.mean(-1) / p.mean(), 1.7) * 0.6 * (1 + g * 0.8)[..., None]
             h, r, a = g * 2.2, 0.55 - 0.15 * g, 1
         elif name == 'paint':
             brush = noise(n, SIZE, 60, 0.8, 3) * 0.028 + noise(n, SIZE, 30, 12, 4) * 0.03
@@ -130,11 +134,11 @@ def stuffs():
             t = lin(iron[200:200 + n]); t = t / t.mean((0, 1))
             pit = noise(n, SIZE, 3.5, 3.5, 6)
             s = 0.6 * (1 + (t - 1) * 0.7) * (1 + pit * 0.05)[..., None]
-            h, r, m, a = pit * 0.7, 0.5 + pit * 0.05, 0.55, 1
+            h, r, m, a = pit * 0.7, 0.55 + pit * 0.05, 0.3, 1
         else:  # gold
             t = noise(n, SIZE, 14, 14, 8); f = noise(n, SIZE, 2.5, 2.5, 9)
             s = 0.8 * np.stack([1 + t * 0.03, 1 + t * 0.05, 1 + t * 0.1], -1) * (1 + f * 0.02)[..., None]
-            h, r, m, a = f * 0.3 + t * 0.6, 0.3 + t * 0.045 + f * 0.02, 0.6, 1
+            h, r, m, a = f * 0.3 + t * 0.6, 0.27 + t * 0.045 + f * 0.02, 0.72, 1
         sl = slice(y, y + n)
         col[sl], hgt[sl], rough[sl], ao[sl] = s, h, r, a
         metal[sl] = m if name in ('iron', 'gold') else 0
@@ -287,14 +291,20 @@ def sails():
     x0, y0, x1, y1 = BOX['jib']
     w, h = x1 - x0, y1 - y0
     c = cloth(w, h, PAL['sail'], 50, [1 / 4, 2 / 4, 3 / 4], 9)
+    yy = np.arange(h)[:, None] / h
+    band = np.zeros((h, w))
+    for a, b in ((0.66, 0.8), (0.38, 0.52)):
+        band = np.maximum(band, np.clip((yy - a) * h / 1.6, 0, 1) * np.clip((b - yy) * h / 1.6, 0, 1))
+    fade = np.clip(0.9 + noise(h, w, 40, 40, 52) * 0.05 + noise(h, w, 8, 2.5, 53) * 0.03, 0, 1)
+    c = c * (1 - (band * fade)[..., None] * (1 - lin(hexc(PAL['sailRed'])) / lin(hexc(PAL['sail']))))
     put('jib', c)
 
     # The topsail: the mark.
     x0, y0, x1, y1 = BOX['top']
     w, h = x1 - x0, y1 - y0
     c = cloth(w, h, PAL['sail'], 60, [0.2, 0.4, 0.6, 0.8], 9)
-    k = mask('top', lambda im: emblem(im, w * S / 2, h * S * 0.52, w * S * 0.27, 255, 0))
-    k = k * np.clip(0.93 + noise(h, w, 3, 3, 61) * 0.05, 0, 1)[..., None]
+    k = mask('top', lambda im: emblem(im, w * S / 2, h * S * 0.47, w * S * 0.29, 255, 0))
+    k = k * np.clip(0.93 + noise(h, w, 0.8, 7, 61) * 0.02 + noise(h, w, 40, 40, 62) * 0.02, 0, 1)[..., None]
     c = c * (1 - k) + lin(hexc(PAL['ink'])) * k
     put('top', c)
 
@@ -322,8 +332,8 @@ def glass():
     n, S = 256, 4
     im = Image.new('RGB', (n * S, n // 2 * S))
     y, x = np.mgrid[0:n // 2, 0:n // 2] / (n / 2)
-    warm = lin(hexc('#ffc062'))
-    deep = lin(hexc('#e0701a'))
+    warm = lin(hexc('#ffb03c'))
+    deep = lin(hexc('#d9560c'))
     k = np.clip(1.15 - np.hypot(x - 0.5, y - 0.62) * 1.15, 0, 1)[..., None]
     room = deep * (1 - k) + warm * k
     room = room * (1 + noise(n // 2, n // 2, 6, 6, 90) * 0.05)[..., None]
@@ -331,7 +341,7 @@ def glass():
     pane = np.clip((lead - 0.035) * 14, 0, 1)[..., None]
     room = room * (0.12 + 0.88 * pane) * (0.86 + 0.14 * np.clip(lead * 3, 0, 1)[..., None] * 2)
     f = np.exp(-(((x - 0.5) / 0.26) ** 2 + ((y - 0.56) / 0.36) ** 2))[..., None]
-    lamp = deep * 0.9 * (1 - f) + lin(hexc('#ffe9b0')) * f
+    lamp = deep * 0.9 * (1 - f) + lin(hexc('#ffd27a')) * f
     a = np.concatenate([room, lamp], 1)
     save('ship-glass.webp', srgb(a), 88)
     del im

@@ -77,19 +77,22 @@ const circle = (r, n = 12) => ring(n, (a) => [Math.cos(a) * r, Math.sin(a) * r])
 /** An outline with a round top: half width, straight height, from y = 0. */
 const arch = (hw, h, n = 8) => [[-hw, 0], [hw, 0], ...Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI; return [Math.cos(a) * hw, h + Math.sin(a) * hw * 0.8]; })];
 
+/** The frame round such an arch, `w` wide and open at the foot. */
+const archFrame = (hw, h, w, n = 10) => [...arch(hw + w, h, n).slice(1), [-hw - w, 0], [-hw, 0], ...arch(hw, h, n).slice(2).reverse(), [hw, 0]];
+
 // ---- the hull --------------------------------------------------------------------------------------------------------
 function hullSides(m) {
-  const zs = [...bowStations(24), -0.15, 0.7, ...stations(1, STERN_Z, 0.5)];
+  const zs = [...bowStations(20), -0.15, 0.7, ...stations(1, STERN_Z, 0.6)];
   // strakes of even width amidships, found by walking her round
   const G = []; let g = 0, last = null;
   for (let i = 0; i <= 200; i++) { const p = hull(0, mix(KEEL_Y, sheer(0), i / 200)); if (last) g += p.distanceTo(last); last = p.clone(); G.push(g); }
-  const n = Math.round(g / 0.235), ds = [];
+  const n = Math.round(g / 0.25), ds = [];
   for (let j = 0; j <= n; j++) { const t = j / n * g; let i = G.findIndex((x) => x >= t - 1e-9); if (i < 0) i = 200; ds.push(i / 200); }
   const yAt = (d) => (z) => mix(KEEL_Y, sheer(z), d);
   const side = new Mesh();
   for (let j = 0; j < n; j++) row(side, zs, yAt(ds[j]), yAt(ds[j + 1]), [[-9, TAR_Y, 'tar'], [TAR_Y, LINE_Y, 'cream'], [LINE_Y, 9, 'honey']]);
   // over the sheer: two painted planks between gold beads, then bare planks to the rail
-  const parts = [bowStations(24), [GAP[0], -0.4, 0.15, GAP[1]], [GAP[1], ...stations(1, STERN_Z, 0.4)]];
+  const parts = [bowStations(20).filter((z) => z < -4.9 || z > -3.6).concat([-4.65, -4.4, -4.2, -4.0, -3.75]).sort((a, b) => a - b), [GAP[0], GAP[1]], [GAP[1], 1.4, 2.05, 2.25, 2.45, 2.65, 2.85, 3.05, 3.25, ...stations(3.8, STERN_Z, 0.6)]];
   parts.forEach((zz, q) => {
     const top = (z) => (q === 1 ? DECK.waist + 0.02 : railTop(z) - 0.03);
     for (let j = 0; j < 11; j++) {
@@ -99,10 +102,10 @@ function hullSides(m) {
   });
   // wale and beads, swept along her
   const line = (up, z0, z1, out = 0) => {
-    const list = z0 < -8.9 ? [...bowStations(24).filter((z) => z <= z1), ...(z1 > -1 ? [0, ...stations(1, z1, 0.5)] : [])] : stations(z0, z1, 0.5);
+    const list = z0 < -8.9 ? [...bowStations(20).filter((z) => z <= z1), ...(z1 > -1 ? [0, ...stations(1, z1, 0.7)] : [])] : stations(z0, z1, 0.7);
     return list.map((z) => { const y = sheer(z) + up, N = hullNormal(z, y, v3()); const p = hull(z, y, v3()).addScaledVector(N, out); p.x = Math.max(p.x, 0); return { p, x: N, y: v3(0, 1, 0).addScaledVector(N, -N.y).normalize() }; });
   };
-  const half = (r, up = r, k = 6) => [...Array.from({ length: k + 1 }, (_, i) => { const a = -Math.PI / 2 + i / k * Math.PI; return [Math.cos(a) * r, Math.sin(a) * up]; }), [-0.02, up], [-0.02, -up]];
+  const half = (r, up = r, k = 4) => [...Array.from({ length: k + 1 }, (_, i) => { const a = -Math.PI / 2 + i / k * Math.PI; return [Math.cos(a) * r, Math.sin(a) * up]; }), [-0.02, up], [-0.02, -up]];
   side.add(sweep([[-0.02, -0.13], [0.05, -0.115], [0.075, -0.07], [0.075, 0.07], [0.05, 0.115], [-0.02, 0.13]], line(-0.17, BOW_Z, STERN_Z), stuff('beam', 'beamDark', 1.15)));
   side.add(sweep(half(0.032, 0.036), line(0.0, BOW_Z, STERN_Z), stuff('gold', 'gold')));
   side.add(sweep(half(0.028, 0.032), line(BAND, BOW_Z, GAP[0]), stuff('gold', 'gold')));
@@ -130,10 +133,13 @@ function rail(m) {
   const at = (z) => {
     const y = railTop(z), N = hullNormal(z, y - 0.05, v3()); N.y = 0; N.normalize();
     const p = hull(z, y, v3()).addScaledVector(N, -RAIL.thick / 2); if (z < BOW_Z + 1e-6) p.x = 0;
-    return { p, x: N, y: v3(0, 1, 0) };
+    const e = 0.03, T = hull(Math.min(STERN_Z, z + e), railTop(z + e), v3()).sub(hull(Math.max(BOW_Z, z - e), railTop(z - e), A0)).normalize();
+    const up = T.cross(N).normalize(); if (up.y < 0) up.negate(); if (z < BOW_Z + 0.2) up.set(0, 1, 0);
+    return { p, x: N, y: up };
   };
+  const A0 = v3();
   const fwd = [...bowStations(26), -0.99].filter((z) => z <= GAP[0]).flatMap((z) => (z > -4.9 && z < -3.4 ? [z] : [z])).concat([-4.75, -4.65, -4.5, -4.35, -4.2, -4.05, -3.9, -3.75]).sort((a, b) => a - b);
-  const right = fwd.map(at), left = right.slice(1).reverse().map((f) => ({ p: f.p.clone().setX(-f.p.x), x: v3(-f.x.x, 0, f.x.z).negate(), y: f.y }));
+  const right = fwd.map(at), left = right.slice(1).reverse().map((f) => ({ p: f.p.clone().setX(-f.p.x), x: v3(-f.x.x, 0, f.x.z).negate(), y: f.y.clone().setX(-f.y.x) }));
   right[0].x = v3(0, 0, -1);
   const turned = right.map((f) => ({ ...f }));
   const all = [...left.map((f) => ({ ...f, x: f.x.clone().negate() })), ...turned];
@@ -195,7 +201,7 @@ function stern(m, glow) {
   // the lit windows
   const win = (x, y, hw, h) => {
     const b = bendStern(x, y);
-    m.add(plate(arch(hw + 0.07, h, 10), 0.075, gold, { bevel: 0.02, holes: [arch(hw, h, 10)] }), null, b);
+    m.add(plate(archFrame(hw, h, 0.07), 0.075, gold, { bevel: 0.02 }), null, b);
     m.add(box(hw * 2 + 0.24, 0.06, 0.13, gold, { bevel: 0.018 }), move(0, -0.045, 0.04), b);
     m.add(box(0.026, h + hw * 0.75, 0.05, gold, { bevel: 0.008 }), move(0, (h + hw * 0.75) / 2, 0.025), b);
     m.add(box(hw * 2, 0.026, 0.05, gold, { bevel: 0.008 }), move(0, h * 0.62, 0.025), b);
@@ -207,21 +213,21 @@ function stern(m, glow) {
     m.add(col, null, (p, n) => { const y = 1.63 + p.y; const q = v3(p.x, 0, p.z * 0.7 + 0.01); const nn = n.clone(); bendStern(x, y)(q, nn); p.copy(q); n.copy(nn); });
   }
   // the mark, carved over them
-  const E = [];
-  const scale = 0.4, y0 = 3.68;
-  const sk = (pts) => pts.map(([a, b]) => [a * scale, b * scale]);
-  const eye = curve(EMB.eye, { k: 3 }), ear = curve(EMB.ear, { k: 2 });
-  const flip = (l) => l.map(([a, b]) => [-a, b]);
-  m.add(plate(sk(curve(mirrored(EMB.skull), { k: 4 })), 0.09, gold, { bevel: 0.03, hard: 60, holes: [eye, flip(eye), ear, flip(ear), curve(mirrored(EMB.nose), { k: 3 })].map(sk) }), move(0, 0, 0.0), bendStern(0, y0));
-  m.add(plate(sk([[-0.6, -0.95], [0.6, -0.95], [0.72, 0.4], [0.55, 1.0], [-0.55, 1.0], [-0.72, 0.4]].map(([a, b]) => [a * 0.92, b * 0.92])), 0.02, stuff('paint', 'crimsonDeep')), null, bendStern(0, y0));
-  E.push(...sk(curve(EMB.mouth, { closed: false, k: 4 })));
-  m.add(tube(E.map(([a, b]) => v3(a, b, 0.092)), 0.013, stuff('iron', 'soot'), { sides: 5 }), null, bendStern(0, y0));
-  for (const x of EMB.teeth) m.add(box(0.014, 0.07, 0.02, stuff('iron', 'soot'), { bevel: 0.004 }), move(x * scale, (-0.6 + x * x * 1.0) * scale - 0.005, 0.088), bendStern(0, y0));
+  const k = 0.345, y0 = 3.77, on = bendStern(0, y0), soot = stuff('paint', 'soot');
+  const sk = (pts) => pts.map(([a, b]) => [a * k, b * k]), flip = (l) => l.map(([a, b]) => [-a, b]);
+  m.add(plate(circle(0.475, 30), 0.03, stuff('paint', 'crimsonDeep', 1.1), { bevel: 0.01 }), null, on);
+  m.add(plate(circle(0.5, 30), 0.065, gold, { bevel: 0.024, holes: [circle(0.435, 30)] }), null, on);
+  m.add(plate(sk(curve(mirrored(EMB.skull), { k: 4 })), 0.1, gold, { bevel: 0.026, hard: 60 }), null, on);
+  for (const f of [(l) => l, flip]) {
+    m.add(plate(sk(f(curve(EMB.eye, { k: 3 }))), 0.106, soot, { bevel: 0.004 }), null, on);
+    m.add(plate(sk(f(curve(EMB.ear, { k: 2 }))), 0.106, stuff('gold', 'goldDeep', 0.55), { bevel: 0.004 }), null, on);
+  }
+  m.add(plate(sk(curve(mirrored(EMB.nose), { k: 3 })), 0.107, soot, { bevel: 0.004 }), null, on);
+  m.add(tube(curve(EMB.mouth, { closed: false, k: 4 }).map(([a, b]) => v3(a * k, b * k, 0.1)), 0.011, soot, { sides: 5 }), null, on);
+  for (const x of EMB.teeth) m.add(box(0.013, 0.062, 0.02, soot, { bevel: 0.004 }), move(x * k, (-0.62 + x * x * 0.9) * k, 0.097), on);
   // scrolls either side of the mark
   for (const side of [-1, 1]) {
-    const sp = Array.from({ length: 30 }, (_, i) => { const t = i / 29, a = t * Math.PI * 3.1, r = 0.2 * (1 - t * 0.86); return v3(side * (0.98 - Math.cos(a) * r - 0.2 + 0.2 * (1 - t)), 3.52 - y0 + Math.sin(a) * r * 0.9, 0.02); });
-    const tail = [v3(side * 1.98, 3.32 - y0, 0.02), v3(side * 1.62, 3.37 - y0, 0.02), v3(side * 1.28, 3.42 - y0, 0.02)];
-    void sp;
+const tail = [v3(side * 1.98, 3.34 - y0, 0.02), v3(side * 1.62, 3.38 - y0, 0.02), v3(side * 1.28, 3.42 - y0, 0.02)];
     const S = [...tail, ...Array.from({ length: 22 }, (_, i) => { const t = i / 21, a = -Math.PI / 2 - t * Math.PI * 2.6, r = 0.15 * (1 - t * 0.8); return v3(side * (0.92 - Math.cos(a) * r), 3.57 - y0 + Math.sin(a) * r, 0.02 + t * 0.02); })];
     m.add(tube(S, (k) => 0.022 + 0.022 * Math.sin(clamp(k * 1.1) * Math.PI) ** 0.7, gold, { sides: 7, caps: true }), null, bendStern(0, y0));
   }
@@ -256,12 +262,14 @@ function backbone(m) {
   plateYZ(knee, 0.17, stuff('beam', 'beam', 0.95), { hard: 60 });
   const edge = curve([[-8.42, 0.52], [-9.02, 1.22], [-9.5, 1.64], [-10.0, 1.87], [-10.5, 1.96], [-10.86, 2.12]], { closed: false, k: 5 }).map(([z, y]) => v3(0, y, z));
   m.add(tube(edge, 0.034, stuff('gold', 'gold'), { sides: 7, caps: true }));
-  // two gilded head rails from the bow to the figure, each side
-  for (const s of [-1, 1]) for (const [y0, y1, z0] of [[2.5, 2.3, -8.3], [1.95, 2.06, -8.5]]) {
-    const a = hull(z0, y0, v3()); a.x *= s;
-    const mid = v3(s * 0.42, mix(y0, y1, 0.6) - 0.2, mix(a.z, -10.3, 0.55));
-    const c = new THREE.QuadraticBezierCurve3(a, mid, v3(s * 0.1, y1, -10.45)).getPoints(10);
-    m.add(tube(c, 0.042, stuff('gold', 'gold', 0.95), { sides: 6 }));
+  for (const s of [-1, 1]) m.add(lathe([[0.125, 0], [0.12, 0.02], [0.085, 0.03], [0.07, 0.022], [0.045, 0.035], [0, 0.045]], stuff('gold', 'gold'), { sides: 16, up: false }), move(s * 0.082, 2.33, -10.72, 0, 0, -s * Math.PI / 2));
+  // the gilded rails of the head: each leaves the bow along her side and closes in under the figure
+  for (const s of [-1, 1]) for (const [z0, up, y1, r] of [[-7.9, BAND, 2.27, 0.04], [-8.0, -0.02, 2.06, 0.046]]) {
+    const p = hull(z0, sheer(z0) + up, v3()), q = hull(z0 - 0.15, sheer(z0 - 0.15) + up, v3()), t = q.sub(p).normalize(), e = v3(0.05, y1, -10.66);
+    p.addScaledVector(hullNormal(z0, p.y, v3()), 0.01);
+    const c = new THREE.CubicBezierCurve3(p, p.clone().addScaledVector(t, 0.75), v3(0.34, y1 - 0.16, -9.75), e).getPoints(14);
+    c.forEach((o) => { o.x *= s; });
+    m.add(tube(c, (k) => mix(r * 0.7, r, smooth(0, 0.3, k)) * mix(1, 0.75, k), stuff('gold', 'gold'), { sides: 7, caps: true }));
   }
 }
 
@@ -296,8 +304,8 @@ function decks(m) {
     m.add(box(0.12, 0.1, hz * 2 + 0.24, dark), move(s * (hx + 0.0), y - 0.038, cz));
     m.add(box(hx * 2, 0.1, 0.12, dark), move(0, y - 0.038, cz + s * hz));
   }
-  for (let i = 1; i < 10; i++) m.add(box(0.05, 0.05, hz * 2, g, { bevel: 0.008 }), move(mix(-hx, hx, i / 10), y - 0.018, cz));
-  for (let i = 1; i < 12; i++) m.add(box(hx * 2, 0.042, 0.045, g, { bevel: 0.006 }), move(0, y - 0.022, cz - hz + i / 12 * hz * 2));
+  for (let i = 1; i < 10; i++) m.add(box(0.05, 0.05, hz * 2, g, { bevel: 0 }), move(mix(-hx, hx, i / 10), y - 0.018, cz));
+  for (let i = 1; i < 12; i++) m.add(box(hx * 2, 0.042, 0.045, g, { bevel: 0 }), move(0, y - 0.022, cz - hz + i / 12 * hz * 2));
   m.add(box(hx * 2, 0.02, hz * 2, stuff('paint', 'soot')), move(0, y - 0.2, cz));
   // the waterway: a dark plank round the edge of every deck, easing deck into bulwark
   const way = [[-0.2, 0], [-0.2, 0.018], [-0.19, 0.028], [-0.06, 0.034], [0, 0.07], [0.03, 0.12], [0.05, 0]];
@@ -313,7 +321,7 @@ function decks(m) {
   // the sill at the gangway
   for (const s of [-1, 1]) m.add(box(0.26, 0.06, GAP[1] - GAP[0], dark, { bevel: 0.015 }), move(s * (halfBeam(0) - 0.08), y + 0.012, (GAP[0] + GAP[1]) / 2));
   for (const s of [-1, 1]) for (const up of [0.42, 0.78, 1.12]) {   // the steps up her side
-    const b = box(0.5, 0.06, 0.1, dark, { bevel: 0.015, cuts: 2 }); const t = new Mesh(); t.add(b, move(0, 0, 0.05), bendSide(-0.15, up)); m.add(t, s < 0 ? MIRROR : null);
+    const b = box(0.5, 0.06, 0.1, dark, { bevel: 0.015 }); const t = new Mesh(); t.add(b, move(0, 0, 0.05), bendSide(-0.15, up)); m.add(t, s < 0 ? MIRROR : null);
   }
 }
 
@@ -330,8 +338,8 @@ function bulkhead(m, z, y0, y1, x1, face, colour) {
 /** Turned balusters under a hand rail, from x0 to x1 at z. */
 function balustrade(m, x0, x1, z, y) {
   const n = Math.max(1, Math.round((x1 - x0) / 0.19)), rail = stuff('beam', 'beam', 1.05);
-  const B = [[0.034, 0], [0.034, 0.05], [0.02, 0.09], [0.026, 0.13], [0.047, 0.22], [0.04, 0.32], [0.02, 0.44], [0.03, 0.49], [0.03, 0.53], [0.022, 0.56], [0.034, 0.6], [0.034, 0.68]];
-  for (let i = 0; i < n; i++) m.add(lathe(B, stuff('paint', 'cream', 0.97), { sides: 7 }), move(mix(x0, x1, (i + 0.5) / n), y + 0.09, z));
+  const B = [[0.034, 0], [0.021, 0.08], [0.047, 0.22], [0.04, 0.33], [0.02, 0.46], [0.033, 0.53], [0.022, 0.6], [0.034, 0.68]];
+  for (let i = 0; i < n; i++) m.add(lathe(B, stuff('paint', 'cream', 0.97), { sides: 6, hard: 75 }), move(mix(x0, x1, (i + 0.5) / n), y + 0.09, z));
   m.add(box(x1 - x0, 0.09, 0.1, rail, { bevel: 0.015 }), move((x0 + x1) / 2, y + 0.045, z));
   m.add(sweep([[-0.075, 0], [-0.09, 0.025], [-0.075, 0.055], [-0.03, 0.075], [0.03, 0.075], [0.075, 0.055], [0.09, 0.025], [0.075, 0]], [v3(x0, y + 0.77, z), v3(x1, y + 0.77, z)].map((p) => ({ p, x: v3(0, 0, 1), y: v3(0, 1, 0) })), rail));
 }
@@ -355,8 +363,8 @@ function breaks(m, glow) {
     const foot = st.up > 0 ? st.z[0] : st.z[1], dir = st.up;
     for (let i = 0; i < n; i++) {
       const y = y0 + (i + 0.5) * rise, z = foot + dir * (i + 0.5) * run;
-      m.add(box(w - 0.02, 0.05, run + 0.05, stuff('beam', 'deck', 1.0 + rnd() * 0.12), { bevel: 0.014, cuts: 2 }), move(cx, y - 0.025, z - dir * 0.02));
-      m.add(box(w - 0.06, rise, 0.03, stuff('beam', 'deckEdge', 0.85), { bevel: 0.004 }), move(cx, y - rise / 2 - 0.02, z - dir * (run / 2 - 0.03)));
+      m.add(box(w - 0.02, 0.05, run + 0.05, stuff('beam', 'deck', 1.0 + rnd() * 0.12), { bevel: 0.014 }), move(cx, y - 0.025, z - dir * 0.02));
+      m.add(box(w - 0.06, rise, 0.03, stuff('beam', 'deckEdge', 0.85), { bevel: 0 }), move(cx, y - rise / 2 - 0.02, z - dir * (run / 2 - 0.03)));
     }
     for (const x of st.x) {   // the boards that carry the treads
       const L = [[foot - dir * 0.1, y0], [foot + dir * 0.16, y0], [foot + dir * n * run, y1 - 0.2], [foot + dir * n * run, y1 + 0.02], [foot + dir * (n - 0.3) * run, y1 + 0.02], [foot - dir * 0.1, y0 + 0.15]];
@@ -385,7 +393,7 @@ function breaks(m, glow) {
   // the captain's door and its two windows
   const turn = move(0, W, qz - 0.03, 0, Math.PI, 0), gold = stuff('gold', 'gold');
   const door = arch(0.36, 0.98, 12);
-  m.add(plate(arch(0.46, 0.98, 12).map(([x, y]) => [x, y ? y + 0.02 : y]), 0.07, stuff('beam', 'beamDark', 1.15), { bevel: 0.02, holes: [door.map(([x, y]) => [x, y + 0.01])] }), turn);
+  m.add(plate(archFrame(0.36, 0.98, 0.1, 12), 0.075, stuff('beam', 'beamDark', 1.2), { bevel: 0.02 }), turn);
   const leaf = plate(door, 0.035, stuff('paint', 'teal'), { bevel: 0.004, grain: 'y' }); m.add(leaf, turn);
   for (const x of [-0.18, 0, 0.18]) m.add(box(0.012, 1.02, 0.012, stuff('paint', 'soot'), { bevel: 0.003 }), new THREE.Matrix4().multiplyMatrices(turn, move(x, 0.55, 0.031)));
   for (const y of [0.24, 0.86]) {
@@ -398,7 +406,7 @@ function breaks(m, glow) {
   glow.add(pane(circle(0.08, 14)), new THREE.Matrix4().multiplyMatrices(turn, move(0, 0.98, 0.045)));
   for (const s of [-1, 1]) {
     const at = new THREE.Matrix4().multiplyMatrices(turn, move(s * 0.79, 0.62, 0));
-    m.add(plate(arch(0.2, 0.36, 10), 0.075, gold, { bevel: 0.018, holes: [arch(0.145, 0.36, 10)] }), at);
+    m.add(plate(archFrame(0.145, 0.36, 0.055), 0.075, gold, { bevel: 0.016 }), at);
     m.add(box(0.48, 0.05, 0.12, stuff('beam', 'beamDark', 1.2), { bevel: 0.015 }), new THREE.Matrix4().multiplyMatrices(at, move(0, -0.03, 0.05)));
     m.add(box(0.02, 0.46, 0.045, gold, { bevel: 0.006 }), new THREE.Matrix4().multiplyMatrices(at, move(0, 0.23, 0.02)));
     glow.add(pane(arch(0.15, 0.36, 10)), new THREE.Matrix4().multiplyMatrices(at, move(0, 0, 0.016)));
@@ -409,9 +417,9 @@ function breaks(m, glow) {
 /** A lantern standing on its foot at the origin, `h` tall. */
 function lantern(m, glow, at, h = 0.72) {
   const gold = stuff('gold', 'gold'), k = h / 0.72, o = new Mesh(), g = new Mesh();
-  o.add(lathe([[0.03, 0], [0.09, 0.0], [0.1, 0.02], [0.05, 0.05], [0.045, 0.075], [0.13, 0.1], [0.16, 0.12], [0.16, 0.145], [0.135, 0.155]], gold, { sides: 12 }));
-  o.add(lathe([[0.17, 0.455], [0.185, 0.465], [0.185, 0.485], [0.15, 0.52], [0.09, 0.565], [0.07, 0.6], [0.075, 0.61], [0.05, 0.63], [0.02, 0.65], [0.034, 0.675], [0.028, 0.705], [0, 0.72]], gold, { sides: 12 }));
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; o.add(tube([v3(Math.sin(a) * 0.137, 0.14, Math.cos(a) * 0.137), v3(Math.sin(a) * 0.163, 0.32, Math.cos(a) * 0.163), v3(Math.sin(a) * 0.17, 0.47, Math.cos(a) * 0.17)], 0.0115, gold, { sides: 5 })); }
+  o.add(lathe([[0.09, 0.0], [0.1, 0.02], [0.05, 0.05], [0.045, 0.075], [0.155, 0.115], [0.16, 0.145], [0.135, 0.155]], gold, { sides: 12 }));
+  o.add(lathe([[0.155, 0.455], [0.185, 0.465], [0.185, 0.485], [0.13, 0.53], [0.075, 0.59], [0.075, 0.612], [0.02, 0.645], [0.036, 0.68], [0, 0.72]], gold, { sides: 12 }));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; o.add(tube([v3(Math.sin(a) * 0.137, 0.14, Math.cos(a) * 0.137), v3(Math.sin(a) * 0.163, 0.32, Math.cos(a) * 0.163), v3(Math.sin(a) * 0.17, 0.47, Math.cos(a) * 0.17)], 0.012, gold, { sides: 4 })); }
   const n = 12, prof = [[0.122, 0.145], [0.148, 0.3], [0.158, 0.47]];
   prof.slice(0, -1).forEach((q, j) => { const r = [q, prof[j + 1]].map(([rr, y]) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2; g.p.push(Math.sin(a) * rr, y, Math.cos(a) * rr); g.n.push(Math.sin(a), 0, Math.cos(a)); const w = (i % 2) / 1; g.uv.push(0.5 + mix(0.2, 0.8, w) / 2, 1 - (y - 0.14) / 0.34); g.c.push(1, 1, 1); return g.count - 1; })); for (let i = 0; i < n; i++) g.quad(r[0][i], r[0][i + 1], r[1][i + 1], r[1][i]); });
   const M = at.clone().multiply(new THREE.Matrix4().makeScale(k, k, k));
@@ -427,7 +435,7 @@ function mast(m, glow) {
   m.add(tube([11.4, 13, 14.4, MAST.top].map((y) => v3(x, y, z)), (k) => r(mix(11.6, MAST.top, k)), wood, { sides: 10, wraps: 2 }));
   const band = (y, h, s, out = 0.012) => m.add(lathe([[r(y) - 0.01, 0], [r(y) + out, 0.004], [r(y) + out, h - 0.004], [r(y) - 0.01, h]], s, { sides: 14, hard: 60 }), move(x, y, z));
   m.add(lathe([[0.44, 0], [0.45, 0.03], [0.42, 0.07], [0.34, 0.09], [0.3, 0.16], [0.27, 0.17]], dark, { sides: 16 }), move(x, 1.45, z));
-  for (const y of [3.1, 6.9, 9.4]) for (let i = 0; i < 5; i++) m.add(lathe(ring(6, (a) => [r(y) + 0.012 + Math.sin(a) * 0.02, Math.cos(a) * 0.02]).concat([[r(y) + 0.012, 0.02]]).reverse(), rope, { sides: 12, hard: 80 }), move(x, y + i * 0.037, z));
+  for (const y of [3.1, 6.9, 9.4]) m.add(lathe(Array.from({ length: 13 }, (_, i) => [r(y) + (i % 2 ? 0.034 : 0.012), i * 0.018]), rope, { sides: 14, hard: 100 }), move(x, y, z));
   for (const y of [2.5, 5.15, 6.3, 10.05]) band(y, 0.1, iron);
   // the crow's nest: staves, hoops, a gilt rim
   const N = 18, y0 = MAST.nest, R0 = 0.56, R1 = 0.68, H = 0.86;
@@ -438,7 +446,7 @@ function mast(m, glow) {
   }
   const hoop = (y, rr, w, s) => m.add(lathe([[rr - 0.05, y - w], [rr, y - w], [rr + 0.014, y - w * 0.6], [rr + 0.014, y + w * 0.6], [rr, y + w], [rr - 0.07, y + w]], s, { sides: 20 }), move(x, y0, z));
   hoop(0.16, 0.6, 0.026, iron); hoop(0.6, 0.665, 0.026, iron); hoop(H, 0.685, 0.034, stuff('beam', 'beam')); hoop(0.0, 0.575, 0.04, gold);
-  m.add(lathe([[0.14, 0.03], [0.55, 0.03]], stuff('beam', 'deck'), { sides: 18 }), move(x, y0, z));
+  m.add(lathe([[0.14, 0.03], [0.55, 0.03]], stuff('beam', 'deck'), { sides: 18, up: true }), move(x, y0, z));
   m.add(lathe([[0.2, -0.62], [0.23, -0.5], [0.3, -0.3], [0.46, -0.08], [0.56, 0.0]], dark, { sides: 16 }), move(x, y0, z));
   // the truck and the flag's staff
   m.add(tube([v3(x, MAST.top - 0.1, z), v3(x, RIG.flag.top + 0.06, z)], 0.032, wood, { sides: 8 }));
@@ -459,27 +467,25 @@ function mast(m, glow) {
   line(head, tip, 0.024); line(v3(0, 15.1, z - 0.06), v3(0, tip.y + 0.02, tip.z + 0.02), 0.017);
   for (const s of [-1, 1]) {
     for (const [y, w] of [[RIG.top.y1 + 0.1, RIG.top.w1 + 0.1], [RIG.top.y0 - 0.12, RIG.top.w0 + 0.1]]) line(v3(s * w, y + 0.06, RIG.top.z + 0.08), v3(0, y + (y > 13 ? 0.95 : 1.5), z - 0.06), 0.013);
-    // shrouds to the channels, their deadeyes, and the ratlines between them
+    // the shrouds to their channels, their deadeyes, and the ratlines between them
     const feet = RIG.shrouds, top = v3(s * 0.17, 10.95, z);
     const foot = (zf) => { const p = hull(zf, railTop(zf) - 0.12, v3()); return v3(s * (p.x + 0.16), railTop(zf) - 0.02, zf); };
     feet.forEach((zf, i) => {
       const f = foot(zf), up = f.clone().lerp(top, 0.055);
       line(up, top.clone().add(v3(0, i * 0.04, (zf - z) * 0.03)), 0.022);
-      for (const k of [0, 0.055]) m.add(lathe([[0, 0.028], [0.045, 0.026], [0.068, 0.012], [0.068, -0.012], [0.045, -0.026], [0, -0.028]], dark, { sides: 10 }), new THREE.Matrix4().compose(f.clone().lerp(top, k), new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), v3(s, 0.25, 0).normalize()), v3(1, 1, 1)));
+      for (const k of [0, 0.055]) m.add(lathe([[0, 0.028], [0.05, 0.026], [0.068, 0], [0.05, -0.026], [0, -0.028]], dark, { sides: 8 }), new THREE.Matrix4().compose(f.clone().lerp(top, k), new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), v3(s, 0.25, 0).normalize()), v3(1, 1, 1)));
       for (const o of [-0.035, 0, 0.035]) line(f.clone().add(v3(0, 0.03, o)), up.clone().add(v3(0, -0.03, o)), 0.007, rope);
       const plate0 = hull(zf, sheer(zf) - 0.1, v3()); line(v3(s * (plate0.x + 0.05), plate0.y, zf), f.clone().add(v3(0, -0.05, 0)), 0.014, iron);
     });
     const [fz, ga] = [Math.min(...feet), GAP[0] - 0.16];
     const ch = box(0.2, 0.05, ga - fz + 0.3, dark, { bevel: 0.015 }); const zc = (fz + ga) / 2;
     m.add(ch, move(s * (hull(zc, 2.2).x + 0.1), railTop(-2) - 0.1, zc));
-    const back = feet[feet.length - 1];
-    m.add(box(0.2, 0.05, 0.4, dark, { bevel: 0.015 }), move(s * (hull(back, 2.2).x + 0.1), railTop(back) - 0.1, back));
     const F = feet.filter((q) => q < GAP[0]);
     for (let y = 3.0; y < 10.4; y += 0.42) {
       const pts = F.map((zf) => { const f = foot(zf), k = (y - f.y) / (top.y - f.y); return f.clone().lerp(top, k); });
       pts[0].z -= 0.04; pts[pts.length - 1].z += 0.04;
-      const mid = pts.flatMap((p, i) => (i ? [pts[i - 1].clone().lerp(p, 0.5).add(v3(0, -0.018, 0)), p] : [p]));
-      m.add(tube(mid, 0.0125, rope, { sides: 4 }));
+      pts[1].y -= 0.02;
+      m.add(tube(pts, 0.014, rope, { sides: 3 }));
     }
   }
   // the lantern on the mast, on an iron arm looking aft
@@ -507,45 +513,48 @@ function figurehead(m) {
   const ell = (c, r) => (x, y, z) => { const q = [(x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]], k0 = Math.hypot(...q), k1 = Math.hypot(q[0] / r[0], q[1] / r[1], q[2] / r[2]); return k0 < 1e-6 ? -Math.min(...r) : k0 * (k0 - 1) / k1; };
   const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
   const carve = (a, b, k) => -melt(-a, b, k);
-  // in the pup's own space: x across, y up, -z forward, metres
+  // in the pup's own space: x across, y up, -z forward, metres. The middle, then one side (the field is folded).
   const P = [
-    [cap([0, 0.0, 0.32], [0, 0.17, -0.14], 0.15, 0.185), 0], [ell([0, 0.16, -0.16], [0.17, 0.2, 0.19]), 0.1],       // barrel, chest
-    [cap([0, 0.26, -0.2], [0, 0.46, -0.36], 0.15, 0.125), 0.12],                                                       // neck
-    [ell([0, 0.52, -0.42], [0.165, 0.145, 0.165]), 0.07], [cap([0, 0.475, -0.52], [0, 0.445, -0.7], 0.085, 0.055), 0.07], // head, muzzle
-    [ell([0, 0.47, -0.745], [0.032, 0.026, 0.03]), 0.012],
-    [ell([0, -0.02, 0.36], [0.16, 0.17, 0.18]), 0.1],                                                                    // rump
+    [cap([0, -0.02, 0.3], [0, 0.14, -0.14], 0.15, 0.19), 0], [ell([0, 0.13, -0.2], [0.19, 0.215, 0.2]), 0.1], [ell([0, 0.05, -0.34], [0.095, 0.15, 0.09]), 0.09], // barrel, chest, bib
+    [cap([0, 0.22, -0.2], [0, 0.42, -0.34], 0.175, 0.155), 0.1], [ell([0, 0.54, -0.42], [0.2, 0.175, 0.185]), 0.06],                                               // neck, head
+    [cap([0, 0.49, -0.55], [0, 0.47, -0.685], 0.1, 0.066), 0.06], [cap([0, 0.41, -0.5], [0, 0.375, -0.645], 0.062, 0.04), 0.025], [ell([0, 0.505, -0.735], [0.044, 0.034, 0.036]), 0.012], // muzzle, jaw, nose
+    [ell([0, -0.03, 0.34], [0.165, 0.17, 0.19]), 0.1],                                                                                                              // rump
   ];
   const S = [
-    [cap([0.1, 0.12, -0.2], [0.135, 0.02, -0.5], 0.085, 0.055), 0.07], [cap([0.135, 0.02, -0.5], [0.12, 0.09, -0.78], 0.052, 0.045), 0.03], [ell([0.12, 0.1, -0.83], [0.062, 0.05, 0.085]), 0.03], // fore leg
-    [cap([0.1, -0.04, 0.38], [0.15, -0.2, 0.32], 0.12, 0.08), 0.08], [cap([0.15, -0.2, 0.32], [0.14, -0.26, 0.62], 0.072, 0.045), 0.04], [cap([0.14, -0.26, 0.62], [0.14, -0.36, 0.8], 0.045, 0.045), 0.03], [ell([0.14, -0.375, 0.79], [0.058, 0.045, 0.085]), 0.03], // hind
-    [ell([0.1, 0.5, -0.47], [0.075, 0.08, 0.09]), 0.06],                                                                // cheek
+    [cap([0.11, 0.1, -0.2], [0.14, 0.0, -0.46], 0.1, 0.068), 0.07], [cap([0.14, 0.0, -0.46], [0.125, 0.08, -0.73], 0.066, 0.056), 0.04], [ell([0.125, 0.1, -0.79], [0.078, 0.06, 0.1]), 0.03], // fore leg
+    [ell([0.12, -0.06, 0.36], [0.115, 0.18, 0.19]), 0.07], [cap([0.15, -0.18, 0.36], [0.145, -0.25, 0.62], 0.092, 0.055), 0.05], [cap([0.145, -0.25, 0.62], [0.14, -0.37, 0.76], 0.054, 0.05), 0.03], [ell([0.14, -0.39, 0.74], [0.072, 0.052, 0.1]), 0.03], // hind leg
+    [ell([0.125, 0.475, -0.42], [0.105, 0.1, 0.1]), 0.06], [cap([0.17, 0.42, -0.36], [0.215, 0.33, -0.29], 0.055, 0.012), 0.05], [ell([0.082, 0.628, -0.53], [0.055, 0.026, 0.04]), 0.035], // cheek, ruff, brow
   ];
-  const ear = (x, y, z) => { const c = [0.1, 0.64, -0.36], t = clamp((y - c[1]) / 0.2), w = mix(0.072, 0.008, t ** 0.85); const dx = x - (c[0] + t * 0.045), dz = z - (c[2] + t * 0.03); return Math.max(Math.hypot(dx, dz * 1.9) - w, c[1] - 0.05 - y, y - c[1] - 0.21) * 0.8; };
-  const tail = (() => { const T = [[0, 0.03, 0.5], [0, 0.16, 0.66], [0, 0.36, 0.76], [0, 0.55, 0.74]], R = [0.06, 0.1, 0.115, 0.025]; const c = T.slice(1).map((b, i) => cap(T[i], b, R[i], R[i + 1])); return (x, y, z) => c.reduce((d, f) => melt(d, f(x, y, z), 0.06), 9); })();
+  const ear = (x, y, z) => { const c = [0.115, 0.66, -0.36], t = clamp((y - c[1]) / 0.25), w = mix(0.088, 0.006, t ** 0.9), dx = x - (c[0] + t * 0.05), dz = z - (c[2] + t * 0.02); return Math.max(Math.hypot(dx, dz * 1.9) - w, c[1] - 0.06 - y, y - c[1] - 0.26) * 0.75; };
+  const tail = (() => { const T = [[0, 0.0, 0.46], [0, 0.1, 0.64], [0, 0.3, 0.77], [0, 0.52, 0.77], [0, 0.66, 0.69]], R = [0.07, 0.115, 0.14, 0.1, 0.012], c = T.slice(1).map((b, i) => cap(T[i], b, R[i], R[i + 1])); return (x, y, z) => c.reduce((d, f) => melt(d, f(x, y, z), 0.06), 9); })();
   const f = (x0, y, z) => {
     const x = Math.abs(x0);
     let d = 9;
     for (const [g, k] of P) d = k ? melt(d, g(x, y, z), k) : Math.min(d, g(x, y, z));
     for (const [g, k] of S) d = melt(d, g(x, y, z), k);
-    d = melt(d, tail(x, y, z), 0.07);
+    const tl = tail(x, y, z), bushy = smooth(0.12, 0, tl);
+    d = melt(d, tl, 0.07);
     d = melt(d, ear(x, y, z), 0.035);
-    d = carve(d, ell([0.105, 0.68, -0.4], [0.026, 0.07, 0.03])(x, y, z), 0.015);                                       // the ear's hollow
-    d = carve(d, ell([0.078, 0.545, -0.575], [0.034, 0.025, 0.03])(x, y, z), 0.02);                                    // the eye
-    d = carve(d, cap([0, 0.418, -0.76], [0.062, 0.445, -0.6], 0.012, 0.011)(x, y, z), 0.014);                          // the grin
-    d += 0.0045 * Math.sin(y * 62 + Math.abs(x) * 34 + z * 20) * smooth(0.0, 0.12, 0.2 - Math.abs(y - 0.24)) * smooth(-0.44, -0.3, z) * smooth(0.12, -0.02, z); // the ruff
-    return d;
+    d = carve(d, ell([0.125, 0.71, -0.425], [0.036, 0.1, 0.036])(x, y, z), 0.014);          // the ear's hollow
+    d = carve(d, ell([0.088, 0.57, -0.6], [0.036, 0.03, 0.03])(x, y, z), 0.016);           // the eye's socket
+    d = Math.min(d, ell([0.088, 0.57, -0.578], [0.03, 0.028, 0.03])(x, y, z));             // the eye
+    // carved fur: long grooves down the bib, the ruff and the tail
+    const ruff = smooth(0.24, 0.05, Math.hypot(y - 0.2, (z + 0.24) * 0.9));
+    const g = Math.sin(x * 58 + y * 14 + z * 6) * ruff + Math.sin(Math.atan2(x, 0.75 - z + (y - 0.3) * 0.2) * 8 + y * 26 + z * 22) * bushy;
+    return d + 0.0075 * g;
   };
-  const gold = stuff('gold', 'gold'), dark = stuff('gold', 'goldDeep', 0.5);
-  const eye = (p) => { const x = Math.abs(p.x); return Math.hypot(x - 0.078, (p.y - 0.545) * 1.2, p.z + 0.565) < 0.028 || Math.hypot(p.x, p.y - 0.47, p.z + 0.76) < 0.03 ? dark : gold; };
-  const pup = clay(f, [-0.3, -0.5, -0.98], [0.3, 0.92, 0.98], 0.029, gold, { tint: eye });
-  m.add(pup, new THREE.Matrix4().multiplyMatrices(move(0, 2.38, -10.12, 0, 0, 0, 0.92), move(0, 0, 0, 0.12, 0, 0)));
+  const gold = stuff('gold', 'gold'), dark = stuff('iron', 'soot');
+  const eye = (p) => { const x = Math.abs(p.x); return Math.hypot(x - 0.088, p.y - 0.57, p.z + 0.598) < 0.034 || Math.hypot(p.x, p.y - 0.505, p.z + 0.75) < 0.034 ? dark : gold; };
+  const pup = clay(f, [-0.34, -0.5, -0.98], [0.34, 1.0, 1.0], 0.024, gold, { tint: eye, keep: 0.24 });
+  pup.whole = true;
+  m.add(pup, new THREE.Matrix4().multiplyMatrices(move(0, 2.33, -10.2, 0, 0, 0, 0.86), move(0, 0, 0, 0.2, 0, 0)));
 }
 
 // ---- the ship's gear ---------------------------------------------------------------------------------------------------
-function coil(m, at, r = 0.22, turns = 4) {
+function coil(m, at, r = 0.22, turns = 3) {
   const rope = stuff('rope', 'rope'), pts = [];
-  for (let l = 0; l < 2; l++) for (let i = 0; i <= turns * 12; i++) { const a = i / 12 * Math.PI * 2, rr = l ? mix(0.09, r, i / (turns * 12)) : mix(r, 0.07, i / (turns * 12)); pts.push(v3(Math.cos(a) * rr, 0.025 + l * 0.042, Math.sin(a) * rr)); }
-  m.add(tube(pts, 0.025, rope, { sides: 5 }), at);
+  for (let l = 0; l < 2; l++) for (let i = 0; i <= turns * 8; i++) { const a = i / 8 * Math.PI * 2, rr = l ? mix(0.08, r, i / (turns * 8)) : mix(r, 0.07, i / (turns * 8)); pts.push(v3(Math.cos(a) * rr, 0.028 + l * 0.048, Math.sin(a) * rr)); }
+  m.add(tube(pts, 0.029, rope, { sides: 4 }), at);
 }
 function barrel(m, at, r = 0.3, h = 0.82) {
   const iron = stuff('iron', 'iron'), o = new Mesh(), N = 14, prof = (k) => r * (0.82 + 0.18 * Math.sin(k * Math.PI));
@@ -554,8 +563,8 @@ function barrel(m, at, r = 0.3, h = 0.82) {
     const rows = [0, 0.2, 0.5, 0.8, 1].map((k) => [i, i + 1].map((q) => { const a = q / N * Math.PI * 2, d = v3(Math.sin(a), 0, Math.cos(a)); return o.vert(v3(0, k * h, 0).addScaledVector(d, prof(k)), d.clone().add(v3(0, (k - 0.5) * 0.7, 0)).normalize(), s, u + k * h, q - i); }));
     for (let k = 0; k < 4; k++) o.quad(rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]);
   }
-  for (const k of [0.045, 0.27, 0.73, 0.955]) { const w = 0.025, a = prof(k - w) + 0.006, b = prof(k + w) + 0.006; o.add(lathe([[a - 0.01, k * h - w], [a + 0.006, k * h - w], [b + 0.006, k * h + w], [b - 0.01, k * h + w]], iron, { sides: 16 })); }
-  o.add(lathe([[0, h - 0.03], [prof(1) - 0.03, h - 0.03], [prof(1) - 0.025, h + 0.002], [prof(1) + 0.004, h + 0.002]], stuff('beam', 'deck', 0.9), { sides: 14 }));
+  for (const k of [0.045, 0.27, 0.73, 0.955]) { const w = 0.025, a = prof(k - w) + 0.006, b = prof(k + w) + 0.006; o.add(lathe([[a - 0.004, k * h - w], [(a + b) / 2 + 0.007, k * h - w * 0.8], [(a + b) / 2 + 0.007, k * h + w * 0.8], [b - 0.004, k * h + w]], iron, { sides: 14 })); }
+  o.add(lathe([[0, h - 0.03], [prof(1) - 0.03, h - 0.03], [prof(1) - 0.025, h + 0.002], [prof(1) + 0.004, h + 0.002]], stuff('beam', 'deck', 0.9), { sides: 14, up: true }));
   m.add(o, at);
 }
 function crate(m, at, w, h, d) {
@@ -563,14 +572,14 @@ function crate(m, at, w, h, d) {
   for (const [a, b, c, ry, half] of [[w, h, 0, 0, d / 2], [w, h, 0, Math.PI, d / 2], [d, h, 0, Math.PI / 2, w / 2], [d, h, 0, -Math.PI / 2, w / 2]]) {
     void c;
     const f = new Mesh(), n = Math.round(b / 0.17);
-    for (let i = 0; i < n; i++) f.add(box(a - 0.05, b / n - 0.006, 0.02, plank('honeyLight', 0.14), { bevel: 0.004 }), move(0, (i + 0.5) * b / n, 0));
-    for (const x of [-1, 1]) f.add(box(0.075, b, t, fr, { bevel: 0.008 }), move(x * (a / 2 - 0.037), b / 2, 0.012));
-    for (const y of [0.037, b - 0.037]) f.add(box(a, 0.075, t, fr, { bevel: 0.008 }), move(0, y, 0.014));
-    f.add(box(Math.hypot(a, b) * 0.8, 0.065, t * 0.8, fr, { bevel: 0.008 }), move(0, b / 2, 0.01, 0, 0, Math.atan2(b, a)));
+    for (let i = 0; i < n; i++) f.add(box(a - 0.05, b / n - 0.006, 0.02, plank('honeyLight', 0.14), { bevel: 0 }), move(0, (i + 0.5) * b / n, 0));
+    for (const x of [-1, 1]) f.add(box(0.075, b, t, fr, { bevel: 0 }), move(x * (a / 2 - 0.037), b / 2, 0.012));
+    for (const y of [0.037, b - 0.037]) f.add(box(a, 0.075, t, fr, { bevel: 0 }), move(0, y, 0.014));
+    f.add(box(Math.hypot(a, b) * 0.8, 0.065, t * 0.8, fr, { bevel: 0 }), move(0, b / 2, 0.01, 0, 0, Math.atan2(b, a)));
     o.add(f, new THREE.Matrix4().multiplyMatrices(move(0, 0, 0, 0, ry, 0), move(0, 0, half - 0.012)));
   }
   const n = Math.round(w / 0.16);
-  for (let i = 0; i < n; i++) o.add(box(w / n - 0.006, 0.03, d + 0.01, plank('honeyLight', 0.12), { bevel: 0.006 }), move(-w / 2 + (i + 0.5) * w / n, h, 0));
+  for (let i = 0; i < n; i++) o.add(box(w / n - 0.006, 0.03, d + 0.01, plank('honeyLight', 0.12), { bevel: 0 }), move(-w / 2 + (i + 0.5) * w / n, h, 0));
   m.add(o, at);
 }
 function chest(m, at) {
@@ -607,17 +616,17 @@ function gear(m, glow) {
     m.add(sweep([[-0.065, -0.03], [-0.065, 0.03], [0.08, 0.03], [0.08, -0.03]], [z0, -2.3, -1.8, z1].map((z) => ({ p: v3(s * X(z), y, z), x: v3(s, 0, 0), y: v3(0, 1, 0) })), dark));
     for (let i = 0; i < 7; i++) {
       const z = mix(z0 + 0.12, z1 - 0.12, i / 6), x = s * (X(z) - 0.012);
-      m.add(lathe([[0.012, -0.16], [0.016, 0.02], [0.03, 0.035], [0.02, 0.06], [0.028, 0.12], [0.022, 0.16], [0, 0.175]], stuff('beam', 'honey', 0.95), { sides: 7 }), move(x, y, z));
+      m.add(lathe([[0.012, -0.16], [0.016, 0.02], [0.03, 0.035], [0.02, 0.06], [0.028, 0.13], [0, 0.175]], stuff('beam', 'honey', 0.95), { sides: 6 }), move(x, y, z));
       if (i % 2 === 0) for (const w of [0, 1]) {
         const r = 0.055 + w * 0.016, L = 0.24 + w * 0.04 + rnd() * 0.05;
-        m.add(tube(ring(14, (a) => v3(x - s * (0.03 + w * 0.02), y - 0.02 - L / 2 + Math.cos(a) * L / 2, z + Math.sin(a) * r * (1.25 - 0.5 * Math.cos(a)))), 0.0155, rope, { sides: 5, closed: true }));
+        m.add(tube(ring(10, (a) => v3(x - s * (0.03 + w * 0.02), y - 0.02 - L / 2 + Math.cos(a) * L / 2, z + Math.sin(a) * r * (1.25 - 0.5 * Math.cos(a)))), 0.017, rope, { sides: 4, closed: true }));
       }
     }
   }
   // the anchors at the bow
   for (const s of [-1, 1]) {
     const zc = -6.75, y = DECK.fore + 0.62, p = hull(zc, y, v3()), out = v3(1, 0.1, -0.35).normalize();
-    const a = p.clone().addScaledVector(out, -0.5), b = p.clone().addScaledVector(out, 0.62), o = new Mesh();
+    const a = p.clone().addScaledVector(out, -0.12), b = p.clone().addScaledVector(out, 0.62), o = new Mesh();
     const len = a.distanceTo(b), q = new THREE.Matrix4().makeBasis(out.clone(), v3(0, 1, 0).addScaledVector(out, -out.y).normalize(), out.clone().cross(v3(0, 1, 0)).normalize()).setPosition(a.clone().lerp(b, 0.5));
     o.add(box(len, 0.17, 0.17, stuff('beam', 'beam'), { bevel: 0.025 }), q);
     o.add(plate(circle(0.075, 12), 0.03, stuff('gold', 'gold'), { bevel: 0.012 }), new THREE.Matrix4().multiplyMatrices(q, move(len / 2 - 0.005, 0, 0, 0, Math.PI / 2, 0)));
@@ -638,17 +647,17 @@ function gear(m, glow) {
   for (const s of [-1, 1]) for (const zn of [-5.4, -3.6, 2.0, 3.7, 5.4]) {
     const y = sheer(zn) - 0.58, o = new Mesh(), b = bendSide(zn, y);
     const sq = (h) => { const r = 0.05; return [[-h, -h + r], [-h + r, -h], [h - r, -h], [h, -h + r], [h, h - r], [h - r, h], [-h + r, h], [-h, h - r]]; };
-    o.add(plate(sq(0.245), 0.05, dark, { bevel: 0.015, holes: [sq(0.195)] }), null, b);
+    o.add(plate(sq(0.245), 0.03, dark, { bevel: 0.012 }), null, b);
     o.add(plate(sq(0.19), 0.045, stuff('paint', 'crimson'), { bevel: 0.012 }), null, b);
-    o.add(plate(sq(0.12), 0.058, stuff('gold', 'gold'), { bevel: 0.01, holes: [sq(0.095)] }), null, b);
-    o.add(lathe([[0.05, 0.04], [0.045, 0.065], [0.02, 0.08], [0, 0.083]], stuff('gold', 'gold'), { sides: 10 }), move(0, 0, 0, Math.PI / 2, 0, 0), b);
-    for (const x of [-0.12, 0.12]) o.add(box(0.045, 0.16, 0.03, iron, { bevel: 0.008 }), move(x, 0.19, 0.055), b);
+    o.add(plate(sq(0.125), 0.053, stuff('gold', 'gold'), { bevel: 0.008, holes: [sq(0.095)] }), null, b);
+    o.add(lathe([[0.05, 0.04], [0.045, 0.065], [0, 0.083]], stuff('gold', 'gold'), { sides: 8 }), move(0, 0, 0, Math.PI / 2, 0, 0), b);
+    for (const x of [-0.12, 0.12]) o.add(box(0.045, 0.16, 0.03, iron, { bevel: 0 }), move(x, 0.19, 0.045), b);
     m.add(o, s < 0 ? MIRROR : null);
   }
   // the cabin's side windows, over the painted band
   for (const s of [-1, 1]) for (const zn of [5.0, 6.35]) {
     const y = sheer(zn) + BAND + 0.1, o = new Mesh(), g = new Mesh(), b = bendSide(zn, y), gold = stuff('gold', 'gold');
-    o.add(plate(arch(0.24, 0.3, 10), 0.075, gold, { bevel: 0.02, holes: [arch(0.175, 0.3, 10)] }), null, b);
+    o.add(plate(archFrame(0.175, 0.3, 0.065), 0.075, gold, { bevel: 0.02 }), null, b);
     o.add(box(0.6, 0.055, 0.13, gold, { bevel: 0.016, cuts: 2 }), move(0, -0.035, 0.04), b);
     o.add(box(0.022, 0.42, 0.05, gold, { bevel: 0.006 }), move(0, 0.21, 0.02), b);
     g.add(pane(arch(0.18, 0.3, 10)), move(0, 0, 0.018), b);
@@ -672,7 +681,7 @@ function gear(m, glow) {
   m.add(lathe([[0.118, 0.27], [0.126, 0.3], [0.118, 0.33]], stuff('gold', 'gold'), { sides: 14 }), move(GUN.x, DECK.fore, GUN.z));
   // shot in a rack by the bow, cannonballs like fruit
   { const s = at('shot'), [x, z] = mid(s); const w = s.x[1] - s.x[0], d = s.z[1] - s.z[0]; m.add(box(w, 0.09, d, dark, { bevel: 0.02 }), move(x, DECK.fore + 0.045, z));
-    const B = lathe(Array.from({ length: 8 }, (_, i) => [Math.sin(i / 7 * Math.PI) * 0.085, -Math.cos(i / 7 * Math.PI) * 0.085]), stuff('iron', 'iron', 0.75), { sides: 10, hard: 90 });
+    const B = lathe(Array.from({ length: 7 }, (_, i) => [Math.sin(i / 6 * Math.PI) * 0.085, -Math.cos(i / 6 * Math.PI) * 0.085]), stuff('iron', 'iron', 0.75), { sides: 9, hard: 90 });
     for (const [a, b, c] of [[-0.09, 0.15, -0.18], [-0.09, 0.15, 0], [-0.09, 0.15, 0.18], [0.09, 0.15, -0.18], [0.09, 0.15, 0], [0.09, 0.15, 0.18], [0, 0.28, -0.09], [0, 0.28, 0.09]]) m.add(B, move(x + a, DECK.fore + b, z + c)); }
   coil(m, move(-1.25, DECK.fore, -7.1), 0.24, 4);
   coil(m, move(2.12, DECK.quarter, 5.2), 0.2, 3);
@@ -690,7 +699,7 @@ function rudder() {
 function wheel() {
   const m = new Mesh(), wood = stuff('beam', 'beam', 1.2), gold = stuff('gold', 'gold'), R = WHEEL.r, N = 10;
   const turnz = (o, z = 0) => m.add(o, move(0, 0, z, Math.PI / 2, 0, 0));
-  const rim = (r0, r1, h, s, e = 0.012) => lathe([[r0, -h + e], [r0 + e, -h], [r1 - e, -h], [r1, -h + e], [r1, h - e], [r1 - e, h], [r0 + e, h], [r0, h - e], [r0, -h + e]], s, { sides: 36, hard: 50 });
+  const rim = (r0, r1, h, s, e = 0.012) => lathe([[r0, -h + e], [r0 + e, -h], [r1 - e, -h], [r1, -h + e], [r1, h - e], [r1 - e, h], [r0 + e, h], [r0, h - e], [r0, -h + e]], s, { sides: 30, hard: 50 });
   turnz(rim(R * 0.68, R * 0.86, 0.036, wood)); turnz(rim(R * 0.735, R * 0.805, 0.043, gold, 0.008));
   turnz(lathe([[0, -0.08], [0.08, -0.075], [0.12, -0.05], [0.12, 0.05], [0.085, 0.075], [0.045, 0.085], [0.03, 0.11], [0, 0.118]], wood, { sides: 16 }));
   turnz(lathe([[0.05, 0.083], [0.055, 0.1], [0.035, 0.12], [0, 0.128]], gold, { sides: 14 })); turnz(rim(0.112, 0.13, 0.03, gold, 0.006));
@@ -712,7 +721,7 @@ function gunBarrel() {
   // turned along +y, its mouth at the top, then laid down looking forward
   const P = [[0, -0.6], [0.035, -0.59], [0.05, -0.555], [0.035, -0.515], [0.03, -0.49], [0.1, -0.475], [0.15, -0.44], [0.172, -0.4], [0.172, -0.355], [0.155, -0.345], [0.152, -0.1], [0.165, -0.09], [0.165, -0.05], [0.142, -0.04], [0.135, 0.18], [0.146, 0.19], [0.146, 0.225], [0.124, 0.235], [0.102, 0.66], [0.112, 0.675], [0.112, 0.7], [0.104, 0.715], [0.122, 0.78], [0.14, 0.83], [0.142, 0.86], [0.125, 0.885], [0.075, 0.885], [0.07, 0.87]];
   const o = lathe(P, br, { sides: 18 });
-  o.add(lathe([[0.071, 0.88], [0.066, 0.6], [0, 0.58]], stuff('paint', 'soot'), { sides: 12 }));
+  o.add(lathe([[0.071, 0.88], [0.066, 0.6], [0, 0.58]].reverse(), stuff('paint', 'soot'), { sides: 12, up: true }));
   o.add(tube([v3(-0.25, 0, 0), v3(0.25, 0, 0)], 0.043, br, { sides: 10, caps: true }));
   for (const s of [-1, 1]) o.add(tube(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return v3(s * 0.05, 0.02 + Math.cos(a) * 0.075, 0.13 + Math.sin(a) * 0.06); }), 0.014, br, { sides: 6 }));
   o.add(lathe([[0.02, -0.38], [0.02, -0.37]], br, { sides: 6 }));
@@ -730,7 +739,7 @@ function boom() {
   turnz(L - 0.16, 0.094, 0.06, gold); turnz(RIG.boom.sheet, 0.112, 0.035, iron); turnz(1.0, 0.108, 0.035, iron);
   m.add(lathe([[0, 0.085], [0.05, 0.08], [0.075, 0.05], [0.075, -0.05], [0.05, -0.08], [0, -0.085]], stuff('beam', 'beamDark', 1.2), { sides: 9 }), move(0, -0.19, RIG.boom.sheet));
   // the lacing that holds the foot of the sail
-  for (let z = 0.9; z < L - 0.5; z += 0.62) m.add(tube(ring(8, (a) => v3(Math.sin(a) * 0.115, 0.03 + Math.cos(a) * 0.125, z + Math.sin(a) * 0.05)), 0.011, rope, { sides: 4, closed: true }));
+  for (let z = 0.9; z < L - 0.5; z += 0.62) m.add(tube(ring(7, (a) => v3(Math.sin(a) * 0.118, 0.03 + Math.cos(a) * 0.128, z + Math.sin(a) * 0.05)), 0.012, rope, { sides: 3, closed: true }));
   return m;
 }
 function jaws(m, wood, iron) {
@@ -746,21 +755,32 @@ function gaff() {
   jaws(m, wood, iron);
   const turnz = (z, r, w, s) => m.add(lathe([[r - 0.02, -w], [r, -w], [r, w], [r - 0.02, w]], s, { sides: 10 }), move(0, 0, z, Math.PI / 2, 0, 0));
   turnz(L - 0.13, 0.08, 0.05, gold); for (const z of RIG.gaff.halyards) turnz(z, 0.092, 0.03, iron);
-  for (let z = 0.8; z < L - 0.35; z += 0.55) m.add(tube(ring(8, (a) => v3(Math.sin(a) * 0.092, -0.03 + Math.cos(a) * 0.105, z + Math.sin(a) * 0.05)), 0.011, rope, { sides: 4, closed: true }));
+  for (let z = 0.8; z < L - 0.35; z += 0.55) m.add(tube(ring(7, (a) => v3(Math.sin(a) * 0.095, -0.03 + Math.cos(a) * 0.108, z + Math.sin(a) * 0.05)), 0.012, rope, { sides: 3, closed: true }));
   return m;
 }
 /** One metre of rope along +y, for the lines the game stretches between two moving points. */
 const line = () => tube([v3(0, 0, 0), v3(0, 0.5, 0), v3(0, 1, 0)], 1, { ...stuff('rope', 'rope') }, { sides: 5 });
 
+/** A wooden ring round the mast, tied to the edge of the sail behind it. */
+function hoop() {
+  const m = new Mesh(), wood = stuff('beam', 'beam', 1.05), rope = stuff('rope', 'rope');
+  m.add(tube(ring(12, (a) => v3(Math.sin(a) * 0.3, Math.cos(a) * 0.03, 0.03 + Math.cos(a) * 0.3)), 0.022, wood, { sides: 5, closed: true }));
+  m.add(tube(ring(6, (a) => v3(0.0, 0.02 + Math.sin(a) * 0.05, 0.345 + Math.cos(a) * 0.04)), 0.012, rope, { sides: 4, closed: true }));
+  return m;
+}
+
 /** Every mesh of the ship: { name: { mesh, at: pivot } }. */
 export function build() {
   const body = new Mesh(), glow = new Mesh();
-  hullSides(body); bulwarkInside(body); rail(body); stern(body, glow); backbone(body); decks(body); breaks(body, glow);
-  mast(body, glow); bowsprit(body); figurehead(body); gear(body, glow);
+  for (const part of [hullSides, bulwarkInside, rail, stern, backbone, decks, breaks, mast, bowsprit, figurehead, gear]) {
+    const was = body.i.length;
+    part(body, glow);
+    if (process.env.AUDIT) console.log('  ', part.name.padEnd(14), (body.i.length - was) / 3);
+  }
   return {
     body: { mesh: body, at: [0, 0, 0] }, glow: { mesh: glow, at: [0, 0, 0] },
     rudder: { mesh: rudder(), at: [0, 0, 7.4] }, wheel: { mesh: wheel(), at: [WHEEL.x, WHEEL.y, WHEEL.z] },
     'gun-yoke': { mesh: gunYoke(), at: [GUN.x, GUN.y, GUN.z] }, 'gun-barrel': { mesh: gunBarrel(), at: [GUN.x, GUN.y, GUN.z] },
-    boom: { mesh: boom(), at: [MAST.x, RIG.boom.y, MAST.z] }, gaff: { mesh: gaff(), at: [MAST.x, 0, MAST.z] }, line: { mesh: line(), at: [0, 0, 0] },
+    boom: { mesh: boom(), at: [MAST.x, RIG.boom.y, MAST.z] }, gaff: { mesh: gaff(), at: [MAST.x, 0, MAST.z] }, line: { mesh: line(), at: [0, 0, 0] }, hoop: { mesh: hoop(), at: [0, 0, 0] },
   };
 }

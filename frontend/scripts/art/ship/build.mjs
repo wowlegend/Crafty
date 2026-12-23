@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { build } from './ship.mjs';
 import { random } from './kit.mjs';
 
@@ -61,6 +61,13 @@ function view(bytes, count, stride, mode) {
   views.push(v);
   return views.length - 1;
 }
+/** Take out the triangles nobody would miss: `ERR` metres off, or as much again in shine, grain or shade. */
+const ERR = +(process.env.ERR ?? 0.005);
+function thin(index, verts, locked) {
+  const P = new Float32Array(verts.length * 3), A = new Float32Array(verts.length * 8);
+  verts.forEach((v, i) => { for (let q = 0; q < 3; q++) { P[i * 3 + q] = v[q] * STEP; A[i * 8 + q] = v[3 + q] / 127; A[i * 8 + 5 + q] = v[8 + q] / 255; } A[i * 8 + 3] = v[6] * UV; A[i * 8 + 4] = v[7] * UV / 8; });
+  return MeshoptSimplifier.simplifyWithAttributes(index, P, 3, A, 8, [0.018, 0.018, 0.018, 0.5, 0.5, 0.035, 0.035, 0.035], locked, 0, ERR, ['ErrorAbsolute'])[0];
+}
 for (const [name, { mesh: m, at }] of Object.entries(parts)) {
   // one vertex for each corner that is the same in every way
   const seen = new Map(), map = new Uint32Array(m.count), keep = [];
@@ -68,8 +75,10 @@ for (const [name, { mesh: m, at }] of Object.entries(parts)) {
   for (let i = 0; i < m.count; i++) { const v = V(i), k = v.join(); let j = seen.get(k); if (j === undefined) { j = keep.length; keep.push(v); seen.set(k, j); } map[i] = j; }
   let index = new Uint32Array(m.i.length); m.i.forEach((x, i) => { index[i] = map[x]; });
   index = index.filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; });
+  const locked = new Uint8Array(keep.length); for (const [a, z] of m.keep) for (let i = a; i < z; i++) locked[map[i]] = 1;
+  index = thin(index, keep, locked);
   const [order, unique] = MeshoptEncoder.reorderMesh(index, true, true);
-  const n = unique, V2 = new Array(n);
+  const n = unique, V2 = new Array(n); // only the corners still in use
   keep.forEach((v, i) => { if (order[i] !== 0xffffffff) V2[order[i]] = v; });
   const P = new Int16Array(n * 4), N = new Int8Array(n * 4), U = new Float32Array(n * 2), C = new Uint8Array(n * 4);
   V2.forEach((v, i) => { P.set(v.slice(0, 3), i * 4); N.set(v.slice(3, 6), i * 4); U.set([v[6] * UV, v[7] * UV / 8], i * 2); C.set([v[8], v[9], v[10], 255], i * 4); });

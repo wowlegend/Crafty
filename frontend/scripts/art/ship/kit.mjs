@@ -3,6 +3,7 @@
 // across it, tinted so the row's mean comes out at the palette's colour.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { MeshoptSimplifier } from 'meshoptimizer';
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 export const PAL = read('./palette.json');
@@ -34,7 +35,7 @@ export function plank(colour, spread = 0.1, shade = 1) {
 const pingpong = (x) => { const t = Math.abs(x) % 2; return t > 1 ? 2 - t : t; };
 
 export class Mesh {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.keep = []; }
   get count() { return this.p.length / 3; }
   /** u in metres along the stuff, k 0..1 across its row. */
   vert(p, n, s, u, k, shade = 1) {
@@ -57,6 +58,7 @@ export class Mesh {
   /** Add another mesh, moved by `m` (a Matrix4) or bent by `bend(point, normal)`. */
   add(o, m = null, bend = null) {
     const at = this.count, p = v3(), n = v3();
+    if (o.whole) this.keep.push([at, at + o.count]);   // carved work, thinned already
     const nm = m ? new THREE.Matrix3().getNormalMatrix(m) : null;
     const flip = m && m.determinant() < 0;
     for (let k = 0; k < o.count; k++) {
@@ -116,8 +118,11 @@ export function box(w, h, d, s, { bevel = 0.012, grain = null, cuts = 1 } = {}) 
 
 /** Turned work round +y: `profile` is [radius, y] pairs; a turn sharper than `hard` degrees keeps its edge. `flute` lets
  *  the radius change round the circle. */
-export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute = null, arc = Math.PI * 2 } = {}) {
-  const m = new Mesh(), P = profile.map(([r, y]) => [r, y]);
+export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute = null, arc = Math.PI * 2, up = false } = {}) {
+  const m = new Mesh();
+  // Listed from the top or the bottom, its skin faces out; `up` is for a flat top, which has no out.
+  const turn = [...profile, [0, profile.at(-1)[1]], [0, profile[0][1]]].reduce((a, p, i, l) => { const q = l[(i + 1) % l.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const P = (up ? profile[0][0] < profile.at(-1)[0] : turn < 0) ? [...profile].reverse() : profile;
   const slope = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
   const u0 = rnd() * SHEET.u;
   let run = rnd() * 0.3, prev = null;
@@ -273,8 +278,10 @@ export function curve(pts, { closed = true, k = 5 } = {}) {
 }
 export const mirrored = (half) => [...half, ...half.filter((p) => p[0] > 1e-6).reverse().map((p) => [-p[0], ...p.slice(1)])];
 
-/** Soft clay: the zero surface of `field(x, y, z)` (metres, negative inside) in a box of cells `cell` wide. */
-export function clay(field, lo, hi, cell, s, { tint = null } = {}) {
+await MeshoptSimplifier.ready;
+/** Soft clay: the zero surface of `field(x, y, z)` (metres, negative inside) in a box of cells `cell`
+ *  wide, then thinned to the share `keep` of its triangles where it is flattest. */
+export function clay(field, lo, hi, cell, s, { tint = null, keep = 1 } = {}) {
   const N = [0, 1, 2].map((a) => Math.ceil((hi[a] - lo[a]) / cell) + 1), at = (i, j, k) => (i * N[1] + j) * N[2] + k;
   const F = new Float32Array(N[0] * N[1] * N[2]);
   for (let i = 0; i < N[0]; i++) for (let j = 0; j < N[1]; j++) for (let k = 0; k < N[2]; k++) F[at(i, j, k)] = field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
@@ -302,5 +309,6 @@ export function clay(field, lo, hi, cell, s, { tint = null } = {}) {
     if (a !== F[at(i, j + 1, k)] < 0) m.quad(id[at(i, j, k)], id[at(i - 1, j, k)], id[at(i - 1, j, k - 1)], id[at(i, j, k - 1)]);
     if (a !== F[at(i, j, k + 1)] < 0) m.quad(id[at(i, j, k)], id[at(i - 1, j, k)], id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)]);
   }
+  if (keep < 1) m.i = Array.from(MeshoptSimplifier.simplify(new Uint32Array(m.i), new Float32Array(m.p), 3, Math.floor(m.i.length * keep / 3) * 3, 0.02)[0]);
   return m;
 }
