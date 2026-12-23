@@ -45,6 +45,7 @@ export function makeMissions(deps) {
     const p = getState().playerPosition;
     if (!p) return null;
     const was = getState().missionHere;
+    for (const run of all) if (run.claims?.()) return run.id;
     for (const run of all) {
       const c = run.middle(), wake = run.wake ?? WAKE_M;
       if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
@@ -75,7 +76,7 @@ export function makeMissions(deps) {
     },
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
-    sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
+    sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
     use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
     stones: again.stones,
     catches: () => all.some((run) => run.catches?.()),

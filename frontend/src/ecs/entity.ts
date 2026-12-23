@@ -133,6 +133,8 @@ interface Body extends Marks {
   /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
   missionBoss?: boolean;
   missionSize?: number;
+  /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
+  missionFloor?: number;
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;

@@ -9,6 +9,8 @@ import { BEAM, overRock, riftSite } from './site.ts';
 import { BOONS, BOON_IDS, boonNumber, isGold, offerThree, type Boons } from './boons.ts';
 import { FRESH, isBossWave, payOf, sanitize, step, strengthOf, waveOf } from './rules.ts';
 import { powersOf } from './powers.ts';
+import { makeRift } from './run.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
 import { wall } from './rock.ts';
 
 describe('where the Rift hangs', () => {
@@ -51,6 +53,28 @@ describe('a run', () => {
       expect(waveOf(w, 3).foes.length).toBeGreaterThan(foes.length);
     }
     expect(payOf(5, false).crate).toBe(true);
+  });
+});
+
+describe('one run after another', () => {
+  it('starts the second at its own first wave after a fall in the middle of a fight', () => {
+    const site = { x: 0, z: 0, floor: 98, turn: 0 };
+    const mobs: { id: number; mission: string; health: number }[] = [];
+    let t = 1000, id = 0;
+    useGameStore.setState({
+      missions: {}, isAlive: true, missionHere: 'rift', playerPosition: { x: 0, y: 99.8, z: 8 },
+      spawnMob: () => { const e = { id: ++id, mission: 'rift', health: 50, position: { x: 0, y: 98.5, z: 0 } }; mobs.push(e); return e; },
+    } as never);
+    const run = makeRift({ getState: useGameStore.getState, setState: useGameStore.setState, sites: () => ({ rift: site }), mobs: () => mobs, remove: (e: never) => mobs.splice(mobs.indexOf(e), 1), now: () => t } as never);
+    const pass = (ms: number) => { for (let k = 0; k < ms; k += 250) { t += 250; run.tick(); } };
+    for (let n = 0; n < 2; n++) {
+      run.use();
+      pass(6000);
+      expect([run.record().run?.wave, run.record().run?.phase, mobs.length > 0]).toEqual([1, 'fight', true]);
+      run.ask('end');
+      pass(1000);
+      expect(mobs.length).toBe(0);
+    }
   });
 });
 
