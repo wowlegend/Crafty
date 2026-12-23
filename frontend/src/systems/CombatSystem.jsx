@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
@@ -17,6 +17,7 @@ import { provokeCreature } from '../game/mobTypes.js';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { hitstopForHit } from '../game/hitstop.js';
 import { riposteDamage } from '../game/perfectDodge.js';
+import { glassDealt } from '../game/relics.js';
 import { worldNow } from '../game/worldClock.js';
 import { nextSpawnId } from './_npcShared';
 import { playerSensePoint } from './playerSensePoint.js';
@@ -36,6 +37,7 @@ const _from = { x: 0, y: 0, z: 0 };
 // from SimplifiedNPCSystem.jsx (v6 de-monolith A1.8); behavior unchanged. Keeps its orchestrator props
 // (setDamageNumbers/setShockwaves/damageId). XP-orb spawn uses nextSpawnId() from ./_npcShared (A1.5).
 export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
+  const counterSaidAt = useRef(-Infinity); // one word for a blow that countered several
   const { playHit } = useGameSounds();
   useEffect(() => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
@@ -109,6 +111,8 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
       if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+
+      if (isPlayerSource(source)) damage = Math.round(damage * glassDealt(useGameStore.getState()));
 
       // THE RIPOSTE (game/perfectDodge.js): a mob a perfect dodge staggered takes 1.5x from the PLAYER's damage —
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
@@ -190,7 +194,10 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
           const at = [entity.position.x, entity.position.y + 0.6, entity.position.z];
           store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
           store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
-          if (reels === 'counter') setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+          if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
+            counterSaidAt.current = performance.now();
+            setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+          }
         }
       }
 

@@ -11,6 +11,7 @@ import { takeTick } from '../game/frameStep.js';
 import { besidePlayer, settledAt } from '../game/beside.ts';
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 import { me } from '../net/players.js';
+import { playerBlow } from '../utils/combat.js';
 import { groundForMover } from '../game/mobFloor.js';
 
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
@@ -21,7 +22,7 @@ const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :
  * transiently: positions ground-snapped (the worker-reply precedent), attacks via
  * damageMob(...,'ally') (no hitstop/shake/XP — the M1 attribution contract) + the
  * victim's isAggro set (persists through the worker; the siege turns toward the fight).
- * NO voxel/worker seams (noremesh-gated).
+ * NO voxel/worker seams.
  */
 export function SquadAISystem() {
   const accumRef = useRef(0);
@@ -65,7 +66,7 @@ export function SquadAISystem() {
       const a = ally(at.id);
       a.lastAllyAttack = now; // the cooldown, on R3F's clock; its body strikes on the world's
       a.lastAttackTime = worldNow();
-      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally');
+      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
     }

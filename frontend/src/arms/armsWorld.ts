@@ -1,17 +1,17 @@
 // armsWorld.ts — what a weapon leaves in the world once it has been swung: a thrown axe, a wave of light off a great
 // sword, shards about to reach the next frozen monster, bolts, rings and ice. Plain records in module state, stepped on
 // world time by arms/ArmsVfx.jsx, which draws them; nothing here touches React or THREE.
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
-import { mobsQuery } from '../ecs/world';
-import { GameMethods } from '../GameMethods';
-import { canPlayerDamage } from '../combat/targeting.js';
+import { mobsQuery } from '../ecs/world.ts';
+import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
+import { canPlayerDamage } from '../combat/targeting.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { worldNow } from '../game/worldClock.js';
-import { bodySizeOf } from '../game/mobSlide.js';
 import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.ts';
-import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.js';
+import { worldNow } from '../game/worldClock.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
+import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
 
 /** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
 export interface Flight extends Point {
@@ -36,11 +36,11 @@ export interface Flight extends Point {
 }
 export const flights: Flight[] = [];
 /** Blows due later on the world clock. */
-const due: { at: number; id: number; damage: number }[] = [];
+const due: { at: number; id: EntityId; damage: number; type?: DamageKind; source?: DamageSource }[] = [];
 
-export type PictureKind = 'burst' | 'bolt' | 'nova' | 'quake' | 'whirl' | 'gust' | 'thrust';
-/** What a picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends. */
-interface Look extends Point { r?: number; dx?: number; dz?: number; tx?: number; ty?: number; tz?: number; color?: string; seed?: number }
+export type PictureKind = 'burst' | 'bolt' | 'nova' | 'quake' | 'whirl' | 'gust' | 'thrust' | 'flash';
+/** What a picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends, `wide` how thick it is. */
+interface Look extends Point { r?: number; dx?: number; dz?: number; tx?: number; ty?: number; tz?: number; wide?: number; color?: string; seed?: number }
 export interface Picture extends Look { kind: PictureKind; at: number; life: number }
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
@@ -98,8 +98,8 @@ export function throwShards(at: Point, maxHealth: number) {
   }
 }
 
-/** A blow of `damage` on `id` after `ms` of world time. */
-export const strikeLater = (id: number, damage: number, ms: number) => { due.push({ at: worldNow() + ms, id, damage }); };
+/** A blow of `damage` on `id` after `ms` of world time; `source` as damageMob's. */
+export const strikeLater = (id: EntityId, damage: number, ms: number, type: DamageKind = 'iceball', source: DamageSource = 'player') => { due.push({ at: worldNow() + ms, id, damage, type, source }); };
 
 /** One frame: `dt` world seconds, `player` where a thrown axe comes back to, `floorAt` the ground whose walls stop a blow. */
 export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFloor'] = null) {
@@ -107,7 +107,7 @@ export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFl
   for (let i = due.length - 1; i >= 0; i--) {
     if (due[i].at > now) continue;
     const [d] = due.splice(i, 1);
-    GameMethods.damageMob?.(d.id, d.damage, 'iceball', 'player', false);
+    GameMethods.damageMob?.(d.id, d.damage, d.type || 'iceball', d.source || 'player', false);
   }
   for (let i = pictures.length - 1; i >= 0; i--) if (now - pictures[i].at > pictures[i].life) pictures.splice(i, 1);
   if (dt <= 0) return;

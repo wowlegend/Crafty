@@ -623,3 +623,7 @@ def make():
 
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'wave', 1.6, wave_), bake(r, 'work', 2.8, work, True)]
     return Character('hub-merchant', r, sh, clips, scale=SCALE, lift=-0.5, extras={'walkMps': WALK_MPS})
+
+
+# What each colour is made of (matter.py).
+MATTER = {SKIN: 'skin', ROSE: 'skin', HAIR: 'hair', TEAL: 'cloth', TEAL2: 'cloth', SAFF: 'cloth', GOLD: 'metal', RED: 'cloth', LEATHER: 'leather', HAT: 'leather', TROUSER: 'cloth', BOOT: 'leather', CREAM: 'cloth', '*': 'smooth'}
