@@ -20,10 +20,6 @@ on:
 permissions:
   contents: write # the pictures, outside refs/heads
 
-concurrency:
-  group: coop-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     working-directory: frontend
@@ -35,7 +31,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
-      matrix: { include: [{ side: host, os: ubuntu-24.04 }, { side: join, os: ubuntu-24.04 }] }
+      matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -56,6 +52,7 @@ jobs:
   together:
     name: two players · real GPU
     if: github.event_name == 'pull_request'
+    concurrency: { group: 'coop-together-${{ github.ref }}', cancel-in-progress: true } # not the live check: it can wait long for its Mac
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -84,6 +81,7 @@ jobs:
   far-apart:
     name: two players · slow and lossy link
     if: github.event_name == 'pull_request'
+    concurrency: { group: 'coop-far-apart-${{ github.ref }}', cancel-in-progress: true }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

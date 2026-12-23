@@ -9,6 +9,7 @@ import { useT } from '../../i18n/i18n.js';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
 import { goToWorld } from '../../game/worldSwitch.js';
+import { offered } from '../../net/invited.js';
 import { net } from '../../net/role.js';
 import { Wordmark } from './Wordmark.jsx';
 import { TitleBackdrop } from './TitleBackdrop.jsx';
@@ -78,7 +79,7 @@ export function TitleScreen({ onPlay, onOpen }) {
           </div>
           {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => goToWorld({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => goToWorld({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
-          {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
+          {offered && !visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
         </m.nav>

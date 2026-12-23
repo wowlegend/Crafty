@@ -45,7 +45,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
 
   try {
     // The host opens their world from the title and starts to play. Their world has something built in it.
-    await bootDev(host);
+    await bootDev(host, { path: '/?coop' });
     await host.getByTestId('title-friends').click();
     await shot(host, '1-friends-panel');
     await host.getByTestId('coop-open').click();
@@ -185,7 +185,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await shot(guest, '12-visit-over');
     const coins = await store(guest, (s) => s.getState().coins);
     await guest.getByTestId('coop-home').click();
-    await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
+    await guest.waitForFunction(() => !location.search.includes('join') && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
     expect(own).toEqual([coins, null]);
   } catch (e) {
