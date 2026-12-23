@@ -30,7 +30,7 @@ const BLADES_RAD_S = 3.1;
 /** What a relic nobody needs any more is worth. */
 export const SPARE_COINS = 60;
 /** The chance that a kill brings a relic, by who fell, and the kill by which one always has. */
-const CHANCE: Record<string, number> = Object.freeze({ captain: 1, ember: 0.4, brute: 0.12, any: 0.02 });
+const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.4, ember: 0.4, brute: 0.12, any: 0.02 });
 const FIRST_BY = 16;
 const NEXT_BY = 35;
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { dawnReward, DAWN_XP_PER_NIGHT, DAWN_COINS_PER_NIGHT } from '../../src/game/dayNight.ts';
+import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.ts';
 import { getItemRarity } from '../../src/data/items.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
@@ -59,6 +60,15 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     expect(s.totalXP).toBe(before + expected.xp);              // XP granted
     expect(s.coins).toBe(expected.coins);                      // coins granted
     expect(s.inventory.blocks[expected.lootItem]).toBe(1);     // one loot drop
+  });
+
+  it('pays no coins for getting through a blood moon: its monsters carried them', () => {
+    useGameStore.setState({ worldSeed: 7 });
+    const r = useGameStore.getState().grantDawnReward(FIRST_BLOOD_NIGHT);
+    expect(r).toMatchObject({ xp: dawnReward(FIRST_BLOOD_NIGHT).xp, coins: 0, lootItem: dawnReward(FIRST_BLOOD_NIGHT).lootItem });
+    expect(useGameStore.getState().coins).toBe(0);
+    useGameStore.getState().grantDawnReward(FIRST_BLOOD_NIGHT + 1);
+    expect(useGameStore.getState().coins, 'the next, ordinary night paid nothing').toBe(dawnReward(FIRST_BLOOD_NIGHT + 1).coins);
   });
 
   it('returns the reward descriptor so the caller can render a toast', () => {

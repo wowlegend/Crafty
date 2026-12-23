@@ -20,7 +20,7 @@ import type { Point } from '../types/place.ts';
 
 /** What lies on the ground to be picked up: an XP orb or a drop (ecs/entity.ts). */
 interface Pickup { age: number; position: Point; velocity: Point }
-export interface Step { readonly collected: boolean; readonly expired?: boolean }
+export interface Step { readonly collected: boolean; readonly expired?: boolean; /** It reached the ground this frame (night/spoils.ts, whose drops step themselves). */ readonly landed?: boolean }
 export interface StepCtx { playerPos: Point; groundYAt?: ((x: number, z: number, y: number) => number | null) | null }
 
 /** World seconds a pickup waits for the player (it ages on the world clock, so a pause or a hitstop does not spend it). */

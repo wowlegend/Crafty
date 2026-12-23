@@ -34,7 +34,7 @@ function Tag({ entity }) {
   const barMatRef = useRef();
   // [rank, height]: the tag's height over the mob (eliteLook.js nametagY), worked out again only if its rank changes.
   const lift = useRef(null);
-  // [locale, name]: worked out again only if the language changes.
+  // [locale, rank, name]: worked out again only if one of them changes.
   const said = useRef(null);
   useFrame(({ camera }) => {
     const g = groupRef.current;
@@ -46,8 +46,8 @@ function Tag({ entity }) {
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
-    if (!said.current || said.current[0] !== locale) said.current = [locale, entityName(t, entity)];
-    const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac, said.current[1]);
+    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
+    const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac, said.current[2]);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;

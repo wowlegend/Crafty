@@ -12,6 +12,7 @@ import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { dayPhase } from '../game/dayPhase.ts';
+import { bloodMoonUp } from '../game/bloodMoon.ts';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { Icon } from './primitives/index.ts';
 import { GLYPHS } from './primitives/glyphs.ts';
@@ -39,7 +40,7 @@ const DayRim = React.memo(() => {
       const deg = Math.round(p.markerAngleDeg);
       orbit.current.style.transform = `rotate(${deg}deg)`;
       orb.current.style.transform = `rotate(${-deg}deg)`;
-      root.current.dataset.phase = p.duskApproaching ? 'dusk' : p.isDay ? 'day' : 'night';
+      root.current.dataset.phase = p.duskApproaching ? 'dusk' : p.isDay ? 'day' : bloodMoonUp(useGameStore.getState()) ? 'blood' : 'night';
     };
     apply();
     const id = setInterval(apply, 1000);

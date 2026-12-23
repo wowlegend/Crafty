@@ -60,12 +60,11 @@ const FEATURES: Record<string, (d: MobDims) => FeatureBox[]> = {
     ...humanoidArms(d, { tone: 'bone' }), // bony arms at the sides
   ],
   // charred night-siege husk -> a jagged charred head-CREST (a 3-spike crown, centre tallest, sides
-  // splayed) on the head top — reads front-on (unlike a back-crest, which a front view hides). `crest`: an
-  // elite husk wears this crown in ember in place of the elite crest (src/night/eliteLook.js), at the same spot.
+  // splayed) on the head top — reads front-on (unlike a back-crest, which a front view hides).
   emberhusk: (d) => [
-    { box: [d.headW * 0.16, d.headH * 0.70, d.headD * 0.18], pos: [-d.headW * 0.30, d.bodyH + d.headH * 1.12, d.bodyD / 3], rot: [0, 0, 0.32], tone: 'dark', crest: true },
-    { box: [d.headW * 0.16, d.headH * 0.90, d.headD * 0.18], pos: [0, d.bodyH + d.headH * 1.22, d.bodyD / 3], rot: [0, 0, 0], tone: 'dark', crest: true },
-    { box: [d.headW * 0.16, d.headH * 0.70, d.headD * 0.18], pos: [d.headW * 0.30, d.bodyH + d.headH * 1.12, d.bodyD / 3], rot: [0, 0, -0.32], tone: 'dark', crest: true },
+    { box: [d.headW * 0.16, d.headH * 0.70, d.headD * 0.18], pos: [-d.headW * 0.30, d.bodyH + d.headH * 1.12, d.bodyD / 3], rot: [0, 0, 0.32], tone: 'dark' },
+    { box: [d.headW * 0.16, d.headH * 0.90, d.headD * 0.18], pos: [0, d.bodyH + d.headH * 1.22, d.bodyD / 3], rot: [0, 0, 0], tone: 'dark' },
+    { box: [d.headW * 0.16, d.headH * 0.70, d.headD * 0.18], pos: [d.headW * 0.30, d.bodyH + d.headH * 1.12, d.bodyD / 3], rot: [0, 0, -0.32], tone: 'dark' },
   ],
   // passive livestock -> horns angled up-out off the head sides (bigger so they read).
   cow: (d) => [
@@ -114,7 +113,6 @@ export function hasHostileEyes(entity: { type?: string; isAlly?: boolean; isComp
 /** The authored colour for a feature of `tone` on a body of `baseColor`. */
 export function featureColor(tone: FeatureBox['tone'], baseColor: string): string {
   if (tone === 'bone') return '#e6dcc4';
-  if (tone === 'ember') return '#FF7A2A'; // an elite's crest and a captain's flag (src/night/eliteLook.js)
   if (tone === 'dark') return _hexScale(baseColor, 0.55);
   return baseColor;
 }
