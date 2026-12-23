@@ -30,6 +30,8 @@ import { createHeightFogNode } from './heightFogNode.js';
 import { installUniformArena } from './uniformArena.js';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setSunCascadeFactory } from './sunCascades.js';
+import { setSurfaceFactory } from './surface.ts';
+import { surfaceNodeMaterial } from './surfaceNode.ts';
 
 /**
  * R3F's async `gl` factory where WebGPU draws (render/rendererBackend.js). GameScene imports this module dynamically, so
@@ -59,5 +61,6 @@ export async function createWebGPURenderer(defaults, options) {
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
+  setSurfaceFactory(surfaceNodeMaterial);
   return renderer;
 }

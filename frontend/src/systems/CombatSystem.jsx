@@ -82,6 +82,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
       if (purse > 0) {
         store.addCoins(purse);
+        store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
         setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: purse, type: 'coin', position: [entity.position.x, entity.position.y + 0.5, entity.position.z] }]);
       }
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
@@ -164,7 +165,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // Phase 11: Spatial Hit Sound
       if (store.playSpatialSound) {
-        store.playSpatialSound(broken ? 'freeze' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
+        store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
       }

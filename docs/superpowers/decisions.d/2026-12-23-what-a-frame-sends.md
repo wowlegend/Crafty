@@ -15,3 +15,14 @@ was drawn three times in it: 530 of 740 draws. Now a frame draws one, the neares
 a far mob's shadow moves in steps of up to a tenth of a second.
 
 After: 14 to 18 ms, 340 draws, 0.7 MB.
+
+Later the same day:
+
+- **Characters share one skeleton.** A cloned character gave each of its meshes a skeleton of its own over the same bones, so
+  the same joints were worked out and sent once a mesh. `render/cloneSkinned.js` joins them, and a tree of bones is
+  `visible = false`: three walks what is visible looking for something to draw, and a bone never is.
+- **Everything's place is worked out once a frame**, before the world's first render, not at the start of each (its opaque
+  half, its transparent half, every shadow map).
+- **The sky a weapon mirrors** is repainted eight rows a frame and a third as often: three filters each new one in a hundred
+  small passes.
+- **Sounds are synthesised in a worker** (`audio/voiceMaker.js`). A long bell held the page for a third of a second.

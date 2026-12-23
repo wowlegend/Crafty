@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -193,7 +194,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     advance(POLL_MS);
     expect(globalThis.__scene?.active, 'SETUP: the dragon did not wake at the lair').toBe(true);
     expect(p.S().bossActive, 'SETUP: the store did not see the dragon wake').toBe(true);
-    act(() => { p.S().damageBoss(100); });
+    act(() => { p.S().damageBoss(100 * BOSS_HIDE); });
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
     fireEvent.click(screen.getByText('Create New World'));
@@ -241,7 +242,7 @@ describe('a world switch in play leaves nothing of the world before it', () => {
     act(() => { p.input.setActive(true); });
     advance(POLL_MS);
     expect(globalThis.__scene?.active, 'SETUP: the dragon did not wake at the lair').toBe(true);
-    act(() => { p.S().damageBoss(150); p.S().addCoins(31); });
+    act(() => { p.S().damageBoss(150 * BOSS_HIDE); p.S().addCoins(31); });
     const fighting = { coins: p.S().coins, health: globalThis.__scene.health };
     act(() => { p.S().setShowWorldManager(true); });
     await act(async () => { await vi.dynamicImportSettled(); });
