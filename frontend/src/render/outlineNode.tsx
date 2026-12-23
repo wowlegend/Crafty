@@ -1,6 +1,8 @@
-import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import React, { type ComponentProps, useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
+import type { Outlines } from '@react-three/drei';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { materialReference, vec4, normalize, positionLocal, normalLocal, modelViewMatrix, cameraProjectionMatrix } from 'three/tsl';
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,12 +15,13 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 
 // One node graph for every outline: its values are read by material reference, which three points at the drawn
 // material before each draw, so every outline in the scene shares one program instead of compiling its own.
-const ref = (name, type) => materialReference(`uniforms.${name}.value`, type);
+const ref = (name: string, type: string): unknown => materialReference(`uniforms.${name}.value`, type);
+const THICKNESS = ref('thickness', 'float') as Float, SIZE = ref('size', 'vec2') as Vec2, COLOUR = ref('color', 'color') as Vec3, OPACITY = ref('opacity', 'float') as Float;
 const clipPosition = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(positionLocal, 1));
 const clipNormal = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(normalLocal, 0));
-const offset = normalize(clipNormal.xy).mul(ref('thickness', 'float')).div(ref('size', 'vec2')).mul(clipPosition.w).mul(2);
+const offset = normalize(clipNormal.xy).mul(THICKNESS).div(SIZE).mul(clipPosition.w).mul(2);
 const OUTLINE_VERTEX = vec4(clipPosition.xy.add(offset), clipPosition.zw);
-const OUTLINE_COLOUR = vec4(ref('color', 'color'), ref('opacity', 'float'));
+const OUTLINE_COLOUR = vec4(COLOUR, OPACITY);
 
 /**
  * The outline's node material. Its values are `material.uniforms`, under drei's names and in a classic material's
@@ -49,32 +52,34 @@ export function createOutlineNodeMaterial() {
 export function NodeOutlines({
   color = 'black', opacity = 1, transparent = false, toneMapped = true, polygonOffset = false, polygonOffsetFactor = 0,
   renderOrder = 0, thickness = 0.05, angle = Math.PI, ...props
-}) {
-  const ref = useRef(null);
+}: ComponentProps<typeof Outlines>) {
+  const ref = useRef<THREE.Group>(null);
   const [material] = useState(createOutlineNodeMaterial);
   const { gl } = useThree();
-  const last = useRef({ angle: 0, geometry: null });
+  const last = useRef<{ angle: number; geometry: THREE.BufferGeometry | null }>({ angle: 0, geometry: null });
 
   useLayoutEffect(() => {
     const group = ref.current;
     const parent = group?.parent;
-    if (!parent?.geometry) return;
+    if (!group || !(parent instanceof THREE.Mesh)) return;
     if (last.current.angle === angle && last.current.geometry === parent.geometry) return;
     last.current = { angle, geometry: parent.geometry };
-    const old = group.children[0];
+    const old = group.children[0] as THREE.Mesh | undefined;
     if (old) {
       if (angle) old.geometry.dispose();
       group.remove(old);
     }
     const geometry = angle ? toCreasedNormals(parent.geometry, angle) : parent.geometry;
-    let mesh;
-    if (parent.isInstancedMesh) {
-      mesh = new THREE.InstancedMesh(geometry, material, parent.count);
-      mesh.instanceMatrix = parent.instanceMatrix;
-    } else if (parent.isSkinnedMesh) {
+    let mesh: THREE.Mesh;
+    if (parent instanceof THREE.InstancedMesh) {
+      const each = new THREE.InstancedMesh(geometry, material, parent.count);
+      each.instanceMatrix = parent.instanceMatrix;
+      mesh = each;
+    } else if (parent instanceof THREE.SkinnedMesh) {
       // A skinned parent (a hub NPC's authored body): the hull rides the same bones, so it follows the pose.
-      mesh = new THREE.SkinnedMesh(geometry, material);
-      mesh.bind(parent.skeleton, parent.bindMatrix);
+      const skinned = new THREE.SkinnedMesh(geometry, material);
+      skinned.bind(parent.skeleton, parent.bindMatrix);
+      mesh = skinned;
     } else {
       mesh = new THREE.Mesh(geometry, material);
     }
@@ -90,7 +95,7 @@ export function NodeOutlines({
     mesh.renderOrder = renderOrder;
     const u = material.uniforms;
     u.thickness.value = thickness;
-    u.color.value.set(color);
+    u.color.value.set(color as THREE.ColorRepresentation);
     u.opacity.value = opacity;
     gl.getDrawingBufferSize(u.size.value);
     Object.assign(material, { transparent, toneMapped, polygonOffset, polygonOffsetFactor });
@@ -99,8 +104,8 @@ export function NodeOutlines({
   useEffect(() => {
     const group = ref.current;
     return () => {
-      const mesh = group?.children[0];
-      if (mesh) {
+      const mesh = group?.children[0] as THREE.Mesh | undefined;
+      if (group && mesh) {
         if (last.current.angle) mesh.geometry.dispose();
         group.remove(mesh);
       }
