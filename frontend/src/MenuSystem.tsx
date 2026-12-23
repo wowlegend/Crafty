@@ -25,7 +25,6 @@ import { PanelTabs } from './ui/PanelTabs.tsx';
 import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './ui/panelState.ts';
 import type { Quest } from './QuestSystem.tsx';
-import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { useT } from './i18n/i18n.ts';
@@ -67,7 +66,7 @@ export function MenuSystem({
   // the character is frozen and dies"). The browser refuses to re-lock the mouse immediately after the
   // player's own ESC, so the optimistic relock every panel's onClose performs is guaranteed to fail on
   // that path and the player was left with no input and no UI. Derived from state, so no close path —
-  // present or future — can strand a player again. Capture-suppressed: the visual gate must never see it.
+  // present or future — can strand a player again.
   // Published for the game canvas, which paces itself down while this opaque layer covers it (render/canvasPace.js).
   // atTitle holds through a panel opened from the title: its picture stays behind the panel, and under it the world goes on
   // being filmed (render/titleView.js).
@@ -84,7 +83,7 @@ export function MenuSystem({
     useGameStore.setState({ panelCovering });
   }, [panelCovering]);
   const wayBackOwed = useGameStore(shouldShowResumeOverlay);
-  const resumeOverlayVisible = !isPointerLocked && wayBackOwed && !isCaptureMode();
+  const resumeOverlayVisible = !isPointerLocked && wayBackOwed;
   // Whether play was ever live. Until then the overlay is the last step of a Start pressed early, not a pause.
   const [played, setPlayed] = useState(isPointerLocked);
   if (isPointerLocked && !played) setPlayed(true);

@@ -22,9 +22,9 @@ export const FLASH_COLOR = '#E6ECFF';
  *  takes an up-facing grass face past the night grade's black point (tests/gates/lightning-gates.test.js). */
 export const FLASH_HEMI_GAIN = 1.9;
 
-/** World ms until the next strike, from a [0, 1) rng; Infinity when no strike may come (clear sky, or capture). */
-export function nextStrikeIn(rng: () => number, { storm, capture }: { storm: boolean; capture: boolean }): number {
-  if (!storm || capture) return Infinity;
+/** World ms until the next strike, from a [0, 1) rng; Infinity when no strike may come (clear sky). */
+export function nextStrikeIn(rng: () => number, { storm }: { storm: boolean }): number {
+  if (!storm) return Infinity;
   return MIN_STRIKE_GAP_MS + rng() * STRIKE_SPREAD_MS;
 }
 

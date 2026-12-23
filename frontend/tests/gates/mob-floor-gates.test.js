@@ -293,14 +293,14 @@ describe('the real worker chases a player UNDER a roof and UNDER a tree — the 
 describe('a knockback shove under the canopy is not stopped by the canopy', () => {
   it('the full shove under the leaves; the trunk still stops it', () => {
     const e = { type: 'zombie', health: 10, position: { x: 1.2, y: GROUND + 0.5, z: 2.4 }, knockback: [0, 0, 30] };
-    drainKnockback([e], false, floorAt); // 30 * 4/60 = a 2 m shove, z 2.4 -> 4.4, all under the canopy
+    drainKnockback([e], floorAt); // 30 * 4/60 = a 2 m shove, z 2.4 -> 4.4, all under the canopy
     expect(e.position.z).toBeCloseTo(4.4, 6);
     const c = { type: 'zombie', health: 10, position: { x: 1.2, y: GROUND + 0.5, z: 6.4 }, knockback: [0, 0, -30] };
-    drainKnockback([c], false, (x, z) => topAt(x, z));
+    drainKnockback([c], (x, z) => topAt(x, z));
     expect(c.position.z, 'control: the top-down walk let the shove in under the canopy').toBeGreaterThan(5.9);
     // Off the column seams (z + 0.1 never a whole number): a ray exactly on an edge is the blind spot above.
     const t = { type: 'zombie', health: 10, position: { x: 3.4, y: GROUND + 0.5, z: 1.45 }, knockback: [0, 0, 30] };
-    drainKnockback([t], false, floorAt); // into the trunk at z 3
+    drainKnockback([t], floorAt); // into the trunk at z 3
     expect(t.position.z, `the shove went through the trunk to z ${t.position.z.toFixed(2)}`).toBeLessThan(2.9);
   });
 });

@@ -7,7 +7,7 @@
  *   beat 3 SETTLE       — the beast avatar pops into being (scale overshoot) + the entry flash eases to steady.
  *
  * Pure functions of elapsed seconds — `BeastAvatar` tracks its own entry/charge clock (Game-Loop-Isolation;
- * no per-frame store writes) + applies these. FROZEN to the SETTLED state under capture (deterministic frame).
+ * no per-frame store writes) + applies these.
  */
 export const MORPH_SEC = 0.55;  // the avatar entrance (scale-pop + entry flash)
 export const BURST_SEC = 0.18;  // the swap-masking burst flash
@@ -21,7 +21,7 @@ function easeOutBack(t: number) {
 }
 
 /** scale pops 0.5 -> overshoot -> 1; flash (extra core glow) 1 -> 0.
- *  >= MORPH_SEC (or non-finite) = the SETTLED state { scale:1, flash:0 } (what capture renders). */
+ *  >= MORPH_SEC (or non-finite) = the SETTLED state { scale:1, flash:0 }. */
 export function morphEntrance(elapsed: number): { scale: number; flash: number } {
   if (!Number.isFinite(elapsed) || elapsed >= MORPH_SEC) return { scale: 1, flash: 0 };
   const p = clamp01(elapsed / MORPH_SEC);

@@ -5,6 +5,9 @@
 import { ALL_RELICS, type RelicName } from './relics.ts';
 import type { ItemName } from '../data/items.ts';
 import type { Slot } from '../store/gameState.ts';
+import type { Stats } from './gearCompare.ts';
+import { computeEffective, deriveMaxStats, levelAttributes } from './progression.ts';
+import { STARTING_BLADE } from './startingBag.ts';
 import { ALL_WEAPONS, weaponBase } from './weapons.ts';
 
 const SLOT_ITEMS: Record<Slot, readonly ItemName[]> = {
@@ -31,3 +34,37 @@ export function getWeaponBaseDamage(weaponName: string | null | undefined, tempe
   if (!weaponName) return 5;
   return WEAPON_BASE_DAMAGE[weaponName] || weaponBase(weaponName, tempers?.[weaponName]) || 5;
 }
+
+/** What each thing worn adds. */
+export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
+  // Weapons
+  'sword': { strength: 2, agility: 1 },
+  'Stone Sword': { strength: 4, agility: 2 },
+  'Iron Sword': { strength: 8, agility: 4 },
+  'Diamond Sword': { strength: 15, agility: 8 },
+  ...Object.fromEntries(ALL_WEAPONS.map((w) => [w.name, w.stats])),
+  // Shields / Off-hands
+  'Wooden Shield': { armor: 5, strength: 1 },
+  'Iron Shield': { armor: 15, strength: 3 },
+  'Diamond Shield': { armor: 30, strength: 6 },
+  // Helmets
+  'Golden Crown': { intellect: 10, armor: 5 },
+  // The first dragon kill's trophy: the best helmet, and the one piece no Forge makes.
+  'Crown of the Dragon King': { armor: 18, strength: 5, intellect: 8 },
+  'Leather Helmet': { armor: 2, agility: 2 },
+  'Iron Helmet': { armor: 6, strength: 2 },
+  'Diamond Helmet': { armor: 15, strength: 4, intellect: 2 },
+  // Chests
+  'Leather Chestplate': { armor: 5, agility: 4 },
+  'Iron Chestplate': { armor: 15, strength: 5 },
+  'Diamond Chestplate': { armor: 35, strength: 10, intellect: 5 },
+  // Boots
+  'Leather Boots': { armor: 2, agility: 5 },
+  'Iron Boots': { armor: 5, agility: 2 },
+  'Diamond Boots': { armor: 12, agility: 6, strength: 3 }
+};
+
+/** What a player of `level` is worth with `equipment` on: the level's own stats and the gear's. Every blow and every cap is worked out from it. */
+export const statsWith = (level: number, equipment: Partial<Record<Slot, ItemName | null>>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
+/** A new player's caps: level 1's with what they start in. */
+export const FRESH_CAPS = deriveMaxStats(1, statsWith(1, { weapon: STARTING_BLADE }));
