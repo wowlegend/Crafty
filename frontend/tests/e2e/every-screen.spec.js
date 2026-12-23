@@ -18,12 +18,12 @@ const PAGES = {
   gear: 'showInventory', spells: 'showMagic', talents: 'showSpellUpgrades', quests: 'showQuestLog', feats: 'showAchievements',
   creatures: 'showFieldGuide', build: 'showBuildingTools', settings: 'showSettings', controls: 'showControls', worlds: 'showWorldManager',
   credits: 'showCredits', friends: 'showFriends', chest: 'showChestInterface', trade: 'showTradingInterface', forge: 'showForge',
-  crates: 'showCrates', 'pup name': 'showPupName',
+  crates: 'showCrates', 'pup name': 'showPupName', 'the sea map': 'showSeaMap',
 };
-/** What covers the game without being a panel: how to raise it, and what the store goes back to. */
+/** What covers the game without being a panel: how to raise it, what the store goes back to, and what says it is all there. */
 const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
-  victory: { up: { victoryPending: true }, down: { victoryPending: false } },
+  'the ending': { up: { endingPending: true }, down: { endingPending: false }, there: '[data-testid="ending-choices"][data-awake]' },
   'the other tab': { up: { slotConflict: { id: 'x' } }, down: { slotConflict: null } },
   'the lost picture': { up: { isWebGLContextLost: true }, down: { isWebGLContextLost: false } },
 };
@@ -97,7 +97,7 @@ for (const { name, touch, sizes } of HANDS) {
           }, flag);
           await read(screen, lang);
           // Out by the X, pressed as this player presses.
-          const x = page.locator(':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label])').last();
+          const x = page.locator(':is([data-testid="menu-close"], .counter-close, [data-testid="sea-map-close"], [data-testid="pup-name-panel"] button[aria-label])').last();
           const left = await (touch ? x.tap({ timeout: 5000 }) : x.click({ timeout: 5000 }))
             .then(() => expect.poll(() => page.evaluate((f) => window.useGameStore.getState()[f], flag), { timeout: 5000 }).toBe(false)).then(() => true, () => false);
           if (!left) {
@@ -105,8 +105,9 @@ for (const { name, touch, sizes } of HANDS) {
             await page.evaluate((f) => window.useGameStore.getState()[`set${f[0].toUpperCase()}${f.slice(1)}`](false), flag);
           }
         }
-        for (const [screen, { up, down }] of Object.entries(NOTICES)) {
+        for (const [screen, { up, down, there }] of Object.entries(NOTICES)) {
           await page.evaluate((s) => window.useGameStore.setState(s), up);
+          if (there) await page.locator(there).waitFor({ timeout: 20000 });
           await read(screen, lang);
           await page.evaluate((s) => window.useGameStore.setState(s), down);
         }
