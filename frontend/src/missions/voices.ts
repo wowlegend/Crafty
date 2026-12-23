@@ -1,6 +1,6 @@
 // voices.ts — what the missions' sounds are made with, and the few they share. A mission's own are in missions/<id>/voices.ts;
 // all are registered into the bank when their chunk installs. The mix by ear is Kevin's.
-import { limitPeak } from '../audio/headroom.js';
+import { limitPeak } from '../audio/headroom.ts';
 import type { Voices } from './types.ts';
 
 export const TAU = 2 * Math.PI;

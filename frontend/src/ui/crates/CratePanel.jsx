@@ -12,7 +12,7 @@ import { useT } from '../../i18n/i18n.js';
 import { ItemIcon } from '../panels/itemUi';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { RARITY_FILL } from '../../theme/tokens.js';
-import { getAudioBridge } from '../../audio/audioBridge.js';
+import { getAudioBridge } from '../../audio/audioBridge.ts';
 import { CRATE, CRATE_PRICE, ODDS, cratesUntil, reelStrip } from '../../game/crates.js';
 import { CRATE_RARITIES, giantOf, weaponByName } from '../../game/weapons.js';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';

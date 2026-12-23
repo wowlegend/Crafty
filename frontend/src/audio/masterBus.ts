@@ -2,10 +2,10 @@
 // before the speakers, instead of each voice connecting straight to ctx.destination -- which lets peaks SUM
 // and clip when many sounds fire at once (no global headroom point today). Signature:
 //   input (GainNode) -> limiter (DynamicsCompressor, brickwall-ish) -> ctx.destination
-// Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.js) -> unit-testable with a fake ctx.
+// Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.ts) -> unit-testable with a fake ctx.
 // Returns null for a nullish ctx. The caller (SoundManager) creates it once on the shared ctx and routes
 // every voice's final node into `input`.
-export function createMasterBus(ctx) {
+export function createMasterBus(ctx: BaseAudioContext | null | undefined) {
   if (!ctx) return null;
   const input = ctx.createGain();
   const limiter = ctx.createDynamicsCompressor();

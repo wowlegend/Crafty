@@ -4,7 +4,7 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
-import { NIGHT_VOICES, installNightVoices } from './voices.js';
+import { NIGHT_VOICES, installNightVoices } from './voices.ts';
 import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';

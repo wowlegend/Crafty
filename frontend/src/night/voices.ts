@@ -1,9 +1,11 @@
-// voices.js — the First Night's own voices (W3-A S1): a windup voice for each hostile archetype, played at the mob the
+// voices.ts — the First Night's own voices (W3-A S1): a windup voice for each hostile archetype, played at the mob the
 // moment its windup starts, plus the kindle, the wave call and the dawn swell. The buffers are synth, registered into the
 // sound bank when the night chunk installs (night.js); the mix by ear is Kevin's.
-import { limitPeak } from '../audio/headroom.js';
-import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.js';
-import { EVENTS } from '../game/eventBus.js';
+import { limitPeak } from '../audio/headroom.ts';
+import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { EVENTS, type on as busOn } from '../game/eventBus.ts';
+import type { Place, Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 
 /** At most this many windup voices sound at once: a siege of twenty husks is a few clear tells, not a wall of noise. */
@@ -12,7 +14,7 @@ export const MAX_WINDUP_VOICES = 3;
 export const VOICE_COOLDOWN_MS = 300;
 
 /** Each hostile type's windup voice; both husks share theirs. A type not named here winds up silently. */
-export const WINDUP_VOICE_OF_TYPE = Object.freeze({
+export const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
   zombie: 'windupHusk',
   emberhusk: 'windupHusk',
   skitterling: 'windupSkitterling',
@@ -20,14 +22,14 @@ export const WINDUP_VOICE_OF_TYPE = Object.freeze({
   spider: 'windupSpider',
   moss_brute: 'windupMossBrute',
   skeleton: 'windupBowDraw',
-});
+};
 
 const TAU = 2 * Math.PI;
 const noise = () => Math.random() * 2 - 1;
 
 // One mono buffer of `seconds`, each sample `fn(t, k, turn)` (k runs 0..1 over the voice; `turn(f)` is the phase of a pitch
 // that moves, once a sample), guarded to `peak`.
-function synth(ctx, seconds, fn, peak = 0.9) {
+function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k: number, turn: (f: number) => number) => number, peak = 0.9) {
   if (!ctx) return null;
   const rate = ctx.sampleRate;
   const n = Math.floor(rate * seconds);
@@ -44,9 +46,10 @@ const SECONDS = Object.freeze({
   windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5,
   windupBowDraw: 0.4, kindleFlare: 1.2, waveCall: 1.1, dawnSwell: 2.4,
 });
+type NightVoice = keyof typeof SECONDS;
 
 /** The night's voices, `(ctx) => AudioBuffer`, by name. */
-export const NIGHT_VOICES = Object.freeze({
+export const NIGHT_VOICES: Readonly<Record<NightVoice, (ctx: BaseAudioContext) => AudioBuffer | null>> = {
   // A throat-deep groan that rises into the swing: a saw climbing a third, breath over it.
   windupHusk: (ctx) => synth(ctx, SECONDS.windupHusk, (t, k, turn) => {
     const ph = turn(105 + 45 * k);
@@ -112,23 +115,28 @@ export const NIGHT_VOICES = Object.freeze({
     return (Math.sin(TAU * 261.6 * t) + Math.sin(TAU * 329.6 * t) * 0.8 + Math.sin(TAU * 392 * t) * 0.6 * fifth
       + Math.sin(TAU * 523.3 * t) * 0.25) * env * 0.22;
   }),
-});
+};
 
 /** How long each voice holds a place under the cap, in ms. */
-export const VOICE_MS = Object.freeze(Object.fromEntries(Object.entries(SECONDS).map(([k, s]) => [k, s * 1000])));
+export const VOICE_MS = Object.freeze(Object.fromEntries(Object.entries(SECONDS).map(([k, s]) => [k, s * 1000]))) as Readonly<Record<NightVoice, number>>;
 
-const at = (p) => (Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p);
-const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+const at = <P extends Place | null | undefined>(p: P) => (Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p) as Point | Extract<P, null | undefined>;
+const dist2 = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
 
 /**
  * The windup picker. Every windup offered in one run of the caller (the AI worker's reply walks its mobs in one loop) is
  * held until `defer` runs, then played nearest the listener first, skipping a voice inside its cooldown and stopping once
  * MAX_WINDUP_VOICES sound. `play(voice, [x, y, z])`, `listener()` a position, `now()` ms.
  */
-export function makeWindupVoices({ play, listener, now, defer }) {
-  let pending = [];
-  const sounding = []; // end times of the voices still sounding
-  const lastStart = new Map();
+export function makeWindupVoices({ play, listener, now, defer }: {
+  play(voice: NightVoice, at: Place): void;
+  listener(): Place | null | undefined;
+  now(): number;
+  defer(fn: () => void): void;
+}) {
+  let pending: { voice: NightVoice; pos: Place }[] = [];
+  const sounding: number[] = []; // end times of the voices still sounding
+  const lastStart = new Map<NightVoice, number>();
   function flush() {
     const batch = pending;
     pending = [];
@@ -145,11 +153,11 @@ export function makeWindupVoices({ play, listener, now, defer }) {
     }
   }
   return {
-    windup(type, pos) {
+    windup(type: string, pos: Triple | null | undefined) {
       const voice = WINDUP_VOICE_OF_TYPE[type];
       if (!voice || !pos) return;
       if (!pending.length) defer(flush);
-      pending.push({ voice, pos: Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z] });
+      pending.push({ voice, pos });
     },
   };
 }
@@ -160,9 +168,16 @@ export function makeWindupVoices({ play, listener, now, defer }) {
  * player; only the windups, heard over and over, vary their pitch.
  * Returns one unsubscribe.
  */
-export function installNightVoices({ on, play, listener, mobs, now = () => performance.now(), defer = queueMicrotask }) {
+export function installNightVoices({ on, play, listener, mobs, now = () => performance.now(), defer = queueMicrotask }: {
+  on: typeof busOn;
+  play(voice: NightVoice, at: Place, distance: number, jitter: boolean): void;
+  listener(): Place | null | undefined;
+  mobs(): readonly Mob[];
+  now?(): number;
+  defer?(fn: () => void): void;
+}) {
   const windups = makeWindupVoices({ play: (v, p) => play(v, p, 18, true), listener, now, defer });
-  const called = new Set();
+  const called = new Set<string>();
   const offs = [
     on(EVENTS.windupStart, (type, pos) => windups.windup(type, pos)),
     on(EVENTS.kindle, () => play('kindleFlare', [HEARTH_BRAZIER.x, HEARTH_Y + 1.5, HEARTH_BRAZIER.z], 30, false)),

@@ -4,7 +4,7 @@ import {
   strikesToApply, applyPerfectDodge, staggerPose, PERFECT_HITSTOP_MS, holdStagger,
 } from '../../src/game/perfectDodge.js';
 import { LEAP_RANGE } from '../../src/game/mobSenses.js';
-import { VOICES } from '../../src/audio/synthVoices.js';
+import { VOICES } from '../../src/audio/synthVoices.ts';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';

@@ -1,15 +1,15 @@
-// stormBed.js — PURE-over-ctx storm ambience (W4). A self-contained looping bed: filtered white-noise
+// stormBed.ts — PURE-over-ctx storm ambience (W4). A self-contained looping bed: filtered white-noise
 // "rain hiss" + a slow low-freq "thunder rumble" on a sub-band, ramped in/out by intensity. Mirrors
-// audio/masterBus.js testability (pure over a caller-supplied AudioContext + a destination node) so it
+// audio/masterBus.ts testability (pure over a caller-supplied AudioContext + a destination node) so it
 // unit-tests with a fake ctx. The WeatherSystem owns the lifecycle; this owns the synthesis. Routes into
 // the caller's destination (the master-bus input -> the limiter -> speakers) so it obeys the SFX slider.
-import { glide } from './glide.js';
-import { steadyNoise } from './noise.js';
+import { glide } from './glide.ts';
+import { steadyNoise } from './noise.ts';
 
-export function createStormBed(ctx, destination) {
+export function createStormBed(ctx: BaseAudioContext | null | undefined, destination: AudioNode) {
   if (!ctx) return null;
   let active = false;
-  let nodes = null;
+  let nodes: ReturnType<typeof build> | null = null;
 
   const build = () => {
     const now = ctx.currentTime || 0;
@@ -38,7 +38,7 @@ export function createStormBed(ctx, destination) {
       active = true;
     },
     // intensity 0..1 -> ramp the two beds in (tuned conservative: an UNDER-layer, not a wall of noise).
-    setIntensity(level) {
+    setIntensity(level: number) {
       if (!nodes) return;
       const now = ctx.currentTime || 0;
       const k = Math.max(0, Math.min(1, Number(level) || 0));
