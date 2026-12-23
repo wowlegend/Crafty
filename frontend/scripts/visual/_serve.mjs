@@ -147,5 +147,5 @@ export function probePort(metaUrl) {
       `port makes the second one die on bind and look broken.`
     );
   }
-  return port;
+  return port + (Number(process.env.PROBE_PORT_SHIFT) || 0); // a second run of one probe beside the first
 }

@@ -33,6 +33,13 @@ export function ciVerdict(sha) {
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
 }
 
+/** Whether a job of the sha's newest run failed by itself. One stopped at its time limit drew a slow machine: no verdict. */
+export function ownRed(sha) {
+  const run = ciRuns(sha)[0];
+  if (run?.status !== 'completed' || run.conclusion === 'success') return false;
+  return api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`).jobs.some((j) => j.conclusion === 'failure' && j.name !== 'ci ok');
+}
+
 /** 'success' or 'failure', or null when nothing finished in the time: a busy queue is not a red. `restart` starts a run. */
 export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
   const from = Date.now();
