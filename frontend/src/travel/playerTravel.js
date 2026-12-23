@@ -14,8 +14,8 @@ import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
 import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
-import { anyHolds, holdAt } from './climb.js';
-import { carrierOf, dirFromBody, dirToBody, fromBody, toBody } from '../game/movingGround.js';
+import { anyHolds, holdAt } from './climb.ts';
+import { carrierOf, dirFromBody, dirToBody, fromBody, toBody } from '../game/movingGround.ts';
 
 const FEET_M = 0.9; // the base capsule's half height
 const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });

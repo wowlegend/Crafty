@@ -13,50 +13,57 @@
 //
 // A jump keeps the ride: the ground under a jump on a moving deck is the deck, so a jump straight up lands where it left.
 
+import type { Collider, RigidBody } from '@dimforge/rapier3d-compat';
+
+export interface V3 { x: number; y: number; z: number }
+interface Q4 extends V3 { w: number }
+interface Carrier { body: RigidBody; step: ((dt: number) => void) | null }
+/** One player's ride: what carries them, how long they have been off it, and the part of their pending move that was its. */
+export interface Ride { on: RigidBody | null; air: number; given: V3; yaw: number | null; world?: unknown }
+
 /** How long off its deck a rider is still carried, seconds: longer than any jump. */
 const AIR_S = 1.5;
-const carriers = new Map(); // the rigid body's handle -> { body, step }
+const carriers = new Map<number, Carrier>(); // by the rigid body's handle
 
 /**
  * A fixed body that carries. `step(dt)` gives it its next pose; it runs once a frame, before the player moves, so the two
  * take the same world step. Returns the removal.
  */
-export function addCarrier(body, step = null) {
-  const c = { body, step };
+export function addCarrier(body: RigidBody, step: Carrier['step'] = null): () => void {
+  const c: Carrier = { body, step };
   carriers.set(body.handle, c);
   return () => { if (carriers.get(body.handle) === c) carriers.delete(body.handle); };
 }
 
-let steppedAt = null;
+let steppedAt: number | null = null;
 /** Move every carrier for the frame `stamp`, once whoever asks first: the player's loop, or the carrier's own when the player's returned early. */
-export function stepCarriers(stamp, dt) {
+export function stepCarriers(stamp: number, dt: number): void {
   if (stamp === steppedAt) return;
   steppedAt = stamp;
   for (const c of carriers.values()) c.step?.(dt);
 }
 
 /** The carrier a collider belongs to, or null. */
-export function carrierOf(collider) {
+export function carrierOf(collider: Collider | null | undefined): RigidBody | null {
   if (!carriers.size) return null;
-  const body = collider?.parent?.();
+  const body = collider?.parent();
   return body ? carriers.get(body.handle)?.body ?? null : null;
 }
 
-/** One player's ride: what carries them, how long they have been off it, and the part of their pending move that was its. */
-export const makeRide = () => ({ on: null, air: 0, given: { x: 0, y: 0, z: 0 }, yaw: null });
+export const makeRide = (): Ride => ({ on: null, air: 0, given: { x: 0, y: 0, z: 0 }, yaw: null });
 
 /** Off, at once: thrown, dead, teleported. */
-export function leaveRide(ride) { ride.on = null; ride.air = 0; ride.yaw = null; }
+export function leaveRide(ride: Ride): void { ride.on = null; ride.air = 0; ride.yaw = null; }
 
 /** Hold to `body` whatever is under the feet: a hand on it carries as its deck does. */
-export function holdRide(ride, body) {
+export function holdRide(ride: Ride, body: RigidBody): void {
   if (ride.on !== body) ride.yaw = null;
   ride.on = body;
   ride.air = 0;
 }
 
 /** What the last sweep says of the ride: `ground` is the collider the player stands on, or null in the air. */
-export function noteRide(ride, ground, dt) {
+export function noteRide(ride: Ride, ground: Collider | null | undefined, dt: number): void {
   if (ride.on && !ride.on.isValid()) leaveRide(ride);
   if (ground) {
     const on = carrierOf(ground);
@@ -64,16 +71,16 @@ export function noteRide(ride, ground, dt) {
   } else if (ride.on && (ride.air += dt) > AIR_S) leaveRide(ride);
 }
 
-const NONE = Object.freeze({ x: 0, y: 0, z: 0 });
+const NONE: Readonly<V3> = Object.freeze({ x: 0, y: 0, z: 0 });
 /** The part of the body's move not yet stepped (`at` to `next`) that was the ride's: none once a step has spent it. */
-export function rideDue(ride, at, next) {
+export function rideDue(ride: Ride, at: V3, next: V3): Readonly<V3> {
   return next.x !== at.x || next.y !== at.y || next.z !== at.z ? ride.given : NONE;
 }
 
-const yawOf = (q) => Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+const yawOf = (q: Q4) => Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
 
 /** How far the carrier's next pose turns the rider since the last frame that asked, radians. */
-export function rideTurn(ride) {
+export function rideTurn(ride: Ride): number {
   if (!ride.on) return 0;
   const yaw = yawOf(ride.on.rotation());
   const was = ride.yaw;
@@ -81,7 +88,7 @@ export function rideTurn(ride) {
   return was === null ? 0 : Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was));
 }
 
-const rotate = (q, v, out) => {
+const rotate = <T extends V3>(q: Q4, v: Readonly<V3>, out: T): T => {
   const ix = q.w * v.x + q.y * v.z - q.z * v.y, iy = q.w * v.y + q.z * v.x - q.x * v.z, iz = q.w * v.z + q.x * v.y - q.y * v.x, iw = -q.x * v.x - q.y * v.y - q.z * v.z;
   out.x = ix * q.w - iw * q.x - iy * q.z + iz * q.y;
   out.y = iy * q.w - iw * q.y - iz * q.x + ix * q.z;
@@ -90,26 +97,26 @@ const rotate = (q, v, out) => {
 };
 
 /** A point of the carrier's own frame in the world, where its colliders are now, and back. */
-export function fromBody(body, p, out = {}) {
+export function fromBody(body: RigidBody, p: Readonly<V3>, out: V3 = { x: 0, y: 0, z: 0 }): V3 {
   const now = body.collider(0), t = now.translation();
   rotate(now.rotation(), p, out);
   out.x += t.x; out.y += t.y; out.z += t.z;
   return out;
 }
-export function toBody(body, p, out = {}) {
+export function toBody(body: RigidBody, p: Readonly<V3>, out: V3 = { x: 0, y: 0, z: 0 }): V3 {
   const now = body.collider(0), t = now.translation(), q = now.rotation();
   return rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: p.x - t.x, y: p.y - t.y, z: p.z - t.z }, out);
 }
 /** A direction of the carrier's frame in the world, and back. */
-export const dirFromBody = (body, d, out = {}) => rotate(body.collider(0).rotation(), d, out);
-export function dirToBody(body, d, out = {}) {
+export const dirFromBody = (body: RigidBody, d: Readonly<V3>, out: V3 = { x: 0, y: 0, z: 0 }): V3 => rotate(body.collider(0).rotation(), d, out);
+export function dirToBody(body: RigidBody, d: Readonly<V3>, out: V3 = { x: 0, y: 0, z: 0 }): V3 {
   const q = body.collider(0).rotation();
   return rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, d, out);
 }
 
 const _local = { x: 0, y: 0, z: 0 };
 /** How far the carrier's move from its pose now to its next takes the point `p` with it, into `out`. */
-export function carryOf(body, p, out) {
+export function carryOf(body: RigidBody, p: Readonly<V3>, out: V3): V3 {
   toBody(body, p, _local);
   const t = body.translation();
   rotate(body.rotation(), _local, out);

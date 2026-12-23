@@ -6,8 +6,8 @@
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
 import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
 import { takePress } from '../input/inputState.js';
-import { stepClimb, CLIMB } from './climb.js';
-import { makeRide, holdRide, leaveRide } from '../game/movingGround.js';
+import { stepClimb, CLIMB } from './climb.ts';
+import { makeRide, holdRide, leaveRide } from '../game/movingGround.ts';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */

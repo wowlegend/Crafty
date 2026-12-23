@@ -13,7 +13,7 @@ const { setActive, setIntent, resetInput } = await import('../../src/input/input
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { toBody, fromBody } = await import('../../src/game/movingGround.js');
+const { toBody, fromBody } = await import('../../src/game/movingGround.ts');
 
 export const GROUND = 30;
 const KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];
@@ -46,7 +46,7 @@ export function makeGiantPlayer(h) {
     seconds: (s) => p.frames(Math.round(s / dt)),
     jump: () => setIntent('jump', true),
     /** Head for `to(giant)`, a point that may move, as a person does: face it, hold forward, jump when held up. */
-    go(to, { within = 0.8, limit = 12, jump = true, until = null } = {}) {
+    go(to, { within = 0.8, limit = 12, jump = true, until = null, on = null } = {}) {
       let ok = false, still = 0, last = null;
       act(() => {
         for (let i = 0; i < limit / dt && !ok; i++) {
@@ -54,8 +54,9 @@ export function makeGiantPlayer(h) {
           ok = until ? until(f) : Math.hypot(f.x - w.x, f.z - w.z) < within;
           p.look({ x: w.x, y: h.camera.position.y, z: w.z });
           p.keys({ moveF: !ok });
-          still = last && Math.hypot(f.x - last.x, f.y - last.y, f.z - last.z) < 0.02 ? still + dt : 0;
-          last = f;
+          const at = on ? toBody(on, f) : f; // held up on a deck is held up against the deck
+          still = last && Math.hypot(at.x - last.x, at.y - last.y, at.z - last.z) < 0.02 ? still + dt : 0;
+          last = at;
           if (jump && still > 0.12) { p.jump(); still = 0; }
           p.step();
         }
