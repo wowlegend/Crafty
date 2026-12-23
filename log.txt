@@ -1,0 +1,22 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (30 s played in 8 s) {"weapon":"Reaver"} {"steps":897,"swings":21,"casts":11,"dodges":7,"roars":1,"metres":175}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":57,"metres":17}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":279,"metres":51}
+ok   watchtower (35 s played in 7 s) {"metres":161,"steps":899,"health":245} {"steps":1053,"metres":207}
+ok   first night (206 s played in 37 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6233,"swings":107,"casts":30,"dodges":28,"heavies":2,"roars":3,"jumps":4,"metres":695}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       18s fell: {"at":[9.1,53,8.8],"health":"0/285","alive":false,"level":6,"coins":232,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (71 s played in 12 s) {"metres":113,"level":6} {"steps":2165,"swings":5,"casts":6,"dodges":1,"jumps":1,"metres":309}
+ok   bell (115 s played in 23 s) {"walked":143,"level":7,"picks":3,"falls":1} {"steps":3493,"swings":3,"casts":2,"jumps":10,"metres":376}
+       129s walked 143 m to the bell
+ok   mirror (51 s played in 12 s) {"walked":169,"level":8,"falls":1} {"steps":1539,"swings":5,"casts":3,"dodges":1,"roars":1,"jumps":11,"metres":355}
+       260s walked 169 m to the mirror
+ok   pup (159 s played in 38 s) {"metres":329,"rode":275,"rodeFor":19} {"steps":4833,"swings":124,"casts":13,"dodges":33,"heavies":2,"roars":2,"jumps":17,"metres":1176}
+ok   tower (125 s played in 28 s) {"walked":402,"level":9,"falls":1} {"steps":3779,"swings":16,"casts":4,"dodges":1,"jumps":13,"metres":625}
+       523s walked 402 m to the tower
+  ... captain, 45 s: 24448 steps, {"at":[10,52.8,-17.3],"health":"270/345","alive":true,"level":9,"coins":1443,"day":false,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["emberhusk 1.4 m","emberhusk 5.1 m","zombie 13.8 m","zombie 14.3 m"],"panel":[]}
+ok   captain (229 s played in 54 s) {"night":3,"level":10,"flameLow":1,"lit":true} {"steps":6947,"swings":143,"casts":35,"dodges":33,"heavies":2,"roars":4,"jumps":11,"metres":976}
+ok   dragon (144 s played in 35 s) {"tries":1,"level":10,"weapon":"Reaver"} {"steps":4368,"swings":63,"casts":16,"dodges":2,"heavies":2,"jumps":12,"metres":1191}
+
+robot (keys): 15 of 15 legs, 20 min of play in 4.5 min
