@@ -1,11 +1,13 @@
 // The hub folk's day, pure from (home, time): most of each round a neighbour works at their post, then takes one lap round
 // it and comes back; at night they stay home. The render layer reads it in a throttled tick (Game-Loop Isolation).
+import type { Flat } from '../types/place.ts';
+
 const PATROL_R = 1.7;      // the lap's radius: it passes through the post
 const ROUND_S = 58;        // one round: work, then the lap
 const LAP_S = 18;          // about 0.6 m/s
 
 /** Where a neighbour of post (homeX, homeZ) means to stand at `t` seconds, into `out`. Allocates nothing. */
-export function routinePositionInto(out, homeX, homeZ, t, isDay) {
+export function routinePositionInto<P extends Flat>(out: P, homeX: number, homeZ: number, t: number, isDay: boolean): P {
   out.x = homeX;
   out.z = homeZ;
   if (!isDay) return out;
@@ -27,11 +29,11 @@ export function routinePositionInto(out, homeX, homeZ, t, isDay) {
  * unchanged there. `delta` is the WORLD delta, so a freeze holds them.
  */
 export const NPC_FOLLOW_RATE = -60 * Math.log(1 - 0.04);
-export function npcFollowT(delta) {
+export function npcFollowT(delta: number) {
   return 1 - Math.exp(-NPC_FOLLOW_RATE * delta);
 }
 
 /** Turn `from` toward `to` (radians) by share `k`, the short way round. */
-export function turnToward(from, to, k) {
+export function turnToward(from: number, to: number, k: number) {
   return from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 }

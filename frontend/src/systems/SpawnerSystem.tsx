@@ -1,25 +1,26 @@
 import { useRef, useEffect } from 'react';
+import type { Mob } from '../ecs/entity.ts';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.js';
-import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
-import { sweepExpiredCorpses } from './corpseSweep.js';
-import { countLiveHostiles } from './hostileCount.js';
+import { playerPoint } from '../game/playerPoint.ts';
+import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
+import { sweepExpiredCorpses } from './corpseSweep.ts';
+import { countLiveHostiles } from './hostileCount.ts';
 import { countHunters, fightSize } from '../audio/musicScene.js';
-import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.js';
+import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { HEARTH_Y } from '../world/homeAnchor.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { siegeParams } from '../game/dayNight.js';
-import { zoneTier } from '../world/zoneTier.js';
+import { siegeParams } from '../game/dayNight.ts';
+import { zoneTier } from '../world/zoneTier.ts';
 import { sightings } from '../game/fieldGuide.js';
-import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.js';
+import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { makeSpawnMob } from './spawnMob.js';
-import { turnAwayFromCalm } from '../night/hearthCalm.js';
-import { isWorldFrozen, isWorldFrozenNow, worldNow } from '../game/worldClock.js';
-import { simStream, pinSimRolls } from '../game/simRandom.js';
-import { leadsWorld, net } from '../net/role.js';
-import { me, anyPlayerWithin } from '../net/players.js';
+import { makeSpawnMob } from './spawnMob.ts';
+import { turnAwayFromCalm } from '../night/hearthCalm.ts';
+import { isWorldFrozen, isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
+import { simStream, pinSimRolls } from '../game/simRandom.ts';
+import { leadsWorld, net } from '../net/role.ts';
+import { me, anyPlayerWithin } from '../net/players.ts';
 
 // DEV: pin every game roll (the no-crit e2e specs). Registered here, not in game/simRandom.js: a test-bridge import
 // in that shared module splits the boot chunk into seventeen and costs 1.4 KB of chunk overhead.
@@ -30,13 +31,13 @@ const SPAWN_PLACE = simStream('spawn-place');
 
 // SpawnerSystem -- the boot ring, the 1 Hz ambient refill, the one-time hub NPCs and the distance cull. Every mob enters
 // through the door it publishes as store.spawnMob (systems/spawnMob.js).
-const BOOT = Object.freeze({ source: 'boot' });
-const AMBIENT = Object.freeze({ source: 'ambient' });
+const BOOT = { source: 'boot' } as const;
+const AMBIENT = { source: 'ambient' } as const;
 /** Each player's browser numbers its mobs in its own range, so two friends' never share an id. */
 const MOB_IDS_EACH = 1_000_000;
 const fightMem = { size: 0, at: -Infinity };
 /** The living mobs this browser runs: a friend's are theirs to count. */
-const countLiving = (mobs) => {
+const countLiving = (mobs: Iterable<Mob>) => {
   let n = 0;
   for (const e of mobs) if (e.health > 0 && !e.remote) n++;
   return n;
@@ -49,24 +50,21 @@ export const SpawnerSystem = () => {
 
   // The one door a mob enters the world by (systems/spawnMob.js): a game spawn names its source and meets the budget,
   // the cap, the ward and the kindle rule; a dev or fixture placement names none. It returns the mob's id or null.
-  const door = useRef(null);
-  if (!door.current) {
-    door.current = makeSpawnMob({
-      getState: () => useGameStore.getState(),
-      add: (e) => ecs.add(e),
-      liveCount: () => countLiving(mobsQuery.entities),
-      liveTypes: () => [...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type),
-      player: () => playerPoint(camera.position),
-      rng: simStream('spawn-roll'),
-      idBase: () => me().id * MOB_IDS_EACH,
-    });
-  }
-  const { spawnMob } = door.current;
+  const door = useRef<ReturnType<typeof makeSpawnMob> | null>(null);
+  const { spawnMob, hostileAt, recent, takeId } = door.current ??= makeSpawnMob({
+    getState: () => useGameStore.getState(),
+    add: (e) => ecs.add(e),
+    liveCount: () => countLiving(mobsQuery.entities),
+    liveTypes: () => [...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type),
+    player: () => playerPoint(camera.position),
+    rng: simStream('spawn-roll'),
+    idBase: () => me().id * MOB_IDS_EACH,
+  });
 
   // DEV: the ambient refill's own pick, `n` times from the player's live position, placing nothing and spending no
   // budget: [x, z] where the door would stand a hostile, else null (first-night.spec.js beat (g) reads the ward by it).
   useEffect(() => {
-    registerTestHook('ambientAttempts', (n) => {
+    registerTestHook('ambientAttempts', (n: number) => {
       const store = useGameStore.getState();
       const here = playerPoint(camera.position);
       const loaded = store.getGeneratedChunks ? Array.from(store.getGeneratedChunks()) : [];
@@ -74,13 +72,13 @@ export const SpawnerSystem = () => {
       const chunks = spawnCandidates(loaded, here.x, here.z);
       return Array.from({ length: n }, () => {
         const at = spawnPick(chunks, here.x, here.z, SPAWN_PLACE);
-        return at && door.current.hostileAt(at.x, at.z, 'ambient');
+        return at && hostileAt(at.x, at.z, 'ambient');
       });
     });
   }, [camera]);
 
   useEffect(() => {
-    useGameStore.setState({ spawnMob, recentSpawns: door.current.recent });
+    useGameStore.setState({ spawnMob, recentSpawns: recent });
     const checkInterval = setInterval(() => {
       const state = useGameStore.getState();
       // Dev capture mode: suppress mob spawns so frames are byte-stable. No-op in gameplay.
@@ -106,8 +104,8 @@ export const SpawnerSystem = () => {
         if (!_npcSpawned.current) {
           _npcSpawned.current = true;
           for (const npc of HUB_NPCS) {
-            const a = makeNpcEntity(npc, door.current.takeId(), 0);
-            const gy = state.getMobGroundLevel(a.homeX, a.homeZ);
+            const a = makeNpcEntity(npc, takeId(), 0);
+            const gy = state.getMobGroundLevel(a.position.x, a.position.z);
             a.position.y = (gy != null && !isNaN(gy)) ? gy + 0.5 : HEARTH_Y + 1;
             ecs.add(a);
           }
@@ -166,8 +164,8 @@ export const SpawnerSystem = () => {
           // 3 members a tick, a group that does not fit this tick waiting whole for the next, cut only by the cap.
           const groups = store.ambientGroups;
           let used = 0;
-          const tryGroup = (x, z) => {
-            if (used >= spawnCount) return null;
+          const tryGroup = (x: number, z: number) => {
+            if (!groups || used >= spawnCount) return null;
             const n = groups.place(x, z, { source: 'ambient', tickLeft: 3 - used, capFree: mobsNeeded - used });
             if (n != null) used += n;
             return n;
