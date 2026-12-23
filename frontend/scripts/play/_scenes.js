@@ -11,6 +11,8 @@ import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { placesAt } from '../../src/game/soulbind.ts';
+import { isOpen } from '../../src/powers/book.ts';
+import { HEART_OF, PLACES, WAKES, runeOf } from '../../src/powers/runes.ts';
 import { CRATE } from '../../src/game/crates.ts';
 import { onBlow } from '../../src/fight/playerFight.ts';
 
@@ -99,7 +101,7 @@ async function freshDuel(seed, stepMs) {
   await settle(1300, stepMs);
 }
 
-async function outfit({ level, weapon, stepMs }) {
+async function outfit({ level, weapon, stepMs, family = null }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
   useGameStore.setState({ binds: placesAt(level) });
@@ -109,16 +111,21 @@ async function outfit({ level, weapon, stepMs }) {
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   // A rune for each place their level has opened, the first of the three every time, so two runs at a level are one build.
   for (let i = 0; i < 60 && S().runeBook.owed.length; i++) { S().offerRunes(); const o = S().runeBook.offer; if (!o?.length) break; S().takeRune(o[0]); }
+  // One family's rune in every place that is open, and its Heart; 'none' is the four spells and the beast alone.
+  if (family) useGameStore.setState((s) => {
+    const worn = family === 'none' ? {} : Object.fromEntries(PLACES.filter((p) => isOpen(p, s.level)).map((p) => [p, runeOf(family, p)]));
+    return { runeBook: { ...s.runeBook, owed: [], offer: null, worn, owned: Object.fromEntries(Object.values(worn).map((r) => [r, 1])), heart: Object.keys(worn).length >= WAKES ? HEART_OF[family] : 'beast' } };
+  });
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
 
 const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
 
 /** A group stands up round the player on open ground and is fought to the end. */
-async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null, family = null, ember = 80 }) {
   await freshDuel(seed, stepMs);
-  await outfit({ level, weapon, stepMs });
-  useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
+  await outfit({ level, weapon, stepMs, family });
+  useGameStore.setState({ ember }); // 80: short of an awakening, and a fight fills the rest
   if (form) useGameStore.setState({ activeSpell: SPELL_FOR[form], ember: 100 });
   const p = body();
   const ids = [];
