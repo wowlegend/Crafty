@@ -330,6 +330,8 @@ interface Filled {
   onLevelChanged: Published<(level: number) => void>;
 
   qualityTier: Tier;
+  /** The best tier this device holds with room to spare (render/deviceTier.ts). */
+  qualityCeiling: Tier;
   renderDistancePin: Tier | null;
   /** The player's own say on it; null follows the device. */
   reducedMotionChoice: boolean | null;
