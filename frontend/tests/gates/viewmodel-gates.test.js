@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  VIEWMODEL, squashDepth, ViewmodelCamera, ViewmodelPass, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT, oneDepthCopy,
+  VIEWMODEL, squashDepth, ViewmodelCamera, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT,
   GAUNTLET_PARTS, installValueFloor, GAUNTLET, makeGauntletMaterials, makeHeldMaterial, mirrorSkyLight,
   makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS, gauntletGeometry,
 } from '../../src/render/viewmodel.js';
+import { ViewmodelPass, viewmodelPass, oneDepthCopy } from '../../src/render/viewmodelPass.js';
 import { getToonGradient } from '../../src/render/characterStyle.js';
 import { HAND_VALUE_FLOOR } from '../../src/render/valueFloor.js';
 import { RenderPass, EffectPass } from 'postprocessing';
@@ -159,7 +160,7 @@ describe('the viewmodel pass draws over the scene without clearing it', () => {
     hands.add(new THREE.Mesh());
     pass.render(fakeRenderer(calls), {}, null, 0, false);
     expect(calls.filter((c) => c.op === 'render'), 'the mounted hand was not drawn').toHaveLength(1);
-    expect(getViewmodel().pass.hands, 'the live pass does not watch the live hands group').toBe(getViewmodel().hands);
+    expect(viewmodelPass().hands, 'the live pass does not watch the live hands group').toBe(getViewmodel().hands);
   });
 
   it('one depth copy a frame: the world\'s pass stops copying while the viewmodel pass follows it, and copies again otherwise', () => {
@@ -186,6 +187,8 @@ describe('the viewmodel pass draws over the scene without clearing it', () => {
     expect(a).toBe(b);
     expect(a.scene).toBeInstanceOf(THREE.Scene);
     expect(a.camera).toBeInstanceOf(ViewmodelCamera);
+    expect(viewmodelPass()).toBe(viewmodelPass());
+    expect(a.pass, 'the e2e reads the pass here').toBe(viewmodelPass());
     expect(a.pass.scene).toBe(a.scene);
     expect(a.pass.camera).toBe(a.camera);
     expect(a.scene.fog).toBeNull();

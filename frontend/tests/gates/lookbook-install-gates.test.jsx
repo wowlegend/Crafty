@@ -42,6 +42,8 @@ import { act } from 'react';
  */
 
 vi.mock('../../src/App', () => ({ default: () => null }));
+// The terrain worker the page starts with its title (world/terrainStream.js); jsdom has none.
+vi.mock('../../src/world/terrain.worker.js?worker', () => ({ default: class { postMessage() {} addEventListener() {} } }));
 
 // Counts how many times the seam's module is loaded, and passes it through unchanged. The seam is its own chunk in the
 // shipped bundle (scripts/ci/bundle-budget.mjs), which only holds if the entry module fetches it on `?lookbook=1` and on

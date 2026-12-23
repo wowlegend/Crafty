@@ -1,7 +1,7 @@
 // The service worker, so a returning player can start the game offline. vite.config.js (`crafty:service-worker`) emits
 // it as /sw.js in a production build, behind one line that sets `self.__CRAFTY_SW__` to this build's version and the
-// files to precache: the page, every built chunk and stylesheet (the lazy ones too, so a panel opened offline still
-// loads), the latin fonts the page loads at boot, and the manifest and icons.
+// files to precache: the page, everything built (the lazy chunks too, so a panel opened offline still loads, and both
+// renderers, since which one draws is known only once the browser has answered for its GPU), the latin fonts the page loads at boot, and the manifest and icons.
 //
 // The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline they
 // get the page this version installed, never one fetched later: a later page may belong to a newer deploy whose chunks
@@ -43,11 +43,13 @@ async function activate() {
   }
   const runtime = await caches.open(RUNTIME);
   await Promise.all(precache.map((url) => runtime.delete(url)));
+  // The browser asks for the page while this worker is still starting, rather than after.
+  await self.registration?.navigationPreload?.enable();
 }
 
-async function page(request) {
+async function page(request, early) {
   try {
-    return await fetch(request);
+    return (await early) ?? await fetch(request);
   } catch (err) {
     const held = await (await caches.open(PRECACHE)).match(PAGE);
     if (held) return held;
@@ -86,7 +88,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
-  if (request.mode === 'navigate') event.respondWith(page(request));
+  if (request.mode === 'navigate') event.respondWith(page(request, event.preloadResponse));
   else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
   else event.respondWith(staleWhileRevalidate(request, waitUntil));
 });

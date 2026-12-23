@@ -90,10 +90,11 @@ export function bakeBlockTexels() {
 
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
-// fill the line behind the title's own files. The WebGPU renderer's chunk is asked for only where the page has WebGPU, by a
-// line of script, since a tag cannot ask that.
+// fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
+// ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
 const SCENE_MODULE = '/src/GameScene.jsx';
 const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+const WEBGL_MODULE = '/src/render/postChain.jsx';
 export function preloadScene() {
     let base = '/';
     return {
@@ -117,7 +118,7 @@ export function preloadScene() {
                 };
                 const inPage = (f) => html.includes(f);
                 const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
-                const webgpu = [...closure(chunkOf(WEBGPU_MODULE))].filter((f) => !inPage(f) && !scene.includes(f));
+                const only = (module) => JSON.stringify([...closure(chunkOf(module))].filter((f) => !inPage(f) && !scene.includes(f)).map((f) => `${base}${f}`));
                 const wasm = Object.keys(bundle).find((f) => f.endsWith('.wasm'));
                 if (!wasm) throw new Error('crafty:preload-scene: the build holds no .wasm, so Rapier has nothing to stream');
                 return [
@@ -125,7 +126,7 @@ export function preloadScene() {
                     ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
                     {
                         tag: 'script',
-                        children: `if(navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search))for(const f of ${JSON.stringify(webgpu.map((f) => `${base}${f}`))})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
+                        children: `for(const f of navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search)?${only(WEBGPU_MODULE)}:${only(WEBGL_MODULE)})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
                         injectTo: 'head',
                     },
                 ];
@@ -147,8 +148,8 @@ export function preloadScene() {
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
-// three's WebGPU build (three/webgpu, render/rendererBackend.js) and the TSL module it imports, lazy and opt-in: kept out
-// of the `three` vendor chunk below, which loads at boot, and out of the precache.
+// three's WebGPU build (three/webgpu) and the TSL module it imports, fetched where WebGPU draws (render/rendererBackend.js):
+// kept out of the `three` vendor chunk below, which every page loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/;
 // three's TSL addons (examples/jsm/tsl, such as the bloom and blur nodes render/nodePostFx.jsx reads) import three/webgpu.
 // Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
@@ -174,10 +175,7 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             for (const f of publicFiles) this.addWatchFile(onDisk(inPublic(f)));
         },
         generateBundle: { order: 'post', handler(_options, bundle) {
-            // three's WebGPU build is fetched only by a page opened with ?renderer=webgpu (render/rendererBackend.js): left
-            // out, so it is not downloaded into every player's offline copy.
-            const optIn = (f) => (bundle[f].moduleIds ?? []).some((id) => THREE_WEBGPU.test(id));
-            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !optIn(f)).sort().map((f) => `/${f}`);
+            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
             if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
@@ -249,7 +247,10 @@ export default defineConfig(({ command }) => ({
                         { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_CSM_NODE.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
-                        { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
+                        { name: 'r3f', test: /node_modules[\\/]@react-three[\\/](?!postprocessing)/, priority: 10 },
+                        // WebGL's post chain, which a WebGPU page never runs (render/postChain.jsx). Under r3f, or it would take
+                        // React Three Fiber, which it imports, with it.
+                        { name: 'postprocessing', test: /node_modules[\\/](@react-three[\\/]postprocessing|postprocessing)[\\/]/, priority: 5 },
                     ],
                 },
             },

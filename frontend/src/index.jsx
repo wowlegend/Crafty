@@ -102,5 +102,5 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
   bootLookbookPage();
 } else {
   boot(null);
-  registerServiceWorker();
+  loadNightWhenBuilt(useGameStore, registerServiceWorker);
 }
