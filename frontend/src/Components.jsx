@@ -1102,6 +1102,7 @@ export const Player = ({ isWorldBuilt }) => {
       endString(); // and so does the light string, with any buffered press
       blowsRef.current.length = 0; // and a heavy blade still on its way down
       resetStance(); // and so does the stance: no fight carries across a respawn
+      playerFight.afoot(false); // nor the blow that killed, half felt
       dropMotion(); // every dead frame: the blow that killed shoves after it has
       transformCamRef.current.active = false; // a form's view behind the body ends with it
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
