@@ -31,7 +31,8 @@ export function useHush(live: boolean, touch: boolean): boolean {
     window.addEventListener('blur', drop);
     for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
     const id = setInterval(() => {
-      const calm = !isCaptureMode() && atEase(useGameStore.getState(), stance.engaged || !!useGameStore.getState().giantFight, touch);
+      const s = useGameStore.getState();
+      const calm = !isCaptureMode() && atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
       if (!calm) wake();
       else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
     }, LOOK_EVERY_MS);

@@ -1,5 +1,6 @@
 // wild.ts: the family of the beast: you bite, you leap, you knock them down, and you take back what they cost you.
 import type { Mob } from '../../ecs/entity.ts';
+import { mobsQuery } from '../../ecs/world.ts';
 import { slideMob } from '../../game/mobSlide.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
@@ -19,6 +20,9 @@ const rammed = new Set<Mob>();
 /** Seeds: what sticks to a body until something breaks. */
 export const seeds = new Map<Mob, { el: Cast; n: number; size: number }[]>();
 export const plant = (e: Mob, el: Cast, n: number) => { const l = seeds.get(e) ?? []; if (l.length < 3 + n) l.push({ el, n, size: 1 }); seeds.set(e, l); };
+
+/** What sticks to a body falls with it. */
+export function stepSeeds() { for (const e of seeds.keys()) if (e.dyingUntil || !mobsQuery.entities.includes(e)) seeds.delete(e); }
 
 /** Something broke: every seed there is goes off, one after another. */
 export function burstSeeds() {
@@ -98,8 +102,8 @@ export const wild: Record<Place, Deed> = {
       sound('ignite', eye.hand, 1.6, 16);
       return true;
     },
-    meets(_e, _w, b, burst) { if (b.heavy && burst && seeds.size) burstSeeds(); },
-    met(e, _w, b) { if (b.heavy && seeds.has(e)) burstSeeds(); },
+    // Before the wound: a heavy that fells the body sets them off too.
+    meets(e, _w, b, burst) { if (b.heavy && (burst ? seeds.size : seeds.has(e))) burstSeeds(); },
     clear() { seeds.clear(); },
   },
   /** Stampede: it runs ahead of you as a herd. */

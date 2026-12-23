@@ -39,6 +39,9 @@ import { setHeightFogNodeFactory } from './heightFog.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
+import { drawInOnePass } from './onePass.ts';
+import { bringGraphicsBack } from './graphicsBack.ts';
+import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
 import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.ts';
@@ -64,8 +67,8 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   await ready;
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean };
   if (backend?.isWebGPUBackend) {
-    installUniformArena(backend as unknown as Parameters<typeof installUniformArena>[0]);
-    installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
+    quicken(renderer);
+    drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
     installPictureLoader();
   }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
@@ -97,3 +100,15 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setSurfaceFactory(surfaceNodeMaterial);
   return renderer;
 }
+
+/** What the game puts over three's own drawing, once the backend has its device. */
+function quicken(renderer: WebGPURenderer) {
+  installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
+  installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
+}
+
+/** A new device under a renderer that lost its own. False when the browser gives none. */
+export const reopenWebGPU = (renderer: WebGPURenderer) => bringGraphicsBack(renderer, () => {
+  quicken(renderer);
+  restage(renderer as unknown as StagedRenderer);
+});

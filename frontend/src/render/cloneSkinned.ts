@@ -1,4 +1,6 @@
 import type { Object3D, Skeleton, SkinnedMesh } from 'three';
+import { Uint32BufferAttribute } from 'three';
+import { WEBGPU } from './rendererBackend.ts';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const sameBones = (a: Skeleton, b: Skeleton) => a.bones.length === b.bones.length
@@ -16,6 +18,10 @@ export function cloneSkinned<Root extends Object3D>(scene: Root): Root {
   root.traverse((node) => {
     if (!node.isSkinnedMesh) return;
     const o = node as SkinnedMesh;
+    // A file keeps a joint's number in a byte. three's WebGPU backend widens them as it first sends them, takes the changed
+    // shape for a new kind and builds every body's shader a second time, some 50 milliseconds. So they are wide from the start.
+    const joints = o.geometry.getAttribute('skinIndex');
+    if (WEBGPU && joints && !(joints.array instanceof Uint32Array)) o.geometry.setAttribute('skinIndex', new Uint32BufferAttribute(joints.array, 4));
     const held = skeletons.find((s) => sameBones(s, o.skeleton));
     if (held) o.skeleton = held;
     else skeletons.push(o.skeleton);

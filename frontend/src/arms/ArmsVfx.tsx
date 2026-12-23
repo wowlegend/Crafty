@@ -227,7 +227,7 @@ function build() {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     const trail = new THREE.Mesh(whirl, light('#EAF4FF', 1.2));
-    trail.scale.setScalar(0.85);
+    trail.scale.setScalar(0.68);
     model.rotation.x = Math.PI / 2;
     g.add(model, trail);
     g.visible = false;
@@ -286,7 +286,7 @@ function dressAxe(g: THREE.Group, weapon: string | null | undefined) {
   const url = heldBlade(weapon)?.model;
   if (!url) return;
   import('../render/handModel.jsx').then((kit) => kit.loadHeldModel(url)).then((gltf) => {
-    gltf.scene.traverse((o: THREE.Object3D) => { if (o instanceof THREE.Mesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
+    gltf.scene.traverse((o: THREE.Object3D) => { if (o instanceof THREE.Mesh && !/-glow$/.test(o.name)) { g.userData.model.geometry = o.geometry; g.userData.model.material = o.material; } });
   }).catch(() => {});
 }
 
@@ -439,8 +439,10 @@ export function ArmsVfx() {
         dressAxe(g, f.weapon);
         g.visible = true;
         g.position.set(f.x, f.y, f.z);
-        g.rotation.y = -f.spin;
-        g.scale.setScalar(f.giant ? 2.4 : 1.7);
+        // End over end, leaning a little: it comes home spinning the way it went.
+        const k = f.back ? -1 : 1;
+        g.quaternion.setFromEuler(_e.set(0, Math.atan2(f.dx * k, f.dz * k), 1.2, 'YXZ')).multiply(_q.setFromAxisAngle(_up, -f.spin));
+        g.scale.setScalar(f.giant ? 2.2 : 1.4);
       }
     }
     for (let i = nAxe; i < axes.length; i++) axes[i].visible = false;

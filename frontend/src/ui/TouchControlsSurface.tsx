@@ -48,7 +48,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  */
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
-  const viewAt = viewButtonAt(useHudMode());
+  const mode = useHudMode(), viewAt = viewButtonAt(mode);
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
@@ -88,9 +88,9 @@ export default function TouchControlsSurface() {
     <div style={{ position: 'fixed', inset: 0, zIndex: 42, pointerEvents: 'none' }}>
       {binds && <Round data-testid="touch-bind-glyph" at={THUMB_CLUSTER.bind} icon="tether" size={30}><span ref={sweepRef} className="fp-sweep" /></Round>}
       {/* data-touch-zone: the place the drawn stick sends the thumb, so no control may sit on it. The knob's position is
-          TouchControls' to write, never a prop's. */}
+          TouchControls' to write, never a prop's. On an upright phone two lines of what Talk would do fit under it. */}
       <div data-touch-zone="joystick" className="stick"
-        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: '13%', width: 148, height: 148 }}>
+        style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: mode === 'phone' ? 'max(13%, 110px)' : '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={gun ? 'cannon' : open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>

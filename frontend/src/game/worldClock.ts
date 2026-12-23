@@ -43,7 +43,8 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
  * surfaces are read: with the gate alone the world runs on behind the chest and a mob can kill the player inside the
  * menu. A desktop window losing focus pauses too, because the browser must exit pointer lock then (Pointer Lock 2.0,
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate
- * when the page is hidden (input/blurReset.js clears only held intents), so switching apps does not pause.
+ * when the page is hidden (input/blurReset.js clears only held intents), so a hidden page is read as a pause of its own
+ * (pausedIn): whoever answers a message comes back to the moment they left.
  * A world with friends in it never stops for one of them. The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
  * holds the world its own way.
  */
@@ -51,8 +52,10 @@ export function isPlayPaused(s: Flags = {}, active = s.active, captureMode = s.c
   return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !gameIsUp(s, !!active);
 }
 
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
 function pausedIn(state: GameState) {
-  return isPlayPaused(state, getInput().active, isCaptureMode());
+  return isPlayPaused(state, getInput().active && !hidden(), isCaptureMode());
 }
 
 /**
@@ -61,7 +64,7 @@ function pausedIn(state: GameState) {
  * next one starts (hitstopFrozenTotal), and the burst in force contributes its elapsed part. Summing overlaps per
  * tick lost a burst that ended and another that began between two frames (review #5, R6.6). A pause holds the
  * clock at the reading of the tick that first saw it.
- * Called once per frame by systems/WorldClockTicker.jsx; tests call it directly with an injected `now`.
+ * Called once per frame by systems/WorldClockTicker.jsx, and as the page goes out of sight, for no frame is drawn then; tests call it directly with an injected `now`.
  */
 export function tickWorldClock(now = performance.now()) {
   const state = useGameStore.getState();
