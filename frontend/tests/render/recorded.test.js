@@ -6,6 +6,7 @@ import { Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { readMotion } from '../../src/motion/pack.ts';
 import { makeRecorded, sideOf, stepRecorded } from '../../src/render/recorded.ts';
+import { WARDEN } from '../../src/missions/bell/warden.ts';
 
 const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 const unzip = (at) => { const b = gunzipSync(new Uint8Array(read(at))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -20,7 +21,7 @@ function skeleton(at) {
   return root;
 }
 
-const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet)/.test(f)).map((f) => f.slice(0, -4));
+const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet|boss)/.test(f)).map((f) => f.slice(0, -4));
 const DT = 1 / 60;
 
 describe.each(BODIES)('%s', (name) => {
@@ -154,4 +155,36 @@ it('reads a blow by the struck body\'s own sides', () => {
   expect(sideOf(-1, 0, 0).side).toBe('L'); // pushed to its right: it came from its left
   expect(sideOf(1, 0, 0).side).toBe('R');
   expect(sideOf(-1, 0, Math.PI / 2).side).toBe('F');
+});
+
+describe.each(['mob-siltwarden', 'boss-gloam'])("a mission's guardian, %s", (name) => {
+  const motion = readMotion(unzip(`motion/packs/${name}.bin`));
+  const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
+
+  it('wakes, and is not taken for one that was struck', () => {
+    const { me } = stand(), e = { rotation: 0, staggerUntil: 3600 };
+    stepRecorded(me, e, DT, 0, 1000, 1000);
+    expect(me.body.clip?.name).toBe('wake');
+  });
+
+  it('has the breaking of what it wears written on it', () => {
+    const { me } = stand(), e = { rotation: 0, lastHit: 500, hitDirection: new Vector3(0, 0, -1) };
+    stepRecorded(me, e, DT, 0, 1000, 1000);
+    Object.assign(e, { crackedAt: 1010, staggerUntil: 2400 });
+    stepRecorded(me, e, DT, 0, 1016, 1016);
+    expect(me.body.clip?.name).toBe('crack');
+  });
+});
+
+it('lands with its feet as its wave leaves them', () => {
+  const root = skeleton('render/models/mob-siltwarden.glb'), me = makeRecorded(root, readMotion(unzip('motion/packs/mob-siltwarden.bin')));
+  const e = { rotation: 0, lastHit: 500, warnAt: 1000 }, sole = new Vector3(), low = [];
+  for (let now = 1000; now < 1000 + WARDEN.stampWarnMs + 60; now += DT * 1000) {
+    stepRecorded(me, e, DT, 0, now, now);
+    root.updateMatrixWorld(true);
+    low.push(Math.min(...['foot_L', 'foot_R'].map((f) => root.getObjectByName(f).getWorldPosition(sole).y)));
+  }
+  const at = (ms) => low[Math.round(ms / (DT * 1000))], floor = low[0];
+  expect(at(WARDEN.stampWarnMs - 250), 'it never left the ground').toBeGreaterThan(floor + 0.3);
+  expect(at(WARDEN.stampWarnMs)).toBeLessThan(floor + 0.12);
 });
