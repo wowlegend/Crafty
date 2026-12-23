@@ -25,5 +25,7 @@ type Added = keyof typeof NIGHT_VOICES | keyof typeof BLOOD_VOICES | keyof typeo
 /** What it is made of, or who makes it: one with no take of its own plays the synth voice before the colon (voicePick.js pickVoice). */
 type Of = 'footstep' | 'land' | 'hit' | 'blockBreak' | 'blockPlace' | 'aggroGrowl';
 
+/** One the game makes itself: audio/voice.worker.ts has the maker of each. */
+export type MadeVoiceName = Synth | Added;
 export type VoiceName = Synth | Recorded | Added | `${Of}:${string}`;
 export type PlaySpatial = (name: VoiceName, at: Place, rate?: number, distance?: number, jitter?: boolean) => void;

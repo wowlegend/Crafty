@@ -13,13 +13,15 @@
 //   • a row with `power` is taught once the player owns what it is for (src/travel/powers.js).
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
+import type { Line } from '../i18n/i18n.ts';
+
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
 export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
 export interface KeyRow {
   readonly key: string;
   readonly code?: string;
   readonly label: string;
-  readonly labelKey: string;
+  readonly labelKey: Line;
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook' | 'map';
   readonly verb?: AspectVerb;
@@ -61,4 +63,4 @@ export const KEY_MAP: readonly KeyRow[] = [
 // Display order of the groups in the controls panel.
 export const KEY_GROUPS: readonly KeyGroup[] = ['Move', 'Combat', 'Aspects', 'Panels'];
 /** Each group's heading key, for the controls panel. */
-export const KEY_GROUP_LABEL_KEYS: Readonly<Record<KeyGroup, string>> = { Move: 'controls.group.move', Combat: 'controls.group.combat', Aspects: 'controls.group.aspects', Panels: 'controls.group.panels' };
+export const KEY_GROUP_LABEL_KEYS: Readonly<Record<KeyGroup, Line>> = { Move: 'controls.group.move', Combat: 'controls.group.combat', Aspects: 'controls.group.aspects', Panels: 'controls.group.panels' };

@@ -1,7 +1,7 @@
 // The Ember Rift's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'act.rift': 'Call the first wave',
     'act.riftPower': 'Take this power',
@@ -97,3 +97,4 @@ export const WORDS: Words = {
     'rift.boon.bloodthorn': '血荆棘', 'rift.boon.bloodthorn.text': '你的荆棘会把夺走的生命还给你。',
   },
 };
+export type RiftLine = LinesOf<typeof WORDS>;
