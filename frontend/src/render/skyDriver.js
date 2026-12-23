@@ -54,7 +54,7 @@ export class SkyDriver {
 
     // The colours.
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
-    const p = (this.palette = sampleSkyPalette(cycle, { exposure: sky.exposure, grey, boss }, this.palette));
+    const p = (this.palette = sampleSkyPalette(cycle, { exposure: sky.exposure, grey, boss, blood: sky.blood * (1 - boss) }, this.palette));
     for (const k in p) u[k].value.copy(p[k]);
     const dark = Math.max(w.storm - 0.1, 0) * (1 - boss);
     u.sunlit.value.multiplyScalar(1 - dark * 0.55);

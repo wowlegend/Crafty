@@ -1,9 +1,9 @@
-// seaSite.js — where a world's pirate sea lies. Pure, and a function of the world's own noise (as missions/sites.js is), so
+// seaSite.js — where a world's pirate sea lies. Pure, and a function of the world's own noise (as missions/sites.ts is), so
 // the terrain worker, the far field and the main thread find the same water for any seed.
 //
 // The sea is a disc of open water too wide to miss: it wants ground that is mostly sea already, so little land drowns, and
 // a dry walk from the Hearth to its cove. Every world gets one: the search scores each place and takes the best.
-import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.js';
+import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
 import { isLandmarkChunk } from '../world/landmarks.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.js';

@@ -7,14 +7,14 @@
 //
 // Everything here is in the tower's OWN frame, the way it was built to stand: (x, n, z), n metres over its great hall's
 // floor, +z its front door and the way home. `toCopy` and `toOwn` carry a point to a copy's place in the site's frame
-// (missions/sites.js, h over the crater's floor) and back. In `down` n points up; in `up` it points down.
+// (missions/sites.ts, h over the crater's floor) and back. In `down` n points up; in `up` it points down.
 //
 //   attic   n 37..43  where the way in is: found with its ceiling for a floor. The great hourglass.
 //   library n 24..35  a gallery along the west; the plate that frees the next hatch is on the gallery's underside
 //   works   n 12..22  a stone on rails: one runs along x on the floor, the other along z on the ceiling
 //   hall    n  0..10  the tortoise; the treasure's alcove (-z); the front door (+z), high in the air as it is found
 import { BLOCK_ID } from '../../world/blockIds.js';
-import { AIR, UNTOUCHED, box, rasterize, planCell } from '../blueprint.js';
+import { AIR, UNTOUCHED, box, rasterize, planCell, type Blueprint, type BoxWrite, type Span } from '../blueprint.ts';
 
 export type Copy = 'up' | 'down';
 /** A point of the tower's own frame, and one of the site's. */
@@ -27,7 +27,7 @@ interface Hole { x: Pair; z: Pair; n: Pair }
 export interface Fixed extends Own { up: 1 | -1 }
 export interface Glass extends Fixed { id: string; room: RoomName }
 export type RoomName = 'attic' | 'library' | 'works' | 'hall';
-interface Write { block: number; x: number[]; h: number[]; z: number[]; inside?: ((x: number, h: number, z: number) => boolean) | null; copy?: Copy }
+type Write = BoxWrite & { copy?: Copy };
 
 const T = BLOCK_ID.tidestone;
 const S2 = Math.SQRT2;
@@ -125,7 +125,7 @@ export const ENTRY: Hole = { x: [-2, 2], z: [6, 9], n: [39, 43] };
 // ---------------------------------------------------------------------------------------------- the stone itself
 
 /** Cells [from, to) as the blueprint's inclusive pairs. */
-const cells = ([a, b]: Pair) => [a, b - 1];
+const cells = ([a, b]: Pair): Span => [a, b - 1];
 /** A cell's corner cut: true inside the eight-sided room `a` across, its notches filled by the scene's slanted walls. */
 const eight = (a: number) => (x: number, _n: number, z: number) => Math.abs(x + 0.5) + Math.abs(z + 0.5) <= Math.floor(cutOf(a)) + 1;
 const WALL = 2;
@@ -156,13 +156,12 @@ export const BOUNDS: Hole = { x: [-13, 12], n: [-2, 46], z: [-17, 15] };
 // A cell's lowest corner in a copy: the found one is turned over, so its far corner becomes the near one.
 const cellTo = (copy: Copy, x: number, n: number, z: number) => (copy === 'up' ? { x: -1 - x, h: TOP_N - 1 - n, z } : { x, h: n - DOWN_H, z });
 
-type Blueprint = ReturnType<typeof rasterize>;
 let plan: Blueprint | null = null;
-/** Both copies in one blueprint, site-local (x, h, z), as missions/stamp.js lays it. */
+/** Both copies in one blueprint, site-local (x, h, z), as missions/stamp.ts lays it. */
 export function towerPlan(): Blueprint {
   if (plan) return plan;
   const bounds = { x: BOUNDS.x, h: BOUNDS.n, z: BOUNDS.z };
-  const h = [BOUNDS.n[0] - DOWN_H, TOP_N - 1 - BOUNDS.n[0]];
+  const h: Span = [BOUNDS.n[0] - DOWN_H, TOP_N - 1 - BOUNDS.n[0]];
   const out = rasterize([], { x: [-13, 12], h, z: BOUNDS.z });
   for (const c of COPIES) {
     const own = rasterize(WRITES.filter((w) => !w.copy || w.copy === c), bounds);

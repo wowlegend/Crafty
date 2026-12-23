@@ -437,13 +437,18 @@ test.describe('placing beside the player at the shore', () => {
     const ahead = spot.along === 'z' ? Math.PI : -Math.PI / 2; // three.js: yaw 0 faces -z, PI faces +z, -PI/2 faces +x
     const behind = ahead + Math.PI;
     const down = -Math.PI / 2 + 0.02;
+    // The second click looks at the top of the block the first one laid, from the eye's own height: smooth ground puts the
+    // two anywhere in a cell of each other.
+    const eyeY = await page.evaluate(() => window.__threeCamera.position.y);
+    const clicks = [];
+    const onTop = () => -Math.atan2(eyeY - (Number(clicks[0].placeCell?.split('_')[1]) + 1), 0.8);
     const burst = [
-      ['right', ahead, -1.0], ['right', ahead, -0.6], ['right', ahead, 0], ['right', ahead, down],
-      ['left', ahead, 0], ['left', ahead, -0.6], ['right', behind, -1.0], ['left', behind, -1.0], ['right', behind, down],
+      ['right', ahead, -1.0], ['right', ahead, onTop], ['right', ahead, 0], ['right', ahead, down],
+      ['left', ahead, 0], ['left', ahead, onTop], ['right', behind, -1.0], ['left', behind, -1.0], ['right', behind, down],
     ];
     await page.mouse.move(640, 400);
-    const clicks = [];
-    for (const [button, yaw, pitch] of burst) {
+    for (const [button, yaw, aim] of burst) {
+      const pitch = typeof aim === 'function' ? aim() : aim;
       await page.evaluate(armClick, { yaw, pitch });
       await page.mouse.click(640, 400, { button });
       // At least 4 frames: the edit's re-mesh lands and a step puts its collider in the scene.

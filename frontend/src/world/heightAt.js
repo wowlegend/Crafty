@@ -14,7 +14,7 @@
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
 import { landmarkGrade } from './landmarkGrade.js';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.js';
-import { keepOffSea, missionGrade, missionHold } from '../missions/sites.js';
+import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, smooth01, wildness, LAIR_SITE } from './wilds.js';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.js';
 
@@ -87,7 +87,7 @@ function naturalHeight(noise2D, worldX, worldZ, landAt, sea) {
 /** The plain's own swell at a column, about 0 to 1. */
 const heightNoise = (noise2D, x, z) => noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
 
-// A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.js and sea/seaSite.js to
+// A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.ts and sea/seaSite.js to
 // choose their places by: the seabed where the column is sea, so a site keeps off the water. One closure a noise, so the
 // hot path above makes none.
 const naturals = new WeakMap();

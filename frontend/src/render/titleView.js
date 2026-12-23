@@ -69,8 +69,7 @@ export function titleViewEnd(camera, body, delta) {
   if (films) weight = 1;
   else if (weight > 0) {
     // Only a game that began comes down; a harness that opens the gate itself gets the player's camera at once.
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
+    weight = s.gameStarted && delta < TOO_SLOW_S && !s.reducedMotion && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
   }
   if (weight === 0) { place = null; return; }
   if (!body || !(body.y > -50)) return;

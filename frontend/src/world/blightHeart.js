@@ -1,4 +1,4 @@
-import { TIER_RING, MAX_TIER } from './zoneTier.js';
+import { TIER_RING, MAX_TIER } from './zoneTier.ts';
 
 // S9: the Blight Heart -- a FIXED, foreshadowed far-frontier lair (NOT a random ambush). The same coord
 // every game (the world seed is fixed), so it is a learnable destination you see on the horizon + journey

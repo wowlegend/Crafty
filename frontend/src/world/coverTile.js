@@ -9,7 +9,8 @@ import { climateFields } from './heightAt.js';
 import { outpostDistance } from './homeAnchor.js';
 import { SEA_LEVEL } from './oceanProfile.js';
 import { builtClear } from './coverClear.js';
-import { trodden } from './villageWays.js';
+import { trodden as troddenLane } from './villageWays.js';
+import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.js';
 
 export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
@@ -17,8 +18,10 @@ export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
 export const GRASS_MAX = 1.6;
 
 const STONE = 3;
-/** The village's trodden ways (sRGB), as render/villageGround.ts lays them. */
-const EARTH = [0.62, 0.49, 0.35];
+/** The land's own blocks, by the channel of `mat` that says how much of a column's ground they are. */
+const MAT_OF = { 5: 0, 4: 1, 3: 2, 2: 3 };
+/** How a block's share spreads to the columns round it: two each way, so no edge follows the metre grid. */
+const SPREAD = [0.12, 0.23, 0.3, 0.23, 0.12];
 const byte = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
 
 /** The ground's height at apron column (x, z): what the smooth surface passes through at the column's centre. */
@@ -27,6 +30,20 @@ export const columnHeight = (columns, x, z) => {
   return groundHeight(columns.surface[c], columns.topY[c]);
 };
 
+/** What the ground at column (x, z) is made of, blended over five columns: snow, sand, rock, soil; the rest is turf. */
+function groundMix(columns, x, z, out) {
+  out[0] = out[1] = out[2] = out[3] = 0;
+  for (let j = -APRON; j <= APRON; j++) {
+    for (let i = -APRON; i <= APRON; i++) {
+      const k = MAT_OF[columns.top[(z + j + APRON) * SPAN + (x + i + APRON)]];
+      if (k !== undefined) out[k] += SPREAD[i + APRON] * SPREAD[j + APRON];
+    }
+  }
+  return out;
+}
+
+const I = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i]));
+const mix4 = new Float32Array(4);
 const shares = new Float32Array(BIOME_NAMES.length);
 const grass = newGrass();
 
@@ -37,7 +54,7 @@ function untouched(columns, blocks, ground, x, z) {
 }
 
 /**
- * @returns {{height: Float32Array, shape: Uint8Array, tip: Uint8Array, root: Uint8Array, any: boolean}} per column, x
+ * @returns {{height: Float32Array, shape: Uint8Array, tip: Uint8Array, root: Uint8Array, mat: Uint8Array, wild: Uint8Array, any: boolean}} per column, x
  *   fastest: `height` the ground's; `shape` its normal's x and z (0.5 is level), the grass height over GRASS_MAX and its
  *   density; `tip` the blade colour and how dry it is; `root` the land's own colour and how far the grass stands in tussocks.
  *   `site` is what world/coverProps.js places by, and stays in the worker: biome shares, the normal's y, how clear of
@@ -46,7 +63,7 @@ function untouched(columns, blocks, ground, x, z) {
 export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
   const n = CHUNK_SIZE * CHUNK_SIZE;
   const height = new Float32Array(n);
-  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4);
+  const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4);
   let any = false;
   const biomes = BIOME_NAMES.length;
   const site = {
@@ -69,12 +86,22 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       const shore = 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
-      const worn = trodden(wx + 0.5, wz + 0.5) * 0.85;
-      if (worn > 0) for (let k = 0; k < 3; k++) g.ground[k] += (EARTH[k] - g.ground[k]) * worn;
       for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
-      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5);
+      const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
+      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * (1 - trail);
+      groundMix(columns, x, z, mix4);
+      // Snow thins into the grass over several metres where the climate turns, not where the grid does.
+      const cold = 1 - smoothstep(0.24, 0.36, temperature);
+      if (columns.top[c] === 5 ? temperature < 0.3 : columns.top[c] === 1) mix4[0] = Math.max(mix4[0] * 0.5, cold);
+      const room = Math.max(0, 1 - mix4[0]) / Math.max(1e-3, mix4[1] + mix4[2] + mix4[3]);
+      if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
+      for (let k = 0; k < 4; k++) mat[o + k] = byte(mix4[k]);
+      wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
+      wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa]);
+      wild[o + 2] = byte(shares[I.mesa]);
+      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
       site.clear[i] = clear;
@@ -92,5 +119,5 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       if (density > 0) any = true;
     }
   }
-  return { height, shape, tip, root, any, site };
+  return { height, shape, tip, root, mat, wild, any, site };
 }

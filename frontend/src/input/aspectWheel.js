@@ -1,8 +1,7 @@
 /**
  * aspectWheel.js — PURE math + registry for the touch Aspect-verb ring (STATUS §E-bis X1).
  *
- * WHY THIS EXISTS. `grep -cE "roar|grab|snare|imbue" src/ui/TouchControls*.jsx src/ui/touchTray.js` was
- * **0**: the four Aspect verbs — Wildheart roar, Voidhand grab, Soulbind snare, Elemancer imbue — had no
+ * WHY THIS EXISTS. The four Aspect verbs — Wildheart roar, Voidhand grab, Soulbind snare, Elemancer imbue — had no
  * touch affordance at all. They are bound to R/V/X/Z and nothing else, so **the entire signature identity of
  * the game was desktop-only**. That breaks two coherence pillars at once: P1 ("four Aspects, each deep — the
  * signature") and P4 (the web/iPad/touch envelope), and P4 is one of only two HARD vetoes in the design system.
@@ -59,7 +58,7 @@ export function unlockedAspectVerbs(unlockedTalents) {
  * SHOWN, LOCKED ONES MARKED — a reversal, Phase 0c (refute F9, plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
  * This used to be GATED, NOT GREYED: "offering a sector that only ever refuses is a worse trade on a thumb-sized
  * target than not offering it". That held only while the refusal was the end of the story. On desktop it is not — a
- * locked key press teaches "open Talents in Character (Tab)" (Components.jsx keydown, deniedReason.js). On touch there is no Tab and,
+ * locked key press teaches "open Talents (Tab)" (Components.jsx keydown, deniedReason.js). On touch there is no Tab and,
  * until this phase, no other way to the Talents panel at all, so hiding a locked Aspect hid the only path that could
  * lead a touch player to the game's signature: a new iPad player saw no ring, could unlock nothing, and never would.
  * Now a locked sector is drawn dimmed with a lock, and tapping it opens the Talents panel — the touch form of the
@@ -88,10 +87,7 @@ export function aspectRing(unlockedTalents) {
  * How far through a cooldown an ability is, as 0..1 of its wedge still to burn — or null when there is
  * nothing to draw (ready, absent, or a zero/º duration that would divide by zero).
  *
- * X2: touch had NO cooldown feedback of any kind. `HUD.jsx:590` gates `<AbilityBar>` behind
- * `!isTouchUIMode()` because its bottom-4 anchor lands inside the touch joystick/action band — so a touch
- * player could see nothing. That mattered less while the verbs were unreachable on touch at all (X1); the
- * moment the ring made them tappable, firing blind became the obvious next gap.
+ * The keyboard's powers carry their own sweep (ui/hud/Vitals.jsx); a finger reads it on the sector that fires the verb.
  *
  * Extracted rather than inlined because the caller writes it into a conic-gradient inside a rAF, where it
  * is untestable — this is the arithmetic that decides whether a player sees a wedge, and it can be wrong
@@ -139,9 +135,9 @@ export function anyOnCooldown(abilityCooldowns, verbs) {
 // fan reaches across the joystick base, and two different percentage anchors drift apart with the viewport height
 // (2% of 932px is 19px), so a px gap that clears on one phone overlaps on the next. On the shared anchor the gap to
 // the joystick is a constant 8px, and the gap to the jump (0.13H - 0.11H) only grows. The cost is height: the stack
-// (13% + 266px, then the 58px band the Pause and the HUD's Settings gear take at the top) is taller than a landscape
-// phone under ~373px of visible height. There the spell row moves inward past the Pause (TOP_BAND_PX below) instead of
-// rising into the band. tests/gates/touch-layout-gates.test.jsx checks every control, the gear included, against every
+// (13% + 266px, then the 58px band the bag and the Pause take at the top) is taller than a landscape
+// phone under ~373px of visible height. There the spell row moves inward past the bag (TOP_BAND_PX below) instead of
+// rising into the band. tests/gates/touch-layout-gates.test.jsx checks every control against every
 // other in every viewport, and sweeps the heights either side of the switch.
 export const TOUCH_BTN = 52;               // hit-target edge, px — the whole layout is expressed in these
 export const FAN_STEP = TOUCH_BTN + 6;     // centre-to-centre; the +6 is the visible gutter between two
@@ -151,14 +147,11 @@ export const FAN_ROW_ANCHOR = `${FAN_ROW_ANCHOR_PCT}%`;
 export const ASPECT_ROW_BOTTOM = 156;      // the Aspect opener's row: 8px above the joystick base, clear of the jump
 export const SPELL_ROW_BOTTOM = 214;       // the spell-picker row, one row (and the 6px gutter) above
 
-// THE TOP BAND (review round 2). Raising the rows for F1 put the spell row's opener on the CENTRE of the HUD's Settings gear
-// in Safari's landscape on an iPhone 14 / 15 Pro / SE: the stack (13% + 266 px) is taller than those ~340 px viewports
-// leave below the top-right corner, where two controls live — the touch Pause (TouchControls: top safe-area + 10 px,
-// right 64, 46 px) and the gear (GameHud: top-4 right-4, 42 px). The gear sits in a z-20 layer UNDER this one, so a control
-// over it takes every tap meant for Settings. TOP_BAND_PX is their lowest edge, the gear's 16 + 42 px.
+// THE TOP BAND: the bag and the pause (ui/thumbCluster.js TOP_CLUSTER) stand in the top right corner, 12 px from the top and
+// 46 px tall. In a phone's landscape the stack of rows (13% + 266 px) is taller than what the viewport leaves below them.
 export const TOP_BAND_PX = 58;
-// Where the stacked spell row would reach that band, it keeps its height and moves inward past the Pause's inner edge
-// (64 + 46 = 110 px from the right) by this much, leaving the 6 px gutter: its opener at 116 px. A clamp downward cannot
+// Where the stacked spell row would reach that band, it keeps its height and moves inward past the bag's inner edge
+// (68 + 46 = 114 px from the right) by this much, leaving the 6 px gutter: its opener at 116 px. A clamp downward cannot
 // work there — at 320 to 343 px the jump, the Aspect row and the spell row do not fit under the band at all — and the
 // Aspect row cannot take the spell opener beside its fan on a 320 px portrait phone (6 slots of 58 px are 374 px).
 export const SPELL_SHORT_SHIFT = 90;

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { LAYER_SIZE, LAYERS } from './leafLayers.js';
+import { LAYERS } from './leafLayers.js';
 
-/** The painted layers (leafLayers.js) as one texture, its own mips and all. */
-export function leafTexture(levels) {
+/** One of the two arrays (leafLayers.js) as a texture, its own mips and all. */
+export function leafTexture(levels, anisotropy = 4) {
   // CompressedArrayTexture is the one array texture three uploads with caller-made mips; RGBAFormat goes up uncompressed.
-  const t = new THREE.CompressedArrayTexture(levels, LAYER_SIZE, LAYER_SIZE, LAYERS.length, /** @type {any} */ (THREE.RGBAFormat), THREE.UnsignedByteType);
+  const t = new THREE.CompressedArrayTexture(levels, levels[0].width, levels[0].height, LAYERS.length, /** @type {any} */ (THREE.RGBAFormat), THREE.UnsignedByteType);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = anisotropy;
   t.generateMipmaps = false;
   t.needsUpdate = true;
   return t;
@@ -36,7 +36,7 @@ export function treeGeometry(a, capacity) {
 
 /** Room for `capacity` trees. */
 export function setCapacity(g, capacity) {
-  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * INSTANCE_FLOATS), INSTANCE_FLOATS).setUsage(THREE.DynamicDrawUsage);
+  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * INSTANCE_FLOATS), INSTANCE_FLOATS);
   ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(trees, 4, i * 4)));
   g.userData.trees = trees;
 }

@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { mobLook, DANGER } from '../../src/render/feedbackGrammar.js';
-import { OUTLINE, RIM } from '../../src/render/characterStyle.js';
+import { applyMobLook, mobLook, DANGER } from '../../src/render/feedbackGrammar.js';
+import { installRim, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.js';
+import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
+import { linearLuminance } from '../../src/render/hdrGain.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { neutralToneMap, toneMappedSrgb } from './_toneMap.js';
 
@@ -60,6 +62,52 @@ describe('mobLook: the windup heats the edge, never the body', () => {
   it('flash beats telegraph: a mob just hit shows no danger edge', () => {
     expect(at({ windupUntil: 1000, lastHit: 5000 }, 1000 - 0.2 * WINDUP_MS, 5010).telegraph).toBe(0);
     expect(at({ windupUntil: 1000, lastHit: 5000 }, 1000 - 0.2 * WINDUP_MS, 9000).telegraph, 'a hit long past').toBeGreaterThan(0);
+  });
+});
+
+describe('a windup under a red moon, where every edge is already red', () => {
+  const redNight = () => sampleMood(0, 0.75, skyFrameRef.current, 1);
+  afterEach(() => { sampleMood(0, undefined, skyFrameRef.current); });
+  // What the edge gives the picture on each kind of body: the sculpted one, which has no hull, and the painted one.
+  const BODIES = { sculpted: REAL_RIM, painted: RIM };
+  const worn = (look, body) => {
+    const m = new THREE.MeshStandardMaterial();
+    installRim(m, BODIES[body]);
+    applyMobLook(m, look);
+    const { uRimColor, uRimStrength, uRimPower } = m.userData.rim;
+    return { light: uRimColor.value.clone().multiplyScalar(uRimStrength.value), power: uRimPower.value };
+  };
+  const windup = (elite) => at({ windupUntil: 1000, elite }, 1000 - 0.1 * WINDUP_MS);
+  const rest = (elite) => at({ windupUntil: 0, elite }, 1000);
+
+  it('at rest a mob wears the moon\'s red edge, and a blood monster its own, brighter one', () => {
+    redNight();
+    const plain = rest(null), blood = rest('blood');
+    for (const o of [plain, blood]) expect(o.rim.r, 'a crimson edge').toBeGreaterThan(4 * Math.max(o.rim.g, o.rim.b));
+    expect(blood.rim.r).toBeGreaterThan(plain.rim.r * 1.2);
+    expect(rest('bloodlord').rim.toArray()).toEqual(blood.rim.toArray());
+    for (const body of Object.keys(BODIES)) {
+      expect(worn(blood, body).light.r, `${body}: bright enough to outline it against the dark`).toBeGreaterThan(0.6);
+      expect(worn(blood, body).light.r).toBeGreaterThan(2 * worn(plain, body).light.r * (body === 'sculpted' ? 1 : 0.6));
+    }
+  });
+
+  it('a windup is far the hottest thing on the body: brighter than its resting edge, further from red, and wider', () => {
+    redNight();
+    for (const elite of [null, 'blood', 'bloodlord']) {
+      for (const body of Object.keys(BODIES)) {
+        const cold = worn(rest(elite), body), hot = worn(windup(elite), body), who = `${elite} ${body}`;
+        expect(linearLuminance(hot.light), `${who}: the edge's light`).toBeGreaterThan(3 * linearLuminance(cold.light));
+        expect(hot.light.g / hot.light.r, `${who}: toward gold`).toBeGreaterThan(cold.light.g / cold.light.r + 0.15);
+        expect(hot.power, `${who}: it spreads inward`).toBeLessThan(cold.power - 0.5);
+      }
+      expect(linearLuminance(windup(elite).outline)).toBeGreaterThan(linearLuminance(rest(elite).outline) + 0.2);
+    }
+  });
+
+  it('a blood monster keeps its red edge past the dawn, when the sky\'s is pale again', () => {
+    expect(rest('blood').rim.r).toBeGreaterThan(4 * rest('blood').rim.b);
+    expect(rest(null).rim.b).toBeGreaterThan(rest(null).rim.r);
   });
 });
 
