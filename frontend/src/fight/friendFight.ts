@@ -36,7 +36,19 @@ const told = new Set<Hear>();
 /** What a friend's blade meets, for whoever draws and sounds it. */
 export const onFriendBlow = (f: Hear) => { told.add(f); return () => { told.delete(f); }; };
 
-/** What their body is to show of it (net/ui/friendLife.ts): `n` is another for each new one. */
+/** Friends whose blows are seen and heard here as their blade lands, and until when. */
+const seen = new Map<number, { f: Fighter; till: number }>();
+/** Whether what friend `id` struck at `at` is within their blade's reach and shown so: then the hit itself shows nothing of its own. */
+export function showsBlow(id: number | undefined, at: Vec3) {
+  const s = id === undefined ? undefined : seen.get(id);
+  return !!s && s.till > performance.now() && Math.hypot(s.f.x - at.x, s.f.z - at.z) < 4.5;
+}
+/** As far into a move as a packet can say (net/codec.ts): one still going after it goes on by itself. */
+const TOLD_MS = 255 * 16;
+/** Whoever struck them from too far to say who. */
+const STRANGER = makeFighter('stranger', 1);
+
+/** What their body is to show of it (net/ui/friendLife.ts): `n` is another for each new one, `ms` Infinity for on from where it is. */
 export interface Shown { clip: string; ms: number; n: number; strikes: boolean }
 
 /** What each answer of theirs was to. */
@@ -47,21 +59,37 @@ const BITE = 0.5;
 export class FriendFight {
   readonly f;
   kit: Kit | null = null;
+  private now: Move | null = null;
+  private stepped = false;
+  private readonly shows;
   private n = -1;
   private readonly was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
   private readonly shown: Shown = { clip: '', ms: 0, n: 0, strikes: false };
-  constructor(id: number) { this.f = makeFighter(`friend ${id}`, 0); }
+  private readonly id: number;
+  constructor(id: number) { this.id = id; this.f = makeFighter(`friend ${id}`, 0); this.shows = { f: this.f, till: 0 }; }
 
-  /** One frame: they stand at `at` on their soles and face `yaw` (a body's own). `near`: close enough for what their blade meets to be seen. */
-  step(r: Acting & { guard?: number }, at: Vec3, yaw: number, near: boolean): Shown | null {
+  /** At the end of a frame: whoever was not stepped in it, fallen, a beast, at the wheel or out of sight, leaves no light. */
+  rest() {
+    if (!this.stepped) { this.f.move = this.now = null; this.f.held = 0; }
+    this.stepped = false;
+  }
+
+  /** One frame: they stand at `at` on their soles and face `yaw` (a body's own). `near`: close enough for what their blade meets to be seen; `size`: times their own. */
+  step(r: Acting & { guard?: number }, at: Vec3, yaw: number, near: boolean, size = 1): Shown | null {
     const { f, kit, was, shown } = this, name = kit && r.act ? movesFor(kit.style)[r.act - 1] : undefined, m = name && kit ? kit.moves[name] ?? null : null;
     Object.assign(was, { x: f.x, y: f.y, z: f.z, yaw: f.yaw });
     f.x = at.x; f.y = at.y; f.z = at.z; f.yaw = yaw;
     f.guard.up = !!r.guard;
-    if (!m) { f.move = null; f.held = 0; this.n = r.acts; return null; }
-    const fresh = r.acts !== this.n || f.move !== m, from = fresh ? 0 : f.ms;
+    this.stepped = true;
+    // Grown as tall as a tree, their blade is not where a hero's is.
+    const own = size < 1.1;
+    near &&= own;
+    if (near) { this.shows.till = performance.now() + 250; seen.set(this.id, this.shows); }
+    if (!m) { f.move = this.now = null; f.held = 0; this.n = r.acts; return null; }
+    // One met in the middle of a cut has cut already.
+    const fresh = r.acts !== this.n || this.now !== m, from = fresh ? Math.max(0, r.actMs - 100) : f.ms;
     if (fresh) {
-      this.n = r.acts; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
+      this.n = r.acts; this.now = m; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
       const answer = r.actMs < 400 && near && ANSWERS.find(([k]) => name!.startsWith(k))?.[1];
       if (answer) this.struck(answer, at);
     }
@@ -78,7 +106,8 @@ export class FriendFight {
         for (const h of told) h(l);
       }
     }
-    shown.clip = m.clip; shown.ms = f.ms; shown.n = r.acts; shown.strikes = m.live.length > 0;
+    if (!own) f.move = null;
+    shown.clip = m.clip; shown.ms = r.actMs < TOLD_MS ? f.ms : Infinity; shown.n = r.acts; shown.strikes = m.live.length > 0;
     return shown;
   }
   /** What they do says that they were struck: by whoever is nearest, or from ahead. */
@@ -88,7 +117,7 @@ export class FriendFight {
     for (const o of playerFight.bodiesNear(at, 3.5)) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (d < least) { least = d; by = o; } }
     const x = by ? (at.x - by.x) / (least || 1) : -Math.sin(f.yaw), z = by ? (at.z - by.z) / (least || 1) : -Math.cos(f.yaw), side = f.met.size + this.n & 1 ? 0.7 : -0.7;
     const dir = { x: (x + z * side) * 0.8, y: -0.15, z: (z - x * side) * 0.8 }, where = { x: at.x - x * 0.34, y: at.y + 1.2, z: at.z - z * 0.34 };
-    const l: Landed = { blow: { damage: 0, force: answer === 'broke' || answer === 'guardBroke' ? 4 : 3, poise: 0, kind: 'claw', by: by?.id ?? 'stranger', to: f.id, at: where, dir, move: 'claw' }, answer, by: by ?? f, to: f, hold: 0, reaction: null };
+    const l: Landed = { blow: { damage: 0, force: answer === 'broke' || answer === 'guardBroke' ? 4 : 3, poise: 0, kind: 'claw', by: by?.id ?? 'stranger', to: f.id, at: where, dir, move: 'claw' }, answer, by: by ?? STRANGER, to: f, hold: 0, reaction: null };
     for (const h of told) h(l);
   }
 }

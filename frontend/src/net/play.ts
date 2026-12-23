@@ -195,7 +195,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const r = s.gameCamera && eyeOf(s.gameCamera).rotation; // the picture's own turn round the hero is no turn of theirs
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
-      swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts, act: fight.act, acts: fight.acts, actMs: fight.actMs,
+      swings: deeds.swings, step: deeds.step, guard: playerFight.guarding, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts, act: self.away ? 0 : fight.act, acts: fight.acts, actMs: fight.actMs,
       deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
     };
   }
