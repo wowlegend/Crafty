@@ -169,7 +169,8 @@ export default defineConfig(({ command, mode }) => ({
             // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
             // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
             // that package's N8AO component.
-            treeshake: { moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
+            // annotations: devtest/testBridge.js marks its hooks as droppable for the players' build; the e2e build needs them.
+            treeshake: { annotations: mode !== 'e2e', moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
             output: {
                 minify: buildMinify(command, mode),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
