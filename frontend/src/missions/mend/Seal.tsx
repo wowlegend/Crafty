@@ -61,6 +61,8 @@ const v = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4
 const ONE = new THREE.Quaternion();
 
 export const stoneLook = () => surface('worn', { color: COLOURS.stone, shaded: true }), stepLook = () => surface('worn', { color: COLOURS.step });
+/** The steps close by: the gold runs down into their cracks as the stone over them mends (render/mendedGold.ts). */
+export const mendedSteps = () => surface('worn', { color: COLOURS.step, gold: true });
 export const goldLook = () => surface('metal', { color: COLOURS.gold, glow: COLOURS.glow, glowing: 1, rough: 0.28, metal: 0.85 });
 
 /** Low moss in the corners of the steps, in small patches. */
@@ -108,7 +110,7 @@ function FarSeal({ place, age }: { place: Place; age: () => number }) {
 export function Seal({ place, age }: { place: Place; age: () => number }) {
   const { stone, broken } = close(), steps = slabbed();
   const looks = useMemo(() => ({
-    stone: stoneLook(), step: stepLook(),
+    stone: stoneLook(), step: mendedSteps(),
     gold: goldLook().clone() as THREE.MeshStandardMaterial,
     leaf: new THREE.MeshStandardMaterial({ color: COLOURS.coral, emissive: COLOURS.coral, emissiveIntensity: 0.25, side: THREE.DoubleSide, roughness: 0.6 }),
     mote: new THREE.MeshBasicMaterial({ color: '#FFD890', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
@@ -117,7 +119,7 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
   const seams = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', stone.seams.getAttribute('position')); g.setAttribute('normal', stone.seams.getAttribute('normal')); g.setIndex(stone.seams.getIndex()); return g; }, [stone]);
   const leafShape = useMemo(() => new THREE.CircleGeometry(0.07, 5).scale(1, 0.6, 1), []), moteShape = useMemo(() => new THREE.IcosahedronGeometry(0.022, 1), []);
   useEffect(() => () => { looks.gold.dispose(); looks.leaf.dispose(); looks.mote.dispose(); seams.dispose(); leafShape.dispose(); moteShape.dispose(); }, [looks, seams, leafShape, moteShape]);
-  const parts = useRef<(THREE.Mesh | null)[]>([]), gold = useRef<THREE.Mesh>(null), leaves = useRef<THREE.InstancedMesh>(null), motes = useRef<THREE.InstancedMesh>(null);
+  const parts = useRef<(THREE.Mesh | null)[]>([]), gold = useRef<THREE.Mesh>(null), under = useRef<THREE.Mesh>(null), leaves = useRef<THREE.InstancedMesh>(null), motes = useRef<THREE.InstancedMesh>(null);
   const lights = useRef<({ intensity: number } | null)[]>([]), stood = useRef(''), clinked = useRef(0);
   const LEAVES = 22, MOTES = 18;
 
@@ -146,6 +148,8 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
       }
     }
     const run = t < 0 ? 0 : ease((t - MEND.gold) / (MEND.full - MEND.gold)), flash = t > MEND.full && t < MEND.over ? 1 - (t - MEND.full) / (MEND.over - MEND.full) : 0;
+    // From the stone's foot, once it is whole, out and down.
+    if (under.current) under.current.userData.mended = t < 0 ? 0 : ease((t - MEND.full + 300) / 1500);
     const night = useGameStore.getState().isDay === false;
     if (gold.current) {
       gold.current.visible = run > 0;
@@ -180,7 +184,7 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
 
   return (
     <group position={[place.x, place.y, place.z]} rotation={[0, place.yaw, 0]}>
-      <mesh geometry={steps} material={looks.step} castShadow receiveShadow dispose={null} />
+      <mesh ref={under} geometry={steps} material={looks.step} castShadow receiveShadow dispose={null} />
       <Moss ends={STONE.ends} rise={STONE.rise} />
       <Kerb r={5.15} />
       <group position={[0, MID, 0]}>

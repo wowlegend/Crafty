@@ -30,7 +30,7 @@ import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
  *   (structural order)  D6 MobModel never poses the stagger (structural)
  *
  * BLIND SPOT: the Task 3 wiring checks are structural — whether a real Shift press staggers a real zombie, and
- * whether a hit on it really deals 1.5x through damageMob, is tests/e2e/perfect-dodge.spec.js's job.
+ * whether a hit on it really deals 1.5x through damageMob, is not checked here.
  */
 const NOW = 100000;
 const mob = (over = {}) => ({

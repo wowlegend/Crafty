@@ -33,7 +33,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 // useInputManager, the real TouchControls, the real world clock and the real express router: every surface (each
 // PANEL_FLAG, VICTORY, the lost-context panel, the two-tab conflict panel and the death screen) by the worst opener, a
 // bare store write that drops no gate, and by each real opener this harness can drive (the panel keys, G to a
-// villager, the bag, the Talk prompt, the locked Aspect sector). With the surface up:
+// villager, the bag, the Talk prompt). With the surface up:
 //   - no live verb: the wheel moves no hotbar slot, a spell key selects no spell, F routes to no verb;
 //   - the world holds (tickWorldClock, isWorldFrozen), except at a death, which is not a pause;
 //   - its control is reachable: on desktop the pointer is not locked (under a lock every click goes to the canvas); on
@@ -56,7 +56,7 @@ const onLockChange = () => {
 };
 const surfaceOnScreen = () => {
   const s = useGameStore.getState();
-  return isAnyPanelOpen(s) || !!s.victoryPending || !!s.isWebGLContextLost || !!s.slotConflict || s.isAlive === false;
+  return isAnyPanelOpen(s) || !!s.endingPending || !!s.isWebGLContextLost || !!s.slotConflict || s.isAlive === false;
 };
 function requester() {
   lock.requests += 1;
@@ -94,8 +94,7 @@ function Game() {
   if (!TOUCH) return null;
   return (
     <>
-      <TouchControls isWorldBuilt talentsOpen={hook.showSpellUpgrades} otherPanelOpen={hook.showAchievements}
-        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), hook)} />
+      <TouchControls isWorldBuilt powersOpen={hook.showPowers} otherPanelOpen={hook.showAchievements} />
       <ActPrompt key={looks} />
     </>
   );
@@ -109,7 +108,7 @@ let T = 7e9;
 function resetWorld() {
   const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
   useGameStore.setState({
-    ...closed, victoryPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
+    ...closed, endingPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
     selectedBlock: HOTBAR_BLOCKS[0], activeSpell: 'fireball', selectedVillager: null, activeChestCoords: null,
     unlockedTalents: {}, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
     gameCamera: { position: { x: 0, y: 0, z: 0 } }, requestPointerLock: null,
@@ -166,7 +165,7 @@ const openWithSetter = (flag) => () => act(() => {
 });
 const SURFACES = [
   ...PANEL_FLAGS.map((flag) => ({ surface: flag, opener: 'store write', open: openWithSetter(flag) })),
-  { surface: 'victory', opener: 'store write', open: () => act(() => { useGameStore.setState({ victoryPending: true }); }) },
+  { surface: 'victory', opener: 'store write', open: () => act(() => { useGameStore.setState({ endingPending: true }); }) },
   { surface: 'contextLoss', opener: 'store write', open: () => act(() => { useGameStore.setState({ isWebGLContextLost: true }); }) },
   // Another tab saved the world (store saveActiveWorld refused): the conflict panel's Reload must be clickable.
   { surface: 'slotConflict', opener: 'store write', open: () => act(() => { useGameStore.setState({ slotConflict: { id: 'local_gate' } }); }) },
@@ -177,15 +176,14 @@ const KEYS = [
   { surface: 'showQuestLog', opener: 'KeyJ', open: () => key('KeyJ', 'j') },
   { surface: 'showControls', opener: 'KeyH', open: () => key('KeyH', 'h') },
   { surface: 'showBuildingTools', opener: 'KeyB', open: () => key('KeyB', 'b') },
+  { surface: 'showPowers', opener: 'KeyK', open: () => key('KeyK', 'k') },
   { surface: 'showForge', opener: 'G to the smith', open: () => { addVillager('smith'); key('KeyG', 'g'); } },
   { surface: 'showTradingInterface', opener: 'G to the merchant', open: () => { addVillager('merchant'); key('KeyG', 'g'); } },
 ];
-const pointerUp = (id) => act(() => { fireEvent.pointerUp(screen.getByTestId(id)); });
 const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
 const TOUCH_OPENERS = [
   { surface: 'showInventory', opener: 'the bag', open: () => click('touch-bag') },
   { surface: 'showTradingInterface', opener: 'the prompt beside the merchant', open: () => { addVillager('merchant'); act(() => { look(); }); click('act-prompt'); } },
-  { surface: 'showSpellUpgrades', opener: 'a locked Aspect sector', open: () => { pointerUp('touch-aspects'); click('touch-aspect-roar'); } },
 ];
 
 function enterPlay() {
@@ -291,7 +289,7 @@ describe('the pointer is taken again only when no surface remains (AUDIT:input:p
 
   it('requestGameLock asks for nothing while any surface is up, and asks once when none is (the presence)', () => {
     const asked = [];
-    for (const s of [...PANEL_FLAGS, 'victoryPending', 'isWebGLContextLost', 'slotConflict']) {
+    for (const s of [...PANEL_FLAGS, 'endingPending', 'isWebGLContextLost', 'slotConflict']) {
       const spy = vi.fn();
       requestGameLock({ [s]: true, isAlive: true, requestPointerLock: spy });
       if (spy.mock.calls.length) asked.push(s);
@@ -319,11 +317,11 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
         const fn = (im && im[setterOf(flag)]) || useGameStore.getState()[setterOf(flag)];
         fn(true);
       });
-      const open = flag === 'showSpellUpgrades' || flag === 'showAchievements' ? im[flag] : useGameStore.getState()[flag];
+      const open = flag === 'showPowers' || flag === 'showAchievements' ? im[flag] : useGameStore.getState()[flag];
       if (!open) stayed.push(`${flag}: SETUP: did not open`);
       key('Escape');
       const s = useGameStore.getState();
-      const still = flag === 'showSpellUpgrades' || flag === 'showAchievements' ? im[flag] : s[flag];
+      const still = flag === 'showPowers' || flag === 'showAchievements' ? im[flag] : s[flag];
       if (still) stayed.push(flag);
       if (s.selectedVillager !== null || s.activeChestCoords !== null) stayed.push(`${flag}: the villager or chest was kept`);
       cleanup();
@@ -334,30 +332,31 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
   });
 });
 
-describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICTORY and the lost-context panel', () => {
-  // App hands MenuSystem the store slice selectHudState picks (store/hudState.js), and the overlay's predicate reads the
-  // covering surfaces from it: a surface the slice does not carry is invisible to the overlay, which then draws PAUSED
-  // over the surface's own control (Keep exploring, in CI's victory e2e). The real slice, the real MenuSystem.
+describe('the resume overlay, fed as App feeds MenuSystem, stands aside for every surface with a way back of its own', () => {
+  // The overlay reads the store itself. It read the slice App hands MenuSystem once, and each surface the slice missed got
+  // PAUSED drawn over its own control: Keep exploring, then the two-tab conflict's Reload, where Resume is refused.
   function Menu() {
     const gameState = useGameStore(useShallow(selectHudState));
     return (
       <SoundProvider>
-        <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showSpellUpgrades={false}
-          setShowSpellUpgrades={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
+        <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
+          setShowPowers={() => {}} isPointerLocked={false} setIsPointerLocked={setActive} showStats={false}
           setShowStats={() => {}} questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }} />
       </SoundProvider>
     );
   }
-  it('PAUSED shows with the pointer free in play, and not over VICTORY or the lost-context panel', () => {
+  it('PAUSED shows with the pointer free in play, and over none of them', () => {
     resetWorld();
+    useGameStore.setState({ isSpawnChunkLoaded: true });
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };
-    act(() => { useGameStore.setState({ victoryPending: true }); });
-    rows.victory = overlay();
-    act(() => { useGameStore.setState({ victoryPending: false, isWebGLContextLost: true }); });
-    rows.contextLoss = overlay();
-    act(() => { useGameStore.setState({ isWebGLContextLost: false }); });
-    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)').toEqual({ play: true, victory: false, contextLoss: false });
+    for (const [key, up, down] of [['endingPending', true, false], ['isWebGLContextLost', true, false], ['slotConflict', { id: 'w' }, null], ['visitOver', true, false]]) {
+      act(() => { useGameStore.setState({ [key]: up }); });
+      rows[key] = overlay();
+      act(() => { useGameStore.setState({ [key]: down }); });
+    }
+    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)')
+      .toEqual({ play: true, endingPending: false, isWebGLContextLost: false, slotConflict: false, visitOver: false });
   });
 });

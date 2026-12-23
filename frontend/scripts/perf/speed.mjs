@@ -25,7 +25,7 @@ import { carried, landings } from '../ci/guard.mjs';
 import { CouldNotMeasure, cardOf, census, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
 import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
-import { DRAWN, SLOWER, compare, fails, middle, nameOf, narrow, sortFindings, turns, verdict, words } from './_speed.mjs';
+import { DRAWN, SLOWER, compare, fails, marginOf, middle, nameOf, narrow, sortFindings, turns, verdict, words } from './_speed.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes(k);
@@ -148,7 +148,7 @@ function say(tier, name, r) {
     log(`${head} ${side} frame ${n.frame.join('/')} page ${n.main.join('/')} ms | at 60: ${n.at60.frames} frames, page ${n.at60.main}, card's process ${n.at60.card} ms/s | ${a.draws} draws ${a.passes} passes ${a.uploads} uploads ${a.kb} KB | ${n.stops} stops, worst ${n.worstStop} ms${n.cardMsPerMpx === undefined ? '' : ` | card ${n.cardMsPerMpx} ms/Mpx`}`);
   }
   const m = compare(r.slices, 'main'), f = compare(r.slices, 'frame');
-  log(`${head} page x${m.ratio} [${m.pairs.join(' ')}]  frame x${f.ratio} [${f.pairs.join(' ')}]${fails(r.slices) ? '  SLOWER?' : ''}`);
+  log(`${head} page x${m.ratio} [${m.pairs.join(' ')}]  frame x${f.ratio} [${f.pairs.join(' ')}]${fails([r.slices], marginOf(name)) ? '  SLOWER?' : ''}`);
 }
 
 function table(all) {
@@ -188,14 +188,14 @@ async function timeAll(was, now) {
       const r = all[tier] = await timeTier(hosts, tier, WANT, { gpu });
       const timings = Object.fromEntries(Object.entries(r).map(([scene, { slices }]) => [scene, slices ? [slices] : []]));
       for (const first of ['now', 'was']) {
-        const bad = Object.keys(r).filter((scene) => timings[scene].length && fails(...timings[scene]));
+        const bad = Object.keys(r).filter((scene) => timings[scene].length && fails(timings[scene], marginOf(scene)));
         if (!bad.length) break;
         const again = await timeTier(hosts, tier, bad, { first, whole: false });
         for (const scene of bad) timings[scene].push(again[scene].slices ?? []); // not timed is not slower
       }
       for (const [scene, one] of Object.entries(r)) {
         if (one.missing) { if (one.missing.now) missing.push(`${scene} on ${tier}`); continue; }
-        const f = fails(...timings[scene]);
+        const f = fails(timings[scene], marginOf(scene));
         if (f) { found.push({ tier, scene, ...f }); continue; }
         for (const metric of ['main', 'frame']) { const c = compare(timings[scene].flat(), metric); if (c.crept) { crept.push({ tier, scene, metric, was: c.was, now: c.now, ratio: c.ratio }); break; } }
       }

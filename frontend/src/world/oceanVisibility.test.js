@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { oceanVisibleNear, OCEAN_SAMPLE_RADIUS } from './oceanVisibility.js';
 import { SEA_LEVEL } from './oceanProfile.js';
+import { getClimateSeed, seedClimate, surfaceBlockAt } from './climate.js';
 
 // B8 (18-domain review): the ocean plane (render/Ocean.jsx) follows the camera at SEA_LEVEL and covers a
 // ~110m radius, but it renders (and CPU-recomputes ~9.4k Gerstner vertices) EVERY frame regardless of where
@@ -29,6 +30,23 @@ describe('oceanVisibleNear (B8 ocean-visibility gate)', () => {
     // a column at +radius on X is water; everything else is land
     const waterEast = (x) => (x >= OCEAN_SAMPLE_RADIUS ? SEA_LEVEL : 49);
     expect(oceanVisibleNear(0, 0, waterEast, OCEAN_SAMPLE_RADIUS, seaLevel)).toBe(true);
+  });
+
+  it('a bay between here and the horizon of the plane -> visible, whichever way it lies', () => {
+    for (let deg = 0; deg < 360; deg += 5) {
+      const bx = Math.cos((deg * Math.PI) / 180) * 62, bz = Math.sin((deg * Math.PI) / 180) * 62;
+      const bay = (x, z) => (Math.hypot(x - bx, z - bz) < 18 ? 20 : 49);
+      expect(oceanVisibleNear(0, 0, bay), `a bay 44 to 80 m off at ${deg} degrees`).toBe(true);
+    }
+  });
+
+  it('the bays of a real coast that stood dry', () => {
+    const was = getClimateSeed();
+    seedClimate(12345);
+    try {
+      const land = (x, z) => surfaceBlockAt(x, z).surfaceY;
+      for (const [x, z] of [[-1040, 544], [-1056, 512], [-448, -800], [1104, 976], [656, -960]]) expect(oceanVisibleNear(x, z, land), `${x}, ${z}`).toBe(true);
+    } finally { seedClimate(was); }
   });
 
   it('a column exactly at SEA_LEVEL counts as water (inclusive) -> visible', () => {

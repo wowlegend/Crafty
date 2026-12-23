@@ -8,13 +8,16 @@ import { isHostile } from '../combat/targeting.ts';
 
 /** The share of a ranked monster's health a shatter takes, on top of the blow. */
 const RANKED_SHARE: Record<string, number> = { ember: 0.4, captain: 0.3, blood: 0.4, bloodlord: 0.25 };
+/** And of a mission's guardian or a body with a boss's health, which carry no rank: one blow used to end their fight. */
+const GUARDIAN_SHARE = 0.12;
+const GUARDIAN_HEALTH = 600;
 /** How far the shards of a shattered monster fly, and the share of its health they deal to one that is not frozen. */
 export const SHARD_RADIUS = 4.2;
 export const SHARD_SHARE = 0.25;
 /** A frozen neighbour a shard reaches breaks this long after, so a crowd goes one after another. */
 export const SHARD_DELAY_MS = 110;
 
-export const isFrozen = (e: Mob | null | undefined, now: number) => !!e && (e.frozenUntil ?? 0) > now;
+export const isFrozen = (e: Pick<Mob, 'frozenUntil'> | null | undefined, now: number) => !!e && (e.frozenUntil ?? 0) > now;
 
 /** Freeze `e` for `ms` from world time `now`; a longer hold it is already under stays. False for what does not freeze. */
 export function freezeMob(e: Mob, now: number, ms: number): boolean {
@@ -30,6 +33,8 @@ export function freezeMob(e: Mob, now: number, ms: number): boolean {
 export function shatter(e: Mob, damage: number): number {
   e.frozenUntil = 0;
   e.staggerUntil = 0;
-  const share = e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : 1;
+  const whole = e.iceShare ?? 1;
+  e.iceShare = undefined;
+  const share = e.mission ? GUARDIAN_SHARE : e.elite ? RANKED_SHARE[e.elite] ?? 0.4 : (e.maxHealth || 0) >= GUARDIAN_HEALTH ? GUARDIAN_SHARE : whole;
   return Math.max(damage, Math.round((e.maxHealth || e.health) * share + (share < 1 ? damage : 0)));
 }

@@ -71,7 +71,7 @@ async function aimedClick(page, x, y) {
 const read = (page) => page.evaluate(() => {
   const s = window.useGameStore.getState();
   return {
-    victory: !!document.querySelector('[data-testid="victory-overlay"]'), victoryPending: s.victoryPending,
+    victory: !!document.querySelector('[data-testid="ending-screen"]'), endingPending: s.endingPending,
     death: !!document.querySelector('[data-testid="death-screen"]'), crash: !!document.querySelector('[data-testid="error-boundary"]'),
     settings: s.showSettings, alive: s.isAlive, started: s.gameStarted,
     locked: !!document.pointerLockElement, exits: window.__lockStandIn.exits, active: window.__craftyTest.call('readIntents').active,
@@ -121,7 +121,7 @@ test('VICTORY, Esc and a death each give the pointer back, hold the world and ta
 
   await test.step('VICTORY', async () => {
     const { exits } = await read(page);
-    await page.evaluate(() => window.useGameStore.setState({ victoryPending: true })); // world/bossSystem.js, at the first dragon kill
+    await page.evaluate(() => window.useGameStore.setState({ endingPending: true })); // ui/ending/ending.ts, when the treasure is taken
     await until(page, (s) => s.victory, 'SETUP: the victory overlay never showed');
     const up = await until(page, (s) => !s.locked, 'victory left the pointer locked, so Keep exploring cannot be clicked', 5000);
     expect(up.exits, 'victory did not release the pointer').toBeGreaterThan(exits);
@@ -133,9 +133,10 @@ test('VICTORY, Esc and a death each give the pointer back, hold the world and ta
     expect(under.verb, `a click on the victory scrim was routed to a verb (${JSON.stringify(under)})`).toBeNull();
     expect({ cell: under.cellAfter, size: under.sizeAfter }, `a click on the victory scrim edited the world (${JSON.stringify(under)})`)
       .toEqual({ cell: under.cellBefore, size: under.sizeBefore });
-    expect((await read(page)).victoryPending, 'a click on the scrim dismissed the victory screen').toBe(true);
-    await page.getByTestId('victory-keep-exploring').click({ timeout: 15000 });
-    await until(page, (s) => !s.victoryPending, 'Keep exploring did not dismiss the victory screen', 10000);
+    expect((await read(page)).endingPending, 'a click on the scrim dismissed the victory screen').toBe(true);
+    await page.locator('[data-testid="ending-choices"][data-awake]').waitFor({ timeout: 60000 }); // no choice is taken by a press meant for the fight
+    await page.getByTestId('ending-stay').click({ timeout: 15000 });
+    await until(page, (s) => !s.endingPending, 'Keep exploring did not dismiss the victory screen', 10000);
     await hold(page, 'after VICTORY');
   });
 

@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import { useGameStore } from '../store/useGameStore';
+import { isCaptureMode } from '../devtest/captureMode.js';
+import { stance } from '../game/stanceState.ts';
+
+/** How long a player stands and only looks before the screen clears for the view. */
+export const HUSH_MS = 7000;
+const LOOK_EVERY_MS = 500;
+
+/** PURE. Whether nothing on screen is wanted: well, nobody about to strike, nothing to take or answer, and no first lesson
+ *  still up. */
+export const atEase = (s: { playerHealth: number; maxHealth?: number; controlsSeen: boolean; controlsCardDone: boolean; targetEntity: unknown; coach?: unknown }, threatened: boolean, touch: boolean) =>
+  !threatened && !s.targetEntity && !s.coach && s.playerHealth >= (s.maxHealth ?? 100) * 0.6 && (touch || s.controlsSeen || s.controlsCardDone);
+
+/** True while the player stands in play and only looks: no key, button or finger down for HUSH_MS, and at ease. The mouse
+ *  may look round; anything pressed brings the screen back at once. */
+export function useHush(live: boolean, touch: boolean): boolean {
+  const [hush, setHush] = useState(false);
+  useEffect(() => {
+    if (!live) return undefined;
+    const down = new Set<string>();
+    let since = performance.now();
+    const wake = () => { since = performance.now(); setHush(false); };
+    const press = (e: Event) => { const code = (e as KeyboardEvent).code; if (code) down.add(code); wake(); };
+    const lift = (e: Event) => { down.delete((e as KeyboardEvent).code); since = performance.now(); };
+    const drop = () => { down.clear(); };
+    // A finger on the glass is looking or playing, and a phone cannot tell which: either brings the screen back.
+    const wakes = ['mousedown', 'wheel', 'touchstart', 'touchmove'] as const;
+    window.addEventListener('keydown', press, true);
+    window.addEventListener('keyup', lift, true);
+    window.addEventListener('blur', drop);
+    for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
+    const id = setInterval(() => {
+      const calm = !isCaptureMode() && atEase(useGameStore.getState(), stance.engaged || !!useGameStore.getState().giantFight, touch);
+      if (!calm) wake();
+      else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
+    }, LOOK_EVERY_MS);
+    return () => {
+      clearInterval(id);
+      setHush(false);
+      window.removeEventListener('keydown', press, true);
+      window.removeEventListener('keyup', lift, true);
+      window.removeEventListener('blur', drop);
+      for (const e of wakes) window.removeEventListener(e, wake, { capture: true });
+    };
+  }, [live, touch]);
+  return hush;
+}

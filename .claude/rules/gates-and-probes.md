@@ -33,6 +33,16 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
   own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
 - **Old saves** (`tests/saves/`): a change to what a save holds writes one first (`write-save.mjs`, its README).
+- **Screens** (`tests/e2e/every-screen.spec.js`): every page, counter and notice at eight sizes in both languages, read for
+  what is cut off, covered, too small, too faint or not translated. A new panel's flag goes in its list. Do not write a spec
+  that looks for one word in one panel.
+- **Pictures** (`node tests/pictures/run.mjs`, `pictures.yml`, two minutes, no browser): the land, each mission's place, every
+  model and the cast, each part looked for by taking it away. A new place or kind of thing is an entry in `scenes.tsx` and what
+  it must hold in `run.mjs`. Whether it is beautiful is for an eye: `npm run draw`, or `refs/pictures/<sha>`.
+- **Pace** (`tests/robot/pace.mjs`, `pace.yml`): the same minute of play in two builds, turn about on one machine. Two machines,
+  or one run, say nothing about speed. The label `pace` runs it on a pull request.
+- **By hand** (`scripts/play/by-hand.mjs`, the label `by-hand`): somebody who knows nothing plays from the pictures alone, with
+  the clock held while they look. For what no test can say: is it clear what to do. Give them a player's goal and nothing else.
 
 What makes one mean something:
 1. Prove the instrument before you assert an absence: "nothing moved" means nothing from a dead probe. Put the preconditions

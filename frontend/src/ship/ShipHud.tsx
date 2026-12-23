@@ -9,7 +9,7 @@ const TAUGHT = 'crafty_helm_taught', TIMES = 3, SHOW_MS = 16000;
 const taught = () => { try { return Number(localStorage.getItem(TAUGHT)) || 0; } catch { return 0; } };
 
 export function ShipHud() {
-  const t = useT() as (key: string) => string;
+  const t = useT();
   const state = useGameStore((s: { shipState?: string | null }) => s.shipState) as string | null;
   const [teach, setTeach] = useState(false);
   useEffect(() => {
@@ -21,5 +21,5 @@ export function ShipHud() {
     const id = setTimeout(() => setTeach(false), SHOW_MS);
     return () => clearTimeout(id);
   }, [state]);
-  return teach ? <div data-testid="ship-keys" role="status" className="travel-hint halo">{t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys')}</div> : null;
+  return teach ? <div data-testid="ship-keys" role="status" className="travel-hint ship-keys halo">{t(isTouchDevice() ? 'ship.keys.touch' : 'ship.keys')}</div> : null;
 }

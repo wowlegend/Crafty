@@ -2,8 +2,8 @@
 // body (all that never moves), glow (lit glass), and one mesh for each thing the game turns, about its own pivot.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.js';
-import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.js';
+import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.ts';
+import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.ts';
 import { Mesh, along, box, clamp, clay, curve, lathe, mirrored, mix, move, plank, plate, rnd, slack, smooth, stuff, sweep, tube, v3 } from './kit.mjs';
 import { KEEL_Y, bowStations, deckOf, hull, hullNormal, railTop, sheer, stations, sternHalf, sternZ, transom } from './hull.mjs';
 
@@ -73,13 +73,13 @@ const bendStern = (x0, y0) => (p, n) => {
   p.set(x, at.y, at.z).addScaledVector(N, out);
   n.copy(dx).multiplyScalar(nx).addScaledVector(dy, ny).addScaledVector(N, nz).normalize();
 };
-const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * Math.PI * 2, i));
-const circle = (r, n = 12) => ring(n, (a) => [Math.cos(a) * r, Math.sin(a) * r]);
+export const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * Math.PI * 2, i));
+export const circle = (r, n = 12) => ring(n, (a) => [Math.cos(a) * r, Math.sin(a) * r]);
 /** An outline with a round top: half width, straight height, from y = 0. */
-const arch = (hw, h, n = 8) => [[-hw, 0], [hw, 0], ...Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI; return [Math.cos(a) * hw, h + Math.sin(a) * hw * 0.8]; })];
+export const arch = (hw, h, n = 8) => [[-hw, 0], [hw, 0], ...Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI; return [Math.cos(a) * hw, h + Math.sin(a) * hw * 0.8]; })];
 
 /** The frame round such an arch, `w` wide and open at the foot. */
-const archFrame = (hw, h, w, n = 10) => [...arch(hw + w, h, n).slice(1), [-hw - w, 0], [-hw, 0], ...arch(hw, h, n).slice(2).reverse(), [hw, 0]];
+export const archFrame = (hw, h, w, n = 10) => [...arch(hw + w, h, n).slice(1), [-hw - w, 0], [-hw, 0], ...arch(hw, h, n).slice(2).reverse(), [hw, 0]];
 
 // ---- the hull --------------------------------------------------------------------------------------------------------
 function hullSides(m) {
@@ -248,7 +248,7 @@ const tail = [v3(side * 1.98, 3.34 - y0, 0.02), v3(side * 1.62, 3.38 - y0, 0.02)
   }
 }
 /** A sheet of lit glass: its own little picture, the leaded half. */
-function pane(line, right = false) {
+export function pane(line, right = false) {
   const m = new Mesh(), xs = line.map((p) => p[0]), ys = line.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const idx = line.map(([x, y]) => { m.p.push(x, y, 0); m.n.push(0, 0, 1); m.uv.push((clamp((x - x0) / (x1 - x0), 0.02, 0.98) + (right ? 1 : 0)) / 2, 1 - clamp((y - y0) / (y1 - y0), 0.02, 0.98)); m.c.push(1, 1, 1); return m.count - 1; });
@@ -435,7 +435,7 @@ function breaks(m, glow) {
 
 // ---- lanterns --------------------------------------------------------------------------------------------------------
 /** A lantern standing on its foot at the origin, `h` tall. */
-function lantern(m, glow, at, h = 0.72) {
+export function lantern(m, glow, at, h = 0.72) {
   const gold = stuff('gold', 'gold'), k = h / 0.72, o = new Mesh(), g = new Mesh();
   o.add(lathe([[0.09, 0.0], [0.1, 0.02], [0.05, 0.05], [0.045, 0.075], [0.155, 0.115], [0.16, 0.145], [0.135, 0.155]], gold, { sides: 12 }));
   o.add(lathe([[0.155, 0.455], [0.185, 0.465], [0.185, 0.485], [0.13, 0.53], [0.075, 0.59], [0.075, 0.612], [0.02, 0.645], [0.036, 0.68], [0, 0.72]], gold, { sides: 12 }));
@@ -571,23 +571,24 @@ function figurehead(m) {
 }
 
 // ---- the ship's gear ---------------------------------------------------------------------------------------------------
-function coil(m, at, r = 0.22, turns = 3) {
+export function coil(m, at, r = 0.22, turns = 3) {
   const rope = stuff('rope', 'rope'), pts = [];
   for (let l = 0; l < 2; l++) for (let i = 0; i <= turns * 8; i++) { const a = i / 8 * Math.PI * 2, rr = l ? mix(0.08, r, i / (turns * 8)) : mix(r, 0.07, i / (turns * 8)); pts.push(v3(Math.cos(a) * rr, 0.028 + l * 0.048, Math.sin(a) * rr)); }
   m.add(tube(pts, 0.029, rope, { sides: 4 }), at);
 }
-function barrel(m, at, r = 0.3, h = 0.82) {
-  const iron = stuff('iron', 'iron'), o = new Mesh(), N = 14, prof = (k) => r * (0.82 + 0.18 * Math.sin(k * Math.PI));
+/** `plain`: one of many, seen from a few steps away. */
+export function barrel(m, at, r = 0.3, h = 0.82, plain = false) {
+  const iron = stuff('iron', 'iron'), o = new Mesh(), N = plain ? 11 : 14, prof = (k) => r * (0.82 + 0.18 * Math.sin(k * Math.PI));
   for (let i = 0; i < N; i++) {
     const s = plank('honey', 0.16, 0.92), u = rnd() * 1.2 + 0.2;
     const rows = [0, 0.2, 0.5, 0.8, 1].map((k) => [i, i + 1].map((q) => { const a = q / N * Math.PI * 2, d = v3(Math.sin(a), 0, Math.cos(a)); return o.vert(v3(0, k * h, 0).addScaledVector(d, prof(k)), d.clone().add(v3(0, (k - 0.5) * 0.7, 0)).normalize(), s, u + k * h, q - i); }));
     for (let k = 0; k < 4; k++) o.quad(rows[k][0], rows[k][1], rows[k + 1][1], rows[k + 1][0]);
   }
-  for (const k of [0.045, 0.27, 0.73, 0.955]) { const w = 0.025, a = prof(k - w) + 0.006, b = prof(k + w) + 0.006; o.add(lathe([[a - 0.004, k * h - w], [(a + b) / 2 + 0.007, k * h - w * 0.8], [(a + b) / 2 + 0.007, k * h + w * 0.8], [b - 0.004, k * h + w]], iron, { sides: 14 })); }
-  o.add(lathe([[0, h - 0.03], [prof(1) - 0.03, h - 0.03], [prof(1) - 0.025, h + 0.002], [prof(1) + 0.004, h + 0.002]], stuff('beam', 'deck', 0.9), { sides: 14, up: true }));
+  for (const k of [0.045, 0.27, 0.73, 0.955]) { const w = 0.025, a = prof(k - w) + 0.006, b = prof(k + w) + 0.006; o.add(lathe(plain ? [[a + 0.008, k * h - w], [b + 0.008, k * h + w]] : [[a - 0.004, k * h - w], [(a + b) / 2 + 0.007, k * h - w * 0.8], [(a + b) / 2 + 0.007, k * h + w * 0.8], [b - 0.004, k * h + w]], iron, { sides: N })); }
+  o.add(lathe([[0, h - 0.03], [prof(1) - 0.03, h - 0.03], [prof(1) - 0.025, h + 0.002], [prof(1) + 0.004, h + 0.002]], stuff('beam', 'deck', 0.9), { sides: N, up: true }));
   m.add(o, at);
 }
-function crate(m, at, w, h, d) {
+export function crate(m, at, w, h, d) {
   const o = new Mesh(), t = 0.035, fr = stuff('beam', 'deckEdge', 1.05);
   for (const [a, b, ry, half] of [[w, h, 0, d / 2], [w, h, Math.PI, d / 2], [d, h, Math.PI / 2, w / 2], [d, h, -Math.PI / 2, w / 2]]) {
     const f = new Mesh(), n = Math.round(b / 0.17);

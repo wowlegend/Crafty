@@ -13,5 +13,5 @@
 - **What floats asks `seaFaceAt`**, the same waves as the shader's, on the clock and in the calm the shader last drew with.
 - **A mission placed after the sea keeps off it** (`missions/sites.js` BEFORE_THE_SEA), so neither moves in a world already begun; a
   new world is one whose cove can be walked to (`world/worldMint.ts`).
-- **Only the world's leader steers** for now. A friend may stand on her; carrying a friend's body with her deck is still to do.
+- **Friends sail together:** `2026-12-23-friends-aboard.md`.
 - A beach takes sand's own tint in every biome (`biomeTable.js` groundBiomeId): under a jungle's green it was olive.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places] [--passes] [--busy]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight] [--passes] [--busy]
 //        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -12,9 +12,13 @@
 // animation-frame callback, timed), long tasks and heap growth. STREAM glides the body 14 m/s (the base run) over new
 // land at a fixed height, so every run meets the same chunks; NIGHT puts a crowd of hostiles round the player.
 // VILLAGE, STORM and RIFT are speed.mjs's others (_scenes.mjs); they run when they are named.
-// PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove), reads the frame, then reads
-// it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
-// when it is named.
+// PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove) and reads the frame; with
+// --parts it puts one part of the picture off and back, in turn: what a part costs is what the frame gains without it.
+// It runs only when it is named.
+//
+// FIGHT is six husks round a player who only swings, in turns with one who also casts the storm at them with the Heart awake:
+// `more` is how many per cent longer the frame is with the powers.
+// It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
 // unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
@@ -49,8 +53,9 @@ const PLACES = {
   cove: { cycle: 0.32, pose: { position: [-22, 39.5, -458], lookAt: [-13.6, 36.7, -476] } },
 };
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
-const PARTS = { grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|far-trees|trees-.*)$', far: '^far-(land|trees)', water: '^water', everything: '.' };
-const OFF = ['shadows', 'ambient', 'shafts'];
+const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
+const TURNS = 5;
+const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 const SLOW = Number(arg('--slow', '1'));
@@ -172,12 +177,19 @@ async function measurePlaces(p, report) {
     await settle(p);
     const whole = await middle(p, 5);
     const perFrame = await census(p.page);
+    // A machine drifts by more than any part costs: each is put off and back in turn, and its cost is the middle difference.
     const gains = {};
     for (const part of has('--parts') ? [...Object.keys(PARTS), ...OFF] : []) {
-      const n = await p.page.evaluate(without, { part, name: PARTS[part] });
-      const r = await middle(p, 2.5);
-      await p.page.evaluate(() => window.__ppPutBack());
-      gains[part] = n ? +(whole.ms - r.ms).toFixed(1) : 'not here';
+      const costs = [];
+      for (let i = 0; i < TURNS; i++) {
+        const on = await middle(p, 0.8);
+        await p.page.evaluate(without, { part, name: PARTS[part] });
+        const off = await middle(p, 0.8);
+        await p.page.evaluate(() => window.__ppPutBack());
+        costs.push(on.ms - off.ms);
+      }
+      costs.sort((x, y) => x - y);
+      gains[part] = `${costs[TURNS >> 1].toFixed(1)} (${costs[1].toFixed(1)} to ${costs.at(-2).toFixed(1)})`;
     }
     const again = has('--parts') ? (await middle(p, 2.5)).ms : undefined;
     report.places[place] = { ...whole, again, gains, perFrame };
@@ -229,6 +241,47 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
+/** Six husks, always six, round a player who never stops: a swing every 0.4 s, and with the powers a bolt every 0.9 s and the
+ *  Heart awake. One page takes turns at the two, because a machine that warms up or is busy elsewhere moves two pages apart
+ *  by more than what is being asked. */
+const FIGHT_TURNS = 4;
+async function measureFight(browser, url, report) {
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&powers=steel' });
+  const took = { blade: [], powers: [] };
+  try {
+    await p.page.evaluate(() => {
+      const lb = window.__craftyLookbook, store = window.useGameStore;
+      lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
+      const b = store.getState().playerRigidBodyRef.current.translation();
+      const key = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1), bubbles: true }));
+      let i = 0;
+      setInterval(() => {
+        const s = store.getState(), powers = window.__ppPowers;
+        store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: powers ? 100 : 0 });
+        lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
+        for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
+        if (powers) { key('KeyR', 'keydown'); key('KeyR', 'keyup'); }
+      }, 250);
+      setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
+      setInterval(() => { if (!window.__ppPowers) return; key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
+    });
+    for (let turn = 0; turn < FIGHT_TURNS * 2; turn++) {
+      const name = turn % 2 ? 'powers' : 'blade', last = turn >= FIGHT_TURNS * 2 - 2;
+      await p.page.evaluate((on) => { window.__ppPowers = on; }, name === 'powers');
+      await delay(turn < 2 ? 4000 : 2500);
+      took[name].push({ ...await scene(p, SCENE_S / 2, { profile: last && has('--profile') }), perFrame: await census(p.page) });
+      if (last && has('--shot')) await p.page.screenshot({ path: `${arg('--shot', 'fight')}-${name}.png` });
+    }
+    const middle = (list) => list.toSorted((a, b) => a - b)[list.length >> 1], of = (name, read) => middle(took[name].map(read));
+    report.fight = {};
+    for (const name of ['blade', 'powers']) report.fight[name] = { p50: of(name, (r) => r.frameMs.p50), p95: of(name, (r) => r.frameMs.p95), main50: of(name, (r) => r.mainMs.p50), main95: of(name, (r) => r.mainMs.p95), each: took[name].map((r) => r.frameMs.p50), perFrame: took[name].at(-1).perFrame, hot: took[name].at(-1).hot, gpu: took[name].at(-1).gpu };
+    // Each turn against the one before it, so that a slow minute counts on both sides.
+    report.fight.powers.more = +(middle(took.powers.map((r, i) => r.frameMs.p50 / took.blade[i].frameMs.p50)) * 100 - 100).toFixed(1);
+    report.fight.powers.moreMain = +(middle(took.powers.map((r, i) => r.mainMs.p50 / took.blade[i].mainMs.p50)) * 100 - 100).toFixed(1);
+    report.fight.powers.errors = p.errors;
+  } finally { await p.context.close(); }
+}
+
 const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };
 
 async function main() {
@@ -252,6 +305,14 @@ async function main() {
       }
     }
     if ([...PLAYED, 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    if (ONLY.has('fight')) {
+      await measureFight(browser, host.url, report);
+      for (const [name, { hot, gpu, ...rest }] of Object.entries(report.fight)) {
+        console.log(`fight  ${name.padEnd(6)} ${TIER} ${JSON.stringify(rest)}`);
+        for (const [what, ms, draws] of gpu?.rows ?? []) console.log(`   ${ms.toFixed(2).padStart(6)} ms  ${String(draws).padStart(6)} draws  ${what}`);
+        printHot(hot);
+      }
+    }
     for (const s of PLAYED) {
       if (!report[s]) continue;
       const { hot, gpu, ...rest } = report[s];
