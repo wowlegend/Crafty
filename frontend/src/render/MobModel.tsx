@@ -42,7 +42,8 @@ const _over = new THREE.Vector3();
 /** Where a villager's words stand: over their head, and never up in the compass and the goal at the top of the screen. */
 function underTheWay(el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }): number[] {
   _over.setFromMatrixPosition(el.matrixWorld).project(camera);
-  return [((_over.x + 1) * size.width) / 2, Math.max(size.height > size.width ? 250 : 140, ((1 - _over.y) * size.height) / 2)];
+  const top = size.height < 560 ? 132 : size.height > size.width ? 250 : 190;
+  return [Math.max(130, Math.min(size.width - 130, ((_over.x + 1) * size.width) / 2)), Math.max(top, ((1 - _over.y) * size.height) / 2)];
 }
 
 const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
@@ -405,16 +406,16 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
           double-bar (it stacked under the nametag bar on hostiles + showed a stray green bar on passives). */}
       {dialogue && (
-        <Html position={[0, bodyH + headH + 0.8, 0]} center distanceFactor={8} calculatePosition={underTheWay}>
+        <Html position={[0, bodyH + headH + 0.8, 0]} center calculatePosition={underTheWay}>
           <Panel
             variant="raise"
-            className="px-3 py-1.5 text-text text-xs text-center flex flex-col items-center justify-center pointer-events-none select-none"
+            className="px-3 py-2 text-text text-center flex flex-col items-center justify-center pointer-events-none select-none"
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
-            <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-[10px] tracking-wider uppercase">
+            <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-xs tracking-wider uppercase">
               <Icon name="rune" size={12} /> {t('compass.villager')}
             </div>
-            <div className="text-[11px] leading-snug">{t(dialogue)}</div>
+            <div className="text-sm leading-snug">{t(dialogue)}</div>
           </Panel>
         </Html>
       )}

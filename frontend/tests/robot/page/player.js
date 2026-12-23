@@ -33,6 +33,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const fail = (what) => { hands.rest(); throw new Stuck(`${what} | ${JSON.stringify(state())}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
   let last = null, wasAlive = true;
+  const crumbs = []; // the way that was walked, for whoever has to go back by it
 
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
@@ -44,7 +45,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         const until = clock.realNow() + 8000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
         if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
-        if (last) { const d = far(p, last); if (d < 3) tally.metres += d; }
+        if (last) { const d = far(p, last); if (d < 3) tally.metres += d; else crumbs.length = 0; }
+        if (!crumbs.length || far(p, crumbs.at(-1)) > 0.8) { crumbs.push({ x: p.x, z: p.z }); if (crumbs.length > 60) crumbs.shift(); }
         last = { x: p.x, z: p.z };
       }
       const alive = S().isAlive;
@@ -103,16 +105,23 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Walk to a point; what is hostile on the way is met first (`fight: false` runs past). `y` asks for that height too. */
   async function walk(p, { within = 1.2, limit = 60, fight: fights = true, y = null, reach = 9, what = 'a place', jump = true } = {}) {
     const goal = typeof p === 'function' ? p : () => p;
-    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now();
+    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now(), back = null;
     for (let t = 0; t < limit; t += DT) {
       if (!S().isAlive) { hands.rest(); await rise(); from = null; }
       const b = body(), g = goal();
       const d = far(b, g);
       if (d < within && (y === null || Math.abs(b.feet - y) < 1)) { still(); return true; }
       if (fights && foes(reach).some((f) => !f.boss)) { still(); await fight({ m: reach + 5, limit: 45 }); from = null; bestAt = stallAt = now(); best = Infinity; continue; }
-      if (via && (far(b, via) < 2 || now() > viaUntil)) { via = null; from = null; stallAt = now(); }
+      if (via && (far(b, via) < (back ? 1 : 2) || now() > viaUntil)) {
+        via = back?.pop() ?? null; viaUntil = now() + 1500;
+        if (!via) back = null;
+        from = null; stallAt = now();
+      }
       // A cliff, a lake or a wall: some way round it, first one side and then the other, further each time.
-      if (!via && d > 8 && now() - stallAt > 6000) {
+      if (!via && now() - stallAt > (d > 8 ? 6000 : 9000) && (d <= 8 || detours % 3 === 1) && crumbs.length > 12) {
+        // Behind a counter or in a corner: out by the way it came in.
+        back = crumbs.slice(-45); via = back.pop(); viaUntil = now() + 1500; detours += 1;
+      } else if (!via && d > 8 && now() - stallAt > 6000) {
         const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
         via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
       }

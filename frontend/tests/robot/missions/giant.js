@@ -95,8 +95,12 @@ export const giant = {
     p.log(`the giant lies down: ${JSON.stringify(seen)}`);
     await p.until(() => !run().fight(), 30, 'the giant to lie still');
     await climbUp(p, see, () => { const w = c.where(); return w.r < 2.4 && w.y > 13; }, 'the treasure in its crown');
-    await p.talk();
-    await p.until(() => rec().done, 3, 'the treasure to be taken');
+    await p.picture('treasure');
+    // The first press can end the film of its lying down and do nothing more, as any film's does.
+    let presses = 0;
+    for (; presses < 4 && !rec().done; presses++) { await p.talk(); for (let i = 0; i < 40 && !rec().done; i++) await p.step(); }
+    if (!rec().done) p.fail('four presses beside the open treasure and it was not taken');
+    if (presses > 1) p.log(`the treasure took ${presses} presses, film: ${JSON.stringify(S().cinematic ?? null)}`);
     await p.until(() => S().endingPending, 20, 'the ending to come after the treasure');
     await p.show('ending-screen', 6);
     await p.until(() => document.querySelector('[data-testid="ending-choices"][data-awake]'), 20, 'the ending\'s choices');
