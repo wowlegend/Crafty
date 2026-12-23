@@ -16,6 +16,8 @@ export interface Player extends Point {
   /** Their page is out of sight, so it runs nothing. */
   away?: boolean;
   dodging?: boolean;
+  /** What is left of it, 0 to 1. */
+  health?: number;
   /** A friend's, as they last said; this browser's own is in the store. */
   level?: number;
   weapon?: string | null;
@@ -35,6 +37,7 @@ function readSelf() {
   self.y = p.y;
   self.z = p.z;
   self.alive = s.isAlive !== false;
+  self.health = s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1;
   return self;
 }
 
