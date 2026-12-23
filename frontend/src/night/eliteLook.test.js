@@ -9,7 +9,7 @@ import { MOB_TYPES } from '../game/mobTypes.js';
 // (each would otherwise add a shadow-map draw). Heights are derived from the dims, never baked: two types are run.
 // Whether the crest clears each type's own features and the nametag is tests/gates/elite-clearance-gates.test.js.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh against these 5 tests, each observed RED, an identity mutant SURVIVED:
+// Mutation-Proof: against these 5 tests, each observed RED, an identity mutant SURVIVED:
 //   K7b the banner in front of the body -> "the captain adds a two-box banner behind the body"
 //   K7c featureColor('ember') falls back to the body colour -> "the ember tone"
 //   K7d the crest not sized to the head -> "the crest is sized to the head"
