@@ -6,10 +6,13 @@ import type { HoldSpec } from '../../travel/climb.ts';
 import { BELLY, PROFILE, VINES, shellPoint } from './plan.ts';
 
 const ROUND = 84;
+/** The hollow under the crown, where the treasure lies: outside in, down from the crown's edge to its floor. */
+export const HOLLOW: ReadonlyArray<readonly [number, number]> = [[3.2, 16.2], [2.8, 15.9], [2.3, 15.1], [1.7, 14.72], [0, 14.72]];
 
-/** { vertices, indices } of the shell, belly closed, wound to face out. */
-export function shellMesh(round = ROUND): { vertices: Float32Array; indices: Uint32Array } {
-  const rings = [...[...BELLY].reverse(), ...PROFILE]; // the belly's middle, out to the rim, up and in to the crown
+/** { vertices, indices } of the shell, belly closed, wound to face out. `hollow` leaves the crown's hole open: crownPlug shuts it. */
+export function shellMesh(hollow = false, round = ROUND): { vertices: Float32Array; indices: Uint32Array } {
+  const top = hollow ? [...PROFILE.filter(([r]) => r > 3.2), ...HOLLOW] : PROFILE;
+  const rings = [...[...BELLY].reverse(), ...top]; // the belly's middle, out to the rim, up and in to the crown
   const v: number[] = [], idx: number[] = [], start: number[] = [];
   const p: V3 = { x: 0, y: 0, z: 0 };
   for (const [r, y] of rings) {
@@ -27,6 +30,14 @@ export function shellMesh(round = ROUND): { vertices: Float32Array; indices: Uin
     }
   }
   return { vertices: new Float32Array(v), indices: new Uint32Array(idx) };
+}
+
+/** The points of the lid over the hollow, a flat hull. */
+export function crownPlug(): Float32Array {
+  const v: number[] = [0, 16.4, 0];
+  const p: V3 = { x: 0, y: 0, z: 0 };
+  for (let i = 0; i < 20; i++) for (const y of [16.2, 15.7]) { shellPoint(3.3, y, (i / 20) * 2 * Math.PI, p); v.push(p.x, p.y, p.z); }
+  return new Float32Array(v);
 }
 
 /** The vines as holds (travel/climb.js) on `body`. */

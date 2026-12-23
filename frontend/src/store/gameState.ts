@@ -12,6 +12,7 @@ import type { Crates } from '../game/crates.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
+import type { Fight } from '../missions/giant/moves.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { firstState } from './useGameStore.jsx';
 
@@ -157,6 +158,8 @@ interface Filled {
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+  /** The giant's fight as it goes (missions/giant/moves.ts), null while it sleeps. */
+  giantFight: Fight | null;
 
   // The night
   siege: Siege | null;

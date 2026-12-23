@@ -15,7 +15,7 @@ import { opensItself, noteFlown } from './lookout.js';
 import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
+import { stepTravel, noteKite, noteHook, hookCue, tossDue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
 import { anyHolds, holdAt } from './climb.ts';
 import { carrierOf, dirFromBody, dirToBody, fromBody, toBody } from '../game/movingGround.ts';
@@ -171,7 +171,7 @@ export function travelPlayer(tr, now) {
   }
   if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
   cueHook(tr, now, hook && own);
-  if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds()) { tr.pressed = tr.hookPressed = false; return null; }
+  if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;

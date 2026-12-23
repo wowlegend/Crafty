@@ -36,7 +36,14 @@ function clearPose() {
   travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = travelPose.line = 0;
 }
 
-export const makeTravel = () => ({ mode: null, ride: makeRide(), climb: null, again: 0, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
+let toss = null;
+/** Throw this browser's player: `v` in m/s, theirs until they land or catch hold of something. A `hard` throw is one no leaning turns. */
+export function tossPlayer(v, hard = false) { toss = { x: v.x, y: v.y, z: v.z, hard }; }
+export const tossDue = () => toss !== null;
+
+const NO_LEAN = Object.freeze({ wish: false, wx: 0, wz: 0 });
+
+export const makeTravel = () => ({ tossed: false, hard: false, mode: null, ride: makeRide(), climb: null, again: 0, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
 
 const HANDS_DOWN = Object.freeze({ yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 });
 
@@ -73,6 +80,7 @@ function close(tr) {
 
 function fling(tr, v) {
   tr.mode = 'fling';
+  tr.tossed = false;
   tr.hook = null;
   tr.climb = null;
   tr.t = 0;
@@ -136,7 +144,7 @@ function stepHook(tr, f, jump) {
     if (f.live && f.back && h.braced && !tr.next) { close(tr); return 'let'; }
   } else if (tr.mode === 'fling') {
     tr.t += f.dt;
-    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || tr.blocked > STALL_S || f.water || !stepFling(tr.vel, f, f.dt)) tr.mode = null;
+    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || (tr.blocked > STALL_S && !tr.tossed) || f.water || (!stepFling(tr.vel, tr.tossed && tr.hard ? NO_LEAN : f, f.dt) && !tr.tossed)) tr.mode = null;
   }
   return said;
 }
@@ -200,6 +208,14 @@ export function stepTravel(tr, f) {
   let opened = false, closed = null;
   const press = noteKite(tr, f.down);
   tr.pressed = false;
+  if (toss) {
+    fling(tr, toss);
+    tr.next = null; tr.glide = null;
+    tr.tossed = true; tr.hard = toss.hard;
+    tr.again = CLIMB.again;
+    leaveRide(tr.ride);
+    toss = null;
+  }
   const was = tr.mode;
   const hook = f.hookDown || tr.hookHeld || tr.hookPressed || tr.next || (tr.mode && tr.mode !== 'glide' && tr.mode !== 'climb') ? stepHook(tr, f, press) : null;
   const climb = stepHold(tr, f, press);
@@ -309,7 +325,7 @@ export function foldTravel(tr) {
 
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr) {
-  tr.next = null;
+  tr.next = toss = null;
   tr.pressed = tr.hookPressed = false;
   takePress('kite'); takePress('hook');
   hookCue.on = false;

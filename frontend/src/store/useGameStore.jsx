@@ -1190,6 +1190,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // The friendly battle (net/duel.js), whole or null, and whether this player is fighting in it.
     duel: null,
+    // The giant's fight as it goes (missions/giant/moves.ts); a world that loads finds it asleep.
+    giantFight: null,
     sparring: false,
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
