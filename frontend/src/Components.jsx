@@ -18,6 +18,9 @@ import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
+// The thrown block's and the snare's flights: powers a player earns, so they come behind the first frame.
+const HurlSystem = lazy(() => import('./world/HurlSystem.jsx').then((m) => ({ default: m.HurlSystem })));
+const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.jsx').then((m) => ({ default: m.SnareTetherSystem })));
 const BeastAvatar = lazy(() => import('./render/BeastAvatar').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender';
 import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
@@ -34,6 +37,7 @@ import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { withBossTarget } from './game/bossCombat.js';
+import { HEARTH_BRAZIER } from './world/homeAnchor.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
@@ -91,8 +95,6 @@ import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.
 import { requestHurl, requestSlam } from './game/hurlChannel';
 import { phantomWorldPos } from './world/PhantomBlockSystem';
 import { PhantomBlockSystem } from './world/PhantomBlockSystem';
-import { HurlSystem } from './world/HurlSystem';
-import { SnareTetherSystem } from './world/SnareTetherSystem.jsx';
 import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
@@ -1726,7 +1728,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Force horizontal camera on first frame
     if (!cameraInitialized.current && translation.y > 0) {
-      camera.rotation.set(0, 0, 0);
+      // A new player opens facing the cold brazier, which the first fight comes over (night/firstFight.js).
+      camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
 
@@ -1789,8 +1792,7 @@ export const Player = ({ isWorldBuilt }) => {
           well: length and angle are translation-invariant, so it had the right shape in the wrong place.
           Each now asserts an untransformed parent at dev time via sceneSpace.js, so re-parenting either
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
-      <HurlSystem />
-      <SnareTetherSystem />
+      <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
       <TravelSlot part="air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
