@@ -9,6 +9,8 @@
  *   --via x,z stands there first, for a place past the land loaded at the start.
  *   --dice N makes every roll N (0 to 1).
  *   --found owns only what is found on the way (no `?travel=1`).
+ *   --hud also saves the page's own layer, see-through, beside each picture (NAME.hud, a PNG).
+ *   --touch is a phone held sideways.
  *   --fps N gives each drawn frame 1/N s of the game's time, however long it took to draw (20 unless asked).
  *   a step is pitch[/turn]:frames[:key], in degrees; the key is tapped first (KeyQ throws the hook), or kept down when it
  *   ends in `!`; `KeyG@Now` waits for that word on the screen first. `up` is metres over the ground at (x, z); --walk stays on the ground with no kite.
@@ -44,7 +46,7 @@ async function main() {
     const bin = eyes.localChromium();
     const lvp = eyes.llvmpipeChromium?.(bin); // PR #171's faster driver, where it is there
     browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : undefined));
-    const page = await browser.newPage({ viewport: { width, height } });
+    const page = await browser.newPage({ viewport: { width, height }, ...(process.argv.includes('--touch') ? { hasTouch: true, isMobile: true } : {}) });
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });
     page.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); } });
     // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
@@ -106,6 +108,11 @@ async function main() {
       const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
       if (grab) writeFileSync(join(out, name), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
       else await page.screenshot({ path: join(out, name), timeout: 60000 });
+      if (process.argv.includes('--hud')) { // the words over it, on their own: the canvas is not in a page picture here
+        const hide = await page.addStyleTag({ content: 'canvas{visibility:hidden!important} html,body,#root{background:transparent!important}' });
+        await page.screenshot({ path: join(out, name.replace('.png', '.hud')), type: 'png', omitBackground: true, timeout: 60000 });
+        await hide.evaluate((el) => el.remove());
+      }
       const i = await info(page);
       say(`${name} body ${JSON.stringify(i.body ?? i.position ?? i.player ?? null)}`);
     }
