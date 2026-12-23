@@ -1,0 +1,23 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (30 s played in 10 s) {"weapon":"Wood Axe"} {"steps":921,"swings":23,"casts":9,"dodges":4,"roars":1,"metres":175}
+ok   first errand (1 s played in 1 s) {"level":3,"coins":69,"at":"9","left":16} {"steps":39,"metres":12}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":267,"metres":50}
+ok   watchtower (22 s played in 5 s) {"metres":175,"steps":511,"health":235} {"steps":664,"metres":210}
+ok   first night (206 s played in 41 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6253,"swings":99,"casts":24,"dodges":24,"roars":3,"jumps":3,"metres":649}
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[7.5,52.7,8.4],"health":"0/275","alive":false,"level":6,"coins":231,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (201 s played in 31 s) {"metres":113,"level":6} {"steps":6083,"swings":18,"casts":5,"dodges":3,"heavies":1,"roars":1,"jumps":3,"metres":317}
+STOP bell (68 s played in 16 s) {} {"steps":2068,"casts":4,"jumps":4,"metres":213}
+       253s walked 142 m to the bell
+::error title=The robot stopped at "bell" (touch)::waited 3 s for the low bell to ring through the bars | {"at":[160,36,41.9],"health":"275/275","alive":true,"level":6,"coins":283,"day":true,"night":1,"story":{"index":4,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[-15.1,5.1,-21],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   mirror (53 s played in 17 s) {"walked":257,"level":7,"falls":0} {"steps":1607,"swings":10,"casts":4,"jumps":7,"metres":410}
+       27s walked 257 m to the mirror
+ok   pup (111 s played in 29 s) {"metres":329,"rode":276,"rodeFor":14} {"steps":3374,"swings":22,"casts":7,"dodges":8,"heavies":1,"roars":1,"jumps":12,"metres":990}
+ok   tower (106 s played in 28 s) {"walked":401,"level":8,"falls":0} {"steps":3200,"swings":5,"casts":1,"jumps":7,"metres":583}
+       223s walked 401 m to the tower
+  ... captain, 45 s: 16150 steps, {"at":[0.7,52.9,1.1],"health":"335/335","alive":true,"level":9,"coins":1110,"day":true,"night":2,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   captain (395 s played in 85 s) {"night":3,"level":9,"flameLow":0.25,"lit":true} {"steps":11968,"swings":186,"casts":34,"dodges":39,"heavies":3,"roars":5,"jumps":12,"metres":1089}
+ok   dragon (143 s played in 29 s) {"tries":1,"level":10,"weapon":"Wood Axe"} {"steps":4325,"swings":49,"casts":22,"dodges":6,"heavies":1,"jumps":10,"metres":1300}
+
+robot (touch): 14 of 15 legs, 23 min of play in 5.1 min; stopped at "bell"
