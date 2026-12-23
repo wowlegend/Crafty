@@ -26,6 +26,8 @@ import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
+import { roomCovered } from '../world/dungeonStamp.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
 import { makeQuestSpine } from './questSpineRun.js';
@@ -124,7 +126,7 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
-    built: (x, z) => !seaWholeHere(x, z), // the worker makes no room under the pirate sea
+    built: (x, z) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY), // the worker makes no room under the pirate sea, nor over a deep bed
   });
   on(EVENTS.mobKill, (_type, _at, _source, mob) => guardians.kill(mob));
   setInterval(() => {

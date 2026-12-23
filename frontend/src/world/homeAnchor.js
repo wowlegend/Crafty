@@ -10,7 +10,7 @@
 // Re-measured under the W2-T7 enlarged continent (seed 12345): the footprint[-7..7] base grade is
 // min 45 / max 53 / avg 49 — so 51 caps ~1.5 above the average and ~2 BELOW the footprint max: a
 // gently-raised pad flush with the land, still well above the water fill (y<=28) so it never floods.
-import { HUB_BUILDINGS } from './hubLayout.js';
+import { HUB_BUILDINGS, LODGE } from './hubLayout.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.js';
 
 export const HEARTH_Y = 51;       // a flush pad nestled in the ≈y45-53 origin grade; >> the water fill (y<=28)
@@ -43,6 +43,21 @@ export const HEARTH_FIRE = Object.freeze({ color: '#FFB050', intensity: 1.6, dis
  * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
  */
 export const HEARTH_BRAZIER = Object.freeze({ x: 2.4, z: 2.4 });
+
+const TIMBER = '#6B4A2F', ASHLAR = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+/** The lodge, set back so it frames the spawn vista, the brazier's bowl on its post, and two leaf planters beside the lodge, about
+ *  the pad's middle at a building's foot (hubLayout.js HUB_FOOT_Y): drawn as one mesh (world/Terrain.jsx HomeAnchorRender), and
+ *  solid where they stand over a step (world/structureColliders.js). */
+export const HEARTH_BOXES = [
+  { at: [LODGE.pos[0], 0.15, LODGE.pos[1]], size: [3.4, 0.6, 3.4], color: ASHLAR },
+  { at: [LODGE.pos[0], 1.0, LODGE.pos[1]], size: [3.0, 2.4, 3.0], color: TIMBER },
+  { at: [LODGE.pos[0], 2.55, LODGE.pos[1]], size: [3.6, 0.5, 3.6], color: ROOF },
+  { at: [LODGE.pos[0], 3.05, LODGE.pos[1]], size: [2.4, 0.5, 2.4], color: ROOF },
+  { at: [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z], size: [0.4, 1.0, 0.4], color: ASHLAR },
+  { at: [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z], size: [0.7, 0.3, 0.7], color: '#5A5A5A' },
+  { at: [-2.5, 0.3, 1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+  { at: [2.7, 0.3, -1.4], size: [0.6, 0.6, 0.6], color: LEAF },
+];
 
 /** Metres from (x, z) to the square of half-width `half` centred on (cx, cz), 0 on it. */
 const squareDistance = (x, z, cx, cz, half) => Math.hypot(Math.max(Math.abs(x - cx) - half, 0), Math.max(Math.abs(z - cz) - half, 0));

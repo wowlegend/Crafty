@@ -7,7 +7,8 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { blightHeartSite } from '../world/blightHeart.js';
-import { nearestLandmark } from '../world/shrines.js';
+import { shrinePoint } from '../game/frontier.ts';
+import { darkShrine } from './following.js';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -70,7 +71,7 @@ export const RadialMinimap = React.memo(() => {
     const SEAMS = new Path2D('M0 0-9-5-14-13-23-16M-14-13-13-21M0 0 4-11 1-17 6-25M0 0 11-3 16-9 25-8M16-9 20-16M0 0 9 8 17 9 22 16M0 0-2 11 3 17 1 25M-2 11-9 17-10 23M0 0-12 5-17 3-25 7');
     const paths = {};
     const glyphOf = (kind) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
-    const shrine = { at: -Infinity, site: null };
+    const scan = {};
     let tile = null; // drawn
     let next = null; // being sampled
     const sheet = document.createElement('canvas');
@@ -139,16 +140,12 @@ export const RadialMinimap = React.memo(() => {
       }
       for (const a of alliesQuery.entities) if (a.health > 0) dot(a, pp, COLOUR.friend, 3);
       for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
-      const now = performance.now();
-      if (now - shrine.at > 1000) { shrine.at = now; shrine.site = nearestLandmark(pp.x, pp.z); }
+      const shrine = darkShrine(s, pp, scan);
       const bh = blightHeartSite();
       place('blight', bh.x, bh.z, pp);
       for (const at of GameMethods.mission?.mended?.() ?? []) { seams(at.x, at.z, pp); place('mended', at.x, at.z, pp, false); }
-      if (shrine.site) {
-        const lit = s.litShrines?.includes(`${shrine.site.cx}_${shrine.site.cz}`);
-        if (lit) seams(shrine.site.worldX, shrine.site.worldZ, pp);
-        place(lit ? 'lit' : 'shrine', shrine.site.worldX, shrine.site.worldZ, pp);
-      }
+      for (const { x, z } of (s.litShrines ?? []).map(shrinePoint).filter(Boolean)) { seams(x, z, pp); place('lit', x, z, pp, false); }
+      if (shrine) place('shrine', shrine.worldX, shrine.worldZ, pp);
       place('home', 0, 0, pp);
       // The player: an arrow the way the camera looks.
       const el = s.gameCamera?.matrixWorld?.elements;

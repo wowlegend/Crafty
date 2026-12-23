@@ -14,6 +14,7 @@ import { useGameStore } from '../store/useGameStore';
 import { skyFrameRef } from './mood.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
 import { useWebGPUCanvas } from './webgpuCanvas.js';
+import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.js';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
 const GREAT_SIGHT = 1100;
@@ -52,6 +53,11 @@ export function createTreeStage({ group, webgpu, grow }) {
 
   return {
     forest,
+    /** A new worker answers: ask it for what the lost one never sent. */
+    again() {
+      if (!painter) grow({ type: 'layers' });
+      for (const [shape, grown] of shapes) if (!grown) shapes.delete(shape); // each is asked for again as it is next drawn
+    },
     told(message) {
       if (message.type === 'layers') painter = treePainter(message.levels, webgpu);
       else shapes.set(message.shape, message.grown);
@@ -95,10 +101,24 @@ export default function TreeField({ loaded = loadedTrees }) {
   const stage = useRef(null);
   const worker = useMemo(() => ({ current: null }), []);
   useEffect(() => {
-    const w = (worker.current = new TreeModelsWorker());
-    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => w.postMessage(m) }));
-    w.onmessage = ({ data }) => { s.told(data); invalidate(); };
-    return () => { stage.current = null; w.terminate(); s.dispose(); };
+    // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
+    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
+    // error in one that has answered is one shape's, and costs that shape alone.
+    let lost = 0, timer = 0;
+    const start = () => {
+      let came = false;
+      const w = (worker.current = new TreeModelsWorker());
+      w.onmessage = ({ data }) => { came = true; stage.current?.told(data); invalidate(); };
+      w.onerror = () => {
+        if (came) return;
+        w.terminate();
+        if (lost < SLOT_RETRIES) timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** lost);
+        lost += 1;
+      };
+    };
+    start();
+    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => worker.current?.postMessage(m) }));
+    return () => { stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
   }, [worker, webgpu, invalidate]);
   useFrame(({ camera, clock }) => {
     stage.current?.frame({

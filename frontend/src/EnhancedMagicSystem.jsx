@@ -1,8 +1,9 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
 import { hitstopForHit } from './game/hitstop.js';
@@ -28,6 +29,7 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
 import { simStream } from './game/simRandom.js';
+import { makeStructureProbe } from './world/structureColliders.js';
 
 const _boss = new THREE.Vector3();
 
@@ -59,7 +61,9 @@ const countLanding = (projectile) => {
   useGameStore.getState().onSpellHit?.();
 };
 
-export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender() {
+/** `metWall(a, b)` says how far from `a` a building, an arch or a tower stands on the way to `b`, or null (world/structureColliders.js
+ *  makeStructureProbe); without it, in a scene with no physics world, spells meet the land alone. */
+export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender({ metWall = null }) {
   // New functions every render: read through a ref, or each render would install the casts below in the store again.
   const sounds = useRef(null);
   sounds.current = useGameSounds();
@@ -275,6 +279,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
         position: startPos.clone(),
         velocity: direction.clone().multiplyScalar(spell.speed),
         ...spell,
+        from: camera.position.clone(), // not the muzzle, which may be past the wall the caster stands at
         damage: finalDamage,
         age: 0,
         maxAge: 3000,
@@ -303,7 +308,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       way.normalize();
       spawnTelegraph(position, way, type);
       useGameStore.getState().playSpatialSound?.('magicCast', position, 1.0, 20);
-      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
+      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, from: position.clone(), damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
     }});
   }, [spawnTelegraph, createSpellImpact]);
@@ -356,7 +361,15 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       if (drop) projectile.velocity.y -= drop * delta;
 
       flying = projectile;
-      const stopped = advanceProjectile(projectile.position, projectile.velocity, delta, stops);
+      let stopped = advanceProjectile(projectile.position, projectile.velocity, delta, stops);
+      // A building is no ground to the index the land is asked of, so what was flown over this frame is asked of the walls: one
+      // met on the way comes before whoever stands past it.
+      const wall = metWall?.(projectile.from, projectile.position) ?? null;
+      if (wall !== null) {
+        projectile.position.sub(projectile.from).setLength(wall).add(projectile.from);
+        stopped = true; met = null; atDragon = false;
+      }
+      projectile.from.copy(projectile.position);
       const landed = stopped && !met && !atDragon;
 
       let keep = true;
@@ -558,6 +571,13 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     </group>
   );
 });
+
+/** The spells in the physics world, where the buildings, the arches and the towers stop them. */
+export function EnhancedMagicSystemInWorld() {
+  const { rapier, world } = useRapier();
+  const metWall = useMemo(() => makeStructureProbe(world, rapier), [rapier, world]);
+  return <EnhancedMagicSystem metWall={metWall} />;
+}
 
 // S1-D POLISH: per-element ENERGY identity. The old projectile was ONE flat emissive
 // sphere reading as a pastel ball. The premium-energy read is a LAYERED body: a hot,
