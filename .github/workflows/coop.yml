@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { side: [host, join] }
-    runs-on: macos-26 # GitHub's Linux and Windows machines let no one in without a relay: seen five times, asked 73 times, heard nothing
+    runs-on: ${{ matrix.side == 'host' && 'macos-26' || 'ubuntu-24.04' }} # a Mac and a Linux machine met; some Linux ones, and two Windows ones, cannot without a relay
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
