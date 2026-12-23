@@ -22,8 +22,16 @@ EYE, EMBER, FIRE = '#E9B8FF', '#FF7A2A', '#FFD27A'
 
 APART = True
 FINE = {'*': 2.3, 'head': 1.25, 'jaw': 1.25, 'horns': 1.6, 'teeth': .8, 'sail': 2.6, 'claws': 1.0}
-MATTER = {SCALE: 'scales', BACK: 'scales', DEEP: 'scales', BELLY: 'chitin', BELLY2: 'chitin', SAIL: 'sail', SAIL_EDGE: 'sail', SPAR: 'scales', HORN: 'bone',
-          HORN_TIP: 'bone', CLAW: 'smooth', SPIKE: 'chitin', SOCKET: 'leather', MAW: 'flesh', TONGUE: 'flesh', TOOTH: 'smooth', '*': 'scales'}
+
+
+def painted(**colours):
+    """The same dragon in other colours: names from the lists above. Returns what each is made of."""
+    globals().update(colours)
+    return {SCALE: 'scales', BACK: 'scales', DEEP: 'scales', BELLY: 'chitin', BELLY2: 'chitin', SAIL: 'sail', SAIL_EDGE: 'sail', SPAR: 'scales', HORN: 'bone',
+            HORN_TIP: 'bone', CLAW: 'smooth', SPIKE: 'chitin', SOCKET: 'leather', MAW: 'flesh', TONGUE: 'flesh', TOOTH: 'smooth', '*': 'scales'}
+
+
+MATTER = painted()
 WALK_MPS = 4.0
 
 HIPS, SPINE, CHEST = (0, 2.00, -1.20), (0, 2.10, -.35), (0, 2.15, .60)
@@ -175,7 +183,8 @@ def wings(sail):
         sail.panel(arm, fore, w, w, 0, .02, nv=4, x=x)
 
 
-def make():
+def make(name='boss-dragon', scale=1.0, lift=-.8, burning=False):
+    """`burning`: its crest is fire."""
     b = Dragon()
     r = b.rig
     A = r.at
@@ -284,7 +293,7 @@ def make():
     for c0, e in (((1.40, 1.75, -3.8), 1.0), ((1.93, .3, -2.65), .5), ((1.6, -.58, -1.4), .4), ((0, .7, 2.9), .3)):
         horns.paint(ell(at(*c0), H * V(e, e, e)), HORN_TIP, H * .8, sym=True)
     # The crest: blades down the neck, the back and the tail, tall over the shoulders.
-    crest = Shell('crest', .022, 5200, soft=.05, edge=.02)
+    crest = Shell('crest', .022, 5200, 'glow' if burning else 'body', soft=.05, edge=.02)
     spine = spline([at(0, .70, -.5), necks[3] + V(0, .20, -.30), necks[2] + V(0, .20, -.46), necks[1] + V(0, .42, -.42), (0, 2.98, .45), (0, 2.74, -.5), (0, 2.66, -1.3), tail[0] + V(0, .52, 0), tail[1] + V(0, .40, 0), tail[2] + V(0, .31, 0),
                     tail[3] + V(0, .23, 0), tail[4] + V(0, .17, 0), tail[5] + V(0, .12, 0), tail[6] + V(0, .08, 0)], 30)
     tall = np.interp(np.linspace(0, 1, 30), [0, .10, .30, .42, .6, .8, 1], [.26, .34, .44, .58, .44, .30, .16])
@@ -301,6 +310,9 @@ def make():
     for a in (-1, 1):  # the tail's blade
         crest.add(cone(tail[6] + V(0, 0, .1), tail[7] + V(a * .42, .02, .05), .10, .012, flat=((0, 1, 0), .4)), SPIKE, 'tail6', .02)
         crest.add(cone(tail[6] + V(0, 0, -.2), tail[7] + V(a * .16, .02, -.55), .12, .012, flat=((0, 1, 0), .4)), SPIKE, 'tail6', .02)
+    if burning:
+        for i in range(29):
+            crest.paint(ball(spine[i], tall[i] * .55), FIRE, tall[i] * .3)
     claws = Shell('claws', .014, 3200)
     for n, z in (('hand_L', .06), ('foot_L', .08)):
         c = A(n) * [1, 0, 1]
@@ -345,7 +357,7 @@ def make():
         fire.add(ell(g, (h * .97, (.13 + h * .22) * .955, .050), M), EMBER, bone, 0)
         fire.paint(ell(g, (h * .5, .5, .06), M), FIRE, .10)
     sh = [s, belly, head, jaw, teeth, horns, crest, claws, arms, sail, glow, fire]
-    return Character('boss-dragon', r, sh, moves(b), scale=1.0, lift=-.8, size=1.0, extras={'walkMps': WALK_MPS})
+    return Character(name, r, sh, moves(b), scale=scale, lift=lift, size=1.0, extras={'walkMps': WALK_MPS * scale})
 
 
 def spline(pts, n):

@@ -24,7 +24,7 @@ describe('the words off a hit', () => {
     const LABELS = [{ isXP: true, damage: 25 }, { isAnvil: true }, { isPerfect: true }];
     const en = [], zh = [];
     for (const p of LABELS) { en.push(...await painted('en', p)); zh.push(...await painted('zh-CN', p)); }
-    expect(en).toEqual(['+25 XP', 'WALL HIT!', 'PERFECT!']);
+    expect(en).toEqual(['+25 XP', 'Wall slam!', 'Perfect!']);
     expect(zh.length).toBe(LABELS.length);
     for (const w of zh) expect(w, 'English in a Chinese game').not.toMatch(/[A-Za-z]/);
     expect(zh[0]).toContain('25');

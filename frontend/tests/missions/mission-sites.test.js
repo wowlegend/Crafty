@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { computeHeight, landBeforeMissions } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
-import { findSite, missionSites, missionPlan, shape, toLocal, toWorld } from '../../src/missions/sites.js';
+import { findSite, missionSites, missionPlan, shape, toLocal, toWorld } from '../../src/missions/sites.ts';
 import { DOWN_H } from '../../src/missions/tower/plan.ts';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';

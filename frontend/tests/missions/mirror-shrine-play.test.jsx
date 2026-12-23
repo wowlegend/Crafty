@@ -33,7 +33,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
-const { hasPower } = await import('../../src/missions/powers.js');
+const { hasPower } = await import('../../src/missions/powers.ts');
 const plan = await import('../../src/missions/mirror/plan.js');
 const { KEEP } = await import('../../src/missions/mirror/run.js');
 const { landBeforeMissions } = await import('../../src/world/heightAt.js');
@@ -51,6 +51,7 @@ const p = makeMissionPlayer(h, {
     ...plan.MIRROR_KEYS.map((k) => { const m = plan.MIRRORS[k].at; return [k, true, [0.42, 1, 0.42], [m.x, 1, m.z]]; }),
   ],
 });
+const run = () => p.run();
 const { at, bodyAt, seconds, look, walkTo, goTo, swing, shoot, record, goal, S } = p;
 const mirror = (k) => { const m = plan.MIRRORS[k].at; return at(m.x, m.h, m.z); };
 beforeAll(p.begin, 60000);
@@ -178,6 +179,42 @@ describe('the Mirror Shrine, start to finish', () => {
     p.heavy(at(0.5, 1.6, -20));
     expect(brute.health, 'it gathers light before it flashes again').toBe(left);
     p.act(() => { for (const m of [husk, brute, behind, walled]) p.methods.damageMob(m.id, 99999); });
+  });
+
+  it('once the game is won a stone in the court calls the Gloam back, stronger each time it falls', () => {
+    const stones = () => p.methods.mission.stones().map((s) => [s.id, s.tier]);
+    expect(stones(), 'not before the win').toEqual([]);
+    const paid = [];
+    p.act(() => { p.store.setState({ gameWon: true, addNotification: (key, _kind, o) => paid.push([key, o?.vars?.coins]) }); });
+    expect(stones()).toEqual([['mirror', 1]]);
+    seconds(1);
+    expect(paid.map(([k]) => k).filter((k) => k === 'rematch.stones'), 'the player is told, once').toHaveLength(1);
+    goTo(0.5, -30.5, { limit: 8 }); goTo(0.5, -25, { limit: 8 }); goTo(7.6, -19.8, { limit: 14 });
+    seconds(0.5);
+    expect(S().callStone).toMatchObject({ id: 'mirror', tier: 1 });
+    const coins = S().coins, healths = [];
+    for (const tier of [1, 2]) {
+      expect(p.methods.mission.use()).toBe(true);
+      const gloam = run().keeper();
+      expect(gloam).toMatchObject({ crusted: true, again: tier });
+      expect(stones(), 'no second one while it is up').toEqual([]);
+      healths.push(gloam.maxHealth);
+      expect(p.methods.damageMob(gloam.id, 50), 'the light must open it, as before').toBe(null);
+      p.act(() => run().flashed(gloam));
+      p.act(() => { p.methods.damageMob(gloam.id, 99999); });
+      seconds(0.5);
+      expect(S().missions.rematch).toMatchObject({ mirror: tier });
+      expect(S().callStone).toMatchObject({ id: 'mirror', tier: tier + 1 });
+    }
+    expect(healths[1]).toBeGreaterThan(healths[0]);
+    expect(paid.filter(([k]) => k === 'rematch.won')).toEqual([['rematch.won', 160], ['rematch.won', 220]]);
+    expect(S().coins - coins).toBe(380);
+    expect(record().done).toBe(true);
+    // The count is the world's: a load pays nobody again.
+    p.act(() => p.reset());
+    seconds(0.5);
+    expect(S().coins - coins).toBe(380);
+    expect(paid.filter(([k]) => k === 'rematch.stones')).toHaveLength(1);
   });
 
   it('a chest an old save left under the raised mountain gives its things back', () => {

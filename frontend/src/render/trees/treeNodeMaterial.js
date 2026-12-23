@@ -89,6 +89,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
       haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)),
       cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
+      wine: uniform(new THREE.Color(1, 1, 1)).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.leaf)), // a red moon's night takes the green out
       // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
       tick: uniform(0),
       time: uniform(0),
@@ -163,7 +164,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.colorNode = Fn(() => {
       const c = paint.rgb.mul(paint.rgb).toVar();
       // One tree from the next.
-      const own = leafPaint(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), texel).mul(look2.y);
+      const own = leafPaint(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), texel).mul(look2.y).mul(u.wine);
       const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);

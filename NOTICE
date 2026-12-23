@@ -46,6 +46,8 @@ The stone, wood, metal and moss of the Upside-Down Tower (frontend/src/missions/
 
 The leaves, needles and bark of the trees (frontend/public/foliage) are set from the photographed leaves of webgpu-trees
 0.5.4 (npm) and bark of ambientCG (https://ambientcg.com), both CC0 1.0, by frontend/scripts/art/bake-foliage.py.
+The ground (frontend/public/ground: turf, earth, pebbles, rock, moss, sand, snow, paving) is baked from ambientCG surfaces
+(https://ambientcg.com), CC0 1.0, by frontend/scripts/art/bake-ground.py.
 
 
 ICONS
