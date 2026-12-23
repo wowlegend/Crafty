@@ -11,6 +11,7 @@ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from '
 export function createCoverPropNodeMaterial(textures) {
   const read = coverReader(textures);
   const reach = uniform(60).onObjectUpdate(({ object }) => object.userData.reach);
+  const drape = uniform(0).onObjectUpdate(({ object }) => object.userData.drape);
   const share = uniform(1).onObjectUpdate(({ object }) => object.userData.share);
 
   const place = Fn(() => {
@@ -27,6 +28,9 @@ export function createCoverPropNodeMaterial(textures) {
     const turn = (v) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
     const local = positionGeometry.mul(size).toVar();
     const p = at.xyz.add(turn(local)).toVar();
+
+    // Leaves and pebbles lie on the ground under each of their corners, not on the one under their middle.
+    p.y.assign(mix(p.y, read.height(p.xz).add(local.y).add(size.mul(0.035)), drape));
 
     const wind = windAt(at.xz).toVar();
     const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));

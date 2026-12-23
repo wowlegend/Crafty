@@ -35,6 +35,7 @@ function modelMeshes(material) {
       mesh.receiveShadow = true;
       mesh.castShadow = kind.casts;
       mesh.visible = false;
+      mesh.userData.drape = kind.drape ? 1 : 0;
       return mesh;
     });
   });

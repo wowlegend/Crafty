@@ -294,10 +294,10 @@ const bluebell = () => posy(17, 4, 0.24, (m, near, r, x, z) => {
 const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
   const h = r.in(0.5, 0.8), a = r() * TAU, lean = [Math.cos(a) * 0.24, Math.sin(a) * 0.24];
   const { top } = stem(m, x, z, h, lean, { near, curl: 0.2, colour: lin('#5E8C86'), segs: near ? 5 : 2, r: 0.011 });
-  bell(m, top, unit([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), near ? 0.16 : 0.18, near ? 7 : 4, mul(PETAL_WHITE, 0.62), PETAL_WHITE, h * h * 1.2, 1);
+  bell(m, top, unit([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), near ? 0.115 : 0.13, near ? 7 : 4, mul(PETAL_WHITE, 0.62), PETAL_WHITE, h * h * 1.2, 1);
   for (let k = 0; k < (near ? 3 : 1); k++) {
     const t = 0.5 + k * 0.16;
-    bell(m, [x + lean[0] * t * t, h * (t - 0.2 * t ** 3), z + lean[1] * t * t], unit([Math.sin(a + k * 2), -1.1, Math.cos(a + k * 2)]), 0.085, near ? 5 : 3, mul(PETAL_WHITE, 0.62), PETAL_WHITE, t * t * h * h, 0.8);
+    bell(m, [x + lean[0] * t * t, h * (t - 0.2 * t ** 3), z + lean[1] * t * t], unit([Math.sin(a + k * 2), -1.1, Math.cos(a + k * 2)]), 0.068, near ? 6 : 3, mul(PETAL_WHITE, 0.62), PETAL_WHITE, t * t * h * h, 0.8);
   }
   tuftLeaves(m, near, r, x, z, 4, 0.34, 0.06, lin('#4F8078'));
 });
@@ -354,7 +354,7 @@ const fern = () => both((m, near) => {
       const size = 0.2 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.14)) ** 0.8 * (1 - t * 0.35);
       for (const sgn of [-1, 1]) {
         leaf(m, {
-          at: c, way: unit(add(mul(side, sgn), ahead, 0.5)), side: ahead, long: size, wide: 0.058 * (1 - t * 0.45), segs: 1, belly: 0.2, droop: 0.14,
+          at: c, way: unit(add(mul(side, sgn), ahead, 0.5)), side: ahead, long: size, wide: 0.078 * (1 - t * 0.45), segs: 1, belly: 0.2, droop: 0.14,
           from: mix3(mul(DEEP, 0.85), GREEN, t), to: mix3(GREEN, PALE, t), tint: 1, sap: 0.9, moss: 0.7, bend: t * t * 0.4, blunt: 0.22,
         });
       }
@@ -381,20 +381,20 @@ function shrubbery(m, near, seed, lumps, leaves, { size = 0.13, dark = lin('#2F5
   const whole = lumps.reduce((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
   const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
   for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d) => add(l.at, d, l.r * (near ? 0.84 : 0.94)), (v) => mix3(mul(dark, 0.75), light, 0.5 * smooth(0, top, v[1])), { tint: 1, fx: (v, u) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0.9 * smooth(0, 0.6, u[1])], keepNormals: true });
+    blob(m, near ? 1 : 0, (d) => add(l.at, d, l.r * (near ? 0.76 : 0.92)), (v) => mix3(mul(dark, 0.7), light, (near ? 0.22 : 0.5) * smooth(0, top, v[1])), { tint: 1, fx: (v, u) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0.9 * smooth(0, 0.6, u[1])], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
-    const n = Math.round(((near ? leaves : leaves * 0.3) * l.r * l.r) / area);
+    const n = Math.round(((near ? leaves : leaves * 0.17) * l.r * l.r) / area);
     for (let k = 0; k < n; k++) {
       // Even over the lump: a golden spiral, jogged.
       const y = 1 - (2 * (k + 0.5)) / n, t = k * 2.39996 + r.in(-0.3, 0.3), s = Math.sqrt(1 - y * y);
       const d = [s * Math.cos(t), y, s * Math.sin(t)];
-      const c = add(l.at, d, l.r * r.in(0.86, 1.02));
+      const c = add(l.at, d, l.r * r.in(0.8, 1.04));
       if (c[1] < 0.02 || lumps.some((o) => o !== l && len(sub(c, o.at)) < o.r * 0.8)) continue;
       const way = unit(add(add(mul(d, 0.75), UP, 0.25), r.way(), 0.55));
       const shade = clamp01(0.62 * smooth(0, top, c[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.08, 0.16));
-      const big = size * r.in(0.8, 1.25) * (near ? 1 : 1.9);
+      const big = size * r.in(0.8, 1.3) * (near ? 1 : 2.1);
       leaf(m, {
         at: c, way, side: unit(cross(way, add(d, r.way(), 0.3))), long: big, wide: big * 0.62, segs: near ? 2 : 1, belly: 0.42, blunt: near ? 0 : 0.5, droop: 0.15,
         from: mix3(dark, light, shade * 0.75), to: mix3(dark, light, shade), tint: 1, sap: 0.75, moss: 0.95 * smooth(-0.1, 0.5, d[1]), bend: Math.max(0, c[1] - lift) * 0.14, round: mix3(l.at, whole, 0.4),
@@ -403,11 +403,11 @@ function shrubbery(m, near, seed, lumps, leaves, { size = 0.13, dark = lin('#2F5
   }
 }
 const BUSH = [{ at: [0, 0.4, 0], r: 0.42 }, { at: [0.38, 0.28, 0.12], r: 0.31 }, { at: [-0.34, 0.3, 0.16], r: 0.33 }, { at: [0.05, 0.27, -0.4], r: 0.3 }, { at: [-0.12, 0.24, 0.42], r: 0.26 }];
-const bush = () => both((m, near) => shrubbery(m, near, 37, BUSH, 300));
+const bush = () => both((m, near) => shrubbery(m, near, 37, BUSH, 620, { size: 0.15 }));
 const rosebush = () => both((m, near) => {
   const dark = lin('#2E5A3A'), light = lin('#8FBF63');
   const before = m.count;
-  shrubbery(m, near, 41, BUSH.map((l) => ({ at: mul(l.at, 0.92), r: l.r * 0.92 })), 240, { dark, light });
+  shrubbery(m, near, 41, BUSH.map((l) => ({ at: mul(l.at, 0.92), r: l.r * 0.92 })), 520, { size: 0.14, dark, light });
   // The bush keeps its own green: only the roses are tinted.
   for (let v = before; v < m.count; v++) m.c[v * 4 + 3] = 0;
   const r = dice(43);
@@ -423,7 +423,7 @@ const sapling = () => both((m, near) => {
   const bark = lin('#8A6A4E');
   tube(m, [[0, -0.05, 0], [0.03, 0.5, 0.02], [-0.02, 1, 0.03], [0.02, 1.5, 0]], (t) => 0.035 * (1 - t * 0.6), (t) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 6 : 3, fx: (t) => [t * t * 0.18, 0, 0, 0] });
   tube(m, [[0.01, 0.75, 0.02], [0.25, 1.05, 0.12]], (t) => 0.016 * (1 - t * 0.5), () => bark, { sides: 3, fx: (t) => [0.06 + t * 0.06, 0, 0, 0] });
-  shrubbery(m, near, 47, [{ at: [0.02, 1.6, 0], r: 0.36 }, { at: [0.3, 1.2, 0.14], r: 0.24 }, { at: [-0.24, 1.32, -0.1], r: 0.25 }, { at: [0.06, 1.98, 0.02], r: 0.22 }], 190, { size: 0.12, light: lin('#B9D873'), dark: lin('#4C7F3E'), lift: 0.3 });
+  shrubbery(m, near, 47, [{ at: [0.02, 1.6, 0], r: 0.36 }, { at: [0.3, 1.2, 0.14], r: 0.24 }, { at: [-0.24, 1.32, -0.1], r: 0.25 }, { at: [0.06, 1.98, 0.02], r: 0.22 }], 380, { size: 0.13, light: lin('#B9D873'), dark: lin('#4C7F3E'), lift: 0.3 });
 });
 
 const clover = () => both((m, near) => {
@@ -601,7 +601,7 @@ const pricklypear = () => both((m, near) => {
   const r = dice(151);
   const pad = (at, way, face, size, depth) => {
     const w = unit(way), s = unit(cross(w, face)), n = cross(s, w), c = add(at, w, size * 0.5);
-    blob(m, near ? 1 : 0, (d) => add(add(add(c, w, d[1] * size * 0.55), s, d[0] * size * 0.4 * (1 + d[1] * 0.18)), n, d[2] * size * 0.09), (v, q, i) => mul(near && i % 7 === 0 ? SPINE : mix3(CACTUS_DARK, CACTUS_LIGHT, clamp01(0.35 + 0.5 * dot(sub(v, c), w) / size + 0.3 * q[1])), 1.02), { tint: 1, fx: () => [0.02, 0.2, 0, 0] });
+    blob(m, near ? 1 : 0, (d) => add(add(add(c, w, d[1] * size * 0.55), s, d[0] * size * 0.4 * (1 + d[1] * 0.18)), n, d[2] * size * 0.09), (v, q) => mix3(CACTUS_DARK, mix3(CACTUS_LIGHT, SPINE, 0.12), clamp01(0.3 + 0.9 * (Math.hypot(dot(sub(v, c), w) / 0.55, dot(sub(v, c), s) / 0.4) / size) ** 3 * 0.8 + 0.25 * q[1])), { tint: 1, fx: () => [0.02, 0.2, 0, 0] });
     if (depth === 0) { if (r() < 0.75) blossom(m, near, add(c, w, size * 0.54), w, 0.075, r() < 0.5 ? CORAL : lin('#FFD34A')); return; }
     const kids = depth === 2 ? 3 : 2;
     for (let k = 0; k < kids; k++) {

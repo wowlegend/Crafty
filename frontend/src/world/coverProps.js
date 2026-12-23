@@ -10,6 +10,7 @@ import { COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.js';
 import { smoothstep } from './coverBiomes.js';
 import { columnHeight, GRASS_MAX } from './coverTile.js';
 import { computeHeight } from './heightAt.js';
+import { outpostDistance } from './homeAnchor.js';
 
 const linear = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const tints = (...list) => list.map(linear);
@@ -27,23 +28,23 @@ const RULES = [
   [K.bluebell, { in: { forest: 1, taiga: 0.45, meadow: 0.35, jungle: 0.25 }, graze: [0.5, 0.3], drift: [22, 0.3], size: [0.85, 1.25], tint: tints('#7C8CFF', '#8F7BFF', '#6FA2FF') }],
   [K.buttercup, { in: { meadow: 0.9, plains: 1, swamp: 0.3, savanna: 0.25 }, graze: [0.5, 0.2], drift: [19, 0.34], size: [0.8, 1.2], tint: tints('#FFD83A', '#FFE45C') }],
   [K.lupin, { in: { meadow: 0.36, taiga: 0.4, plains: 0.2, forest: 0.12 }, graze: [0.6, 0.5], drift: [40, 0.42], size: [0.8, 1.35], tint: tints('#9A6BF0', '#7E79F5', '#E07BC8', '#F4B6DC') }],
-  [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, graze: [0.4, 0.08], drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
+  [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, graze: [0.4, 0.16], drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
   [K.moonbell, { in: { forest: 0.05, swamp: 0.09, jungle: 0.05, meadow: 0.022, taiga: 0.03 }, graze: [0.7, 0.35], drift: [30, 0.4], size: [0.8, 1.3], tint: tints('#7FE8FF', '#9FD0FF') }],
-  [K.fern, { in: { forest: 0.2, jungle: 0.26, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.8, 0.28], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
+  [K.fern, { in: { forest: 0.2, jungle: 0.26, taiga: 0.12, swamp: 0.12 }, frost: true, graze: [0.7, 0.34], drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
   [K.broadleaf, { in: { jungle: 0.12, swamp: 0.02 }, graze: [0.7, 0.4], drift: [18, 0.05], size: [0.7, 1.4], tint: tints('#FFFFFF', '#E2FFC8') }],
   [K.bush, { in: { forest: 0.011, jungle: 0.012, plains: 0.0045, meadow: 0.004, taiga: 0.007, swamp: 0.008, savanna: 0.006, snow: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.5], tint: tints('#FFFFFF', '#E6F5C0', '#CFEBC8'), frost: true, sink: 0.08 }],
   [K.rosebush, { in: { meadow: 0.005, plains: 0.0022, forest: 0.0022, jungle: 0.004 }, graze: [0.7, 0.3], size: [0.7, 1.3], tint: tints('#FF9EC4', '#FFFFFF', '#FFC46B', '#FF7D8E'), sink: 0.08 }],
   [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, frost: true, graze: [0.4, 0.4], size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0') }],
-  [K.clover, { in: { forest: 0.05, meadow: 0.04, plains: 0.035, jungle: 0.03 }, graze: [0.6, 0.08], drift: [12, 0.1], size: [0.8, 1.4], tint: tints('#FFFFFF', '#E8FFE0'), lean: 1 }],
-  [K.litter, { in: { forest: 0.2, jungle: 0.1, taiga: 0.09, swamp: 0.1 }, graze: [0.7, 0.14], drift: [9, -0.15], size: [0.8, 1.5], tint: tints('#D98A3C', '#C46A34', '#E2B24C', '#A9743F'), lean: 1 }],
-  [K.toadstool, { in: { forest: 0.012, taiga: 0.01, swamp: 0.004 }, graze: [0.7, 0.12], drift: [20, 0.1], size: [0.7, 1.5], tint: tints('#E8402F', '#F05A35') }],
-  [K.browncap, { in: { forest: 0.018, taiga: 0.01, swamp: 0.02, jungle: 0.012 }, graze: [0.5, 0.08], drift: [14, 0.1], size: [0.7, 1.3], tint: tints('#C98F5C', '#E0C09A', '#B8794A') }],
+  [K.clover, { in: { forest: 0.05, meadow: 0.04, plains: 0.035, jungle: 0.03 }, graze: [0.6, 0.2], drift: [12, 0.1], size: [0.8, 1.4], tint: tints('#FFFFFF', '#E8FFE0') }],
+  [K.litter, { in: { forest: 0.2, jungle: 0.1, taiga: 0.09, swamp: 0.1 }, graze: [0.6, 0.2], drift: [9, -0.15], size: [0.8, 1.5], tint: tints('#D98A3C', '#C46A34', '#E2B24C', '#A9743F') }],
+  [K.toadstool, { in: { forest: 0.012, taiga: 0.01, swamp: 0.004 }, graze: [0.5, 0.18], drift: [20, 0.1], size: [0.7, 1.5], tint: tints('#E8402F', '#F05A35') }],
+  [K.browncap, { in: { forest: 0.018, taiga: 0.01, swamp: 0.02, jungle: 0.012 }, graze: [0.4, 0.16], drift: [14, 0.1], size: [0.7, 1.3], tint: tints('#C98F5C', '#E0C09A', '#B8794A') }],
   [K.log, { in: { forest: 0.0016, taiga: 0.0012, swamp: 0.0016, jungle: 0.0012 }, graze: [1.3, 0.2], size: [0.8, 1.25], tint: tints('#FFFFFF', '#E8DCCB'), lean: 1, cap: 0.9, sink: 0.05, flat: 0.93 }],
   [K.stump, { in: { forest: 0.0012, taiga: 0.001, plains: 0.0002 }, graze: [0.8, 0.2], size: [0.8, 1.3], tint: tints('#FFFFFF'), cap: 0.7, sink: 0.05, flat: 0.9 }],
   [K.boulderA, { in: { taiga: 0.0036, snow: 0.0032, plains: 0.0013, meadow: 0.0012, forest: 0.0022, swamp: 0.0012, jungle: 0.0016, savanna: 0.0018, desert: 0.0016, mesa: 0.004 }, graze: [1.0, 0.3], rocky: 1, size: [0.45, 1.5], cap: 1 }],
   [K.boulderB, { in: { taiga: 0.0036, snow: 0.0032, plains: 0.0013, meadow: 0.0012, forest: 0.0022, swamp: 0.0012, jungle: 0.0016, savanna: 0.0018, desert: 0.0012, mesa: 0.004 }, graze: [0.8, 0.3], rocky: 1, size: [0.4, 1.3], cap: 1 }],
   [K.slab, { in: { desert: 0.0016, mesa: 0.005, savanna: 0.001, snow: 0.001, taiga: 0.001 }, graze: [1.1, 0.2], rocky: 0.5, size: [0.6, 1.5], lean: 1, cap: 0.7, sink: 0.12 }],
-  [K.pebbles, { in: { taiga: 0.014, snow: 0.012, plains: 0.007, meadow: 0.006, forest: 0.009, swamp: 0.008, jungle: 0.007, savanna: 0.012, desert: 0.022, mesa: 0.04 }, graze: [0.5, 0.12], rocky: 0.6, size: [0.7, 1.5], lean: 1, cap: 0.6 }],
+  [K.pebbles, { in: { taiga: 0.014, snow: 0.012, plains: 0.007, meadow: 0.006, forest: 0.009, swamp: 0.008, jungle: 0.007, savanna: 0.012, desert: 0.022, mesa: 0.04 }, graze: [0.4, 0.24], rocky: 0.6, size: [0.7, 1.5], cap: 0.6 }],
   [K.barrel, { in: { desert: 0.006, mesa: 0.002 }, drift: [20, -0.3], size: [0.6, 1.3], tint: tints('#FFFFFF', '#F4FFD8'), sink: 0.05 }],
   [K.pricklypear, { in: { desert: 0.004, mesa: 0.0016, savanna: 0.001 }, size: [0.8, 1.4], tint: tints('#FFFFFF', '#EAFFF0'), sink: 0.03 }],
   [K.dryshrub, { in: { desert: 0.013, mesa: 0.012, savanna: 0.006 }, size: [0.7, 1.5], tint: tints('#FFFFFF', '#F2DFC0', '#D8C0A0') }],
@@ -52,6 +53,8 @@ const RULES = [
 
 /** The stone's own colour by biome: warm grey, sandstone in the dry lands, cold blue-grey in the snow. */
 const STONE_TINT = BIOME_NAMES.map((n) => linear({ desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#B5B8B4' }[n] ?? '#BDB8AC'));
+
+const SOLID = new Set([K.boulderA, K.boulderB, K.log, K.stump]);
 
 /** A scratch list that grows; one a worker. */
 let buf = new Float32Array(PROP_STRIDE * 1024);
@@ -147,6 +150,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         let n = Math.floor(p) + (own < p - Math.floor(p) ? 1 : 0);
         if (n === 0) continue;
         roll = r * 40;
+        // The Hearth's marchers and builders keep open ground: nothing solid by it.
+        if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
         if (trees && nearTree(trees, wx + 0.5, wz + 0.5, rule.k)) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
