@@ -163,7 +163,9 @@ interface Filled {
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
-  shipState: 'wheel' | 'near' | 'board' | null;
+  /** Who has her wheel: a player's id (net/players.ts), -1 for nobody. */
+  helm: number;
+  shipState: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null;
   shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 
   // The night

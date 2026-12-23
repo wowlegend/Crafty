@@ -2,14 +2,16 @@
 // asks it once a frame, before it moves its own body (begin) and after (film), and hands it the walk's step while the
 // player is on her decks (move). It is reached through GameMethods.ship, null until this chunk has come.
 //
-// She is one of the world's things (.claude/rules/coop.md): where she was left is the store's `ship`. Her motion between
-// two saves of that is here, a module record read every frame.
+// She is one of the world's things (.claude/rules/coop.md): where she was left is the store's `ship`, and who has her wheel is
+// `helm`. Her motion between two saves of that is here, a module record read every frame: worked out by the browser of
+// whoever steers her, and told to the others (crew.ts).
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent } from '../input/inputState.js';
 import { isInputLive } from '../input/inputLive.js';
 import { worldNow } from '../game/worldClock.js';
 import { placeBody } from '../game/kinematicMove.js';
+import { deeds } from '../game/playerDeeds.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BASE_CAPSULE } from '../game/beasts.js';
 import { surfaceBlockAt } from '../world/climate.js';
@@ -17,11 +19,18 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
-import { leadsWorld } from '../net/role.ts';
+import { act, leadsWorld, type Actor } from '../net/role.ts';
+import { me, players } from '../net/players.ts';
+import type { DeckPlace } from '../net/codec.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
-import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
+import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
+import { NOBODY, askWheel, count, helm, lastShot, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
+import { showBall, showShot, stepSeen } from './shots.ts';
+import { BELL } from '../sea/dock.ts';
+import { anchorage } from './anchorage.ts';
+import { seaToWorld } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
@@ -36,13 +45,14 @@ const REACH_M = 9;
 const SAVE_MS = 2000;
 
 /** What her model is drawn by (ShipBody.jsx). */
-export const look = { set: 0, fill: 0, side: 0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0 };
+export const look = { set: 0, fill: 0, side: 0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
 /** Her turn in the world, the last step's, for what is drawn on her. */
 export const turn = new THREE.Quaternion();
 const hull: Hull = newHull({ x: 0, z: 0, yaw: 0 });
 export const shipHull = (): Readonly<Hull> => hull;
 
-const rider = { on: false, steering: false, at: { x: 0, y: 0, z: 0, grounded: true } as Footing, put: { x: 0, y: 0, z: 0 }, since: 0 };
+// `sure`: the leader has said the wheel is this player's; `asked`: when it was asked for, or last given back.
+const rider = { on: false, steering: false, sure: false, asked: 0, at: { x: 0, y: 0, z: 0, grounded: true } as Footing, put: { x: 0, y: 0, z: 0 }, since: 0 };
 let known: unknown; // the store's record as last read or written here
 let world: unknown = null; // the world she was last put in
 let savedAt = 0;
@@ -64,12 +74,11 @@ export function fromShip(p: Vec, out: THREE.Vector3) {
 
 /** Things that stand in the sea which are not ground: circles and boxes she is kept off (the dock, a wreck). */
 export interface Stand { x: number; z: number; r?: number; half?: readonly [number, number]; yaw?: number }
-let stands: readonly Stand[] = [];
-const standsOf = new Map<string, readonly Stand[]>();
-/** `whose` keeps one owner's list from taking the place of another's. */
-export const setStands = (list: readonly Stand[], whose = 'cove') => { standsOf.set(whose, list); stands = [...standsOf.values()].flat(); };
+const stands = new Map<string, readonly Stand[]>();
+/** Each caller's own list, replaced by its next: name yourself (`who`) and yours is added to the others'. */
+export const setStands = (list: readonly Stand[], who = 'story') => { stands.set(who, list); };
 function stoodOn(x: number, z: number) {
-  for (const s of stands) {
+  for (const list of stands.values()) for (const s of list) {
     const dx = x - s.x, dz = z - s.z;
     if (s.r !== undefined) { if (dx * dx + dz * dz < s.r * s.r) return true; continue; }
     const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), h = s.half!;
@@ -92,14 +101,18 @@ function settle() {
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
   world = s.worldLoadedAt;
-  if (!fresh && rider.steering) return;
+  if (fresh) ashore = leadsWorld();
+  // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
+  if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
   Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
   rider.on = rider.steering = false;
+  if (fresh && leadsWorld()) setHelm(NOBODY);
   const cove = seaHere().cove as { x: number; z: number };
   sea.calm = { x: cove.x, z: cove.z, near: 70, far: 210 };
 }
 function save() {
+  if (!leadsWorld()) return;
   const ship = { x: round(hull.x), z: round(hull.z), yaw: round(hull.yaw) };
   known = ship;
   useGameStore.setState({ ship });
@@ -110,31 +123,55 @@ const round = (v: number) => Math.round(v * 100) / 100;
 const sound = (name: VoiceName, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
 const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
 
+/** The wheel, if nobody has it. A friend has it at once and hears a moment later whether the leader agrees. */
 function takeWheel() {
+  if (helm() !== NOBODY) return false;
+  askWheel(true);
+  rider.sure = helm() === me().id;
+  if (leadsWorld() && !rider.sure) return false;
   rider.steering = true;
+  rider.asked = performance.now();
   rider.since = 0;
   Object.assign(rider.at, { x: HELM.x, y: DECK.quarter, z: HELM.z, grounded: true });
   sound('shipBell', hull, 1, 40);
   publish();
+  return true;
 }
-function leaveWheel() {
+function leaveWheel(tell = true) {
   if (!rider.steering) return;
-  rider.steering = false;
+  rider.steering = rider.sure = false;
+  rider.asked = performance.now();
+  if (tell) askWheel(false);
   travelPose.mode = null;
   travelPose.speed = travelPose.vx = travelPose.vz = 0;
   save();
   publish();
 }
+/** What the leader says of the wheel, against what this player's hands are doing. */
+function keepWheel() {
+  mindTheWheel();
+  const mine = helm() === me().id, waited = performance.now() - rider.asked;
+  if (!rider.steering) {
+    // Given back, and the word of it lost or crossed.
+    if (mine && (leadsWorld() || waited > 1500)) { rider.asked = performance.now(); askWheel(false); }
+    return;
+  }
+  if (mine) rider.sure = true;
+  else if (rider.sure || helm() !== NOBODY || waited > 3000) { leaveWheel(false); Object.assign(rider.at, OFF_WHEEL); }
+}
+const OFF_WHEEL = { x: 0, z: 6.2 };
 function getOff() {
   leaveWheel();
   rider.on = false;
   publish();
 }
 
-/** What the screen shows of her: `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' beside her, or null. */
-let shown: 'wheel' | 'near' | 'board' | null = null;
-function publish(near = false) {
-  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && leadsWorld() ? 'near' : null) : near ? 'board' : null;
+/** What the screen shows of her: `shipState`, 'wheel' with it in hand, 'near' the wheel, 'board' or 'join' (a friend has the
+ *  wheel) beside her, 'bell' or 'call' where a player she is far from can have her come, or null. */
+let shown: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null = null;
+function publish(near = false, far: 'bell' | 'call' | null = null) {
+  const free = helm() === NOBODY;
+  const word = rider.steering ? 'wheel' : rider.on ? (atWheel(rider.at) && free ? 'near' : null) : near ? (free ? 'board' : 'join') : far;
   if (word === shown) return;
   shown = word;
   useGameStore.setState({ shipState: word });
@@ -144,6 +181,45 @@ function publish(near = false) {
 function besideHer(p: Vec) {
   fromShip(p, _d);
   return Math.hypot(Math.max(0, Math.abs(_d.x) - 2.6), Math.max(0, Math.abs(_d.z) - 8.6));
+}
+
+/** Further from her than this a player may have her come. */
+const FAR_M = 60;
+/** How near the bell on the dock's end, and how near the sea on a beach, m. */
+const BELL_M = 4.5, EDGE_M = 6;
+let calledAt = -Infinity, askedAt = -Infinity, calls: 'bell' | 'call' | null = null;
+const isAboard = (q: Vec) => besideHer(q) === 0 && q.y > hull.y + 1;
+/** Whether the player at `p` (eye) stands where she can be called from, with her far off and empty. */
+function mayCall(p: Vec): 'bell' | 'call' | null {
+  if (helm() !== NOBODY || Math.hypot(p.x - hull.x, p.z - hull.z) < FAR_M || players().some(isAboard)) return null;
+  const here = seaHere();
+  const b = seaToWorld(here, BELL.x, BELL.z);
+  if (Math.hypot(p.x - b.x, p.z - b.z) < BELL_M) return 'bell';
+  if (p.y > SEA_LEVEL + 6.5 || Math.hypot(p.x - here.x, p.z - here.z) > here.r + here.edge + 60) return null;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    if (waters.depth(p.x + Math.sin(a) * EDGE_M, p.z + Math.cos(a) * EDGE_M) > 0.6) return 'call';
+  }
+  return null;
+}
+/** The leader's: she comes to whoever called her, to her berth when that is at hand, and else to the nearest water she swims in. */
+function comeTo(by: Actor) {
+  const now = performance.now();
+  if (now - calledAt < 1500 || !mayCall(by)) return;
+  const home = berth(), near = Math.hypot(home.x - by.x, home.z - by.z) < 80 ? home : anchorage(by, waters);
+  if (!near) return;
+  calledAt = now;
+  put(near);
+  // To a beach she comes gliding the last of the way.
+  if (near !== home) { hull.x += Math.sin(hull.yaw) * GLIDE.from; hull.z += Math.cos(hull.yaw) * GLIDE.from; hull.vx = -Math.sin(hull.yaw) * GLIDE.at; hull.vz = -Math.cos(hull.yaw) * GLIDE.at; }
+  arrived();
+  save();
+}
+const GLIDE = { from: 11, at: 9 };
+const put = (at: Berth) => Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+function arrived() {
+  splashes.push({ kind: 'land', power: 1 });
+  sound('splash', hull, 0.6, 90);
 }
 
 let look0 = { yaw: 0, pitch: 0, idle: 9 };
@@ -167,6 +243,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   const s = useGameStore.getState();
   const input = getInput() as Record<string, boolean>;
   const live = isInputLive(s, input.active) as boolean;
+  keepWheel();
 
   // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world.
   if (rider.on && (!body || !ready || s.isAlive === false || s.resumeSpawn || far(body.translation(), rider.put))) getOff();
@@ -180,13 +257,17 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     setIntent('jump', false); setIntent('dodge', false);
     if (input.jump === false && jump) heard.jump = true;
   }
-  if (dt > 0) {
-    const yaw = hull.yaw;
-    const news = stepSail(hull, keys, waters, dt);
-    tell(news);
+  const yaw = hull.yaw;
+  following = !rider.steering && !sailsHere() && told.fresh;
+  if (following) toldAt = performance.now();
+  told.fresh = false;
+  if (following || dt > 0) {
+    if (following) tell(follow(dt));
+    else { followed = false; note(tell(stepSail(hull, keys, waters, dt))); }
     turn.setFromEuler(_e.set(hull.pitch, hull.yaw, hull.roll));
-    dress(dt, keys, s.isDay === false);
+    dress(dt, following ? { go: hull.set > 0.8 } : keys, s.isDay === false);
     stepGun(dt, camera, rider.steering && live);
+    stepSeen(dt);
     // Where she drifts to with nobody at the wheel is kept too, and once more when she has come to rest.
     const under = Math.hypot(hull.vx, hull.vz) > 0.25;
     if (leadsWorld() && (under ? worldNow() - savedAt > SAVE_MS : drifting)) save();
@@ -216,10 +297,66 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
       fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
       if (_d.y < 5 + DECK.quarter && landed(_d)) come(_d, body);
     }
-    publish(besideHer(p) < REACH_M && p.y < hull.y + 9);
+    if (!ashore) joinHer(p, body);
+    const near = besideHer(p) < REACH_M && p.y < hull.y + 9, now = performance.now();
+    if (near) calls = null;
+    else if (now - askedAt > 250) { askedAt = now; calls = deeds.grounded || p.y < SEA_LEVEL + 1 ? mayCall({ x: p.x, y: p.y + EYE_HEIGHT_M, z: p.z }) : null; }
+    publish(near, calls);
   } else publish();
   if (rider.on) publish();
 }
+/** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. */
+let ashore = true;
+function joinHer(p: Vec, body: Body) {
+  if (waters.depth(p.x, p.z) < 0.5 || rider.on) { ashore = true; return; }
+  if (!players().some((q) => !q.self && isAboard(q))) return;
+  ashore = true;
+  const at = room();
+  come({ x: at.x, y: DECK.quarter, z: at.z }, body);
+}
+
+let following = false, followed = false, toldAt = -Infinity;
+const off = { x: 0, z: 0, yaw: 0 };
+const way = { ...told.way };
+/** Her way as the browser that sails her tells it. What this one had made of her till then is let go of over half a second. */
+function follow(dt: number): News {
+  if (!followed) {
+    Object.assign(off, { x: hull.x - told.way.x, z: hull.z - told.way.z, yaw: wrap(hull.yaw - told.way.yaw) });
+    hull.yaw = told.way.yaw + off.yaw;
+    Object.assign(count, { leaps: told.leaps, bumps: told.bumps, shots: told.shots });
+  }
+  const k = Math.exp(-5 * dt);
+  off.x *= k; off.z *= k; off.yaw *= k;
+  const there = followed ? Math.hypot(told.way.x + off.x - hull.x, told.way.z + off.z - hull.z) : Math.hypot(off.x, off.z);
+  Object.assign(way, told.way);
+  if (there > PUT_M) { // she was put somewhere else
+    off.x = off.z = off.yaw = 0;
+    put(way);
+    arrived();
+  }
+  followed = true;
+  way.x += off.x; way.z += off.z; way.yaw += off.yaw;
+  const news = stepTold(hull, way, told.leaps !== count.leaps, waters, dt);
+  if (told.bumps !== count.bumps) news.bump = 6;
+  if (told.shots !== count.shots) {
+    // The leader has a friend's shot as a true one (crew.ts), and everyone else only sees it.
+    if (!leadsWorld()) showShot(onShip(GUN, _v2), told.shot);
+    boom();
+  }
+  Object.assign(count, { leaps: told.leaps, bumps: told.bumps, shots: told.shots });
+  gun.yaw = told.gunYaw;
+  gun.pitch = told.gunPitch;
+  return news;
+}
+const PUT_M = 14;
+const _v2 = new THREE.Vector3();
+/** What the others must hear of. */
+function note(news: News) {
+  if (news.leap) count.leaps++;
+  if (news.bump > 2.5 && performance.now() - notedAt > 500) { notedAt = performance.now(); count.bumps++; }
+}
+let notedAt = -Infinity;
+
 const far = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > 2.5;
 
 let lastY = 0;
@@ -255,7 +392,7 @@ function keepAstern(camera: THREE.PerspectiveCamera, dt: number, steering: boole
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function tell(news: { splash: number; bump: number; gust: boolean; leap: boolean }) {
+function tell(news: News) {
   const t = worldNow();
   if (news.splash > 2) { sound('splash', hull, 0.7, 60); splashes.push({ kind: 'land', power: Math.min(1, news.splash / 9) }); if (rider.on) shake(Math.min(0.5, news.splash * 0.045)); }
   if (news.leap) { sound('splash', hull, 1.1, 40); splashes.push({ kind: 'leap', power: 0.8 }); }
@@ -263,6 +400,7 @@ function tell(news: { splash: number; bump: number; gust: boolean; leap: boolean
   if (news.bump > 2.5 && t - bumpAt > 500) { bumpAt = t; sound('shipBump', hull, 1, 50); if (rider.on) shake(Math.min(0.7, news.bump * 0.04)); }
   const v = Math.abs(headway(hull));
   if (rider.on && t > creakAt) { if (creakAt) sound('shipCreak', hull, 0.9 + Math.random() * 0.2, 14); creakAt = t + 5000 + Math.random() * 7000 - v * 100; }
+  return news;
 }
 /** What the water did, for the spray (Wake.tsx), which empties it. */
 export const splashes: { kind: 'land' | 'leap' | 'gust'; power: number }[] = [];
@@ -314,24 +452,57 @@ function use() {
   const s = useGameStore.getState();
   if (rider.steering) {
     leaveWheel();
-    Object.assign(rider.at, { x: 0, z: 6.2 });
+    Object.assign(rider.at, OFF_WHEEL);
     return true;
   }
   if (s.beastFormActive || s.beastCharging || s.isAlive === false) return false;
-  if (rider.on) { if (!atWheel(rider.at) || !leadsWorld()) return false; takeWheel(); return true; }
-  if (shown !== 'board') return false;
+  if (rider.on) return atWheel(rider.at) && takeWheel();
+  if (shown === 'bell' || shown === 'call') {
+    const p = me();
+    if (performance.now() - rung.at < 1500) return true;
+    rung.at = performance.now();
+    rung.bell = shown === 'bell';
+    sound(shown === 'bell' ? 'shipBell' : 'shipHorn', p, shown === 'bell' ? 0.62 : 1, 60);
+    act('ship.call');
+    return true;
+  }
+  if (shown !== 'board' && shown !== 'join') return false;
   const body = s.playerRigidBodyRef?.current;
   if (!body) return false;
-  come({ x: PLACES[0].x, y: DECK.quarter, z: PLACES[0].z }, body);
-  if (leadsWorld()) takeWheel();
+  const at = room();
+  come({ x: at.x, y: DECK.quarter, z: at.z }, body);
+  takeWheel();
   return true;
+}
+/** When this player last called her, for the bell that swings (sea/Cove.tsx). */
+export const rung = { at: -Infinity, bell: false };
+/** A free place to come aboard at. */
+function room() {
+  const others = players().filter((p) => !p.self && isAboard(p)).map((p) => fromShip(p, new THREE.Vector3()));
+  const free = helm() === NOBODY ? PLACES : PLACES.slice(1);
+  return free.find((at) => others.every((o) => Math.hypot(o.x - at.x, o.z - at.z) > 0.7)) ?? free[free.length - 1];
 }
 
 /** A click with the wheel in hand is the gun's, whichever button. */
 function verb() {
   if (!rider.steering) return false;
-  if (fire()) { sound('shipGun', onShip({ x: GUN.x, y: GUN.y, z: GUN.z }, _d), 0.95 + Math.random() * 0.1, 90); shake(0.28); hull.vx += Math.sin(hull.yaw) * 0.8; hull.vz += Math.cos(hull.yaw) * 0.8; }
+  if (!fire()) return true;
+  count.shots++;
+  Object.assign(lastShot, { x: gun.mark.x, y: gun.mark.y, z: gun.mark.z });
+  hull.vx += Math.sin(hull.yaw) * 0.8; hull.vz += Math.cos(hull.yaw) * 0.8;
+  boom();
+  if (leadsWorld()) return true;
+  // A friend's own ball is only seen; the leader flies the true one.
+  const ball = gun.balls.reduce((a, b) => (b.on && (!a.on || b.left > a.left) ? b : a));
+  ball.on = false;
+  showBall(ball.at, ball.v, ball.left);
+  act('ship.fire', { at: ball.at.toArray(), v: ball.v.toArray(), left: ball.left });
   return true;
+}
+function boom() {
+  gun.recoil = 1;
+  sound('shipGun', onShip({ x: GUN.x, y: GUN.y, z: GUN.z }, _d), 0.95 + Math.random() * 0.1, 90);
+  if (rider.on) shake(0.28);
 }
 
 const PIVOT = { x: 0, y: 4.6, z: 1.6 };
@@ -377,9 +548,24 @@ export const shipDoor = Object.freeze({
   hull: shipHull,
   headway: () => headway(hull),
   /** Put her at a berth: { x, z, yaw }. */
-  moor(at: Berth) { getOff(); Object.assign(hull, newHull(at, waters.face(at.x, at.z))); save(); },
+  moor(at: Berth) { getOff(); if (leadsWorld()) setHelm(NOBODY); put(at); save(); },
+  /** Where this player stands on her and which way they look, in her own space, or null: what friends draw them by. */
+  deckPlace(): DeckPlace | null {
+    if (!rider.on) return null;
+    const { x, y, z } = rider.at;
+    return { x, y, z, yaw: (useGameStore.getState().gameCamera?.rotation.y ?? hull.yaw) - hull.yaw };
+  },
+  /** Her turn in the world. */
+  turn,
   onShip, fromShip, setStands,
   eye: EYE_HEIGHT_M,
 });
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });
+shareShip({
+  hull, gun, call: comeTo,
+  fly(at, v, left) {
+    const b = gun.balls.find((x) => !x.on);
+    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.on = true; }
+  },
+});

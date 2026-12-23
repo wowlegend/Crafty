@@ -26,6 +26,7 @@ import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
+import { GameMethods } from '../../GameMethods';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
@@ -345,7 +346,7 @@ export function makeMotion() {
   return {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
-    move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
+    move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
     arc: 0, arcSpin: 0, arcStep: 0, cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(RIG.length * 3), hipX: 0, hipY: 0, hipZ: 0,
@@ -500,6 +501,18 @@ export function stepMotion(m, f, dt, now) {
     mix(B.legL, 0.3 + 0.08 * sway, 0.05, 0.06, w); mix(B.shinL, 0.35, 0, 0, w);
     mix(B.legR, 0.12 - 0.08 * sway, -0.05, -0.06, w); mix(B.shinR, 0.6, 0, 0, w);
     mix(B.cape, 0.9 + 0.1 * sin(t * 11), 0, 0, w); mix(B.hem, 0.5 + 0.2 * sin(t * 13 - 1), 0, 0, w); mix(B.cap, 0.6, 0, 0, w);
+  }
+
+  // --- At the ship's wheel: feet apart, a hand each side of the rim, climbing and dropping as it goes over.
+  m.helm += ((f.steers === true && alive ? 1 : 0) - m.helm) * soften(9);
+  if (m.helm > 0.01) {
+    const w = m.helm, over = num(f.rudder), sway = 0.03 * sin(t * 1.3);
+    mix(B.hips, 0.04, 0, -over * 0.1, w);
+    mix(B.spine, 0.16, -over * 0.2, -over * 0.12 + sway, w);
+    mix(B.armL, -1.35 - over * 0.38, 0.12, 0.1, w); mix(B.foreL, -0.35 - abs(over) * 0.25, 0, 0, w);
+    mix(B.armR, -1.35 + over * 0.38, -0.12, -0.1, w); mix(B.foreR, -0.35 - abs(over) * 0.25, 0, 0, w); mix(B.handR, 0, 0, 0, w);
+    mix(B.legL, -0.14, 0, 0.16, w); mix(B.shinL, 0.2, 0, 0, w); mix(B.legR, 0.1, 0, -0.16, w); mix(B.shinR, 0.12, 0, 0, w);
+    mix(B.cape, 0.5 + 0.1 * sin(t * 9), 0, 0, w); mix(B.hem, 0.35 + 0.12 * sin(t * 9 - 1), 0, 0, w); mix(B.cap, -0.25, 0, 0.08 * sin(t * 6), w);
   }
 
   // The head follows the look, the chest a little behind it.
@@ -787,6 +800,9 @@ const _cam = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _to = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _tilt = new THREE.Quaternion(), _level = new THREE.Quaternion(), _none = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+/** How much of the deck's slope whoever stands on it takes on: the rest they lean against. */
+const LEANS = 0.55;
 const _danger = new THREE.Color(UI.color.danger);
 
 /** A quad over the world: drawn last, through whatever stands before it, so a friend is found behind a hill. */
@@ -813,6 +829,8 @@ function Friend({ f }) {
   const drawn = useRef({ lit: [], ink: [], inkPx: [], held: null });
   const weapon = useCallback(() => f.weapon, [f]);
   const built = useShadersBuilt(body, bones, null, BONES);
+  // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
+  const sailor = useMemo(() => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
   // What the frame turns on and off or tints, found once: the outlines have mounted by a parent's layout effect.
   useLayoutEffect(() => {
@@ -836,8 +854,21 @@ function Friend({ f }) {
   useFrame(({ camera }, delta) => {
     const now = performance.now();
     const s = shown.current, d = drawn.current;
-    stepMotion(m, f, delta, now);
-    const x = num(f.x), y = num(f.y), z = num(f.z);
+    // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
+    // are now, after she has moved, so they stand as still on her as she does under them.
+    const ship = f.deck ? GameMethods.ship : null;
+    let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
+    if (ship) {
+      const hull = ship.hull();
+      sailor.x = f.deck.x; sailor.y = f.deck.y; sailor.z = f.deck.z;
+      sailor.steers = useGameStore.getState().helm === f.id;
+      sailor.yaw = sailor.steers ? 0 : f.deck.yaw;
+      sailor.rudder = hull.rudder;
+      ship.onShip(f.deck, _p);
+      x = _p.x; y = _p.y + EYE_OVER_FEET_M; z = _p.z;
+      facing = sailor.yaw + hull.yaw;
+    }
+    stepMotion(m, ship ? sailor : f, delta, now);
     const feet = y - EYE_OVER_FEET_M;
     camera.getWorldPosition(_cam);
     camera.getWorldQuaternion(_q);
@@ -845,7 +876,12 @@ function Friend({ f }) {
     const alive = f.alive !== false;
 
     root.current.position.set(x, feet, z);
-    root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
+    root.current.rotation.set(0, facing + PI, 0); // the camera looks down -Z, the body faces +Z
+    if (ship) {
+      _level.setFromAxisAngle(_up, ship.hull().yaw);
+      _tilt.copy(ship.turn).multiply(_level.invert()).slerp(_none, 1 - LEANS);
+      root.current.quaternion.premultiply(_tilt);
+    }
     root.current.visible = dist < DRAW_BODY_M;
 
     const form = alive && Object.hasOwn(BEAST_FORMS, f.beast) ? beastGeometry(f.beast) : null;

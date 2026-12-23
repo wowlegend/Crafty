@@ -7,11 +7,13 @@
 import { travelPose } from '../travel/travel.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { deeds } from '../game/playerDeeds.js';
-import { BEAST_FORMS } from '../game/beasts.js';
+import { Vector3 } from 'three';
+import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.js';
+import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
-import type { Triple } from '../types/place.ts';
+import type { Point, Triple } from '../types/place.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
-import type { BossState, PlayerState } from './codec.ts';
+import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
 import { dispatch, isInt, isObject, isPlace } from './messages.ts';
@@ -26,6 +28,9 @@ import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
 import { createWorldSync } from './worldSync.ts';
+import { createVesselSync, isVesselPacket } from './vesselSync.ts';
+import { GameMethods } from '../GameMethods';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 
 export const MAX_PLAYERS = 4;
 const SEND_MS = 50;
@@ -38,11 +43,16 @@ const BEHIND_MS = 110;
 const AHEAD_MS = 150;
 /** Messages a second one friend's browser may send: a busy fight is under a hundred, a broken page has no end. */
 const MAX_MESSAGES_PER_S = 600;
+/** The step off a deck under way is spread over about this. */
+const SLIP_MS = 160;
+/** The eye over the soles, m, as a player's own body has it (net/ui/Friends.jsx EYE_OVER_FEET_M). */
+const EYE_OVER_SOLES_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;
+const _at = new Vector3();
 const JUMP_M = 12; // further than anyone moves between two packets: they were put there
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 export const EMOTE_GAP_MS = 700;
 
-interface Moment { at: number; x: number; y: number; z: number; yaw: number; pitch: number }
+interface Moment { at: number; x: number; y: number; z: number; yaw: number; pitch: number; deck: DeckPlace | null }
 
 /** A friend as net/ui/Friends.jsx draws them and net/players.ts counts them. */
 export interface Friend extends Player {
@@ -68,6 +78,8 @@ export interface Friend extends Player {
   castAt: number;
   hurtAt: number;
   emote: { kind: string; at: number } | null;
+  /** Where they are on the ship's decks, in her own space, while they are aboard; x, y, z and yaw above follow from it. */
+  deck: DeckPlace | null;
   /** They are in the world: a packet of theirs has come. */
   seen: boolean;
   /** They said so, to the leader. */
@@ -76,6 +88,8 @@ export interface Friend extends Player {
   look?: Messages['look'];
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
   track: Moment[];
+  /** What is left of the step from her deck to the world's ground, or back, m. */
+  slip: Point;
   ahead: number;
   swings: number | null;
   casts: number | null;
@@ -108,8 +122,8 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
     id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
     beast: null, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
-    emote: null, seen: false,
-    track: [], ahead: Infinity, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
+    emote: null, deck: null, seen: false,
+    track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
 }
 
@@ -142,7 +156,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
   const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
   const duel = createDuelRun();
-  let tickedAt = 0;
+  const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
+  let tickedAt = 0, glidedAt = 0;
   const publish = () => { setFriends(friends, id); changed(friends); };
 
   /* ---------- what this player does ---------- */
@@ -162,6 +177,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     return {
       id, x: m.x, y: m.y, z: m.z, yaw: r?.y ?? 0, pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
       swings: deeds.swings, step: deeds.step, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
+      deck: GameMethods.ship?.deckPlace() ?? null,
     };
   }
   /** What changes seldom goes over the sure channel, when it does. */
@@ -208,7 +224,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       if (!f.seen) continue;
       state(f, [mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
         id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, casts: o.casts ?? 0,
-        spell: spellIndex(o.spell), hurts: o.hurts ?? 0,
+        spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck,
         flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.held ? P.held : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
       }))]);
     }
@@ -224,7 +240,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     }
     // The friend's clock as heard here: the quickest packet of late says how the two stand, and it drifts back slowly.
     f.ahead = Math.min(f.ahead + 0.05, now - time);
-    f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
+    f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, deck: p.deck ?? null });
     if (f.track.length > 24) f.track.shift();
     f.alive = !!(p.flags & P.alive);
     f.grounded = !!(p.flags & P.grounded);
@@ -247,24 +263,44 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     for (const f of friends) {
       const tr = f.track;
       if (!tr.length) continue;
-      const t = now - f.ahead - BEHIND_MS;
+      const t = now - f.ahead - BEHIND_MS, fade = Math.exp(-(now - glidedAt) / SLIP_MS);
       while (tr.length > 2 && tr[1].at <= t) tr.shift();
       const [a, b = a] = tr;
       const span = b.at - a.at;
-      if (span <= 0 || t <= a.at) { place(f, a); continue; }
-      if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { place(f, t < b.at ? a : b); continue; }
-      const k = Math.min(t - a.at, span + AHEAD_MS) / span;
-      f.x = a.x + (b.x - a.x) * k;
-      f.y = a.y + (b.y - a.y) * k;
-      f.z = a.z + (b.z - a.z) * k;
-      const turn = Math.min(k, 1);
-      f.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * turn);
-      f.pitch = a.pitch + (b.pitch - a.pitch) * turn;
+      if (span <= 0 || t <= a.at) { place(f, a, a, 0, fade); continue; }
+      // One step off her deck, or onto it, is no way between two places: they are on it until they are off it.
+      if (!a.deck !== !b.deck || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { const at = t < b.at ? a : b; place(f, at, at, 0, fade); continue; }
+      place(f, a, b, Math.min(t - a.at, span + AHEAD_MS) / span, fade);
     }
+    glidedAt = now;
   }
-  const place = (f: Friend, p: Moment) => { f.x = p.x; f.y = p.y; f.z = p.z; f.yaw = p.yaw; f.pitch = p.pitch; };
+  function place(f: Friend, a: Moment, b: Moment, k: number, fade: number) {
+    const ship = a.deck && b.deck ? GameMethods.ship : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
+    const x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, yaw = wrap(p.yaw + wrap(q.yaw - p.yaw) * turn);
+    const changed = !!f.deck !== !!ship;
+    f.pitch = a.pitch + (b.pitch - a.pitch) * turn;
+    if (ship) {
+      // Aboard, their place in the world is hers and theirs together: what is drawn takes it from `deck` once she has moved.
+      f.deck = Object.assign(f.deck ?? { x: 0, y: 0, z: 0, yaw: 0 }, { x, y, z, yaw });
+      ship.onShip(f.deck, _at);
+      f.x = _at.x; f.y = _at.y + EYE_OVER_SOLES_M; f.z = _at.z;
+      f.yaw = wrap(yaw + ship.hull().yaw);
+      f.slip.x = f.slip.y = f.slip.z = 0;
+      return;
+    }
+    f.deck = null;
+    f.x = x; f.y = y; f.z = z; f.yaw = yaw;
+    // She is drawn a moment ahead of where her passenger was told to have stepped off: that moment is walked, not jumped.
+    const { slip } = f;
+    if (changed) {
+      const d = { x: was.x - x, y: was.y - y, z: was.z - z };
+      Object.assign(slip, Math.hypot(d.x, d.y, d.z) < JUMP_M ? d : { x: 0, y: 0, z: 0 });
+    } else { slip.x *= fade; slip.y *= fade; slip.z *= fade; }
+    f.x += slip.x; f.y += slip.y; f.z += slip.z;
+  }
 
   function hearFast(from: PlayerId, buf: ArrayBuffer) {
+    if (isVesselPacket(buf)) { vessels.hear(from, buf, performance.now()); return; }
     const l = links.get(from);
     const s = decodeState(buf);
     if (!l || !s || !newer(s.seq, l.seq)) return;
@@ -418,6 +454,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     tick(now = performance.now()) {
       if (over) return;
       glide(now);
+      vessels.tick(now);
       if (!this.shown) return;
       duel.tick(now);
       party.tick(now, (now - tickedAt) / 1000);

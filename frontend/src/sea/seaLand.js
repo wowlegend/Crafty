@@ -232,7 +232,7 @@ export function islandAt(lx, lz) {
 
 /** The dock's line along the sea's z, shore end to sea end; its deck's height; and the ship's berth at its side. */
 export const DOCK = Object.freeze({ x: 0, z0: 429, z1: 394, y: 30.6 });
-export const BERTH = Object.freeze({ x: 4.2, z: 402.8 });
+export const BERTH = Object.freeze({ x: 4.8, z: 402.8 });
 export const TAVERN = Object.freeze({ x: -29, z: 457, half: 6 });
 export const OLD_MAN = Object.freeze({ x: 6.5, z: 438 });
 /** The waterline under the dock. */
