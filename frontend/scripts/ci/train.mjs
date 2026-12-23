@@ -304,9 +304,12 @@ async function round() {
   if (judge(labelled)) return true;
   // One that lands by hand closes the line while its check runs, and for a moment before and after, in which its session
   // takes the last car in or moves main. A session that does neither holds no one.
+  const aboard = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
+  const leads = open.some((p) => has(p, FIRST) && has(p, LAND) && !aboard.has(p.head.sha) && !waits.has(p.head.sha));
   const hand = byHand.find((p) => {
     const run = runOf(p.head.sha, CAR);
     if (run && run.status !== 'completed') return true;
+    if (leads && !has(p, FIRST)) return false; // one that goes first boards before it
     const what = `${p.head.sha} ${run ? 'done' : line.at(-1)?.sha || 'main'}`;
     if (!since.has(what)) since.set(what, Date.now());
     return Date.now() - since.get(what) < HOLD;

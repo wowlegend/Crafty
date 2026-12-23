@@ -18,18 +18,18 @@ import { render, screen, cleanup } from '@testing-library/react';
  *
  * NOT CHECKED HERE: the chunk boundary itself (bundle-budget.mjs), and the bar's layout (tests/e2e/hud-at-rest.spec.js).
  */
-import { Encounter } from '../../src/HUD.jsx';
+import { Fight } from '../../src/HUD.jsx';
 
 const boss = (bossActive) => ({ bossActive, bossHealth: 500, bossMaxHealth: 700, bossPhase: 0, bossTier: 0 });
 afterEach(cleanup);
 
 describe('the boss bar, lazy', () => {
   it('is absent from the first commit of a fight, then resolves to the real bar through the panel chunk', async () => {
-    render(<Encounter bossSystem={boss(true)} notifications={[]} />);
+    render(<Fight bossSystem={boss(true)} />);
     expect(screen.queryByTestId('boss-health-bar'), 'the bar rendered in the first commit: it is statically imported, not lazy')
       .toBeNull();
     const bar = await screen.findByTestId('boss-health-bar', {}, { timeout: 15000 })
       .catch(() => { throw new Error('the lazy bar never resolved to the real bar through the panel chunk'); });
-    expect(bar.textContent, 'presence: the real bar names the boss and reads its health').toMatch(/^Shadow Dragon.*72%/);
+    expect([bar.textContent, bar.getAttribute('aria-valuenow')], 'presence: the real bar names the boss and reads its health').toEqual(['Shadow Dragon', '500']);
   });
 });

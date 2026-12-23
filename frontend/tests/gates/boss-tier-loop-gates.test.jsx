@@ -149,7 +149,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(hook.result.current.bossMaxHealth).toBe(bossTierStats(1).health);
     expect(hook.result.current.bossName).toBe(bossTierStats(1).name);
     // The ENTRANCE names the tier too (review 2026-09-22: it still said "the Shadow Dragon awakens").
-    expect(notices()).toContain(`The Blight Heart stirs -- the ${bossTierStats(1).name} awakens! [Climax]`);
+    expect(notices()).toContain(`The ${bossTierStats(1).name} awakens!`);
   });
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
