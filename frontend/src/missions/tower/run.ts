@@ -5,11 +5,11 @@
 // each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
 // they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import type { Camera, Vector3 } from 'three';
+import type { Camera } from 'three';
 import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
 import {
   ALCOVE, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyAt, glassMiddle, inOctagon, otherCopy,
-  roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Local, type Own,
+  roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Own,
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
 import { missionKit } from '../kit.ts';

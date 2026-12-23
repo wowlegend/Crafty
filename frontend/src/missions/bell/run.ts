@@ -376,7 +376,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     frame(dt: number, feet: Point | null = null) {
       framedAt = now();
       flow(dt);
-      const w = this.wave();
+      const w = feet && this.wave();
       if (!feet || !w || waveHit === w.t || Math.abs(feet.y - w.y) > 1.2) return;
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
       if (Math.abs(far - w.r) < 0.45 && feet.y < w.y + 0.55) {
