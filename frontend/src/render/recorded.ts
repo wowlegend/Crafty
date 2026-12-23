@@ -15,12 +15,12 @@ const BLOWS = ['swipeR', 'swipeL', 'swipeR', 'slam'] as const;
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
-  windup: number; hit: number; reeling: boolean; dead: boolean; ahead: number;
+  windup: number; struck: number; hit: number; reeling: boolean; dead: boolean; ahead: number;
 }
 
 export function makeRecorded(root: Object3D, motion: Motion): Recorded {
   const body = new BodyMotion(root, motion), blows = BLOWS.filter((b) => body.has(b));
-  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, hit: 0, reeling: false, dead: false, ahead: 0 };
+  return { body, root, blows, thrown: Math.floor(Math.random() * blows.length), windup: 0, struck: 0, hit: 0, reeling: false, dead: false, ahead: 0 };
 }
 
 /** From which of its own sides a blow going (x, z) in the world came to a body facing `turn`, and the way it goes in its space. */
@@ -74,6 +74,15 @@ function swing(me: Recorded, entity: Fighter, wnow: number): void {
     // The time to read it is the game's: a longer wind-up of the body's own quickens, and past half as fast again starts part way in.
     const rate = Math.min(1.5, Math.max(0.6, live / left));
     body.play(name, { at: Math.max(0, live - left * rate), rate, blend: 130 });
+  }
+  // One of a squad, this player's or a friend's, strikes with no windup (world/SquadAISystem.tsx): its edge is all but live already.
+  const struck = entity.isAlly || entity.isCompanion ? entity.lastAttackTime ?? 0 : 0;
+  if (struck !== me.struck) {
+    me.struck = struck;
+    if (wnow - struck < 200 && me.blows.length && !me.reeling) {
+      const name = me.blows[me.thrown++ % me.blows.length];
+      body.play(name, { at: Math.max(0, body.motion.clips.get(name)!.live![0] - 60), blend: 90 });
+    }
   }
   const live = body.clip?.live;
   if (!live) return;
