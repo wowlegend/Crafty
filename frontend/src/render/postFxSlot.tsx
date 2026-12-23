@@ -19,7 +19,11 @@ export function PostFxSlot(props: ChainProps) {
 
 // Where GameScene mounts the post chain of three's WebGPURenderer, which pmndrs `postprocessing` (WebGL only) cannot
 // be. Empty unless render/webgpuRenderer.js installs render/nodePostFx.jsx's, so three's node build stays out of boot.
-interface NodeChainProps extends ChainProps { budgetDpr: number }
+interface NodeChainProps extends ChainProps {
+  budgetDpr: number;
+  /** The tier has asked for the shade where things meet. */
+  withAmbient: boolean;
+}
 let Impl: ComponentType<NodeChainProps> | null = null;
 
 export function setNodePostFx(C: typeof Impl) {
