@@ -26,9 +26,10 @@ export function setStatus(sha, state, context, description) {
 
 export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=10`).workflow_runs;
 
-/** 'success', 'failure', or null while no run on the sha has finished. A cancelled run is no verdict. */
+/** The newest run's word on the sha: 'success', 'failure', or null while none has finished. A job that hits its time
+ *  limit leaves the whole run `cancelled`, so that is a failure too. */
 export function ciVerdict(sha) {
-  const run = ciRuns(sha).find((r) => r.conclusion !== 'cancelled');
+  const run = ciRuns(sha)[0];
   return run?.status === 'completed' ? (run.conclusion === 'success' ? 'success' : 'failure') : null;
 }
 
@@ -38,7 +39,7 @@ export async function waitForCi(sha, { minutes = 45, restart = null } = {}) {
   for (let asked = from; Date.now() - from < minutes * 60_000; await sleep(15_000)) {
     const v = ciVerdict(sha);
     if (v) return v;
-    if (restart && Date.now() - asked > 3 * 60_000 && !ciRuns(sha).some((r) => r.conclusion !== 'cancelled')) {
+    if (restart && Date.now() - asked > 3 * 60_000 && !ciRuns(sha).length) {
       restart();
       asked = Date.now();
     }
