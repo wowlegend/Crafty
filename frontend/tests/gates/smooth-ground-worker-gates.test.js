@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
@@ -50,13 +50,16 @@ const generate = (cx, cz) => {
   expect(m, `SETUP: no mesh for chunk (${cx}, ${cz})`).toBeTruthy();
   return m;
 };
+// The digests are of 32-bit arrays; the worker posts indices and tile coordinates in 16 (world/chunkPayload.js), which is
+// the same numbers or a red digest.
+const wide = (a) => (/Uint/.test(a.constructor.name) ? Uint32Array : Float32Array).from(a);
 const digest = (m) => {
   const h = createHash('sha256');
-  for (const k of ['positions', 'normals', 'colors', 'uvs', 'indices', 'ao']) h.update(Buffer.from(m[k].buffer));
+  for (const k of ['positions', 'normals', 'colors', 'uvs', 'indices', 'ao']) h.update(Buffer.from(wide(m[k]).buffer));
   h.update(Buffer.from(m.meadow.origins.buffer));
   h.update(Buffer.from(m.meadow.tints.buffer));
   h.update(Buffer.from(m.trees.buffer));
-  if (m.treeShape) for (const k of ['positions', 'indices']) h.update(Buffer.from(m.treeShape[k].buffer));
+  if (m.treeShape) for (const k of ['positions', 'indices']) h.update(Buffer.from(wide(m.treeShape[k]).buffer));
   return h.digest('hex').slice(0, 32);
 };
 
@@ -124,6 +127,41 @@ describe('switch off: the worker builds what it built before smooth land', () =>
       send('init', payload);
       for (const [cx, cz, want] of TODAY) expect(digest(generate(cx, cz)), `chunk (${cx}, ${cz}) init ${JSON.stringify(payload)}`).toBe(want);
     }
+  });
+});
+
+describe('the meadow is built for the tier that draws it', () => {
+  afterAll(() => vi.useRealTimers());
+
+  it('a low tier gets the first layers of the whole meadow, and a step up sends each chunk held the rest', () => {
+    vi.useFakeTimers();
+    const at = [[2, -3], [-16, 25]];
+    send('init', { seed: 12345, ground: 'smooth' });
+    const full = at.map(([cx, cz]) => generate(cx, cz).meadow);
+    expect(full[0].layers).toBe(12);
+    send('init', { seed: 12345, ground: 'smooth', meadowLayers: 2 });
+    const low = at.map(([cx, cz]) => generate(cx, cz).meadow);
+    for (const [i, m] of low.entries()) {
+      expect([m.layers, m.columns, m.count]).toEqual([2, full[i].columns, 2 * full[i].columns]);
+      expect(m.origins).toEqual(full[i].origins.slice(0, m.origins.length));
+      expect(m.tints).toEqual(full[i].tints.slice(0, m.tints.length));
+    }
+    generate(3, 3);
+    send('unload', { cx: 3, cz: 3 });
+    const grown = () => { const out = posted.filter((m) => m.type === 'chunk_meadow').map((m) => m.payload); posted.length = 0; return out; };
+    posted.length = 0;
+    send('meadow_layers', { layers: 12 });
+    const first = grown();
+    expect(first.length, 'one a turn: an edit is not kept waiting for them all').toBe(1);
+    vi.runAllTimers();
+    const sent = [...first, ...grown()];
+    expect(sent.map((m) => [m.cx, m.cz]), 'each chunk the game holds, and none it dropped').toEqual(at);
+    expect(sent.map((m) => m.meadow)).toEqual(full);
+    // The game holds them now: a deep edit sends no meadow, and a step down takes nothing away.
+    send('meadow_layers', { layers: 4 });
+    vi.runAllTimers();
+    expect(grown()).toEqual([]);
+    expect(generate(2, -3).meadow.layers).toBe(4);
   });
 });
 

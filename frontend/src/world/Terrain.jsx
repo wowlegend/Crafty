@@ -48,8 +48,12 @@ const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) =>
 const FOLLOW_MS = 100;
 const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
+/** How many layers of the meadow a tier draws: the worker builds no more. */
+const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
+
 const worker = new TerrainWorker();
-worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
+let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
+worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
@@ -93,7 +97,8 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
         opaqueGeom.setAttribute('color', new THREE.BufferAttribute(meshData.colors, 3));
         opaqueGeom.setAttribute('aAO', new THREE.BufferAttribute(meshData.ao, 1)); // S1 vertex AO
         opaqueGeom.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-        opaqueGeom.computeBoundingSphere();
+        const [x, y, z, r] = meshData.sphere; // the worker's (world/chunkPayload.js)
+        opaqueGeom.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
         return opaqueGeom;
     }, [meshData, empty]);
 
@@ -502,6 +507,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                 const st = useGameStore.getState();
                 streamer.arrived(payload, { hold: st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible' });
                 markSpawnReady();
+            } else if (type === 'chunk_meadow') {
+                streamer.regrown(payload);
             } else if (type === 'load_modifications_done') {
                 // Wipe the live world so the worker can re-stream it with the save's block edits applied.
                 // The loaded-chunk registry empties itself as each ChunkMesh unmounts (its layout-effect cleanup),
@@ -559,6 +566,10 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         let timer = null;
         const tick = () => {
             const tier = useGameStore.getState().qualityTier;
+            if (meadowLayersFor(tier) !== meadowLayers) {
+                meadowLayers = meadowLayersFor(tier);
+                worker.postMessage({ type: 'meadow_layers', payload: { layers: meadowLayers } });
+            }
             const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
