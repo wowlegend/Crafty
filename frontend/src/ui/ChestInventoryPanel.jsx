@@ -1,136 +1,66 @@
-// Extracted from AdvancedGameFeatures S3-M4 (the AGF dissolve, part 1): verbatim, same behavior.
 import React from 'react';
-import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { Panel, Button, Icon, Slot } from './primitives/index.js';
-import { useSurfaceProps } from './primitives/Modal.jsx';
-import './panels/panelStrings.js';
+import { getItemRarity } from '../data/items.js';
+import { getItemSlot } from '../game/equipment.js';
+import { idForBlock } from '../world/blockIds.js';
+import { RARITY_ORDER } from '../theme/tokens.js';
+import { Button, Icon, RarityPips, Slot } from './primitives/index.js';
+import { Counter } from './menu/Counter.jsx';
+import { Heading } from './menu/MenuPage.jsx';
+import { itemName } from './menu/names.js';
+import { ItemIcon } from './panels/itemUi';
 
+const EMPTY = {};
+
+// Gear first, then what is used or forged, then blocks; the rarer first within each.
+const shelf = (name) => (getItemSlot(name) ? 0 : idForBlock(name) === null ? 1 : 2);
+const sorted = (bag) => Object.entries(bag).filter(([, n]) => n > 0)
+  .sort(([a], [b]) => shelf(a) - shelf(b) || RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)));
+
+/** The bag at the left and the chest at the right. A press moves one across, or the whole stack when that is what is asked
+ *  for (or Shift is held). */
 export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
-    const t = useT();
-    const playerInventory = useGameStore(state => state.inventory?.blocks || {});
-    const chestsMap = useGameStore(state => state.chests || new Map());
-    const transferItem = useGameStore(state => state.transferItem);
-    // While the panel fades out it claims no touch and takes no pointer (ui/primitives/Modal.jsx useSurfaceProps).
-    const surface = useSurfaceProps();
-    // Where the press began: the click that opened the panel, or a drag out of the card, ends on the backdrop too
-    // (ui/primitives/Modal.jsx's rule), and neither is a press on it.
-    const downOnBackdrop = React.useRef(false);
+  const t = useT();
+  const bag = useGameStore((s) => s.inventory?.blocks) ?? EMPTY;
+  const chest = useGameStore((s) => s.chests?.get?.(coords)?.inventory) ?? EMPTY;
+  const transfer = useGameStore((s) => s.transferItem);
+  const [stack, setStack] = React.useState(false);
 
-    // KEYBOARD OPERABILITY FOR THE TRANSFER TILES. Both grids drive their transfer from onClick on a
-    // <Slot>, which renders a plain div — so the only way to move an item between backpack and chest was a
-    // pointer. Slot spreads ...props onto that div, so role/tabIndex/onKeyDown need no primitive change.
-    const keyActivate = (fn) => (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();   // Space would scroll the grid
-      fn();
-    };
-
-    const chestData = chestsMap.get(coords) || { inventory: {}, name: 'Wooden Chest' };
-    const chestInventory = chestData.inventory || {};
-
-    const availableItems = Object.entries(playerInventory).filter(([_, qty]) => qty > 0);
-    const chestItems = Object.entries(chestInventory).filter(([_, qty]) => qty > 0);
-
+  const side = (items, dir, heading, icon, emptyKey) => {
+    const list = sorted(items);
+    const all = () => { for (const [name, n] of list) transfer(coords, name, n, dir); };
     return (
-        <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            {...surface}
-            aria-label={t('chest.title')}
-            tabIndex={-1}
-            className="absolute inset-0 z-50 overflow-y-auto bg-ink/75"
-        >
-            {/* The outer element scrolls and this wrapper centres: centring on the scroll
-                element itself put the stacked card's top, and its only close, above a landscape phone's screen, where
-                no scroll reaches. The wrapper is the backdrop: a press that begins and ends on it closes the panel,
-                the one close a touch player has besides the X (Esc is the keyboard's; the tray sits under the scrim). */}
-            <div className="flex min-h-full items-center justify-center p-4" data-testid="chest-backdrop"
-                onPointerDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
-                onClick={(e) => {
-                    const began = downOnBackdrop.current;
-                    downOnBackdrop.current = false;
-                    if (began && e.target === e.currentTarget) onClose?.();
-                }}>
-            <m.div
-                initial={{ scale: 0.9, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.9, y: 20 }}
-                className="max-w-3xl w-full"
-            >
-                <Panel variant="raise" className="p-6 flex flex-col">
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-6 pb-4 border-b-chrome border-ink">
-                        <h2 className="font-display text-2xl uppercase tracking-wide text-accent flex items-center gap-2">
-                            <Icon name="chest-open" size={24} className="flex-none" /> {t('chest.title')}
-                        </h2>
-                        <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10" data-testid="chest-close">
-                            <Icon name="close" size={18} />
-                        </Button>
-                    </div>
-
-                    {/* Double Columns grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Player inventory panel */}
-                        <Panel variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-3">
-                            <h3 className="flex items-center gap-2 font-display text-sm text-text uppercase tracking-widest border-b-chrome border-ink pb-2"><Icon name="backpack" size={16} className="flex-none" /> {t('chest.backpackTitle')}</h3>
-                            {availableItems.length === 0 ? (
-                                <div className="py-8 text-center text-xs text-text-muted">{t('chest.backpackEmpty')}</div>
-                            ) : (
-                                <div className="grid grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
-                                    {availableItems.map(([item, qty]) => (
-                                        <Slot
-                                            key={item}
-                                            onClick={() => transferItem(coords, item, 1, 'to_chest')}
-                                            onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'to_chest'))}
-                                            role="button"
-                                            tabIndex={0}
-                                            aria-label={t('chest.moveIn', { item, n: qty })}
-                                            display="flex"
-                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
-                                        >
-                                            <div className="text-text text-xs font-bold truncate max-w-full">{item}</div>
-                                            <div className="px-2 py-0.5 rounded-sm bg-track text-[10px] text-text-muted font-bold mt-1 tabular-nums">x{qty}</div>
-                                        </Slot>
-                                    ))}
-                                </div>
-                            )}
-                            <p className="text-[10px] text-text-muted text-center mt-2">{t('chest.toChest')}</p>
-                        </Panel>
-
-                        {/* Chest inventory panel */}
-                        <Panel variant="inset" bg="bg-panel" className="p-4 flex flex-col gap-3">
-                            <h3 className="flex items-center gap-2 font-display text-sm text-accent uppercase tracking-widest border-b-chrome border-ink pb-2"><Icon name="chest-open" size={16} className="flex-none" /> {t('chest.vaultTitle')}</h3>
-                            {chestItems.length === 0 ? (
-                                <div className="py-8 text-center text-xs text-text-muted">{t('chest.vaultEmpty')}</div>
-                            ) : (
-                                <div className="grid grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
-                                    {chestItems.map(([item, qty]) => (
-                                        <Slot
-                                            key={item}
-                                            onClick={() => transferItem(coords, item, 1, 'from_chest')}
-                                            onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'from_chest'))}
-                                            role="button"
-                                            tabIndex={0}
-                                            aria-label={t('chest.moveOut', { item, n: qty })}
-                                            display="flex"
-                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
-                                        >
-                                            <div className="text-accent text-xs font-bold truncate max-w-full">{item}</div>
-                                            <div className="px-2 py-0.5 rounded-sm bg-track text-[10px] text-text-muted font-bold mt-1 tabular-nums">x{qty}</div>
-                                        </Slot>
-                                    ))}
-                                </div>
-                            )}
-                            <p className="text-[10px] text-text-muted text-center mt-2">{t('chest.toBackpack')}</p>
-                        </Panel>
-                    </div>
-                </Panel>
-            </m.div>
-            </div>
-        </m.div>
+      <section className="menu-col" data-testid={dir === 'to_chest' ? 'chest-bag' : 'chest-inside'}>
+        <Heading note={list.length || null}><Icon name={icon} size={22} className="self-center text-accent" />{heading}</Heading>
+        <div className="menu-scroll" style={{ flex: '0 1 auto' }}>
+          {list.length === 0 && <p className="counter-note">{t(emptyKey)}</p>}
+          <div className="bag">
+            {list.map(([name, n]) => (
+              <button key={name} type="button" className="bag-item" data-item={name} title={itemName(t, name)}
+                aria-label={t(dir === 'to_chest' ? 'chest.put' : 'chest.take', { item: itemName(t, name), n: stack ? n : 1 })}
+                onClick={(e) => transfer(coords, name, stack || e.shiftKey ? n : 1, dir)}>
+                <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
+                {shelf(name) !== 2 && <RarityPips rarity={getItemRarity(name)} />}
+                {n > 1 && <span className="bag-n">{n}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+        {dir === 'from_chest' && list.length > 0 && <Button variant="primary" className="self-stretch" data-testid="chest-take-all" onClick={all}>{t('chest.takeAll')}</Button>}
+        {dir === 'to_chest' && (
+          <div className="flex gap-2" role="group" aria-label={t('chest.move')}>
+            {[false, true].map((v) => <Button key={String(v)} variant="secondary" className="flex-1" aria-pressed={stack === v} data-testid={v ? 'chest-stack' : 'chest-one'} onClick={() => setStack(v)}>{t(v ? 'chest.moveStack' : 'chest.moveOne')}</Button>)}
+          </div>
+        )}
+      </section>
     );
+  };
+
+  return (
+    <Counter label={t('item.chest')} testId="chest-panel" closeTestId="chest-close" icon="chest-open" title={t('chest.title')} who={t('chest.who')} onClose={onClose} className="counter-even">
+      {side(bag, 'to_chest', t('ui.backpack'), 'backpack', 'chest.backpackEmpty')}
+      {side(chest, 'from_chest', t('chest.inside'), 'chest-open', 'chest.vaultEmpty')}
+    </Counter>
+  );
 });

@@ -15,6 +15,9 @@ import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.js';
 import { strength } from '../rematch.ts';
 import { rematches } from '../live.js';
+import { announce, makeEar } from '../calls.ts';
+import { makeGuide } from '../guide.ts';
+import { film, unveil } from '../shot.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -32,6 +35,8 @@ const DRY = -5;
 const FIRST_TOLL_MS = 45000;
 /** The hall's floor guard, once the water is out: where they stand. */
 const GUARD = Object.freeze([['zombie', 4, -26], ['zombie', -4, -15], ['skeleton', 6, -15]]);
+/** Where the Warden breaks out of the silt: in sight of whoever stands at the great bell. */
+export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
 export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } });
 
 const inBox = (v, p, pad = 0) => p.x >= v.x[0] - pad && p.x < v.x[1] + pad && p.z >= v.z[0] - pad && p.z < v.z[1] + pad;
@@ -43,12 +48,14 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
   let guarded = false;
   let wardenAt = 0;
   let lastToll = -Infinity;
-  let quietFrom = null;
+  const ear = makeEar(now, mobs), guide = makeGuide(now);
   let framedAt = -Infinity, tickedAt = 0;
   const rungAt = { mid: -Infinity, high: -Infinity, low: -Infinity, great: -Infinity };
   // What the scene draws and this page alone sees: the Toll's ring, a bell's swing, the crust's burst.
-  const fx = { toll: null };
+  // `shed` is when the great bell threw off its coral, `rise` when the Warden breaks out of the silt.
+  const fx = { toll: null, shed: -1, rise: -1 };
   let shown = null; // the record this browser has told its player of
+  let riseHeard = true; // whether this browser's player has heard the Warden break out
   let waveHit = null; // the wave that has already hit this browser's player
 
   const site = () => sites()[id] ?? null;
@@ -141,14 +148,17 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
   const say = (key) => { if (getState().missionHere === id) getState().addNotification?.(key, 'quest'); };
   const distantToll = () => {
     const s = getState(), c = site(), p = me();
-    s.addNotification?.('mission.bell.heard', 'quest');
+    announce(id, setState, now());
     const d = Math.hypot(c.x - p.x, c.z - p.z) || 1, k = Math.min(1, 30 / d);
     s.playSpatialSound?.('greatBell', [p.x + (c.x - p.x) * k, p.y - 6, p.z + (c.z - p.z) * k], 0.8, 60);
   };
 
+  /** Whether this browser's player is down in the rooms. */
+  const inHall = (/** @type {{ x: number, y: number, z: number }} */ m = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
+
   function happened(event) {
     if (event === 'seen') card('mission.bell.card.seen');
-    if (event === 'power') { pay(REWARD.power); sound('missionWon', POWER_CHEST); card('mission.bell.card.power'); }
+    if (event === 'power') { pay(REWARD.power); sound('missionWon', POWER_CHEST); card('mission.bell.card.power'); if (inHall()) film(unveil(world, POWER_CHEST, 'mission.bell.card.power', -Math.PI / 2)); }
     if (event === 'tolled') {
       rungAt.great = now();
       sound('greatBell', GREAT_BELL.at, 1, 120);
@@ -156,9 +166,19 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       getState().triggerCameraShake?.(2.4);
       card('mission.bell.card.warden');
       wardenAt = now() + WARDEN.wakeMs;
+      fx.shed = now();
+      fx.rise = wardenAt - 250;
+      riseHeard = false;
+      // The bell from under it as its shell breaks, then the floor it woke.
+      if (getState().missionHere === id && inHall()) {
+        film([
+          { from: world({ x: 6, h: 3.6, z: HALL_Z + 6 }), to: world({ x: 5.2, h: 2.4, z: HALL_Z + 5 }), look: world({ ...GREAT_BELL.at, h: 7.6 }), ms: WARDEN.wakeMs - 250 },
+          { from: world({ x: 1.6, h: 2.6, z: HALL_Z + 3.6 }), to: world({ x: -0.8, h: 0.8, z: HALL_Z + 3.4 }), look: world({ ...RISE, h: 0.9 }), lookTo: world({ ...RISE, h: 2 }), ms: 3000, title: 'rematch.bell' },
+        ]);
+      }
     }
     if (event === 'warden') { pay(REWARD.warden); sound('gateOpen', { x: 0.5, h: 2, z: HALL_Z - 10 }, 1, 60); say('mission.bell.said.gate'); }
-    if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); }
+    if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); if (inHall()) film(unveil(world, TREASURE, 'mission.bell.card.done')); }
   }
 
   /** The living guardians of this mission. */
@@ -275,6 +295,20 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     return r.warden && !r.done && by(TREASURE) ? 'treasure' : null;
   };
 
+  /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
+  const whereOf = (goal) => {
+    const at = me(), p = local(at.x, at.y, at.z);
+    switch (goal) {
+      case 'mission.bell.go.ring': return BELLS.mid.at;
+      case 'mission.bell.go.bars': return { x: -15, z: HALL_Z - 1.5 };
+      case 'mission.bell.go.plug': return { x: PLUG.x[0], z: HALL_Z + 0.5 };
+      case 'mission.bell.go.rise': return { x: 13.5, z: HALL_Z + 0.5 };
+      case 'mission.bell.go.toll': return p.x > 9.5 ? { x: 10, z: HALL_Z + 0.5 } : { x: 0.5, z: HALL_Z + 5 };
+      case 'mission.bell.go.treasure': return TREASURE;
+      default: return null;
+    }
+  };
+
   /** Which water a local point is in, as its face over the floor, or null. */
   const faceIn = (p) => {
     const f = face ?? target();
@@ -305,6 +339,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     id, fx, rematch, ask, changed, site, world, local, record, dug, toll,
     face: () => face ?? target(),
     rungAt: (key) => rungAt[key],
+    inside: inHall,
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
     goal: () => (chestNear() ? 'mission.open' : objective(record(), dug())),
@@ -369,6 +404,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       const event = chestNear();
       return !!event && ask(event);
     },
+    offer: () => (chestNear() ? 'act.chest' : null),
 
     riseAt(fell) {
       const s = site();
@@ -379,8 +415,11 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
 
     mark() {
       const s = site();
-      if (!s || record().done) return null;
-      return { x: s.x, z: s.z, key: 'compass.bell', hideWithin: 10 };
+      const r = record();
+      if (!s || r.done) return null;
+      const goal = this.goal(), p = guide.help(goal, () => { const w = whereOf(goal); return w && world({ h: 0, ...w }); });
+      if (!r.seen || !near(me(), 45)) return { x: s.x, z: s.z, key: 'compass.bell', hideWithin: 10 };
+      return p && { x: p.x, z: p.z, key: 'compass.next', hideWithin: 2 };
     },
 
     /** A guardian fell. */
@@ -400,10 +439,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       const s = getState();
       const r = record();
       const all = players();
-      if (!r.heard && s.isDay && s.hearthLit !== false) {
-        quietFrom ??= now();
-        if (now() - quietFrom > FIRST_TOLL_MS) ask('heard');
-      }
+      if (!r.heard && ear.ready(s.isDay && s.hearthLit !== false, FIRST_TOLL_MS)) ask('heard');
       if (!all.some((p) => near(p, 105))) {
         // Nothing of the mission walks while nobody is there; the Warden waits, whole again.
         if (mine().length) sweep(true);
@@ -420,7 +456,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       }
       const warden = mine().find((e) => e.warden);
       if (r.tolled && !r.warden && dry && inside.length && now() > wardenAt && !warden) {
-        place('moss_brute', 5, HALL_Z - 3, wardenTag(s.level || 1, now()));
+        place('moss_brute', RISE.x - 0.5, RISE.z - 0.5, { ...wardenTag(s.level || 1, now()), staggerUntil: now() + 2600 });
       }
       if (warden) wardenFrame(warden, { now: now(), targets: all });
     },
@@ -430,6 +466,11 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     frame(dt, feet = null) {
       framedAt = now();
       flow(dt);
+      if (fx.rise > 0 && !riseHeard && now() > fx.rise) {
+        riseHeard = true;
+        sound('roar', { ...RISE, h: 2 }, 0.62, 90);
+        getState().triggerCameraShake?.(2);
+      }
       const w = feet && this.wave();
       if (!w || waveHit === w.t || Math.abs(feet.y - w.y) > 1.2) return;
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
@@ -450,8 +491,8 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     },
 
     reset() {
-      seen = null; seenRaw = null; face = null; shown = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; quietFrom = null;
-      fx.toll = null;
+      seen = null; seenRaw = null; face = null; shown = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; ear.reset(); guide.reset(); riseHeard = true;
+      Object.assign(fx, { toll: null, shed: -1, rise: -1 });
       for (const k of Object.keys(rungAt)) rungAt[k] = -Infinity;
       sweep(true);
       shown = record();

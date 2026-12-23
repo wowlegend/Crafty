@@ -4,7 +4,7 @@
 // world, so nothing about a siege is saved: a reload mid-night ends it (no mob is saved), and the same night in the same
 // world plans the same siege.
 import type { EntityId } from '../ecs/entity.ts';
-import type { EliteRank } from '../game/eliteRank.ts';
+import { ELITE_RANKS, type EliteRank } from '../game/eliteRank.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat } from '../types/place.ts';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.ts';
@@ -18,8 +18,9 @@ export interface Member {
   type: string;
   role: 'wave' | 'captain';
   elite: EliteRank | null;
-  /** Its health, times its type's. */
+  /** Its health, and its blow's damage, times its type's: a crowned one is stronger, not only crowned. */
   scale: number;
+  blow: number;
   bearingIndex: number;
   /** Units after its wave's own. */
   delayUnits: number;
@@ -233,13 +234,13 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
     const members: Member[] = [];
     if (index === 2) {
       const scale = night <= 1 ? CAPTAIN_SCALE.firstNight : CAPTAIN_SCALE.later;
-      members.push({ type: zoneTier >= 2 ? 'moss_brute' : 'emberhusk', role: 'captain', elite: 'captain', scale, bearingIndex: 0, delayUnits: 0 });
+      members.push({ type: zoneTier >= 2 ? 'moss_brute' : 'emberhusk', role: 'captain', elite: 'captain', scale, blow: night <= 1 ? 1 : ELITE_RANKS.captain.damage, bearingIndex: 0, delayUnits: 0 });
     }
     let elites = elitesFor[index];
     while (members.length < size) {
       const elite = elites > 0 ? 'ember' : null;
       if (elite) elites -= 1;
-      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: night <= 1 ? NIGHT_ONE_MARCHER_SCALE[index] : 1, bearingIndex: 0, delayUnits: 0 });
+      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: night <= 1 ? NIGHT_ONE_MARCHER_SCALE[index] : elite ? ELITE_RANKS[elite].hp : 1, blow: elite ? ELITE_RANKS[elite].damage : 1, bearingIndex: 0, delayUnits: 0 });
     }
     // The flank: members alternate between the sectors, each wave starting on the next one, so a wave of three sends
     // two from one side and one from the other and the side that gets two turns over wave by wave.

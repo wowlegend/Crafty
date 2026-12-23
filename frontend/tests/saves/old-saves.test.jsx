@@ -34,7 +34,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
 const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.js');
 const { missionRuns } = await import('../../src/missions/live.js');
-const { Inventory } = await import('../../src/ui/GamePanels.jsx');
+const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');
 const { deriveMaxStats } = await import('../../src/game/progression.js');
@@ -177,7 +177,7 @@ describe.each(SAVES)('%s', (name, save) => {
     const bags = [...Object.values(S().inventory), ...open.chests.map(([, chest]) => chest.inventory)];
     expect(bags.flatMap(Object.keys).filter((thing) => GONE.includes(thing))).toEqual([]);
     const { container, unmount } = render(<Inventory onClose={() => {}} />);
-    const shown = [...container.querySelectorAll('[title]')].map((e) => e.title);
+    const shown = [...container.querySelectorAll('[data-item]')].map((e) => e.dataset.item);
     expect(shown).toEqual(expect.arrayContaining(Object.keys(S().inventory.blocks).filter((k) => S().inventory.blocks[k] > 0)));
     unmount();
   });

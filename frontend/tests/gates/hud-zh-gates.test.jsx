@@ -4,35 +4,24 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 
 /**
- * THE PLAY SCREEN AT REST READS IN CHINESE under zh-CN: no English word in the strings the HUD lane owns. Each piece is
- * rendered from the real component against the real store and dictionary, driven by the real HUD ticker where it writes
- * through refs, and its whole text is scanned:
- *   the day-phase dial at dusk and at night; the objective line (its name and its distance); the IMBUE tell; the quest
- *   line with a hunt under way, on desktop and on touch, and the opened list; the hotbar's level; the compass strip (the
- *   eight points, HOME, the shrine, the Blight Heart); the toast stack carrying the dusk warning, a siege, a dawn with
- *   its loot, the dragon's defeat, an Aspect's unlock, and the quest, loot, reward and weather news, each built the way
- *   its call site builds it; a first session's controls card and the H hint it folds to;
- *   and the level-up banner at the screen's centre.
- * A word is two or more Latin letters in a row, or a letter written onto a number (a unit: "69m"). Allowed, and named
- * here: what a key prints (KEY_MAP's key names: R, Tab, Shift, WASD, ESC, F3, ...), digits, and the four Aspect names
- * (WILDHEART, VOIDHAND, SOULBIND, ELEMANCER), which keep their English in every locale as the controls do.
- * NOT SCANNED: a quest that is not a hunt keeps the words it was authored with (game/questText.js, the quest-text lane);
- * an NPC's name on the compass is the name on its tag; an item and an achievement keep the names they were authored
- * with in every language, so their toasts here carry a dawn loot name and a Chinese title in those places; the
- * combat log's plain-text entries.
+ * THE PLAY SCREEN READS IN CHINESE under zh-CN: each piece rendered from the real component against the real store and
+ * dictionary, its whole text scanned for an English word. A word is two or more Latin letters in a row, or a letter written
+ * onto a number (a unit: "69m"). Allowed: what a key prints (KEY_MAP's names) and the four Aspect names, which keep their
+ * English in every locale. NOT SCANNED: an item and an achievement keep the names they were authored with, so their toasts
+ * here carry a Chinese one in those places. No call site passes an English literal (notice-literal-gates.test.js).
  */
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { isTouchUIMode } from '../../src/input/touchDevice';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { DayPhaseDial, ObjectiveTracker, ImbueTell } from '../../src/HUD.jsx';
-import { QuestTracker, NotificationStack } from '../../src/QuestSystem.jsx';
-import { GameUI } from '../../src/ui/GameHud.jsx';
+import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
+import { NotificationStack } from '../../src/ui/hud/News.jsx';
+import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
+import { DeathScreen } from '../../src/ui/hud/Over.jsx';
+import { VictoryScreen } from '../../src/ui/panels/panelBundle.js';
+import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { Compass } from '../../src/ui/Compass.jsx';
 import { SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
-import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
+import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { toNotification } from '../../src/ui/notifications.js';
 import { questTitleVar } from '../../src/game/questText.js';
@@ -50,18 +39,17 @@ let release = null;
 const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 280; } });
-  exitCaptureMode();
   release = claimHudTick();
   useGameStore.setState({
-    locale: 'zh-CN', gameCamera: { matrixWorld: new THREE.Matrix4() }, playerPosition: { x: 40, y: 60, z: 40 },
-    reachedShrines: ['0_0'], imbueArmed: true, isDay: true, gameTime: HALF_CYCLE_UNITS * 0.95,
+    locale: 'zh-CN', gameCamera: { matrixWorld: new THREE.Matrix4(), position: { x: 40, y: 60, z: 40 } }, playerPosition: { x: 40, y: 60, z: 40 },
+    reachedShrines: ['0_0'], hearthLit: true, hearthFlame: 1, treasureChestsList: [{ id: 1, position: [41, 60, 40] }],
   });
 });
 afterEach(() => {
   cleanup();
   if (clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidth);
   release();
-  useGameStore.setState({ locale: 'en', imbueArmed: false });
+  useGameStore.setState({ locale: 'en', treasureChestsList: [] });
 });
 
 const tick = () => act(() => { emitHudTick(0); });
@@ -101,40 +89,24 @@ function renderAll() {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) parts.push(n.nodeValue);
     out.push([name, parts.join(' ')]);
   };
-  const dial = render(<DayPhaseDial />);
-  take('dial at dusk', dial.getByTestId('day-phase-dial'));
-  act(() => useGameStore.setState({ isDay: false, gameTime: HALF_CYCLE_UNITS * 1.5 }));
-  dial.rerender(<DayPhaseDial />);
-  take('dial at night', dial.getByTestId('day-phase-dial'));
-  const obj = render(<ObjectiveTracker />);
-  tick();
-  take('objective line', obj.getByTestId('objective-tracker'));
-  take('imbue tell', render(<ImbueTell />).container);
-  for (const touch of [false, true]) {
-    isTouchUIMode.mockReturnValue(touch);
-    const q = render(<QuestTracker quests={[HUNT]} />);
-    take(`quest line (${touch ? 'touch' : 'desktop'})`, q.getByTestId('quest-tracker'));
-    act(() => { q.getByTestId('quest-tracker-line').click(); });
-    take(`quest list (${touch ? 'touch' : 'desktop'})`, q.getByTestId('quest-tracker'));
-    q.unmount();
-  }
-  isTouchUIMode.mockReturnValue(false);
-  take('hotbar level', render(<GameUI gameState={HUD_STATE} level={4} xpProgress={30} />).getByTestId('hotbar-xp-row'));
+  take('objective line', render(<ObjectiveLine quests={[HUNT]} />).container);
+  take('prompt', render(<ActPrompt />).container);
+  take('hotbar level', render(<Belt gameState={HUD_STATE} level={4} xpProgress={30} />).getByTestId('hotbar-xp-row'));
   const compass = render(<Compass treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{ bossActive: false }} />);
   tick();
-  take('compass', compass.getByTestId('compass-track'));
+  take('compass', compass.getByTestId('hud-compass'));
   take('toasts', render(<NotificationStack notifications={TOASTS} />).getByTestId('notification-stack'));
   take('controls card', render(<ControlsCard />).getByTestId('controls-card'));
-  act(() => useGameStore.setState({ controlsSeen: false, controlsCardDone: true }));
-  take('controls hint', render(<ControlsHint />).container.querySelector('[data-testid="controls-hint"]'));
   take('level-up banner', render(<SimpleLevelUpEffect levelUpEffects={[{ id: 1, level: 5 }]} />).container);
+  take('death', render(<DeathScreen onRespawn={() => {}} />).container);
+  take('victory', render(<VictoryScreen onKeepExploring={() => {}} onNewWorld={() => {}} onPlayAgain={() => {}} />).container);
   return out;
 }
 
 describe('the play screen at rest under zh-CN', () => {
   it('every piece rendered, each with Chinese in it (the instrument sees text before it judges it)', () => {
     const pieces = renderAll();
-    expect(pieces.map(([n]) => n), 'a piece went unrendered').toHaveLength(14);
+    expect(pieces.map(([n]) => n), 'a piece went unrendered').toHaveLength(9);
     for (const [name, text] of pieces) expect(text, `${name} rendered no Chinese: "${text}"`).toMatch(HAN);
   });
 
@@ -143,15 +115,13 @@ describe('the play screen at rest under zh-CN', () => {
     expect(found, 'English on the zh-CN play screen').toEqual([]);
   });
 
-  it('the scan finds an English word where there is one (the dial, the objective line, the level, the list, the controls)', () => {
+  it('the scan finds an English word where there is one ', () => {
     act(() => useGameStore.setState({ locale: 'en' }));
     const found = new Map(renderAll().map(([name, text]) => [name, englishWords(text)]));
-    expect(found.get('dial at dusk')).toContain('DUSK');
-    expect(found.get('objective line').join(' ')).toMatch(/\d*m\b|Shatter/);
+    expect(found.get('compass').join(' ')).toMatch(/\dm|N[EW]/);
+    expect(found.get('objective line')).toContain('Defeat');
     expect(found.get('hotbar level')).toContain('Lv');
-    expect(found.get('quest list (desktop)')).toEqual(expect.arrayContaining(['Quests']));
     expect(found.get('controls card')).toEqual(expect.arrayContaining(['Move', 'Attack']));
-    expect(found.get('controls hint')).toEqual(['Controls']);
-    expect(found.get('level-up banner')).toContain('LEVEL');
+    expect(found.get('level-up banner')).toContain('Level');
   });
 });

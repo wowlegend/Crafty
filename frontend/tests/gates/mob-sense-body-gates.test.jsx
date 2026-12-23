@@ -12,7 +12,7 @@ import { render, cleanup, act } from '@testing-library/react';
  * body as the Player's loop samples it every live frame (game/combatStance.js stanceFrame), then drives a real reader
  * through R3F (tests/gates/_r3f.jsx):
  *   - the AI tick (systems/AIWorkerSystem.jsx, its Web Worker stubbed): the playerPos it posts, run through the real
- *     worker (workers/ai.worker.js, its `self` shimmed): a zombie beside the body lands a blow, a moss brute beside the
+ *     worker (workers/ai.worker.ts, its `self` shimmed): a zombie beside the body lands a blow, a moss brute beside the
  *     reveal camera does not;
  *   - the worker's reply: an archer's arrow is aimed at the body's eye, and a spider's leap runs toward the body;
  *   - an arrow in flight (systems/EnemyProjectileSystem.jsx): one flying at the body's eye lands, one flying through the
@@ -25,7 +25,7 @@ import { render, cleanup, act } from '@testing-library/react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ posts: [], live: null }));
-vi.mock('../../src/workers/ai.worker.js?worker', () => ({
+vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   default: class FakeAIWorker {
     constructor() { worker.live = this; }
     postMessage(m) { worker.posts.push(m); }
@@ -49,7 +49,7 @@ const replies = [];
 let onmessage;
 beforeAll(async () => {
   vi.stubGlobal('self', { postMessage: (m) => replies.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } });
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 // The worker replies through `self` when it runs, not when it loads, so the shim stays for the file.
 afterAll(() => { vi.unstubAllGlobals(); });
@@ -126,7 +126,7 @@ describe('the point the AI posts during the roar\'s reveal', () => {
 describe('the worker\'s strikes during the reveal', () => {
   it('an archer\'s arrow is aimed at the body\'s eye, and a spider\'s leap runs toward the body', async () => {
     const aimed = [];
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target) => aimed.push({ pos, target }) });
+    useGameStore.setState({ spawnEnemyProjectile: (pos, target, shot) => aimed.push({ pos, target, shot }) });
     await mountAtReveal(<AIWorkerSystem />);
     expect(typeof worker.live?.onmessage, 'SETUP: the AI system did not listen to its worker').toBe('function');
     // A spider 3 m across from the body: toward the body is straight along -x, toward the reveal camera mostly along -z.
@@ -135,11 +135,12 @@ describe('the worker\'s strikes during the reveal', () => {
     // The archer is a live mob too: a strike whose mob the reply outlived is dropped (game/perfectDodge.js strikesToApply).
     added.push(ecs.add({ isMob: true, id: 'archer', type: 'skeleton', position: { x: BODY.x - 8, y: BODY.y, z: BODY.z + 3 }, health: 50 }));
     worker.live.onmessage({ data: { type: 'TICK_RESULT', updates: [], attacks: [
-      { type: 'projectile', id: 'archer', position: [BODY.x - 8, BODY.y, BODY.z + 3] },
+      { type: 'projectile', id: 'archer', damage: 21, position: [BODY.x - 8, BODY.y, BODY.z + 3] },
       { type: 'leap', id: 'leaper' },
     ] } });
     expect(aimed.length, 'SETUP: the archer\'s strike spawned no arrow').toBe(1);
     expect(aimed[0].target, 'the arrow is aimed somewhere other than the body\'s eye').toEqual(EYE);
+    expect(aimed[0].shot, 'the arrow does not carry its archer\'s own blow').toEqual({ damage: 21, key: 'mob:archer' });
     expect(spider.knockback, 'SETUP: the leap set no impulse').toBeTruthy();
     const [kx, , kz] = spider.knockback;
     const toBody = [BODY.x - spider.position.x, BODY.z - spider.position.z];
@@ -153,17 +154,17 @@ describe('the worker\'s strikes during the reveal', () => {
 describe('an arrow in flight during the reveal', () => {
   it('lands on the body, and passes through the reveal camera without landing', async () => {
     const hits = [];
-    useGameStore.setState({ damagePlayer: (amount, source) => hits.push({ amount, source }) });
+    useGameStore.setState({ damagePlayer: (amount, source, from, key) => hits.push({ amount, source, key }) });
     await mountAtReveal(<EnemyProjectileSystem />);
     const spawn = useGameStore.getState().spawnEnemyProjectile;
     expect(typeof spawn, 'SETUP: the projectile system did not install its spawner').toBe('function');
     // 6 m off along +x, each flying straight at its point: the one at the camera never comes within 4 m of the body.
-    act(() => { spawn([REVEAL[0] + 6, REVEAL[1], REVEAL[2]], REVEAL); }); // the spawn renders the bolt
+    act(() => { spawn([REVEAL[0] + 6, REVEAL[1], REVEAL[2]], REVEAL, { damage: 15, key: 'mob:1' }); }); // the spawn renders the bolt
     await r.step(90);
     expect(hits.length, 'an arrow flying through the reveal camera landed on a body 4.7 m from it').toBe(0);
-    act(() => { spawn([EYE[0] + 6, EYE[1], EYE[2]], EYE); });
+    act(() => { spawn([EYE[0] + 6, EYE[1], EYE[2]], EYE, { damage: 21, key: 'mob:1' }); });
     await r.step(90);
-    expect(hits, 'an arrow flying at the body\'s eye did not land').toEqual([{ amount: 15, source: 'projectile' }]);
+    expect(hits, 'an arrow flying at the body\'s eye did not land').toEqual([{ amount: 21, source: 'projectile', key: 'mob:1' }]);
   });
 });
 

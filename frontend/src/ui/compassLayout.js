@@ -3,9 +3,9 @@
 // The strip shows the half of the horizon ahead: a bearing `fov / 2` either side of the heading maps to the strip's
 // edges. Labels are wider than their pips, so two markers a few degrees apart (HOME and an NPC at the Hearth) would print
 // one label over the other. Each label is placed in priority order, and a later one whose box would come within GAP_PX
-// of a placed label yields: its label is hidden, its pip stays, so the direction is still shown. A pinned kind (the
-// siege's bearing, the cold Hearth, the mission to go to) is never dropped: out of view it sits at the nearer edge, its
-// side in `pinned`, so what is behind the player still says which way to turn.
+// of a placed label yields: its label is hidden, its pip stays, so the direction is still shown. The place followed, and a
+// pinned kind (the siege's bearing, the cold Hearth), is never dropped: out of view it sits at the nearer edge, its side in
+// `pinned`, so what is behind the player still says which way to turn.
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
 export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'mission', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
@@ -25,47 +25,34 @@ export function wrapAngle(a) {
 /** The compass bearing (radians; 0 north, -Z; clockwise) from (px, pz) to (x, z), the convention the heading uses. */
 export const bearingTo = (x, z, px, pz) => Math.atan2(x - px, -(z - pz));
 
-/** How a hub NPC is named on the strip: the part of its name before " the " ("Mara the Smith" reads "Mara"). */
-export const npcShortName = (name) => String(name ?? '').split(' the ')[0];
-
-// The rank of each kind, so the frame loop looks a number up rather than searching the list.
-const RANK = Object.fromEntries(COMPASS_PRIORITY.map((kind, i) => [kind, i]));
-
 /**
- * Lay out `markers` ([{ id, kind, bearing, labelWidth }]) on a strip `stripPx` wide facing `heading` with a field of
- * view `fov` (radians). Fills `out` with the markers in view, and the pinned kinds out of it, in priority order, each
- * given its place: `x` the pip's position, `labelX` the label's centre, clamped so the label stays on the strip,
- * `labelVisible`, and `pinned`, 'left' or 'right' for a marker held at an edge, else null. It runs every HUD frame, so it
- * writes on the markers themselves and allocates nothing.
+ * Lay out `markers` ([{ id, kind, bearing, labelWidth, followed }]) on a strip `stripPx` wide facing `heading` with a field of
+ * view `fov` (radians). Returns the markers in view, and the pinned ones out of it, in priority order (the followed first), as
+ * [{ id, kind, x, labelX, labelVisible, pinned }]: `x` is the pip's position, `labelX` the label's centre, clamped so the
+ * label stays on the strip, `pinned` 'left' or 'right' for a marker held at an edge, else null.
  */
-export function layoutCompass(markers, { heading, fov, stripPx, gap = GAP_PX }, out = []) {
+export function layoutCompass(markers, { heading, fov, stripPx, gap = GAP_PX }) {
   const half = fov / 2;
-  let n = 0;
-  for (let i = 0; i < markers.length; i++) {
-    const m = markers[i];
+  const rank = (k) => {
+    const i = COMPASS_PRIORITY.indexOf(k);
+    return i < 0 ? COMPASS_PRIORITY.length : i;
+  };
+  const inView = [];
+  for (const m of markers) {
     const diff = wrapAngle(m.bearing - heading);
     const ahead = Math.abs(diff) < half;
-    if (!ahead && !PINNED_KINDS.has(m.kind)) continue;
-    m.pinned = ahead ? null : diff < 0 ? 'left' : 'right';
-    m.x = ahead ? (diff / half) * (stripPx / 2) + stripPx / 2 : m.pinned === 'left' ? PIN_INSET_PX : stripPx - PIN_INSET_PX;
-    const w = m.labelWidth || 0;
-    m.labelX = Math.min(Math.max(m.x, w / 2), stripPx - w / 2);
-    // Kept in priority order as they arrive, equals in the order they came.
-    const rank = RANK[m.kind] ?? COMPASS_PRIORITY.length;
-    let at = n;
-    while (at > 0 && (RANK[out[at - 1].kind] ?? COMPASS_PRIORITY.length) > rank) { out[at] = out[at - 1]; at -= 1; }
-    out[at] = m;
-    n += 1;
+    if (!ahead && !m.followed && !PINNED_KINDS.has(m.kind)) continue;
+    const pinned = ahead ? null : diff < 0 ? 'left' : 'right';
+    const x = ahead ? (diff / half) * (stripPx / 2) + stripPx / 2 : pinned === 'left' ? PIN_INSET_PX : stripPx - PIN_INSET_PX;
+    const w = Math.max(0, m.labelWidth || 0);
+    const labelX = Math.min(Math.max(x, w / 2), stripPx - w / 2);
+    inView.push({ id: m.id, kind: m.kind, x, labelX, w, pinned, rank: m.followed ? -1 : rank(m.kind), order: inView.length });
   }
-  if (out.length !== n) out.length = n;
-  for (let i = 0; i < n; i++) {
-    const m = out[i];
-    let clear = true;
-    for (let j = 0; j < i && clear; j++) {
-      const p = out[j];
-      clear = !p.labelVisible || Math.abs(p.labelX - m.labelX) >= ((p.labelWidth || 0) + (m.labelWidth || 0)) / 2 + gap;
-    }
-    m.labelVisible = clear;
-  }
-  return out;
+  inView.sort((a, b) => a.rank - b.rank || a.order - b.order);
+  const placed = [];
+  return inView.map((m) => {
+    const clear = placed.every((p) => Math.abs(p.labelX - m.labelX) >= (p.w + m.w) / 2 + gap);
+    if (clear) placed.push(m);
+    return { id: m.id, kind: m.kind, x: m.x, labelX: m.labelX, labelVisible: clear, pinned: m.pinned };
+  });
 }

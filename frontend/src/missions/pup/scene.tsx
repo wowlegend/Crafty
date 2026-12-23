@@ -12,9 +12,9 @@ import { lightningFlashRef } from '../../render/mood.js';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
 import { riding } from '../../pets/ride.ts';
 import { Post, Rock, Worn, type Look } from '../pieces.tsx';
-import { STEP_M, type Spot } from './trail.ts';
+import { STEP_M, stonesOf, type Spot } from './trail.ts';
 import { LAST, LEGS, sanitize } from './rules.ts';
-import { stonesOf, windOver, type PupRun } from './run.ts';
+import { windOver, type PupRun } from './run.ts';
 
 type At = [number, number, number];
 type Disc = [x: number, z: number, rx: number, rz: number];

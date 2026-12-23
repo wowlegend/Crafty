@@ -53,8 +53,8 @@ export function skinGeometry() {
     col.set([k.fin.r, k.fin.g, k.fin.b], (at + ROUND + 1) * 3);
     if (i + 1 < BONES) { const a = at + ROUND, n = ROUND + 2; index.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(verts * 3), 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(index);
   return g;
