@@ -166,20 +166,6 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     for (const e of [...mobs()]) if (e.mission === id && (all || !e.warden)) remove(e);
   };
 
-  /** A chest an old save left where the temple's stone now stands gives its things back: nobody could reach it. */
-  const freeChests = () => {
-    const s = getState();
-    if (!s.chests?.size || !site()) return;
-    const kept = new Map(s.chests);
-    for (const [key, chest] of s.chests) {
-      const [x, y, z] = key.split('_').map(Number);
-      if (!near({ x, z }, 60) || methods.mission?.ward(x, y, z) !== 'stone') continue;
-      for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-      kept.delete(key);
-    }
-    if (kept.size !== s.chests.size) setState({ chests: kept });
-  };
-
   const place = (type, x, z, tag) => {
     const w = world({ x: x + 0.5, h: 0, z: z + 0.5 });
     return getState().spawnMob?.(w.x, w.z, type, w.y, { source: 'mission', group: id, tag: { mission: id, ...tag } }) ?? null;
@@ -224,6 +210,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     for (const e of [...mobs()]) {
       if (!(e.health > 0) || e.passive || e.isAlly || e.type === 'villager') continue;
       if (Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z) > TOLL.reach) continue;
+      if (e.crusted && !e.warden) continue; // another mission's keeper, which only its own trick opens
       if (e.crusted) { crackCrust(e, t); s.playSpatialSound?.('crustCrack', [e.position.x, e.position.y, e.position.z], 1, 40); }
       else methods.damageMob?.(e.id, TOLL.damage, 'arcane', 'player');
       e.staggerUntil = Math.max(e.staggerUntil || 0, t + TOLL.staggerMs);
@@ -451,7 +438,6 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       fx.toll = null;
       for (const k of Object.keys(rungAt)) rungAt[k] = -Infinity;
       sweep(true);
-      freeChests();
       shown = record();
     },
   };

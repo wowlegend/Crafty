@@ -1,7 +1,7 @@
 // ward.js — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.js wardAt holds
 // the rule).
 import { climateNoise } from '../world/climate.js';
-import { landBeforeMissions } from '../world/heightAt.js';
+import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.js';
 import { missionSites } from './sites.js';
 
@@ -20,6 +20,14 @@ export function hitsMission(hit, worldBlocks) {
   const noise = climateNoise();
   const made = madeAt(noise, landBeforeMissions(noise), hit.targetedX, hit.targetedY, hit.targetedZ);
   return made === 'stone' || made === 'crack' || made === 'air';
+}
+
+/** Whether a mission took this cell from a save older than it: temple stone stands there now, or ground it raised. */
+export function takenByMission(x, y, z) {
+  if (wardHere(x, y, z) === 'stone') return true;
+  const noise = climateNoise();
+  const before = landBeforeMissions(noise)(x, z), now = computeHeight(noise, x, z).baseHeight;
+  return now - before > 1 && y >= before - 1 && y < now - 0.5;
 }
 
 /** This world's mission sites by id (missions/sites.js). */
