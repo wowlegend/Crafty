@@ -1,8 +1,9 @@
 // runText.ts: a visit of the diary (render/runDiary.ts) in words, for the page (HowItRan.tsx) and for the clipboard.
+import type { useT } from '../../i18n/i18n.ts';
 import type { Run } from '../../render/runDiary.ts';
-import type { Tier } from '../../render/deviceTier.ts';
+import type { Tier } from '../../render/tierGovernor.ts';
 
-type T = (key: string, vars?: Record<string, unknown>) => string;
+type T = ReturnType<typeof useT>;
 export interface Reader { t: T; locale: string; now: number }
 
 const clock = (s: number) => {

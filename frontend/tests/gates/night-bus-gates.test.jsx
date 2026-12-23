@@ -91,7 +91,7 @@ describe('nightfall and dawn', () => {
 
 describe('the kill bus', () => {
   it('hands its subscribers the dying entity as the fourth argument', () => {
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
     const mob = ecs.add({ isMob: true, id: 41, type: 'zombie', passive: false, health: MOB_TYPES.zombie.health,
       maxHealth: MOB_TYPES.zombie.health, xp: MOB_TYPES.zombie.xp, position: new THREE.Vector3(2, 0, 3) });
     const kills = [];
@@ -107,7 +107,7 @@ describe('windupStart', () => {
   /** A worker reply moving mob `id` to `windupUntil`, every other field as the mob holds it. */
   const reply = (e, windupUntil) => ({ data: { type: 'TICK_RESULT', attacks: [], updates: [{
     id: e.id, x: e.position.x, z: e.position.z, rotation: 0, isAggro: true, targetX: 0, targetZ: 0, isMoving: false,
-    lastAttackTime: 0, windupUntil, moveTimer: 0, wanderRoll: 0, isCoverSeeking: false, chargeX: 0, chargeZ: 0, chargeAt: 0, chargeReadyAt: 0,
+    lastAttackTime: 0, windupUntil, moveTimer: 0, wanderRoll: 0, act: windupUntil ? 'swing' : '', actPhase: windupUntil ? 'windup' : '', actAt: 0, readyAt: 0, windupMs: 380, rushing: false,
   }] } });
 
   it('is emitted once when a windup begins, at the mob, and not for a windup held, ended, or cancelled by a stagger', async () => {

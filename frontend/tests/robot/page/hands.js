@@ -63,6 +63,17 @@ function mouse() {
       const mx = Math.round(-yaw / k), my = Math.round(-pitch / k);
       if (mx || my) document.dispatchEvent(new MouseEvent('mousemove', { movementX: mx, movementY: my, bubbles: true }));
     },
+    hold,
+    /** The mouse at a point of the page, down or up (tests/robot/page/byHand.js). Under a lock every press is the game's. */
+    at(x, y, on) {
+      if (document.pointerLockElement) { button(0, on); return; }
+      const top = document.elementFromPoint(x, y) ?? document.body;
+      if (on) pressed();
+      top.dispatchEvent(new PointerEvent(on ? 'pointerdown' : 'pointerup', at(x, y, { button: 0, pointerType: 'mouse', pointerId: 1 })));
+      top.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', at(x, y, { button: 0 })));
+      if (on) top.closest('button,input,select,textarea,a,[tabindex]')?.focus?.({ preventScroll: true });
+      else top.dispatchEvent(new MouseEvent('click', at(x, y, { button: 0 })));
+    },
     move({ f = 0, s = 0 } = {}) { hold('KeyW', f > 0); hold('KeyS', f < 0); hold('KeyA', s < 0); hold('KeyD', s > 0); },
     jump: (on) => hold('Space', on),
     dodge: (on) => hold('ShiftLeft', on),
@@ -136,16 +147,21 @@ function touch() {
     jump: (on) => button(JUMP, 'touch-jump', on),
     dodge: (on) => { if (on) tap(byId('touch-dodge'), 'touch-dodge'); },
     primary: (on) => button(ACT, 'touch-action', on),
-    use: () => tap(byId('touch-cast'), 'touch-cast'),
-    cast: () => tap(byId('touch-cast'), 'touch-cast'),
-    async roar(on, step) {
-      if (on && !down.has(HOLD)) { if (!byId('touch-aspect-roar')) { tap(byId('touch-aspects'), 'touch-aspects'); await step?.(); } button(HOLD, 'touch-aspect-roar', true); }
-      if (!on) lift(HOLD);
-    },
+    use: () => tap(byId('touch-use'), 'touch-use'),
+    cast: () => tap(byId('touch-power'), 'touch-power'),
+    /** The full fire is a button of its own. */
+    roar: (on) => { if (on && byId('touch-awaken')) tap(byId('touch-awaken'), 'touch-awaken'); },
     hook: (on) => button(HOLD, 'touch-hook', on),
     /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
     async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },
     key: () => { throw new Error('a tablet has no keys'); },
+    hold: () => { throw new Error('a tablet has no keys'); },
+    /** One finger at a point of the page, down or up. */
+    at(x, y, on, finger = TAP) {
+      if (on) { press(finger, document.elementFromPoint(x, y) ?? document.body, x, y); return; }
+      if (lift(finger)) { const now = document.elementFromPoint(x, y) ?? document.body; now.closest?.('button,input,a')?.focus?.({ preventScroll: true }); now.dispatchEvent(new MouseEvent('click', at(x, y, { button: 0 }))); }
+    },
+    slide: (x, y, finger = TAP) => slide(finger, x, y),
     escape: () => tap(byId('touch-pause'), 'touch-pause'),
     tap,
     rest() { for (const id of [...down.keys()]) lift(id); },

@@ -19,6 +19,7 @@ import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
 import { mineTarget } from './buildTarget.js';
 import { readReticle } from '../input/reticle.js';
+import { eyeOf } from '../render/playerEye.ts';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
@@ -26,14 +27,14 @@ import { createLand } from './land.js';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { lazySlot } from '../ui/panels/lazyPanels.js';
 
-const Chests = React.lazy(() => import('../render/Chests.tsx'));
-const LandmarkModels = React.lazy(() => import('../render/LandmarkModels.jsx'));
+const Chests = lazySlot(() => import('../render/Chests.tsx'));
+const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.jsx'));
 // The trees load after the world first draws (render/trees).
-const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
+const TreeField = lazySlot(() => import('../render/TreeField.jsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
-const GroundCover = React.lazy(() => import('../render/GroundCover.jsx'));
+const GroundCover = lazySlot(() => import('../render/GroundCover.jsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -82,8 +83,8 @@ const TargetOutline = () => {
         }
 
         const now = state.clock.elapsedTime;
-        camRotVec.set(camera.rotation.x, camera.rotation.y, camera.rotation.z);
-        const posDeltaSq = camera.position.distanceToSquared(lastCameraPos.current);
+        camRotVec.set(eyeOf(camera).rotation.x, eyeOf(camera).rotation.y, eyeOf(camera).rotation.z);
+        const posDeltaSq = eyeOf(camera).position.distanceToSquared(lastCameraPos.current);
         const rotDeltaSq = camRotVec.distanceToSquared(lastCameraRot.current);
         
         // Throttled raycast: Only update at 20Hz OR if camera moved/rotated significantly
@@ -92,11 +93,11 @@ const TargetOutline = () => {
         }
         
         lastCast.current = now;
-        lastCameraPos.current.copy(camera.position);
+        lastCameraPos.current.copy(eyeOf(camera).position);
         lastCameraRot.current.copy(camRotVec);
 
-        camera.getWorldDirection(direction);
-        const rayStart = camera.position;
+        eyeOf(camera).getWorldDirection(direction);
+        const rayStart = eyeOf(camera).position;
         
         const ray = new rapier.Ray(
             { x: rayStart.x, y: rayStart.y, z: rayStart.z },
@@ -239,17 +240,19 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
         // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
-        // spell asks with no clearance: it needs no room to stand.
+        // spell asks with no clearance: it needs no room to stand. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
             const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z) ?? null;
             const floor = steps !== null && steps > (land ?? -Infinity) && Math.abs(steps - feet) < 3 ? steps : steps === Infinity ? steps : land;
-            return clearance !== 0 && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
+            return (clearance !== 0 || reach === 0) && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });
+        useGameStore.getState().setGetGroundRev(ground.rev);
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
+            useGameStore.getState().setGetGroundRev(null);
         };
     }, [ground]);
 
@@ -285,7 +288,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // src/world/blockIds.js, so they cannot drift again. Locked by block-id-gates.test.js.
 
         // The single per-click build ray (world/buildRay.js), which also sees the cells placed since the last step.
-        const castBuildRay = () => castBuildRayFrom(world, rapier, camera, placedCells.unindexed());
+        const castBuildRay = () => castBuildRayFrom(world, rapier, eyeOf(camera), placedCells.unindexed());
 
         // The executors live in mineAtHit.js and placeAtHit.js so the unit suite drives the real verbs; the worker stays here.
         const mine = (h) => mineAtHit(h, { post: (msg) => worker.postMessage(msg), editCells: cellEdits.request, playBreak: playBlockBreak });
@@ -328,17 +331,13 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     return (
         <group matrixAutoUpdate={false}>
             <primitive object={land.mesh} dispose={null} />
-            <React.Suspense fallback={null}>
-                <GroundCover />
-            </React.Suspense>
-            <React.Suspense fallback={null}>
-                <TreeField />
-            </React.Suspense>
+            <GroundCover />
+            <TreeField />
             <TargetOutline />
             <BlockParticleSystem worker={worker} />
-            <PanelBoundary><React.Suspense fallback={null}><Chests /></React.Suspense></PanelBoundary>
-            <HubRender />
-            <PanelBoundary><React.Suspense fallback={null}><LandmarkModels /></React.Suspense></PanelBoundary>
+            <Chests />
+            <HubRender index={ground} />
+            <LandmarkModels />
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />

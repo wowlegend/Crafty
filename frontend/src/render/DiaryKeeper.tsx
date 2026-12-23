@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { playNow } from '../game/worldClock.ts';
-import type { Tier } from './deviceTier.ts';
+import type { Tier } from './tierGovernor.ts';
 import { KEEP_MS } from './runDiary.ts';
 import { diary } from './thisRun.ts';
 

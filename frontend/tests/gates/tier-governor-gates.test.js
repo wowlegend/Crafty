@@ -5,7 +5,7 @@ import {
   REINCLINE_BLOCK_MS, SETTLE_AFTER_DECLINES, MONITOR_ITERATIONS,
 } from '../../src/render/tierGovernor.js';
 import { paceFor } from '../../src/render/canvasPace.js';
-import { TIERS } from '../../src/render/quality.js';
+import { TIERS, selectTier } from '../../src/render/quality.js';
 
 /**
  * THE TIER GOVERNOR SETTLES (plan 2026-10-27-crafty-steady-cool, item d; masterpiece 0f; refute F7).
@@ -107,6 +107,16 @@ describe('hysteresis: a decline from T blocks re-inclining to T', () => {
     tier = governorDecline(g, tier, 10 * S) || tier;                      // one dip
     for (let t = 12.5 * S; t <= 120 * S; t += 2.5 * S) tier = governorIncline(g, tier, t) || tier; // healthy since
     expect(tier, 'one dip stranded the machine below its tier').toBe('high');
+  });
+});
+
+describe('a tab that lost its graphics comes back a step lighter', () => {
+  it('boots below the tier it was lost at, and does not climb back to it', () => {
+    const strong = { deviceMemory: 16, cores: 10 };
+    expect([selectTier(strong), selectTier({ ...strong, lostAt: 'high' }), selectTier({ ...strong, lostAt: 'med' })]).toEqual(['high', 'med', 'low']);
+    const g = createGovernor('high');
+    expect(governorIncline(g, 'med', 1e9)).toBeNull();
+    expect(governorIncline(g, 'low', 1e9)).toBe('med');
   });
 });
 

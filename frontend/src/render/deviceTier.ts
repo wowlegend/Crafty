@@ -3,11 +3,11 @@
 // whose frame would keep the card busy for only a part of a 60th of a second, at this screen's own pixels: a card run flat
 // out holds 60 for a minute, then a phone gets hot and dims, and a laptop's fans start. What play finds counts for more
 // than the test: a tier the governor had to leave is not tried again for a few days.
-import { selectTier, readDeviceSignals } from './quality.js';
-import { pixelBudgetDpr } from './pixelBudget.js';
+import { selectTier, readDeviceSignals, graphicsLostAt } from './quality.ts';
+import { pixelBudgetDpr } from './pixelBudget.ts';
+import type { Tier } from './tierGovernor.ts';
 import type { gpuSpeed } from './deviceTest.ts';
 
-export type Tier = 'low' | 'med' | 'high';
 export interface Screen { cssWidth: number; cssHeight: number; devicePixelRatio: number; touch: boolean }
 interface Kept { speed: number; at: number; left?: Tier; until?: number }
 
@@ -64,9 +64,11 @@ export const cardSpeed = (storage = own()): number | null => kept(storage)?.spee
 /** The tier to open on, and whether it was measured rather than guessed. */
 export function openingTier(storage = own(), now = Date.now(), screen = readScreen()): { tier: Tier; measured: boolean } {
   const k = kept(storage);
-  if (!k) return { tier: selectTier(readDeviceSignals()) as Tier, measured: false };
-  const tier = tierFor(k.speed, screen);
-  return { tier: k.left && now < (k.until ?? 0) ? lower(tier, below[k.left]) : tier, measured: true };
+  if (!k) return { tier: selectTier(readDeviceSignals()), measured: false };
+  let tier = tierFor(k.speed, screen);
+  if (k.left && now < (k.until ?? 0)) tier = lower(tier, below[k.left]);
+  const lost = graphicsLostAt();
+  return { tier: lost ? lower(tier, below[lost]) : tier, measured: true };
 }
 
 /** The governor stepped down from `tier` in play. */

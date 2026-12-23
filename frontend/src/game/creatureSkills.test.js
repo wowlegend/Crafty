@@ -26,6 +26,13 @@ describe('creature squad skills', () => {
     expect(engagedFoes(foes, PLAYER)).toEqual([live]);
   });
 
+  it('reaches down a bank, and not through the floor of a cave', () => {
+    for (const type of ['dynamollusk', 'thunderstilt', 'tempestine']) {
+      const under = (dy) => { const f = foe('m1', 3, 0); f.position.y -= dy; return step([ally(type, 0, 0)], [f]).length; };
+      expect([type, under(3), under(9)]).toEqual([type, 1, 0]);
+    }
+  });
+
   it('fires once its cooldown is up, and sets the next ready time a cooldown on', () => {
     const a = ally('scorchnewt', 1, 0);
     const casts = step([a], [foe('m1', 2.5, 0)]);

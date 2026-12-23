@@ -1,4 +1,5 @@
 import { TAU, bell, noise, synth } from '../voices.ts';
+import { makePhaseAccumulator } from '../../audio/phase.js';
 import type { Voices } from '../types.ts';
 
 /** The Rift's voices, `(ctx) => AudioBuffer`, by name. */
@@ -12,7 +13,10 @@ export const VOICES = {
       return (v + noise() * 0.1 * k) * Math.sin(Math.PI * Math.min(1, k * 1.05)) ** 0.6;
     });
   },
-  riftLand: (ctx) => synth(ctx, 1.1, (t) => (Math.sin(TAU * 62 * t * Math.exp(-t * 1.5)) + noise() * 0.4 * Math.exp(-t * 14)) * Math.exp(-t * 4)),
+  riftLand: (ctx) => {
+    const thud = makePhaseAccumulator(ctx.sampleRate);
+    return synth(ctx, 1.1, (t) => (Math.sin(thud(62 * Math.exp(-t * 1.5))) + noise() * 0.4 * Math.exp(-t * 14)) * Math.exp(-t * 4));
+  },
   // A wave: a horn blown under the rock.
   riftOpens: (ctx) => {
     let ph = 0, low = 0;

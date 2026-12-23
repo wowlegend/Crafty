@@ -2,7 +2,7 @@
 // that stutters does so away from anyone who could measure it; Settings > How it ran (ui/menu/HowItRan.tsx) reads this back.
 // render/DiaryKeeper.tsx tells it of every frame drawn in play. A frame costs a few additions: the times go into a fixed
 // histogram, never a list, and storage is written between frames, at most every KEEP_MS and when the page goes away.
-import type { Tier } from './deviceTier.ts';
+import type { Tier } from './tierGovernor.ts';
 
 export const DIARY_KEY = 'crafty_run_diary';
 export const KEEP_MS = 20_000;

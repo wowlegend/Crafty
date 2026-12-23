@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { worldName } from '../../src/ui/worldName.ts';
 import { STRINGS } from '../../src/i18n/strings.js';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
 
@@ -120,7 +121,8 @@ describe('a returning player continues their world from the title', () => {
       expect(cont, `visit ${visit}: the title offers no Continue (state level ${p.S().level}, worlds ${p.disk().length})`).not.toBeNull();
       const meta = screen.getByTestId('title-continue-meta').textContent;
       expect(meta, `visit ${visit}: the caption does not say the level`).toContain(STRINGS.en['menu.level'].replace('{n}', '15'));
-      expect(meta, `visit ${visit}: the caption does not name the world`).toContain(p.saves.listWorlds()[0].name);
+      expect(meta, `visit ${visit}: the caption does not name the world`).toContain(worldName({ id }, 'en'));
+      expect(meta, `visit ${visit}: the caption shows the save's own name, a file's`).not.toContain('Save_');
       expect(meta, `visit ${visit}: the caption does not say when it was played`).toMatch(/played (yesterday|\d+ (hours?|days?) ago)/);
       expect(screen.getByTestId('title-new-world'), `visit ${visit}: no New World beside Continue`).toBeTruthy();
       advance(AUTOSAVE_MS + 1000);
@@ -192,14 +194,16 @@ describe('a returning player continues their world from the title', () => {
     p.unload();
   }, 30000);
 
-  it('a load the boot runs still tells the player what it changed (the Cut\'s respec, once the quest system is up)', async () => {
+  it('a load the boot runs still tells the player what it changed (its talents are runes to choose, once they are in play to read it)', async () => {
     const { writeWorld } = await import('../../src/game/worldSaves.js');
     writeWorld(PRE_CUT.id, { name: 'Pre-cut', created_at: '2026-10-01T00:00:00Z', is_owner: true }, structuredClone(PRE_CUT));
     const p = await pageLoad(20);
     expect(p.S().continueWorld?.id, 'SETUP: the boot did not load the pre-cut save').toBe(PRE_CUT.id);
+    await act(async () => { p.S().setIsSpawnChunkLoaded(true); p.S().markGameStarted(); (await import('../../src/input/inputState.js')).setActive(true); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     const notices = (globalThis.__hudQuest?.notifications || []).map((n) => n.key || n.message);
-    expect(notices.some((k) => /talentsRespec/.test(String(k))),
-      `the respec notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
+    expect(notices.some((k) => /powersNew/.test(String(k))),
+      `the notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
     p.unload();
   }, 30000);
 });

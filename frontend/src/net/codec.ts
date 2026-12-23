@@ -9,10 +9,11 @@ import type { Point } from '../types/place.ts';
 export const MAX_BYTES = 1150;
 const MAGIC = 0xc7;
 const HEAD = 28;
-const PLAYER = 28;
+const PLAYER = 37;
 const MOB = 18;
 const BOSS = 16;
 const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's origin
+const DECK = 512; // a place on a deck, to 1/512 m
 const ANGLE = 65536 / (Math.PI * 2);
 /** Mobs a packet can carry beside `n` players. */
 export const mobRoom = (n: number) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
@@ -25,7 +26,10 @@ export interface PlayerState {
   /** 0 to 1. */
   health: number;
   swings: number; step: number; casts: number; spell: number; hurts: number;
+  /** Aboard the ship (ship/ship.ts): their feet and the way they look in her own space, which is what is true at sea. */
+  deck?: DeckPlace | null;
 }
+export interface DeckPlace extends Point { yaw: number }
 /** A mob in a packet; the last three in ms: left of a windup, left of a stagger, since its last strike. */
 export interface MobState {
   id: number; x: number; y: number; z: number; rotation: number; health: number;
@@ -38,7 +42,7 @@ export interface BossState extends Point { yaw: number; stagger: number; down: n
 export interface State { seq: number; time: number; world: number; players: PlayerState[]; mobs: MobState[]; boss: BossState | null }
 
 export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64, gliding: 128 });
-export const M = Object.freeze({ aggro: 1, moving: 2, cover: 4 });
+export const M = Object.freeze({ aggro: 1, moving: 2 });
 
 const clamp = (v: number, lo: number, hi: number) => (v > lo ? (v < hi ? v : hi) : lo);
 const byte = (v: number) => clamp(Math.round(v) || 0, 0, 255);
@@ -73,6 +77,13 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setUint8(o + 21, p.casts & 255);
     v.setUint8(o + 22, byte(p.spell));
     v.setUint8(o + 23, p.hurts & 255);
+    if (p.deck) {
+      v.setUint8(o + 28, 1);
+      v.setInt16(o + 29, clamp(p.deck.x, -60, 60) * DECK);
+      v.setInt16(o + 31, clamp(p.deck.y, -60, 60) * DECK);
+      v.setInt16(o + 33, clamp(p.deck.z, -60, 60) * DECK);
+      v.setInt16(o + 35, wrap(p.deck.yaw) * ANGLE);
+    }
     o += PLAYER;
   }
   for (const m of mobs) {
@@ -124,6 +135,7 @@ export function decodeState(buf: unknown): State | null {
       x: v.getFloat32(o + 4), y: v.getFloat32(o + 8), z: v.getFloat32(o + 12),
       yaw: v.getInt16(o + 16) / ANGLE, pitch: v.getInt16(o + 18) / ANGLE,
       step: v.getUint8(o + 20), casts: v.getUint8(o + 21), spell: v.getUint8(o + 22), hurts: v.getUint8(o + 23),
+      deck: v.getUint8(o + 28) === 1 ? { x: v.getInt16(o + 29) / DECK, y: v.getInt16(o + 31) / DECK, z: v.getInt16(o + 33) / DECK, yaw: v.getInt16(o + 35) / ANGLE } : null,
     };
     if (!sane(p.x, p.y, p.z)) return null;
     out.players.push(p);

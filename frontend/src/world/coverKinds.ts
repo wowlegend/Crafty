@@ -1,0 +1,47 @@
+// Everything that stands or lies on the land besides grass, by number: the terrain worker places kinds
+// (world/coverProps.ts), the renderer models them (render/coverModels.ts). Append at the end: a kind's number is the
+// index into this list on both sides of the worker.
+//
+// `lod` is where the light model takes over (by the chunk: the detailed one stands up to a chunk further) and `reach` where the last one has shrunk away, metres at the high tier;
+// `share` marks a kind a lower tier may thin (small and many); `casts` one whose shadow is worth drawing,
+// `drape` one that lies on the ground and follows it corner by corner.
+const kind = <const N extends string>(name: N, lod: number, reach: number, more: { share?: boolean; casts?: boolean; drape?: boolean } = {}) => Object.freeze({ name, lod, reach, share: false, casts: false, drape: false, ...more });
+
+export const COVER_KINDS = Object.freeze([
+  kind('daisy', 8, 46, { share: true }),
+  kind('poppy', 10, 60, { share: true }),
+  kind('bluebell', 8, 46, { share: true }),
+  kind('buttercup', 7, 42, { share: true }),
+  kind('lupin', 12, 76),
+  kind('crocus', 6, 40, { share: true }),
+  kind('moonbell', 16, 76),
+  kind('fern', 9, 56, { share: true }),
+  kind('broadleaf', 12, 66),
+  kind('bush', 12, 80, { casts: true }),
+  kind('rosebush', 12, 80, { casts: true }),
+  kind('sapling', 12, 80, { casts: true }),
+  kind('clover', 5, 26, { share: true, drape: true }),
+  kind('litter', 6, 34, { share: true, drape: true }),
+  kind('toadstool', 9, 44),
+  kind('browncap', 6, 34, { share: true }),
+  kind('log', 16, 80, { casts: true }),
+  kind('stump', 14, 64, { casts: true }),
+  kind('boulderA', 15, 90, { casts: true }),
+  kind('boulderB', 15, 90, { casts: true }),
+  kind('slab', 15, 90, { casts: true }),
+  kind('pebbles', 6, 34, { share: true, drape: true }),
+  kind('saguaro', 26, 90, { casts: true }),
+  kind('barrel', 12, 60, { casts: true }),
+  kind('pricklypear', 12, 70, { casts: true }),
+  kind('dryshrub', 10, 60, { share: true }),
+  kind('bones', 16, 80, { casts: true }),
+  kind('driftwood', 14, 70, { casts: true }),
+  kind('shells', 5, 24, { share: true, drape: true }),
+  kind('reeds', 12, 70),
+  kind('lilypads', 12, 60),
+]);
+export type CoverName = (typeof COVER_KINDS)[number]['name'];
+export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;
+
+/** Floats a placed thing: x, y, z, scale; yaw, lean x, lean z (the axis it stands along), seed; tint r, g, b (linear), cap. */
+export const PROP_STRIDE = 12;

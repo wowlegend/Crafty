@@ -23,9 +23,10 @@ const DEATH_SCREEN_MS = 3000;
 
 /** Everything that happens to the player in a run, counted as it happens. */
 function watch() {
-  const w = { t0: now(), lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
+  const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
   let hp = S().playerHealth, alive = S().isAlive;
   const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
+  const offTell = on(EVENTS.windupStart, () => { w.told += 1; });
   const offStore = useGameStore.subscribe((s) => {
     if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; }
     hp = s.playerHealth;
@@ -41,8 +42,9 @@ function watch() {
   };
   w.end = () => {
     offKill?.();
+    offTell?.();
     offStore();
-    return { sec: since(w.t0), kills: w.kills.length, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, coins: S().coins - w.coins,
+    return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, coins: S().coins - w.coins,
       engaged: r1(w.engaged), longestLull: r1(w.longestLull), meanNear: w.nearTicks ? r1(w.nearSum / w.nearTicks) : 0,
       firstKill: w.kills[0]?.t ?? null, lastKill: w.kills.at(-1)?.t ?? null, killTimes: w.kills.map((x) => x.t) };
   };
@@ -95,6 +97,8 @@ async function freshDuel(seed, stepMs) {
 function outfit({ level, weapon }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  // By level eight the forge and the crates have dressed them.
+  if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
   // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
   const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
   if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
@@ -252,7 +256,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
-  useGameStore.setState({ victoryPending: false, gameWon: false });
+  useGameStore.setState({ endingPending: false, gameWon: false });
   return result;
 }
 
@@ -282,6 +286,7 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
       const last = waves.at(-1);
       if (last && v?.phase === 'fight') { last.sec = r1(t - at); last.taken = Math.round(w.taken - hp); }
       const offers = R.offers();
+      bot.mind.stay = offers.length > 0;
       if (!offers.length || (doing !== 'idle' && doing !== 'home')) return;
       const pick = offers.find((o) => ['blizzard', 'firestorm', 'bladestorm', 'bloodthorn'].includes(o.id)) ?? offers.find((o) => v?.boons[o.id]) ?? offers[0];
       if (picks.at(-1) !== `${v?.wave}:${pick.id}`) picks.push(`${v?.wave}:${pick.id}`);
