@@ -114,7 +114,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
-      setDialogue(near ? myGreeting : null);
+      setDialogue(near && !useGameStore.getState().spineCard ? myGreeting : null); // not over what they are telling
     }, 250);
 
     return () => clearInterval(interval);
