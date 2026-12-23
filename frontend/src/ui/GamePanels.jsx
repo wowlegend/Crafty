@@ -645,6 +645,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
     const gameState = useGameStore(useShallow(state => ({
         lookSensitivity: state.lookSensitivity, setLookSensitivity: state.setLookSensitivity,
         juiceIntensity: state.juiceIntensity, setJuiceIntensity: state.setJuiceIntensity,
+        reducedMotion: state.reducedMotion, setReducedMotion: state.setReducedMotion,
         frameCap: state.frameCap, setFrameCap: state.setFrameCap,
         sfxVolume: state.sfxVolume, setSfxVolume: state.setSfxVolume,
         musicVolume: state.musicVolume, setMusicVolume: state.setMusicVolume,
@@ -720,18 +721,19 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         />
                     </Panel>
 
-                    {/* Reduced Motion toggle (M3 #3): an explicit a11y switch -- ON pins the feedback dial
-                        to 0 (no shake/hitstop), OFF restores full. The OS prefers-reduced-motion default is
-                        auto-applied at mount (App); this is the discoverable in-game override. */}
+                    {/* ON: no shake and no hitstop, whatever the dial says. OFF: the dial's own strength again. It starts
+                        as the device's own preference (App), and a press here is the player's say over it. */}
                     <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">{t('panel.reducedMotion')}</span>
                         <Button
-                            variant={(gameState.juiceIntensity ?? 1) === 0 ? 'primary' : 'secondary'}
+                            variant={gameState.reducedMotion ? 'primary' : 'secondary'}
                             size="sm"
-                            onClick={() => gameState.setJuiceIntensity((gameState.juiceIntensity ?? 1) === 0 ? 1 : 0)}
+                            onClick={() => gameState.setReducedMotion(!gameState.reducedMotion)}
                             className="min-w-[64px]"
+                            aria-pressed={gameState.reducedMotion}
+                            data-testid="reduced-motion-toggle"
                         >
-                            {(gameState.juiceIntensity ?? 1) === 0 ? t('ui.on') : t('ui.off')}
+                            {gameState.reducedMotion ? t('ui.on') : t('ui.off')}
                         </Button>
                     </Panel>
 
