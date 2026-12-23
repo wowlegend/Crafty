@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState, type ComponentProps } from 'react';
+import React, { Suspense, useEffect, useState, type ComponentProps } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -18,6 +18,7 @@ import {
   AchievementsPanel,
   ControlsPanel,
   FieldGuidePanel, PupNamePanel, SeaMapPanel,
+  CoopPanel,
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
@@ -32,8 +33,6 @@ import { useGameStore } from './store/useGameStore.jsx';
 import type { HudState } from './store/hudState.ts';
 import { TitleScreen } from './ui/title/TitleScreen.tsx';
 import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
-
-const CoopPanel = lazy(() => import('./net/ui/CoopPanel.tsx').then((m) => ({ default: m.CoopPanel })));
 
 interface MenuProps {
   gameState: HudState;

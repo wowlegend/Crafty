@@ -101,6 +101,7 @@ const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('r
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
 
 let failed = false;
+let titleWaits = false; // the one finding that holds a landing
 // The scene imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
 // import syntax the bundler writes, and every boot-set figure below would read too little.
 const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
@@ -113,7 +114,8 @@ if (unreached.length) {
 const titleVendors = [...titleSet].filter(isVendor);
 if (titleVendors.length) {
   console.error(`✘ title: it waits for ${titleVendors.map((c) => c.file).join(', ')}; a module the entry imports statically reaches the scene's libraries`);
-  failed = true;
+  console.error('  Import it as a type and let the scene lend the thing itself when it is up (input/gamepad.ts padPlay), or fetch it late (src/utils/late.ts).');
+  titleWaits = true;
 } else {
   console.log(`✓ title: ${(([...titleSet].reduce((n, c) => n + c.bytes, 0)) / 1024).toFixed(1)}KB in ${titleSet.size} chunks, none of ${VENDOR_CHUNKS.join(', ')}`);
 }
@@ -484,7 +486,8 @@ if (!consoleControl) {
   console.log(`✓ console drop: no console call in the ${appChunks.length} app chunks, ${workerChunks.length} of them workers (control matched)`);
 }
 
-// Advice: a landing is held by what a player would notice at once, and a few kilobytes are not it.
+// A landing is held by what a player would notice at once: a title behind the 3D engine is that, a few kilobytes are not.
+if (titleWaits) process.exit(1);
 if (failed) {
   console.log('::warning title=bundle size::over its budget (this holds no landing). Find what grew; if it is meant, raise the budget in its own commit and say what grew.');
   process.exit(0);

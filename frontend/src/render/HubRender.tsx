@@ -8,7 +8,7 @@ import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { WorldPointLight } from './lightPool.tsx';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { worldDelta } from '../game/worldClock.ts';
-import { lazySlot } from '../ui/panels/lazyPanels.ts';
+import { lazySlot } from '../utils/late.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 
