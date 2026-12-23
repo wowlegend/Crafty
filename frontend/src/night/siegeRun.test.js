@@ -7,6 +7,10 @@ import { ELITE_RANKS } from '../game/eliteRank.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
+
+/** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
+const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
 import { recordPlaced } from '../world/blockRecord.js';
 
 // THE NIGHT, RUN: the director over a fake world. Each case drives nightfall and the one-second tick as the game does and
@@ -196,7 +200,7 @@ describe('what each one is after', () => {
       const near = [...w.players].sort((a, b) => apart(a, e.position) - apart(b, e.position))[0];
       expect([e.marchX, e.marchZ]).toEqual([near.x, near.z]);
     }
-    for (const e of others) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    for (const e of others) expect([e.marchX, e.marchZ]).toEqual(onItsWay(e));
     w.players[0].x = 20;
     w.players[1].x = 20;
     w.run(1);
@@ -238,7 +242,7 @@ describe('what each one is after', () => {
     const w = world({ players: [{ x: 30, z: 0 }] }).run(FIRST_WAVE_S);
     w.state.worldBlocks = recordPlaced(w.state.worldBlocks, Array.from({ length: 6 }, (_, i) => `${30 + i}_10_4`), 3);
     w.run(1);
-    expect(w.foes().find((e) => !e.hunts).marchX, 'read between launches').toBe(HEARTH_BRAZIER.x);
+    { const e = w.foes().find((m) => !m.hunts); expect(e.marchX, 'read between launches').toBe(onItsWay(e)[0]); }
     for (const e of w.foes()) w.kill(e);
     w.run(12);
     const second = w.standing().filter((e) => e.siegeWave === 1 && !e.hunts);

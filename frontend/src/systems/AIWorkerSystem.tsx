@@ -52,8 +52,14 @@ const AI_TICK_SEC = 1 / 15;
 const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
 let _lastAggroGrowl = -Infinity;
 
-/** How many monsters attack one player at a time: the rest circle and wait. Later nights press harder. */
-const turnsNow = (s: GameState) => (!s.isDay && (bloodMoonUp(s) || s.nightCount >= 3) ? 3 : 2);
+/** How many monsters attack one player at a time: the rest circle and wait. Later nights press harder, and an arena, where a
+ *  player went to fight (`missionFloor`: the Ember Rift's own), hardest of all once it is full. */
+function turnsNow(s: GameState, mobs: readonly Mob[]) {
+  let arena = 0;
+  for (const e of mobs) if (e.missionFloor != null && e.health > 0) arena += 1;
+  if (arena) return arena > 6 ? 4 : 3;
+  return !s.isDay && (bloodMoonUp(s) || s.nightCount >= 3) ? 3 : 2;
+}
 
 /** The ways to each player, and how each has moved since the last tick. */
 const _ways = makeChaseWays();
@@ -206,7 +212,7 @@ export const AIWorkerSystem = () => {
     let i = 0;
     for (const e of mobsQuery.entities) {
       if (!e?.isNPC || e.homeX === undefined || e.homeZ === undefined) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay);
+      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay, e.roam);
       if (capture) {
         e.position.x = _npcTarget.x;
         e.position.z = _npcTarget.z;
@@ -302,7 +308,7 @@ export const AIWorkerSystem = () => {
       now,
       delta: tickDelta,
       mobs,
-      turns: turnsNow(store),
+      turns: turnsNow(store, mobsQuery.entities),
       // The worker is its own module realm, so the run's seed (game/simRandom.ts, `?seed=`) reaches its wander
       // re-roll only by message: a replayed seed then replays where an idle mob strolls, not only what spawned.
       wanderSeed: `sim:${simSeed()}`,
