@@ -39,6 +39,8 @@ import {
   lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
+import { skyWeather } from './skyWeather.js';
+import { holdWeather } from './weatherFront.js';
 import { simSeed } from '../game/simRandom.js';
 
 /** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */
@@ -241,6 +243,9 @@ export function installLookbookSeam(win, {
       store.getState().setTimeOfDay(timeOfDayForCycle(cycle));
       return cycleOf(store.getState().gameTime);
     },
+    /** Hold one kind of weather (game/weather.js WEATHER: 'fair', 'breezy', 'overcast', 'rain', 'storm', 'fog', 'clearing',
+     *  'clear') from the next frame, or hand it back to the world's own plan (null). Returns the kind held. */
+    weather: (kind) => { holdWeather(kind); return skyWeather.held; },
     /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
      *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws.
      *  The pin swaps the store's setter for one that does nothing, so the boot pick, the governor and the test hook,
