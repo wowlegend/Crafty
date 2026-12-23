@@ -1,0 +1,3 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+  ... first fight, 48 s: 257 steps, {"at":[-2.6,51.8,-10.7],"health":"150/150","alive":true,"level":1,"coins":6,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 4.3 m","skitterling 15 m","zombie 17.9 m","skitterling 19.3 m"],"panel":[]}
+  ... first fight, 90 s: 392 steps, {"at":[-21.1,50.1,0.3],"health":"170/170","alive":true,"level":2,"coins":46,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 8.8 m","skitterling 15.1 m"],"panel":[]}
