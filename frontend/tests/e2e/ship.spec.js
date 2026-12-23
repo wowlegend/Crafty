@@ -38,9 +38,10 @@ test('the ship: boarded from the dock, sailed out and turned, let go and left', 
   await page.keyboard.press('KeyG');
   await expect.poll(async () => (await ship(page)).steering).toBe(false);
   await expect.poll(async () => Math.abs((await ship(page)).way), { timeout: 40000 }).toBeLessThan(out.way * 0.6);
+  // Her place is kept every two seconds while she makes way: at ten metres a second a save lags twenty, and catches up as she slows.
+  await expect.poll(async () => { const s = await ship(page); return Math.hypot(s.saved.x - s.x, s.saved.z - s.z); }, { message: 'where she lies is not what a save would keep', timeout: 40000 }).toBeLessThan(6);
   const lies = await ship(page);
   expect(lies.aboard).toBe(true);
-  expect(Math.hypot(lies.saved.x - lies.x, lies.saved.z - lies.z), 'where she lies is not what a save would keep').toBeLessThan(12);
 
   // Put over the side, the player is in the water and not dragged back.
   await page.evaluate(({ x, z }) => window.useGameStore.getState().playerRigidBodyRef.current.setTranslation({ x: x + 14, y: 29, z }, true), lies);
