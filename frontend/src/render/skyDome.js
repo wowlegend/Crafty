@@ -23,7 +23,7 @@ function makeClassicSkyDome() {
       // The painted moon's direction: the sky frame's `moonDir` (render/keyLight.js), so the disc sits where the moon
       // key light comes from. Starts at the moon's own noon.
       uMoonDir: { value: new THREE.Vector3(...MOON_NOON).normalize() },
-      uTime: { value: 0 }, // cloud drift clock — fed from devtest/captureClock.frameElapsed, never wall time
+      uTime: { value: 0 }, // cloud drift clock — fed from the scene's clock
       uCloudTint: { value: new THREE.Color(1, 1, 1) }, // cloud colour, from the mood (cloudField.cloudTint)
       uCloudCover: { value: 1 }, // 0..1 — Atmosphere resets it to 0 for the sky-studio subject cards
     },

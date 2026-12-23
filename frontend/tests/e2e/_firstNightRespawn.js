@@ -1,6 +1,6 @@
 // _firstNightRespawn.js — where beat (f) of tests/e2e/first-night.spec.js lets the player fall, and what rising right
 // means (the brief: "respawn at the lit light nearest the fall"; N8 picks nearestLit of the death point, else the
-// Hearth; DECISIONS 2026-11-01 (W3-A PR C) item 486). Pure, so tests/gates/first-night-respawn-gates.test.js drives the
+// Hearth; DECISIONS 2026-11-01 (W3-A PR C) item 486). Pure, so tests/gates/spec-verdicts.test.js drives the
 // beat's own cases under the right rule and the wrong ones a respawn could be built with.
 //
 // The beat plays on the returning profile, where the Hearth reads lit, so each death is placed where the light it names

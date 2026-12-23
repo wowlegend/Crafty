@@ -13,10 +13,6 @@ import {
 } from './impactGrammar.js';
 import { makeImpactMarkMaterial } from './impactMarkMaterial.js';
 
-// A staged cast (the lookbook's, frozen at world delta 0) shows its impact this far into its life, the ring half run
-// and the debris in the air, rather than at its first frame, where the debris sits inside the hit.
-export const STAGED_IMPACT_AGE_MS = 220;
-
 const marks = makePool(MARK_CAP);
 const markData = Array.from({ length: MARK_CAP }, () => ({ x: 0, y: 0, z: 0, ring: false, size: 1, seed: 0, color: new THREE.Color() }));
 const debris = makePool(DEBRIS_CAP);

@@ -28,7 +28,7 @@ class Character:
     size: float = 1.0      # how big the character is beside a person: sets the reach of the baked shade
 
 
-SUFFIX = {'body': '', 'face': '-face', 'glow': '-glow'}
+SUFFIX = {'body': '', 'face': '-face', 'glow': '-glow', 'crust': '-crust'}
 
 
 def quantize_weights(W):
@@ -45,11 +45,12 @@ def quantize_weights(W):
 
 def build(ch, out, quiet=False):
     parts = {}
-    for s in ch.shells:
+    clay = [s for s in ch.shells if s.kind != 'fur']
+    for s in clay:
         t0 = time.time()
         v, n, t = mesh.surface(s)
         c, W = s.attributes(v, ch.rig.names)
-        c = np.clip(c, 0, 1) if s.kind == 'glow' else mesh.paint(s, ch.shells, v, n, c, ch.size)
+        c = np.clip(c, 0, 1) if s.kind == 'glow' else mesh.paint(s, clay, v, n, c, ch.size)
         alpha = np.full((len(v), 1), 1.0)
         j, w = quantize_weights(W)
         parts.setdefault(s.kind, []).append((v, n, np.hstack([c, alpha]), j, w, t))

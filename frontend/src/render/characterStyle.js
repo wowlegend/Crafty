@@ -11,6 +11,9 @@ import * as THREE from 'three';
 // jagged islands wherever a normal hovered at the edge.
 export const TOON = { shadow: 0.5, lit: 1.0, from: -0.08, to: 0.3 };
 export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every tier (render/feedbackGrammar.js)
+// The realistic body's edge light (render/MobRealMaterial.jsx): barely there at rest, because the sky already lights the
+// edge. It has no ink outline to heat before a blow, so `told` is how strongly the edge burns at the end of a windup.
+export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6 };
 
 // --- The contact flash (feedback-grammar plan M2): uFlash whitens the band facing the key light, the one directional
 // light (render/keyLight.js: the sun by day, the moon by night), and leaves the shadow band, so a hit reads as contact
@@ -59,13 +62,14 @@ export function getToonGradient() {
 
 // --- Fresnel rim-light: additive view-dependent edge glow on a toon material.
 // Independent of emissive, so an authored glow (an elite's ember crest) survives every look the rim carries.
-export function installRim(material, { color = RIM.color, power = RIM.power, strength = RIM.strength } = {}) {
+export function installRim(material, { color = RIM.color, power = RIM.power, strength = RIM.strength, told = 0 } = {}) {
   material.userData.rim = {
     uRimColor: { value: new THREE.Color(color) },
     uRimPower: { value: power },
     uRimStrength: { value: strength },
     uFlash: { value: 0 },
   };
+  if (told) material.userData.told = [strength, told];
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, material.userData.rim);
     shader.fragmentShader = shader.fragmentShader
