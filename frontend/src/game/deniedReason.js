@@ -39,6 +39,9 @@ export function deniedReason(kind, ctx = '') {
       return t('deny.oldStone');
     case 'crusted-stone':
       return t('deny.crustedStone');
+    // A block set down inside a tower that turns over (missions/tower/run.ts sheds).
+    case 'tower-sheds':
+      return t('deny.towerSheds');
     // The talk verb (input/talk.js) with no villager and no chest in reach.
     case 'no-talk':
       return 'Nobody near enough to talk to';
