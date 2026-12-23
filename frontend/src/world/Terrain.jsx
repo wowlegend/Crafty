@@ -563,7 +563,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HomeAnchorRender />
             <HubRender />
             <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
-            <StructureColliders />
+            <StructureColliders ground={ground} />
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />

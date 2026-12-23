@@ -6,12 +6,29 @@
 // world/homeAnchor.js flattens each footprint so they sit flush (no floating buildings).
 /** The height every building's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
 export const HUB_FOOT_Y = 51.5;
+/** `walls`: what a building fills at body height, [x0, z0, x1, z1] in its own frame. */
 export const HUB_BUILDINGS = [
-  { kind: 'forge', pos: [10, -8], rot: 0.4 },        // the smith's forge (NE)
-  { kind: 'stall', pos: [-11, -6], rot: -0.5 },      // the merchant's market stall (NW)
-  { kind: 'watchtower', pos: [-9, 12], rot: 0 },     // the guide's watchtower over the frontier (SW)
-  { kind: 'cabin', pos: [12, 9], rot: -0.3 },        // the healer's herb cabin (SE)
+  { kind: 'forge', pos: [10, -8], rot: 0.4, walls: [-1.75, -1.75, 1.75, 0.75] },    // the smith's forge (NE)
+  { kind: 'stall', pos: [-11, -6], rot: -0.5, walls: [-0.6, -0.6, 2.6, 0.7] },      // the merchant's market stall (NW)
+  { kind: 'watchtower', pos: [-9, 12], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] },     // the guide's watchtower over the frontier (SW)
+  { kind: 'cabin', pos: [12, 9], rot: -0.3, walls: [-1.6, -1.5, 1.6, 1.5] },        // the healer's herb cabin (SE)
 ];
+/** The lodge on the pad itself (world/Terrain.jsx HomeAnchorRender), its middle and its walls. */
+export const LODGE = Object.freeze({ pos: [-2.5, -2.5], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] });
+
+/** The ground columns whose middle stands inside a building, [[x, z]]: a wall to a monster (world/groundIndex.js). */
+export function outpostWalls() {
+  const out = [];
+  for (const { pos: [px, pz], rot, walls: [x0, z0, x1, z1] } of [LODGE, ...HUB_BUILDINGS]) {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    for (let x = Math.floor(px) - 4; x <= px + 4; x++) for (let z = Math.floor(pz) - 4; z <= pz + 4; z++) {
+      const dx = x + 0.5 - px, dz = z + 0.5 - pz;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      if (lx > x0 && lx < x1 && lz > z0 && lz < z1) out.push([x, z]);
+    }
+  }
+  return out;
+}
 /**
  * The watchtower as it is climbed (scripts/art/build-building.py watchtower builds it to these measures), in the world:
  * the building's foot `y`, its floor's height over it, the ladder up the side the Hearth sees, and the board out over the

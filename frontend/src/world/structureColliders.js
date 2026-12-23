@@ -10,6 +10,8 @@
 import { landmarkAt } from './shrines.js';
 import { archBoxes, shrineBoxes } from './landmarkShapes.js';
 import { chunkOf } from './chunkLayout.js';
+import { HUB_FOOT_Y, LODGE } from './hubLayout.js';
+import { HEARTH_BRAZIER } from './homeAnchor.js';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -26,10 +28,22 @@ export function solidBoxes(site) {
     .map((b) => ({ x: site.worldX + b.position[0], y: b.position[1], z: site.worldZ + b.position[2], hx: b.size[0] / 2, hy: b.size[1] / 2, hz: b.size[2] / 2 }));
 }
 
+/** The lodge with its two roof steps, and the brazier's post and bowl, as world/Terrain.jsx HomeAnchorRender draws them. */
+export const HEARTH_SOLIDS = [
+  [LODGE.pos[0], 1, LODGE.pos[1], 3, 2.4, 3],
+  [LODGE.pos[0], 2.55, LODGE.pos[1], 3.6, 0.5, 3.6],
+  [LODGE.pos[0], 3.05, LODGE.pos[1], 2.4, 0.5, 2.4],
+  [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z, 0.4, 1, 0.4],
+  [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z, 0.7, 0.3, 0.7],
+].map(([x, y, z, w, h, d]) => ({ x, y: HUB_FOOT_Y + y, z, hx: w / 2, hy: h / 2, hz: d / 2 }));
+
 const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
 
 const BODY_M = 1;
-const within = (b, p) => Math.abs(p.x - b.x) < b.hx + BODY_M && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + BODY_M;
+/** Whether a body at `p` stands in the box `b`, or nearer to it than `room`. */
+export const within = (b, p, room = BODY_M) => Math.abs(p.x - b.x) < b.hx + room && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + room;
+const boxCollider = (world, rapier, b) => world.createCollider(
+  rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS));
 
 /** Keeps the landmarks round `p` ({ x, y, z }) solid. Cheap to call again from the same chunk. */
 export function createLandmarkColliders(world, rapier) {
@@ -52,8 +66,7 @@ export function createLandmarkColliders(world, rapier) {
           const boxes = solidBoxes(site);
           // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
           if (boxes.some((b) => within(b, p))) { here = null; continue; }
-          standing.set(k, boxes.map((b) => world.createCollider(
-            rapier.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(STRUCTURE_GROUPS))));
+          standing.set(k, boxes.map((b) => boxCollider(world, rapier, b)));
         }
       }
       for (const [k, list] of standing) if (!keep.has(k)) { drop(list); standing.delete(k); }
@@ -67,6 +80,9 @@ export function createLandmarkColliders(world, rapier) {
     size: () => standing.size,
   };
 }
+
+/** The lodge and the brazier as colliders. */
+export const hearthColliders = (world, rapier) => HEARTH_SOLIDS.map((b) => boxCollider(world, rapier, b));
 
 /** A building's own model as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
 export function modelCollider(world, rapier, geometry, pos, rot) {
