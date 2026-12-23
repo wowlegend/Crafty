@@ -536,7 +536,7 @@ export function buildTortoise(): Tortoise {
   pose({});
 
   // No sun comes in at the hall to throw its shadow, so a soft one lies on the floor under it.
-  const disc = new THREE.CircleGeometry(1, 40).rotateX(-PI / 2).translate(0, 0.02, 0), n = disc.attributes.position.count;
+  const disc = new THREE.CircleGeometry(1, 40).rotateX(-PI / 2).translate(0, 0.05, 0), n = disc.attributes.position.count;
   disc.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i === 3 ? 1 : 0)), 4)); // the middle alone is dark
   const shade = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
   shade.scale.set(2.5, 1, 2.5); shade.name = 'slabback-shade';
