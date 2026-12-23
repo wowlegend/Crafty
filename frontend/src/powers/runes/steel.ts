@@ -9,7 +9,7 @@ import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
 import { breakIt, grow, lightUp, nearest, woundDragon, world } from '../deeds.ts';
-import type { Cast, Element } from '../elements.ts';
+import type { Cast, Element, Tint } from '../elements.ts';
 import { eye } from '../eye.ts';
 import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
@@ -58,13 +58,14 @@ function slamDown() {
 const sheath: { el: Cast | null; left: number } = { el: null, left: 0 };
 
 // ---- the great blade
-export const great: { el: Cast | null; at: number; dir: THREE.Vector3; side: 1 | -1 } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1 };
 export const GREAT_MS = 340, GREAT_M = 8;
+/** `reach` metres long, `over` the player's middle. */
+export const great: { el: Tint | null; at: number; dir: THREE.Vector3; side: 1 | -1; reach: number; over: number } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1, reach: GREAT_M, over: 0 };
 /** One huge weapon of the element, all the way across. */
 export function swingGreat(el: Cast, n: number) {
   const b = me();
   if (!b) return;
-  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1 });
+  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1, reach: GREAT_M, over: 0 });
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
   slash(3, b);
   let met = 0;
