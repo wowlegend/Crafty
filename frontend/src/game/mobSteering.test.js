@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { steerGoalCell } from './mobSteering.js';
 
-// Guards the ai.worker.js:302 archer-kite bug: the A* steer goal must be resolved from the mob's TACTICAL
+// Guards the ai.worker.ts:302 archer-kite bug: the A* steer goal must be resolved from the mob's TACTICAL
 // target, so a retreating archer (target set AWAY from the player) steers AWAY, not back into melee.
 // The mob-centered 9x9 grid puts the mob at cell (4,4); gx<4 is "toward the retreat side", gx>4 is "toward
 // the player" in these fixtures (player to the +X of the mob).

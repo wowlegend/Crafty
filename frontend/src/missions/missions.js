@@ -1,6 +1,7 @@
 // missions.js — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.js), and gives the game its
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import { makeShapesAhead } from './pieces.tsx';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
@@ -146,6 +147,7 @@ export function makeMissions(deps) {
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
+  makeShapesAhead();
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   for (const m of MISSIONS) {
@@ -165,7 +167,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!s.callStone || !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

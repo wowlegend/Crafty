@@ -1,0 +1,304 @@
+/* The HUD: what is drawn over the world while playing. No boxes: every piece stands on the world itself, its type carried by
+   an ink halo and, where a line of words must read over snow, a soft local shade. Places are by layout ([data-hud], set from
+   ui/hudLayout.js); sizes are by piece. Nothing here is under 13 px. */
+.hud {
+  --l: max(24px, env(safe-area-inset-left)); --r: max(24px, env(safe-area-inset-right));
+  --t: max(18px, env(safe-area-inset-top)); --b: max(22px, env(safe-area-inset-bottom));
+  position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none;
+  color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
+}
+.hud[data-hud='tall'] { --l: max(18px, env(safe-area-inset-left)); --r: max(18px, env(safe-area-inset-right)); --t: max(16px, env(safe-area-inset-top)); --b: max(16px, env(safe-area-inset-bottom)); }
+.hud[data-hud='phone'] { --l: max(14px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: calc(env(safe-area-inset-top) + 12px); --b: max(8px, env(safe-area-inset-bottom)); }
+.hud[data-hud='short'] { --l: max(16px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: 10px; --b: max(12px, calc(env(safe-area-inset-bottom) - 6px)); }
+.hud, [data-touch-layer], .hud-edge { transition: opacity 180ms ease-out; }
+/* A menu, the forge, a trade or a chest has the screen: the HUD and the thumb controls step back whole. */
+/* !important: the HUD fades in with an inline opacity, and a mark on the compass says for itself that it is visible */
+:root:has(.menu-frame, .counter-frame, .victory, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge) { opacity: 0 !important; visibility: hidden; }
+
+.halo { text-shadow: 0 0 1px rgb(var(--ui-ink)), 0 0 3px rgb(var(--ui-ink) / 0.95), 0 1px 5px rgb(var(--ui-ink) / 0.8); }
+.halo svg, svg.halo { filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.85)); }
+.num { font-family: theme('fontFamily.display'); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── Vitals: the fire you carry, and the two bars that come out of it ── */
+.vitals { position: absolute; left: var(--l); bottom: var(--b); display: flex; align-items: flex-end; gap: 10px; }
+.vitals-bars { display: flex; flex-direction: column; gap: 7px; padding-bottom: 2px; }
+.hud:not([data-hud='keys']) .vitals { bottom: auto; top: var(--t); align-items: flex-start; }
+.hud:not([data-hud='keys']) .vitals-bars { flex-direction: column-reverse; }
+.fire { position: relative; width: 38px; height: 58px; flex: none; }
+.fire > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fire-cold { filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 1px 3px rgb(var(--ui-ink) / 0.8)); }
+.fire-lit { position: absolute; inset: 0; transition: clip-path 420ms cubic-bezier(0.2, 0, 0, 1); }
+.fire-lit > svg { width: 100%; height: 100%; }
+.fire[data-full='true'] { filter: drop-shadow(0 0 14px rgb(var(--ui-ember) / 0.85)); }
+.vital { display: flex; align-items: center; gap: 9px; height: 13px; }
+.vital-track { position: relative; height: 100%; overflow: hidden; background: rgb(var(--ui-ink) / 0.62); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.72), 0 2px 7px rgb(var(--ui-ink) / 0.5);
+  clip-path: polygon(-4px -4px, calc(100% - 5px) -4px, calc(100% + 4px) 5px, calc(100% + 4px) calc(100% + 4px), -4px calc(100% + 4px)); }
+.vital-fill, .vital-lost { position: absolute; inset: 0; transform-origin: 0 50%; }
+.vital-fill { transition: transform 180ms ease-out; }
+.vital-lost { background: rgb(var(--ui-text) / 0.85); transition: transform 700ms cubic-bezier(0.5, 0, 0.2, 1) 260ms; }
+.vital-health .vital-track { width: 216px; }
+.vital-health .vital-fill { background: linear-gradient(180deg, #FF9384, #EF5145 45%, #C93630); }
+.vital-mana { height: 8px; }
+.vital-mana .vital-track { width: 164px; }
+.vital-mana .vital-fill { background: linear-gradient(180deg, #A9E2FF, #4FB4EE 45%, #2D86C6); }
+.vital-num { font-size: 17px; line-height: 13px; transition: opacity 500ms ease-out; }
+.vital-mana .vital-num { font-size: 15px; line-height: 8px; }
+.vital-low .vital-track { animation: vital-low 0.9s ease-in-out infinite; }
+@keyframes vital-low { 50% { box-shadow: 0 0 0 1.5px rgb(var(--ui-danger)), 0 0 16px rgb(var(--ui-danger) / 0.9); } }
+.hud[data-hud='tall'] .vital-health .vital-track { width: 190px; }
+.hud[data-hud='tall'] .vital-mana .vital-track { width: 146px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .fire { width: 28px; height: 42px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .vitals { gap: 8px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .vitals-bars { padding-top: 4px; gap: 7px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .vital { height: 11px; gap: 6px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .vital-mana { height: 7px; }
+.hud[data-hud='phone'] .vital-health .vital-track { width: 104px; }
+.hud[data-hud='phone'] .vital-mana .vital-track { width: 82px; }
+.hud[data-hud='short'] .vital-health .vital-track { width: 128px; }
+.hud[data-hud='short'] .vital-mana .vital-track { width: 100px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .vital-num { font-size: 15px; }
+
+/* The powers in hand: a round each, dark until the fire can pay for it, the wait on it swept away clockwise */
+.powers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 7px; }
+.hud:not([data-hud='keys']) .powers { margin: 5px 0 0; gap: 6px; }
+.power { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: rgb(var(--ui-text) / 0.6);
+  background: rgb(var(--ui-ink) / 0.58); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-line-raise) / 0.4), 0 2px 7px rgb(var(--ui-ink) / 0.45); }
+.power[data-lit='true'] { color: rgb(var(--ui-accent-raise)); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-accent) / 0.95), 0 0 12px rgb(var(--ui-ember) / 0.45);
+  background: radial-gradient(circle at 50% 118%, rgb(var(--ui-ember) / 0.75), transparent 68%), rgb(var(--ui-ink) / 0.62); }
+.power[data-earned] { color: rgb(var(--ui-magic)); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-magic) / 0.7), 0 2px 7px rgb(var(--ui-ink) / 0.45); }
+.frost { color: rgb(var(--ui-spell-ice) / 0.35); } .frost > i { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(var(--ui-spell-ice)); transition: clip-path 260ms ease-out; }
+.frost[data-full='true'] { box-shadow: inset 0 0 0 1.5px rgb(var(--ui-spell-ice)), 0 0 16px rgb(var(--ui-spell-ice) / 0.9); } .frost[data-full='true'] > i { color: #fff; }
+.power-key { position: absolute; right: -5px; bottom: -5px; font: 700 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
+.power-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: conic-gradient(rgb(var(--ui-ink) / 0.78) calc(var(--sweep, 0) * 1turn), transparent 0); }
+.hud:not([data-hud='keys']) .power { width: 28px; height: 28px; }
+/* a phone's compass begins where a row of them would run, so there they hang under the fire */
+.hud[data-hud='phone'] .powers { position: absolute; left: 0; top: 48px; flex-direction: column; margin: 0; }
+
+/* ── The bar: nine blocks, the spell in hand beside them, the level's thread of fire over them ── */
+.belt { position: absolute; left: 50%; bottom: var(--b); transform: translateX(-50%); transform-origin: 50% 100%; display: flex; align-items: flex-end; gap: 16px; pointer-events: auto; }
+.belt-slots { display: flex; gap: 5px; }
+.belt-slot { width: 46px; cursor: pointer; --edge: rgb(var(--ui-line-raise) / 0.34); --fill: rgb(var(--ui-ink) / 0.5); transition: transform 130ms cubic-bezier(0.2, 0, 0, 1); }
+.belt-slot.slot-lit { transform: translateY(-5px); }
+.belt-slot[data-empty='true'] svg { opacity: 0.32; }
+.belt-n { position: absolute; right: 4px; bottom: 2px; font-size: 16px; line-height: 1; }
+.hud:is([data-hud='phone'], [data-hud='short']) .belt-n { font-size: 19px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .belt-level { font-size: 20px; }
+.belt-xp { position: absolute; left: 0; right: 0; bottom: calc(100% + 9px); display: flex; align-items: center; gap: 9px; pointer-events: none; }
+.belt-level { font-size: 18px; line-height: 14px; color: rgb(var(--ui-accent-raise)); }
+.belt-thread { position: relative; flex: 1; height: 3px; background: rgb(var(--ui-ink) / 0.6); box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.45); }
+.belt-thread > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); box-shadow: 0 0 8px rgb(var(--ui-ember) / 0.8); transition: width 400ms cubic-bezier(0.2, 0, 0, 1); }
+.belt-thread > i::after { content: ''; position: absolute; right: -2px; top: -1px; width: 5px; height: 5px; background: rgb(var(--ui-accent-raise)); }
+.belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 1.7s ease-in both; }
+@keyframes belt-name { 0% { opacity: 0; transform: translateY(4px); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.belt-spell { position: absolute; left: calc(100% + 16px); bottom: -3px; }
+.hud:not([data-hud='keys']) .belt-slot { width: 48px; }
+.hud:not([data-hud='keys']) .belt-slots { gap: 6px; }
+.hud[data-hud='phone'] .belt { transform: translateX(-50%) scale(0.72); }
+.hud:is([data-hud='phone'], [data-hud='short']) .belt-xp { bottom: calc(100% + 7px); }
+@media (max-width: 920px) { .hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.72); } }
+@media (max-width: 1120px) { .hud[data-hud='keys'] .belt { transform: translateX(-50%) scale(0.86); } }
+@media (max-width: 1020px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
+
+/* ── The way: the compass strip, what to do, and a clue when one is held ── */
+.way { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: min(420px, calc(100vw - 480px)); min-width: 200px; }
+.way::before { content: ''; position: absolute; z-index: -1; left: -130px; right: -130px; top: -56px; height: 190px; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.44), rgb(var(--ui-ink) / 0.3) 42%, transparent); }
+.compass { position: relative; width: 100%; height: 32px; overflow: hidden; }
+.compass-horizon { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
+.compass-ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, rgb(var(--ui-text) / 0.75) 0 1.5px, transparent 1.5px var(--tick, 35px)); background-position-x: var(--at, 0px); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))); }
+.compass-mark { position: absolute; left: 0; bottom: 7px; height: 24px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 16px; line-height: 1; }
+.compass-mark[data-compass-label='cardinal'] { color: rgb(var(--ui-text) / 0.92); }
+.compass-pip { position: absolute; left: 0; bottom: 0; width: 3px; height: 7px; margin-left: -1.5px; background: currentColor; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.6); }
+.compass-turn { font-weight: 700; width: 9px; text-align: center; }
+.compass-mark[data-followed='true'] { color: rgb(var(--ui-magic)); font-weight: 700; }
+.compass-needle { width: 0; height: 0; margin-top: 3px; border: 5px solid transparent; border-top: 0; border-bottom: 6px solid rgb(var(--ui-accent-raise)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 0 5px rgb(var(--ui-ember))); }
+.objective { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 5px; font-size: 18px; line-height: 1.2; text-align: center; text-wrap: balance; }
+.objective small { font-size: 16px; color: rgb(var(--ui-accent-raise)); }
+.clue { display: flex; align-items: center; gap: 7px; margin-top: 5px; font-size: 16px; line-height: 1.2; font-weight: 600; color: #CDFBEF; text-align: center; text-wrap: balance; }
+.clue svg { flex: none; color: rgb(var(--ui-magic)); }
+@media (max-width: 1000px) { .hud:is([data-hud='tall'], [data-hud='keys']) .way { width: 300px; } }
+@media (max-width: 900px) { .hud[data-hud='tall'] .way { top: calc(var(--t) + 74px); width: 320px; } }
+.hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); width: 188px; min-width: 0; }
+.hud[data-hud='short'] .way { width: 214px; min-width: 0; }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.objective, .clue) { font-size: 15px; margin-top: 2px; }
+.hud[data-hud='short'] :is(.objective, .clue) { width: max-content; max-width: calc(100vw - 480px); }
+.hud:is([data-hud='phone'], [data-hud='short']) .objective small { font-size: 15px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .compass { height: 28px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .compass-mark { height: 21px; font-size: 15px; }
+
+/* ── The map: the land round you, and the sun or the moon going round it ── */
+.minimap { --map: 132px; position: absolute; right: calc(var(--r) + 6px); bottom: calc(var(--b) + 6px); width: var(--map); height: var(--map); }
+.minimap canvas { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.75), 0 3px 14px rgb(var(--ui-ink) / 0.6); }
+.minimap-sky { position: absolute; inset: -9px; border-radius: 50%;
+  background: conic-gradient(from 270deg, #F0813A, #FFD98A 14%, #FFE9B5 25%, #FFD98A 36%, #F0702F 50%, #3E5C9E 62%, #26375F 75%, #3E5C9E 88%, #F0813A);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); }
+.minimap-orbit { position: absolute; inset: -9px; }
+.minimap-orb { position: absolute; left: 50%; top: 2px; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: rgb(var(--ui-ink)); color: #FFDF94; box-shadow: 0 0 0 1.5px #FFDF94, 0 0 12px rgb(255 200 110 / 0.7); }
+[data-phase='night'] .minimap-orb { color: #C9DBFF; box-shadow: 0 0 0 1.5px #9DB8F2, 0 0 12px rgb(130 165 240 / 0.7); }
+[data-phase='dusk'] .minimap-orb { color: rgb(var(--ui-ember)); animation: dusk-orb 1.4s ease-in-out infinite; }
+@keyframes dusk-orb { 0%, 100% { box-shadow: 0 0 0 1.5px rgb(var(--ui-ember)), 0 0 8px rgb(var(--ui-ember) / 0.7); } 50% { box-shadow: 0 0 0 4px rgb(var(--ui-ember)), 0 0 22px rgb(var(--ui-ember)); } }
+.hud:not([data-hud='keys']) .minimap { bottom: auto; }
+.hud[data-hud='tall'] .minimap { --map: 118px; top: calc(var(--t) + 72px); }
+.hud[data-hud='phone'] .minimap { --map: 66px; top: calc(var(--t) + 66px); right: calc(var(--r) + 4px); }
+.hud[data-hud='short'] .minimap { --map: 62px; top: calc(var(--t) + 8px); right: calc(env(safe-area-inset-right) + 134px); }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.minimap-orb) { width: 18px; height: 18px; margin: -9px; }
+.hud:is([data-hud='phone'], [data-hud='short']) :is(.minimap-sky, .minimap-orbit) { inset: -7px; }
+
+.purse { position: absolute; top: var(--t); right: var(--r); display: flex; align-items: center; gap: 7px; font-size: 21px; line-height: 1; color: rgb(var(--ui-text)); }
+.purse-pop { display: inline-flex; animation: purse-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes purse-pop { 35% { transform: scale(1.45) translateY(-4px); } }
+.hud[data-hud='tall'] .purse { top: calc(var(--t) + 14px); right: calc(var(--r) + 122px); }
+.hud[data-hud='phone'] .purse { top: calc(var(--t) + 14px); right: calc(var(--r) + 112px); font-size: 18px; }
+.hud[data-hud='short'] .purse { top: calc(var(--t) + 82px); right: calc(env(safe-area-inset-right) + 134px); font-size: 17px; }
+
+/* ── The fight, under the way in its own column: the hold at a shrine, the one you aim at, the dragon ── */
+.fight { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 14px; width: min(520px, calc(100vw - 32px)); }
+.hud[data-hud='phone'] .fight { width: calc(100vw - 28px); gap: 10px; }
+.hud[data-hud='short'] .fight { width: 340px; gap: 6px; margin-top: 7px; }
+@media (max-width: 1120px) { .hud[data-hud='keys'] .fight { width: 420px; } }
+@media (max-width: 900px) { .hud[data-hud='tall'] .fight { width: 320px; } }
+.foe { width: 190px; }
+.foe-name { display: flex; align-items: baseline; justify-content: center; font: 600 18px/1.15 theme('fontFamily.display'); }
+.foe-line { position: relative; height: 5px; margin-top: 4px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.66); overflow: hidden; }
+.foe-line > i { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 160ms ease-out; background: linear-gradient(90deg, #C93630, #FF7A68); }
+.foe-line > .foe-lost { background: rgb(var(--ui-text) / 0.9); transition: transform 620ms cubic-bezier(0.5, 0, 0.2, 1) 240ms; }
+.foe[data-ally='true'] .foe-line > i:last-child { background: linear-gradient(90deg, #2F9A7D, #7FE9D3); }
+.boss { width: 100%; text-align: center; }
+.boss-name { font: 700 30px/1 theme('fontFamily.display'); letter-spacing: 0.01em; color: rgb(var(--ui-text)); }
+.boss-line { position: relative; height: 11px; margin: 7px 0 0; background: rgb(var(--ui-ink) / 0.7); box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.7), 0 3px 12px rgb(var(--ui-ink) / 0.6); }
+.boss-line > i { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 200ms ease-out; background: linear-gradient(180deg, #FF8E7B, #E0402F 50%, #A8231C); }
+.boss-line > .boss-lost { background: rgb(var(--ui-accent-raise)); transition: transform 800ms cubic-bezier(0.5, 0, 0.2, 1) 300ms; }
+.boss-notch { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: rgb(var(--ui-ink)); }
+.boss-balance { height: 4px; margin-top: 4px; overflow: hidden; background: rgb(var(--ui-ink) / 0.6); } .boss-balance > i { display: block; height: 100%; transform: scaleX(0); transform-origin: 50% 50%; transition: transform 100ms linear; }
+.boss-ward { margin-top: 6px; font-size: 16px; line-height: 1.2; font-weight: 600; color: #CDFBEF; }
+.hud:is([data-hud='phone'], [data-hud='short']) .boss-name { font-size: 21px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .boss-line { height: 8px; margin-top: 5px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .boss-ward { font-size: 15px; margin-top: 4px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .foe-name { font-size: 16px; }
+.hold { width: 300px; max-width: 100%; text-align: center; font-size: 17px; line-height: 1.2; color: rgb(var(--ui-text)); }
+.hold[data-outside='true'] { color: rgb(var(--ui-danger)); }
+.hold-line { height: 7px; margin-top: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.66); }
+.hold-line > i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, rgb(var(--ui-accent-deep)), rgb(var(--ui-accent-raise))); }
+.hold[data-outside='true'] .hold-line > i { background: rgb(var(--ui-danger)); }
+
+/* ── News: one stack, at the left edge, away from the sight and the thumbs ── */
+.news { position: absolute; left: 0; top: var(--t); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(340px, calc(50vw - 240px)); min-width: 220px; }
+.news .notice { width: fit-content; max-width: 100%; padding: 8px 40px 8px max(16px, env(safe-area-inset-left)); font-size: 17px; line-height: 1.25; font-weight: 500; }
+.news .notice > svg { flex: none; }
+.news .notice > span { color: rgb(var(--ui-text)); }
+.hud[data-hud='tall'] .news { top: calc(var(--t) + 118px); max-width: 300px; }
+@media (max-width: 900px) { .hud[data-hud='tall'] .news { min-width: 0; max-width: calc(50vw - 172px); } }
+.hud[data-hud='short'] .news { top: calc(var(--t) + 74px); max-width: 238px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .notice { font-size: 15px; padding-block: 6px; }
+.hud[data-hud='short'] .news .notice { padding-right: 20px; padding-block: 5px; line-height: 1.2; }
+.hud[data-hud='phone'] .news { position: static; max-width: 100%; align-self: flex-start; margin-left: -14px; }
+
+/* ── What Talk would do here ── */
+.act { position: absolute; left: 50%; top: calc(50% + 62px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 21px/1 theme('fontFamily.display'); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
+.act .keycap { font-size: 16px; }
+@keyframes act-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+button.act { top: calc(50% + 44px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  --edge: rgb(var(--ui-accent)); --fill: radial-gradient(120% 120% at 50% 120%, rgb(var(--ui-ember) / 0.6), transparent 72%), rgb(var(--ui-ink) / 0.72); }
+.hud[data-hud='short'] button.act { top: calc(50% + 32px); font-size: 18px; padding-block: 7px 8px; }
+/* a long name must end short of the thumb's column */
+.hud[data-hud='phone'] button.act { left: calc(50% - 22px); font-size: 18px; gap: 7px; padding-inline: 11px 15px; }
+button.act.cut { position: absolute; }
+.act[data-away], button.act[data-away] { top: auto; bottom: calc(var(--b) + 96px); font-size: 18px; opacity: 0.86; }
+
+/* ── What someone says ── */
+.says { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); z-index: 30; transform: translateX(-50%); width: min(560px, calc(100vw - 36px)); padding: 16px 26px 17px; text-align: center;
+  background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.72) 52%, transparent); }
+.says-who { font: 700 22px/1.1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
+.says-line { margin-top: 6px; font-size: 19px; line-height: 1.35; text-wrap: pretty; }
+.says-next { margin-top: 8px; font-size: 16px; color: rgb(var(--ui-magic)); }
+/* thumbs hold the bottom, so there it is said at the top, in place of the errand and the fight for as long as it takes */
+.hud:not([data-hud='keys']) .says { bottom: auto; top: calc(var(--t) + 44px); }
+.hud:not([data-hud='keys']):has(.says) :is(.objective, .clue, .fight) { visibility: hidden; }
+.hud[data-hud='phone'] .says { top: calc(var(--t) + 128px); padding: 18px 20px; }
+.hud[data-hud='short'] .says { top: calc(var(--t) + 34px); padding: 8px 26px; width: min(440px, calc(100vw - 420px)); }
+@media (max-width: 900px) { .hud[data-hud='tall'] .says { top: calc(var(--t) + 122px); } }
+.hud:is([data-hud='phone'], [data-hud='short']) .says-who { font-size: 18px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .says-line { font-size: 16px; line-height: 1.25; margin-top: 3px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .says-next { font-size: 15px; margin-top: 4px; }
+
+.travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
+
+/* ── Something won: a mission's power or its guardian, named for a few seconds ── */
+/* A fish on the line: its strain under the sight, and what to do about it in two words. Then what came up. */
+.line-gauge { position: absolute; left: 50%; top: calc(50% + 46px); width: 200px; margin-left: -100px; text-align: center; font: 700 22px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-text)); }
+.line-gauge > :last-child { margin-top: 8px; white-space: nowrap; }
+.line-gauge[data-taut='true'] .hold-line > i { background: rgb(var(--ui-danger)); }
+.catch { position: absolute; left: 50%; top: 22%; width: min(440px, 88vw); transform: translateX(-50%); padding: 20px 36px 22px; display: grid; justify-items: center; gap: 8px; text-align: center; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.82), rgb(var(--ui-ink) / 0.55) 58%, transparent); animation: page-in 320ms ease-out; }
+.catch h3 { font: 700 34px/1.05 theme('fontFamily.display'); text-shadow: 0 0 26px currentColor; text-wrap: balance; } .catch small { font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
+.catch p { display: flex; gap: 20px; font-size: 19px; font-weight: 700; color: rgb(var(--ui-text)); } .catch p > span { display: inline-flex; align-items: center; gap: 6px; }
+.hud:is([data-hud='phone'], [data-hud='short']) .catch { padding: 8px 20px 12px; gap: 5px; } .hud:is([data-hud='phone'], [data-hud='short']) .catch h3 { font-size: 26px; } .hud[data-hud='short'] .catch { top: 15%; }
+.earned { position: absolute; left: 50%; top: 25%; width: min(520px, 88vw); transform: translateX(-50%); padding: 22px 40px 26px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
+.earned h3 { font: 700 34px/1.05 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 26px rgb(var(--ui-ember) / 0.9); text-wrap: balance; }
+.earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
+.earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
+.hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
+.hud[data-hud='short'] .earned { top: 17%; width: min(420px, calc(100vw - 420px)); }
+
+/* ── First steps: the keys a new player needs, once ── */
+.keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
+.keys-card > span { display: flex; align-items: center; gap: 7px; }
+.keys-card .keycap { font-size: 14px; }
+
+/* ── The sight ── */
+.sight { position: absolute; left: 50%; top: 50%; z-index: 30; width: 26px; height: 26px; margin: -13px; pointer-events: none; }
+.sight-cross { position: absolute; inset: 0; transition: transform 110ms cubic-bezier(0.2, 0, 0, 1); }
+.sight-cross > i { position: absolute; left: 50%; top: 50%; background: var(--sight); box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.55); transition: background 110ms; }
+.sight-cross > i:nth-child(1), .sight-cross > i:nth-child(2) { width: 2px; height: 6px; margin-left: -1px; }
+.sight-cross > i:nth-child(1) { margin-top: -10px; } .sight-cross > i:nth-child(2) { margin-top: 4px; }
+.sight-cross > i:nth-child(3), .sight-cross > i:nth-child(4) { width: 6px; height: 2px; margin-top: -1px; }
+.sight-cross > i:nth-child(3) { margin-left: -10px; } .sight-cross > i:nth-child(4) { margin-left: 4px; }
+.sight-cross > i:nth-child(5) { width: 2px; height: 2px; margin: -1px; }
+.sight-ring { position: absolute; inset: 0; border: 2px solid var(--sight); border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.5), inset 0 0 0 1px rgb(var(--ui-ink) / 0.5); display: none; }
+.sight-armed { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid rgb(var(--ui-resonance)); box-shadow: 0 0 14px rgb(var(--ui-resonance) / 0.8), inset 0 0 10px rgb(var(--ui-resonance) / 0.4); animation: armed 1.6s ease-in-out infinite; }
+@keyframes armed { 50% { transform: scale(1.12); opacity: 0.7; } }
+
+/* ── A level gained; a little experience gained ── */
+.levelup { position: absolute; left: 0; right: 0; top: 24%; text-align: center; }
+.levelup-n { font: 700 clamp(46px, 7vw, 76px)/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 2px rgb(var(--ui-ink)), 0 2px 10px rgb(var(--ui-ink) / 0.9), 0 0 46px rgb(var(--ui-ember)); }
+.levelup-rule { width: min(420px, 66vw); height: 5px; margin: 12px auto 0; background: linear-gradient(rgb(var(--ui-accent-raise)), rgb(var(--ui-accent-raise))) 50% 50% / 5px 5px no-repeat, linear-gradient(90deg, transparent, rgb(var(--ui-accent)) 46%, transparent 46% 54%, rgb(var(--ui-accent)) 54%, transparent) 50% 50% / 100% 1.5px no-repeat; }
+.gain { position: absolute; left: 50%; bottom: calc(var(--b) + 92px); font: 600 19px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
+
+/* ── The end of a run, and the end of the story ── */
+.over { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; padding: 24px; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
+  background: radial-gradient(60% 56% at 50% 62%, rgb(70 20 8 / 0.66), transparent), rgb(var(--ui-ink) / 0.84); }
+.over-won { background: radial-gradient(64% 60% at 50% 60%, rgb(150 82 18 / 0.6), transparent), rgb(var(--ui-ink) / 0.72); }
+.over-fire { position: relative; width: 74px; height: 92px; margin-bottom: 4px; }
+.over-fire .fire { position: absolute; left: 7px; bottom: 0; width: 60px; height: 90px; }
+.over h1 { margin: 0; font: 700 clamp(52px, 9vw, 92px)/0.98 theme('fontFamily.display'); letter-spacing: -0.005em; }
+.over p { margin: 0; max-width: 30em; font-size: 20px; line-height: 1.35; color: rgb(var(--ui-text) / 0.86); text-wrap: balance; }
+.over-run { display: flex; gap: 34px; margin: 6px 0 16px; font: 600 22px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); font-variant-numeric: tabular-nums; }
+.over .btn { min-width: 240px; padding: 14px 34px 15px; font-size: 26px; }
+@media (max-height: 460px) { .over { gap: 7px; } .over-fire { display: none; } .over h1 { font-size: 46px; } .over p { font-size: 17px; } .over-run { margin: 2px 0 8px; font-size: 18px; } .over .btn { padding-block: 10px 11px; font-size: 22px; } }
+
+/* ── Thumbs: round, dark glass, our own glyphs ── */
+.tb { position: absolute; display: grid; place-items: center; border-radius: 50%; color: rgb(var(--ui-text)); background: radial-gradient(circle at 50% 24%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.55) 72%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--ui-text) / 0.38), 0 2px 10px rgb(var(--ui-ink) / 0.45); transition: transform 90ms ease-out, box-shadow 120ms, background 120ms; }
+.tb svg { filter: drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.9)); }
+.tb-main { color: rgb(var(--ui-accent-raise)); box-shadow: inset 0 0 0 2px rgb(var(--ui-accent) / 0.85), 0 3px 14px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 118%, rgb(var(--ui-ember) / 0.55), transparent 66%), radial-gradient(circle at 50% 24%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.6) 72%); }
+.tb-spell { color: rgb(var(--spell)); box-shadow: inset 0 0 0 2px rgb(var(--spell) / 0.8), 0 2px 10px rgb(var(--ui-ink) / 0.45); }
+.tb-spell[data-active='true'] { background: radial-gradient(circle at 50% 118%, rgb(var(--spell) / 0.7), transparent 70%), rgb(var(--ui-ink) / 0.7); }
+.tb[data-locked='true'] { color: rgb(var(--ui-text) / 0.55); }
+.tb-dot { position: absolute; top: 3px; right: 3px; width: 11px; height: 11px; border-radius: 50%; background: rgb(var(--ui-accent)); box-shadow: 0 0 0 2px rgb(var(--ui-ink)); opacity: 0; }
+.tb-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
+.tb-charge { position: absolute; inset: -4px; border-radius: 50%; opacity: 0; -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask-image: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+.tb-name { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 1; white-space: nowrap; }
+.stick { border-radius: 50%; background: radial-gradient(circle, rgb(var(--ui-ink) / 0.16), rgb(var(--ui-ink) / 0.4) 98%); box-shadow: inset 0 0 0 2px rgb(var(--ui-text) / 0.34), 0 2px 12px rgb(var(--ui-ink) / 0.3); }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 50% 28%, rgb(var(--ui-text) / 0.92), rgb(var(--ui-text) / 0.6)); box-shadow: 0 3px 12px rgb(var(--ui-ink) / 0.55), inset 0 0 0 2px rgb(var(--ui-text) / 0.9); }
+/* the drawn buttons are glyphs under transparent hit-areas (ui/TouchControls.jsx): a press shows on the glyph */
+[data-touch-layer]:has([data-testid='touch-action']:active) [data-testid='touch-action-glyph'],
+[data-touch-layer]:has([data-testid='touch-cast']:active) [data-testid='touch-cast-glyph'],
+[data-touch-layer]:has([data-testid='touch-dodge']:active) [data-testid='touch-dodge-glyph'],
+[data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vital-low .vital-track, .minimap-orb, .sight-armed, .act, .belt-name { animation: none !important; }
+  .belt-name { display: none; }
+  .vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .tb { transition: none; }
+}
+.objective > span { display: inline-block; }
+.objective > span::first-letter { text-transform: uppercase; }
+.belt-spell .spell-ring { background: radial-gradient(circle at 50% 120%, rgb(var(--spell) / 0.5), transparent 68%), rgb(var(--ui-ink) / 0.6); }

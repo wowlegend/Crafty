@@ -19,6 +19,9 @@ export interface Trail extends Spot {
   readonly cost: number;
 }
 
+/** The standing stones of a windy leg, each a dash from the last. */
+export const stonesOf = (a: Spot, b: Spot) => [0.3, 0.68].map((k, i) => ({ x: a.x + (b.x - a.x) * k + (i ? 1.2 : -1.2), z: a.z + (b.z - a.z) * k + (i ? -1 : 1) }));
+
 const RINGS = [330, 370, 410, 450];
 const BEARINGS = 24;
 export const STEP_M = 27;

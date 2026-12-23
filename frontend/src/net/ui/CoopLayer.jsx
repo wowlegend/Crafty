@@ -6,7 +6,6 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button } from '../../ui/primitives/index.js';
-import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
 import { getInput } from '../../input/inputState';
 import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
@@ -63,7 +62,7 @@ function Party() {
     <div className="pointer-events-none absolute left-4 top-1/3 z-30 flex flex-col gap-3" data-testid="coop-party">
       {friends.filter((f) => f.here).map((f) => (
         <div key={f.id} className="w-36">
-          <div className="flex items-center gap-2 text-sm font-semibold text-text" style={ON_WORLD_TEXT}>
+          <div className="flex items-center gap-2 text-base font-semibold text-text halo">
             <span className="h-3 w-3 flex-none rotate-45 border-2 border-ink" style={{ background: colourHex(f.colour) }} />
             <span className="truncate">{nameText(f.name, locale)}</span>
           </div>
