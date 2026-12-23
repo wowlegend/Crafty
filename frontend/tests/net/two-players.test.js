@@ -707,6 +707,23 @@ describe('one crowd of monsters', () => {
     expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
   });
 
+  it('fire a friend pours on a crowd of sixteen wounds every one of them for all of it', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 10, z: 0 });
+    const ids = Array.from({ length: 16 }, (_, i) => host.spawn('zombie', 14 + (i % 4), Math.floor(i / 4)));
+    for (const id of ids) Object.assign(host.mob(id), { maxHealth: 5000, health: 5000 });
+    await w.seconds(1);
+    const { damageMob } = friend.game.methods.GameMethods;
+    for (let i = 0; i < 30; i++) {
+      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot', false);
+      await w.seconds(0.1);
+    }
+    await w.seconds(0.4);
+    const here = ids.map((id) => host.mob(id).health);
+    expect(here).toEqual(ids.map((id) => friend.mob(id).health));
+    expect(Math.max(...here)).toBeLessThanOrEqual(5000 - 30 * 2 * 3);
+  });
+
   it('one soaked before the friend came near is wet on their screen too', async () => {
     const { host, friend } = w;
     friend.go({ x: 200, z: 0 });
