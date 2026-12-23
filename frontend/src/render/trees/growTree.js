@@ -390,7 +390,7 @@ const GROW = {
       t.tube([[Math.cos(a) * 0.25, h, Math.sin(a) * 0.25], [Math.cos(a) * 0.62, h * 0.42, Math.sin(a) * 0.62], [Math.cos(a + 0.08) * R * 0.75, 0.22, Math.sin(a + 0.08) * R * 0.75], [Math.cos(a + 0.14) * R * 1.25, -0.35, Math.sin(a + 0.14) * R * 1.25]], (u) => lerp(0.16, 0.13, u), { sides: 6, rings: 6 });
     });
     carry(t, line, { r: 0.17, from: [0.5, 0.99], rise: 0.4 });
-    t.crown({ layers: [LAYER.jungle, LAYER.broad], ...LEAF.jungle, per: 1.2, size: 1.45, tilt: 0.55 });
+    t.crown({ layers: [LAYER.jungle, LAYER.broad], ...LEAF.jungle, per: 1.5, size: 1.28, tilt: 0.55 });
     hangVines(t, level === 2 ? 4 : 12, 2.2, 5.5);
     return t;
   },

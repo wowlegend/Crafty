@@ -41,7 +41,7 @@ class TreeLighting extends LightingModel {
     const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.42, 0.56, 0.62), leaf);
     const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.3, leaf));
     // A sunlit crown is full of light that has already been through a leaf or two: it fills the shade under it.
-    const filled = key.mul(mix(vec3(0.03), vec3(0.17, 0.2, 0.075), leaf)).mul(ao.mul(0.75).add(0.25));
+    const filled = key.mul(mix(vec3(0.03), vec3(0.15, 0.2, 0.1), leaf)).mul(ao.mul(0.75).add(0.25));
     reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).div(Math.PI));
   }
 }
@@ -132,7 +132,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       const n = normalize(worldN);
       const foot = smoothstep(0, 5, positionWorld.y.sub(varying(at.y, 'vFoot'))).oneMinus();
       const m = dot(n, SHADED).mul(0.55).add(n.y.mul(0.5)).add(foot.mul(0.32)).add(texel.g.mul(0.75)).sub(0.86);
-      return smoothstep(0, 0.22, m).mul(through);
+      return smoothstep(0, 0.16, m.add(texel.r.sub(0.5).mul(0.5))).mul(through);
     });
 
     this.colorNode = Fn(() => {
@@ -144,7 +144,7 @@ export class TreeNodeMaterial extends NodeMaterial {
       // One tree from the next.
       const own = leafy.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))).mul(look2.y);
       const wood = c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))).mul(mix(1, look2.y, 0.6));
-      const green = mix(vec3(0.075, 0.14, 0.032), vec3(0.24, 0.32, 0.07), texel.g).mul(v.mul(0.5).add(1.05));
+      const green = mix(vec3(0.075, 0.14, 0.032), vec3(0.24, 0.32, 0.07), texel.g).mul(v.mul(0.8).add(1.05));
       return vec4(mix(mix(wood, green, mossed().mul(0.85)), own, leaf), 1);
     })();
 
