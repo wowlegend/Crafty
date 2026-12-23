@@ -2,8 +2,7 @@ import { TIER_RING, MAX_TIER } from './zoneTier.js';
 
 // S9: the Blight Heart -- a FIXED, foreshadowed far-frontier lair (NOT a random ambush). The same coord
 // every game (the world seed is fixed), so it is a learnable destination you see on the horizon + journey
-// toward. Pure (no state) -> unit-testable and capture-safe (its monolith, landmarkShapes.js, stands on the
-// skyline of a capture frame, but its light is real-play only). Sits deep in the top zone tier (the most dangerous ring) at a fixed bearing,
+// toward. Pure (no state) -> unit-testable and capture-safe (its lair, landmarkDesigns.js, stands on the skyline). Sits deep in the top zone tier (the most dangerous ring) at a fixed bearing,
 // so it reads as "the dark thing at the edge of the world" that the whole run builds toward.
 // The compass marker (S9b) + the boss spawn (S9b) both consume this one source.
 export const BLIGHT_RADIUS = TIER_RING * MAX_TIER; // 256 * 4 = 1024 blocks -> the outer edge of the deepest tier (pulled in from 1280 2026-06-18: the journey was too long — Kevin). All consumers (boss spawn, FarBeacon, compass, minimap) read blightHeartSite() so they move together.

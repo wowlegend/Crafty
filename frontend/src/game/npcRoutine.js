@@ -23,12 +23,13 @@ export function routinePosition(home, t, isDay) {
  * lerp two lines later. The object-returning form stays for the callers that run once.
  *
  * @param {{x:number,z:number}} out
+ * @param {number} [roam] how far from home the loop runs, metres: a post between walls has less room (world/hubLayout.js)
  */
-export function routinePositionInto(out, homeX, homeZ, t, isDay) {
+export function routinePositionInto(out, homeX, homeZ, t, isDay, roam = PATROL_R) {
   if (!isDay) { out.x = homeX; out.z = homeZ; return out; }
   const a = (t * 0.25) % (Math.PI * 2);
-  out.x = homeX + Math.cos(a) * PATROL_R;
-  out.z = homeZ + Math.sin(a) * PATROL_R;
+  out.x = homeX + Math.cos(a) * roam;
+  out.z = homeZ + Math.sin(a) * roam;
   return out;
 }
 

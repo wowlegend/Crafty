@@ -27,12 +27,13 @@ export const HUB_BUILDINGS = [
   { kind: 'watchtower', pos: [-10, 11], rot: facing(-10, 11, 0.5, 1.5) }, // the warden's
 ];
 
-// A person stands where they work, clear of every wall in HUB_WALLS, and looks to the square.
+// A person stands where they work, clear of every wall in HUB_WALLS, and looks to the square. By day they potter about
+// their post in a circle of `roam` metres (game/npcRoutine.js), which must stay clear of the walls too.
 export const HUB_NPC_ANCHORS = [
-  { role: 'merchant', pos: [-11.4, -6.45], facing: facing(-12, -7, -1.5, -2.5) }, // behind his counter, under the awning
-  { role: 'smith', pos: [12.3, -6.85], facing: facing(12, -8, 1.5, -2.5) },       // between her fire and her anvil
-  { role: 'guide', pos: [-6.5, 9.1], facing: facing(-6.5, 9.1) },                 // at the foot of his tower
-  { role: 'healer', pos: [8.5, 9.3], facing: facing(8.5, 9.3) },                  // at the end of her garden
+  { role: 'merchant', roam: 0.35, pos: [-11.4, -6.45], facing: facing(-12, -7, -1.5, -2.5) }, // behind his counter, under the awning
+  { role: 'smith', roam: 0.3, pos: [12.3, -6.85], facing: facing(12, -8, 1.5, -2.5) },       // between her fire and her anvil
+  { role: 'guide', roam: 1.0, pos: [-6.5, 9.1], facing: facing(-6.5, 9.1) },                 // at the foot of his tower
+  { role: 'healer', roam: 0.8, pos: [8.5, 9.3], facing: facing(8.5, 9.3) },                  // at the end of her garden
 ];
 
 /**

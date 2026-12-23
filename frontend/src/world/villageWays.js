@@ -1,0 +1,105 @@
+// villageWays.js: the way to the Hearth's fire between the village's walls, for whatever walks there from outside (the
+// siege, night/siegeRun.js). A mob steers on a grid 9 m across (game/localPath.js), which cannot see round a house, so
+// a marcher sent straight at the fire from behind the lodge would press on its back wall all night. Pure: laid once from
+// world/hubLayout.js's own walls, on a grid of one-metre cells, and never saved.
+import { HUB_BUILDINGS, HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, HUB_FIRE } from './hubLayout.js';
+
+/** Metres from the fire the ways run: past the ring the siege stands up on. */
+export const WAYS_REACH_M = 34;
+const N = WAYS_REACH_M * 2 + 1;
+/** What stands lower than this is stepped over (game/localPath.js STEP_UP), and this much room is kept from a wall. */
+const STEP = 1.1;
+const ROOM = 0.75;
+
+const cellX = (x) => Math.floor(x - HUB_FIRE.x) + WAYS_REACH_M;
+const cellZ = (z) => Math.floor(z - HUB_FIRE.z) + WAYS_REACH_M;
+const midX = (i) => HUB_FIRE.x + i - WAYS_REACH_M + 0.5;
+const midZ = (j) => HUB_FIRE.z + j - WAYS_REACH_M + 0.5;
+
+/** The village's walls on the ground plane: [{ x, z, c, s, hx, hz }], a box turned by the angle of cosine c and sine s. */
+export function villageFootprints() {
+  const out = [];
+  const add = (kind, x, z, yaw) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (const b of HUB_WALLS[kind] || HUB_PROP_WALLS[kind] || []) {
+      if (b.at[1] + b.half[1] < STEP || b.at[1] - b.half[1] > 2) continue;
+      out.push({ kind, x: x + b.at[0] * c + b.at[2] * s, z: z - b.at[0] * s + b.at[2] * c, c, s, hx: b.half[0], hz: b.half[2] });
+    }
+  };
+  for (const b of HUB_BUILDINGS) add(b.kind, b.pos[0] + 0.5, b.pos[1] + 0.5, b.rot);
+  for (const p of HUB_PROPS) if (p.at) add(p.kind, p.at[0], p.at[1], p.yaw || 0);
+  return out;
+}
+
+/** Metres from (x, z) to a footprint, 0 inside it. */
+export function footprintDistance(f, x, z) {
+  const dx = x - f.x, dz = z - f.z;
+  return Math.hypot(Math.max(0, Math.abs(dx * f.c - dz * f.s) - f.hx), Math.max(0, Math.abs(dx * f.s + dz * f.c) - f.hz));
+}
+
+let field = null;
+function lay() {
+  const walls = villageFootprints();
+  const shut = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (walls.some((f) => footprintDistance(f, midX(i), midZ(j)) < ROOM)) shut[i + j * N] = 1;
+  // Steps to the fire from every open cell, breadth first in rings of equal cost (a diagonal costs 7 to a side's 5).
+  const cost = new Int32Array(N * N).fill(1 << 30), next = new Int32Array(N * N).fill(-1);
+  const start = cellX(HUB_FIRE.x) + cellZ(HUB_FIRE.z) * N;
+  shut[start] = 0;
+  cost[start] = 0;
+  const rings = [[start]];
+  for (let c = 0; c < rings.length; c++) {
+    for (const at of rings[c] || []) {
+      if (cost[at] !== c) continue;
+      const i = at % N, j = (at - i) / N;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const a = i + di, b = j + dj;
+        if ((!di && !dj) || a < 0 || b < 0 || a >= N || b >= N || shut[a + b * N]) continue;
+        if (di && dj && (shut[a + j * N] || shut[i + b * N])) continue;
+        const k = c + (di && dj ? 7 : 5);
+        if (k >= cost[a + b * N]) continue;
+        cost[a + b * N] = k;
+        next[a + b * N] = at;
+        (rings[k] ||= []).push(a + b * N);
+      }
+    }
+  }
+  field = { shut, next, cost };
+}
+
+/** Is the straight walk between two points clear of the walls? */
+function clear(ax, az, bx, bz) {
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12);
+  for (let k = 1; k <= n; k++) {
+    const i = cellX(ax + ((bx - ax) * k) / n), j = cellZ(az + ((bz - az) * k) / n);
+    if (i >= 0 && j >= 0 && i < N && j < N && field.shut[i + j * N]) return false;
+  }
+  return true;
+}
+
+/**
+ * Where a walker at (x, z) heads for the fire: the fire itself where the way is straight, else the furthest point of its
+ * way that it can walk straight to. The fire for a point past the ways' reach or inside a wall.
+ */
+export function wayToFire(x, z) {
+  if (!field) lay();
+  const i = cellX(x), j = cellZ(z);
+  if (i < 0 || j < 0 || i >= N || j >= N || clear(x, z, HUB_FIRE.x, HUB_FIRE.z)) return HUB_FIRE;
+  let at = i + j * N;
+  if (field.next[at] < 0) { // against a wall: to the open cell beside it that is nearest the fire
+    let near = -1;
+    for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) {
+      if (a < 0 || b < 0 || a >= N || b >= N || field.next[a + b * N] < 0) continue;
+      if (near < 0 || field.cost[a + b * N] < field.cost[near]) near = a + b * N;
+    }
+    return near < 0 ? HUB_FIRE : { x: midX(near % N), z: midZ((near - (near % N)) / N) };
+  }
+  let best = field.next[at];
+  while ((at = field.next[at]) >= 0) {
+    const a = at % N;
+    if (!clear(x, z, midX(a), midZ((at - a) / N))) break;
+    best = at;
+  }
+  const a = best % N;
+  return { x: midX(a), z: midZ((best - a) / N) };
+}

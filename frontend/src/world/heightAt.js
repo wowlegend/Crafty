@@ -29,7 +29,7 @@ export const HIGHLAND_AMP = 90;
 // Returns { continent, moisture, temperature, n, baseHeight }.
 export function computeHeight(noise2D, worldX, worldZ) {
   const c = naturalHeight(noise2D, worldX, worldZ);
-  c.baseHeight = landmarkGrade(noise2D, c.baseHeight, worldX, worldZ, (x, z) => naturalHeight(noise2D, x, z), LAIR_SITE);
+  c.baseHeight = landmarkGrade(noise2D, c, worldX, worldZ, (x, z) => naturalHeight(noise2D, x, z), LAIR_SITE);
   return c;
 }
 

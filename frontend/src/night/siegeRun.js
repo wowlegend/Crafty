@@ -20,6 +20,7 @@ import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
@@ -203,8 +204,10 @@ export function createSiegeDirector(deps) {
       if (e.routed) continue;
       const next = marchStep(tracks.get(e.id), { x: e.position.x, z: e.position.z, now: t, objective, player: p });
       tracks.set(e.id, next);
-      e.marchX = next.anchorX;
-      e.marchZ = next.anchorZ;
+      // To the Hearth it goes between the houses (world/villageWays.js); round a snag, or at the player, straight.
+      const way = next.mode === 'march' && objective.kind === 'hearth' ? wayToFire(e.position.x, e.position.z) : null;
+      e.marchX = way ? way.x : next.anchorX;
+      e.marchZ = way ? way.z : next.anchorZ;
     }
     for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
   };

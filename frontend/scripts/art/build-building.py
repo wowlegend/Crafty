@@ -18,6 +18,7 @@ import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 _spec = importlib.util.spec_from_file_location('placekit', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placekit.py'))
@@ -997,6 +998,7 @@ KINDS = {'lodge': lodge, 'forge': forge, 'stall': stall, 'watchtower': watchtowe
 
 # Triangles of the simple version drawn from a way off.
 FAR = {'lodge': 1500, 'hearth': 260, 'watchtower': 1100}
+FAR_PART = 1.3
 
 
 def main():
@@ -1015,7 +1017,6 @@ def main():
         pk.pack(out)
         pk.report(out, sum(len(m[6]) for m in models), sum(len(m[1]) for m in models))
         if len(argv) > 2:
-            import numpy as np
             P, N, C, ao, FX, I, o = [], [], [], [], [], [], 0
             for i, m in enumerate(models):
                 P.append(m[1] + np.array([(i % 5) * 5.5 - 11, (i // 5) * 6.5 - 6, 0 if m[0] != 'bunting' else 2.5])); N.append(m[2]); C.append(m[3]); ao.append(m[4]); FX.append(m[5]); I.append(m[6] + o); o += len(m[1])
@@ -1025,7 +1026,11 @@ def main():
     KINDS[kind](k)
     flat = kind in ('plaza', 'terrace')
     near = k.arrays(**{**shade, **({'reach': 0.5, 'seat': 0.0001} if flat else {})})
-    pk.write_glb(out, [('near', *near)] + ([] if flat else [('far', *pk.decimated(near, FAR.get(kind, 900)))]))
+    models = [('near', *near)]
+    if not flat:  # from a way off only the big things show: the small ones go, then the rest is thinned
+        k.parts = [p for p in k.parts if np.ptp(p.V, axis=0).max() > FAR_PART]
+        models.append(('far', *pk.decimated(k.arrays(**shade), FAR.get(kind, 900))))
+    pk.write_glb(out, models)
     pk.pack(out)
     pk.report(out, len(near[5]), len(near[0]))
     if len(argv) > 2:

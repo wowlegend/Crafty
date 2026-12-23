@@ -1,5 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
 // THE WORLD'S MOBS ARRIVE IN GROUPS (W3-A N3, encounters-siege plan Moves A and B). Once the night's chunk is in, the
 // spawner hands its anchors to the group placer (night/groupPlacement.js), which draws from the encounter table
@@ -12,7 +13,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // WHAT THIS DOES NOT CHECK: tier scaling and elites (tier 2 is 512 m out; src/night/groupPlacement.test.js covers them),
 // the ward (src/systems/spawnMob.test.js), and how groups look and move (an eye-level session, owed).
 
-const HEARTH = { x: 2.4, z: 2.4 };
+const HEARTH = HEARTH_BRAZIER;
 
 test('the refill and the boot ring stand groups from the encounter table', async ({ page }, testInfo) => {
   await bootDev(page);
