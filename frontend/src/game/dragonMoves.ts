@@ -56,7 +56,7 @@ export const DRAGON_MOVES = {
   // On the ground.
   bite: { stance: 'ground', windupMs: 520, reach: 5, arc: 90 * DEG, cooldownMs: 1300, hit: 1, parryable: true },
   tailSweep: { stance: 'ground', windupMs: 520, radius: 6.5, arc: 230 * DEG, cooldownMs: 2600, hit: 0.9, push: 24, lift: 8, parryable: true },
-  breath: { stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1700, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.3, parryable: false },
+  breath: { stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1760, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.2, parryable: false },
   charge: { stance: 'ground', holdMs: 650, speed: 17, length: 26, touch: 2.7, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true },
   roar: { stance: 'ground', windupMs: 900, radius: 9, cooldownMs: 9000, hit: 0.9, parryable: false },
   // 750 is the lava zone's own forming ring (render/BossEntity.jsx): placed as the move starts, so its ring is the warning.
@@ -229,10 +229,10 @@ export function fireballLands(at: Point, p: Point) {
   return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 
-/** How long `name` winds up on a player at `d` metres: a dash takes as long as the way to them. */
+/** How long `name` winds up on a player at `d` metres: a dash takes as long as the way to where it touches them, so its end is the blow. */
 export function windupMsFor(name: DragonMove, d: number) {
   const m = DRAGON_MOVES[name];
-  return 'dash' in m ? m.holdMs + (Math.min(d, m.length) / m.speed) * 1000 : m.windupMs;
+  return 'dash' in m ? m.holdMs + (Math.max(0, Math.min(d, m.length) - m.touch) / m.speed) * 1000 : m.windupMs;
 }
 
 /**
@@ -258,6 +258,12 @@ export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: num
   if (name === 'fireball' || name === 'diveBomb' || name === 'lava' || name === 'barrage') ev.at = { x: aim.x, z: aim.z };
   if (name === 'barrage') ev.radius = DRAGON_MOVES.barrage.spread;
   return ev;
+}
+
+/** How long the tell now showing is, ms: a dash's own, from as far off as it began. */
+export function tellMs(rec: Pick<BossCombat, 'move' | 'windupUntil' | 'castUntil'> & { moveFrom?: number }) {
+  const until = rec.windupUntil || rec.castUntil;
+  return rec.move && until > 0 ? (rec.moveFrom ? until - rec.moveFrom : DRAGON_MOVES[rec.move].windupMs) : 0;
 }
 
 function start(name: DragonMove, rec: BossCombat, ctx: DragonCtx, now: number): DragonEvent[] {
@@ -456,7 +462,7 @@ export function stepDragon(rec: BossCombat, ctx: DragonCtx, now: number): Dragon
     }
     if (isDash(name)) return dashing(name, rec, ctx, now);
     if (now < rec.nextTickAt) return NO_EVENTS;
-    rec.nextTickAt = now + DRAGON_MOVES[name].tickMs;
+    rec.nextTickAt += DRAGON_MOVES[name].tickMs; // from the last one due and not from this frame: as many licks on a slow machine
     if (!open(ctx) || !breathLands(rec, ctx.player)) return NO_EVENTS;
     rec.struck = true;
     return [{ type: 'strike', move: name, damage: ctx.damage * DRAGON_MOVES[name].hit, knockback: null }];
