@@ -77,7 +77,8 @@ export class PlayerFight {
   private look = 0;
   private step_ = 0;
   private stringUntil = 0;
-  private want: { act: Act; at: number; /** Made as this blow landed: it waits for its end, however long that is held. */ after: Move | null } | null = null;
+  /** `age`: how long the hand has had it, ms. */
+  private want: { act: Act; age: number } | null = null;
   private charging = false;
   private swung = false;
   /** The blow whose edge is live. */
@@ -153,7 +154,7 @@ export class PlayerFight {
   private going: number | null = null;
 
   /** A press: the blow goes now, or as soon as the one before it lets go. */
-  press(act: Act) { if (act === 'heavy') this.meant = false; const { move: m, ms } = this.me; this.want = { act, at: this.clock, after: m?.live.length && ms >= m.live[0][0] - 80 ? m : null }; this.busy = this.fought = this.clock; }
+  press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, age: 0 }; this.busy = this.fought = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
   /** No hand is at the controls: nothing that was held is held on to. */
@@ -306,6 +307,8 @@ export class PlayerFight {
       this.cut = m;
       if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
     }
+    // A press grows old in the hand's own time: not while the blade sticks in what it cut, nor faster than the blow it waits for.
+    if (this.want) this.want.age += Math.max(0, dt * 1000 - me.held) * (slow || 1);
     stepFighter(me, dt, this.near, this.landed, slow);
     // Whoever it was begun on is ended by it, wherever they sank to meanwhile.
     const f = me.move, w = me.target;
@@ -334,12 +337,12 @@ export class PlayerFight {
     const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt || me.ms >= m.out);
     if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = (clock - this.guardAsked) * 1000; me.reaction = null; if (m?.live.length || m?.clip === 'charge') me.move = null; }
     if (!this.guardHeld) me.guard.up = false;
-    if (this.want && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && this.want.after === m)) this.want = null;
     const { want } = this;
     if (want && free) {
       const may = !m || !m.live.length && (m.clip === 'charge' || me.ms >= m.next) || m.live.length > 0 && me.ms >= m.next;
       if (may) { this.want = null; this.swing(kit, want.act); return; }
     }
+    if (want && want.age > KEEP_MS) this.want = null;
     // Held on past the light one: back it goes, and waits for the hand to let go.
     if (this.charging && free && !this.guardHeld && kit.moves.charge && (!m || m.live.length > 0 && me.ms >= m.next)) { begin(me, kit.moves.charge, null); this.step_ = 0; }
     if (!this.charging && !this.want && m?.clip === 'charge') me.move = null;
