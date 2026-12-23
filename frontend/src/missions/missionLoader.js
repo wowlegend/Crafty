@@ -3,7 +3,7 @@
 // ground they lie in (sites.js); the terrain worker builds their rooms (stamp.js).
 import { onceRetrying } from '../ui/panels/lazyPanels.js';
 
-const loadMissions = onceRetrying(() => import('./missions.js').then((m) => m.installMissions()));
+const loadMissions = onceRetrying(() => import('./missions.js').then(async (m) => { await m.findSites(); m.installMissions(); }));
 
 /** Fetch them, and again until they come: nothing else in the game asks for them a second time, and the temple's rooms are
  *  in the ground whether or not their water, bells and doors are. */

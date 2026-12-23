@@ -15,6 +15,8 @@ import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { players } from '../net/players.js';
 import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
+import { climateNoise } from '../world/climate.js';
+import { findPupSite } from './pup/where.ts';
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
@@ -145,6 +147,9 @@ export function makeMissions(deps) {
   };
   return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
+
+/** The one place that takes a search, found between frames before the missions ask for it. */
+export const findSites = () => findPupSite(climateNoise());
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
