@@ -265,7 +265,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     
     getMobGroundLevel: null,
     setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
-    // (x, z, feet) -> the floor a mob at those feet stands on (world/mobFloorProbe.js); the column TOP above is
+    // (x, z, feet) -> the floor a mob at those feet stands on (world/groundIndex.js); the column TOP above is
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
