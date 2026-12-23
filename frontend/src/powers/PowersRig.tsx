@@ -41,6 +41,8 @@ import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
+import { friendCast } from './friends.ts';
+import { makeStructureProbe } from '../world/structureColliders.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { dropWalls, stepWalls } from './wall.ts';
 import { skyWeather } from '../render/skyWeather.js';
@@ -98,6 +100,12 @@ export function PowersRig({ looks }: { looks: Looks }) {
   const camera = useThree((s) => s.camera), physics = useRapier();
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
   const drawHeld = useHeldPowers(looks);
+  const { world: solid, rapier } = useRapier();
+  useEffect(() => {
+    GameMethods.wallBetween = makeStructureProbe(solid, rapier);
+    useGameStore.setState({ friendSpell: (spell, [x, y, z], [dx, dy, dz]) => friendCast(spell, { x, y, z }, { x: dx, y: dy, z: dz }) });
+    return () => { delete GameMethods.wallBetween; useGameStore.setState({ friendSpell: null }); };
+  }, [solid, rapier]);
   // The dragon's body is two megabytes: only who wears its Heart fetches it.
   const winged = useGameStore((s) => s.runeBook.heart === 'dragon') || (powersAsked && build.heart === 'dragon');
 
