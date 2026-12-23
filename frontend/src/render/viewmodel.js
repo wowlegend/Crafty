@@ -4,7 +4,8 @@
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
 import { RenderPass } from 'postprocessing';
-import { getToonGradient } from './characterStyle.js';
+import { REAL_RIM } from './characterStyle.js';
+import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
@@ -270,8 +271,8 @@ export function handAnchors(aspect, fov = VIEWMODEL.fov, out = { right: new THRE
 
 export { installValueFloor };
 
-/** The gauntlets' ink line, and the ember stone set in the back of each: unlit, over Bloom's threshold. */
-export const GAUNTLET = Object.freeze({ ink: '#1A1A1F', core: '#FF9A2E', coreGain: 3 });
+/** The ember stone set in the back of each gauntlet: unlit, over Bloom's threshold. */
+export const GAUNTLET = Object.freeze({ core: '#FF9A2E', coreGain: 3 });
 
 /** The closed hand's box in its own frame (scripts/art/sculpt/cast/_hand.py), which the gestures keep in frame. */
 export const FIST = Object.freeze({ pos: Object.freeze([-0.012, -0.003, -0.095]), size: Object.freeze([0.17, 0.15, 0.18]) });
@@ -286,7 +287,7 @@ export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _embe
 /**
  * The form's colour on the gauntlets (DECISIONS 2026-10-29 item 87). In first person the player's own beast draws
  * nothing but its shadow, so while a form is on the gauntlets carry the form's element glow
- * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their ink outlines, the
+ * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
  * rim that runs round every edge the player sees, and in the ember core at the core's gain, which the bloom carries. Not
  * on the plates: added to their ember gold, a cool glow reads salmon or pink, not the form. It eases toward the form with
  * time constant `tauS`, in and out. `colour` is each form's colour on the gauntlets: the beast's own glow, but for fire,
@@ -296,17 +297,19 @@ export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _embe
  */
 export const FORM_TINT = Object.freeze({
   tauS: 0.12,
+  edge: 16, // how many times the plain edge light a form's own burns
   colour: Object.freeze({ ...Object.fromEntries(Object.entries(ELEMENT_COLOR).map(([el, c]) => [el, c.glow])), fire: '#D4142C' }),
 });
 
 const _emberCore = new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGain);
-const _ink = new THREE.Color(GAUNTLET.ink);
+const _edge = new THREE.Color(REAL_RIM.color);
 const _formGlow = Object.freeze(Object.fromEntries(Object.entries(FORM_TINT.colour).map(([el, hex]) => [el, new THREE.Color(hex)])));
 const _formCore = new THREE.Color();
+const _formEdge = new THREE.Color();
 
 /**
- * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' outline materials
- * `rims` (each with a `uniforms.color`, drei's Outlines): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
+ * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' edge lights
+ * `rims` (each a material's `userData.rim`, characterStyle.js installRim): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
  * while the form `el` is on and toward 0 when `el` is null, over `dtS` seconds, keeping the colour of the form that is
  * fading until it has faded. Writes in place; allocates nothing.
  */
@@ -320,13 +323,13 @@ export function stepFormTint(tint, el, dtS, core, rims) {
   if (shown) core.color.copy(_emberCore).lerp(_formCore.copy(shown).multiplyScalar(GAUNTLET.coreGain), tint.w);
   else core.color.copy(_emberCore);
   for (let i = 0; i < rims.length; i++) {
-    const c = rims[i].uniforms.color.value.copy(_ink);
-    if (shown) c.lerp(shown, tint.w);
+    const c = rims[i].uRimColor.value.copy(_edge);
+    if (shown) c.lerp(_formEdge.copy(shown).multiplyScalar(FORM_TINT.edge), tint.w);
   }
   return tint;
 }
 
-/** A toon material with the floor, for anything else the hands hold (the selected block). */
+/** A lit material with the floor, for anything else the hands hold (the selected block). */
 export function makeHeldMaterial(hex) {
-  return installValueFloor(new THREE.MeshToonMaterial({ color: hex, gradientMap: getToonGradient() }));
+  return installValueFloor(realMaterial(null, { color: hex, roughness: 0.9 }));
 }
