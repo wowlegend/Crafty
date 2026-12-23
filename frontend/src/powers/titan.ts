@@ -103,11 +103,11 @@ export const giant: Deed & { wakes?(): void } = {
 };
 
 // ---- the dragon
-const BREATH = { m: 17, wide: 0.3, everyMs: 110, worth: 0.42, forMs: 700 }, GUST_M = 7;
+const BREATH = { m: 24, wide: 0.27, everyMs: 110, worth: 0.42, forMs: 700 }, GUST_M = 7;
 let burnt = 0;
 const _way = new THREE.Vector3(), _to = new THREE.Vector3(), _c = new THREE.Vector3(), _mouth = new THREE.Vector3();
-/** The breath as it is drawn (fx/held.ts): out of the mouth, the way of the look. */
-export const breath = { on: false, from: _mouth, dir: _way };
+/** The breath as it is drawn (fx/held.ts): out of the mouth, the way of the look, and how far off it meets the ground. */
+export const breath = { on: false, from: _mouth, dir: _way, lands: Infinity };
 /** And those of friends, said anew each frame by whoever draws one (fx/WornDragon.tsx). */
 export const breaths: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
 /** The mouth, and from it to where the look ends. */
@@ -144,7 +144,8 @@ export const dragon: Deed & { wakes?(): void } = {
     }
     woundDragon(_c.copy(_way).multiplyScalar(8).add(_mouth), 6, blow, 'fire');
     const hit = GameMethods.castWorldRay?.(_mouth, _way, BREATH.m);
-    if (hit) lay('fire', _c.copy(_way).multiplyScalar(hit.toi).add(_mouth), 1.7, 3200, 'player');
+    breath.lands = hit?.toi ?? Infinity;
+    if (hit) lay('fire', _c.copy(_way).multiplyScalar(hit.toi).add(_mouth), 2.6, 3200, 'player');
   },
   thrown(el) { later(70, () => QUICK[el](1.8, null, form.mouth ?? undefined)); return false; },
   /** A beat of the wings throws back everyone round it. */

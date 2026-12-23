@@ -32,7 +32,7 @@ export const RIPOSTE_MULT = 1.5;
 export const PERFECT_HITSTOP_MS = HITSTOP.heavy;
 
 /** What a dodge can answer: a mob, or the dragon's record (game/bossCombat.ts). */
-type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ'>> & { position: Point };
+type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & Partial<Pick<Mob, 'type' | 'rushing' | 'act' | 'actPhase' | 'actHit' | 'actX' | 'actZ'>> & { position: Point; bodyRadius?: number };
 /** How long until a monster already flying at the player gets to them, ms; none where it is not, or has gone by. */
 function arrives(m: Foe, player: Point) {
   if (!m.rushing || m.actPhase !== 'go' || m.actHit || !m.act) return NaN;
@@ -51,7 +51,7 @@ export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | un
     const due = m.windupUntil ? m.windupUntil - now : arrives(m, player);
     if (!(due > 0 && due <= PERFECT_WINDOW_MS)) continue;
     const dx = m.position.x - player.x, dz = m.position.z - player.z;
-    if (Math.hypot(dx, dz) > PERFECT_RANGE) continue;
+    if (Math.hypot(dx, dz) > PERFECT_RANGE + (m.bodyRadius ?? 0)) continue; // a big body is met at its edge
     if (Math.abs(m.position.y - player.y) > PERFECT_RANGE) continue;
     out.push(m);
   }
