@@ -52,3 +52,5 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
   put them under; and once under, a gaze a little below level, as it is all the time from behind, kept them there. Only looking down to dive takes one under.
 - What the hands hold goes to the back to swim, climb and glide (`src/net/ui/stow.ts`), and comes back for a blow.
 - A block is set down with the free hand at arm's length. It was the press of a button with the sword hand, and from behind nothing showed.
+- The Silt Warden and the Gloam have packs too, with moves for what their missions do to them (`src/render/recorded.ts`): `wake` while they are held still before the
+  first blow, `crack` as what they wear breaks, and the Warden's `stamp`, whose feet land as its wave leaves them. `wear.py` leaves out joints a body lacks: stone has no neck.

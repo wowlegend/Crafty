@@ -43,7 +43,7 @@ const from = (i) => act(() => { useGameStore.setState({ selectedBlock: HOTBAR_BL
 beforeEach(() => {
   useGameStore.setState({ selectedBlock: HOTBAR_BLOCKS[0], gameStarted: true, isAlive: true, showInventory: false });
   setActive(true);
-  renderHook(() => useInputManager({}, { isAlive: true }));
+  renderHook(() => useInputManager({ isAlive: true }));
 });
 afterEach(() => { cleanup(); setActive(false); });
 
