@@ -2,8 +2,8 @@
  * spellVisualProfiles.ts — the per-element VISUAL personalities (pure data; S3-M2 T2):
  * ENERGY_PROFILE (projectile/impact/telegraph hues, intensities, turbulence) with
  * _defaultEnergy as the unknown-type fallback contract; SPARK_PROFILE (the GPU spark
- * burst recipes); WAND_CONFIGS (the caster's wand looks). Values verbatim from
- * EnhancedMagicSystem; the test locks the four-element coverage + the fallback.
+ * burst recipes); WAND_CONFIGS (the caster's wand looks). The test locks the four-element
+ * coverage + the fallback.
  */
 import { MAGIC } from '../theme/tokens.js';
 import type { MotionStyle } from './spellMotion.ts';

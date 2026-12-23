@@ -63,7 +63,7 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
-  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  /** Held or thrown (powers/bodies.ts): the main thread owns where it is. */
   gripped?: boolean;
   /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
   fought?: boolean;
@@ -108,7 +108,6 @@ interface Body extends Marks {
   ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
-  zoneSlowMult?: number;
   /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
   act?: string;
   /** 'windup', 'go' for a body thrown at the player, 'rest'; since when, world; and the point it goes for. */

@@ -90,8 +90,8 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
   out.telegraph = r * r;
   out.flash = flash ? juice : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
-  // A spell's cold and a frozen zone's: at a third of its pace the edge is most of the way to ice, held still it is all ice.
-  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow) * (entity.zoneSlowMult || 1)));
+  // At a third of its pace the edge is most of the way to ice, held still it is all ice.
+  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow)));
   const sky = skyFrameRef.current;
   const blood = out.blood = isBloodRank(entity.elite);
   const red = out.red = blood ? 1 : sky.blood;

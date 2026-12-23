@@ -333,7 +333,7 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
-  // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
+  // A friend's spells, drawn only with friends in the world: they come with the co-op chunk.
   { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
   // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
   // the mesh name only its module carries.

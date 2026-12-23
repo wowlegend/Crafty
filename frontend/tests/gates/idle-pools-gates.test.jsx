@@ -72,7 +72,7 @@ describe('the element zones', () => {
     await h.step(5);
     expect(shown(meshes)).toEqual(['hidden', 'hidden', 'hidden']);
     expect(sends(meshes)).toEqual(idle);
-    getLiveZones().zones.push({ id: 1, kind: 'burning', pos: { x: 1, y: 2, z: 3 }, radius: 2 });
+    getLiveZones().zones.push({ id: 1, pos: { x: 1, y: 2, z: 3 }, radius: 2 });
     await h.step(1);
     expect(shown(meshes)).toEqual(['hidden', 1, 1]);
     getLiveZones().zones.length = 0;

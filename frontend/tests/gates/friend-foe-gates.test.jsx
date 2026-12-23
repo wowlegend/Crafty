@@ -7,7 +7,6 @@ import { CombatSystem } from '../../src/systems/CombatSystem';
 import { GameMethods } from '../../src/GameMethods';
 import { makeNpcEntity } from '../../src/world/npcSpawn';
 import { MOB_TYPES } from '../../src/game/mobTypes';
-import { solveChainTargets } from '../../src/game/chainLightning';
 import { isProtected, isAutoTargetable, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
@@ -130,22 +129,6 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
 });
 
 describe('B1 friend/foe — auto-targeters may not pick their own victims', () => {
-  it('chain lightning never hops to a questgiver or to livestock', () => {
-    const zombie = { id: 1, position: { x: 0, y: 0, z: 0 }, passive: false };
-    const cow = { id: 2, position: { x: 0, y: 0, z: 3 }, passive: true };
-    const questgiver = { id: 3, position: { x: 0, y: 0, z: 4 }, passive: true, isNPC: true };
-    const skeleton = { id: 4, position: { x: 0, y: 0, z: 5 }, passive: false };
-
-    const hops = solveChainTargets([zombie, cow, questgiver, skeleton], { x: 0, y: 0, z: 0 }, {
-      excludeId: 1, baseDamage: 75, maxChains: 3, range: 8, damageReduction: 0.3,
-    });
-
-    const ids = hops.map((h) => h.id);
-    expect(ids).not.toContain(2);   // the Ox you were standing next to
-    expect(ids).not.toContain(3);   // the healer
-    expect(ids).toContain(4);       // it still chains to the real enemy
-  });
-
   it('the auto-target predicate is the one that draws the line', () => {
     expect(isAutoTargetable({ id: 1, passive: false })).toBe(true);
     expect(isAutoTargetable({ id: 2, passive: true })).toBe(false);               // livestock

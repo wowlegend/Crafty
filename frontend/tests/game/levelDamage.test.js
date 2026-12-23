@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { solveMeleeDamage, solveSpellDamage } from '../../src/utils/combat.js';
+import { solveMeleeDamage } from '../../src/utils/combat.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -14,10 +14,9 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
 // what the player dealt before the change, under three builds a level-L player could have had, and holds the new
 // level-only scaling inside a band stated here.
 //
-// TODAY (main c3a0a7cb): a level paid five attribute points; the free spell-mastery click raised a spell's tier at the
-// levels in TODAY_TIER_LEVEL. The three builds, each with no talent ranks:
+// TODAY (main c3a0a7cb): a level paid five attribute points. The three builds, each with no talent ranks:
 //   unspent - no point ever allocated (strength, agility, intellect 10);
-//   focused - every point in the attack's own stat (strength for melee, intellect for spells);
+//   focused - every point in strength;
 //   even    - the five points a level shared equally among strength, agility and intellect.
 // Expected damage per hit is the real solver's plain hit plus its crit chance times the crit's extra, the crit chance
 // found by bisecting Math.random against the solver itself, so no formula is copied here.
@@ -27,36 +26,31 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
 // each hostile, the hits to kill sit between the focused and the unspent build's.
 
 const LEVELS = [1, 5, 10, 20];
-const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
-const ATTACKS = ['unarmed', 'stoneSword', ...SPELLS];
+const ATTACKS = ['unarmed', 'stoneSword'];
 const EVEN_BAND = 0.10;
 
 // Recorded from the solvers at main c3a0a7cb (expected damage per hit, two decimals).
 const TODAY = {
   unspent: {
-    1: { unarmed: 22, stoneSword: 36.63, fireball: 63.84, iceball: 51.04, lightning: 95.76, arcane: 76.64 },
-    5: { unarmed: 22, stoneSword: 36.63, fireball: 153.2, iceball: 127.68, lightning: 204.32, arcane: 178.72 },
-    10: { unarmed: 22, stoneSword: 36.63, fireball: 153.2, iceball: 127.68, lightning: 204.32, arcane: 178.72 },
-    20: { unarmed: 22, stoneSword: 36.63, fireball: 153.2, iceball: 127.68, lightning: 204.32, arcane: 178.72 },
+    1: { unarmed: 22, stoneSword: 36.63 },
+    5: { unarmed: 22, stoneSword: 36.63 },
+    10: { unarmed: 22, stoneSword: 36.63 },
+    20: { unarmed: 22, stoneSword: 36.63 },
   },
   focused: {
-    1: { unarmed: 22, stoneSword: 36.63, fireball: 63.84, iceball: 51.04, lightning: 95.76, arcane: 76.64 },
-    5: { unarmed: 55, stoneSword: 69.93, fireball: 204.32, iceball: 170.24, lightning: 272.4, arcane: 238.32 },
-    10: { unarmed: 96.7, stoneSword: 112, fireball: 268.16, iceball: 223.44, lightning: 357.52, arcane: 312.8 },
-    20: { unarmed: 179.2, stoneSword: 195.25, fireball: 395.84, iceball: 329.84, lightning: 527.76, arcane: 461.76 },
+    1: { unarmed: 22, stoneSword: 36.63 },
+    5: { unarmed: 55, stoneSword: 69.93 },
+    10: { unarmed: 96.7, stoneSword: 112 },
+    20: { unarmed: 179.2, stoneSword: 195.25 },
   },
   even: {
-    1: { unarmed: 22, stoneSword: 36.63, fireball: 63.84, iceball: 51.04, lightning: 95.76, arcane: 76.64 },
-    5: { unarmed: 34, stoneSword: 49.16, fireball: 172.8, iceball: 143.6, lightning: 230, arcane: 202 },
-    10: { unarmed: 50.35, stoneSword: 66.18, fireball: 198, iceball: 165, lightning: 264, arcane: 231 },
-    20: { unarmed: 85.31, stoneSword: 102.47, fireball: 250.8, iceball: 208.55, lightning: 333.95, arcane: 293.05 },
+    1: { unarmed: 22, stoneSword: 36.63 },
+    5: { unarmed: 34, stoneSword: 49.16 },
+    10: { unarmed: 50.35, stoneSword: 66.18 },
+    20: { unarmed: 85.31, stoneSword: 102.47 },
   },
 };
 
-// Today's spell ladder: each tier's base damage, and the player level whose free click unlocked it.
-const TODAY_TIER_DAMAGE = { fireball: [50, 80, 120], iceball: [40, 65, 100], lightning: [75, 110, 160], arcane: [60, 90, 140] };
-const TODAY_TIER_LEVEL = { fireball: [1, 2, 5], iceball: [1, 2, 5], lightning: [1, 3, 5], arcane: [1, 3, 5] };
-const todayTier = (spell, level) => TODAY_TIER_DAMAGE[spell][TODAY_TIER_LEVEL[spell].filter((m) => level >= m).length - 1];
 const STONE_SWORD_STATS = { strength: 4, agility: 2 }; // EQUIPMENT_STATS['Stone Sword'] at main c3a0a7cb
 
 const withRandom = (r, fn) => {
@@ -81,30 +75,24 @@ const round2 = (v) => Math.round(v * 100) / 100;
 
 const BUILDS = {
   unspent: () => ({ strength: 10, agility: 10, intellect: 10 }),
-  focused: (L, stat) => ({ strength: 10, agility: 10, intellect: 10, [stat]: 10 + 5 * (L - 1) }),
+  focused: (L) => ({ strength: 10 + 5 * (L - 1), agility: 10, intellect: 10 }),
   even: (L) => ({ strength: 10 + 5 * (L - 1) / 3, agility: 10 + 5 * (L - 1) / 3, intellect: 10 + 5 * (L - 1) / 3 }),
 };
-const STAT = { unarmed: 'strength', stoneSword: 'strength', fireball: 'intellect', iceball: 'intellect', lightning: 'intellect', arcane: 'intellect' };
 
 /** Today's expected damage for an attack, from the solvers, under a reference build. */
 function todayDamage(build, level, attack) {
-  const a = BUILDS[build](level, STAT[attack]);
+  const a = BUILDS[build](level);
   if (attack === 'unarmed') return expected(() => solveMeleeDamage(a, 5));
-  if (attack === 'stoneSword') {
-    const armed = { ...a, strength: a.strength + STONE_SWORD_STATS.strength, agility: a.agility + STONE_SWORD_STATS.agility };
-    return expected(() => solveMeleeDamage(armed, 12));
-  }
-  return expected(() => solveSpellDamage(a, todayTier(attack, level), attack));
+  const armed = { ...a, strength: a.strength + STONE_SWORD_STATS.strength, agility: a.agility + STONE_SWORD_STATS.agility };
+  return expected(() => solveMeleeDamage(armed, 12));
 }
 
-/** The new expected damage, read the way the game reads it: the store's effective stats and spell stats at `level`. */
+/** The new expected damage, read the way the game reads it: the store's effective stats at `level`. */
 function newDamage(level, attack) {
   const weapon = attack === 'stoneSword' ? 'Stone Sword' : null;
-  useGameStore.setState({ level, unlockedTalents: {}, equipment: { head: null, chest: null, boots: null, weapon, offhand: null, relic: null } });
-  const s = useGameStore.getState();
-  const eff = s.getEffectiveAttributes();
-  if (attack === 'unarmed' || attack === 'stoneSword') return expected(() => solveMeleeDamage(eff, getWeaponBaseDamage(weapon)));
-  return expected(() => solveSpellDamage(eff, s.getSpellStats(attack).damage, attack));
+  useGameStore.setState({ level, equipment: { head: null, chest: null, boots: null, weapon, offhand: null, relic: null } });
+  const eff = useGameStore.getState().getEffectiveAttributes();
+  return expected(() => solveMeleeDamage(eff, getWeaponBaseDamage(weapon)));
 }
 
 const HOSTILES = Object.entries(MOB_TYPES).filter(([, m]) => !m.passive);

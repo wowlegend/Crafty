@@ -135,7 +135,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     frames(verb === 'attack' ? 30 : 2);
     return verb;
   };
-  /** A spell from the eye at a point: the press is a cast, and the flight is EnhancedMagicSystem's. */
+  /** A spell from the eye at a point: the press is a cast, and the flight is the powers'. */
   const shoot = (p) => {
     expect(press(p, 2)).toBe('cast');
     const pos = h.camera.position.clone();

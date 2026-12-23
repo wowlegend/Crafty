@@ -1,10 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
-import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS, spellOnDragon, SPELL_DRAGON_REACH } from '../../src/game/bossCombat.js';
+import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../../src/game/bossCombat.js';
 import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
 import { squadOrders, ATTACK_RANGE } from '../../src/game/squadAI.ts';
 import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.js';
-import { SPELL_TYPES } from '../../src/game/spells';
 
 /**
  * THE SLAM, THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind). HurlSystem's slam step is
@@ -13,16 +12,14 @@ import { SPELL_TYPES } from '../../src/game/spells';
  *
  * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
  * while the dragon is down on it. The squad's orders are game/squadAI.js squadOrders: allies fight on foot, so likewise,
- * and so are the creatures' skills (game/creatureSkills.js creatureSkillCasts). A spell bolt that reaches the flying
- * dragon is game/bossCombat.js spellOnDragon: it deals the spell's damage and a fire spell sets the dragon burning.
+ * and so are the creatures' skills (game/creatureSkills.js creatureSkillCasts).
  *
  * Mutation-Proof: see the commit trailers (SL1: the slam reads `mobs`, not bossTargets; SL2: the damage multiplier
  * dropped; SL3: the dragon's record knocked back as if it were an entity; ZN1: the zones read `mobs` alone; ZN2: the
  * zones drop groundOnly and burn the dragon in the air; SQ1: the squad reads `mobs` alone; SQ2: the squad drops
- * groundOnly; CS1: the skills read `mobs` alone; CS2: the skills drop groundOnly; BU1: the bolt's burn dropped; BU2:
- * the bolt's reach read as a cube's corner, not a sphere).
+ * groundOnly; CS1: the skills read `mobs` alone; CS2: the skills drop groundOnly).
  * BLIND SPOT: the frames that run these steps (world/HurlSystem.jsx, ElementZoneSystem.jsx, SquadAISystem.jsx,
- * EnhancedMagicSystem.jsx, creatures/creatureSkillRunner.js) are
+ * creatures/creatureSkillRunner.js) are
  * R3F's, not here; the dragon is a record, not the lazy BossEntity that writes it in play.
  */
 const dragonAt = (x, y, z, patch = {}) => {
@@ -59,7 +56,7 @@ describe('a slam beside the dragon', () => {
 });
 
 describe('a zone under the dragon', () => {
-  const burning = [{ kind: 'burning', pos: { x: 0, y: 0, z: 0 }, radius: 2 }];
+  const burning = [{ pos: { x: 0, y: 0, z: 0 }, radius: 2 }];
   const burns = (patch) => {
     const damage = vi.fn();
     tickZoneEffects(burning, [zombie(7, 1, 0, 0)], damage, dragonAt(1, 0, 0, patch));
@@ -112,30 +109,5 @@ describe("a creature's skill beside the dragon", () => {
   it('does not land on it in the air, or on one not fighting', () => {
     expect(hits({ airborne: true })).toEqual([]);
     expect(hits({ active: false })).toEqual([]);
-  });
-});
-
-describe('a spell bolt at the flying dragon', () => {
-  const cast = (at, type, damageBoss = vi.fn()) => {
-    const burn = vi.fn();
-    const hit = spellOnDragon(at, [0, 20, 0], 30, SPELL_TYPES[type]?.secondary, { damageBoss, burn });
-    return { hit, dealt: damageBoss.mock?.calls ?? [], burns: burn.mock.calls };
-  };
-
-  it('a fireball in reach deals its damage and sets the dragon burning', () => {
-    const sec = SPELL_TYPES.fireball.secondary;
-    expect(sec.type, 'SETUP: the fireball burns').toBe('burn');
-    expect(cast({ x: 0, y: 20 + SPELL_DRAGON_REACH - 0.1, z: 0 }, 'fireball'))
-      .toEqual({ hit: true, dealt: [[30]], burns: [[BOSS_TARGET_ID, sec.duration, sec.damagePerSecond]] });
-  });
-
-  it('a bolt that does not burn deals its damage alone', () => {
-    expect(cast({ x: 1, y: 21, z: 1 }, 'iceball')).toEqual({ hit: true, dealt: [[30]], burns: [] });
-  });
-
-  it('misses past its reach, even inside the cube around it, and with no dragon up', () => {
-    const r = SPELL_DRAGON_REACH * 0.75; // 1.06 reaches out along the diagonal
-    expect(cast({ x: r, y: 20 + r, z: 0 }, 'fireball')).toEqual({ hit: false, dealt: [], burns: [] });
-    expect(spellOnDragon({ x: 0, y: 0, z: 0 }, null, 30, null, { damageBoss: vi.fn(), burn: vi.fn() })).toBe(false);
   });
 });

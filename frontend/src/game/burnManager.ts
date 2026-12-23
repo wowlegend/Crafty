@@ -1,5 +1,5 @@
 // burnManager.ts — the fire damage-over-time burns: each deals a tick per second of WORLD time, driven by the frame loop
-// (EnhancedMagicSystem calls pump every frame), and stopAll() ends every burn on the spell system's unmount.
+// (systems/BurnSystem.tsx calls pump every frame), and stopAll() ends every burn on its unmount.
 //
 // A burn's ticks are due on a grid of world time from its start (game/worldClock.js worldNow), the clock a pause and a
 // hitstop hold: a hold holds the burn exactly, keeping the part of the second it had run, however often the holds come;

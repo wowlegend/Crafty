@@ -7,9 +7,8 @@
 // perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
-import type { Point, Triple } from '../types/place.ts';
+import type { Point } from '../types/place.ts';
 import type { DragonMove, Strike } from './dragonMoves.ts';
-import type { Secondary } from './spells.ts';
 import { STAGGER_MS, riposteDamage } from './perfectDodge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isPointInCone } from '../combat/cone.ts';
@@ -267,23 +266,3 @@ export function bossDamage(amount: number, source: DamageSource, rec: BossCombat
 // A spell projectile reaches the flying dragon anywhere this close to its centre: the body, the wings' sweep and some
 // grace, since a bolt is aimed at a target that moves in the air.
 export const SPELL_DRAGON_REACH = 6.0;
-
-/**
- * A spell projectile at `at` against the dragon at `bossPos` ([x, y, z], or null while none is up). Out of reach it does
- * nothing and returns false. In reach it returns true and, once the store's `damageBoss` is wired, deals the spell's
- * damage and, for a spell that burns, sets the dragon burning through `burn(BOSS_TARGET_ID, duration, dps)`: the burn's
- * ticks reach the dragon through damageMob, as a mob's do (systems/CombatSystem.jsx).
- */
-export function spellOnDragon(at: Point, bossPos: Triple | null, damage: number, secondary: Secondary | undefined, { damageBoss, burn }: {
-  damageBoss: ((amount: number) => void) | null;
-  burn(id: typeof BOSS_TARGET_ID, secs: number, dps: number): void;
-}) {
-  if (!bossPos) return false;
-  const dx = at.x - bossPos[0], dy = at.y - bossPos[1], dz = at.z - bossPos[2];
-  if (dx * dx + dy * dy + dz * dz >= SPELL_DRAGON_REACH * SPELL_DRAGON_REACH) return false;
-  if (damageBoss) {
-    damageBoss(damage);
-    if (secondary?.type === 'burn') burn(BOSS_TARGET_ID, secondary.duration, secondary.damagePerSecond);
-  }
-  return true;
-}

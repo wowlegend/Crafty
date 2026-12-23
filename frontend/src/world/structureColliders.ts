@@ -76,7 +76,7 @@ export function wallColumns(walls: readonly Wall[], foot: number, top: number): 
 }
 
 /** (a, b) -> how far from `a` a landmark or a house stands on the way to `b`, metres, or null: what stops a spell
- *  the land does not (EnhancedMagicSystem.jsx). */
+ *  the land does not (net/ui/FriendSpells.tsx). */
 export function makeStructureProbe(world: RAPIER.World, rapier: typeof RAPIER) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
   const structure = (c: RAPIER.Collider) => c.collisionGroups() === STRUCTURE_GROUPS;

@@ -284,8 +284,6 @@ button.act.cut { position: absolute; }
 .sight-cross > i:nth-child(3) { margin-left: -10px; } .sight-cross > i:nth-child(4) { margin-left: 4px; }
 .sight-cross > i:nth-child(5) { width: 2px; height: 2px; margin: -1px; }
 .sight-ring { position: absolute; inset: 0; border: 2px solid var(--sight); border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.5), inset 0 0 0 1px rgb(var(--ui-ink) / 0.5); display: none; }
-.sight-armed { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid rgb(var(--ui-resonance)); box-shadow: 0 0 14px rgb(var(--ui-resonance) / 0.8), inset 0 0 10px rgb(var(--ui-resonance) / 0.4); animation: armed 1.6s ease-in-out infinite; }
-@keyframes armed { 50% { transform: scale(1.12); opacity: 0.7; } }
 
 /* ── A level gained; a little experience gained ── */
 .levelup { position: absolute; left: 0; right: 0; top: 24%; text-align: center; }
@@ -327,7 +325,7 @@ button.act.cut { position: absolute; }
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.vital-low .vital-track, .minimap-orb, .sight-armed, .act, .purse-pop, .catch, .earned) { animation: none !important; }
+[data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned) { animation: none !important; }
 [data-calm] .belt-name { display: none; }
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .tb) { transition: none; }
 .objective > span { display: inline-block; }

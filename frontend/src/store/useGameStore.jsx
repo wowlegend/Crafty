@@ -4,7 +4,6 @@ import { mitigateDamage } from '../utils/combat';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
-import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
@@ -648,7 +647,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     arrowFlies: null, // the same
-    friendSpell: null, // EnhancedMagicSystem.jsx
+    friendSpell: null, // net/ui/FriendSpells.tsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
@@ -711,16 +710,14 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // the GameMethods singleton that all eleven live consumers actually read. Two publication mechanisms
     // where one is read is worse than one -- the next author has to work out which is authoritative.
     
-    castSpell: null,
-
     damageBoss: null,
     // The boss system's give-up path for a dragon chunk that never loaded (render/dragonLoader.js LazyDragon).
     suspendBossEncounter: null,
     // The lookbook's dragon spawn: set only on a ?lookbook=1 page (world/bossSystem.js), null in the game.
     lookbookSpawnDragon: null,
     getBossPosition: null,
-    // Whether the dragon fight is on: SoundManager gates the boss battle music on it, and the melee and spell branches that
-    // can hit the dragon read it (Components.jsx, EnhancedMagicSystem.jsx). It is written with the rest of the encounter,
+    // Whether the dragon fight is on: SoundManager gates the boss battle music on it, and the melee branch that can hit
+    // the dragon reads it (Components.jsx). It is written with the rest of the encounter,
     // by setBossEncounter and by loadWorldData, never alone.
     bossActive: false,
     // THE ENCOUNTER, persisted (A-bis B2g) and owned here (deep audit lane L3): `useBossSystem` selects these and writes
@@ -760,9 +757,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setVoidhandHeld: (v) => set({ voidhandHeld: !!v }),
     heldPhantom: null,
     setHeldPhantom: (p) => set({ heldPhantom: p || null }),
-    // S2-B4-M5: the armed-reticle tell (edge-written only — arm/disarm events, GLI-clean).
-    imbueArmed: false,
-    setImbueArmed: (v) => set({ imbueArmed: v }),
     enterBeastForm: (element) => {
         if (!getBeastForm(element) || !get().isAlive || get().beastFormActive) return false;
         get().setBeastFormActive(true, element);
@@ -774,9 +768,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     },
     // Dev-only: visual-fixture force-spawn for the boss-closeup state (set by useBossSystem).
     forceBossSpawn: null,
-
-    // The tier row a spell casts at: the highest its caster's level has reached (game/spellTiers.js). Read by the cast.
-    getSpellStats: (spellType) => spellStatsAt(spellType, get().level),
 
     // Phase 23: Skill Talent Tree & Placeable Container Chests
     talentPoints: 0,
@@ -924,10 +915,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     selectedVillager: null,
     setSelectedVillager: (villager) => set({ selectedVillager: villager }),
 
-    // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
-    // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
-    abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
+    // The snare's rest, written ~6.7x/s by Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState), read by the
+    // touch button's sweep (ui/TouchControlsSurface.jsx).
+    abilityCooldowns: { snare: null },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
     // W3 M-HUD.7: the looked-at mob/NPC mirror for the HUD TargetFrame (nameplate). A throttled,

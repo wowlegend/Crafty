@@ -48,15 +48,6 @@ describe('store grantXP / level-up', () => {
     expect(eff.strength).toBe(levelAttributes(3).strength + 8);
     expect(eff.agility).toBe(levelAttributes(3).agility + 4);
   });
-  it('casts each spell at the tier its level reached', () => {
-    const s = useGameStore.getState();
-    expect(s.getSpellStats('fireball').damage).toBe(50);
-    useGameStore.setState({ level: 2 });
-    expect(useGameStore.getState().getSpellStats('fireball').damage).toBe(80);
-    expect(useGameStore.getState().getSpellStats('lightning').damage).toBe(75);
-    useGameStore.setState({ level: 5 });
-    expect(useGameStore.getState().getSpellStats('lightning').damage).toBe(160);
-  });
   it('getPlayerLevel()/getPlayerXP() reflect the store fields', () => {
     useGameStore.getState().grantXP(120, 'x');
     expect(useGameStore.getState().getPlayerLevel()).toBe(2);

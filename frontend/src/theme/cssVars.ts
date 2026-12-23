@@ -41,7 +41,6 @@ const COLOR_VARS = {
   '--ui-warn': C.warn,
   '--ui-info': C.info,
   '--ui-ember': C.ember,
-  '--ui-resonance': C.resonance,
   '--ui-rarity-common': C.rarity.common,
   '--ui-rarity-uncommon': C.rarity.uncommon,
   '--ui-rarity-rare': C.rarity.rare,
@@ -108,7 +107,6 @@ export const TW_COLORS = {
   warn: tw('--ui-warn'),
   info: tw('--ui-info'),
   ember: tw('--ui-ember'),
-  resonance: tw('--ui-resonance'),
   rarity: {
     common: tw('--ui-rarity-common'),
     uncommon: tw('--ui-rarity-uncommon'),

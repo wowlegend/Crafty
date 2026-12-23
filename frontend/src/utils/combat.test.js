@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { solveMeleeDamage, solveSpellDamage, mitigateDamage } from './combat';
+import { solveMeleeDamage, mitigateDamage } from './combat';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
@@ -26,28 +26,6 @@ describe('solveMeleeDamage', () => {
   it('defaults: stats 10/10, weapon 5', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
     expect(solveMeleeDamage({}).damage).toBe(20);
-  });
-});
-
-describe('solveSpellDamage', () => {
-  it('base formula: spell * (1 + INT*0.02), rounded', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.999);
-    expect(solveSpellDamage({ intellect: 10, agility: 10 }, 20).damage).toBe(24); // 20*1.2
-    expect(solveSpellDamage({ intellect: 25, agility: 10 }, 20).damage).toBe(30); // 20*1.5
-  });
-  it('crit = x1.8; chance = 5% + AGI*0.3%, capped 50%', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.0);
-    expect(solveSpellDamage({ intellect: 10, agility: 10 }, 20).damage).toBe(43); // round(24*1.8)
-    vi.spyOn(Math, 'random').mockReturnValue(0.51);
-    expect(solveSpellDamage({ intellect: 10, agility: 1000 }, 20).isCrit).toBe(false); // the cap
-  });
-  // The element-colour case that used to sit here went with the field it tested. It is not an assertion
-  // being weakened to pass: `color` was read by no production caller and its four hexes contradicted the
-  // canonical MAGIC palette on every entry, so the test was pinning a second, wrong source of truth.
-  it('returns damage and isCrit only — no palette leaks out of the damage solver', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.999);
-    expect(Object.keys(solveSpellDamage({}, 20, 'fireball')).sort()).toEqual(['damage', 'isCrit']);
-    expect(Object.keys(solveMeleeDamage({}, 10)).sort()).toEqual(['damage', 'isCrit']);
   });
 });
 

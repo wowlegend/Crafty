@@ -1,4 +1,4 @@
-// cataclysm.ts: what an imbued spell (Elemancer's) brings down where it lands, beside the ground it leaves changed:
+// cataclysm.ts: what a rune (powers/runes/weave.ts) or the Rift's boons (missions/rift/powers.ts) bring down on a place:
 //   fire       a meteor
 //   ice        a blizzard's heart: everything near it freezes
 //   lightning  a storm that strikes one monster after another

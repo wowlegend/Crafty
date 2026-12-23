@@ -5,7 +5,7 @@ import { setActive } from '../input/inputState';
 import { tickWorldClock } from './worldClock.js';
 
 // The game as the frame loop runs it: the world clock ticks first (systems/WorldClockTicker.jsx), then the spell system's
-// frame pumps the burns (EnhancedMagicSystem). Play has begun and input is live, so nothing holds the world unless a case
+// frame pumps the burns (systems/BurnSystem.tsx). Play has begun and input is live, so nothing holds the world unless a case
 // pauses it or the store's triggerHitstop freezes it. Each case's fake clock starts afresh, so the world clock is ticked
 // once before the case begins, as the frame before a cast would have ticked it.
 beforeEach(() => {
@@ -62,7 +62,7 @@ describe('makeBurnManager: fire damage over time, a tick per second of world tim
     expect(mgr.size).toBe(0);
   });
 
-  // The unmount cleanup: a burn still active when EnhancedMagicSystem unmounts must deal nothing more.
+  // The unmount cleanup: a burn still active when BurnSystem unmounts must deal nothing more.
   // MUTATION-PROOF: make stopAll a no-op and damage keeps landing after it.
   it('stopAll() halts an in-flight burn so no further damage lands (the unmount cleanup)', () => {
     const hits = [];

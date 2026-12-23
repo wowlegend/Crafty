@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { readReticle, sightIs, subscribeReticle } from '../input/reticle.js';
-import { useGameStore } from '../store/useGameStore';
 
 // How each state draws (input/reticle.js). Shape as well as colour, so the strike reads without telling red from
 // white: the cross turns to an X over a mob. Mining keeps the plain cross, since the block outline already frames the
@@ -25,8 +24,6 @@ export function paintReticle({ root, cross, ring }, state) {
 // The state changes a few times a second at most; the listener sets the DOM itself, so React never re-renders for it.
 export const Crosshair = React.memo(() => {
   const rootRef = useRef(null), crossRef = useRef(null), ringRef = useRef(null);
-  // The ELEMANCER's next cast is held ready: a ring of its light round the sight. Written on the edge only.
-  const armed = useGameStore((s) => s.imbueArmed);
   useEffect(() => {
     const nodes = { root: rootRef.current, cross: crossRef.current, ring: ringRef.current };
     paintReticle(nodes, readReticle());
@@ -37,7 +34,6 @@ export const Crosshair = React.memo(() => {
     <div ref={rootRef} data-testid="crosshair" data-reticle="none" className="sight">
       <div ref={crossRef} className="sight-cross"><i /><i /><i /><i /><i /></div>
       <div ref={ringRef} className="sight-ring" />
-      {armed && <div data-testid="imbue-armed" className="sight-armed" />}
     </div>
   );
 });

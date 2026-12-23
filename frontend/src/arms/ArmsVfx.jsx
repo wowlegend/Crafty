@@ -26,7 +26,7 @@ import { FROST_FILL_S } from './strike.js';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods';
 import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
-import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
+import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
 import { isTouchUIMode } from '../input/touchDevice.js';
@@ -320,13 +320,12 @@ export function ArmsVfx() {
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
     GameMethods.voidGrip = { seize, release, drop };
-    GameMethods.cataclysm = startCataclysm;
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
       s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
     });
-    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.cataclysm; delete GameMethods.beastPower; resetBeastPower(); };
+    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
   useEffect(() => () => {
     resetArms();
@@ -398,7 +397,7 @@ export function ArmsVfx() {
       }
     }
 
-    // What an imbued spell brings down (arms/cataclysm.ts): the last of each kind is the one drawn.
+    // What is called down (arms/cataclysm.ts): the last of each kind is the one drawn.
     meteor.visible = cloud.visible = hole.visible = false;
     for (const c of sky) {
       if (c.kind === 'burning') {
