@@ -96,7 +96,7 @@ export const many: Record<Place, Deed> = {
       const p = me(), el = bladeHolds() ?? inHand();
       if (!p) return;
       const at = { x: p.x, y: p.y - 0.9, z: p.z };
-      for (const e of nearest(p, 7, undefined, 4)) e.lureUntil = worldNow() + 1100;
+      for (const e of nearest(p, 7, undefined, 4)) Object.assign(e, { lureUntil: worldNow() + 1100, lure: { x: p.x, y: p.y + 0.7, z: p.z } });
       shade({ ...at, act: 'stand', yaw: Math.atan2(-eye.dir.x, -eye.dir.z), el, ms: 1100, end: () => {
         show('burst', el, { ...at, y: at.y + 0.9 }, 460, 3);
         show('ring', el, at, 520, 4);

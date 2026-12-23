@@ -93,6 +93,8 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     moveTimer: e.moveTimer,
     wanderRoll: e.wanderRoll || 0,
     prey: e.prey ?? 0,
+    /** A shade of a player has its eye, there. */
+    lure: (e.lureUntil || 0) > now ? e.lure ?? null : null,
     act: e.act || '',
     actPhase: e.actPhase || '',
     actAt: e.actAt || 0,

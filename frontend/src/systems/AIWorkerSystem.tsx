@@ -33,7 +33,7 @@ import { castHazard } from '../game/mobHazards.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { makeChaseWays } from '../game/chaseWays.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
-import type { Prey } from '../game/mobPrey.ts';
+import { SHADE, type Prey } from '../game/mobPrey.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
@@ -102,6 +102,7 @@ function strike(attack: MobAttack, mob: Mob, camera: Camera): boolean {
   const friend = friendPrey(attack);
   const { id, damage, position, at, r, warnMs, ttlMs } = attack;
   if (attack.type === 'melee') {
+    if (attack.prey === SHADE) return true;
     if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
     else {
       store.damagePlayer?.(...damageArgsForAttack(attack));
