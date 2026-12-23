@@ -1,0 +1,16 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+ok   first fight (29 s played in 7 s) {"weapon":"Reaver"} {"steps":884,"swings":15,"casts":8,"dodges":5,"roars":1,"jumps":1,"metres":167}
+STOP first errand (90 s played in 12 s) {} {"steps":2728,"jumps":25,"metres":4}
+::error title=The robot stopped at "first errand" (touch)::walking to the guide (-6, 9) took over 90 s | {"at":[-11.3,53.4,-2.4],"health":"220/220","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP mine and forge (75 s played in 13 s) {} {"steps":2267,"jumps":21,"metres":173}
+       71s talking to the smith opened showForge
+       73s talking to the smith opened showForge
+       74s talking to the smith opened showForge
+       76s talking to the smith opened showForge
+       78s talking to the smith opened showForge
+       80s talking to the smith opened showForge
+::error title=The robot stopped at "mine and forge" (touch)::talked to the smith six times without handing the second errand in | {"at":[12.6,52.9,-6.3],"health":"225/225","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP watchtower (60 s played in 10 s) {} {"steps":1819,"jumps":18,"metres":4}
+::error title=The robot stopped at "watchtower" (touch)::walking to the ladder's foot (-9, 9) took over 60 s | {"at":[-11.4,53.3,-2.4],"health":"220/220","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (touch): 2 of 5 legs, 4 min of play in 0.8 min; stopped at "first errand", "mine and forge", "watchtower"
