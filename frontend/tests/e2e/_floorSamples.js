@@ -1,7 +1,7 @@
 // How long mob-floor.spec.js's zombie test watches the zombie, and what it counts — the WHOLE watch, its poll loop
-// included, kept out of the spec so a unit gate can drive it (tests/gates/floor-sample-window-gates.test.js), the same
-// split as _spellEnd.js for the fireball test. The spec supplies only the I/O (page.evaluate, Date.now,
-// page.waitForTimeout); everything that decides when the watch ends lives here, where the gate runs it on a fake clock.
+// included, kept out of the spec, the same split as _spellEnd.js for the fireball test (its evidence rule's one unit
+// case: tests/gates/spec-verdicts.test.js). The spec supplies only the I/O (page.evaluate, Date.now,
+// page.waitForTimeout); everything that decides when the watch ends lives here.
 //
 // THE DEFECT THIS REPLACES (2026-10-28). The spec sampled the zombie once per requestAnimationFrame callback for a flat
 // 10 s of wall clock, then demanded a worker reply and at least 2 post-reply samples under the roof: a FRAME count read

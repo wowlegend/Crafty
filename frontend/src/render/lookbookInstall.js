@@ -19,15 +19,13 @@ export function installLookbook() {
     store: useGameStore, setActive, getActive: getActiveSnapshot, cycleOf: cycleFraction, glInfo, contextLosses: contextLossCount,
     hostiles: () => mobsQuery.entities,
     removeEntity: (e) => ecs.remove(e),
-    // A dynamic import, so the timer is its own chunk that no player downloads.
-    loadPassTimer: () => import('./passTimer.js'),
     sunDir: () => skyFrameRef.current.sunDir,
     handNodes: handNodeCount,
     // The boss system installs this only on a ?lookbook=1 page; read at the call, after App has mounted it.
     spawnDragon: (o) => useGameStore.getState().lookbookSpawnDragon?.(o),
     worldNow, // a staged windup is planted on the world clock
     keyDir: () => skyFrameRef.current.keyDir,
-    roots: () => _roots, // frame() finds the game's scene among them
+    roots: () => _roots, // three() finds the game's scene among them
     beforeFrame: addEffect, // a staged hit renews its stamp at the start of each render-loop frame
   });
 }
