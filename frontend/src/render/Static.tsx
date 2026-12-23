@@ -10,6 +10,6 @@ import { holdStill } from './matrixWalk.js';
 export function Static(props: Omit<ComponentProps<'group'>, 'ref'>) {
   const ref = useRef<Group>(null);
   // A child's effects run first, so an outline's hull is already in the tree.
-  useLayoutEffect(() => holdStill(ref.current));
+  useLayoutEffect(() => { if (ref.current) holdStill(ref.current); });
   return <group ref={ref} {...props} />;
 }
