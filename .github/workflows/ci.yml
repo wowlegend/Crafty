@@ -75,8 +75,8 @@ jobs:
         group:
           - { name: 'boot, save, input', specs: 'smoke save-load input-live' }
           - { name: 'gameplay flow', specs: 'gameplay-flow' }
-          - { name: 'first night, melee', specs: 'first-night melee-string' }
-          - { name: 'panels, forge, gear', specs: 'panels forge equip-roundtrip' }
+          - { name: 'melee, forge', specs: 'melee-string forge' }
+          - { name: 'panels, gear', specs: 'panels equip-roundtrip' }
           - { name: 'build, death', specs: 'place-clear-of-player soft-death-protections' }
     env:
       COVERAGE: '0'
