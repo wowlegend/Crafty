@@ -7,6 +7,7 @@ import type { Vector3 } from 'three';
 import type { ItemName } from '../data/items.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
 
 export type EntityId = number | string;
 
@@ -110,7 +111,7 @@ interface Body extends Marks {
   isNPC?: boolean;
   /** Keeps its post: no AI, no knockback. */
   isStatic?: boolean;
-  role?: string;
+  role?: NeighbourRole;
   npcName?: string;
   /** The line that says its own name in the player's language (game/creatureName.ts). */
   nameKey?: string;

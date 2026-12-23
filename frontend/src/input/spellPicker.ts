@@ -18,10 +18,10 @@
  *
  * Same purity contract as `touchMath.js` / `aspectWheel.js`: no React, no DOM, no Three.
  */
-import { SPELL_TYPES } from '../game/spells.js';
+import { SPELL_TYPES, type SpellId } from '../game/spells.ts';
 
 /** Spell ids in roster order — the same order Digit1-4 selects them in. */
-export const SPELL_ORDER = Object.keys(SPELL_TYPES);
+export const SPELL_ORDER = Object.keys(SPELL_TYPES) as SpellId[];
 
 /**
  * The i18n suffix differs from the spell id for two of the four: the roster calls them `fireball` and
@@ -31,10 +31,10 @@ export const SPELL_ORDER = Object.keys(SPELL_TYPES);
  * this map falls through to its own id, and `spellPicker.test.js` asserts every entry resolves to a real
  * key in BOTH locales, so a new spell fails the suite instead of rendering an empty label.
  */
-const LABEL_SUFFIX = { fireball: 'fire', iceball: 'ice' };
+const LABEL_SUFFIX: Partial<Record<SpellId, 'fire' | 'ice'>> = { fireball: 'fire', iceball: 'ice' };
 
 /** i18n key for a spell's display name, e.g. `fireball` -> `spell.fire`. */
-export function spellLabelKey(id) {
+export function spellLabelKey(id: SpellId): string {
   return `spell.${LABEL_SUFFIX[id] ?? id}`;
 }
 
@@ -43,9 +43,10 @@ export function spellLabelKey(id) {
  * picker cannot drift from the projectile the player will actually see. `null` for an unknown id rather
  * than a fallback colour — a silently-wrong colour is worse than an obviously-missing one.
  */
-export function spellAccent(id) {
+export function spellAccent(id: SpellId): string | null {
   return SPELL_TYPES[id]?.color ?? null;
 }
 
+type SpellGlyph = 'fire' | 'ice' | Exclude<SpellId, 'fireball' | 'iceball'>;
 /** The element a spell is drawn as: its glyph's name (ui/primitives/glyphs.js) and its colour token (`--ui-spell-<element>`). */
-export const spellGlyph = (id) => LABEL_SUFFIX[id] ?? (id in SPELL_TYPES ? id : 'arcane');
+export const spellGlyph = (id: SpellId): SpellGlyph => LABEL_SUFFIX[id] ?? (id in SPELL_TYPES ? id as SpellGlyph : 'arcane');
