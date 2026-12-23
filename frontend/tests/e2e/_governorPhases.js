@@ -1,7 +1,6 @@
 // tier-governor.spec.js's oscillation (phase B), its verdict, phase C's frame budget and the spec's time budget, kept
-// out of the spec so a unit gate (tests/gates/governor-phases-gates.test.js) can drive them against the REAL governor
-// (src/render/tierGovernor.js) on a fake clock — the same split as _floorSamples.js for mob-floor. The spec runs only
-// in a browser, where what decides these (how late a stalled page fires a timer) is a matter of the runner's load.
+// out of the spec (the verdict's one unit case: tests/gates/spec-verdicts.test.js), the same split as _floorSamples.js for
+// mob-floor. The spec runs only in a browser, where what decides these (how late a stalled page fires a timer) is a matter of the runner's load.
 //
 // THE DEFECT THIS REPLACES (2026-10-28, PR CI run 40637608377, shard 7, the trace). Phase B sent its 30 signals one
 // Playwright round trip at a time: an evaluate of governorSignal, then waitForTimeout(2500). On CI's software renderer
