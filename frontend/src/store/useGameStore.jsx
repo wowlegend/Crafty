@@ -40,6 +40,7 @@ import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
 import { net } from '../net/role.js';
+import { invitedTo } from '../net/invited.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -955,7 +956,9 @@ export const useGameStore = create((set, get) => ({
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
     showFriends: false,
-    setShowFriends: (show) => set({ showFriends: !!show }),
+    // The friends' part of the game is a chunk of its own: fetched when the player first asks for it, or comes by an invite.
+    withFriends: invitedTo !== null,
+    setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
