@@ -176,6 +176,8 @@ interface Filled {
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
   riftPowers: RiftPowers | null;
+  /** Three powers stand before the player: the hands are out of the way. */
+  riftChoosing: boolean;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
   missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; open(state: GameState): boolean } | null;
