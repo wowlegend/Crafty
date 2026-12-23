@@ -83,11 +83,12 @@ let targets: readonly Target[] = [];
 /** Whoever owns them keeps the list, and may move what is in it. */
 export const setTargets = (list: readonly Target[]) => { targets = list; };
 
-export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boolean) {
+/** `camera`: whoever mans it looks through it. */
+export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, manned: boolean) {
   rest = Math.max(0, rest - dt);
   gun.recoil = Math.max(0, gun.recoil - dt / RECOIL_S);
   gun.aimed = manned;
-  if (manned) {
+  if (manned && camera) {
     aim(camera);
     ship.onShip(GUN, _g);
     const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;

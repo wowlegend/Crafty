@@ -162,6 +162,57 @@ describe('one ship, two browsers', () => {
     expect(apart()).toBeLessThan(0.3);
   });
 
+  describe('with the leader\'s page out of sight', () => {
+    /** It draws no frame, and its session's timer runs once a second. */
+    const away = (secs, each) => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      host.play.away(true); // the session tells the others so
+      let next = clock + 1000;
+      for (const until = clock + secs * 1000; clock < until;) {
+        clock += FRAME;
+        net.deliver();
+        guest.frame(clock, FRAME / 1000);
+        if (clock >= next) { next += 1000; host.play.tick(clock); }
+        each?.();
+      }
+    };
+
+    it('a friend sails her off, lets go, and she lies where they left her, for the save too', () => {
+      beside(guest); run(0.3);
+      guest.ship.use();
+      guest.keys = { moveF: true };
+      const from = { ...host.ship.hull() };
+      away(12);
+      guest.keys = {};
+      expect(guest.ship.headway(), 'SETUP: at full sail').toBeGreaterThan(17);
+      guest.ship.use();
+      expect(guest.ship.steering()).toBe(false);
+      let jump = 0, was = { ...guest.ship.hull() };
+      const even = () => { const h = guest.ship.hull(); jump = Math.max(jump, Math.hypot(h.x - was.x, h.z - was.z)); was = { ...h }; };
+      away(9, even);
+      expect(host.store.getState().helm, 'she is the leader\'s again').toBe(-1);
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+      host.play.away(false);
+      run(3, even);
+      expect(jump, 'she runs on and comes to rest, with no lurch').toBeLessThan(0.6);
+      expect(Math.hypot(was.x - from.x, was.z - from.z)).toBeGreaterThan(150);
+      expect(guest.ship.aboard()).toBe(true);
+      const kept = host.store.getState().ship;
+      expect(Math.hypot(kept.x - was.x, kept.z - was.z), 'and is kept where she lies').toBeLessThan(1);
+    });
+
+    it('a friend\'s shot comes down', () => {
+      let landed = 0;
+      host.onBlast(() => { landed++; });
+      beside(guest); run(0.3);
+      guest.ship.use(); run(0.4);
+      away(1);
+      for (let i = 0; i < 6; i++) { guest.ship.verb(); away(2); }
+      away(3);
+      expect(landed).toBe(6);
+    });
+  });
+
   it('one helmsman at a time, first come', () => {
     beside(host); beside(guest); run(0.4);
     host.ship.use();

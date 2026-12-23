@@ -43,6 +43,8 @@ export const told = {
 // listened, and they have not been silent.
 let quiet = 0, mindedAt = 0, heldBy = NOBODY;
 const STEP_MS = 1000;
+/** The leader's page is out of sight: it hears of her once a second, and cannot sail her. */
+export const leaderAway = () => !leadsWorld() && players().some((p) => p.id === 0 && !!p.away);
 /** The leader's eye on whoever has her wheel, so nobody who is gone can keep it. */
 export function mindTheWheel() {
   const by = helm(), now = performance.now();
@@ -56,21 +58,36 @@ export function mindTheWheel() {
 
 interface Gun { yaw: number; pitch: number }
 interface Shot { at: number[]; v: number[]; left: number }
+const STILL = { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 };
 const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
 
 /** A shot's place goes in whole decimetres: whole numbers step (net/poseTrack.ts), where metres would be drawn between two shots,
  *  and two shots far apart would be taken for a ship that was put somewhere else. */
 const DM = 10;
 
-/** Join her to the session. `fly` puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
-export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly: (at: number[], v: number[], left: number) => void; call: (by: Actor) => void }) {
-  let shotAt = -Infinity;
+/** This page is out of sight and draws no frame, so nothing of ship.ts runs: what the leader owes its friends of her is done here. */
+const unseen = () => inSession() && leadsWorld() && document.visibilityState === 'hidden';
+
+interface Yard {
+  hull: Hull; gun: Gun;
+  /** Puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
+  fly(at: number[], v: number[], left: number): void;
+  /** `dt` seconds of the shots in the air. */
+  flies(dt: number): void;
+  call(by: Actor): void;
+  /** Writes down where she lies. */
+  keep(): void;
+}
+/** Join her to the session. */
+export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
+  let shotAt = -Infinity, tendedAt = 0;
   shareVessel('sloop', {
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
       if (age > LOST_S) return;
       quiet = 0;
+      if (unseen()) WAY.forEach((k, i) => { hull[k] = pose[i]; });
       WAY.forEach((k, i) => { told.way[k] = pose[i]; });
       const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
       told.gunYaw = yaw; told.gunPitch = pitch;
@@ -81,8 +98,13 @@ export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly:
     pilot,
     tend() {
       mindTheWheel();
+      const now = performance.now(), dt = Math.min(1.5, (now - tendedAt) / 1000);
+      tendedAt = now;
+      if (!unseen()) return;
       // The leader looked away with the wheel in hand: she stops, and a friend may take it.
-      if (helm() === 0 && inSession() && leadsWorld() && document.visibilityState === 'hidden') { setHelm(NOBODY); Object.assign(hull, { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 }); }
+      if (helm() === 0) { setHelm(NOBODY); Object.assign(hull, STILL); }
+      if (helm() !== NOBODY) keep();
+      flies(dt);
     },
   });
   onAct('ship.helm', (args: { take?: unknown } | null, by) => {
