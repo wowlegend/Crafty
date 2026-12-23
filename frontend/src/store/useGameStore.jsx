@@ -1629,6 +1629,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
         // A dead player is saved as Respawn would leave them (game/saveSchema.js asRespawned): a refresh on the death
         // screen is not a way back to life where they fell.
+        GameMethods.ship?.mark();
         const built = buildSaveData(get(), { position });
         const data = get().isAlive === false ? asRespawned(built) : built;
         let id = get()._sessionWorldId;

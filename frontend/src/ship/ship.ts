@@ -93,6 +93,8 @@ const waters = {
 const berth = (): Berth => seaHere().cove.berth;
 const isBerth = (v: unknown): v is Berth => !!v && typeof v === 'object' && ['x', 'z', 'yaw'].every((k) => Number.isFinite((v as Record<string, number>)[k]) && Math.abs((v as Record<string, number>)[k]) < 1e6);
 
+/** A world has been opened, and whether its player was aboard is still to be seen. */
+let woke = false;
 /** Put her where the world says she is: a new world, a load, a friend's word. */
 function settle() {
   const s = useGameStore.getState();
@@ -100,7 +102,7 @@ function settle() {
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
   world = s.worldLoadedAt;
-  if (fresh) ashore = leadsWorld();
+  if (fresh) woke = ashore = leadsWorld();
   // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
   if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
@@ -116,6 +118,11 @@ function save() {
   known = ship;
   useGameStore.setState({ ship });
   savedAt = worldNow();
+}
+/** A save is about to be made: under way she is past the place last kept, and whoever loads it would find the sea under them. */
+function mark() {
+  const s = useGameStore.getState();
+  if (drifting && leadsWorld() && s.ship === known && world === s.worldLoadedAt) save();
 }
 const round = (v: number) => Math.round(v * 100) / 100;
 
@@ -243,6 +250,15 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   const input = getInput() as Record<string, boolean>;
   const live = isInputLive(s, input.active) as boolean;
   keepWheel();
+
+  // A world saved at sea is loaded at sea: whoever stood on her then stands on her now. Her code comes after the world, so by
+  // now they may have sunk through where her deck will be.
+  if (woke && body && ready && !s.resumeSpawn) {
+    woke = false;
+    const p = body.translation();
+    fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
+    if (!rider.on && s.isAlive !== false && aboard(_d, 9)) come({ x: _d.x, y: Math.max(_d.y, floorAt(_d.x, _d.z, DECK.quarter + 1)), z: _d.z }, body);
+  }
 
   // Anything that has put the player elsewhere has taken them off her: a rise from the dead, a load, a fall out of the world.
   if (rider.on && (!body || !ready || s.isAlive === false || s.resumeSpawn || far(body.translation(), rider.put))) getOff();
@@ -535,7 +551,7 @@ function film(view: THREE.Camera, dt: number) {
 export const seenFromOutside = () => filmed && back > 0.25;
 
 export const shipDoor = Object.freeze({
-  begin, footing, move, leave: getOff, film, use, verb, seenFromOutside,
+  begin, mark, footing, move, leave: getOff, film, use, verb, seenFromOutside,
   steering: () => rider.steering,
   aboard: () => rider.on,
   /** Where she is and how she lies, for the compass, the missions and the map. Read it, never keep it. */

@@ -298,6 +298,7 @@ export const useQuestSystem = () => {
             show(shown.current.filter((x) => x.id !== id));
         }, lifeOf(n)));
     }, []);
+    useEffect(() => { const timers = leaving.current; return () => timers.forEach(clearTimeout); }, []);
     const active = useActiveInput();
     const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
     const coached = useGameStore((s) => !!s.coach || s.showCrates);
