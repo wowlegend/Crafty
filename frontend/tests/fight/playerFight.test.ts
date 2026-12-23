@@ -27,7 +27,7 @@ afterEach(() => { for (const e of mobs) ecs.remove(e); });
 describe('a full charge', () => {
   it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate', (style) => {
     const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
-    for (const fps of [15, 30, 60, 120]) {
+    for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
       // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
       f.books = { ...f.books!, swung: () => { if (whole) struck.push(e.id as number); return whole; } };
@@ -58,6 +58,21 @@ describe('a guard', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
   });
+  it('gives way to a blow asked for behind it, and only a fresh press turns blows away', () => {
+    const e = husk(1.4), { f, struck, run } = guarding(0.5);
+    f.press('light');
+    run(1.2);
+    expect(struck).toEqual([e.id]);
+    expect([f.me.guard.up, blow(f, 'melee', `mob:${e.id}`)]).toEqual([true, 0.15]);
+  });
+  it('leaves the riposte to a press, even while it is still held', () => {
+    const e = husk(1.4), { f, run } = guarding(0.05);
+    blow(f, 'melee', `mob:${e.id}`);
+    run(0.25);
+    f.press('light');
+    run(0.1);
+    expect(f.me.move?.id).toMatch(/riposte$/);
+  });
   it('is let go in the saddle and in the water, as a blow meant there is', () => {
     husk(1.4);
     const { f, struck, run } = guarding(0.5);
@@ -77,5 +92,75 @@ describe('a blade', () => {
     f.press('light');
     run(1);
     expect(struck).toEqual([]);
+  });
+  it('is not for a neighbour while a foe is near, nor for one behind who means no harm', () => {
+    husk(1.2, { type: 'villager', isNPC: true, passive: true } as Partial<Mob>);
+    const foe = husk(2), { f, run } = fighter();
+    f.behind = true;
+    f.press('light'); run(0.05);
+    expect(f.me.target?.id).toBe(foe.id);
+    ecs.remove(foe); run(2);
+    f.press('light'); run(0.05);
+    expect(f.me.target?.id).toBe(mobs[0].id); // the player looks right at them
+    mobs[0].position.set(0, 0.55, -1.5); run(2);
+    f.press('light'); run(0.05);
+    expect(f.me.target).toBeNull();
+  });
+  it('does not go through a wall', () => {
+    husk(1.4);
+    const { f, struck, run } = fighter();
+    f.books = { ...f.books!, reaches: () => false };
+    f.press('light'); run(1);
+    expect([struck, f.faces(3)]).toEqual([[], false]);
+  });
+  it('is wanted only for a foe before the eye, on the same floor', () => {
+    const e = husk(1.6), { f, run } = fighter();
+    f.behind = true;
+    expect(f.faces(3.4)).toBe(true);
+    e.position.y = -3.5; run(0.05);
+    expect(f.faces(3.4)).toBe(false);
+    e.position.set(0, 0.55, -1.6); run(0.05);
+    expect(f.faces(3.4)).toBe(false);
+  });
+});
+
+describe('the end of a beaten foe', () => {
+  const beaten = (style: Style, more: Partial<Mob> = {}) => { const e = husk(1.5, { health: 8, staggerUntil: worldNow() + 3000, ...more }), all = fighter(style); all.f.books = { ...all.f.books!, ends: (x) => x.health <= x.maxHealth * 0.4 }; return { e, ...all }; };
+
+  it.each(STYLES)('comes from the %s, and always lands', (style) => {
+    for (const z of [0.8, 1.5, 2.8]) {
+      const { e, f, struck, run } = beaten(style);
+      e.position.z = z; run(0.05);
+      f.press('light'); run(0.05);
+      expect(f.me.move?.clip).toBe('finish');
+      expect(f.receive(30, 'melee', { x: 0, y: 1, z: 2 }, 'x', 100)).toBe(0);
+      run(4);
+      expect([z, struck.length]).toEqual([z, 1]);
+      expect(f.me.move).toBeNull();
+      ecs.remove(e);
+    }
+  });
+  it('is not for a small one, nor for one with fight left', () => {
+    for (const more of [{ type: 'skitterling' }, { health: 90 }]) {
+      const { e, f, run } = beaten('sword', more);
+      f.press('light'); run(0.05);
+      expect(f.me.move?.clip).toBe('light1');
+      ecs.remove(e);
+    }
+  });
+});
+
+describe('under a pack', () => {
+  it('two bites a second leave the hero most of the time to answer', () => {
+    const e = husk(1.6), { f, run } = fighter();
+    let could = 0;
+    for (let i = 0; i < 40; i++) {
+      f.receive(6, 'melee', { x: 0, y: 1, z: 1.6 }, `mob:${e.id}`, 100);
+      run(0.35);
+      f.press('light'); run(0.05);
+      if (f.me.move?.live.length) could++;
+      run(0.1);
+    }
+    expect(could).toBeGreaterThan(26);
   });
 });

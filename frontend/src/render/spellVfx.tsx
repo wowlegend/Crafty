@@ -1,8 +1,10 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { Triple } from '../types/place.ts';
-import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles.ts';
+import type { Spell, SpellId } from '../game/spells.ts';
+import type { ZoneKind } from '../game/elementZones.ts';
+import type { EntityId } from '../ecs/entity.ts';
+import { ENERGY_PROFILE } from '../game/spellVisualProfiles.ts';
 import { computeSpellMotion } from '../game/spellMotion.ts';
 import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
@@ -61,11 +63,25 @@ const FORK_LINES = Array.from({ length: 4 }, (_, i: number) => ({
 // SpellImpactPop, CastTelegraph, ChainArc); SpellProjectileCore is internal (used by EnhancedSpellProjectile);
 // MagicWand is exported (Components -> playerRender uses it).
 /** A spell in flight, as the magic system keeps it (EnhancedMagicSystem.jsx). */
-interface Shot { type: string; position: THREE.Vector3; velocity: THREE.Vector3; size: number; color: string; trailColor: string; speed?: number }
+export interface Shot extends Omit<Spell, 'damage'> {
+  id: number; type: SpellId; position: THREE.Vector3; velocity: THREE.Vector3;
+  /** Where it was a frame ago, or the eye it was cast from. */
+  from: THREE.Vector3;
+  damage: number; age: number; maxAge: number;
+  /** A latch-armed cast's own zone, painted where it lands. */
+  imbueKind?: ZoneKind | null;
+  /** Another player's: it bursts here and harms nothing. */
+  friend?: boolean;
+  /** Whom it has gone through already. */
+  hitIds?: Set<EntityId>;
+  pierceCount?: number;
+  landedOnEnemy?: boolean;
+}
 /** What a spell leaves where it lands, and what gathers where it is cast from: each ages on the parent's clock. */
-interface Pop { type: string; position: Triple; color: string; size: number; age: number; maxAge: number }
+export interface Pop { id: number; type: SpellId; position: THREE.Vector3; color: string; glowColor: string; age: number; maxAge: number }
+/** A bolt that leapt from one to the next. */
+export interface Leap { id: number; points: number[]; color: string; age: number; maxAge: number }
 type Glow = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-const energyOf = (type: string) => (ENERGY_PROFILE as Partial<Record<string, typeof _defaultEnergy>>)[type] ?? _defaultEnergy;
 
 const EnhancedSpellProjectile = React.memo(({ projectile }: { projectile: Shot }) => {
   const groupRef = useRef<THREE.Group>(null);
@@ -73,7 +89,7 @@ const EnhancedSpellProjectile = React.memo(({ projectile }: { projectile: Shot }
   // W2-T4: the trail GEOMETRY now varies per element (read off the profile) so each spell
   // leaves a distinct wake — fire embers / ice shard streak / lightning segments / arcane
   // ribbon — instead of one shared cylinder.
-  const profile = energyOf(projectile.type);
+  const profile = ENERGY_PROFILE[projectile.type];
 
   useFrame(() => {
     // The whole projectile group tracks the head position; the layered energy core
@@ -158,7 +174,7 @@ const EnhancedSpellProjectile = React.memo(({ projectile }: { projectile: Shot }
 const SpellProjectileCore = React.memo(({ projectile }: { projectile: Shot }) => {
   const outerRef = useRef<THREE.Mesh>(null);
   const meshRef = useRef<THREE.Mesh>(null);
-  const profile = energyOf(projectile.type);
+  const profile = ENERGY_PROFILE[projectile.type];
   const size = projectile.size || 1;
 
   useFrame((state, frameDelta) => {
@@ -375,7 +391,7 @@ const SpellImpactPop = React.memo(({ impact }: { impact: Pop }) => {
   const decoRef = useRef<THREE.Group>(null);
   // S1-D POLISH: derive the impact's energy hues from the projectile energy palette so the
   // hit flash matches the projectile's saturated glow + hot-white heart (consistent grammar).
-  const energy = energyOf(impact.type);
+  const energy = ENERGY_PROFILE[impact.type];
   // W2-T4: the impact GEOMETRY now branches on energy.impact so each element resolves with
   // a distinct hit — fireball burst / ice shard shatter / forked lightning flash (+ chain
   // segment) / arcane imploding rune.
@@ -568,7 +584,7 @@ const CastTelegraph = React.memo(({ telegraph }: { telegraph: Pop }) => {
   const spokesRef = useRef<Glow>(null);
   // S1-D POLISH: telegraph hues from the energy palette so the cast sigil's saturated rune
   // color + hot-white heart match the projectile that follows (one consistent VFX grammar).
-  const energy = energyOf(telegraph.type);
+  const energy = ENERGY_PROFILE[telegraph.type];
 
   useFrame((state) => {
     // Billboard the rune-disc to face the camera so it always reads as a full circle (a
@@ -668,7 +684,7 @@ const CastTelegraph = React.memo(({ telegraph }: { telegraph: Pop }) => {
 // (game/chainArc.chainArcPoints, deterministic); only opacity fades by age via a ref (GLI-clean, no per-
 // frame React state). Capture-safe: EMS freezes age at 0 in capture AND no chain is cast there (chainArcs
 // stays empty), so it never perturbs a baseline. `arc` = { id, points: flat number[], color, age, maxAge }.
-const ChainArc = React.memo(({ arc }: { arc: { points: number[]; color?: string; age: number; maxAge: number } }) => {
+const ChainArc = React.memo(({ arc }: { arc: Leap }) => {
   const matRef = useRef<THREE.LineBasicMaterial>(null);
   const positions = useMemo(() => new Float32Array(arc.points), [arc.points]);
   useFrame(() => {
@@ -681,7 +697,7 @@ const ChainArc = React.memo(({ arc }: { arc: { points: number[]; color?: string;
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial ref={matRef} color={arc.color || '#FFE066'} transparent opacity={0.9}
+      <lineBasicMaterial ref={matRef} color={arc.color} transparent opacity={0.9}
         blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
     </line>
   );
