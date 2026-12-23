@@ -83,7 +83,8 @@ function HeartList({ view, wake, t }: { view: PowersView; wake: PowersActs['wake
     <>
       <Heading>{t('powers.heart')}</Heading>
       <p className="powers-say">{t('powers.heart.how')}</p>
-      {[...HEARTS].sort((a, b) => rank(a) - rank(b)).map((h) => {
+      {/* The dragon's and the giant's are not to be won yet, so they are shown to whoever has one and promised to nobody. */}
+      {HEARTS.filter((h) => wakes[h] || view.hearts.includes(h)).sort((a, b) => rank(a) - rank(b)).map((h) => {
         const f = wakes[h], open = view.hearts.includes(h), has = f ? Math.min(TO_WAKE, n[f]) : 0;
         const body = <><span className="rune-art"><Drawn glyph={heartGlyph(h)} size={44} /></span>
           <span className="rune-words"><b>{t(`heart.${h}`)}</b><span>{t(`heart.${h}.what`)}</span>
