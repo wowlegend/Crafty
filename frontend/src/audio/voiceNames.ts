@@ -10,7 +10,7 @@ import type { VOICES as mirror } from '../missions/mirror/voices.ts';
 import type { VOICES as pup } from '../missions/pup/voices.ts';
 import type { VOICES as tower } from '../missions/tower/voices.ts';
 import type { VOICES as ship } from '../ship/voices.ts';
-import type { TRAVEL_VOICES } from '../travel/voices.js';
+import type { TRAVEL_VOICES } from '../travel/voices.ts';
 import type { VOICES } from './synthVoices.js';
 import type recorded from './sfxManifest.json';
 

@@ -17,7 +17,7 @@ import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { riding } from '../pets/ride.ts';
-import { travelPose } from '../travel/travel.js';
+import { travelPose } from '../travel/travel.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';

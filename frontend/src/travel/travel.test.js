@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
-import { updraftOf, UPDRAFT } from './updrafts.js';
+import { makeTravel, noteKite, stepTravel, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.ts';
+import { updraftOf, UPDRAFT } from './updrafts.ts';
 import { landmarkTop } from '../world/landmarkShapes.js';
 
 const base = {

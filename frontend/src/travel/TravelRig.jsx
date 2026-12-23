@@ -16,12 +16,12 @@ import { getToonGradient } from '../render/characterStyle.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkTop, LIT_EMBER } from '../world/landmarkShapes.js';
-import { travelPose } from './travel.js';
-import { UPDRAFT, HILL_WIND } from './updrafts.js';
-import { CORD_AT } from './wingShape.js';
+import { travelPose } from './travel.ts';
+import { UPDRAFT, HILL_WIND } from './updrafts.ts';
+import { CORD_AT } from './wingShape.ts';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
-import { TRAVEL_VOICES } from './voices.js';
-import { makeWindBed } from './windBed.js';
+import { TRAVEL_VOICES } from './voices.ts';
+import { makeWindBed } from './windBed.ts';
 import { HookLine } from './HookLine.jsx';
 
 registerVoices(TRAVEL_VOICES);

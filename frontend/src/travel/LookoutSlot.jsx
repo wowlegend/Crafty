@@ -5,9 +5,9 @@ import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
 import { me } from '../net/players.js';
-import { hasPower } from './powers.js';
-import { travelPose } from './travel.js';
-import { lookoutWord, reachesKite, takeKite } from './lookout.js';
+import { hasPower } from './powers.ts';
+import { travelPose } from './travel.ts';
+import { lookoutWord, reachesKite, takeKite } from './lookout.ts';
 
 const Lookout = lazy(() => import('./Lookout.jsx'));
 const EYE_M = 1.57; // the eye over the feet

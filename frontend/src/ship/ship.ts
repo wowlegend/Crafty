@@ -18,7 +18,7 @@ import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { leadsWorld } from '../net/role.ts';
-import { travelPose } from '../travel/travel.js';
+import { travelPose } from '../travel/travel.ts';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';

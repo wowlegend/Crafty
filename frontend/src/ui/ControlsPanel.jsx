@@ -1,7 +1,7 @@
 import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
-import { hasPower } from '../travel/powers.js';
+import { hasPower } from '../travel/powers.ts';
 import { useT } from '../i18n/i18n.js';
 
 // The controls panel H opens, generated from KEY_MAP (the binding single source of truth): grouped Move / Combat /

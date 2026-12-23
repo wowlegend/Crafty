@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldNow } from '../game/worldClock.js';
 import { getToonGradient } from '../render/characterStyle.js';
-import { CORD_AT } from './wingShape.js';
+import { CORD_AT } from './wingShape.ts';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
 
 const BACK = 1.35; // the wing is built ahead of the eye, to be seen by the one who flies it; over a body it sits over the body

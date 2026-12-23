@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { VIEWMODEL } from '../render/viewmodel.js';
-import { travelPose, lineHand, hookCue } from './travel.js';
+import { travelPose, lineHand, hookCue } from './travel.ts';
 
 const LINKS = 30;
 const LINE = new THREE.Color('#FFB65C').multiplyScalar(1.25), LINE_FAR = new THREE.Color('#E8742A');

@@ -1,6 +1,10 @@
-// playerTravel.js: the Player loop's side of travel (Components.jsx): reads the world for travel.js and says what the
+// playerTravel.ts: the Player loop's side of travel (Components.jsx): reads the world for travel.ts and says what the
 // player should hear.
-import { Quaternion, Vector3 } from 'three';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import { Quaternion, Vector3, type Camera } from 'three';
+import type { VoiceName } from '../audio/voiceNames.ts';
+import type { Input } from '../input/inputState.ts';
+import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
@@ -9,34 +13,64 @@ import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.js';
 import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { hasPower } from './powers.js';
-import { makeLadder, stepLadder, nearLadder } from './ladder.js';
-import { opensItself, noteFlown } from './lookout.js';
-import { updraftAt } from './updrafts.js';
+import { hasPower } from './powers.ts';
+import { makeLadder, stepLadder, nearLadder, type Climber } from './ladder.ts';
+import { opensItself, noteFlown } from './lookout.ts';
+import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.js';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
-import { HOOK, AIM_RINGS } from './hook.js';
+import { stepTravel, noteKite, noteHook, hookCue, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 
 const FEET_M = 0.9; // the base capsule's half height
-const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
+const DOWN: Readonly<Point> = { x: 0, y: -1, z: 0 };
 const CLEARANCE_RAY_M = 8;
-const HELD = Object.freeze({ on: true, vel: Object.freeze({ x: 0, y: 0, z: 0 }), opened: false, closed: null, hook: null });
+const HELD: Readonly<Trip> = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: false, closed: null, hook: null };
 const HOOK_NEAR_M = 2.5;
 
-let ray = null;
+/** The frame, as the Player loop has it (Components.jsx). */
+interface Now {
+  dt: number;
+  grounded: boolean;
+  live: boolean;
+  /** This frame's press made a jump. */
+  jumped: boolean;
+  input: Readonly<Input>;
+  camera: Camera;
+  /** The body's middle, and the velocity it carries in. */
+  pos: Readonly<Point>;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Metres over the ship's deck, for whoever is aboard. */
+  over?: number;
+  world: RAPIER.World;
+  rapier: typeof RAPIER;
+  body: RAPIER.RigidBody;
+  filter: (collider: RAPIER.Collider) => boolean;
+}
+/** An anchor on what it bit: on a thing that moves, that body and its place and face in the body's own frame. */
+interface Bite extends Anchor {
+  on?: RAPIER.RigidBody;
+  local?: Vector3;
+  face?: Vector3;
+  /** Seconds since a still one was last looked at. */
+  look?: number;
+}
+
+let ray: RAPIER.Ray | null = null;
 const _dir = new Vector3(), _right = new Vector3(), _up = new Vector3(), _aim = new Vector3(), _q = new Quaternion(), _p = new Vector3();
 
-/** A ray at everything solid but the player and loose debris: { timeOfImpact, normal, collider } or null. */
-function cast(now, o, d, reach) {
+/** A ray at everything solid but the player and loose debris. */
+function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
   ray ||= new now.rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
   ray.origin.x = o.x; ray.origin.y = o.y; ray.origin.z = o.z;
   ray.dir.x = d.x; ray.dir.y = d.y; ray.dir.z = d.z;
   return now.world.castRayAndGetNormal(ray, reach, true, now.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, now.body, now.filter);
 }
 
-/** Where a hook thrown along the gaze would bite, or null: the first of hook.js AIM_RINGS that meets anything in reach. */
-export function aimHook(now, rings = AIM_RINGS) {
+/** Where a hook thrown along the gaze would bite, or null: the first of hook.ts AIM_RINGS that meets anything in reach. */
+export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
   const eye = now.camera.position;
   now.camera.getWorldDirection(_dir);
   _right.set(1, 0, 0).applyQuaternion(now.camera.quaternion);
@@ -46,7 +80,7 @@ export function aimHook(now, rings = AIM_RINGS) {
     const hit = cast(now, eye, _aim, HOOK.reach);
     if (!hit || hit.timeOfImpact < HOOK_NEAR_M) continue;
     const d = hit.timeOfImpact;
-    const a = { x: eye.x + _aim.x * d, y: eye.y + _aim.y * d, z: eye.z + _aim.z * d, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z, d };
+    const a: Bite = { x: eye.x + _aim.x * d, y: eye.y + _aim.y * d, z: eye.z + _aim.z * d, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z, d };
     // Something that moves (the giant) carries the hook: the anchor is kept in its own frame.
     const parent = hit.collider.parent();
     if (parent && !parent.isFixed()) {
@@ -63,13 +97,13 @@ export function aimHook(now, rings = AIM_RINGS) {
 
 const HOLD_EVERY_S = 0.2;
 /** Keep `a` on what it bit; false once that is gone: the body removed, or the wall dug out from behind the claw. */
-function followAnchor(a) {
-  if (!a.on) {
+function followAnchor(a: Bite) {
+  if (!a.on || !a.local || !a.face) {
     a.look = (a.look ?? 0) + frame.dt;
     if (a.look < HOLD_EVERY_S) return true;
     a.look = 0;
     _p.set(a.x + a.nx * 0.4, a.y + a.ny * 0.4, a.z + a.nz * 0.4);
-    return !!cast(now_, _p, _dir.set(-a.nx, -a.ny, -a.nz), 1.2);
+    return !!cast(now_!, _p, _dir.set(-a.nx, -a.ny, -a.nz), 1.2);
   }
   if (!a.on.isValid()) return false;
   const t = a.on.translation(), r = a.on.rotation();
@@ -83,7 +117,7 @@ function followAnchor(a) {
 
 const LEDGE_UP_M = 2.6;
 /** Metres from the feet up to a top the player can climb onto just past `a`, or null: nothing over the face there, and a floor. */
-function edgeAt(now, a) {
+function edgeAt(now: Now, a: Anchor) {
   const flat = Math.hypot(a.nx, a.nz);
   if (flat < 0.3) return null;
   const nx = a.nx / flat, nz = a.nz / flat;
@@ -98,7 +132,7 @@ function edgeAt(now, a) {
 const CUE_EVERY_S = 0.1, CUE_UP_M = 1.5, CUE_FAR_M = 5;
 let cueWait = 0;
 /** `able`: the player owns a hook and has the hands to throw it. */
-function cueHook(tr, now, able) {
+function cueHook(tr: Travel, now: Now, able: boolean) {
   if (!able || !now.live || tr.next || tr.mode === 'haul') { hookCue.on = false; cueWait = 0; return; }
   cueWait -= now.dt;
   if (cueWait > 0) return;
@@ -110,11 +144,11 @@ function cueHook(tr, now, able) {
 }
 
 const feet = { x: 0, y: 0, z: 0 };
-const rung = { dt: 0, feet, grounded: false, live: false, jump: false, wish: false, wx: 0, wz: 0, fx: 0, fz: 0 };
-const CLIMBING = { on: true, vel: null, opened: false, closed: null, hook: null };
+const rung: Climber & { feet: Point } = { dt: 0, feet, grounded: false, live: false, jump: false, wish: false, wx: 0, wz: 0, fx: 0, fz: 0 };
+const CLIMBING: Trip = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: false, closed: null, hook: null };
 const RUNG_M = 1.5;
 /** The ladder's frame, or null with no hand on one. */
-function climb(tr, now, press) {
+function climb(tr: Travel, now: Now, press: boolean) {
   const s = (tr.ladder ||= makeLadder());
   if (tr.mode || tr.next) { s.on = null; return null; }
   if (!s.on && s.off <= 0 && !nearLadder(now.pos)) return null;
@@ -136,28 +170,27 @@ function climb(tr, now, press) {
   return CLIMBING;
 }
 
-let now_ = null; // the frame being answered, for the closures below
-const frame = {
-  pos: null, vel: { x: 0, y: 0, z: 0 },
+let now_: Now | null = null; // the frame being answered, for the closures below: stepTravel is all that calls them
+const frame: TravelFrame = {
+  dt: 0, grounded: false, live: false, down: false, jumped: false, allowed: false, hookAllowed: false, hookDown: false,
+  pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, left: false, right: false, back: false, forward: false,
+  fx: 0, fz: 0, wish: false, wx: 0, wz: 0, updraft: 0, water: false,
   clearance() {
-    if (now_?.over < CLEARANCE_RAY_M) return now_.over; // aboard the ship: her deck, which no world ray meets
+    if (now_?.over !== undefined && now_.over < CLEARANCE_RAY_M) return now_.over; // aboard the ship: her deck, which no world ray meets
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
     return hit ? hit.toi - FEET_M : Infinity;
   },
   ready: (x, z) => loadedChunkSet().has(`${chunkOf(x)}_${chunkOf(z)}`),
   landY: (x, z) => surfaceBlockAt(x, z).groundY + FEET_M,
-  aim: () => aimHook(now_),
-  edge: (a) => edgeAt(now_, a),
+  aim: () => aimHook(now_!),
+  edge: (a) => edgeAt(now_!, a),
   follow: followAnchor,
 };
 
-const HOOK_VOICE = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
+const HOOK_VOICE: Record<HookWord, VoiceName | null> = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', hung: null, leapt: 'jump', let: 'hookLoose' };
 
-/**
- * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz, world, rapier, body, filter }.
- * Returns stepTravel's answer, or null when nothing of it is on and nothing carries over.
- */
-export function travelPlayer(tr, now) {
+/** This frame's travel, or null when nothing of it is on and nothing carries over. */
+export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const kite = hasPower('glider'), hook = hasPower('hook');
   const { pos, camera, input } = now;
   const press = noteKite(tr, input.kite, takePress('kite'));
@@ -195,7 +228,7 @@ export function travelPlayer(tr, now) {
   frame.water = pos.y - FEET_M < SEA_LEVEL + 0.4 && surfaceBlockUnderfoot(pos.x, pos.z).isWater;
   const trip = stepTravel(tr, frame);
   now_ = null;
-  const at = [pos.x, pos.y, pos.z];
+  const at = [pos.x, pos.y, pos.z] as const;
   if (trip.opened) {
     emit(EVENTS.verbUsed, 'glide');
     noteFlown();
@@ -204,10 +237,11 @@ export function travelPlayer(tr, now) {
     s.playSpatialSound?.('kiteFold', at, 1, 12);
   }
   if (trip.hook) {
-    if (trip.hook === 'bit') {
+    const voice = HOOK_VOICE[trip.hook];
+    if (trip.hook === 'bit' && tr.hook) {
       emit(EVENTS.verbUsed, 'hook');
       s.playSpatialSound?.('hookBite', [tr.hook.anchor.x, tr.hook.anchor.y, tr.hook.anchor.z], 1, 40);
-    } else if (HOOK_VOICE[trip.hook]) s.playSpatialSound?.(HOOK_VOICE[trip.hook], at, 1, 16);
+    } else if (voice) s.playSpatialSound?.(voice, at, 1, 16);
   }
   return trip;
 }

@@ -1,10 +1,12 @@
-// windBed.js: the wind past the ears, one looping noise whose pitch and loudness follow the speed. Built at the first
+// windBed.ts: the wind past the ears, one looping noise whose pitch and loudness follow the speed. Built at the first
 // flight, stopped a second after the last.
 import { getAudioBridge } from '../audio/audioBridge.js';
 
+type Nodes = { ctx: AudioContext; src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode };
+
 export function makeWindBed() {
-  let nodes = null, quietAt = 0;
-  const build = (ctx, to) => {
+  let nodes: Nodes | null = null, quietAt = 0;
+  const build = (ctx: AudioContext, to: AudioNode): Nodes => {
     const len = Math.floor(ctx.sampleRate * 3);
     const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buffer.getChannelData(0);
@@ -31,7 +33,7 @@ export function makeWindBed() {
   };
   return {
     /** The flight's speed, m/s; 0 for none. */
-    set(speed) {
+    set(speed: number) {
       const { ctx, busInput } = getAudioBridge();
       if (nodes && nodes.ctx !== ctx) stop();
       if (speed > 0 && !nodes && ctx && busInput) nodes = build(ctx, busInput);

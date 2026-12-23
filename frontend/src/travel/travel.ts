@@ -1,12 +1,19 @@
-// travel.js: the ways a player moves that are not walking, as the Player loop meets them (Components.jsx).
+// travel.ts: the ways a player moves that are not walking, as the Player loop meets them (Components.jsx).
 //
 // One record a player. Each frame the loop hands `stepTravel` where the body is, the keys and the gaze; while a way of
 // travelling is on, the velocity it answers replaces the walk's and gravity's, and the same swept controller moves the
 // body, so dug tunnels and built walls stop a kite as they stop a walker. `movedTravel` then hears what the sweep let
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
-import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
+import type { Flat, Point } from '../types/place.ts';
+import type { Hold } from './ladder.ts';
+import { openGlide, stepGlide, glideVelocity, GLIDE, type Glide, type GlideKeys } from './glide.ts';
 import { takePress } from '../input/inputState.js';
-import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
+import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf, type Anchor, type Hook } from './hook.ts';
+
+/** A way of travelling while it is on. */
+export type TravelMode = 'glide' | 'haul' | 'hang' | 'fling';
+/** What the hook did this frame, for the ear. */
+export type HookWord = 'thrown' | 'missed' | 'bit' | 'arrived' | 'hung' | 'leapt' | 'let';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */
 export const OPEN_CLEARANCE_M = 3.2;
@@ -19,9 +26,9 @@ const UNLOADED_CLEAR_M = 3;
 
 /**
  * What the local player's travel looks like now, for the wing, the line, the camera, the wind and the session's friends.
- * mode: null, 'glide', 'haul', 'hang' or 'fling'. `line` is how much of the way to (hx, hy, hz) the hook has gone, 0 for none.
+ * 'sail' is the ship's, with her wheel in hand (ship/ship.ts). `line` is how much of the way to (hx, hy, hz) the hook has gone, 0 for none.
  */
-export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0, line: 0, hx: 0, hy: 0, hz: 0 };
+export const travelPose: { mode: TravelMode | 'sail' | null } & Record<'speed' | 'heading' | 'path' | 'bank' | 'since' | 'vx' | 'vz' | 'line' | 'hx' | 'hy' | 'hz', number> = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0, line: 0, hx: 0, hy: 0, hz: 0 };
 
 /** The left hand on the hook's line, in the hands' own view space: `k` is how far it has reached out, 0 to 1 (TravelRig writes it). */
 export const lineHand = { k: 0, x: -0.17, y: -0.2, z: -1.02 };
@@ -34,25 +41,95 @@ function clearPose() {
   travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = travelPose.line = 0;
 }
 
-export const makeTravel = () => ({ mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
+/** One player's travel. */
+export interface Travel {
+  mode: TravelMode | null;
+  /** The kite, while the mode is 'glide'. */
+  glide: Glide | null;
+  /** The line that has bitten, while the mode is 'haul' or 'hang'; and the hook still on its way. */
+  hook: Hook | null;
+  next: Hook | null;
+  /** Seconds of a fling. */
+  t: number;
+  /** Seconds stopped by a wall. */
+  blocked: number;
+  vel: Point;
+  /** From the first flight until the feet are down again. */
+  guard: boolean;
+  held: boolean;
+  pressed: boolean;
+  hookHeld: boolean;
+  hookPressed: boolean;
+  /** Their hands on a ladder (playerTravel.ts). */
+  ladder?: Hold;
+}
 
-const HANDS_DOWN = Object.freeze({ yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 });
+/** What the Player loop tells of one frame. */
+export interface TravelFrame extends GlideKeys {
+  dt: number;
+  /** The controller's ground. */
+  grounded: boolean;
+  /** Input acts on the world. */
+  live: boolean;
+  /** The jump key is down (a real press, not its auto-repeat); it made a jump this frame. */
+  down: boolean;
+  jumped: boolean;
+  /** The player owns a kite and wears their own shape; and the same of the hook, and its key. */
+  allowed: boolean;
+  hookAllowed: boolean;
+  hookDown: boolean;
+  /** Metres of air under the feet, Infinity for none found. */
+  clearance(): number;
+  /** The body's place, and the velocity it carries in. */
+  pos: Readonly<Point>;
+  vel: Point;
+  forward: boolean;
+  /** The gaze's forward on the ground plane; whether the keys ask to move, and where. */
+  fx: number;
+  fz: number;
+  wish: boolean;
+  wx: number;
+  wz: number;
+  water: boolean;
+  /** Where a hook thrown now would bite. */
+  aim(): Anchor | null;
+  /** Metres from the feet up to a ledge the player can climb onto there. */
+  edge(anchor: Anchor): number | null;
+  /** Moves an anchor with the thing it bit; false once that is gone. */
+  follow?(anchor: Anchor): boolean;
+  /** The streamed land: whether the ground there is solid, and where its surface will be. */
+  ready(x: number, z: number): boolean;
+  landY(x: number, z: number): number;
+}
+
+/** `on` while the velocity `vel` (m/s) is the body's; the rest for one frame. */
+export interface Trip {
+  on: boolean;
+  vel: Readonly<Point>;
+  opened: boolean;
+  closed: 'lost' | 'landed' | 'water' | 'wall' | 'folded' | null;
+  hook: HookWord | null;
+}
+
+export const makeTravel = (): Travel => ({ mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
+
+const HANDS_DOWN: Readonly<GlideKeys> = { yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 };
 
 /** The kite key as it is now, `tapped` a press since the last frame. A press is kept until a frame spends it, so one made inside a hitstop still counts. */
-export function noteKite(tr, down, tapped = false) {
+export function noteKite(tr: Travel, down: boolean, tapped = false) {
   if (tapped || (down && !tr.held)) tr.pressed = true;
   tr.held = !!down;
   return tr.pressed;
 }
 
 /** The hook's key, kept the same way. */
-export function noteHook(tr, down, tapped = false) {
+export function noteHook(tr: Travel, down: boolean, tapped = false) {
   if (tapped || (down && !tr.hookHeld)) tr.hookPressed = true;
   tr.hookHeld = !!down;
   return tr.hookPressed;
 }
 
-function open(tr, f) {
+function open(tr: Travel, f: TravelFrame) {
   tr.mode = 'glide';
   tr.blocked = 0;
   tr.guard = true;
@@ -61,13 +138,13 @@ function open(tr, f) {
   tr.glide.rise = f.updraft;
 }
 
-function close(tr) {
+function close(tr: Travel) {
   tr.mode = null;
   tr.glide = null;
   tr.hook = null;
 }
 
-function fling(tr, v) {
+function fling(tr: Travel, v: Readonly<Point>) {
   tr.mode = 'fling';
   tr.hook = null;
   tr.t = 0;
@@ -76,10 +153,10 @@ function fling(tr, v) {
 }
 
 /** The hook's frame: throws it, lets it bite, and moves the player on the line. Returns what happened, for the ear. */
-function stepHook(tr, f, jump) {
+function stepHook(tr: Travel, f: TravelFrame, jump: boolean): HookWord | null {
   const press = noteHook(tr, f.hookDown);
   tr.hookPressed = false;
-  let said = null;
+  let said: HookWord | null = null;
   if (press && f.live) {
     const anchor = f.hookAllowed ? f.aim() : null;
     if (anchor) { tr.next = throwHook(anchor, anchor.d); said = 'thrown'; } else said = 'missed';
@@ -102,7 +179,7 @@ function stepHook(tr, f, jump) {
       return 'bit';
     }
   }
-  const h = tr.hook;
+  const h = tr.hook!; // read only in the two modes that have one
   if (tr.mode === 'haul') {
     if (f.follow?.(h.anchor) === false || !f.hookAllowed || !f.live) { fling(tr, h.vel); return 'let'; }
     if (jump) { const v = flingFrom(h); v.y += 4; fling(tr, v); return 'leapt'; }
@@ -141,7 +218,7 @@ function stepHook(tr, f, jump) {
  * solid, `f.landY(x, z)` where its surface will be. A fast traveller outruns the streaming, and what they meet then is
  * a picture of the land with nothing under it.
  */
-export function unloadedFloor(f, vel) {
+export function unloadedFloor(f: Pick<TravelFrame, 'pos' | 'ready' | 'landY'>, vel: Readonly<Flat>) {
   let floor = -Infinity;
   for (const t of [0, LOOKAHEAD_S]) {
     const x = f.pos.x + vel.x * t, z = f.pos.z + vel.z * t;
@@ -150,31 +227,15 @@ export function unloadedFloor(f, vel) {
   return floor;
 }
 
-/**
- * One frame. `f`:
- *   dt, grounded, live       seconds; the controller's ground; whether input acts on the world
- *   down, jumped             the jump key is down (a real press, not its auto-repeat); it made a jump this frame
- *   allowed                  the player owns a kite and wears their own shape
- *   clearance()              metres of air under the feet (Infinity for none found)
- *   pos, vel                 the body's place and the velocity it carries in
- *   yaw, pitch, left, right, back, updraft
- *   forward, fx, fz, wish, wx, wz  W; the gaze's forward on the ground plane; whether the keys ask to move, and where
- *   hookDown, hookAllowed    the hook's key; the player owns one and wears their own shape
- *   aim()                    where a hook thrown now would bite, { x, y, z, nx, ny, nz, d }, or null
- *   edge(anchor)             metres from the feet up to a ledge the player can climb onto there, or null
- *   follow(anchor)           moves an anchor with the thing it bit; false once that is gone
- *   ready(x, z), landY(x, z) the streamed land (unloadedFloor)
- * Returns { on, vel, opened, closed, hook }: `on` while the velocity `vel` (m/s) is the body's; the rest for one frame,
- * `hook` being 'thrown', 'missed', 'bit', 'arrived', 'hung', 'leapt', 'let' or null.
- */
-export function stepTravel(tr, f) {
-  let opened = false, closed = null;
+/** One frame. */
+export function stepTravel(tr: Travel, f: TravelFrame): Trip {
+  let opened = false, closed: Trip['closed'] = null;
   const press = noteKite(tr, f.down);
   tr.pressed = false;
   const was = tr.mode;
   const hook = f.hookDown || tr.hookHeld || tr.hookPressed || tr.next || (tr.mode && tr.mode !== 'glide') ? stepHook(tr, f, press) : null;
   const spent = was === 'haul' || was === 'hang'; // the jump key was the line's this frame
-  if (tr.mode === 'glide') {
+  if (tr.mode === 'glide' && tr.glide) {
     if (!f.allowed) closed = 'lost';
     else if (f.grounded && tr.glide.t > LAND_AFTER_S) closed = 'landed';
     else if (f.water) closed = 'water';
@@ -188,16 +249,16 @@ export function stepTravel(tr, f) {
   if (tr.mode === null && f.grounded) tr.guard = false;
 
   let on = false;
-  if (tr.mode === 'glide') {
+  if (tr.mode === 'glide' && tr.glide) {
     on = true;
     // Hands off the kite (a panel up, the pointer lost) flies it on as it was going.
     const c = f.live ? f : { ...HANDS_DOWN, yaw: tr.glide.heading, updraft: f.updraft };
     stepGlide(tr.glide, c, f.dt);
     glideVelocity(tr.glide, tr.vel);
-  } else if (tr.mode === 'haul') {
+  } else if (tr.mode === 'haul' && tr.hook) {
     on = true;
     tr.vel.x = tr.hook.vel.x; tr.vel.y = tr.hook.vel.y; tr.vel.z = tr.hook.vel.z;
-  } else if (tr.mode === 'hang') {
+  } else if (tr.mode === 'hang' && tr.hook) {
     on = true;
     // Drawn in to hang just under the hook, a body's width off the face; a moving anchor carries its rider.
     const a = tr.hook.anchor;
@@ -216,7 +277,7 @@ export function stepTravel(tr, f) {
       if (tr.vel.y < up) tr.vel.y = Math.min(up, 24);
     }
   }
-  if (tr.mode === 'glide') {
+  if (tr.mode === 'glide' && tr.glide) {
     travelPose.mode = 'glide';
     travelPose.speed = tr.glide.speed;
     travelPose.heading = tr.glide.heading;
@@ -244,9 +305,9 @@ export function stepTravel(tr, f) {
   return { on, vel: tr.vel, opened, closed, hook };
 }
 
-/** What the sweep let through: `moved` of the move `asked` for, metres each ({ x, y, z }). */
-export function movedTravel(tr, moved, asked, dt) {
-  if (tr.mode === 'glide') {
+/** What the sweep let through: `moved` of the move `asked` for, metres each. */
+export function movedTravel(tr: Travel, moved: Readonly<Point>, asked: Readonly<Point>, dt: number) {
+  if (tr.mode === 'glide' && tr.glide) {
     const want = Math.hypot(asked.x, asked.z);
     if (want < 1e-4) return;
     const share = Math.min(1, Math.hypot(moved.x, moved.z) / want);
@@ -268,7 +329,7 @@ export const viewFov = () => (travelPose.mode === 'glide' ? 82 + Math.max(0, tra
   : 75 + Math.min(14, travelPose.speed * 0.5));
 
 /** Fold it where it is, the flight's guard over land still on its way kept. */
-export function foldTravel(tr) {
+export function foldTravel(tr: Travel) {
   if (!tr.mode) return;
   tr.next = null;
   close(tr);
@@ -276,7 +337,7 @@ export function foldTravel(tr) {
 }
 
 /** Death, a respawn, a load: nothing is carried through. */
-export function resetTravel(tr) {
+export function resetTravel(tr: Travel) {
   tr.next = null;
   tr.pressed = tr.hookPressed = false;
   takePress('kite'); takePress('hook');
@@ -291,7 +352,7 @@ const LEAD_S = 0.8;
  * How far ahead of a flyer the land is asked for, metres on x and z: a flight crosses a chunk in under half a second, and
  * the ground it meets is the ground ahead. Kept a chunk short of the loaded square, so the player's own ground stays in it.
  */
-export function travelLead(radius, chunk, out) {
+export function travelLead<T extends Flat>(radius: number, chunk: number, out: T) {
   const most = Math.max(0, radius - 1) * chunk;
   const d = Math.hypot(travelPose.vx, travelPose.vz) * LEAD_S;
   const k = travelPose.mode && d > 0 ? (LEAD_S * Math.min(d, most)) / d : 0;
