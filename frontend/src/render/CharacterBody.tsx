@@ -31,6 +31,7 @@ import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
+import { joinCrowd } from './crowdMembers.ts';
 
 // An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -147,6 +148,14 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
+  useLayoutEffect(() => {
+    const seen = () => { inst.unseen = 0; };
+    const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
+      const drawn = realRef.current[i];
+      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
+    });
+    return () => { for (const l of leave) l?.(); };
+  }, [inst]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
