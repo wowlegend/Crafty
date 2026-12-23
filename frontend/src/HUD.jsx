@@ -11,7 +11,8 @@ import { AnimatePresence } from 'framer-motion';
 import { GameUI } from './ui/GameHud';
 import { Crosshair } from './ui/Crosshair.jsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions';
-import { isTouchUIMode } from './input/touchDevice';
+import { isTouchDevice, isTouchUIMode } from './input/touchDevice';
+import { setActive } from './input/inputState';
 import {
   PlayerHealthBar,
   PlayerManaBar,
@@ -503,6 +504,9 @@ export function HUD({
           
           // Re-acquire pointer lock upon respawning
           requestGameLock(useGameStore.getState());
+          // A finger has no lock to be granted, and the death dropped its input (Components.jsx resetInput): without this
+          // the player rose behind PAUSED while the five safe seconds ran out.
+          if (isTouchDevice()) setActive(true);
           // KEVIN-FIX C3: no optimistic setIsPointerLocked(true) — pointerlockchange is
           // the one authoritative writer; a failed lock falls back to click-to-play.
         }} />

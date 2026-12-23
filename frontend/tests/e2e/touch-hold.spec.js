@@ -47,7 +47,6 @@ import { installWorldHold } from './_worldHold.js';
 //   E6 src/Components.jsx: plausible-wrong, the release throws the heavy whatever the charge -> the half-charged CONTROL
 //   E7 src/ui/TouchControls.jsx: a locked sector does not call onOpenTalents -> the F9 case
 //   E8 src/App.jsx: onOpenTalents unwired -> the F9 case
-//   E9 src/ui/TouchControls.jsx: tap-to-play not withheld while Talents is open -> the F9 case
 //   E10 src/input/aspectWheel.js: plausible-wrong, the Aspect row back at its old offset (ASPECT_ROW_BOTTOM 104, onto
 //       the jump on iPad Pro 11 landscape — review F1) -> the F1 jump case
 //   E11 src/input/aspectWheel.js: the fan's item 0 back on its opener (`-i * step`) -> the F1 sweep (the opener stolen)
@@ -588,14 +587,12 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     const opened = await page
       .waitForFunction(() => !!document.querySelector('[data-testid="progression-panel"]'), null, { timeout: 15000 })
       .then(() => true, () => false);
-    const state = await page.evaluate(() => ({ roar: window.__craftyTest.call('readIntents').roar, active: window.__craftyTest.call('readIntents').active,
-      tapToPlay: !!document.querySelector('[data-testid="touch-tap-to-play"]') }));
+    const state = await page.evaluate(() => ({ roar: window.__craftyTest.call('readIntents').roar, active: window.__craftyTest.call('readIntents').active }));
     const where = JSON.stringify({ tap: tap.log, state });
     console.log(`[touch-hold] F9: ${where}`);
     expect(tap.down?.id, `SETUP: the tap did not land on the roar sector — ${where}`).toBe('touch-aspect-roar');
     expect(opened, `a tap on the locked roar did not open the Talents panel — ${where}`).toBe(true);
     expect(tap.log.some((e) => e.roar === true) || state.roar, `a locked roar wrote its intent — ${where}`).toBe(false);
-    expect(state.tapToPlay, `tap-to-play sits over the open Talents panel — ${where}`).toBe(false);
   });
 
   // REVIEW F1 (2026-10-27): the Aspect opener, now shown to every player, sat on the centre of the jump button, so a new

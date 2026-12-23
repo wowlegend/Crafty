@@ -119,6 +119,11 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
     expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
   });
 
+  it('does NOT show over a world still waking — Start was pressed early, nothing runs, and no lock can be taken yet', () => {
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: false })).toBe(false);
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: true })).toBe(true);
+  });
+
   it('never throws on empty/null input', () => {
     expect(shouldShowResumeOverlay(null)).toBe(false);
     expect(shouldShowResumeOverlay(undefined)).toBe(false);
@@ -218,6 +223,8 @@ describe('INVARIANT: input can never be dead with no way back (exhaustive over t
   const PANELS = [null, ...PANEL_FLAGS, ...SURFACE_FLAGS];
   const closable = new Set();
   beforeAll(async () => {
+    // The panels' two chunks first: a busy machine takes longer over them than the search for a close control waits.
+    await Promise.all([import('./panels/lazyPanels.js').then((m) => m.loadPanels()), import('../net/ui/CoopPanel.jsx')]);
     for (const flag of PANEL_FLAGS) if (await closesItself(flag)) closable.add(flag);
     for (const flag of SURFACE_FLAGS) if (await surfaceDismisses(flag)) closable.add(flag);
   }, 60000);

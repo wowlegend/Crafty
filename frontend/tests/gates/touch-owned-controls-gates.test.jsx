@@ -11,7 +11,7 @@ import { getInput } from '../../src/input/inputState.js';
 // touch that does not land on a surface that owns its own touches (input/touchOwnership.js). In Chromium a cancelled touch
 // fires no click (CI's touch e2e on the gear; touch-probe's hotbar record); WebKit is untested. So every plain button over
 // the live game was dead to a finger: the HUD's Settings gear (touch's only way to Settings and Manage Worlds),
-// Respawn on the death screen (play stays live on touch at a death, so the player is held there), Keep exploring on the
+// Respawn on the death screen, Keep exploring on the
 // victory screen, and the context-loss panel, which is the way back when iOS drops the WebGL context.
 //
 // The real App on a touch device, with only the two 3D scenes stubbed. Each control gets a one-finger touchstart and
@@ -51,10 +51,12 @@ describe('touch on the controls over the live game, through the real App', () =>
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
+    // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
+    await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
-    fireEvent.pointerUp(await screen.findByTestId('touch-tap-to-play'));
+    fireEvent.click(await screen.findByTestId('title-start'));
     const world = document.createElement('canvas');
     document.body.appendChild(world);
 
@@ -87,6 +89,7 @@ describe('touch on the controls over the live game, through the real App', () =>
 
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);
+    // The Player, which drops input at a death, is in the stubbed scene; with it live the router is at its greediest.
     expect(live(), 'SETUP: play went dead at the death, so the router would not route the Respawn touch at all').toBe(true);
     cancelled.respawn = tap(await screen.findByTestId('death-respawn'));
 

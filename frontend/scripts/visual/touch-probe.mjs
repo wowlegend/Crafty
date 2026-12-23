@@ -61,27 +61,17 @@ try {
 
   // 2) THE BUG GATE — after tapping Start Adventure the game must become PLAYABLE on touch (active gate
   //    open). On touch there is no pointer-lock to set `active`, so menu→play must be bridged some other
-  //    way. Playable = the in-game Action verb button (renders only when active) OR the Tap-to-Play overlay
-  //    (explicit second-tap activation). Retry the entry tap so a single missed/animation-raced tap can't
+  //    way. Playable = the in-game Action verb button (renders only when active). Retry the entry tap so a single missed/animation-raced tap can't
   //    masquerade as a real cold-start failure (the gate must be deterministic to be trustworthy).
-  let playable = false, tapToPlay = false;
+  let playable = false;
   for (let attempt = 0; attempt < 3 && !playable; attempt++) {
     if (startHandle) { try { await startHandle.tap({ force: true, timeout: 5000 }); } catch {} }
     for (let i = 0; i < 12 && !playable; i++) {
       await delay(250);
-      const st = await page.evaluate(() => ({
-        action: !!document.querySelector('[data-testid="touch-action"]'),
-        tap: !!document.querySelector('[data-testid="touch-tap-to-play"]'),
-      }));
-      tapToPlay = st.tap;
-      if (st.tap) { // explicit Tap-to-Play activation gesture — tap it (the designed touch entry)
-        const r = await page.evaluate(() => { const b = document.querySelector('[data-testid="touch-tap-to-play"]'); const x = b.getBoundingClientRect(); return { x: Math.round(x.x + x.width / 2), y: Math.round(x.y + x.height / 2) }; });
-        await page.touchscreen.tap(r.x, r.y); await delay(300);
-      }
-      playable = st.action || await page.evaluate(() => !!document.querySelector('[data-testid="touch-action"]'));
+      playable = await page.evaluate(() => !!document.querySelector('[data-testid="touch-action"]'));
     }
   }
-  check('Start Adventure leads to a PLAYABLE touch game (menu→play bridged)', playable, playable ? (tapToPlay ? 'via Tap-to-Play overlay' : 'menu dismissed straight to play') : 'STUCK on title — touch cold-start is DEAD');
+  check('Start Adventure leads to a PLAYABLE touch game (menu→play bridged)', playable, playable ? 'menu dismissed straight to play' : 'STUCK on title — touch cold-start is DEAD');
   await page.screenshot({ path: `${OUT}/touch-1-after-start.png` });
 
   if (!playable) { // can't test the surface if we can't even enter — report and bail

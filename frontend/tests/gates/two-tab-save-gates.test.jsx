@@ -33,6 +33,8 @@ import { STRINGS } from '../../src/i18n/strings.js';
  *   C0 identity (a comment edit)                                                -> must SURVIVE
  */
 
+// jsdom has touch events, so it reads as a touch device; two tabs side by side are a desktop's.
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
@@ -175,6 +177,21 @@ describe('the stale tab is told, and its way back is a reload into the newer sav
     expect(STRINGS['zh-CN']['save.otherTab'], 'no zh-CN copy').toBeTruthy();
     fireEvent.click(screen.getByTestId('slot-conflict-reload'));
     expect(globalThis.__reloads.map((n) => JSON.parse(n || 'null')), 'Reload did not reload into the world').toEqual([{ world: WORLD }]);
+  }, 30000);
+});
+
+describe('a tab left on its title while the other tab plays', () => {
+  it('Continue meets the conflict and its Reload, with no PAUSED over them', async () => {
+    await seed();
+    vi.resetModules();
+    const { useGameStore } = await import('../../src/store/useGameStore');
+    const { startGame } = await import('../../src/startGame.jsx');
+    await act(async () => { startGame({ render: (el) => render(el) }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, slotConflict: { id: WORLD } }); });
+    await act(async () => { fireEvent.click(screen.getByTestId('title-continue')); });
+    expect(useGameStore.getState().gameStarted, 'SETUP: Continue did not start the game').toBe(true);
+    expect(screen.queryByTestId('slot-conflict-reload'), 'no Reload').not.toBeNull();
+    expect(screen.queryByTestId('resume-overlay'), 'a Resume that is refused lies over Reload').toBeNull();
   }, 30000);
 });
 
