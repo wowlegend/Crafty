@@ -12,6 +12,7 @@ import { SEA_LEVEL, gerstnerDisplace } from '../world/oceanProfile.js';
 import { FISH_BY_ID } from './fish.js';
 import { fishGeometry, wriggle } from './fishModel.js';
 import { fishPose } from './fishPose.js';
+import Serpent from './Serpent.jsx';
 
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const LINKS = 26, DROPS = 26, ROD = 9, ROD_M = 1.5;
@@ -55,6 +56,7 @@ function flotsamGeometry(id) {
 }
 
 export function FishingAir() {
+  const monster = useGameStore((s) => s.fishMonster);
   const line = useRef(null), float = useRef(null), shade = useRef(null), ring = useRef(null), drops = useRef(null), fish = useRef(null);
   const kit = useMemo(() => ({
     float: floatGeometry(),
@@ -110,7 +112,7 @@ export function FishingAir() {
         }
         fishPose.fx = x; fishPose.fy = y; fishPose.fz = z;
       }
-      const landing = c.phase === 'land';
+      const landing = c.phase === 'land' && !c.prey.monster; // the Tidewyrm never comes to the hand
       float.current.visible = !landing;
       float.current.position.set(fishPose.fx, fishPose.fy, fishPose.fz);
       const far = float.current.position.distanceTo(cam.position);
@@ -142,11 +144,11 @@ export function FishingAir() {
     } else s.phase = null;
 
     // The shadow under the float: it circles in as the bite comes near.
-    const stalking = on && (c.phase === 'wait' || c.phase === 'bite' || c.phase === 'fight') && !c.prey.flotsam;
+    const stalking = on && (c.phase === 'wait' || c.phase === 'bite' || (c.phase === 'fight' && !c.prey.monster)) && !c.prey.flotsam;
     shade.current.visible = stalking;
     if (stalking) {
       const near = c.phase === 'wait' ? smooth((c.t - (c.biteAt - 3)) / 3) : 1;
-      const long = 0.35 + (c.prey.cm ?? 30) / 90, r = c.phase === 'wait' ? 0.5 + 2.4 * (1 - near) : 0.1, a = time * 1.5;
+      const long = 0.35 + Math.min(1300, c.prey.cm ?? 30) / 90, r = c.phase === 'wait' ? 0.5 + 2.4 * (1 - near) : 0.1, a = time * 1.5;
       shade.current.position.set(fishPose.fx + Math.cos(a) * r, fishPose.fy + 0.05 + (c.phase === 'wait' ? 0 : 0.2), fishPose.fz + Math.sin(a) * r);
       shade.current.rotation.y = -a - (c.phase === 'fight' ? c.sway : 0);
       shade.current.scale.set(0.16 * long + 0.1, 1, long * 0.6);
@@ -172,8 +174,8 @@ export function FishingAir() {
 
     // The catch: out of the water in an arc, then turning in the air before the player while the card is read.
     const card = useGameStore.getState().fishCard;
-    const prey = c?.phase === 'land' ? c.prey : null;
-    const id = prey?.id ?? (card && s.shown < SHOWN_S ? card.id : null);
+    const prey = c?.phase === 'land' && !c.prey.monster ? c.prey : null;
+    const id = prey?.id ?? (card && card.id !== 'tidewyrm' && s.shown < SHOWN_S ? card.id : null);
     fish.current.visible = !!id;
     if (!id) { s.shown = card ? s.shown : 0; return; }
     if (id !== s.id || !s.model) {
@@ -217,6 +219,7 @@ export function FishingAir() {
       <mesh ref={ring} geometry={kit.ringGeo} material={kit.ringMat} visible={false} renderOrder={4} />
       <instancedMesh ref={drops} args={[undefined, kit.dropMat, DROPS]} visible={false} frustumCulled={false}><boxGeometry args={[1, 1, 1]} /></instancedMesh>
       <mesh ref={fish} material={kit.fishMat} visible={false} frustumCulled={false} />
+      {monster && <Serpent />}
     </group>
   );
 }

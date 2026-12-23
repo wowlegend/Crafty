@@ -7,6 +7,7 @@ export const FISHING_STRINGS = Object.freeze({
     'fish.pebbledab': 'Pebble Dab', 'fish.coppertail': 'Coppertail', 'fish.mossback': 'Mossback', 'fish.skipjay': 'Skipjay',
     'fish.lanternperch': 'Lantern Perch', 'fish.stripedtusker': 'Striped Tusker', 'fish.rosefin': 'Rosefin', 'fish.thunderfin': 'Thunderfin',
     'fish.glassray': 'Glass Ray', 'fish.sunscale': 'Sunscale', 'fish.oldbarnacle': 'Old Barnacle', 'fish.emberkoi': 'Ember Koi',
+    'fish.tidewyrm': 'The Tidewyrm', 'fish.jump': 'Jump the wave!', 'fish.hold': 'It is a monster! Hold on!',
     'fish.soggyboot': 'A soggy boot', 'fish.corkedbottle': 'A corked bottle, with coins inside',
   },
   'zh-CN': {
@@ -16,6 +17,7 @@ export const FISHING_STRINGS = Object.freeze({
     'fish.pebbledab': '卵石鲽', 'fish.coppertail': '铜尾鱼', 'fish.mossback': '苔背鱼', 'fish.skipjay': '跃波鱼',
     'fish.lanternperch': '灯笼鲈', 'fish.stripedtusker': '条纹獠牙鱼', 'fish.rosefin': '玫鳍鱼', 'fish.thunderfin': '雷鳍鱼',
     'fish.glassray': '琉璃鳐', 'fish.sunscale': '日鳞鱼', 'fish.oldbarnacle': '老藤壶', 'fish.emberkoi': '余烬锦鲤',
+    'fish.tidewyrm': '潮汐巨蛇', 'fish.jump': '跳过海浪！', 'fish.hold': '是海怪！抓紧！',
     'fish.soggyboot': '一只湿透的靴子', 'fish.corkedbottle': '塞着木塞的瓶子，里面有金币',
   },
 });

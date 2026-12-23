@@ -614,6 +614,7 @@ export const useGameStore = create((set, get) => ({
     // water in reach of a cast, the catch on its card, and what it draws, null until it installs.
     fishBook: {},
     fishing: false,
+    fishMonster: false,
     fishPrompt: false,
     fishCard: null,
     fishViews: null,
