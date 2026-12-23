@@ -11,7 +11,7 @@ import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } 
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
 import { wine } from './farGround.ts';
-import { TreeLighting } from '../render/trees/treeNodeMaterial.js';
+import { TreeLighting, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
 import { sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
 import { windTime } from '../render/windNode.js';
@@ -20,7 +20,7 @@ import { windTime } from '../render/windNode.js';
 // and height nearest to where the eye stands, under the near trees' own light. WebGPU path only.
 
 class FarTreeMaterial extends NodeMaterial {
-  surface: ConstructorParameters<typeof TreeLighting>[0] | null = null;
+  surface!: TreeSurface; // createFarTreeNodeMaterial, below
 
   constructor() {
     super();
