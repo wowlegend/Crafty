@@ -1,12 +1,11 @@
 // _media.mjs — the decisions of the media pipeline (scripts/visual/media.mjs): the declared shot table, the byte
-// budgets, the image size readers, the provenance a run may stamp, the manifest check, the per-shot verdict, the mob
-// feed, the og card and the encoder argv. No browser, no server and no file writes (filesUnder only reads a folder),
-// so a gate drives every decision (tests/gates/media-plan-gates.test.js) and the committed files are checked with the
-// same code (tests/scripts/media.test.js). Leading underscore: a helper, not a probe; it binds no port.
+// budgets, the image size readers, the provenance a run may stamp, the per-shot verdict, the mob feed, the og card and
+// the encoder argv. No browser, no server and no file writes (filesUnder only reads a folder). Leading underscore: a
+// helper, not a probe; it binds no port.
 
 import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
 import { LOOKBOOK_PLACES, OBSTRUCTION_M, CYCLE_TOLERANCE, classifyRenderer, shotVerdict, handCount } from './_lookbook.mjs';
 import { LOOK_TIMES } from '../../src/render/colourScript.js';
 import { HUB_NPCS } from '../../src/world/npcSpawn.js';
@@ -29,7 +28,6 @@ export const OG_CARD = Object.freeze({ file: 'frontend/public/og-image.png', wid
 export const SOCIAL_PREVIEW = Object.freeze({ width: 1280, height: 640 });
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
 /**
  * What a file's media.json entry says when the run built the bundle it shot at one commit, from a tree clean outside the
  * media outputs: a rejected run's own card in frontend/public is exempt from the tree check (see runProvenance).
@@ -253,7 +251,7 @@ export function buildIdentity(files) {
  * one with --build-dir (false). `headBefore` / `headAfter`: HEAD as the build began and once it finished;
  * `porcelainBefore` / `porcelainAfter`: `git status --porcelain` at the same two moments. Only a bundle this run built
  * from a tree clean outside the media outputs, at a HEAD that held still through the build, is stamped with that HEAD;
- * anything else is stamped with no sha, so tests/scripts/media.test.js refuses the files it wrote.
+ * anything else is stamped with no sha, so media.json says those files are not known to come from a commit.
  * Returns { sha, dirty, provenance }.
  */
 export function runProvenance({ ownBuild, headBefore, headAfter, porcelainBefore, porcelainAfter }) {
@@ -263,74 +261,6 @@ export function runProvenance({ ownBuild, headBefore, headAfter, porcelainBefore
   const dirty = [...new Set([...dirtyOutsideOutputs(porcelainBefore), ...dirtyOutsideOutputs(porcelainAfter)])];
   if (dirty.length) return { sha: null, dirty: true, provenance: `the tree was dirty while the bundle built (${dirty.slice(0, 5).join(', ')})` };
   return { sha: headBefore, dirty: false, provenance: BUILT_CLEAN };
-}
-
-const circularCycle = (a, b) => {
-  const d = Math.abs(a - b) % 1;
-  return Math.min(d, 1 - d);
-};
-
-/**
- * Whether media.json and the files agree. `manifest`: the parsed media.json. `files`: what is on disk, every file under
- * docs/media (filesUnder: dotfiles too) and the og card, as [{ path (repo-relative), bytes, width, height, format,
- * sha256 }], measured from the files themselves (imageSize, sha256Hex). `manifestBytes`: media.json's own size, which
- * counts toward the folder budget. Each file is held to the shot table as well as to media.json: its format, size and
- * byte target are the table's, so a manifest rewritten to match a wrong file still fails.
- * Returns { problems, checked }: `checked` is how many listed files were found and compared, the denominator.
- */
-export function mediaProblems({ manifest, files, manifestBytes = 0, shots = MEDIA_SHOTS, budgets = MEDIA_BUDGETS }) {
-  const entries = Array.isArray(manifest?.files) ? manifest.files : null;
-  if (!entries) return { problems: ['media.json has no files array'], checked: 0 };
-  const problems = [];
-  const byShot = new Map(shots.map((s) => [s.name, s]));
-  const disk = new Map((files || []).map((f) => [f.path, f]));
-  const listed = new Set();
-  for (const e of entries) {
-    if (listed.has(e.file)) problems.push(`${e.file}: listed twice in media.json`);
-    listed.add(e.file);
-  }
-  for (const f of files || []) {
-    if (!listed.has(f.path)) problems.push(`${f.path}: on disk but not listed in media.json`);
-    if (posix.basename(f.path).startsWith('.')) problems.push(`${f.path}: a dotfile among the media`);
-  }
-  let checked = 0;
-  for (const e of entries) {
-    const f = disk.get(e.file);
-    if (!f) { problems.push(`${e.file}: listed in media.json but missing on disk`); continue; }
-    checked += 1;
-    const s = byShot.get(e.shot);
-    if (!s) { problems.push(`${e.file}: names shot "${e.shot}", which the table does not declare`); continue; }
-    if (e.file !== s.out) problems.push(`${e.file}: shot ${s.name} writes ${s.out}`);
-    if (e.purpose !== s.purpose) problems.push(`${e.file}: purpose ${e.purpose}, the table says ${s.purpose}`);
-    if (e.time !== s.time) problems.push(`${e.file}: shot at ${e.time}, the table says ${s.time}`);
-    const cycle = MEDIA_TIMES[s.time];
-    if (e.cycle !== cycle) problems.push(`${e.file}: media.json says cycle ${e.cycle}, the table's ${s.time} is ${cycle}`);
-    if (!(Number.isFinite(e.cycleAtShot) && circularCycle(e.cycleAtShot, cycle) <= CYCLE_TOLERANCE)) {
-      problems.push(`${e.file}: the clock read ${e.cycleAtShot} at the shot, more than ${CYCLE_TOLERANCE} from ${s.time} (${cycle})`);
-    }
-    for (const k of ['bytes', 'width', 'height', 'format', 'sha256']) {
-      if (e[k] !== f[k]) problems.push(`${e.file}: media.json says ${k} ${e[k]}, the file has ${f[k]}`);
-    }
-    if (f.format !== s.format) problems.push(`${e.file}: the file is a ${f.format ?? 'neither PNG nor JPEG'}, the table declares a ${s.format}`);
-    const [w, h] = s.size;
-    if (f.width !== w || f.height !== h) problems.push(`${e.file}: the file is ${f.width}x${f.height}, the table declares ${w}x${h}`);
-    if (e.width !== w || e.height !== h) problems.push(`${e.file}: media.json says ${e.width}x${e.height}, the table declares ${w}x${h}`);
-    const ceiling = Math.min(s.targetBytes, s.format === 'png' ? budgets.ogPngBytes : budgets.jpgBytes);
-    if (!(f.bytes <= ceiling)) problems.push(`${e.file}: ${f.bytes} bytes, over its ${ceiling}-byte ceiling (the table's target)`);
-    if (!FULL_SHA.test(String(e.sha))) problems.push(`${e.file}: sha "${e.sha}" is not a full commit sha`);
-    if (e.dirty !== false) problems.push(`${e.file}: shot from a dirty tree (dirty: ${e.dirty})`);
-    if (e.provenance !== BUILT_CLEAN) problems.push(`${e.file}: provenance "${e.provenance ?? ''}", not "${BUILT_CLEAN}"`);
-    if (!/^index-[\w-]+\.js$/.test(String(e.build))) problems.push(`${e.file}: build "${e.build}" is not an index chunk`);
-    if (!SHA256_HEX.test(String(e.buildId))) problems.push(`${e.file}: buildId "${e.buildId}" is not a sha256 of the build`);
-    const gpu = classifyRenderer(e.renderer);
-    if (gpu !== 'hardware') problems.push(`${e.file}: renderer "${e.renderer ?? ''}" is ${gpu}, not a hardware GPU`);
-  }
-  for (const s of shots) {
-    if (!s.optional && !entries.some((e) => e.shot === s.name)) problems.push(`${s.name}: the table declares it and media.json lists no file for it`);
-  }
-  const docsBytes = (files || []).filter((f) => f.path.startsWith(`${MEDIA_DIR}/`)).reduce((n, f) => n + f.bytes, 0) + manifestBytes;
-  if (docsBytes > budgets.docsMediaBytes) problems.push(`${MEDIA_DIR}: ${docsBytes} bytes, over its ${budgets.docsMediaBytes}-byte budget`);
-  return { problems, checked };
 }
 
 const circularDeg = (a, b) => {

@@ -230,3 +230,7 @@ def make():
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'run', RUN_S, run, True), bake(r, 'wave', 1.6, greet),
              bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.2, death)]
     return Character('mob-settler-b', r, sh, clips, scale=SCALE, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
+
+
+# What each colour is made of (matter.py).
+MATTER = {SKIN: 'skin', BLUSH: 'skin', BLOUSE: 'cloth', BLOUSE_D: 'cloth', BODICE: 'cloth', BODICE_D: 'cloth', OVER: 'cloth', OVER_D: 'cloth', UNDER: 'cloth', UNDER_D: 'cloth', KERCHIEF: 'cloth', TRIM: 'cloth', HAIR: 'hair', LEATHER: 'leather', FLAP: 'leather', BOOT: 'leather', '*': 'smooth'}

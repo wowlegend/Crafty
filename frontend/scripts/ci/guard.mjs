@@ -23,20 +23,21 @@ import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, w
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
 
-/** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors }]. */
+/** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors, first }], `first` the whole name of the first
+ *  test that failed. */
 export function failedSpecs(reports) {
   const out = new Map();
-  const walk = (suite, file) => {
-    for (const s of suite.suites || []) walk(s, s.file || file);
+  const walk = (suite, file, path) => {
+    for (const s of suite.suites || []) walk(s, s.file || file, [...path, s.title]);
     for (const spec of suite.specs || []) {
       if (spec.ok) continue;
-      const row = out.get(spec.file || file) || { file: spec.file || file, titles: [], errors: '' };
+      const row = out.get(spec.file || file) || { file: spec.file || file, titles: [], errors: '', first: [...path, spec.title].join(' ') };
       row.titles.push(spec.title);
       for (const t of spec.tests || []) for (const r of t.results || []) for (const e of r.errors || []) row.errors += `${e.message || ''}\n`;
       out.set(row.file, row);
     }
   };
-  for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
+  for (const r of reports) for (const s of r.suites || []) walk(s, s.file, []);
   return [...out.values()];
 }
 
@@ -101,15 +102,25 @@ function stand(sha) {
   at = sha;
 }
 
-/** Which of these specs fail on a commit, run together. One the commit does not have passes: nothing was broken there yet. */
+// Of each failed spec only the first test that failed is asked about: a spec can hold ten that take half a minute each.
+const first = new Map();
+const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** PURE. Which of the files are broken by this report. A test the commit does not have passes: nothing was broken there yet. */
+export function broke(files, report) {
+  const ran = verdicts([report]);
+  const died = (report.errors || []).some((e) => !/No tests found/.test(e.message || ''));
+  return files.filter((f) => (ran.has(f) ? !ran.get(f) : died));
+}
+
+/** Which of these specs fail on a commit, run together. */
 function failing(sha, files) {
   stand(sha);
   const there = files.filter((f) => tryGit('cat-file', '-e', `${sha}:frontend/tests/e2e/${f}`) !== null);
   if (!there.length) return [];
   const out = join(mkdtempSync(join(tmpdir(), 'guard-')), 'results.json');
-  spawnSync('npx', ['playwright', 'test', ...there.map((f) => `tests/e2e/${f}`), '--retries=1', '--reporter=line,json'], { cwd: join(tree, 'frontend'), stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: out } });
-  const ran = verdicts([JSON.parse(readFileSync(out, 'utf8'))]);
-  const bad = there.filter((f) => ran.get(f) !== true);
+  spawnSync('npx', ['playwright', 'test', ...there.map((f) => `tests/e2e/${f}`), '--grep', there.map((f) => quote(first.get(f))).join('|'), '--retries=1', '--reporter=line,json'], { cwd: join(tree, 'frontend'), stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: out } });
+  const bad = broke(there, JSON.parse(readFileSync(out, 'utf8')));
   log(`on ${sha.slice(0, 10)}: ${there.map((f) => `${f} ${bad.includes(f) ? 'fails' : 'passes'}`).join(', ')}`);
   return bad;
 }
@@ -132,14 +143,26 @@ function setGreen(sha) {
 }
 
 /** PURE. The PR comment: what broke, with each spec's first error. */
-export function report(text, broken, unit) {
+export function report(text, broken, unit, undo = null) {
   const lines = broken.map((b) => `- \`${b.file}\` (${b.titles.join('; ')}): ${b.errors.replace(/\u001b\[[0-9;]*m/g, '').trim().split('\n')[0].slice(0, 300)}`);
-  return [`${text}.`, '', 'These specs passed before this landing and fail since:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
+  const back = undo ? ['', `To bring it back: on a new branch from main, \`git revert ${undo.slice(0, 10)}\`, then fix it. Merging main into the old branch takes the change out of it.`] : [];
+  return [`${text}.`, ...back, '', 'These specs passed before this landing and fail since:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
 }
 
-/** Undo one landing on main. Null when main is without it, else why it stays. The train waits while the branch exists. */
-async function revert(unit) {
-  if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return 'it edits a workflow, which no workflow may undo';
+/** PURE. Why a landing blamed for these specs is not taken back, or null when it is to be. One answer each way named it, and
+ *  a spec that crashes now and then gives any answer: it is asked again. `fails(sha, files)` lists those that fail there. */
+export function spare(unit, files, main, fails) {
+  if (fails(unit.after, files).length < files.length || fails(unit.before, files).length) return 'the specs are unsteady';
+  if (main !== unit.after && !fails(main, files).length) return 'main is past it: they pass there now';
+  return null;
+}
+
+/** Undo one landing on main: { sha } of the revert, or { why } it stays. The train waits while the branch exists. */
+async function revert(unit, files) {
+  if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return { why: 'it edits a workflow, which no workflow may undo' };
+  git('fetch', '--quiet', 'origin', 'main');
+  const why = spare(unit, files, git('rev-parse', 'origin/main'), failing);
+  if (why) return { why };
   const branch = `land/revert-${unit.after.slice(0, 10)}`;
   try {
     for (let i = 0; i < 3; i++) {
@@ -148,18 +171,18 @@ async function revert(unit) {
       // Not through sh(), which trims: a patch that ends on a blank context line would be corrupt.
       const patch = execFileSync('git', ['diff', '--binary', unit.after, unit.before], { cwd: top(), maxBuffer: 1 << 30 });
       const applied = spawnSync('git', ['apply', '--3way', '--index'], { cwd: top(), input: patch, encoding: 'utf8' });
-      if (applied.status !== 0) return `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}`;
-      if (tryGit('diff', '--cached', '--quiet') !== null) return 'main is already without it';
+      if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
+      if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
       git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
-      if ((await waitForCi(sha, { restart: () => dispatch('ci.yml', branch) })) !== 'success') return `the revert is red: ${failedJobs(sha)}`;
-      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) return null;
+      if ((await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) })) !== 'success') return { why: `the revert is red: ${failedJobs(sha)}` };
+      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) return { sha };
     }
-    return 'main kept moving';
+    return { why: 'main kept moving' };
   } catch (e) {
-    return String(e.stderr || e.message).trim().split('\n').pop();
+    return { why: String(e.stderr || e.message).trim().split('\n').pop() };
   } finally {
     tryGit('push', '--quiet', 'origin', '--delete', branch);
   }
@@ -174,6 +197,7 @@ async function main(dir, shards) {
   // What stops play first, and no more than the job has time for.
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
+  for (const f of all) first.set(f.file, f.first);
   if (!failed.length) return say('failure', `${reports.length} of ${shards} shards reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
@@ -217,8 +241,11 @@ async function main(dir, shards) {
     unit.pr ??= api(`repos/${REPO}/commits/${unit.after}/pulls`)[0]?.number ?? null;
     const who = unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10);
     let text = `${who} broke ${names(mine)}: fix the game or the spec`;
-    if (mine.some((b) => unplayable(b.errors))) {
-      const why = await revert(unit);
+    let undo = null;
+    const worst = mine.filter((b) => unplayable(b.errors));
+    if (worst.length) {
+      const { why, sha } = await revert(unit, worst.map((b) => b.file));
+      undo = sha;
       undone ||= !why;
       text = why ? `${who} broke the game (${names(mine)}), not reverted: ${why}` : `${who} broke the game (${names(mine)}): reverted`;
     }
@@ -228,10 +255,10 @@ async function main(dir, shards) {
     const known = api(`repos/${REPO}/issues/${unit.pr}/labels`).some((l) => l.name === 'broke-main');
     if (known) continue;
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
-    api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit)}`);
+    api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit, undo)}`);
   }
   say('failure', [...said, still].filter(Boolean).join('; '));
-  if (undone) for (const wf of ['full.yml', 'look.yml']) dispatch(wf, 'main');
+  if (undone) dispatch('full.yml', 'main');
 }
 
 if (import.meta.main) await main(resolve(process.argv[2]), Number(process.argv[3] || 3));

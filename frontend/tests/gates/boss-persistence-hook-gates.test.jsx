@@ -19,7 +19,7 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
 
 // A-bis B2g — the half that the store round-trip CANNOT prove.
 //
-// boss-persistence-gates.test.js drives the store and shows the encounter reaches the save and comes back.
+// tests/saves/old-saves.test.jsx shows the encounter reaches the save and comes back in the store.
 // That is only half the fix: `useBossSystem` held its own React copy seeded from `BOSS_CONFIG.health`, so
 // the store could restore 35 HP perfectly and the player would still be shown — and would still have to
 // chew through — a full 700 HP dragon. The store test stays green through that, because nothing in it

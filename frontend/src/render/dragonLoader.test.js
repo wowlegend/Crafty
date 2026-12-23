@@ -5,7 +5,7 @@ import { makeDragonLoader } from './dragonLoader.js';
 // most once while that load is pending or has succeeded, and again after a failure (offline, a CDN hiccup, a tab left
 // open across a deploy), never stuck on the failure.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, with an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, with an identity mutant (a comment edit) GREEN:
 //   L1 makeDragonLoader without onceRetrying (a bare importer() per call) -> "loads once while pending or loaded"
 //   L2 onceRetrying keeps a rejected promise -> "a rejected load is retried by the next call"
 describe('makeDragonLoader', () => {

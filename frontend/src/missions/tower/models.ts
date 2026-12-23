@@ -1,9 +1,13 @@
-// models.ts — the tower's models, built a piece at a time while the player walks up to it, so that no one frame stops for them.
+// models.ts — the tower's models, built a piece at a time while the player walks up to it, the big ones from shapes a worker
+// has made, so that no one frame stops for them.
 import type { Group } from 'three';
 import { buildInside } from './inside.ts';
 import { buildOutside } from './outside.ts';
 import { buildBars, buildChest, buildDoor, buildGate, buildGlass, buildPlate, buildRails, buildRing, buildStone, buildThorns } from './parts.ts';
 import { buildTortoise } from './tortoise.ts';
+import { CLAY, type ClayName } from './makers.ts';
+import type { Clay, Lumps } from './clay.ts';
+import ClayWorker from './clay.worker.ts?worker';
 import { FRONT, GATE, GLASSES, HATCHES } from './plan.ts';
 
 const across = ([a, b]: readonly [number, number]) => b - a;
@@ -11,7 +15,7 @@ const bars = (h: 'library' | 'works') => () => buildBars({ width: across(HATCHES
 /** In the order they are met: the tower from afar, the rooms, then what moves in them. */
 const MAKERS = {
   outside: buildOutside,
-  up: () => buildInside('up'),
+  up: (made?: Record<string, Clay>) => buildInside('up', made),
   down: () => buildInside('down'),
   great: () => buildGlass({ great: true }),
   glasses: () => GLASSES.map(() => buildGlass()),
@@ -25,14 +29,45 @@ type Makers = typeof MAKERS;
 export type Models = { [K in keyof Makers]?: ReturnType<Makers[K]> };
 const NAMES = Object.keys(MAKERS) as (keyof Makers)[];
 
-const built: Models = {};
+/** The big ones, whose shapes a worker makes: which part each is for. */
+const BIG = { outside: 'outside', up: 'inside', thorns: 'thorns', tortoise: 'tortoise' } as const satisfies { [K in keyof Makers]?: ClayName };
+
+const built: Models = {}, fired: Partial<Record<ClayName, Lumps>> = {};
+let pieces = 0, kiln: Worker | null = null, cold = typeof Worker === 'undefined';
+const asked = new Set<ClayName>();
+/** The shapes of a big one, null while they are being made. */
+function clayFor(name: ClayName): Lumps | null {
+  if (cold) return fired[name] ??= CLAY[name]() as Lumps;
+  if (!asked.has(name)) {
+    asked.add(name);
+    if (!kiln) {
+      kiln = new ClayWorker();
+      kiln.onmessage = ({ data }: MessageEvent<{ name: ClayName; lumps: Lumps }>) => {
+        fired[data.name] = data.lumps;
+        if (Object.keys(fired).length === Object.keys(BIG).length) { kiln?.terminate(); kiln = null; }
+      };
+      // With no worker to be had, the page makes them.
+      kiln.onerror = () => { cold = true; };
+    }
+    kiln.postMessage(name);
+  }
+  return fired[name] ?? null;
+}
 export const models = (): Models => built;
-/** Build the next piece there is not yet, up to `last` in the order above. False when there is none. */
+/** How many of them there are yet: a scene that has stood fewer has some to stand. */
+export const builtSoFar = () => pieces;
+/** Build the next piece there is not yet, up to `last` in the order above. False when there is none, or it is still in the
+ *  worker's hands. */
 export function buildNext(last: keyof Makers = 'tortoise'): boolean {
-  const name = NAMES.slice(0, NAMES.indexOf(last) + 1).find((k) => !built[k]);
-  if (!name) return false;
-  (built as Record<string, unknown>)[name] = MAKERS[name]();
-  return true;
+  for (const name of NAMES.slice(0, NAMES.indexOf(last) + 1)) {
+    if (built[name]) continue;
+    const big = name in BIG ? clayFor(BIG[name as keyof typeof BIG]) : undefined;
+    if (big === null || (name === 'down' && !built.up)) continue;
+    (built as Record<string, unknown>)[name] = (MAKERS[name] as (clay?: Lumps) => unknown)(big);
+    pieces++;
+    return true;
+  }
+  return false;
 }
 /** Every part's own group, for the scene to stand in its place. */
 export const groupOf = (part: { group: Group } | Group): Group => ('group' in part ? part.group : part);
