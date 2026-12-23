@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { markersNow, CARDINALS, SIEGE_SLOTS } from '../../src/ui/compassMarkers.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { bearingTo } from '../../src/ui/compassLayout.js';
-import { nearestLandmark } from '../../src/world/shrines.js';
+import { nearestShrine } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { ecs } from '../../src/ecs/world.js';
 import { makeNpcEntity, HUB_NPCS } from '../../src/world/npcSpawn.js';
@@ -31,12 +31,19 @@ describe('the compass markers', () => {
     expect(CARDINALS.every(([key]) => m[`cardinal:${key}`]), 'a cardinal is missing').toBe(true);
     expect(m['cardinal:compass.n'].text).toBe('N');
     expect(m.home.bearing).toBeCloseTo(bearingTo(0, 0, 30, 40), 9);
-    const s = nearestLandmark(pp.x, pp.z);
+    const s = nearestShrine(pp.x, pp.z);
     expect(s, 'SETUP: no shrine near the test position').toBeTruthy();
     expect([m.shrine.followed, m.shrine.text]).toEqual([true, `${Math.round(Math.hypot(s.worldX - pp.x, s.worldZ - pp.z))}m`]);
     expect(list.filter((x) => x.kind !== 'cardinal' && x.text).map((x) => x.id), 'more than one place says how far').toEqual(['shrine']);
     expect(m.blight.bearing).toBeCloseTo(bearingTo(blightHeartSite().x, blightHeartSite().z, 30, 40), 9);
     expect(m.boss, 'a boss marker with no boss up').toBeUndefined();
+  });
+
+  it('a shrine once lit gives its marker to the next dark one, with no wait', () => {
+    const pp = { x: 40, y: 50, z: -80 }, cache = fresh();
+    const metres = (state) => byId(markersNow(state, pp, NO_PROPS, cache)).shrine.text;
+    expect(metres({ litShrines: [] })).toBe('24m');
+    expect(metres({ litShrines: ['2_-7'] })).toBe('64m');
   });
 
   it('with a shrine reached the road is the Blight Heart, and in zh-CN it reads in Chinese', () => {

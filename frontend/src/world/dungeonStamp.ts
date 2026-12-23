@@ -56,6 +56,9 @@ export const DUNGEON_CENTRE_OFFSET = 8;
 /** The room's floor surface: the stone floor is the layer below it. A guardian's feet stand here. */
 export const DUNGEON_FLOOR_Y = 13;
 
+/** The room's stone ceiling: the blueprint's sixth layer from the stone floor. */
+export const DUNGEON_CEILING_Y = DUNGEON_FLOOR_Y + 4;
+
 /** The room's half-extent in blocks: the worker's blueprint is centred on the altar and reaches 6 either way. */
 export const DUNGEON_HALF_EXTENT = 6;
 
@@ -77,6 +80,16 @@ export function roomOverlapsHome(dcx: number, dcz: number, buildings: readonly {
 export function isDungeonChunk(dcx: number, dcz: number) {
   const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
   return (hash - Math.floor(hash)) < 0.025 && !roomOverlapsHome(dcx, dcz);
+}
+
+/**
+ * PURE: whether the land covers a room centred on the world column (x, z), at its middle and its corners. `surfaceAt(x, z)`
+ * is a column's top cell (world/columnSurface.js surfaceY). Over a deep seabed a room hung in open water, its door metres
+ * above the sand, so the worker builds none there and the guardians' watch (night/night.js) asks the same.
+ */
+export function roomCovered(x: number, z: number, surfaceAt: (x: number, z: number) => number) {
+  const cx = Math.floor(x), cz = Math.floor(z), r = DUNGEON_HALF_EXTENT;
+  return [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]].every(([dx, dz]) => surfaceAt(cx + dx, cz + dz) > DUNGEON_CEILING_Y + 1);
 }
 
 /** PURE: the dungeon room nearest (x, z) among its own chunk and the eight round it, or null. */

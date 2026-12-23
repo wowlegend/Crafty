@@ -25,7 +25,6 @@ export interface Player extends Point {
 let selfId = 0;
 const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
 const alone = [self];
-let friends: Player[] = [];
 let all = alone;
 
 function readSelf() {
@@ -60,12 +59,14 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
   return { player, dist };
 }
 
+/** Whether a friend is in this world, or on their way into it. */
+export const inCompany = () => all.length > 1;
+
 /** Whether any living player stands within `r` metres of (x, z). */
 export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlayer(x, z).dist <= r;
 
 /** The session's friends, records it moves in place, and this browser's own id among them. */
-export function setFriends(list: Player[], id: PlayerId = 0) {
-  friends = list;
+export function setFriends(friends: Player[], id: PlayerId = 0) {
   selfId = id;
   all = friends.length ? [self, ...friends] : alone;
 }

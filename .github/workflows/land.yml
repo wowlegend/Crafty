@@ -14,13 +14,14 @@ on:
     workflows: [CI]
     types: [completed]
   schedule:
-    - cron: '*/20 * * * *' # a label whose run GitHub dropped
+    - cron: '*/10 * * * *' # a label whose run GitHub dropped, and the last landings, which go live when it is time
   workflow_dispatch:
 
 permissions:
   contents: write
   actions: write # starts ci.yml on the train, and the full suite after a landing
   checks: read
+  deployments: read # how many of the day's are spent (live.mjs)
   statuses: write
   issues: write
   pull-requests: write

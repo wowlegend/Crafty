@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+// Coming in and being kept out: whole browsers, each its own copy of the game's modules, over the real invite service
+// (api/_coop/rooms.js) with its store in memory. Only the wire between them is made here: WebRTC is the browser's.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
+import { memoryStore } from '../../scripts/dev/coopApi.mjs';
+
+const wires = vi.hoisted(() => ({ n: 0, ends: new Map(), hostSilent: false, straight: true }));
+vi.mock('./link.js', () => {
+  const SDP = 'v=0\r\ns=';
+  const end = () => {
+    const l = { rtt: 0, toldAt: -Infinity, onMessage: null, onFast: null, onClose: null, closed: false, other: null, sendFast() {} };
+    let early = [];
+    let hear = null;
+    Object.defineProperty(l, 'onMessage', { get: () => hear, set: (fn) => { hear = fn; while (hear && early.length) hear(early.shift()); } });
+    l.take = (m) => { if (hear) hear(m); else early.push(m); };
+    l.send = (m) => { const o = l.other; if (!l.closed && o) queueMicrotask(() => o.take(JSON.parse(JSON.stringify(m)))); };
+    l.close = () => { for (const e of [l, l.other]) if (e && !e.closed) { e.closed = true; e.onClose?.(); } };
+    l.open = new Promise((done) => { l.up = done; });
+    return l;
+  };
+  return {
+    offerLink: async (ice) => { const link = end(); const id = (wires.n += 1); wires.ends.set(id, link); return { offer: `${SDP}${id}`, link, accept: async () => { if (wires.straight || (ice.length > 1 && link.other.relay)) { link.up(); link.other.up(); } } }; },
+    answerLink: async (ice, offer) => { const link = end(); link.relay = ice.length > 1; if (wires.hostSilent) link.send = () => {}; link.other = wires.ends.get(Number(offer.slice(SDP.length))); link.other.other = link; return { answer: SDP, link }; },
+  };
+});
+
+const realTurn = setImmediate;
+/** Let `ms` pass, with real turns between for what the fake clock does not hold: a request's body is read as a stream. */
+async function pass(ms) {
+  for (let t = 0; t < ms; t += 250) { for (let i = 0; i < 4; i++) await new Promise((next) => { realTurn(next); }); await vi.advanceTimersByTimeAsync(250); }
+}
+
+const opened = [];
+let calls, answers;
+async function browser(name) {
+  vi.resetModules();
+  localStorage.clear(); // another computer
+  const s = await import('./session.ts');
+  const { worldNow, tickWorldClock } = await import('../game/worldClock.js');
+  const { useGameStore } = await import('../store/useGameStore');
+  s.setCard({ name, colour: name[0] });
+  const b = { ...s, worldNow, tickWorldClock, store: useGameStore, coop: () => s.useCoop.getState() };
+  b.who = `browser-of-${String(name[0]).padStart(5, '0')}`;
+  b.join = () => { localStorage.setItem('crafty.friendWho', b.who); b.home = null; b.visit = s.joinWorld(host.coop().code).then((v) => { b.home = v; v?.enter(); return v; }); return b.visit; };
+  opened.push(b);
+  return b;
+}
+const names = (b) => b.coop().friends.map((f) => f.name[0]);
+const atTheDoor = () => host.coop().requests.map((r) => [r.name[0], r.refused]);
+const comeIn = async (b) => { b.join(); await pass(3000); host.letIn(host.coop().requests[0].id); await pass(3000); };
+
+let host;
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
+  calls = [];
+  answers = null;
+  wires.hostSilent = false;
+  wires.straight = true;
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, bytes) => bytes.buffer); // the real one runs on a thread of its own
+  const handle = createCoopHandler({ rooms: createRooms({ store: memoryStore(), sleep: async () => {}, mintTurn: async () => [{ urls: ['turn:relay'], username: 'a', credential: 'b' }] }), limit: () => true });
+  vi.stubGlobal('fetch', async (path, init) => {
+    const { op } = JSON.parse(init.body);
+    calls.push(op);
+    const said = answers?.(op);
+    if (said) throw said;
+    return handle(new Request(`https://game.test${path}`, { method: 'POST', body: init.body, headers: { origin: 'https://game.test' } }));
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  host = await browser([0, 0]);
+  host.openWorld();
+  await pass(1000);
+});
+afterEach(() => {
+  for (const b of opened.splice(0)) { b.leaveWorld(); b.closeWorld(); b.giveUp(); }
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+it('a friend asked to leave cannot knock again with the code they have; with a new one they can, and who is in stays', async () => {
+  const [otter, fox] = [await browser([1, 1]), await browser([2, 2])];
+  await comeIn(otter);
+  await comeIn(fox);
+  expect(names(host)).toEqual([1, 2]);
+
+  host.removeFriend(host.coop().friends[0].id);
+  await pass(1000);
+  expect(names(host)).toEqual([2]);
+  expect(otter.coop().problem).toBe('removed');
+  otter.useCoop.setState({ role: 'solo', status: 'idle' }); // their page loads again
+  const heard = host.coop().news;
+  otter.join();
+  await pass(6000);
+  expect(otter.coop().problem).toBe('refused');
+  expect(host.coop().news, 'the host hears nothing of it').toBe(heard);
+
+  const old = host.coop().code;
+  await host.newCode();
+  await pass(1000);
+  expect(host.coop().code).not.toBe(old);
+  expect([names(host), fox.coop().problem]).toEqual([[2], null]);
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor()).toEqual([[1, false]]);
+});
+
+it('someone turned away may ask once more, and then no longer', async () => {
+  const otter = await browser([1, 1]);
+  for (const again of [false, true]) {
+    otter.join();
+    await pass(3000);
+    expect(atTheDoor()).toEqual([[1, again]]);
+    host.turnAway(host.coop().requests[0].id);
+    await pass(3000);
+    expect(otter.coop().problem).toBe('refused');
+  }
+  otter.setCard({ name: [9, 9] });
+  otter.join();
+  await pass(6000);
+  expect([atTheDoor(), otter.coop().problem], 'under another name too').toEqual([[], 'refused']);
+});
+
+it('a no that did not reach the service is said again, and costs the friend nothing more', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  answers = (op) => (op === 'answer' ? new TypeError('no network') : null);
+  host.turnAway(host.coop().requests[0].id);
+  await pass(3000);
+  answers = null;
+  expect([otter.coop().status, atTheDoor()]).toEqual(['asking', []]);
+  await pass(5000);
+  expect(otter.coop().problem).toBe('refused');
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor()).toEqual([[1, true]]);
+  host.letIn(host.coop().requests[0].id); // welcome after all
+  await pass(3000);
+  otter.leaveWorld();
+  otter.useCoop.setState({ role: 'solo', status: 'idle' });
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor(), 'the next no is a first one').toEqual([[1, false]]);
+});
+
+it('a friend whose page died comes back into a full world and takes their own place, and nobody else can', async () => {
+  const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
+  for (const x of [a, b, c]) await comeIn(x);
+  const back = await browser([1, 1]); // the same browser, a new page: the old one said nothing, and its link still stands here
+  late.join();
+  await pass(5000);
+  expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
+  await comeIn(back);
+  expect(names(host)).toEqual([2, 3, 1]);
+  expect(back.coop().status).toBe('loading');
+});
+
+it('a full world says so to whoever knocks, and takes their card down', async () => {
+  const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
+  await comeIn(a);
+  await comeIn(b);
+  c.join();
+  await pass(500);
+  late.join();
+  await pass(3000);
+  host.letIn(host.coop().requests.find((r) => r.name[0] === 3).id);
+  await pass(6000);
+  expect([atTheDoor(), late.coop().problem, host.coop().news.kind]).toEqual([[], 'full', 'noRoom']);
+  late.join();
+  await pass(6000);
+  expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
+  a.leaveWorld();
+  late.join();
+  await pass(3000);
+  expect(atTheDoor(), 'a place came free').toEqual([[4, false]]);
+});
+
+it('checks that fail while a friend waits do not lose them their place at the door', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  const [{ id }] = host.coop().requests;
+  answers = (op) => (op === 'wait' ? new TypeError('no network') : null);
+  await pass(8000);
+  answers = null;
+  expect([otter.coop().status, host.coop().requests[0].id]).toEqual(['asking', id]);
+  host.letIn(id);
+  await pass(3000);
+  expect(names(host)).toEqual([1]);
+
+  const fox = await browser([2, 2]);
+  fox.join();
+  await pass(3000);
+  answers = (op) => (op === 'wait' ? new TypeError('no network') : null);
+  await pass(30000);
+  expect(fox.coop(), 'a service that stays away is said to be away').toMatchObject({ status: 'idle', problem: 'offline' });
+});
+
+it('a friend nobody lets in is told that nobody came, not that the code is bad', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(4 * 60_000);
+  expect([otter.coop().status, atTheDoor()]).toEqual(['asking', [[1, false]]]);
+  await pass(2 * 60_000);
+  expect([otter.coop().problem, atTheDoor()]).toEqual(['noanswer', []]);
+});
+
+it('a friend who stops waiting is gone from the door', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor()).toHaveLength(1);
+  otter.giveUp();
+  await pass(3000);
+  expect(atTheDoor()).toEqual([]);
+  expect(calls.filter((op) => op === 'leave')).toHaveLength(1);
+});
+
+it('a friend whose host goes away while the world is on its way is told at once', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  wires.hostSilent = true;
+  host.letIn(host.coop().requests[0].id);
+  await pass(3000);
+  expect(otter.coop().status).toBe('linking');
+  wires.ends.get(wires.n).other.close();
+  await pass(500);
+  expect(otter.coop()).toMatchObject({ status: 'idle', problem: 'lost' });
+});
+
+it('two whose networks let no straight link through meet by the relay, and the host is asked once', async () => {
+  wires.straight = false;
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  host.letIn(host.coop().requests[0].id);
+  const asked = host.coop().news;
+  await pass(30_000);
+  expect([names(host), host.coop().requests, otter.coop().status]).toEqual([[1], [], 'loading']);
+  expect(host.coop().news).toBe(asked);
+});
+
+it('two versions of the game do not share a world, and both are told why', async () => {
+  vi.doMock('./sameGame.ts', () => ({ gameMark: () => 'another land' }));
+  const otter = await browser([1, 1]);
+  vi.doUnmock('./sameGame.ts');
+  await comeIn(otter);
+  expect([names(host), host.coop().news.kind, otter.coop().problem]).toEqual([[], 'version', 'version']);
+});
+
+it('the world and its clock go on for a friend while the host looks at another tab, and stand still when nobody is here', async () => {
+  const otter = await browser([1, 1]);
+  host.store.setState({ gameStarted: true, isAlive: true });
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  await pass(1000);
+  host.tickWorldClock(); // the last frame drawn
+  const alone = host.worldNow();
+  await pass(5000);
+  expect(host.worldNow(), 'nobody is here').toBe(alone);
+  await comeIn(otter);
+  const at = host.worldNow();
+  await pass(50_000);
+  expect(host.worldNow() - at).toBeGreaterThan(49_000);
+});

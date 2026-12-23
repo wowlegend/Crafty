@@ -13,8 +13,9 @@ import type { Mob } from '../ecs/entity.ts';
 import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { Hazard } from '../game/mobHazards.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { me } from './players.ts';
+import { inCompany, me } from './players.ts';
 import type { Player } from './players.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
 /** The player who acted: whoever pressed, at this browser or a friend's. */
@@ -24,12 +25,14 @@ type Send = (name: string, args: unknown) => boolean;
 
 let role: Role = 'solo';
 let toLeader: Send | null = null;
+/** How far the leader's world clock stands ahead of this browser's, ms, as its last packets had it; 0 on the leader's own. */
+let ahead = 0;
 const handlers = new Map<string, Handler>();
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => role !== 'guest';
-/** Whether friends share this world now. */
-export const inSession = () => role !== 'solo';
+/** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
+export const inSession = () => role === 'guest' || inCompany();
 
 /**
  * Handle the action `name`, `system.action`, on the leader; one owner each. `args` came from a friend's browser, so check it
@@ -55,9 +58,13 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
   return true;
 }
 
+export const leaderAhead = () => ahead;
+export const setLeaderAhead = (ms: number) => { ahead = ms; };
+
 /** The session (net/) sets the role, and for a guest how an action reaches the leader. */
 export function setNetRole(next: Role, send: Send | null = null) {
   role = next;
+  ahead = 0;
   toLeader = next === 'guest' ? send : null;
 }
 
@@ -81,7 +88,7 @@ interface Session {
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
   retire(mob: Mob): void;
   /** Show the leader's notice on every friend's screen too. */
-  tell(key: string, kind: string): void;
+  tell(key: Line, kind: string): void;
   /** Whether a friend stands near (x, z), so a mob placed there has someone to walk it though the ground is not loaded here. */
   groundFor(x: number, z: number): boolean;
   /** Whether this browser fills the land round its player with mobs. */

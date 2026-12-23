@@ -3,6 +3,7 @@
 // event sets what it proves, and the objective is read from the record.
 import type { Unread } from '../types.ts';
 import { BELLS, type BellKey, type Tide } from './plan.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 const FLAGS = ['heard', 'seen', 'low', 'power', 'tolled', 'warden', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -51,13 +52,15 @@ export function step(s: BellStory, event: BellEvent, arg?: unknown): BellStory {
 }
 
 /** The one thing to do next, as a line key (missions/bell/words.ts), or null once the mission is done. `dug` says whether the
- *  sand plug has been opened. */
-export function objective(s: BellStory, dug = false): string | null {
+ *  sand plug has been opened, `inShaft` whether the player stands behind it, where high water is the way up. */
+export function objective(s: BellStory, dug = false, inShaft = false): Line | null {
   if (s.done) return null;
   if (!s.seen) return 'mission.bell.go.dig';
   if (s.warden) return 'mission.bell.go.treasure';
   if (s.tolled) return 'mission.bell.go.warden';
   if (s.power) return 'mission.bell.go.toll';
-  if (!s.low) return s.tide === 2 ? 'mission.bell.go.ring' : 'mission.bell.go.bars';
+  if (dug && inShaft) return 'mission.bell.go.rise';
+  // The sand and the shaft's door are at the floor and no body dives, so high water means the bells again.
+  if (!s.low || s.tide > 0) return s.tide === 2 ? 'mission.bell.go.ring' : 'mission.bell.go.bars';
   return dug ? 'mission.bell.go.rise' : 'mission.bell.go.plug';
 }

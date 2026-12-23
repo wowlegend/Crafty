@@ -20,8 +20,9 @@ export interface Room {
   /** The host's alone. */
   secret: string;
 }
-/** A friend at the door: their name as list indexes, and a WebRTC offer. */
-export interface Knock { again?: string | null; id: string; slot: number; name: { first: number; second: number; colour: number }; offer: string }
+/** A friend at the door: their name as list indexes, and a WebRTC offer. `who` is their browser, the same at every knock;
+ *  `again` the knock of theirs that was let in and could not connect. */
+export interface Knock { id: string; slot: number; who?: string; again?: string | null; name: { first: number; second: number; colour: number }; offer: string }
 /** `id` names the knock to the service, and to nobody else but the host. */
 export interface Ticket { code: string; slot: number; id: string; at: number }
 
@@ -68,22 +69,25 @@ export async function pollRoom({ code, secret }: Room): Promise<Knock[]> {
   return knocks.filter((k: Knock) => !answered.has(k.id));
 }
 
-/** Let a friend in with this browser's answer, or turn them away with null. */
-export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, sdp: string | null) {
-  await call('answer', { code, secret, id, slot, sdp: sdp ?? null });
+/** Let a friend in with this browser's answer, or turn them away with null, and say when it is only for want of room. */
+export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, sdp: string | null, why?: 'full') {
+  await call('answer', { code, secret, id, slot, sdp, why });
   answered.add(id);
 }
 
 /** Close the room. Never throws, and outlives the page: a room nobody closes runs out by itself. */
 export const closeRoom = ({ code, secret }: Room): Promise<void> => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
 
-/** Ask to be let in; the ticket is what waitAnswer takes. `again` is the knock that was let in and could not connect. */
-export async function knock(code: string, { name, offer, again }: Pick<Knock, 'name' | 'offer' | 'again'>): Promise<Ticket> {
-  return (await call('knock', { code: normalizeCode(code), name, offer, again: again ?? undefined })).ticket;
+/** Ask to be let in; the ticket is what waitAnswer takes. */
+export async function knock(code: string, { name, offer, who, again }: Pick<Knock, 'name' | 'offer' | 'who' | 'again'>): Promise<Ticket> {
+  return (await call('knock', { code: normalizeCode(code), name, offer, who, again: again ?? undefined })).ticket;
 }
 
+/** Go away from the door unanswered. Never throws, and outlives the page. */
+export const leaveDoor = (ticket: Ticket): Promise<void> => call('leave', ticket, { keepalive: true }).then(() => {}, () => {});
+
 /** What became of a knock. On `gone`, knock again. */
-export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'refused' | 'gone' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
+export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' } | { state: 'gone' } | { state: 'refused'; why?: 'full' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
 
 /** What to give RTCPeerConnection for a straight link. */
 export const STRAIGHT: RTCIceServer[] = STUN_SERVERS;

@@ -202,16 +202,21 @@
 .hud[data-hud='phone'] .news { position: static; max-width: 100%; align-self: flex-start; margin-left: -14px; }
 
 /* ── What Talk would do here ── */
-.act { position: absolute; left: 50%; top: calc(50% + 62px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 21px/1 theme('fontFamily.display'); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
+.act { position: absolute; left: 50%; bottom: max(calc(var(--b) + 124px), 21%); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 21px/1 theme('fontFamily.display'); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
 .act .keycap { font-size: 16px; }
 @keyframes act-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-button.act { top: calc(50% + 44px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+@keyframes act-up { from { opacity: 0; transform: translateY(8px); } }
+button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   --edge: rgb(var(--ui-accent)); --fill: radial-gradient(120% 120% at 50% 120%, rgb(var(--ui-ember) / 0.6), transparent 72%), rgb(var(--ui-ink) / 0.72); }
-.hud[data-hud='short'] button.act { top: calc(50% + 32px); font-size: 18px; padding-block: 7px 8px; }
-/* a long name must end short of the thumb's column */
-.hud[data-hud='phone'] button.act { left: calc(50% - 22px); font-size: 18px; gap: 7px; padding-inline: 11px 15px; }
+.hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 196px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
+
+/* Under the hero and foe, between the stick and the belt. */
+.hud[data-hud='phone'] button.act { left: 16px; bottom: calc(var(--b) + 62px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; }
 button.act.cut { position: absolute; }
-.act[data-away], button.act[data-away] { top: auto; bottom: calc(var(--b) + 96px); font-size: 18px; opacity: 0.86; }
+.act[data-away], button.act[data-away] { opacity: 0.86; }
+
+/* Over the words while somebody speaks. */
+.hud[data-hud='keys']:has(.says) .act { bottom: calc(50% - 100px); }
 
 /* ── What someone says ── */
 .says { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); z-index: 30; transform: translateX(-50%); width: min(560px, calc(100vw - 36px)); padding: 16px 26px 17px; text-align: center;

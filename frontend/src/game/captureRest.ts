@@ -53,8 +53,7 @@ export function bossCaptureReset(refs: { mesh?: Object3D | null; leftWing?: Obje
 /**
  * How far a knockback impulse carries, per unit of impulse: the displacement the old `impulse * delta * 4` gave at
  * 60 fps, now the SAME at any frame rate. The impulse is one-shot, spent by one frame, so scaling it by that frame's
- * delta made a shove twice as long at 30 fps and six blocks long on a 10 fps hitch — and a spider's leap (the same
- * impulse, magnitude 15) jump six metres (review #6, R7.4).
+ * delta made a shove twice as long at 30 fps and six blocks long on a 10 fps hitch (review #6, R7.4).
  */
 export const KNOCKBACK_SHOVE_S = 4 / 60;
 

@@ -31,6 +31,10 @@ let seaOf: ((noise2D: Noise, landAt: LandAt) => Neighbour) | null = null;
 /** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; };
 
+/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
+ *  new world has them all from the start. */
+export const missionChests = (id: string) => `chests.missions.${id}`;
+export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
 
 /** How far a great stone's level round of bare earth reaches from its middle, and where the land is its own again. */
 export const SEAL_M = 5, SEAL_EASE_M = 9;
@@ -236,11 +240,13 @@ export function inMissionBowl(noise2D: Noise, wx: number, wz: number, landAt: La
   return !!on?.plan.bowl && Math.hypot(on.p.x, on.p.z) < on.plan.bowl.rim;
 }
 
-/** Whether a column lies under a mission's great stone: bare earth there. */
-export function underSeal(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
+/** Metres from a column to the middle of the great stone of the mission it lies on, or Infinity. */
+export function sealDistance(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   const on = siteAt(noise2D, wx, wz, landAt), at = on?.plan.seal;
-  return !!at && Math.hypot(on.p.x - at.x, on.p.z - at.z) < SEAL_M;
+  return at ? Math.hypot(on.p.x - at.x, on.p.z - at.z) : Infinity;
 }
+/** Whether a column lies under one: bare earth there. */
+export const underSeal = (noise2D: Noise, wx: number, wz: number, landAt: LandAt) => sealDistance(noise2D, wx, wz, landAt) < SEAL_M;
 
 /** Whether a mission keeps a column clear of trees: its bowl and what it leads out by. */
 export function missionTreeless(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {

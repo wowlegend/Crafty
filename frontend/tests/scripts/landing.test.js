@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { broke, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { builtFrom, isSwitch, room } from '../../scripts/ci/live.mjs';
+import { sameNames } from '../../scripts/dev/same-names.mjs';
+import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -113,5 +115,43 @@ describe('the guard', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];
     expect(landings(activity, 'b', 'd')).toEqual([{ before: 'b', after: 'c' }, { before: 'c', after: 'd' }]);
     expect(landings(activity, 'z', 'd')).toBe(null);
+  });
+});
+
+describe('a suite that cannot build', () => {
+  it('finds the first landing after which the game no longer builds', () => {
+    const line = [1, 2, 3, 4, 5].map((n) => ({ before: `c${n - 1}`, after: `c${n}`, pr: n }));
+    for (const bad of [1, 3, 5]) expect(firstBad(line, (sha) => Number(sha.slice(1)) < bad).pr).toBe(bad);
+  });
+
+  it('refuses two files that one name could mean on a disk that ignores capitals', () => {
+    expect(sameNames(['src/sea/FarIsles.tsx', 'src/sea/farIsles.ts', 'src/sea/ship.ts'])).toEqual([['src/sea/FarIsles.tsx', 'src/sea/farIsles.ts']]);
+    expect(sameNames(['src/a/voices.js', 'src/a/voices.ts'])).toHaveLength(1);
+    expect(sameNames(['src/a/ring.ts', 'src/a/ring.test.ts', 'src/b/Ring.tsx', 'src/theme/ring.css'])).toEqual([]);
+  });
+});
+
+describe('what goes live', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z');
+  const ago = (minutes) => now - minutes * 60_000;
+
+  it('is one version every twenty minutes, later when Vercel refused or the game is broken', () => {
+    expect(room({ made: [ago(19), ago(40)] }, now)).toBe(false);
+    expect(room({ made: [ago(21), ago(40)] }, now)).toBe(true);
+    expect(room({ made: [ago(90)], refused: ago(5) }, now)).toBe(false);
+    expect(room({ made: [ago(90)], refused: ago(21) }, now)).toBe(true);
+    expect(room({ made: [ago(30)], good: false }, now)).toBe(false);
+    expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
+  });
+
+  it('is read from the page', () => {
+    expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');
+    expect(builtFrom('<head></head>')).toBe(null);
+  });
+
+  it('is nobody\'s change when the guard looks for a culprit', () => {
+    expect(isSwitch('Live: every landing so far')).toBe(true);
+    const commits = [['a', 'm', 'Land #1: one'], ['b', 'a', 'Live: every landing so far'], ['c', 'b', 'Land #2: two'], ['d', 'c', 'Not a live version']].map(([sha, parent, subject]) => ({ sha, parent, subject }));
+    expect(split({ before: 'm', after: 'd' }, commits)).toEqual([{ before: 'm', after: 'a', pr: 1 }, { before: 'b', after: 'c', pr: 2 }]);
   });
 });
