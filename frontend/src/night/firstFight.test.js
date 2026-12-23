@@ -17,12 +17,35 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (item, at) => drops.push({ item, at }),
+    kindle: () => { state.hearthLit = true; }, drop: (item, at) => drops.push({ item, at }), coach: (line) => { state.coach = line; },
   });
 };
 beforeEach(() => start());
 
 describe('the first fight', () => {
+  it('asks one thing at a time, and nothing once it is over', () => {
+    run(1500);
+    expect(state.coach).toBe('coach.husk');
+    kill(mobs[0]);
+    state.ember = 100;
+    run(SPARK_MS + 500);
+    expect(state.coach).toBe('coach.roar');
+    state.beastFormActive = true;
+    run(250);
+    expect(state.coach).toBe('coach.beast');
+    for (let i = 0; i < 30 && fight.stage() === 'pack'; i++) { run(1000); for (const e of [...mobs]) if (e.type !== 'moss_brute') kill(e); }
+    run(3000);
+    expect(state.coach).toBe('coach.brute');
+    kill(mobs.find((e) => e.type === 'moss_brute'));
+    run(500);
+    expect(state.coach).toBe('coach.crate');
+    state.inventory.blocks[CRATE] = 1;
+    run(4000);
+    state.showCrates = false;
+    run(4000);
+    expect([fight.stage(), state.coach]).toEqual(['done', null]);
+  });
+
   it('one husk comes at once from where the player looks, and nothing more until it falls', () => {
     run(8000);
     expect(mobs).toHaveLength(1);
