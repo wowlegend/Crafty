@@ -3,6 +3,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { switchWorld } from './worldBoot.js';
 import { reloadPage } from './pageReload.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** This tab's sessionStorage, or null where the browser refuses it (private mode, sandboxed frames). */
 export function sessionStore(): Storage | null {
@@ -18,6 +19,6 @@ export function sessionStore(): Storage | null {
  * Where the world would not save or sessionStorage refuses the note, nothing reloads, unless `orPlainVisit` (worldBoot.js
  * switchWorld). Returns the reason, a line's key for the caller to say, or null once the switch is made.
  */
-export function goToWorld(note: { world?: string; fresh?: boolean }, orPlainVisit?: boolean): string | null {
-  return switchWorld(note, { getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage, orPlainVisit }).refused ?? null;
+export function goToWorld(note: { world?: string; fresh?: boolean }, orPlainVisit?: boolean): Line | null {
+  return switchWorld(note, { getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage, orPlainVisit }).refused as Line | undefined ?? null;
 }

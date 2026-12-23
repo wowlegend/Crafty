@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Clock } from 'three';
-import { stepCap, switchKeepingClock, governorBounds } from '../../src/render/FrameCap.jsx';
+import { stepCap, switchKeepingClock, governorBounds } from '../../src/render/FrameCap.ts';
 import { frameReadout } from '../../src/render/FrameStats.jsx';
 import { sanitizeSettings, SETTINGS_DEFAULTS, initSettingsPersistence } from '../../src/game/settingsPersist.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
