@@ -341,13 +341,6 @@ export const STRINGS = {
     'talent.maxRank': 'Max Rank',
     'talent.requiresParent': 'Requires Parent Node',
     'ui.upgrade': 'Upgrade',
-    // World manager.
-    'world.manager': 'World Manager',
-    'world.loading': 'Loading worlds...',
-    'world.createNew': 'Create New World',
-    'world.name': 'World Name',
-    'world.namePlaceholder': 'Enter world name...',
-    'world.makePublic': 'Make world public',
     'spell.fire': 'Flame Bolt',
     'spell.ice': 'Frost',
     'spell.lightning': 'Lightning',
