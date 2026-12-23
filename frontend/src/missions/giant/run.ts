@@ -164,7 +164,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         [B.rise.heave, () => { const m = mine(); if (m.on || m.hangs) throwOff(m); if (near(me(), NEAR_M)) kit.card('mission.giant.card.wake'); }],
         [B.rise.heave + 0.35, () => {
           kit.film([{ from: { x: -7, h: 2.2, z: 63 }, to: { x: 5, h: 3.4, z: 57 }, look: { x: 0, h: 11, z: 20 }, lookTo: { x: 0, h: 14, z: 18 }, ms: 2600, title: 'giant.name' }]);
-          if (f.tier) say2('giant.again.stronger', { name: giantTier(f.tier).name });
+          const it = giantTier(f.tier), last = giantTier(f.tier - 1);
+          if (f.tier) say2(it.tricks.length > last.tricks.length ? 'giant.again.stronger' : 'giant.again.tougher', { name: it.name });
         }],
       ];
       case 'slam': return [
