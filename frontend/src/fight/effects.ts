@@ -94,7 +94,7 @@ class Quads {
   }
 }
 
-interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
+interface Bit { floor: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' | 'mote'; /** Whom it flies to. */ home?: Fighter }
 /** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
 interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
 const CRACK_S = 4.2, CRACK_MOST = 130;
@@ -141,6 +141,8 @@ export class Effects {
   private flashes: Flash[] = [];
   private cracks: Crack[] = [];
   private trails = new Map<Fighter, Trail>();
+  /** The ground under whoever is struck or strikes: what is thrown there comes down on it. */
+  private ground = 0;
   /** The flash's light: a wish, which the game's pool of lights grants (render/lightPool.jsx), since a light of its own would come and go. */
   readonly lamp = { anchor: new THREE.Object3D(), world: new THREE.Vector3(), color: new THREE.Color('#fff1dc'), intensity: 0, distance: 5, decay: 1.8, score: 0, lightsHands: true };
   lit: Lit = { level: 1 };
@@ -163,14 +165,21 @@ export class Effects {
     t.sheds = art && SHED[art] || null;
     t.art = art;
   }
+  /** `f` has gone. */
+  drops(f: Fighter) {
+    const t = this.trails.get(f);
+    if (!t) return;
+    this.group.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose(); this.trails.delete(f);
+  }
   private mote(s: Sheds, x: number, y: number, z: number, vx: number, vy: number, vz: number, k = 1, home?: Fighter) {
     const R = this.random, [r, g, b] = s.colours[Math.floor(R() * s.colours.length)];
-    this.bits.push({ x, y, z, vx, vy, vz, age: 0, life: s.life * (0.5 + R() * 0.8) * k, size: s.size * (0.6 + R() * 0.8), cell: s.cell, r, g, b, a: 1, drag: s.drag, fall: s.fall, spin: s.solid ? (R() - 0.5) * 12 : 0, turn: R() * 6.3, tilt: R() * 6.3, kind: s.solid ? 'bit' : 'mote', home });
+    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: s.life * (0.5 + R() * 0.8) * k, size: s.size * (0.6 + R() * 0.8), cell: s.cell, r, g, b, a: 1, drag: s.drag, fall: s.fall, spin: s.solid ? (R() - 0.5) * 12 : 0, turn: R() * 6.3, tilt: R() * 6.3, kind: s.solid ? 'bit' : 'mote', home });
   }
   /** The blade sheds along the way its edge has just gone. */
   private shed(f: Fighter, t: Trail, dt: number, space: THREE.Matrix4 | null) {
     const { sheds: s } = t, m = f.move, R = this.random;
     if (!s || !m || f.held > 0 || !m.live.some(([a, b]) => f.ms >= a - 20 && f.ms < b + 40)) return;
+    this.ground = f.y;
     for (let n = s.rate * dt + R(); n >= 1; n--) {
       const back = R() * Math.min(40, dt * 1000), v = 0.35 + 0.65 * Math.sqrt(R()), at = space ? HERE : f;
       edgeAt(m.path, m.edge, f.ms - back - 16, at, _w); edgeAt(m.path, m.edge, f.ms - back, at, _e);
@@ -202,14 +211,14 @@ export class Effects {
     const R = this.random;
     for (let i = 0; i < n; i++) {
       const v = speed * (0.35 + R() * 0.95), hot = 0.5 + R();
-      this.bits.push({ x: at.x, y: at.y, z: at.z, vx: dir.x * v + (R() - 0.5) * spread, vy: dir.y * v + (R() - 0.2) * spread, vz: dir.z * v + (R() - 0.5) * spread, age: 0, life: 0.16 + R() * 0.34, size: 0.006 + R() * 0.008, cell: GLOW,
+      this.bits.push({ floor: this.ground, x: at.x, y: at.y, z: at.z, vx: dir.x * v + (R() - 0.5) * spread, vy: dir.y * v + (R() - 0.2) * spread, vz: dir.z * v + (R() - 0.5) * spread, age: 0, life: 0.16 + R() * 0.34, size: 0.006 + R() * 0.008, cell: GLOW,
         r: 2.6 * hot, g: (warm ? 1.7 : 2.4) * hot, b: (warm ? 0.8 : 2.9) * hot, a: 1, drag: 2.2, fall: 13, spin: 0, turn: 0, tilt: 0, kind: 'spark' });
     }
   }
   private puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, colour: number, a: number, life = 0.7) {
     const R = this.random;
     _c.setHex(colour);
-    this.bits.push({ x, y, z, vx, vy, vz, age: 0, life: life * (0.7 + R() * 0.6), size, cell: R() < 0.5 ? PUFF : PUFF2, r: _c.r, g: _c.g, b: _c.b, a, drag: 4.5, fall: -0.25, spin: (R() - 0.5) * 1.4, turn: R() * 6.3, tilt: 0, kind: 'puff' });
+    this.bits.push({ floor: this.ground, x, y, z, vx, vy, vz, age: 0, life: life * (0.7 + R() * 0.6), size, cell: R() < 0.5 ? PUFF : PUFF2, r: _c.r, g: _c.g, b: _c.b, a, drag: 4.5, fall: -0.25, spin: (R() - 0.5) * 1.4, turn: R() * 6.3, tilt: 0, kind: 'puff' });
   }
   /** Dust off the ground at (x, y, z), thrown outward. */
   dust(x: number, y: number, z: number, size: number, n = 8, colour = 0xb8a67e) {
@@ -219,13 +228,14 @@ export class Effects {
 
   /** Something heavy met the ground at `at`, or the wall whose way out is `wall`: dust rolls out, and crumbs of it jump. */
   thud(at: Vec3, weight: number, wall?: Vec3, earth: Earth = GRASS) {
+    this.ground = wall ? at.y - 3 : at.y;
     const R = this.random, w = Math.min(3, weight), n = Math.round(5 + 5 * w);
     if (wall) for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.5 * w, s = Math.cos(a) * v; this.puff(at.x, at.y, at.z, wall.x * (0.8 + R()) - wall.z * s, Math.sin(a) * v, wall.z * (0.8 + R()) + wall.x * s, 0.16 + 0.12 * w * R(), 0xb5a99a, 0.5, 0.7); }
     else this.dust(at.x, at.y, at.z, 0.34 + 0.24 * w, n, earth.dust);
     _c.setHex(wall ? 0x9a9088 : earth.crumbs);
     for (let i = 0; i < 4 + 6 * w; i++) {
       const a = R() * 6.283, v = (0.8 + R() * 1.6) * (0.7 + 0.35 * w), k = 0.7 + R() * 0.5;
-      this.bits.push({ x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: DISC, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
+      this.bits.push({ floor: this.ground, x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: DISC, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
     }
   }
 
@@ -256,6 +266,7 @@ export class Effects {
 
   /** A blow landed: what it shows. */
   landed(l: Landed) {
+    this.ground = l.to.y;
     const R = this.random, { at, dir, force } = l.blow, k = COLOURS[l.to.material];
     const f = 0.7 + force * 0.24, claw = l.blow.kind === 'claw';
     if (l.answer === 'dodged') {
@@ -282,7 +293,7 @@ export class Effects {
     for (let i = 0; i < n; i++) {
       const j = Math.floor(R() * k.bits.length), v = (2 + force * 0.7) * (0.3 + R());
       _c.setHex(k.bits[j]);
-      this.bits.push({ x: at.x + (R() - 0.5) * 0.16, y: at.y + (R() - 0.5) * 0.2, z: at.z + (R() - 0.5) * 0.16, vx: dir.x * v + (R() - 0.5) * 2.4, vy: dir.y * v * 0.5 + 0.8 + R() * 2.2, vz: dir.z * v + (R() - 0.5) * 2.4, age: 0, life: 0.55 + R() * 0.6, size: 0.022 + R() * 0.03, cell: k.cells[j % k.cells.length],
+      this.bits.push({ floor: this.ground, x: at.x + (R() - 0.5) * 0.16, y: at.y + (R() - 0.5) * 0.2, z: at.z + (R() - 0.5) * 0.16, vx: dir.x * v + (R() - 0.5) * 2.4, vy: dir.y * v * 0.5 + 0.8 + R() * 2.2, vz: dir.z * v + (R() - 0.5) * 2.4, age: 0, life: 0.55 + R() * 0.6, size: 0.022 + R() * 0.03, cell: k.cells[j % k.cells.length],
         r: _c.r, g: _c.g, b: _c.b, a: 1, drag: 2.6, fall: 6.5, spin: (R() - 0.5) * 26, turn: R() * 6.3, tilt: R() * 6.3, kind: 'bit' });
     }
     for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.1 + R() * 0.09 * f, k.dust, 0.42, 0.6);
@@ -308,7 +319,7 @@ export class Effects {
     this.glint(_e[3], _e[4], _e[5], m.tell === 'heavy' ? 1.4 : 1, f);
   }
 
-  update(dt: number, camera: THREE.Camera, floorAt: (x: number, z: number) => number) {
+  update(dt: number, camera: THREE.Camera) {
     const { light, thing } = this, day = this.lit.level;
     light.clear(); thing.clear();
     camera.matrixWorld.extractBasis(_r, _u, _f);
@@ -366,7 +377,7 @@ export class Effects {
       const drag = Math.exp(-p.drag * dt);
       p.vx *= drag; p.vy = p.vy * drag - p.fall * dt; p.vz *= drag;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.kind !== 'puff') { const f = floorAt(p.x, p.z) + 0.015; if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; } }
+      if (p.kind !== 'puff') { const f = p.floor + 0.015; if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; } }
       p.turn += p.spin * dt;
       if (p.kind === 'mote') {
         const size = p.size * (p.cell === STAR ? 0.35 + 0.65 * Math.abs(Math.sin(p.turn + p.age * 21)) : 1) * (1 - t * 0.5), c = Math.cos(p.turn) * size, s = Math.sin(p.turn) * size;
@@ -455,3 +466,7 @@ class Trail {
     col.needsUpdate = true;
   }
 }
+
+let fx: Effects | null = null;
+/** The one set of them: FightHero.tsx draws it, and a friend's blade (net/ui/Friends.tsx) leaves its light in it too. */
+export const fightEffects = () => (fx ??= new Effects());

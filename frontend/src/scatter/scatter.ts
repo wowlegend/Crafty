@@ -30,6 +30,8 @@ const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / 
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
+/** Dust in the air is paler than what it came off. */
+const dusty = (colour: THREE.ColorRepresentation) => { _c.set(colour); const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; return [_c.r + (l - _c.r) * 0.35, _c.g + (l - _c.g) * 0.35, _c.b + (l - _c.b) * 0.35]; };
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
 export class Scatter {
@@ -116,25 +118,41 @@ export class Scatter {
   /** Dust rolling out over the ground from (x, y, z): `size` 0.2 under a running foot, 1 under a crate. */
   dust(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, many: number, thick = 0.42, from = size * 0.3) {
     const R = this.random, turn = R() * TAU, n = Math.ceil(many * this.much);
-    _c.set(colour);
-    const c = [_c.r, _c.g, _c.b];
+    const c = dusty(colour);
     for (let i = 0; i < n; i++) {
       const a = turn + (i / n) * TAU + R() * 0.5, v = size * (2.1 + R() * 1.7), s = size * (0.34 + R() * 0.24);
       this.bit(PUFF, x + Math.cos(a) * from, y + s * 0.6, z + Math.sin(a) * from, Math.cos(a) * v, 0.25 + R() * 0.5 * size, Math.sin(a) * v, 0.55 + size * 0.35 + R() * 0.3, s, 4.2, -0.15, c, thick);
     }
   }
 
-  /** Something meets the water at (x, y, z), `y` its face: `force` 0.3 a hurried step, 1 a dive, 2 a fall from high up. */
+  /** One spark of light that hangs in the air and rises at `up` metres a second: a warm place, or a trail behind something small that flies. */
+  glint(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, life: number, up = 0) {
+    _c.set(colour);
+    this.bit(EMBER, x, y, z, 0, up, 0, life, size, 0, 0, [_c.r, _c.g, _c.b]);
+  }
+
+  /** A wave runs out over the water from (x, z) to `wide` metres off: a wall of foam that thins as it goes. */
+  surge(x: number, y: number, z: number, wide: number) {
+    const R = this.random, n = Math.ceil(54 * this.much), T = 1.35;
+    for (let i = 0; i < n * 2; i++) {
+      const a = ((i % n) / n) * TAU + R() * 0.1, v = (wide / T) * (i < n ? 1.55 : 1.3) * (0.94 + R() * 0.12), out = 1.4;
+      if (i < n) this.bit(PUFF, x + Math.cos(a) * out, y + 0.35, z + Math.sin(a) * out, Math.cos(a) * v, 0.3 + R() * 0.5, Math.sin(a) * v, T * (0.85 + R() * 0.3), 0.55 + R() * 0.35, 0.75, 0.5, SPRAY, 0.5);
+      else this.bit(DROP, x + Math.cos(a) * out, y + 0.1, z + Math.sin(a) * out, Math.cos(a) * v * 0.7, 4 + R() * 4, Math.sin(a) * v * 0.7, T, 0.015 + R() * 0.02, 0.9, 9.8, SPRAY, y);
+    }
+    for (let i = 0; i < 3; i++) this.bit(RIPPLE, x, y + 0.08, z, 0, 0, 0, T * (1 + i * 0.25), wide * (1 - i * 0.22), 0, 0, SPRAY, 0.5);
+  }
+
+  /** Something meets the water at (x, y, z), `y` its face: `force` 0.3 a hurried step, 1 a dive, 2 a fall from high up, 8 a sea serpent. */
   splash(x: number, y: number, z: number, force: number) {
-    const R = this.random, n = Math.ceil((8 + force * 26) * this.much), high = Math.sqrt(force);
+    const R = this.random, n = Math.ceil((8 + force * 26) * this.much), high = Math.sqrt(force), tall = force > 3 ? 2.6 : 1; // a great one stands in its own mist
     for (let i = 0; i < n; i++) {
       // A crown that leans out, and a taller spout in the middle of it.
       const a = R() * TAU, spout = i % 4 === 0, r = (spout ? 0.08 : 0.24) * (0.6 + force * 0.5), out = (spout ? 0.35 : 1.5) * high * (0.6 + R() * 0.8);
-      this.bit(DROP, x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * out, (spout ? 3.9 : 2.5) * high * (0.45 + R() * 0.75), Math.sin(a) * out, 0.55 + R() * 0.35 + force * 0.12, 0.011 + R() * 0.02 * (0.7 + force * 0.4), 0.5, 9.8, SPRAY, y);
+      this.bit(DROP, x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * out, (spout ? 3.9 : 2.5) * high * (0.45 + R() * 0.75), Math.sin(a) * out, 0.55 + R() * 0.35 + force * 0.12, 0.011 + R() * 0.02 * Math.min(1.7, 0.7 + force * 0.4), 0.5, 9.8, SPRAY, y);
     }
     for (let i = 0; i < 2 + force * 5; i++) {
       const a = R() * TAU, v = 1.5 * high * R();
-      this.bit(PUFF, x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * v, (0.7 + R() * 1.1) * high, Math.sin(a) * v, 0.45 + R() * 0.3, (0.12 + R() * 0.1) * (0.7 + force * 0.6), 1.5, 3.2, SPRAY, 0.19);
+      this.bit(PUFF, x + Math.cos(a) * 0.2, y + 0.1, z + Math.sin(a) * 0.2, Math.cos(a) * v, (0.7 + R() * 1.1) * high * tall, Math.sin(a) * v, 0.45 + R() * 0.3 + force * 0.05, (0.12 + R() * 0.1) * (0.7 + force * 0.6), 1.5, 3.2, SPRAY, 0.19);
     }
     for (let i = 0; i < (force > 0.6 ? 2 : 1); i++) this.bit(RIPPLE, x, y + 0.05, z, 0, 0, 0, 1 + force * 0.4 + i * 0.4, 0.7 + force * 0.8 - i * 0.3, 0, 0, SPRAY, 0.24);
   }
@@ -143,8 +161,7 @@ export class Scatter {
   breakUp(block: number, colour: string, x: number, y: number, z: number, share = 1) {
     const s = stuffOf(block, colour), R = this.random;
     this.chips.burst(s, x + 0.5, y + 0.5, z + 0.5, Math.max(3, Math.round(s.pieces * share)));
-    _c.set(s.dust);
-    const c = [_c.r, _c.g, _c.b], n = Math.ceil(s.puffs * share * this.much);
+    const c = dusty(s.dust), n = Math.ceil(s.puffs * share * this.much);
     for (let i = 0; i < n; i++) this.bit(PUFF, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, z + 0.2 + R() * 0.6, (R() - 0.5) * 3.4, 0.3 + R() * 0.8, (R() - 0.5) * 3.4, 0.8 + R() * 0.5, 0.24 + R() * 0.18, 2.6, -0.1, c, 0.5);
     if (!s.gleam) return;
     _c.set(s.gleam);
