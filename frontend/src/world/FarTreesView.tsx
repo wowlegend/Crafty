@@ -12,6 +12,7 @@ import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
+import { onGraphicsBack } from '../render/graphicsBack.ts';
 import type { FarSource } from './FarLand.tsx';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 
@@ -92,9 +93,13 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     if (b) { b.atlas.colour.dispose(); b.atlas.shape.dispose(); b.material.dispose(); baked.current = null; }
   }, [mesh]);
 
+  const gone = useRef(false);
+  useEffect(() => onGraphicsBack(() => { gone.current = true; }), []);
+
   useFrame(({ camera }) => {
     const size = pictureSize(full);
-    if (grown.current && baked.current?.size !== size) {
+    if (grown.current && (baked.current?.size !== size || gone.current)) {
+      gone.current = false;
       const old = baked.current;
       const atlas = bakeTreeAtlas(gl, grown.current.shapes, grown.current.layers, size);
       baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut }) };
