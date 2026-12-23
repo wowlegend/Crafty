@@ -334,10 +334,10 @@ export class PlayerFight {
       if (f.dead) continue;
       const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
       // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
-      const harm = this.foes.get(f.id as number)?.harm;
+      const { harm, e } = this.foes.get(f.id as number)!;
       if (d > 4.2 || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - this.look)) > 0.35)) continue;
       const cost = d + off * (this.behind ? 1.5 : 2.6) + (harm ? 0 : 100);
-      if (cost < least) { least = cost; best = f; }
+      if (cost < least && this.reaches(e)) { least = cost; best = f; }
     }
     return best;
   }
@@ -392,7 +392,7 @@ export class PlayerFight {
     k.e = e; k.seen = this.clock; k.harm = isHostile(e);
     f.x = e.position.x; f.z = e.position.z; f.y = e.position.y - 0.55; f.yaw = e.rotation || 0;
     f.dead = !(e.health > 0) || !!e.dyingUntil;
-    f.side = canPlayerDamage(e) ? 1 : 0; // a blade passes a friend by
+    f.side = canPlayerDamage(e) && (k.harm || this.me.target === f) ? 1 : 0; // a blade passes a friend by, and an ox on its way to a husk
     return k;
   }
   private meet(e: Mob) { return this.known(e).f; }
