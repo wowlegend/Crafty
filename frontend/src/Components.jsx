@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameMethods } from './GameMethods';
 import * as THREE from 'three';
 import { solveMeleeDamage } from './utils/combat';
-import { canBind } from './game/allegiance.js';
+import { boundOf, canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale } from './game/hitstop.js';
 import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused } from './game/worldClock.js';
@@ -992,7 +992,7 @@ export const Player = ({ isWorldBuilt }) => {
         active: inputLive,
         alive: stv.isAlive,
         now: verbNow,
-        canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && alliesQuery.entities.length < squadCap,
+        canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && boundOf(alliesQuery.entities).length < squadCap,
         // Read at the start and again at the bind: another verb may spend from the bar while the channel runs.
         canPay: !!GameMethods.powers || barPays(SNARE_COST), // binding is free where the fire is the Heart's alone
         targetId: snareTargetId,
@@ -1027,10 +1027,10 @@ export const Player = ({ isWorldBuilt }) => {
       // target WINS; with none, holding X by two bound creatures braids them into a hybrid.
       // The channel only STARTS when fusion CAN complete (a recipe for the pair near the player) and the bar pays.
       let fusePair = null;
-      if (!snareTargetId && alliesQuery.entities.length >= 2) {
+      if (!snareTargetId && boundOf(alliesQuery.entities).length >= 2) {
         const pp = stv.playerPosition;
         if (pp) {
-          const near = alliesQuery.entities
+          const near = boundOf(alliesQuery.entities)
             .map((e) => ({ e, d: (e.position.x - pp.x) ** 2 + (e.position.z - pp.z) ** 2 }))
             .filter((o) => o.d <= FUSE_RADIUS * FUSE_RADIUS)
             .sort((a, b) => a.d - b.d);

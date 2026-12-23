@@ -18,6 +18,9 @@ export const isBindable = (type: string) => !UNBINDABLE.has(type);
 /** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
 export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
 
+/** Those of `allies` that are bound: the squad, without whom a rune has only raised for a while (powers/rise.ts). */
+export const boundOf = <A extends Ally>(allies: readonly A[]): readonly A[] => (allies.some((a) => a.riseFor) ? allies.filter((a) => !a.riseFor) : allies);
+
 /** convertMobToAlly(world, entity) -> the same entity (now an ally) or null (refused). */
 export function convertMobToAlly(world: World<Entity>, entity: Mob | null | undefined): Mob | null {
   if (!entity || !entity.isMob || !canBind(entity)) return null;
@@ -41,9 +44,9 @@ export function convertMobToAlly(world: World<Entity>, entity: Mob | null | unde
  * (lowest maxHealth), then by id. `allies` is not mutated by the sort — miniplex re-indexes on remove.
  */
 export function releaseOverCap<A extends Ally>(world: World<Entity>, allies: readonly A[] | null | undefined, cap: number): A[] {
-  const excess = (allies?.length || 0) - cap;
+  const bound = boundOf(allies ?? []), excess = bound.length - cap;
   if (excess <= 0) return [];
-  const order = [...allies ?? []].sort((a, b) =>
+  const order = [...bound].sort((a, b) =>
     (Number(!!a.hybridId) - Number(!!b.hybridId)) ||
     ((a.maxHealth || 0) - (b.maxHealth || 0)) ||
     String(a.id).localeCompare(String(b.id)));
