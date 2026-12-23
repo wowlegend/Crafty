@@ -37,7 +37,7 @@ const BUDGETS = [
   // The ceiling keeps about 72 KB of headroom over the chunk without N8AO (DECISIONS 2026-10-28 item 29).
   { name: 'r3f', max: 760_000, actualAtWrite: 687_959 },
   // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
-  { name: 'index', max: 745_000, actualAtWrite: 681_840 },
+  { name: 'index', max: 730_000, actualAtWrite: 681_840 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
