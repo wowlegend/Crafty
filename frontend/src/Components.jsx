@@ -32,7 +32,7 @@ import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
-import { isSwimming, isDiving, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
+import { isSwimming, isDiving, divesNow, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
 import { openWaterFace, sayHowToSwim } from './world/openWater.ts';
 import { SEA_LEVEL } from './world/oceanProfile.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
@@ -167,7 +167,7 @@ export const Player = ({ isWorldBuilt }) => {
 
   const velocityY = useRef(0);
   const loftRef = useRef(null); // a speed up or down that a power asked for, taken by the next frame's fall
-  const wetRef = useRef({ at: -9, stroke: 0 }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming
+  const wetRef = useRef({ at: -9, stroke: 0, face: NaN, on: false, dives: false }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming; the face over it then, and whether it went under by choice
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
   const haulsRef = useRef(false);       // whether the controller is set to climb one
   const underRef = useRef(false);       // whether the player's eye was last left under open water (store.submerged)
@@ -1471,9 +1471,11 @@ export const Player = ({ isWorldBuilt }) => {
     const swimCapsule = rigidBodyRef.current.collider(0);
     const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
     // A wave over ground that stands clear of the resting sea (a pier, the ice) washes past and lifts nobody off it.
-    const swimming = waterFace !== null && isSwimming(feetY, isGrounded && roomFace === null ? Math.min(waterFace, SEA_LEVEL) : waterFace, isGrounded);
+    const swimming = waterFace !== null && isSwimming(feetY, isGrounded && roomFace === null ? Math.min(waterFace, SEA_LEVEL) : waterFace, isGrounded, wetRef.current.on);
     const dives = roomFace === null && !mounted; // a rider looks down at the water all the time, and a mount keeps its head out
     const diving = swimming && dives && isDiving(feetY, waterFace);
+    wetRef.current.on = swimming;
+    if (!swimming) wetRef.current.face = NaN;
     if (swimming) {
       const wet = wetRef.current, play = useGameStore.getState().playSpatialSound;
       if (nowSec - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
@@ -1569,8 +1571,10 @@ export const Player = ({ isWorldBuilt }) => {
       lastGroundedAtRef.current = 0;
     } else if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
-      velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt)
-        : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
+      const wet = wetRef.current, gaze = isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, wave = bodyDt > 0 && Number.isFinite(wet.face) ? (waterFace - wet.face) / bodyDt : 0;
+      wet.face = waterFace;
+      wet.dives = divesNow(wet.dives, feetY, waterFace, gaze);
+      velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, gaze, bodyDt, wave, wet.dives) : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt, wave);
       if (hop && !diving) { setIntent('jump', false); lastJumpPressRef.current = null; } // held under water, it is the way up
     } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
@@ -1666,6 +1670,7 @@ export const Player = ({ isWorldBuilt }) => {
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.pool = swimming ? roomFace : null;
     playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;

@@ -33,8 +33,9 @@ CUTS = [
     Cut('land', 'Standing_Land_To_Standing_Idle', [(0, 11), (100, 15), (420, 28), (560, 33)], then=(260, 'idle')),
     Cut('landHard', 'Hard_Landing', [(0, 6), (90, 11), (330, 28), (720, 44), (1000, 56)], then=(700, 'idle')),
     Cut('roll', 'Falling_To_Roll', [(0, 16), (520, 42), (700, 52)]),
-    Cut('swim', 'Swimming', [(0, 0), (2233, 67)], loop=True, fps=20, air=True),
-    Cut('tread', 'Fall_A_Loop', [(0, 0), (1900, 32)], loop=True, fps=15, air=True),
+    Cut('swim', 'Front_Crawl', [(0, 0), (1100, 33)], loop=True, fps=30, air=True),  # these two are written, not recorded: strokes.py
+    Cut('tread', 'Tread_Water', [(0, 0), (1800, 54)], loop=True, fps=20, air=True),
+    Cut('dive', 'Swimming', [(0, 0), (2233, 67)], loop=True, fps=20, air=True),
     Cut('hang', 'Hanging_Idle', [(0, 0), (4700, 141)], loop=True, fps=15, air=True),
     Cut('climb', 'Climbing_Up_Wall', [(0, 0), (1300, 60)], loop=True, fps=30, air=True),
     # With the arms alone, so the legs may run on (LivingBody.act): `live` is when the hand does it.
