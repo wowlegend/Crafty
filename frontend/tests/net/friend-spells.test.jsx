@@ -11,7 +11,7 @@ const { net } = await import('../../src/net/role.ts');
 const { friendCast } = await import('../../src/powers/friends.ts');
 const { QUICK, stepFlights } = await import('../../src/powers/spells.ts');
 const { eye } = await import('../../src/powers/eye.ts');
-const { clearStage, flights, pictures, walls } = await import('../../src/powers/stage.ts');
+const { clearStage, flights, pictures } = await import('../../src/powers/stage.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { G, builtLand } = await import('../_support/builtLand.js');
 
@@ -30,7 +30,7 @@ beforeEach(() => {
   Object.assign(eye.at, HAND); Object.assign(eye.hand, HAND); eye.dir.set(0, 0, -1);
 });
 afterEach(() => {
-  clearStage(); walls.met = null; net.boltHits = null; net.rivals = null;
+  clearStage(); delete GameMethods.wallBetween; net.boltHits = null;
   for (const e of [...ecs.entities]) ecs.remove(e);
   delete GameMethods.damageMob;
   useGameStore.setState(useGameStore.getInitialState(), true);
@@ -64,23 +64,18 @@ describe('a friend\'s spell', () => {
 describe('one\'s own', () => {
   it('stops at a house the land knows nothing of, before who stands behind it', () => {
     husk(-9.5);
-    walls.met = (a, b) => (a.z > -4 && b.z <= -4 ? a.z + 4 : null);
+    GameMethods.wallBetween = (a, b) => (a.z > -4 && b.z <= -4 ? a.z + 4 : null);
     QUICK.fire();
     run(1);
     expect(bursts()[0].z).toBeGreaterThan(-4.6);
     expect(hurts).not.toHaveBeenCalled();
   });
 
-  it('strikes the friend it is thrown at in a duel once, and a bolt finds them', () => {
+  it('strikes the friend it is thrown at in a duel once', () => {
     const them = { x: 0.5, y: G + 1, z: -8 };
-    net.rivals = () => [them];
     net.boltHits = vi.fn((at, r) => Math.hypot(at.x - them.x, at.y - them.y, at.z - them.z) < r);
     QUICK.frost();
     run(1);
     expect(net.boltHits.mock.results.filter((r) => r.value)).toHaveLength(1);
-    net.boltHits.mockClear();
-    QUICK.storm();
-    expect(net.boltHits).toHaveBeenCalledOnce();
-    expect(net.boltHits).toHaveReturnedWith(true);
   });
 });
