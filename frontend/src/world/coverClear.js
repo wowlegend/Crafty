@@ -1,17 +1,21 @@
-// Where nothing grows: the stone a landmark stands on. (The Hearth and its terraces answer for themselves:
-// world/homeAnchor.js outpostDistance.) A landmark stands at its chunk's centre (world/shrines.js landmarkAt).
-import { isLandmarkChunk } from './landmarks.js';
-import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+// Where nothing grows: the stone a landmark or the village lays. (The Hearth's square and its terraces answer for
+// themselves: world/homeAnchor.js outpostDistance.) Asked by the terrain worker, column by column.
+import { landmarkFloors } from './landmarkGround.js';
+import { villageClear } from './villageWays.js';
+import { chunkOf } from './chunkLayout.js';
 import { smoothstep } from './coverBiomes.js';
 
-/** Half the side of a landmark's footing, metres, and how far from it the grass is back to its height. */
-const FOOTING = 5.5;
-const RUN = 3;
+/** How far from a landmark's floor the grass is back to its height, metres. */
+const RUN = 2.5;
 
-/** 0 on a landmark's footing to 1 clear of it. A hashed chunk whose landmark drowned keeps a bare round of ground. */
-export function landmarkClear(x, z) {
-  const cx = chunkOf(x), cz = chunkOf(z);
-  if (!isLandmarkChunk(cx, cz)) return 1;
-  const dx = Math.abs(x - (cx + 0.5) * CHUNK_SIZE), dz = Math.abs(z - (cz + 0.5) * CHUNK_SIZE);
-  return smoothstep(0, RUN, Math.hypot(Math.max(0, dx - FOOTING), Math.max(0, dz - FOOTING)));
+let at = null, floors = [];
+/** 0 on built ground to 1 clear of it. */
+export function builtClear(x, z) {
+  const cx = chunkOf(x), cz = chunkOf(z), key = `${cx}_${cz}`;
+  if (key !== at) { at = key; floors = landmarkFloors(cx, cz); }
+  let clear = villageClear(x, z);
+  for (const f of floors) clear = Math.min(clear, smoothstep(f.r - 0.5, f.r + RUN, Math.hypot(x - f.x, z - f.z)));
+  return clear;
 }
+/** The world's seed changed: its landmarks are others. */
+export const forgetBuilt = () => { at = null; };

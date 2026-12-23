@@ -4,7 +4,7 @@ import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
-import { mobGridsAt } from '../../src/game/localPath.js';
+import { heightGridAt } from '../../src/game/localPath.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.js';
 import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
@@ -179,6 +179,20 @@ describe('over the worker\'s own ground', () => {
 });
 
 describe('when the ground changes', () => {
+  it('says so with its number, and only then: what is kept of it (the store\'s getGroundRev) is good for as long as that stands', () => {
+    const index = createGroundIndex();
+    const changed = (call) => { const was = index.rev(); call(); return index.rev() > was; };
+    const flat = { positions: new Float32Array([0, 5, 0, 0, 5, 16, 16, 5, 0]), indices: new Uint32Array([0, 1, 2]) };
+    expect(changed(() => index.setChunk(0, 0, flat))).toBe(true);
+    expect(changed(() => { index.floorAt(3, 3, 6); index.topAt(3, 3); })).toBe(false);
+    expect(changed(() => index.addCell(3, 5, 3))).toBe(true);
+    expect(changed(() => index.removeCell(3, 9, 3)), 'no such cell').toBe(false);
+    expect(changed(() => index.removeCell(3, 5, 3))).toBe(true);
+    expect(changed(() => index.setChunk(0, 0, flat)), 'meshed again').toBe(true);
+    expect(changed(() => index.dropChunk(4, 4)), 'never loaded').toBe(false);
+    expect(changed(() => index.dropChunk(0, 0))).toBe(true);
+  });
+
   let g, rnd;
   const HOME = [-CHUNK_SIZE, 2 * CHUNK_SIZE, -CHUNK_SIZE, 2 * CHUNK_SIZE];
   /** Ask the index for every column centre of the box, so an answer it fails to forget is there to be given. */
@@ -218,18 +232,19 @@ describe('when the ground changes', () => {
     expect(compare(g, HOME, 6000, rnd).wrong).toEqual([]);
   });
 
-  it('an aggro mob\'s two grids are the ones the rays build', () => {
-    const top = raycastTop(RAPIER, g.world), floor = raycastFloor(RAPIER, g.world);
+  it('a mob\'s grid is the one the rays build', () => {
+    // A wall among them: level village ground has no column it cannot stand in.
+    const foot = Math.floor(g.index.topAt(5.4, 5.4));
+    for (let x = 2; x < 9; x++) for (let y = foot; y < foot + 8; y++) g.edit(x, y, 5, 3);
+    const floor = raycastFloor(RAPIER, g.world);
     let cells = 0;
     for (let i = 0; i < 60; i++) {
       const x = 2 + rnd() * 26 - 10, z = 2 + rnd() * 26 - 10, feet = g.index.topAt(x, z);
-      const ray = mobGridsAt(x, z, feet, floor, top), index = mobGridsAt(x, z, feet, g.index.floorAt, g.index.topAt);
-      for (const grid of ['heightGrid', 'sightGrid']) {
-        expect(index[grid] === null, `${grid} at (${x}, ${z})`).toBe(ray[grid] === null);
-        ray[grid]?.forEach((h, c) => { cells++; expect(same(h, index[grid][c]), `${grid}[${c}] at (${x}, ${z}): ray ${h}, index ${index[grid][c]}`).toBe(true); });
-      }
+      const ray = heightGridAt(x, z, feet, floor), index = heightGridAt(x, z, feet, g.index.floorAt);
+      expect(index === null, `at (${x}, ${z})`).toBe(ray === null);
+      ray?.forEach((h, c) => { cells++; expect(same(h, index[c]), `[${c}] at (${x}, ${z}): ray ${h}, index ${index[c]}`).toBe(true); });
     }
-    expect(cells, 'SETUP: some of the mobs carry a sight grid too').toBeGreaterThan(60 * 81);
+    expect(cells, 'SETUP: no mob had a grid').toBeGreaterThan(20 * 81);
   });
 });
 

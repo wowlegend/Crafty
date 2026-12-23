@@ -11,7 +11,7 @@ export const SUN_SHAFTS = Object.freeze({ density: 0.97, decay: 0.95, weight: 1.
  */
 export const SHAFTS_FULL_BELOW = 0.2;
 export const SHAFTS_HIGH_ABOVE = 0.48;
-export const SHAFTS_HIGH = 0.35;
+export const SHAFTS_HIGH = 0.18;
 
 export function shaftStrength(sunY) {
   const t = Math.min(Math.max((sunY - SHAFTS_FULL_BELOW) / (SHAFTS_HIGH_ABOVE - SHAFTS_FULL_BELOW), 0), 1);

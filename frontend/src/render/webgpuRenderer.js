@@ -23,6 +23,10 @@ import { setMoteMaterialFactory } from './moteMaterial.js';
 import { setImpactMarkMaterialFactory } from './impactMarkMaterial.js';
 import { createImpactMarkNodeMaterial } from './impactMarkNodeMaterial.js';
 import { createMoteNodeMaterial } from './moteNodeMaterial.js';
+import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
+import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
+import { setHazardPuffMaterialFactory } from './hazardPuffMaterial.ts';
+import { createHazardPuffNodeMaterial } from './hazardPuffNodeMaterial.ts';
 import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
 import { setOutlinesComponent } from './Outlines.jsx';
@@ -35,7 +39,13 @@ import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { installUniformArena } from './uniformArena.js';
 import { makeSunCascades } from './sunCascadesNode.js';
-import { setSunCascadeFactory } from './sunCascades.js';
+import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.js';
+import { createPlaceNodeMaterial } from './placeNodeMaterial.js';
+import { hearthFireNodes } from './hearthFireNode.js';
+import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.js';
+import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
+import { setSkyLightInstaller } from './skyLightSlot.ts';
+import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
 import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
 
@@ -64,12 +74,20 @@ export async function createWebGPURenderer(defaults, options) {
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
   setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
+  setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
+  setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
   setTreeMaterials((layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) }));
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
+  setPlaceMaterialFactory(createPlaceNodeMaterial);
+  setHearthFireFactory(hearthFireNodes);
+  // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
+  setShadowSoftener(/** @type {any} */ (renderer.backend).isWebGPUBackend ? softenSunShadow : fitShadowBias);
+  setSkyLightInstaller(installSkyLight);
+  shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);
   return renderer;
 }
