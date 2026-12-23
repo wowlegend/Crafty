@@ -11,6 +11,11 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 
 - **Logic** (`*.test.ts`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
   module and step the real loop (`tests/gates/_r3f.jsx`, a stepped clock) rather than mocking it.
+  **A test earns its place by a bug that only it notices.** Before you add a file, look for the one that already drives that
+  module and add a case there; after, `npm run plant -- src/<file>` plants small bugs in the file, one at a time, and lists
+  those no test noticed (about a second each). Of 594 test files in December 2026, 280 noticed nothing another did not.
+  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, a hash of an
+  output (it is red at every change and says nothing about which are wrong).
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
   joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. `full.yml` runs them
   all on main on a real GPU. A landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the
