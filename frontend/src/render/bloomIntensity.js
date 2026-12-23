@@ -4,7 +4,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 
 // How bright the bloom is this frame, for both renderers' chains: render/BloomSpikeDriver.jsx writes it onto pmndrs' effect
 // under WebGL, render/nodePostFx.jsx onto three's node under WebGPU, which must not carry pmndrs postprocessing with it.
-export const BLOOM_BASE = 0.95;
+export const BLOOM_BASE = 0.45;
 const BLOOM_PEAK = 2.4;
 
 /**

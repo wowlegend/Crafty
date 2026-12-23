@@ -38,7 +38,7 @@ export interface BossState extends Point { yaw: number; stagger: number; down: n
 export interface State { seq: number; time: number; world: number; players: PlayerState[]; mobs: MobState[]; boss: BossState | null }
 
 export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64, gliding: 128 });
-export const M = Object.freeze({ aggro: 1, moving: 2, cover: 4 });
+export const M = Object.freeze({ aggro: 1, moving: 2 });
 
 const clamp = (v: number, lo: number, hi: number) => (v > lo ? (v < hi ? v : hi) : lo);
 const byte = (v: number) => clamp(Math.round(v) || 0, 0, 255);

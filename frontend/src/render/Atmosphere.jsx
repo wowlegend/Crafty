@@ -6,6 +6,9 @@
 // In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
 import { setSkyLevel } from './skyLight.js';
+import { asSkyLight } from './skyLightSlot.ts';
+import { bounceInto, landColour } from './skyAmbient.ts';
+import { softenShadow } from './sunCascades.js';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -118,6 +121,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const { scene, camera, gl } = useThree();
   const ambientRef = useRef();
   const sunRef = useRef();
+  const hemiRef = useRef();
+  // Before the first frame compiles the lights: under WebGPU the hemisphere light is the sky itself (render/skyLightNode.ts).
+  useLayoutEffect(() => { asSkyLight(hemiRef.current); }, []);
   // A TIER CHANGE RE-BUILDS THE SHADOW (render/shadowReset.js): three keeps a light's first shadow target for life.
   const cam = shadowConfig?.camera || {};
   const [mapW, mapH] = shadowConfig?.mapSize || [0, 0];
@@ -132,6 +138,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high;
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
+    softenShadow(sunRef.current?.shadow);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
   // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.
@@ -205,7 +212,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   }, [shadowSched]);
   const sunAboveHorizonRef = useRef(true);
   const fillRef = useRef();
-  const hemiRef = useRef();
   const domeRef = useRef();
   const domeMat = useMemo(makeSkyDomeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
@@ -248,6 +254,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    // The land under the player throws the light back up in its own colour. Capture keeps the hour's authored one.
+    if (!cap) bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
@@ -402,7 +410,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         shadow-camera-bottom={shadowConfig.camera.bottom}
         shadow-camera-near={shadowConfig.camera.near}
         shadow-camera-far={shadowConfig.camera.far}
-        shadow-bias={-0.0001}
       />
       <WorldPointLight ref={fillRef} position={[0, 20, 0]} intensity={0} distance={50} />
       <hemisphereLight ref={hemiRef} intensity={0.55} />

@@ -80,13 +80,23 @@ async function page({ webgpu, sharp, paper }, width, height) {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data, close() {} };
   };
-  // A canvas the game writes a name or a rune on.
+  // A canvas the game writes a name or a rune on, and the one the ground's worker cuts its pictures with.
   const papers = new WeakMap();
-  window.HTMLCanvasElement.prototype.getContext = function getContext(kind) {
-    if (kind !== '2d') return null;
-    let own = papers.get(this);
-    if (!own || own.width !== this.width || own.height !== this.height) papers.set(this, own = paper.createCanvas(this.width, this.height));
-    return own.getContext('2d');
+  const paperOf = (el) => {
+    let own = papers.get(el);
+    if (!own || own.width !== el.width || own.height !== el.height) papers.set(el, own = paper.createCanvas(el.width, el.height));
+    return own;
+  };
+  window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
+  // The ground's worker (src/world/groundSheets.worker.ts) copies a part of a picture and reads it back.
+  globalThis.OffscreenCanvas = class {
+    constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
+    getContext() {
+      return {
+        drawImage: (from, x, y, w, h) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        getImageData: () => ({ data: this.data }),
+      };
+    }
   };
   // three hands a picture to the card by a call only a browser's own pictures can take.
   const queue = webgpu.globals.GPUQueue.prototype;
@@ -221,9 +231,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.jsx', '/src/render/sunCascades.js', '/src/render/Ocean.jsx', '/src/world/FarFieldSlot.jsx', '/src/store/useGameStore.jsx', '/src/SoundManager.jsx', '/src/world/climate.js', '/src/render/WeatherSystem.jsx'];
+      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.jsx', '/src/render/sunCascades.js', '/src/render/Ocean.jsx', '/src/world/FarFieldSlot.tsx', '/src/store/useGameStore.jsx', '/src/SoundManager.jsx', '/src/world/climate.ts', '/src/render/WeatherSystem.jsx'];
       const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
+      (await load('/src/world/groundLook.ts')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);

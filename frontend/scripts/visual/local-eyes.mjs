@@ -23,6 +23,8 @@
  *   mob:<type>[/<moment>[/<rank>]] is a monster held three metres off at a moment of the seam's stage() (idle, windup,
  *   hit), of an elite's rank if one is named; several joined by + stand side by side, and :<bearing> after the last turns
  *   the eye: mob:zombie/idle/blood+moss_brute/windup/bloodlord:20.
+ *   hazard:<slam|lob|fire|line>/<ms>[/<bearing>] is one of the monsters' marks (src/game/mobHazards.ts) seven metres off, held
+ *   that long after it was cast: hazard:slam/700, or hazard:fire/1200/80.
  *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
@@ -38,10 +40,10 @@ import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
 import { grabInit } from './_grab.mjs';
-import { computeHeight } from '../../src/world/heightAt.js';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
+import { computeHeight } from '../../src/world/heightAt.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 
 const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';
@@ -134,6 +136,10 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       });
       return { name: name.replaceAll('/', '-').replaceAll(':', '-'), heading: Number(bearing), mobs, cycle };
     }
+    if (what.startsWith('hazard:')) {
+      const [kind, ms = '600', bearing = String(MOB_HEADING)] = what.slice(7).split('/');
+      return { name: name.replaceAll('/', '-'), heading: Number(bearing), hazard: { kind, at: Number(ms) }, cycle };
+    }
     if (what.startsWith('cam:')) {
       // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
       const [x, z, up, heading, pitch = 0] = what.slice(4).split('/').map(Number);
@@ -141,7 +147,7 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), cam: { x, z, up, heading, pitch }, cycle };
     }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type>, hazard:<kind> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
 }
@@ -240,10 +246,11 @@ async function main() {
       await setCycle(page, s.cycle);
       await turn();
       for (const m of s.mobs ?? []) await page.evaluate((o) => window.__craftyLookbook.stage(o), m);
-      await frames(page, s.mobs ? 6 : 2);
+      if (s.hazard) await page.evaluate((h) => window.__craftyLookbook.hazard(h), s.hazard);
+      await frames(page, s.mobs || s.hazard ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
-      if (s.mobs) await page.evaluate(() => window.__craftyLookbook.unstage());
+      if (s.mobs || s.hazard) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);

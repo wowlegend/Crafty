@@ -1,12 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
-import { NIGHTS, FIRST_WAVE_S, ROUT, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
+import { NIGHTS, FIRST_WAVE_S, ROUT, fierceness, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_WAVE } from './hearthLend.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
+
+/** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
+const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
 import { recordPlaced } from '../world/blockRecord.js';
 
 // THE NIGHT, RUN: the director over a fake world. Each case drives nightfall and the one-second tick as the game does and
@@ -89,7 +93,7 @@ describe('the horn and the first wave', () => {
     expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, foes.map((e) => e.id)]]);
   });
 
-  it('never places more than three a second, and stands a group together', () => {
+  it('never places more than four a second, and stands a group together', () => {
     let pairs = 0;
     for (const night of [2, 3, 5, 6, 7, 8]) {
       const w = world({ night });
@@ -180,7 +184,7 @@ describe('the waves follow the fight', () => {
     const day = Array.from({ length: 20 }, (_, k) => ({ id: k, type: 'cow', passive: true, position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
     day[0].isAggro = true;
     const w = world({ day }).run(FIRST_WAVE_S);
-    expect(w.foes()).toHaveLength(3);
+    expect(w.foes()).toHaveLength(4);
     expect(w.mobs.filter((e) => e.health > 0).length).toBeLessThanOrEqual(siegeParams(1, 0).maxMobs);
     expect(day[0].health).toBe(10);
   });
@@ -191,12 +195,12 @@ describe('what each one is after', () => {
     const w = world({ players: [{ x: 8, z: 0 }, { x: -8, z: 2 }] }).run(FIRST_WAVE_S);
     const hunters = w.foes().filter((e) => e.hunts);
     const others = w.foes().filter((e) => !e.hunts);
-    expect([hunters.length, others.length]).toEqual([2, 1]);
+    expect([hunters.length, others.length]).toEqual([3, 1]);
     for (const e of hunters) {
       const near = [...w.players].sort((a, b) => apart(a, e.position) - apart(b, e.position))[0];
       expect([e.marchX, e.marchZ]).toEqual([near.x, near.z]);
     }
-    for (const e of others) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    for (const e of others) expect([e.marchX, e.marchZ]).toEqual(onItsWay(e));
     w.players[0].x = 20;
     w.players[1].x = 20;
     w.run(1);
@@ -207,7 +211,7 @@ describe('what each one is after', () => {
     for (const x of [0, 10, 25, 50, 150]) {
       const w = world({ players: [{ x, z: 0 }] }).run(FIRST_WAVE_S + 1);
       const foes = w.foes();
-      expect(foes, `${x} m out`).toHaveLength(3);
+      expect(foes, `${x} m out`).toHaveLength(4);
       for (const e of foes) expect(apart(e.position, w.players[0]), `${x} m out`).toBeGreaterThanOrEqual(CLEAR_OF_PLAYER_M);
       const round = foes.filter((e) => apart(e.position, w.players[0]) <= standOff(e.type) + STAND_DEPTH_M + 1e-6);
       if (x > 14) expect(round.length, `${x} m out`).toBeGreaterThanOrEqual(2);
@@ -238,7 +242,7 @@ describe('what each one is after', () => {
     const w = world({ players: [{ x: 30, z: 0 }] }).run(FIRST_WAVE_S);
     w.state.worldBlocks = recordPlaced(w.state.worldBlocks, Array.from({ length: 6 }, (_, i) => `${30 + i}_10_4`), 3);
     w.run(1);
-    expect(w.foes().find((e) => !e.hunts).marchX, 'read between launches').toBe(HEARTH_BRAZIER.x);
+    { const e = w.foes().find((m) => !m.hunts); expect(e.marchX, 'read between launches').toBe(onItsWay(e)[0]); }
     for (const e of w.foes()) w.kill(e);
     w.run(12);
     const second = w.standing().filter((e) => e.siegeWave === 1 && !e.hunts);
@@ -257,11 +261,11 @@ describe('what each one is made of', () => {
     for (const e of foes) {
       const rank = ELITE_RANKS[e.elite];
       expect(['blood', 'bloodlord']).toContain(e.elite);
-      expect(e.damage, e.type).toBe(Math.round(MOB_TYPES[e.type].damage * rank.damage));
+      expect(e.damage, e.type).toBe(Math.round(Math.round(MOB_TYPES[e.type].damage * rank.damage) * fierceness(4)));
       expect(Math.abs(e.maxHealth - MOB_TYPES[e.type].health * rank.hp * toughness(4)), e.type).toBeLessThan(3);
     }
     const plain = world().run(FIRST_WAVE_S).foes()[0];
-    expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: MOB_TYPES.zombie.damage });
+    expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: MOB_TYPES.zombie.damage * fierceness(1) });
   });
 
   it('stands on the other side, or anywhere there is ground, when its own side has none', () => {
@@ -318,12 +322,12 @@ describe('the captain', () => {
 describe('how many are left', () => {
   it('is told on the blow and on the tick, so a HUD can count them down', () => {
     const w = world().run(FIRST_WAVE_S);
-    expect(w.state.siege.alive).toBe(3);
+    expect(w.state.siege.alive).toBe(4);
     w.kill(w.foes()[0]);
-    expect(w.state.siege.alive).toBe(2);
+    expect(w.state.siege.alive).toBe(3);
     w.mobs.splice(w.mobs.indexOf(w.standing()[0]), 1);
     w.run(1);
-    expect(w.state.siege.alive).toBe(1);
+    expect(w.state.siege.alive).toBe(2);
   });
 });
 

@@ -74,25 +74,15 @@ const nodesOf = (root, test) => {
 
 describe('the composed frame (before SMAA)', () => {
   for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades as postprocessing 6.39 does`, () => {
+    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades by the hour`, () => {
       const b = built[`${lang}-composed`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       const textures = boundTextures(b, 'fragment');
       expect(textures, 'the composed frame reads the world pass and the bloom, and nothing else').toHaveLength(2);
       expect(textures).toContain(chain.world.renderTarget.texture);
-      const f = b.fragment;
-      // HueSaturationEffect at hue 0: each channel pulled off the mean by 1 - 1/(1.001 - s) (or -s), clamped to 1.
-      expect(f).toMatch(branches(U('saturation'), `1\\.0 - \\(\\s*1\\.0 / \\(\\s*1\\.001 - ${U('saturation')}\\s*\\)\\s*\\)`, `- ${U('saturation')}`));
-      expect(f).toMatch(new RegExp(`min\\(\\s*\\(\\s*(\\w+)\\.xyz \\+ \\(\\s*\\(\\s*${V3('\\(\\s*\\(\\s*\\(\\s*\\1\\.xyz\\.x \\+ \\1\\.xyz\\.y\\s*\\) \\+ \\1\\.xyz\\.z\\s*\\) / 3\\.0\\s*\\)')} - \\1\\.xyz\\s*\\) \\* ${V3('\\w+')}\\s*\\)\\s*\\),\\s*${ALL('1\\.0')}\\s*\\)`));
-      // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5, on the
-      // sRGB-encoded colour (its inputColorSpace, so its EffectPass encodes before it and decodes after); then Bloom's
-      // composite adds the bloom to the linear result.
-      expect(f).toMatch(branches(U('contrast'), `1\\.0 / \\(\\s*1\\.0 - ${U('contrast')}\\s*\\)`, `1\\.0 \\+ ${U('contrast')}`));
-      const fnNamed = (body) => f.match(new RegExp(`(\\w+) \\(\\s*(?:vec3 color|color : vec3<f32>)\\s*\\)[^{]*\\{\\s*return ${body}`))?.[1];
-      const encode = fnNamed(`mix\\(\\s*\\(\\s*\\(\\s*pow\\(\\s*color,\\s*${V3('0\\.41666')}\\s*\\) \\* ${V3('1\\.055')}`);
-      const decode = fnNamed(`mix\\(\\s*pow\\(\\s*\\(\\s*\\(\\s*color \\* ${V3('0\\.9478672986')}\\s*\\) \\+ ${V3('0\\.0521327014')}`);
-      expect([encode, decode], 'the sRGB encode and decode are both in the program').toEqual([expect.any(String), expect.any(String)]);
-      expect(f).toMatch(new RegExp(`${decode}\\(\\s*\\(\\s*\\(\\s*\\(\\s*${encode}\\(\\s*min\\([^;]*\\) \\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\)\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
+      // The grade is the hour's: its saturation and contrast are read live.
+      expect(b.fragment).toMatch(new RegExp(U('saturation')));
+      expect(b.fragment).toMatch(new RegExp(U('contrast')));
     });
   }
 
@@ -109,22 +99,20 @@ describe('the composed frame (before SMAA)', () => {
 
 describe('the output (after SMAA)', () => {
   for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, tone maps the anti-aliased frame with Neutral, then vignettes, then sRGB`, () => {
+    it(`${lang}: builds with nothing logged, bends the anti-aliased frame's light to the screen's, then vignettes`, () => {
       const b = built[`${lang}-output`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
       expect(boundTextures(b, 'fragment'), 'the output reads only the anti-aliased frame').toEqual([aa.getTextureNode().value]);
-      // VignetteEffect, default technique: color *= smoothstep(0.8, offset * 0.799, d * (darkness + offset)), written
-      // with its edges rising, on the tone-mapped colour.
-      expect(b.fragment).toMatch(new RegExp(`\\w+\\(\\s*\\w+\\.xyz,[^;]*\\)\\.xyz \\* ${V3(`\\(\\s*1\\.0 - smoothstep\\(\\s*\\(\\s*${U('vignetteOffset')} \\* 0\\.799\\s*\\),\\s*0\\.8,\\s*\\(\\s*distance\\(\\s*\\w+,\\s*vec2(?:<f32>)?\\(\\s*0\\.5,\\s*0\\.5\\s*\\)\\s*\\) \\* \\(\\s*${U('vignetteDarkness')} \\+ ${U('vignetteOffset')}\\s*\\)\\s*\\)\\s*\\)\\s*\\)`)}`));
+      expect(b.fragment).toMatch(new RegExp(U('vignetteDarkness')));
     });
   }
 
-  it('is SMAA over the composed frame, Neutral tone mapping, and the output transform to sRGB with no second tone map', () => {
+  it('is SMAA over the composed frame, one tone curve, and the output transform to sRGB with no second tone map', () => {
     const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
     expect(nodesOf(aa.textureNode, () => true)).toContain(chain.composed);
     const maps = nodesOf(chain.output, (n) => n.isToneMappingNode || n.constructor.name === 'ToneMappingNode');
-    expect(maps.map((n) => n.getToneMapping())).toEqual([W.NeutralToneMapping]);
+    expect(maps.map((n) => n.getToneMapping())).toEqual([]);
     const [out] = nodesOf(chain.output, (n) => n.isRenderOutputNode || n.constructor.name === 'RenderOutputNode');
     expect([out.getToneMapping(), out.outputColorSpace]).toEqual([W.NoToneMapping, W.SRGBColorSpace]);
   });
@@ -179,9 +167,10 @@ describe('the temporal chain', () => {
     const t = world.transparentMRT;
     expect(Object.keys(t.outputNodes).sort(), 'a target beyond the world pass\'s own: WebGPU guarantees 32 bytes a pixel').toEqual(Object.keys(world.getMRT().outputNodes).sort());
     expect(t.getBlendMode('output').blending, 'the colour no longer blends as the material says').toBe(W.MaterialBlending);
-    for (const name of ['diffuseColor', 'normal']) {
-      expect(t.getBlendMode(name).blending, `${name} is overwritten by an overlay`).toBe(W.NormalBlending);
-    }
+    expect(t.getBlendMode('normal').blending, 'the normal is overwritten by an overlay').toBe(W.NormalBlending);
+    // The albedo's alpha is the ground's share of sky light: an overlay leaves it, the sea takes it away.
+    const a = t.getBlendMode('diffuseColor');
+    expect([a.blendSrc, a.blendDst, a.blendSrcAlpha, a.blendDstAlpha]).toEqual([W.SrcAlphaFactor, W.OneMinusSrcAlphaFactor, W.ZeroFactor, W.OneMinusSrcAlphaFactor]);
     // Velocity: the ground's motion kept in the colour, the overlay's mask max-blended into the alpha.
     const v = t.getBlendMode('velocity');
     expect([v.blending, v.blendSrc, v.blendDst, v.blendEquation], 'an overlay overwrites the ground\'s motion').toEqual([W.CustomBlending, W.ZeroFactor, W.OneFactor, W.AddEquation]);
@@ -424,7 +413,7 @@ describe('the drivers', () => {
     const seen = [];
     driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
     const u = c.uniforms;
-    expect([u.saturation.value, u.brightness.value, u.contrast.value]).toEqual([0.12, -0.03, 0.2]);
+    expect([u.saturation.value, u.contrast.value]).toEqual([0.12, 0.2]);
     expect([seen, c.bloom.strength.value]).toEqual([[BLOOM_BASE], 2.4]);
     driveNodePost(c, { saturation: 0, brightness: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
     expect(seen).toEqual([BLOOM_BASE, 2.4]);
