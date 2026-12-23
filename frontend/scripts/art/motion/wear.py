@@ -1,6 +1,7 @@
 """Put a recorded frame on a body of ours: each bone takes the direction and roll it had, the hands go where the hands went (so a
 blow keeps its path on shorter arms), the feet stand where the feet stood, and a second hand stays on the shaft."""
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from rig import Pose, frame, rot
 
@@ -18,6 +19,11 @@ def turn(a, b):
     return np.eye(3) + K + K @ K * ((1 - d) / (s * s))
 
 
+def between(A, B, u):
+    """The turn u of the way from A to B, at an even pace however far apart they are."""
+    return Rotation.from_rotvec(Rotation.from_matrix(B @ A.T).as_rotvec() * u).as_matrix() @ A
+
+
 def blend(A, B, u):
     M = A * (1 - u) + B * u
     x, _, y = np.linalg.svd(M)
@@ -25,10 +31,13 @@ def blend(A, B, u):
 
 
 class Wearer:
-    """weapon: how far up the shaft from the right grip a second hand holds (negative: toward the pommel), or None."""
+    """second: (how far up the shaft from the right grip a second hand holds, negative toward the pommel; how near the recording's hands
+    must be for it to), or None. pole: the shaft lies through both hands, as a spear's does, however the recording's right hand is turned:
+    the recordings of a long gun have the hands and the lunge of a spear."""
 
-    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985):
+    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False):
         self.b, self.s = body, src
+        self.pole = pole
         self.second, self.reach, self.soft = second, reach, soft
         r = {n: src.rest[i] for n, i in src.ix.items()}
         self.r = r
@@ -92,20 +101,7 @@ class Wearer:
         if self.second is not None:
             gap = np.linalg.norm(f.P('LeftHand') - f.P('RightHand')) * self.arms
             hold = 1 - np.clip((gap - self.second[1]) / 0.10, 0, 1) if len(self.second) > 1 else 1.0
-            if hold > 0:
-                RR, rp = p.world('hand_R')
-                shaft = RR @ self.shaft['R']
-                at = rp + RR @ self.grip['R']
-                mine = p.world('hand_L')
-                along = self.second[0]
-                # The left fist closes on the same shaft: its own shaft line turned onto the weapon's, its palm where it was.
-                L = turn(mine[0] @ self.shaft['L'], shaft) @ mine[0]
-                want = at + shaft * along - L @ self.grip['L']
-                want = mine[1] * (1 - hold) + want * hold
-                L = blend(mine[0], L, hold)
-                el, wr, top = f.P('LeftForeArm'), f.P('LeftHand'), f.P('LeftArm')
-                pole = CR @ srcC.T @ (el - (wr + top) / 2)
-                self._arm(p, '_L', want, pole, L)
+            self.both(p, hold)
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
             foot = f.R(S + 'Foot')
             want = b.at('foot' + s) + (f.P(S + 'Foot') - np.asarray(away, float) - r[S + 'Foot']) * self.legs
@@ -116,6 +112,43 @@ class Wearer:
             pole = knee / max(np.linalg.norm(knee), 0.04) + ahead * 0.35
             p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995)
         return p
+
+    def both(self, p, hold=1.0):
+        """Close the left fist on the shaft the right one holds, or as much as `hold` of it."""
+        if hold <= 0 or self.second is None:
+            return
+        RR, rp = p.world('hand_R')
+        if self.pole:
+            # The shaft from fist to fist; the right wrist turns onto it, its grip staying where it is.
+            grip = rp + RR @ self.grip['R']
+            LL, lp = p.world('hand_L')
+            line = lp + LL @ self.grip['L'] - grip
+            RR = blend(RR, turn(RR @ self.shaft['R'], line * np.sign(self.second[0])) @ RR, hold)
+            self._arm(p, '_R', grip - RR @ self.grip['R'], self._elbow(p, '_R'), RR)
+            RR, rp = p.world('hand_R')
+        shaft = RR @ self.shaft['R']
+        at = rp + RR @ self.grip['R']
+        LL, lp = p.world('hand_L')
+        # The left fist closes on the same shaft: its own shaft line turned onto the weapon's, its palm where it was.
+        L = turn(LL @ self.shaft['L'], shaft) @ LL
+        want = at + shaft * self.second[0] - L @ self.grip['L']
+        self._arm(p, '_L', lp * (1 - hold) + want * hold, self._elbow(p, '_L'), blend(LL, L, hold))
+
+    def held(self, p):
+        """How much of the left fist is on the shaft now, 0 to 1."""
+        if self.second is None:
+            return 0.0
+        RR, rp = p.world('hand_R')
+        LL, lp = p.world('hand_L')
+        at = rp + RR @ (self.grip['R'] + self.shaft['R'] * self.second[0])
+        return float(np.clip(1.6 - np.linalg.norm(lp + LL @ self.grip['L'] - at) / 0.05, 0, 1))
+
+    @staticmethod
+    def _elbow(p, s):
+        """Which way the elbow points now."""
+        top, el, wr = (p.world(j + s)[1] for j in ('arm', 'fore', 'hand'))
+        out = el - (top + wr) / 2
+        return out if np.linalg.norm(out) > 0.02 else p.world('chest')[0] @ np.array([0, -0.5, -1.0])
 
     def _sole(self, s, R):
         """How much higher an ankle must stand so a tipped sole does not go under the floor."""

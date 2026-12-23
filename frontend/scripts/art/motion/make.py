@@ -23,7 +23,7 @@ args.add_argument('moves', nargs='*')
 args.add_argument('--out', type=Path, default=APP / 'src/motion/packs')
 args.add_argument('--table', type=Path)
 args = args.parse_args()
-for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('*.py')):
+for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('[!_]*.py')):
     m = importlib.import_module(name)
     body, made = Body(str(APP / f'src/render/models/{m.BODY}.glb')), {}
     for c in m.CUTS:

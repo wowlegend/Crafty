@@ -35,9 +35,11 @@ def recording(folder, key):
         _files[key] = sosfilt(butter(2, 30, 'hp', fs=SR, output='sos'), x).astype('f8')
     return _files[key]
 
-def layer(folder, src, start, len, gain=0, at=0, rate=1, hp=0, lp=0, skip=0, fin=0, fade=None, rev=0, bell=0):
+def layer(folder, src, start, len, gain=0, at=0, rate=1, hp=0, lp=0, skip=0, fin=0, fade=None, rev=0, bell=0, snap=0, tail=0, drive=0):
     """One layer, its peak at `gain` dB. `skip` leaves out the strike and `fin` fades in, to have only the ring.
-    `bell` puts the loudest moment of a rush of air at that part of its length: a swing comes, passes and is gone."""
+    `bell` puts the loudest moment of a rush of air at that part of its length: a swing comes, passes and is gone.
+    `snap` lifts the first 7 ms by that many dB and `tail` lets the rest die with that time constant: a strike, then nothing in
+    its way. `drive` presses it into itself, which adds the overtones a small speaker can play when it has no low end."""
     a = int((start + skip) * SR); n = int(len * SR)
     y = recording(folder, src)[a:a + n].copy()
     if rate != 1: y = resample_poly(y, 100, round(100 * rate))
@@ -49,21 +51,25 @@ def layer(folder, src, start, len, gain=0, at=0, rate=1, hp=0, lp=0, skip=0, fin
     if rev: y = y[::-1]
     if bell:
         t = np.linspace(0, 1, y.size); y = y * np.exp(-(((t - bell) / np.where(t < bell, bell * .5, (1 - bell) * .42)) ** 2) * 1.3)
+    t = np.arange(y.size) / SR
+    if snap: y = y * (1 + (10 ** (snap / 20) - 1) * np.exp(-t / .007))
+    if tail: y = y * np.exp(-np.maximum(0, t - .012) / tail)
+    if drive: y = np.tanh(y / (np.abs(y).max() + 1e-9) * drive)
     y *= 10 ** (gain / 20) / (np.abs(y).max() + 1e-9)
     return np.r_[np.zeros(int(at * SR)), y]
 
-def low(i):
-    """The low end under a hit: a tone that falls from about 115 to 45 Hz as a struck skin does. Four of them, tuned apart."""
-    f0, f1, tail = [(118, 46, .2), (104, 42, .23), (126, 50, .18), (96, 40, .26)][i]
-    t = np.arange(int((tail * 2.4) * SR)) / SR
-    y = np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / .035)) / SR) * np.exp(-t / (tail * .55))
-    y = np.tanh(y * 1.8)  # a little edge, so that a phone's speaker, which has no 45 Hz, still plays something
-    y[:96] *= np.linspace(0, 1, 96)
-    y[-2400:] *= np.linspace(1, 0, 2400)
-    return y
+def tone(tone, gain=0, at=0):
+    """A struck skin: a tone that falls from f0 to f1 Hz with time constant `fall`, dies with `tail` and is driven for its overtones.
+    Low, it is the ground under a hit. At 150 to 500 Hz it is the weight of one where a phone's speaker can play it."""
+    f0, f1, fall, tail, drive = tone
+    t = np.arange(int(tail * 5 * SR)) / SR
+    y = np.tanh(np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / fall)) / SR) * np.exp(-t / tail) * drive) / np.tanh(drive)
+    y[:48] *= np.linspace(0, 1, 48)
+    n = y.size // 5; y[-n:] *= np.linspace(1, 0, n)
+    return np.r_[np.zeros(int(at * SR)), y * 10 ** (gain / 20)]
 
 def render(folder, take):
-    parts = [layer(folder, **l) for l in take]
+    parts = [tone(**l) if 'tone' in l else layer(folder, **l) for l in take]
     y = np.zeros(max(p.size for p in parts))
     for p in parts: y[:p.size] += p
     return y
@@ -71,11 +77,11 @@ def render(folder, take):
 def main(folder, app, wavs=None):
     spec = json.load(open(os.path.join(HERE, 'fight-takes.json')))
     bank, voices = b'', {}
-    grains = {**spec['grains'], 'low': {'level': -13, 'takes': [0, 1, 2, 3]}}
+    grains = spec['grains']
     for name, g in grains.items():
         voices[name] = []
         for i, take in enumerate(g['takes']):
-            y = low(take) if name == 'low' else render(folder, take)
+            y = render(folder, take)
             y = y * 10 ** ((g['level'] - sfx.k_level(y)) / 20)
             # Soft ceiling at -1 dBFS. The hardest cracks lean on it, which is what makes them hard.
             over = np.abs(y) > .62
