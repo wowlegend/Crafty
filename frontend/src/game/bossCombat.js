@@ -105,11 +105,12 @@ export const bossCombat = createBossCombat();
 export const den = { x: 0, y: -Infinity, z: 0 };
 export const FIGHT_M = 100;
 
-/** The living player it fights: of those within FIGHT_M of its den, the nearest to (x, z). Null when nobody is there. */
+/** The living player it fights: of those within FIGHT_M of its den, the nearest to (x, z). Null when nobody is there, or
+ *  nobody whose page is in sight. */
 export function dragonPrey(x = den.x, z = den.z) {
   let prey = null, near = Infinity;
   for (const p of players()) {
-    if (!p.alive || Math.hypot(p.x - den.x, p.z - den.z) > FIGHT_M) continue;
+    if (!p.alive || p.away || Math.hypot(p.x - den.x, p.z - den.z) > FIGHT_M) continue;
     const d = Math.hypot(p.x - x, p.z - z);
     if (d < near) { near = d; prey = p; }
   }

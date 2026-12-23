@@ -85,7 +85,7 @@ export const STRINGS = {
     'notice.bossAwakens': 'The {boss} awakens!',
     'notice.bossPhase2': 'It is wounded and cannot fly. Get behind its fire, and make it charge into rock!',
     'notice.bossPhase3': 'It burns, and fire rains. Keep off the red marks!',
-    'notice.dragonLeaves': 'The {boss} goes back to its lair, and waits.',
+    'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
     'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
     // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
     // (render/BossEntity.jsx decals), not from toasts.

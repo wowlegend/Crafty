@@ -186,11 +186,15 @@ describe('a dragon with nobody left to fight goes back to its lair', () => {
     expect(encounter()).toEqual({ active: false, health: 300, sky: 0 });
   });
 
-  it('a friend still standing at the lair keeps it there', () => {
-    setFriends([{ id: 1, self: false, alive: true, x: lair.x + 20, y: 40, z: lair.z }]);
+  it('a friend still standing at the lair keeps it there, until they turn to another page', () => {
+    const friend = { id: 1, self: false, alive: true, x: lair.x + 20, y: 40, z: lair.z };
+    setFriends([friend]);
     act(() => useGameStore.setState({ isAlive: false }));
     pass(LEAVES_MS * 2);
     expect(useGameStore.getState().bossActive).toBe(true);
+    friend.away = true;
+    pass(LEAVES_MS + 1000);
+    expect(useGameStore.getState().bossActive).toBe(false);
   });
 });
 

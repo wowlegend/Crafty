@@ -82,10 +82,11 @@ describe('makeDungeonGuardians — the watch', () => {
 
   /** A watch over `door`, with a player who goes in and out of the room. */
   const watched = (door, seed) => {
-    const w = { at: inside };
-    const watch = makeDungeonGuardians({ player: () => w.at, spawn: door.spawn, mobs: () => door.alive, rng: seeded(seed) });
-    w.in = () => { w.at = inside; return watch.tick(); };
-    w.out = () => { w.at = { x: SITE.x + 200, y: 60, z: SITE.z }; return watch.tick(); };
+    const w = { at: inside, now: 0 };
+    const watch = makeDungeonGuardians({ player: () => w.at, spawn: door.spawn, mobs: () => door.alive, rng: seeded(seed), now: () => w.now });
+    /** A second in the room, and a walk out of it. */
+    w.in = () => { w.at = inside; w.now += 1000; return watch.tick(); };
+    w.out = () => { w.at = { x: SITE.x + 200, y: 60, z: SITE.z }; w.now += 20000; return watch.tick(); };
     /** One falls to a blade. */
     w.slay = (m) => { door.alive.splice(door.alive.indexOf(m), 1); m.health = 0; watch.kill(m); };
     return w;
@@ -106,12 +107,23 @@ describe('makeDungeonGuardians — the watch', () => {
     const n = w.in();
     w.slay(door.alive[0]);
     expect(w.in(), 'the slain one stood up again').toBe(0);
-    door.alive.length = 0; // SpawnerSystem's cull: 100 m from every player
     expect(w.out(), 'placed with nobody there').toBe(0);
+    door.alive.length = 0; // SpawnerSystem's cull: 100 m from every player
     expect(w.in()).toBe(n - 1);
     for (const m of [...door.alive]) w.slay(m);
     w.out();
     expect(w.in() + w.in(), 'a room won was guarded again').toBe(0);
+  });
+
+  it('one bound into a squad, or run by a friend\'s browser, is not stood up again beside them', () => {
+    const door = fakeDoor(20);
+    const w = watched(door, 3);
+    const n = w.in();
+    door.alive.pop();
+    expect(w.in() + w.in(), 'another came for the one that left').toBe(0);
+    w.out();
+    door.alive.length = 0;
+    expect(w.in()).toBe(n - 1);
   });
 
   it('guardians the door refuses are asked for again in order, not dropped and not forced', () => {
