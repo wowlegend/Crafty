@@ -269,6 +269,95 @@
   "warn": {"level": -17, "takes": [
    [{"src": "oga_clangs-clang-Marker-9", "start": 0.06, "rev": 1, "len": 0.42, "rate": 0.8}, {"src": "oga_clangs-clang-Marker-9", "start": 0.06, "gain": -1, "at": 0.42, "len": 0.9, "rate": 0.62}, {"src": "fs573248", "start": 0.0, "gain": -1, "at": 0.42, "len": 0.5, "rate": 0.7}],
    [{"src": "oga_clangs-clang-Marker-11", "start": 0.06, "rev": 1, "len": 0.42, "rate": 0.8}, {"src": "oga_clangs-clang-Marker-11", "start": 0.06, "gain": -1, "at": 0.42, "len": 0.9, "rate": 0.62}, {"src": "fs573250", "start": 0.001, "gain": -1, "at": 0.42, "len": 0.5, "rate": 0.7}]
+  ]},
+  "effort:high:great": {"level": -19, "takes": [
+   [{"src": "fs439515", "start": 45.97, "len": 0.55}],
+   [{"src": "fs439515", "start": 25.8, "len": 0.4}],
+   [{"src": "fs439515", "start": 44.65, "len": 0.47}],
+   [{"src": "fs439515", "start": 40.77, "len": 0.75}]
+  ]},
+  "effort:high:hurt": {"level": -21, "takes": [
+   [{"src": "fs439515", "start": 38.96, "len": 0.32}],
+   [{"src": "fs439515", "start": 37.42, "len": 0.38}],
+   [{"src": "fs439515", "start": 28.8, "len": 0.31}],
+   [{"src": "fs439515", "start": 43.09, "len": 0.3}]
+  ]},
+  "effort:low:great": {"level": -19, "takes": [
+   [{"src": "fs524558", "start": 9.3, "len": 0.43}],
+   [{"src": "fs524558", "start": 27.89, "len": 0.31}],
+   [{"src": "fs524558", "start": 49.8, "len": 0.7}],
+   [{"src": "fs524558", "start": 48.01, "len": 0.47}]
+  ]},
+  "effort:low:hurt": {"level": -21, "takes": [
+   [{"src": "fs413182", "start": 0.02, "len": 0.33}],
+   [{"src": "fs413178", "start": 0.023, "len": 0.393}],
+   [{"src": "fs413175", "start": 0.03, "len": 0.283}],
+   [{"src": "fs413173", "start": 0.019, "len": 0.307}]
+  ]},
+  "husk:windup": {"level": -23, "takes": [
+   [{"src": "woosh_huskwindup-7", "start": 0.15, "len": 0.7}],
+   [{"src": "woosh_huskwindup-1", "start": 0.09, "len": 0.7}],
+   [{"src": "woosh_huskwindup-6", "start": 0.05, "len": 0.7}],
+   [{"src": "woosh_huskwindup-5", "start": 0.11, "len": 0.7}]
+  ]},
+  "husk:struck": {"level": -21, "takes": [
+   [{"src": "woosh_huskstruck-8", "start": 0.02, "len": 0.4}],
+   [{"src": "woosh_huskstruck-6", "start": 0.08, "len": 0.4}],
+   [{"src": "woosh_huskstruck-2", "start": 0.05, "len": 0.36}],
+   [{"src": "woosh_huskstruck-4", "start": 0.03, "len": 0.4}]
+  ]},
+  "husk:falls": {"level": -22, "takes": [
+   [{"src": "woosh_huskfalls-3", "start": 0.0, "len": 1.3}],
+   [{"src": "woosh_huskfalls-8", "start": 0.0, "len": 1.3}],
+   [{"src": "woosh_huskfalls-6", "start": 0.0, "len": 1.3}]
+  ]},
+  "glint": {"level": -25, "takes": [
+   [{"src": "ear_glass-tap", "start": 0.076, "len": 0.223, "hp": 1800, "rate": 1.25}, {"src": "ear_note-glass_clink", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}],
+   [{"src": "ear_glass-knock", "start": 0.949, "len": 0.24, "hp": 1800, "rate": 1.25}, {"src": "ear_glass-clink", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}],
+   [{"src": "ear_note-glass_clink", "start": 0.0, "len": 0.24, "hp": 1800, "rate": 1.25}, {"src": "ear_note-metal_ping", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}]
+  ]},
+  "roll": {"level": -24, "takes": [
+   [{"src": "fs495390", "start": 0.188, "len": 0.3, "bell": 0.3}, {"src": "fs504355", "start": 1.034, "gain": -3, "at": 0.05, "len": 0.252}, {"src": "oga_swoshes-swosh-20", "start": 0.027, "gain": -6, "len": 0.295, "bell": 0.3}],
+   [{"src": "fs495390", "start": 4.064, "len": 0.3, "bell": 0.3}, {"src": "fs504285", "start": 0.063, "gain": -3, "at": 0.05, "len": 0.28}, {"src": "oga_swoshes-swosh-03", "start": 0.033, "gain": -6, "len": 0.3, "bell": 0.3}],
+   [{"src": "fs493397", "start": 0.253, "len": 0.216, "bell": 0.3}, {"src": "fs483963", "start": 0.048, "gain": -3, "at": 0.05, "len": 0.28}, {"src": "oga_swoshes-swosh-08", "start": 0.022, "gain": -6, "len": 0.209, "bell": 0.3}],
+   [{"src": "fs493442", "start": 0.312, "len": 0.211, "bell": 0.3}, {"src": "fs452045", "start": 6.836, "gain": -3, "at": 0.05, "len": 0.217}, {"src": "oga_swoshes-swosh-28", "start": 1.001, "gain": -6, "len": 0.261, "bell": 0.3}]
+  ]},
+  "fall:stone": {"level": -17, "takes": [
+   [{"src": "fs325270", "start": 0.911, "len": 0.255}, {"src": "z_step_stone", "start": 1.259, "gain": -6, "at": 0.05, "len": 0.101}, {"src": "fs325270", "start": 0.911, "gain": -7, "at": 0.21, "len": 0.255, "lp": 2500}],
+   [{"src": "fs568799", "start": 4.156, "len": 0.401}, {"src": "z_step_stone", "start": 0.099, "gain": -6, "at": 0.05, "len": 0.065}, {"src": "fs568799", "start": 4.156, "gain": -7, "at": 0.21, "len": 0.35, "lp": 2500}],
+   [{"src": "fs568799", "start": 4.041, "len": 0.133}, {"src": "z_step_stone", "start": 2.399, "gain": -6, "at": 0.05, "len": 0.082}, {"src": "fs568799", "start": 4.041, "gain": -7, "at": 0.21, "len": 0.133, "lp": 2500}]
+  ]},
+  "fall:wood": {"level": -17, "takes": [
+   [{"src": "fs235702", "start": 9.795, "len": 0.164}, {"src": "z_step_wood", "start": 8.881, "gain": -5, "at": 0.02, "len": 0.226, "rate": 0.75}, {"src": "ear_thump-door", "start": 0.016, "gain": -6, "at": 0.22, "len": 0.115, "lp": 2500}],
+   [{"src": "fs235702", "start": 1.715, "len": 0.306}, {"src": "z_step_wood", "start": 5.969, "gain": -5, "at": 0.02, "len": 0.188, "rate": 0.75}, {"src": "ear_land-wood", "start": 0.008, "gain": -6, "at": 0.22, "len": 0.169, "lp": 2500}],
+   [{"src": "fs235702", "start": 21.552, "len": 0.178}, {"src": "z_step_wood", "start": 13.593, "gain": -5, "at": 0.02, "len": 0.158, "rate": 0.75}, {"src": "ear_thump-door", "start": 0.016, "gain": -6, "at": 0.22, "len": 0.115, "lp": 2500}]
+  ]},
+  "skid": {"level": -20, "takes": [
+   [{"src": "fs574187", "start": 6.505, "len": 0.45, "hp": 700}, {"src": "fs569734", "start": 0.578, "gain": -6, "at": 0.04, "len": 0.337, "hp": 900}],
+   [{"src": "oga_weapons-apparel-sfx-sword-table-leg-scrape-04", "start": 0.053, "len": 0.45, "hp": 700}, {"src": "fs569746", "start": 0.306, "gain": -6, "at": 0.04, "len": 0.276, "hp": 900}],
+   [{"src": "fs574187", "start": 9.909, "len": 0.45, "hp": 700}, {"src": "fs569739", "start": 0.681, "gain": -6, "at": 0.04, "len": 0.207, "hp": 900}],
+   [{"src": "fs574187", "start": 17.736, "len": 0.45, "hp": 700}, {"src": "fs569744", "start": 0.134, "gain": -6, "at": 0.04, "len": 0.222, "hp": 900}]
+  ]},
+  "slap": {"level": -17, "takes": [
+   [{"src": "fs574189", "start": 12.833, "len": 0.103, "lp": 7000}],
+   [{"src": "fs574189", "start": 0.762, "len": 0.155, "lp": 7000}],
+   [{"src": "fs574189", "start": 19.381, "len": 0.098, "lp": 7000}],
+   [{"src": "fs574189", "start": 17.844, "len": 0.144, "lp": 7000}],
+   [{"src": "fs574189", "start": 11.168, "len": 0.1, "lp": 7000}]
+  ]},
+  "effort:high:light": {"level": -26, "takes": [
+   [{"src": "fs439515", "start": 69.98, "len": 0.42}],
+   [{"src": "fs439515", "start": 67.14, "len": 0.36}],
+   [{"src": "fs439515", "start": 71.85, "len": 0.41}],
+   [{"src": "fs439515", "start": 71.03, "len": 0.42}],
+   [{"src": "fs439515", "start": 52.07, "len": 0.42}]
+  ]},
+  "effort:low:light": {"level": -26, "takes": [
+   [{"src": "fs524558", "start": 5.05, "len": 0.23}],
+   [{"src": "fs524558", "start": 0.78, "len": 0.2}],
+   [{"src": "fs524558", "start": 2.26, "len": 0.22}],
+   [{"src": "fs524558", "start": 6.69, "len": 0.21}],
+   [{"src": "fs524558", "start": 11.49, "len": 0.23}]
   ]}
  },
  "sources": {
@@ -490,6 +579,44 @@
   "oga_swoshes-swosh-20": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-20.flac"},
   "oga_swoshes-swosh-03": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-03.flac"},
   "oga_swoshes-swosh-08": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-08.flac"},
-  "oga_clangs-clang-Marker-11": {"title": "Metal clang sounds", "by": "bart", "url": "https://opengameart.org/content/metal-clang-sounds", "file": "clang - Marker #11.wav"}
+  "oga_clangs-clang-Marker-11": {"title": "Metal clang sounds", "by": "bart", "url": "https://opengameart.org/content/metal-clang-sounds", "file": "clang - Marker #11.wav"},
+  "fs439515": {"title": "Female Battle Cries v1 wav", "by": "Volonda", "url": "https://freesound.org/s/439515/", "shard": ["train-00027-of-01352.parquet", 1, 4]},
+  "fs524558": {"title": "Various male grunts", "by": "InfrawaveSound", "url": "https://freesound.org/s/524558/", "shard": ["train-00416-of-01352.parquet", 3, 29]},
+  "fs413182": {"title": "male hurt4", "by": "micahlg", "url": "https://freesound.org/s/413182/", "shard": ["train-00449-of-01352.parquet", 1, 22]},
+  "fs413178": {"title": "male hurt2", "by": "micahlg", "url": "https://freesound.org/s/413178/", "shard": ["train-01186-of-01352.parquet", 0, 58]},
+  "fs413175": {"title": "male hurt10", "by": "micahlg", "url": "https://freesound.org/s/413175/", "shard": ["train-00857-of-01352.parquet", 0, 71]},
+  "fs413173": {"title": "male hurt12", "by": "micahlg", "url": "https://freesound.org/s/413173/", "shard": ["test-00000-of-00123.parquet", 2, 54]},
+  "woosh_huskwindup-7": {"title": "woosh_huskwindup-7", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-1": {"title": "woosh_huskwindup-1", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-6": {"title": "woosh_huskwindup-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-5": {"title": "woosh_huskwindup-5", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-8": {"title": "woosh_huskstruck-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-6": {"title": "woosh_huskstruck-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-2": {"title": "woosh_huskstruck-2", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-4": {"title": "woosh_huskstruck-4", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-3": {"title": "woosh_huskfalls-3", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-8": {"title": "woosh_huskfalls-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-6": {"title": "woosh_huskfalls-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "ear_glass-tap": {"title": "glass-tap", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_glass-knock": {"title": "glass-knock", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_note-glass_clink": {"title": "note-glass_clink", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_glass-clink": {"title": "glass-clink", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_note-metal_ping": {"title": "note-metal_ping", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "fs495390": {"title": "Foley Whoosh Clothes", "by": "Nox_Sound", "url": "https://freesound.org/s/495390/", "shard": ["train-00066-of-01352.parquet", 1, 12]},
+  "fs493397": {"title": "Clothes Shaking Movement 4 3", "by": "Joao_Janz", "url": "https://freesound.org/s/493397/", "shard": ["train-00463-of-01352.parquet", 3, 22]},
+  "fs493442": {"title": "Clothes Shaking Movement 3 14", "by": "Joao_Janz", "url": "https://freesound.org/s/493442/", "shard": ["train-00360-of-01352.parquet", 2, 35]},
+  "fs504355": {"title": "Boots Gravel Feet Slide  1 2", "by": "Joao_Janz", "url": "https://freesound.org/s/504355/", "shard": ["train-00201-of-01352.parquet", 1, 79]},
+  "fs504285": {"title": "Boots Dirt Foot Slide  2 4", "by": "Joao_Janz", "url": "https://freesound.org/s/504285/", "shard": ["train-01019-of-01352.parquet", 0, 70]},
+  "fs483963": {"title": "Ceramic Floor Rubber Shoe Slide 1 2", "by": "Joao_Janz", "url": "https://freesound.org/s/483963/", "shard": ["train-00158-of-01352.parquet", 1, 66]},
+  "fs452045": {"title": "footsteps snowshoes old wood2 deep snow scuffs", "by": "kyles", "url": "https://freesound.org/s/452045/", "shard": ["train-00631-of-01352.parquet", 0, 85]},
+  "oga_swoshes-swosh-28": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-28.flac"},
+  "z_step_stone": {"title": "step_stone", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
+  "fs235702": {"title": "Bodyfall wood surface", "by": "speedygonzo", "url": "https://freesound.org/s/235702/", "shard": ["train-00601-of-01352.parquet", 0, 37]},
+  "z_step_wood": {"title": "step_wood", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
+  "ear_thump-door": {"title": "thump-door", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_land-wood": {"title": "land-wood", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "fs574187": {"title": "Knife Sharpen - Stone", "by": "MWsfx", "url": "https://freesound.org/s/574187/", "shard": ["train-00712-of-01352.parquet", 1, 88]},
+  "oga_weapons-apparel-sfx-sword-table-leg-scrape-04": {"title": "Fantasy Weapons and Apparel SFX Library", "by": "Vehicle", "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library", "file": "sfx/sword-table-leg-scrape-04.wav"},
+  "fs574189": {"title": "Leather belt Slaps", "by": "MWsfx", "url": "https://freesound.org/s/574189/", "shard": ["train-00415-of-01352.parquet", 1, 8]}
  }
 }
