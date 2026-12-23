@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react';
+import type { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { castBuildRay } from '../world/buildRay.js';
+import type { Sunstone } from './sunstone.ts';
 
 /** Where a mission built into the land may stand, in its own local frame (missions/sites.js): metres throughout. */
 export interface SitePlan {
@@ -68,6 +70,10 @@ export interface MissionRun {
   riseAt?(fell: Point): Rise | null;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
+  /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
+  flash?(on: (p: Point, more?: number) => boolean): void;
+  /** It fell on this creature: true when it is the mission's own, and answered here. */
+  flashed?(mob: Mob): boolean;
   /** Its record in the store changed, here or in a friend's browser. */
   changed?(): void;
   /** Another world was loaded. */
@@ -81,8 +87,12 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'swing' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
   ward(x: number, y: number, z: number): Ward | null;
+  /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
+  /** The sunstone's flash, for the scene that draws it. */
+  flashFx: Sunstone['fx'];
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
