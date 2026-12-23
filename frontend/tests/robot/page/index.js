@@ -4,8 +4,10 @@ import { lendPointerLock, makeHands } from './hands.js';
 import { makePlayer } from './player.js';
 import { makeByHand } from './byHand.js';
 import * as see from './see.js';
-import { LEGS } from '../legs/index.js';
+import { ASKED, LEGS } from '../legs/index.js';
+import { cardWeight, weighTheCard } from './weight.js';
 
+weighTheCard();
 installSteppedClock();
 lendPointerLock();
 // Motion hands its animations to the browser, which runs them on real time from a start read off the stepped clock: none
@@ -32,8 +34,9 @@ GL.getExtension = function ask(name) {
 };
 
 let player = null, byHand = null;
+const told = (l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload });
 window.__robot = {
-  legs: LEGS.map((l) => ({ name: l.name, does: l.does, limit: l.limit ?? 120, reload: !!l.reload })),
+  legs: LEGS.map(told), asked: ASKED.map(told), weight: cardWeight,
   /** Take the clock once the page stands still enough to be played. */
   begin({ hands, skill, seed }) {
     window.__clock.take({ hide: false });
@@ -43,7 +46,7 @@ window.__robot = {
   // The page is not painted either, though it is laid out and takes a press where it always did.
   blind(on) { blind = on; document.documentElement.style.opacity = on ? '0' : ''; },
   async play(name) {
-    const leg = LEGS.find((l) => l.name === name);
+    const leg = [...LEGS, ...ASKED].find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);
     const t0 = performance.now(), r0 = window.__clock.realNow(), before = { ...player.tally };
     let error = null, out = null;

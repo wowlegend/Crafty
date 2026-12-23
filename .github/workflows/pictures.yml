@@ -5,6 +5,9 @@ name: pictures
 # looked for. About two minutes. It holds up nothing, and red means a player would see it.
 # The pictures: git fetch origin refs/pictures/<sha> && git archive FETCH_HEAD | tar x -C <dir>
 on:
+  push:
+    branches: [main]
+    paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json']
   workflow_dispatch: # the train starts it on main after a landing (scripts/ci/train.mjs)
   pull_request:
     paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json', 'frontend/tests/pictures/**', 'frontend/scripts/dev/draw.mjs', '.github/workflows/pictures.yml']

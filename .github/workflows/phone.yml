@@ -6,7 +6,7 @@ name: phone
 # The pictures and the log: git fetch origin refs/phone/<sha> && git archive FETCH_HEAD | tar x -C <dir>
 on:
   pull_request:
-    types: [labeled, synchronize]
+    types: [labeled] # once each time: a push leaves the run that waits for a Mac in its place
   schedule: [{ cron: '20 */3 * * *' }]
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phone-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'phone' && github.run_id || '' }}
+  group: phone-safari-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'phone' && github.run_id || '' }}
   cancel-in-progress: true
 
 defaults:
@@ -23,7 +23,7 @@ defaults:
 
 jobs:
   safari:
-    if: github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'phone') || (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'phone'))
+    if: github.event_name != 'pull_request' || github.event.label.name == 'phone'
     name: an iPhone's Safari
     runs-on: macos-26
     timeout-minutes: 35
