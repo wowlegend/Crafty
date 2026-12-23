@@ -71,12 +71,12 @@ const weaponNow = () => useGameStore.getState().equipment?.weapon as string | un
 
 function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
-  const fx = useMemo(() => { const f = new Effects(); f.trailOf(playerFight.me); return f; }, []);
+  const fx = useMemo(() => new Effects(), []);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, holds: NaN as unknown as string | undefined });
   const [under] = useState(() => new Underfoot());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
@@ -145,6 +145,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     if (!g || !rb || !rec) return;
     const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, dt = worldDelta(frameDelta), real = realDelta(frameDelta), w = was.current;
     const now = weaponNow(), m = weaponMoves(now);
+    if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
     const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && !st.missionShot && !st.isCaptureMode && !titleViewOn() && !GameMethods.ship?.seenFromOutside();

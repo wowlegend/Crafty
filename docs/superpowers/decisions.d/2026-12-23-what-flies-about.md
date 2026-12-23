@@ -13,3 +13,4 @@ and the thread a creature is taken in by was a plain tube.
 - Setting a block down, landing and running over sand, snow or dirt raise that ground's own dust.
 - `triggerGPUSparks` keeps its name: twenty places call it.
 - With no dynamic body left in the world, the tests that kept the player's rays off the cubes went with them.
+- Water thrown up, by feet, a fall or a fish, is drops and spray from the same place, in both renderers.
