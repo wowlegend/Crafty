@@ -37,6 +37,9 @@ export function loadedChunkSet() {
   return loaded;
 }
 
+/** Whether the ground at a place is in and solid: past it is only a picture of the land, with nothing under it. */
+export const landStands = (x, z) => loaded.has(`${chunkOf(x)}_${chunkOf(z)}`);
+
 /** Bumps on every real change to the set, never on a repeat. */
 export function loadedChunksVersion() {
   return version;

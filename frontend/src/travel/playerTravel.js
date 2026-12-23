@@ -4,7 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
-import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
+import { landStands } from '../world/loadedChunks.js';
 import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.js';
 import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';
@@ -143,7 +143,7 @@ const frame = {
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
     return hit ? hit.toi - FEET_M : Infinity;
   },
-  ready: (x, z) => loadedChunkSet().has(`${chunkOf(x)}_${chunkOf(z)}`),
+  ready: landStands,
   landY: (x, z) => surfaceBlockAt(x, z).groundY + FEET_M,
   aim: () => aimHook(now_),
   edge: (a) => edgeAt(now_, a),
