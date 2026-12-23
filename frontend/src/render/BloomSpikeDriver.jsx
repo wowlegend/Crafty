@@ -13,7 +13,7 @@ import { liveEffect } from './liveEffect.js';
 // Capture-safe: never spikes in capture (deterministic baseline). Extracted VERBATIM from GameScene.jsx
 // (v6 de-monolith A2.3); behavior unchanged. The live BloomEffect is reached via the composer context
 // (ref-on-<Bloom> crashes the tree in @react-three/postprocessing@3.0.4 — circular-JSON on reconcile).
-export const BLOOM_BASE = 0.95;
+export const BLOOM_BASE = 0.45;
 const BLOOM_PEAK = 2.4;
 
 /**

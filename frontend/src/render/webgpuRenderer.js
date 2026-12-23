@@ -34,7 +34,10 @@ import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { makeSunCascades } from './sunCascadesNode.js';
-import { setSunCascadeFactory } from './sunCascades.js';
+import { setSunCascadeFactory, setShadowSoftener } from './sunCascades.js';
+import { softenSunShadow, fitShadowBias } from './sunShadowFilter.ts';
+import { setSkyLightInstaller } from './skyLightSlot.ts';
+import { installSkyLight, shareSkyLight } from './skyLightNode.ts';
 import { setSurfaceFactory } from './surface.ts';
 import { surfaceNodeMaterial } from './surfaceNode.ts';
 
@@ -66,6 +69,10 @@ export async function createWebGPURenderer(defaults, options) {
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
+  // The soft edge reads the map's own depth, which three's WebGL 2 backend cannot do beside a compared read.
+  setShadowSoftener(/** @type {any} */ (renderer.backend).isWebGPUBackend ? softenSunShadow : fitShadowBias);
+  setSkyLightInstaller(installSkyLight);
+  shareSkyLight(renderer);
   setSurfaceFactory(surfaceNodeMaterial);
   return renderer;
 }
