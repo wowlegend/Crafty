@@ -52,17 +52,24 @@ function stop(pr, why) {
   api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${STOPPED}`);
 }
 
-/** Merge one PR into the checked-out train. Returns null, or why it cannot ride. */
+/** While the guard puts a revert on main (its land/revert-* branch exists), nothing else moves main. */
+async function whileReverting() {
+  for (let i = 0; i < 60 && git('ls-remote', 'origin', 'refs/heads/land/revert-*'); i++) await sleep(20_000);
+}
+
+/** Merge one PR into the checked-out train. Returns null, or { stop: why }, or { wait: why } for the next round. */
 function board(pr) {
   git('fetch', '--quiet', 'origin', pr.sha);
-  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return 'edits a workflow: land it from its session with land.mjs go';
+  if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go' };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
   } catch {
-    const files = (tryGit('diff', '--name-only', '--diff-filter=U') || '').split('\n').filter(Boolean);
+    const files = (tryGit('diff', '--name-only', '--diff-filter=U') || '').split('\n').filter(Boolean).map((f) => f.split('/').pop()).join(', ');
     tryGit('merge', '--abort');
-    return files.length ? `conflicts with main or a PR ahead of it: ${files.map((f) => f.split('/').pop()).join(', ')}` : 'does not merge';
+    // Clean onto main alone: it conflicts with a PR ahead of it, which may not land.
+    if (tryGit('merge-tree', '--write-tree', 'origin/main', pr.sha) !== null) return { wait: `conflicts with a PR ahead of it: ${files}` };
+    return { stop: `conflicts with main: ${files}` };
   }
   const base = git('merge-base', ours, pr.sha);
   const at = (ref) => tryGit('show', `${ref}:${REGISTRY}`) || '';
@@ -77,12 +84,15 @@ function board(pr) {
 async function round(only) {
   const prs = labelled().filter((p) => !only || only.includes(p.number));
   if (!prs.length) return { done: !only };
-  git('fetch', '--quiet', '--prune', 'origin', 'main');
+  await whileReverting();
+  git('fetch', '--quiet', 'origin', 'main');
   git('checkout', '--quiet', '--force', '-B', TRAIN, 'origin/main');
   const riders = [];
   for (const pr of prs) {
-    const why = board(pr);
-    if (why) stop(pr, why); else riders.push(pr);
+    const no = board(pr);
+    if (!no) riders.push(pr);
+    else if (no.stop) stop(pr, no.stop);
+    else log(`#${pr.number} waits for the next round: it ${no.wait}`);
   }
   if (!riders.length) return {};
   // A lone PR that already holds main is its own train: its own run is the check, and main fast-forwards to it.
@@ -94,13 +104,27 @@ async function round(only) {
     git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${TRAIN}`);
     dispatch('ci.yml', TRAIN);
   }
-  if ((await waitForCi(sha)) !== 'success') {
+  const verdict = await waitForCi(sha, { restart: alone ? null : () => dispatch('ci.yml', TRAIN) });
+  if (!verdict) {
+    log('no verdict in 45 minutes: the runners are busy; trying again');
+    return {};
+  }
+  // What happened to the riders meanwhile: a push on one is taken in the next round, a close or a lifted label is obeyed.
+  const now = new Map(labelled().map((p) => [p.number, p.sha]));
+  const same = (p) => now.get(p.number) === p.sha;
+  if (verdict !== 'success') {
     const jobs = failedJobs(sha);
     log(`red at ${sha.slice(0, 10)}: ${jobs}`);
     const { stop: out, next } = afterRed(riders.map((p) => p.number), Object.fromEntries(riders.map((p) => [p.number, ciVerdict(p.sha)])));
-    for (const p of riders) if (out.includes(p.number)) stop(p, `red: ${jobs}`);
+    for (const p of riders) if (out.includes(p.number) && same(p)) stop(p, `red: ${jobs}`);
     return next.length ? { only: next } : {};
   }
+  const off = riders.filter((p) => !now.has(p.number));
+  if (off.length) {
+    log(`${off.map((p) => `#${p.number}`).join(' ')} got off: going round again without`);
+    return {};
+  }
+  await whileReverting();
   try {
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
@@ -109,7 +133,7 @@ async function round(only) {
     return { retry: true };
   }
   for (const p of riders) {
-    unlabel(p.number, LAND);
+    if (same(p)) unlabel(p.number, LAND);
     status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`);
   }
   log(`landed ${riders.map((p) => `#${p.number}`).join(' ')}: main is ${sha.slice(0, 10)}`);

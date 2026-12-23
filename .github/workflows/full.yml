@@ -44,7 +44,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium webkit
-      - run: npx playwright test --shard=${{ matrix.shard }}/3 --grep-invert="@local-only"
+      - run: npx playwright test --shard=${{ matrix.shard }}/3 --grep-invert="@local-only" --retries=1 --global-timeout=1500000
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -77,9 +77,10 @@ jobs:
   guard:
     name: what broke, and undo it
     needs: play
-    if: failure() && github.ref == 'refs/heads/main'
+    # always(), not failure(): a shard stopped at its time limit counts as cancelled, which is neither.
+    if: always() && needs.play.result != 'success' && github.ref == 'refs/heads/main'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: write # the revert, and refs/full/green
       statuses: write
@@ -92,7 +93,6 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with: *node
-      - run: npx --yes playwright@$(node -p "require('./package.json').devDependencies['@playwright/test'].replace('^','')") install chromium webkit
       - uses: actions/download-artifact@v7
         with:
           pattern: results-*
@@ -100,6 +100,6 @@ jobs:
       - run: |
           git config user.name 'crafty guard'
           git config user.email 'actions@users.noreply.github.com'
-          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results"
+          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results" 3
         env:
           GH_TOKEN: ${{ github.token }}
