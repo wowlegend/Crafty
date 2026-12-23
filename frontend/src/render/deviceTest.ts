@@ -9,9 +9,12 @@ const SIDE = 512, ROUNDS = 24;
 /** The unit of speed: a million pixel rounds. */
 const WORK = (SIDE * SIDE * ROUNDS) / 1e6;
 /** The whole test, ms: a card wakes from a low clock, so the first draws count for nothing. */
-const WAKE_MS = 24, TEST_MS = 40;
+const WAKE_MS = 24, TEST_MS = 60, LEAST_MS = 6;
 /** A card this slow is not asked twice. */
 const GIVE_UP_MS = 400;
+
+// Each draw adds to the ones under it: a phone's card, and a Mac's, shades only the front one of those that cover each other.
+const ADD = { srcFactor: 'one', dstFactor: 'one' } as const;
 
 const SHADER = /* wgsl */`
 @group(0) @binding(0) var pic: texture_2d<f32>;
@@ -43,7 +46,7 @@ export async function gpuSpeed(gpu: GPU | undefined, now = () => performance.now
     const module = device.createShaderModule({ code: SHADER });
     const format = 'rgba16float';
     const pipeline = await device.createRenderPipelineAsync({
-      layout: 'auto', vertex: { module, entryPoint: 'corner' }, fragment: { module, entryPoint: 'shade', targets: [{ format }] },
+      layout: 'auto', vertex: { module, entryPoint: 'corner' }, fragment: { module, entryPoint: 'shade', targets: [{ format, blend: { color: ADD, alpha: ADD } }] },
     });
     const picture = (size: number, kind: GPUTextureFormat, usage: number) => device!.createTexture({ size: [size, size], format: kind, usage });
     const pic = picture(256, 'rgba8unorm', 0x04 | 0x02), target = picture(SIDE, format, 0x10); // TEXTURE_BINDING | COPY_DST, RENDER_ATTACHMENT
@@ -67,18 +70,19 @@ export async function gpuSpeed(gpu: GPU | undefined, now = () => performance.now
       await queue.onSubmittedWorkDone();
       return now() - from;
     };
-    // The trip to the card and back is no part of its speed: two sizes, and what the larger one adds.
+    // As much as takes the card some milliseconds: a page's clock is coarse, and a card wakes from a low speed.
     const start = now();
-    let times = 2, took = await draw(times);
-    while (now() - start < WAKE_MS && took < GIVE_UP_MS) {
-      if (took < 8) times *= 2;
+    let times = 1, took = await draw(times);
+    while ((took < LEAST_MS || now() - start < WAKE_MS) && took < GIVE_UP_MS) {
+      if (took < LEAST_MS) times *= 2;
       took = await draw(times);
     }
+    // The trip to the card and back is no part of its speed: two sizes, and what the larger one adds.
     let best = Infinity;
     const from = now();
     do {
-      const less = await draw(times), more = await draw(times * 3);
-      if (more > less) best = Math.min(best, (more - less) / (times * 2));
+      const less = await draw(times), more = await draw(times * 2);
+      if (more > less) best = Math.min(best, (more - less) / times);
     } while (now() - from < TEST_MS && took < GIVE_UP_MS);
     return Number.isFinite(best) ? WORK / best : null;
   } catch {

@@ -24,21 +24,25 @@ export function createTreeStage({ group, webgpu, grow }) {
   const forest = createForest();
   const shapes = new Map(); // shape -> its three grown levels, null while the worker grows it
   const meshes = new Map(); // draw key -> mesh
-  let painter = null, looked = null;
+  let painter = null, looked = null, dealt = [];
   grow({ type: 'layers' });
+
+  /** A shape's three levels, asked for the first time one is wanted. */
+  function grownOf(shape) {
+    if (!shapes.has(shape)) {
+      shapes.set(shape, null);
+      const [kind, variant] = shape.split('-');
+      grow({ type: 'shape', kind, variant: Number(variant) });
+      // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
+      if (kind === 'coralbare') grownOf(`coral-${variant}`);
+    }
+    return shapes.get(shape);
+  }
 
   function meshOf(d) {
     let mesh = meshes.get(d.key);
     if (mesh) return mesh;
-    if (!shapes.has(d.shape)) {
-      shapes.set(d.shape, null);
-      const [kind, variant] = d.shape.split('-');
-      grow({ type: 'shape', kind, variant: Number(variant) });
-      // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
-      const next = kind === 'coralbare' ? `coral-${variant}` : '';
-      if (next && !shapes.has(next)) { shapes.set(next, null); grow({ type: 'shape', kind: 'coral', variant: Number(variant) }); }
-    }
-    const grown = shapes.get(d.shape);
+    const grown = grownOf(d.shape);
     if (!grown || !painter) return null;
     mesh = painter.mesh(grown[d.level], d.shadow);
     mesh.name = `trees-${d.key}`;
@@ -53,7 +57,7 @@ export function createTreeStage({ group, webgpu, grow }) {
   return {
     forest,
     told(message) {
-      if (message.type === 'layers') painter = treePainter(message.levels, webgpu);
+      if (message.type === 'layers') { painter = treePainter(message.levels, webgpu); if (painter.meshes) group.add(...painter.meshes); }
       else shapes.set(message.shape, message.grown);
     },
     frame({ camera, loaded, tier, key, now, time }) {
@@ -65,7 +69,9 @@ export function createTreeStage({ group, webgpu, grow }) {
       }
       const cast = forest.deal(camera, key, LEVEL_AT[tier] ?? LEVEL_AT.low, now);
       let grew = false;
-      for (const d of forest.draws.values()) {
+      if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
+      if (painter?.all) grew = painter.all(dealt, grownOf);
+      else for (const d of dealt) {
         if (d.shadow && painter?.casts === 'itself') continue;
         const had = meshes.has(d.key);
         if (d.count === 0 && !had) continue;
@@ -83,6 +89,7 @@ export function createTreeStage({ group, webgpu, grow }) {
     dispose() {
       for (const mesh of meshes.values()) { group.remove(mesh); mesh.geometry.dispose(); }
       meshes.clear();
+      if (painter?.meshes) group.remove(...painter.meshes);
       painter?.dispose();
     },
   };
