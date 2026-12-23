@@ -79,8 +79,7 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     const far = Math.max(0, 0.95 - react(by, 'reel', { x: 0, y: 0, z: -1 }, 1700));
     by.slide.x += ((by.x - to.x) / back) * far; by.slide.z += ((by.z - to.z) / back) * far;
     bodies.by?.strike(inBody(by, { x: -hit.dir.x, y: 0.5, z: -hit.dir.z }), { x: 0, y: by.shape[1].a[1], z: 0.4 }, 3.4, arm);
-    if (turned) begin(to, turned, by);
-    to.guard.up = false;
+    if (turned) begin(to, turned, by); // and the guard stays: another's blow may come in the same moment
   } else if (inGuard && blow.guard !== 'heavy') {
     answer = 'guarded'; ms = 80;
     push(to, by, (blow.push ?? 0.5) * 0.6);

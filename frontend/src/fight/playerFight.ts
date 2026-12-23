@@ -135,7 +135,9 @@ export class PlayerFight {
   guard(on: boolean) {
     if (on === this.guardHeld) return;
     this.guardHeld = on;
-    if (on) this.busy = this.guardAsked = this.clock;
+    if (!on) return;
+    this.busy = this.guardAsked = this.clock;
+    if (this.me.move?.clip === 'parry') this.me.move = null; // raised anew for the next of them
   }
   /** The dodge the controller has begun, going (x, z) in the world. */
   dodge(x: number, z: number) {

@@ -81,6 +81,18 @@ describe('a guard', () => {
     expect(e.staggerUntil).toBeGreaterThan(worldNow() + 1000);
     expect(blow(guarding(0.05).f, 'projectile', 'mob:7')).toBe(0);
   });
+  it('that turned one blow away still stands for the next, and may be raised anew for it', () => {
+    const a = husk(1.8), b = husk(1.8);
+    a.position.x = -0.5; b.position.x = 0.5;
+    const held = guarding(0.05);
+    expect(blow(held.f, 'melee', `mob:${a.id}`)).toBe(0);
+    held.run(0.45);
+    expect(blow(held.f, 'melee', `mob:${b.id}`)).toBeCloseTo(0.15);
+    const again = guarding(0.05);
+    blow(again.f, 'melee', `mob:${a.id}`);
+    again.run(0.2); again.f.guard(false); again.run(0.05); again.f.guard(true); again.run(0.05);
+    expect(blow(again.f, 'melee', `mob:${b.id}`)).toBe(0);
+  });
   it('breaks under what is too great for it, and has no say in what seeps', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
