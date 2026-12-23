@@ -3,7 +3,7 @@
 //
 // She is steered as a cart is, not as a boat is: forward goes, a side key turns, letting go lets her run on. Weight comes
 // from what those keys do over time, she slides a little wide of a turn, she leaps off a crest she takes at speed.
-import { DRAFT, HALF_BEAM } from './shipShape.js';
+import { DRAFT, HALF_BEAM } from './shipShape.ts';
 
 export interface Hull {
   x: number; y: number; z: number;

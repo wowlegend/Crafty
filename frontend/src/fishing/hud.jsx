@@ -7,7 +7,7 @@ import { GameMethods } from '../GameMethods';
 import { Key, Panel } from '../ui/primitives/index.js';
 import { RARITY_FILL, RARITY_ORDER } from '../theme/tokens.js';
 import { isTouchUIMode } from '../input/touchDevice.ts';
-import { fishPose } from './fishPose.js';
+import { fishPose } from './fishPose.ts';
 
 const WARM = '#FF8A2B', TAUT = '#FF3B3B';
 

@@ -1,4 +1,4 @@
-// line.js: one cast, from the flick of the rod to the fish in the hand. Pure, stepped on the world's clock.
+// line.ts: one cast, from the flick of the rod to the fish in the hand. Pure, stepped on the world's clock.
 //
 //   out    the float flies to the water
 //   wait   it rides the waves; a fish noses it, once or twice, and then takes it
@@ -6,7 +6,9 @@
 //   fight  hold to reel, let go when it runs: a line held against a run tightens until it parts
 //   land   the fish comes out of the water to the hand
 //   done   over; `end` says how: 'caught', 'away' (missed or spat), 'snapped', 'in' (reeled in empty)
-export const CAST = Object.freeze({
+import type { Catch } from './fish.ts';
+
+export const CAST = {
   speed: 17,          // m/s the float flies
   biteS: 1.15,        // how long the float stays under
   reel: 3.1,          // m/s with a tired fish
@@ -18,14 +20,48 @@ export const CAST = Object.freeze({
   landAt: 2.2,        // metres from the player at which it is beaten
   landS: 0.85,
   farthest: 26,       // metres: it has taken all the line
-});
+} as const;
 /** A line on the Tidewyrm: it is hooked far out, fought across more water, and never comes to the hand. */
-export const WYRM = Object.freeze({ hookedAt: 25, farthest: 46, landAt: 12, landS: 3.4, rearS: 1.5, reel: 2.5 });
+export const WYRM = { hookedAt: 25, farthest: 46, landAt: 12, landS: 3.4, rearS: 1.5, reel: 2.5 } as const;
 
+export type Phase = 'out' | 'wait' | 'bite' | 'fight' | 'land' | 'done';
+/** What just happened on the line; the Tidewyrm's are 'rear' and 'slam'. */
+export type LineWord = 'splash' | 'nibble' | 'bite' | 'away' | 'run' | 'tired' | 'snapped' | 'land' | 'caught' | 'rear' | 'slam';
+type Prey = Pick<Catch, 'fish' | 'flotsam' | 'monster'>;
+export interface Cast<P extends Prey = Catch> {
+  phase: Phase;
+  /** Seconds in this phase; and of the float's flight. */
+  t: number;
+  eta: number;
+  /** Metres of line out, and as it was cast. */
+  dist: number;
+  cast: number;
+  /** What will take it. */
+  prey: P;
+  /** Seconds of the wait at which it is nosed, and at which it is taken. */
+  nibbles: number[];
+  biteAt: number;
+  /** The line's strain, 1 where it parts. */
+  tension: number;
+  /** Seconds the Tidewyrm stays reared; metres it takes the line out to once hooked, 0 when it has. */
+  rear: number;
+  pullOut: number;
+  /** The fish runs; seconds left of this run or this rest; runs left in it. */
+  running: boolean;
+  left: number;
+  runs: number;
+  sway: number;
+  /** The float's nod at a nibble, 0 to 1. */
+  dip: number;
+  end: 'caught' | 'away' | 'snapped' | 'in' | null;
+  /** A missed bite comes back once. */
+  second: boolean;
+}
+type Roll = () => number;
 
 /** A cast to a float `dist` metres off, with what will take it already on its way. `roll()` is 0 to 1. */
-export function cast(dist, prey, roll) {
-  const nibbles = [];
+export function cast<P extends Prey>(dist: number, prey: P, roll: Roll): Cast<P> {
+  const nibbles: number[] = [];
   let t = 1.2 + 2.2 * roll();
   const teases = Math.floor(roll() * 2.99);
   for (let i = 0; i < teases; i++) { nibbles.push(t); t += 0.9 + 1.5 * roll(); }
@@ -37,16 +73,16 @@ export function cast(dist, prey, roll) {
 
 const LATE_S = 0.7;
 
-const to = (c, phase) => { c.phase = phase; c.t = 0; };
-const over = (c, end) => { to(c, 'done'); c.end = end; };
+const to = (c: Cast<Prey>, phase: Phase) => { c.phase = phase; c.t = 0; };
+const over = (c: Cast<Prey>, end: Cast['end']) => { to(c, 'done'); c.end = end; };
 
-function startRun(c, roll) {
+function startRun(c: Cast<Prey>, roll: Roll) {
   c.running = true;
   c.left = 0.6 + (0.6 + 0.9 * roll()) * (c.prey.fish?.pull ?? 0);
 }
 
-/** The rod's button pressed. Returns what it did: 'hooked', 'in', or null. */
-export function pressLine(c, roll) {
+/** The rod's button pressed. Returns what it did. */
+export function pressLine(c: Cast<Prey>, roll: Roll): 'hooked' | 'in' | null {
   if (c.phase === 'bite') {
     if (c.prey.flotsam) { to(c, 'fight'); c.runs = 0; return 'hooked'; }
     to(c, 'fight');
@@ -63,8 +99,8 @@ export function pressLine(c, roll) {
   return null;
 }
 
-/** `dt` seconds on, `held` the button down. Returns what just happened: 'splash', 'nibble', 'bite', 'away', 'run', 'tired', 'snapped', 'land', 'caught', the Tidewyrm's 'rear' and 'slam', or null. */
-export function stepLine(c, held, dt, roll) {
+/** `dt` seconds on, `held` the button down. Returns what just happened. */
+export function stepLine(c: Cast<Prey>, held: boolean, dt: number, roll: Roll): LineWord | null {
   c.t += dt;
   c.dip = Math.max(0, c.dip - dt * 4);
   if (c.phase === 'out') {
@@ -90,7 +126,7 @@ export function stepLine(c, held, dt, roll) {
   }
   if (c.phase === 'fight') {
     const pull = c.prey.fish?.pull ?? 0, wyrm = !!c.prey.monster;
-    let said = null;
+    let said: LineWord | null = null;
     if (c.pullOut) { // it goes, and the line with it
       c.dist = Math.min(c.pullOut, c.dist + 15 * dt);
       if (c.dist >= c.pullOut) c.pullOut = 0;

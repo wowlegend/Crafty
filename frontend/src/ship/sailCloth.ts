@@ -1,27 +1,34 @@
-// sailCloth.js: her four cloths (mainsail, jib, topsail, flag), each a grid whose corners are rewritten every frame from how
+// sailCloth.ts: her four cloths (mainsail, jib, topsail, flag), each a grid whose corners are rewritten every frame from how
 // far it is raised (`set`), how full of wind it stands (`fill`), the side the wind presses it to (`lee`, -1..1) and the
 // clock. Pure: numbers in, a position array out, nothing allocated. The mainsail's space is the boom's (its origin on the
-// mast's middle at the waterline, +z along the boom); the others hang in the ship's own (shipShape.js).
+// mast's middle at the waterline, +z along the boom); the others hang in the ship's own (shipShape.ts).
 //
 // A lowered sail is a roll, not a squashed sheet: the part of the cloth that no longer hangs winds up on its spar, so half
 // raised is half a sail standing over a half-sized roll.
-import { MAST } from './shipShape.js';
-import { RIG } from './shipRig.js';
+import { MAST } from './shipShape.ts';
+import { RIG } from './shipRig.ts';
 
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const mix = (a, b, k) => a + (b - a) * k;
-const smooth = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const smooth = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 const { sin, cos, PI, sqrt, abs } = Math;
 
+type Kind = 'main' | 'jib' | 'top' | 'flag';
+type Box = readonly [x0: number, y0: number, x1: number, y1: number];
+type Pair = readonly [across: number, up: number];
+/** The arrays of one cloth: `nu` + 1 by `nv` + 1 corners, uv on the picture of sails, uv1 on the weave. */
+interface Cloth { kind: Kind; nu: number; nv: number; pos: Float32Array<ArrayBuffer>; nrm: Float32Array<ArrayBuffer>; uv: Float32Array<ArrayBuffer>; uv1: Float32Array<ArrayBuffer>; index: Uint16Array<ArrayBuffer> }
+/** Rewrites a cloth: how far it is raised, how full it stands, the side the wind presses it to, seconds. */
+type Move = (c: Cloth, set: number, fill: number, lee: number, t: number) => void;
+
 /** Where each cloth lies on the one picture of sails (scripts/art/ship/textures.py BOX), of 1024. */
-const BOX = { main: [0, 0, 1024, 608], jib: [0, 616, 340, 1024], top: [348, 616, 748, 1024], flag: [756, 616, 1024, 760] };
+const BOX: Record<Kind, Box> = { main: [0, 0, 1024, 608], jib: [0, 616, 340, 1024], top: [348, 616, 748, 1024], flag: [756, 616, 1024, 760] };
 /** Metres of cloth to one tile of the weave. */
 const WEAVE = 1.5;
-const GRID = { main: [22, 20], jib: [12, 18], top: [16, 16], flag: [20, 5] };
-const METRES = { main: [9, 7], jib: [6, 9], top: [4.6, 2.9], flag: [3.1, 0.95] };
+const GRID: Record<Kind, Pair> = { main: [22, 20], jib: [12, 18], top: [16, 16], flag: [20, 5] };
+const METRES: Record<Kind, Pair> = { main: [9, 7], jib: [6, 9], top: [4.6, 2.9], flag: [3.1, 0.95] };
 
-/** The arrays of one cloth: `across` + 1 by `up` + 1 corners, uv on the picture of sails, uv1 on the weave. */
-export function makeCloth(kind) {
+export function makeCloth(kind: Kind): Cloth {
   const [nu, nv] = GRID[kind], n = (nu + 1) * (nv + 1), [x0, y0, x1, y1] = BOX[kind], [mu, mv] = METRES[kind];
   const uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), index = new Uint16Array(nu * nv * 6);
   let q = 0;
@@ -39,28 +46,28 @@ export function makeCloth(kind) {
 }
 
 /** How high the gaff's jaws stand and how steep it lies, with the mainsail `set` up. */
-export function gaffAt(set, out) {
+export function gaffAt(set: number, out: { y: number; slope: number }) {
   out.y = mix(RIG.boom.y + 0.5, RIG.gaff.y, set);
   out.slope = mix(0.02, RIG.gaff.slope, smooth(set * 1.15));
   return out;
 }
 const TWIST = 0.13;
 /** How much further to leeward than the boom the gaff swings, radians. */
-export const gaffTwist = (set, fill, lee) => TWIST * fill * lee * smooth(set);
+export const gaffTwist = (set: number, fill: number, lee: number) => TWIST * fill * lee * smooth(set);
 
 const ga = { y: 0, slope: 0 };
 const FOOT0 = 0.36, FOOT1 = RIG.boom.length - 0.32, HEAD1 = RIG.gaff.length - 0.28;
 
 /** The roll a lowered cloth winds into, at `a` turns round it and `u` along it, as [out, up] in `roll`. */
 const roll = { x: 0, y: 0 };
-function wind(a, r, u, ties) {
+function wind(a: number, r: number, u: number, ties: number) {
   const s = sin(u * ties * PI);
   const R = r * (0.72 + 0.28 * sqrt(abs(s))) * (1 - 0.32 * a / 2.6) * (1 + 0.07 * sin(a * 9 + u * 31) + 0.05 * sin(u * 57 + a * 3));
   roll.x = sin(a * 2 * PI) * R;
   roll.y = r * 0.86 - cos(a * 2 * PI) * R - r * 0.1 * abs(s);
 }
 
-function main(c, set, fill, lee, t) {
+function main(c: Cloth, set: number, fill: number, lee: number, t: number) {
   const { nu, nv, pos } = c;
   gaffAt(set, ga);
   const tw = gaffTwist(set, fill, lee), up = sin(ga.slope), aft = cos(ga.slope), hx = sin(tw), hz = cos(tw);
@@ -92,7 +99,7 @@ function main(c, set, fill, lee, t) {
 const J = RIG.jib, JX = J.head[0] - J.tack[0], JY = J.head[1] - J.tack[1], JZ = J.head[2] - J.tack[2];
 const SPRIT_Y = (RIG.sprit.root[1] - RIG.sprit.tip[1]) / (RIG.sprit.root[2] - RIG.sprit.tip[2]);
 /** Where the jib's loose corner is, for its sheets. */
-export function jibClew(set, fill, lee, out) {
+export function jibClew(set: number, fill: number, lee: number, out: number[]) {
   const k = set, x = lee * (0.35 + 0.75 * fill), lie = 3.0;
   out[0] = mix(0, x, k);
   out[1] = mix(J.tack[1] + SPRIT_Y * lie * 0.9, J.clew[1], k);
@@ -100,7 +107,7 @@ export function jibClew(set, fill, lee, out) {
   return out;
 }
 const clew = [0, 0, 0];
-function jib(c, set, fill, lee, t) {
+function jib(c: Cloth, set: number, fill: number, lee: number, t: number) {
   const { nu, nv, pos } = c, down = 1 - set, r = 0.17 * sqrt(down), flog = (1 - fill) * set;
   jibClew(set, fill, lee, clew);
   let q = 0;
@@ -127,7 +134,7 @@ function jib(c, set, fill, lee, t) {
 }
 
 const T = RIG.top;
-function topsail(c, set, fill, lee, t) {
+function topsail(c: Cloth, set: number, fill: number, lee: number, t: number) {
   const { nu, nv, pos } = c, r = 0.15 * sqrt(1 - set), flog = (1 - fill) * set, h = T.y1 - T.y0;
   let q = 0;
   for (let j = 0; j <= nv; j++) {
@@ -149,7 +156,7 @@ function topsail(c, set, fill, lee, t) {
   }
 }
 
-function flag(c, set, fill, lee, t) {
+function flag(c: Cloth, set: number, fill: number, lee: number, t: number) {
   const { nu, nv, pos } = c, F = RIG.flag, wind0 = mix(0.35, 1, fill);
   // It streams aft and to leeward, and droops when the wind dies.
   const yaw = lee * 0.75, dx = sin(yaw), dz = cos(yaw), sag = 0.5 * (1 - wind0);
@@ -167,10 +174,10 @@ function flag(c, set, fill, lee, t) {
   }
 }
 
-const MOVE = { main, jib, top: topsail, flag };
+const MOVE: Record<Kind, Move> = { main, jib, top: topsail, flag };
 
 /** The smooth normals of a grid, from its neighbours' slopes. */
-function shade(c) {
+function shade(c: Cloth) {
   const { nu, nv, pos: p, nrm } = c, W = (nu + 1) * 3;
   let q = 0;
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, q += 3) {
@@ -186,7 +193,7 @@ function shade(c) {
 }
 
 /** Rewrite one cloth for this frame. `t` in seconds. */
-export function moveCloth(c, set, fill, lee, t) {
+export function moveCloth(c: Cloth, set: number, fill: number, lee: number, t: number) {
   MOVE[c.kind](c, clamp01(set), clamp01(fill), lee, t);
   shade(c);
 }

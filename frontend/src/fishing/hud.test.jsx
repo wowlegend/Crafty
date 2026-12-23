@@ -4,7 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { useGameStore } from '../store/useGameStore';
 import { mergeStrings } from '../night/nightStrings.js';
 import { RARITY_ORDER } from '../theme/tokens.js';
-import { FISH, FLOTSAM } from './fish.js';
+import { FISH, FLOTSAM } from './fish.ts';
 import { FISHING_STRINGS } from './strings.js';
 import { CatchCard, FishingPrompt } from './hud.jsx';
 
