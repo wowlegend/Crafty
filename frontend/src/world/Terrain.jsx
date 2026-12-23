@@ -27,6 +27,7 @@ import { nearestLandmark } from './shrines.js';
 import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
+import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
@@ -698,6 +699,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HubRender />
             <LandmarkField />
             <StructureColliders />
+            <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
             <FarBeacon />
