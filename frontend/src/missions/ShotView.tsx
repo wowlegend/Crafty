@@ -1,4 +1,4 @@
-// Shot.tsx: what goes on round a filmed moment (shot.ts): the bars and the name under it (index.css), and the press that
+// ShotView.tsx: what goes on round a filmed moment (shot.ts): the bars and the name under it (index.css), and the press that
 // ends it early. render/shotView.ts moves the camera.
 import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';

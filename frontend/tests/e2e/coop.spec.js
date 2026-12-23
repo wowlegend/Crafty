@@ -176,7 +176,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(host, '11-dragon-with-friend');
     }
     const paid = await store(guest, (s) => s.getState().totalXP);
-    await guest.evaluate(() => window.useGameStore.getState().damageBoss(5000, 'player'));
+    // Blow after blow until it falls: the host takes no blow of more than 5000 from a friend, and a dragon outlives one.
+    await expect.poll(() => store(guest, (s) => { s.getState().damageBoss(5000, 'player'); return s.getState().bossActive; }), { timeout: 20000 }).toBe(false);
     await expect.poll(() => store(guest, (s) => s.getState().totalXP), { timeout: 20000 }).toBeGreaterThan(paid);
     expect(await store(guest, (s) => [s.getState().bossActive, s.getState().bossTier])).toEqual([false, await store(host, (s) => s.getState().bossTier)]);
 
