@@ -52,7 +52,7 @@ export function makeHeldSky() {
     if (far < DRIFT) return false;
     was.set(now);
     key.fromArray(f.keyDir).normalize();
-    // The land's own colour, half greyed: silver over warm earth otherwise reads as brass.
+    // The land under a haze of sky: silver that mirrors bare warm earth reads as brown iron.
     const lit = 0.42 * Math.min(1.2, f.hemiIntensity + f.keyIntensity * 0.25);
     const grey = (f.hemiGround.r + f.hemiGround.g + f.hemiGround.b) / 3;
     const cloud = 0.55 + 0.75 * f.daylight;
@@ -75,7 +75,7 @@ export function makeHeldSky() {
           s += (f.skyTop[p] - s) * toTop;
           s += (Math.max(f.skyHorizon[p], f.skyMid[p]) * 1.25 - s) * Math.min(1, c);
           s += glow * k * f.keyColor[p] * 0.4;
-          data[o + i] = half(s * (1 - land) + (f.hemiGround[p] * 0.45 + grey * 0.55) * lit * deep * land);
+          data[o + i] = half(s * (1 - land) + ((f.hemiGround[p] * 0.2 + grey * 0.35) * lit + f.skyMid[p] * 0.45) * deep * land);
         }
       }
     }

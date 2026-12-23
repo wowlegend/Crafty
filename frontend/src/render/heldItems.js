@@ -41,7 +41,7 @@ function armOf(name) {
   if (!ARMED.has(name)) {
     const scale = w.giant ? GIANT_SCALE : 1;
     const edge = (OWN_EDGE[w.slug] || EDGE[w.style]).map((y) => y * scale);
-    ARMED.set(name, Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, edge), scale }));
+    ARMED.set(name, Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, edge), scale, pair: w.style === 'knives' })); // a pair is held one in each hand
   }
   return ARMED.get(name);
 }

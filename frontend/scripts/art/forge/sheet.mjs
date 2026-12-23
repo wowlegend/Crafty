@@ -5,7 +5,7 @@
 //   node scripts/art/forge/sheet.mjs --icons src/ui/arms [--time 0.25] a.glb ...
 //   node scripts/art/forge/sheet.mjs --film src/ui/arms src/render/models/crate.glb
 // draws the crate opening as two strips, crate-film.webp and its light alone, crate-light.webp. --icons
-// draws each file's small picture for the bag and the crates: slantwise, on nothing, 256 px, <name>.webp.
+// draws each file's small picture for the bag and the crates: slantwise, on nothing, 256 px (--px), <name>.webp.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
@@ -19,6 +19,7 @@ const labels = argv.includes('--labels') && argv.splice(argv.indexOf('--labels')
 const [w, h] = opt('size', '300x760').split('x').map(Number);
 const o = { time: +opt('time', 0.25), views: opt('views', 'front').split(','), rows: +opt('rows', 1), zoom: +opt('zoom', 1), look: opt('look', ''), bg: opt('bg', ''), spin: +opt('spin', 0), pitch: +opt('pitch', 5), lid: +opt('lid', 0), tint: opt('tint', ''), w, h, labels };
 const icons = opt('icons', '');
+const px = +opt('px', 256);
 const film = opt('film', '');
 const [out, ...files] = icons || film ? [icons || film, ...argv] : argv;
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
@@ -48,7 +49,7 @@ try {
     save(join(film, 'crate-light.webp'), light);
   } else if (icons) for (const [i, f] of files.entries()) {
     const slug = f.split('/').pop().replace(/^arm-|\.glb$/g, '');
-    const url = await page.evaluate((a) => window.icon(a), { url: `/file/${i}`, time: o.time, crate: slug === 'crate', pair: slug.endsWith('knives') });
+    const url = await page.evaluate((a) => window.icon(a.a, a.px), { px, a: { url: `/file/${i}`, time: o.time, crate: slug === 'crate', pair: slug.endsWith('knives') } });
     save(join(icons, `${slug}.webp`), url);
   }
   else {
