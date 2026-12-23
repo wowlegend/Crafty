@@ -334,8 +334,9 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
             det = np.maximum(tt * bb - tb * tb, 1e-6)
             tx = np.stack([(x * bb - y * tb) / det, (y * tt - x * tb) / det, np.maximum((nn * N).sum(1), 0.05)], 1)
             tx[:, 1] *= -1  # glTF's green points up the picture; three turns it back
-            img['normal'][px] = tx / np.linalg.norm(tx, axis=1, keepdims=True)
-            img['albedo'][px] = al
+            tx /= np.linalg.norm(tx, axis=1, keepdims=True)
+            img['normal'][px] = np.where(np.isfinite(tx).all(1, keepdims=True), tx, [0, 0, 1])  # a sliver of a triangle has no basis
+            img['albedo'][px] = np.nan_to_num(al, nan=0.2)
             if glows_[0]:
                 img['normal'][px] = [0, 0, 1]
             img['orm'][px] = np.stack([A * (1 - 0.45 * cav), ro, me], 1)

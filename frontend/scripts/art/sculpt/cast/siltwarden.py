@@ -147,7 +147,7 @@ def curl(c, U, W, r, turns=1.6, tail=(), start=0.0, hand=1):
     return out
 
 
-def make():
+def skeleton():
     r = Rig()
     r.joint('root', None, (0, 0, 0))
     r.joint('hips', 'root', (0, 1.13, -0.04)).joint('spine', 'hips', (0, 1.34, -0.04)).joint('chest', 'spine', (0, 1.60, -0.02))
@@ -163,6 +163,11 @@ def make():
     r.joint('apron', 'hips', (0, 1.14, 0.30))
     r.chain('kelp', 'lintel', [(0.90, 2.90, 0.10), (0.93, 2.62, 0.12), (0.92, 2.36, 0.12)], spring=(0.25, 0.22, 5))
     r.chain('weed', 'hips', [(-0.40, 1.16, 0.10), (-0.44, 0.92, 0.13)], spring=(0.25, 0.22, 5))
+    return r
+
+
+def make():
+    r = skeleton()
     sh, corners = [], {}
 
     def stone(bone, tris, voxel, *items, knob=None, silt=None, name=None):
@@ -452,7 +457,7 @@ def coral(r, B):
 
 
 # --- How it moves -------------------------------------------------------------------------------------------------------
-def moves(r, corners):
+def moves(r, corners=None):
     """Poses are plain tables of numbers, so a clip is a walk between them and shared ends meet exactly."""
     def table(**kw):
         base = dict(hips=(0, 0, 0, 0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), lintel=(0, 0, 0), apron=(0,), fL=(0, 0, 0, 0), fR=(0, 0, 0, 0),
@@ -571,6 +576,11 @@ def moves(r, corners):
     KNELT = table(hips=(-0.03, -0.55, 0.0, 4, -12, -5), spine=(8, 0, -4), chest=(6, 4, -5), head=(12, 6, 20), lintel=(1, 0, -3), apron=(-50,), fL=(0.12, 0, 0.46, 0), fR=(-0.08, 0.29, -0.50, 66),
                   hL=(1.10, 0.55, 0.62, 0, -10, 0), hR=(-0.92, 0.50, 0.36, -12, 0, -4), pL=(1, 0.1, -0.7), pR=(-0.8, 0, -1))
 
+    clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
+             bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger)]
+    if corners is None:
+        return clips
+
     # --- Death: the light goes in, then every stone remembers that it is only stone.
     BREAK = off(REST, hips=(0, -0.10, -0.06, -7, 4, 3), spine=(-5, 0, 3), chest=(-9, 4, 5), head=(-16, 0, 12), lintel=(-5, 0, -4), hL=(0.10, 0.12, 0.08, -10, 0, 14), hR=(-0.10, 0.20, 0.05, -10, 0, -16))
     # Where each comes to lie: seconds until it lets go, place on the ground, height of what is under it, turn.
@@ -614,5 +624,4 @@ def moves(r, corners):
         dark = keys(s, (0.10, 0), (0.30, 1, ease_in))
         return p.move('eyes', z=-0.18 * dark).move('heart', z=-0.33 * dark)
 
-    return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
-            bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger), bake(r, 'death', 1.8, death)]
+    return [*clips, bake(r, 'death', 1.8, death)]
