@@ -1,19 +1,18 @@
 // Sailor.tsx: the player's own body at the wheel, for the view from behind the ship. It is the traveller their friends see
-// (net/ui/heroBody.tsx), in the red cloak they fight in.
+// (net/ui/heroBody.tsx), in the cloth they fight in.
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../net/ui/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
+import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { DECK, HELM } from './shipShape.js';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
-const COLOUR = '#C8413F';
-
 export default function Sailor() {
-  const gltf = useHero(0);
-  const hero = useMemo(() => (gltf ? makeHero(gltf, COLOUR) : null), [gltf]);
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own);
+  const hero = useMemo(() => (gltf ? makeHero(gltf, HEROES[own].cloth) : null), [gltf, own]);
   const root = useRef<THREE.Group>(null);
   const pose = useMemo(() => new Float32Array(Object.keys(BONES).length * 3), []);
   useFrame((_, delta) => {

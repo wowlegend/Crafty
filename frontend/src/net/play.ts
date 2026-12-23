@@ -31,6 +31,7 @@ import { createWorldSync } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { heroIndex, useOwnHero } from '../game/heroes.ts';
 
 export const MAX_PLAYERS = 4;
 const SEND_MS = 50;
@@ -64,6 +65,8 @@ interface Moment { at: number; x: number; y: number; z: number; yaw: number; pit
 export interface Friend extends Player {
   name: Card['name'];
   colour: number;
+  /** Which hero they are (game/heroes.ts). */
+  hero: number;
   yaw: number;
   pitch: number;
   grounded: boolean;
@@ -129,7 +132,7 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
   return {
     id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
-    beast: null, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
+    beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, deck: null, seen: false,
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
@@ -193,13 +196,14 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   /** What changes seldom goes over the sure channel, when it does. */
   function look() {
     const s = useGameStore.getState();
-    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : null };
+    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : null, h: useOwnHero.getState().hero };
     const text = JSON.stringify(l);
     if (text === lastLook) return;
     lastLook = text;
     if (host) for (const f of friends) send(f.id, { t: 'look', ...l, i: 0 }); else send(0, { t: 'look', ...l });
   }
-  function wear(f: Friend, { w, l, b }: Heard<'look'>) {
+  function wear(f: Friend, { w, l, b, h }: Heard<'look'>) {
+    f.hero = heroIndex(h);
     f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
     f.beast = typeof b === 'string' && Object.hasOwn(BEAST_FORMS, b) ? b : null;
     const level = isInt(l) && l > 0 && l < 1000 ? l : 1;
@@ -367,11 +371,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       for (const o of friends) if (o !== f && o.look) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
     },
-    look(from, { w, l, b }) {
+    look(from, { w, l, b, h }) {
       const f = friend(from);
       if (!f) return;
-      const moved = wear(f, { w, l, b });
-      f.look = { w: f.weapon, l: f.level, b: f.beast };
+      const moved = wear(f, { w, l, b, h });
+      f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero };
       if (moved) publish();
       for (const o of friends) if (o !== f) send(o.id, { t: 'look', ...f.look, i: from });
     },

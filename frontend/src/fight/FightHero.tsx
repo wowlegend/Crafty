@@ -13,6 +13,7 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
+import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
@@ -36,7 +37,6 @@ import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
-const COLOUR = '#C8413F'; // the red of the cloak on the player's own shoulders (ship/Sailor.tsx)
 const HELD_SIZE = 1.15;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
@@ -45,14 +45,14 @@ const IDENTITY = new THREE.Matrix4();
 
 interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt'] }
 export default function FightHero({ body, wallAt }: Props) {
-  const gltf = useHero(0);
-  return gltf && <Traveller gltf={gltf} body={body} wallAt={wallAt} />;
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own);
+  return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} />;
 }
 
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
-function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
-  const hero = useMemo(() => makeHero(gltf, COLOUR), [gltf]);
+function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
+  const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = useMemo(() => { const f = new Effects(); f.trailOf(playerFight.me); return f; }, []);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);

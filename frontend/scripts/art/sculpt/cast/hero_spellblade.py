@@ -8,8 +8,8 @@ from hair import Hair
 
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#8A5636', '#8C4630', '#7A3B34', '#4A2A1C'
-HAIR, HAIR2, HAIR3 = '#231714', '#38231C', '#5A3827'
-LINEN, TROUSER, BOOT, BOOT2, SOLE, SASH = '#D8CBB0', '#3B3A44', '#5C3B2A', '#7A5238', '#241B16', '#C88A3E'
+HAIR, HAIR2, HAIR3 = '#3A2620', '#5A3C30', '#82583F'
+LINEN, TROUSER, BOOT, BOOT2, SOLE, SASH = '#D8CBB0', '#56546A', '#5C3B2A', '#7A5238', '#241B16', '#C88A3E'
 LEATHER, LEATHER2, SILVER = '#6B4129', '#47291C', '#B4BABF'
 CLOTH, LINING = DYE or '#E4E4E6', '#C9BBA0'
 DYED = ('coat',)
@@ -72,13 +72,6 @@ def make():
     cz = Coat(m, 'coat', coat, CLOTH, relief=stitches, tris=5200, thick=0.008, follow=30, deep=9.0)
     band_ = Prim(lambda p: np.abs(coat.cloud.near(p, coat.hem)[2] - 0.030) - 0.012, (0, 1, 0), 1.3)
     cz.paint(band_, LINING if DYE else '#FFFFFF', 0.002, 0.95)
-
-    def key(p):
-        """A woven meander along the hem."""
-        _d, _n, h = coat.cloud.near(p, coat.hem)
-        a = np.arctan2(p[:, 0], p[:, 2]) * 0.30 + p[:, 1] * 0.7
-        return np.maximum(np.abs(h - 0.030) - 0.0085, np.abs((a / 0.026) % 1 - 0.5) * 0.026 - 0.0045)
-    cz.paint(Prim(key, (0, 1, 0), 1.3), DYE or '#9A9AA2', 0.0015, 0.9)
     sh.append(cz)
     # The sash, twice round and knotted at the hip.
     lea = Straps(m, 'sash', [coat, vest, legs], tris=2400, ao=0.8)
@@ -126,7 +119,7 @@ def make():
     def scalp(p):
         y, z, x = p[:, 1] - mid[1], p[:, 2], np.abs(p[:, 0])
         line = 0.066 + 0.010 * x / 0.06 - 2.6 * np.maximum(0, x - 0.047)
-        front = (y > line) & (z > 0.0)
+        front = (y > line) & (z > 0.0) & (x < 0.10)                         # not the shoulders
         ear = (x > 0.052) & (y < 0.008) & (z > -0.012)
         behind = (z <= 0.0) & (y > -0.058 - 0.3 * np.maximum(0, z + 0.05))
         return ((front | behind) & ~ear & (m.down(p) < 0)).astype(float)
@@ -173,7 +166,7 @@ def make():
     wisps = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.055) < 0.010) & (p[:, 2] > 0.030) & (p[:, 1] > mid[1] + 0.02) & (scalp(p) > 0)).astype(float)  # noqa: E731
     sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006))
     sh.append(brows(m, HAIR, 1.1, arch=0.005))
-    return Character('hero-caller', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
+    return Character('hero-spellblade', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8}

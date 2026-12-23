@@ -65,7 +65,7 @@ export function getToonGradient() {
 // --- Fresnel rim-light: additive view-dependent edge glow on a toon material.
 // Independent of emissive, so an authored glow (an elite's ember crest) survives every look the rim carries.
 /** What the game writes on a body while it is drawn. */
-export interface RimUniforms { uRimColor: IUniform<THREE.Color>; uRimPower: IUniform<number>; uRimStrength: IUniform<number>; uFlash: IUniform<number> }
+export interface RimUniforms { uRimColor: IUniform<THREE.Color>; uRimPower: IUniform<number>; uRimStrength: IUniform<number>; /** 1: the edge is as bright as what it lies on, so dark hair keeps its colour; 0: the same on everything, to be read. */ uRimOwn: IUniform<number>; uFlash: IUniform<number> }
 /** `told`: how strongly the edge burns at rest and at the end of a windup, for a body with no hull to say it. */
 export type Rimmed<M extends THREE.Material = THREE.Material> = M & { userData: { rim: RimUniforms; told?: [rest: number, told: number] } };
 export interface RimLook { color?: THREE.ColorRepresentation; power?: number; strength?: number; told?: number }
@@ -75,6 +75,7 @@ export function installRim<M extends THREE.Material>(material: M, { color = RIM.
     uRimColor: { value: new THREE.Color(color) },
     uRimPower: { value: power },
     uRimStrength: { value: strength },
+    uRimOwn: { value: 0 },
     uFlash: { value: 0 },
   };
   if (told) material.userData.told = [strength, told];
@@ -83,14 +84,15 @@ export function installRim<M extends THREE.Material>(material: M, { color = RIM.
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimPower;\nuniform float uRimStrength;\n${FLASH_GLSL.decl}`
+        `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimPower;\nuniform float uRimStrength;\nuniform float uRimOwn;\n${FLASH_GLSL.decl}`
       )
       .replace(
         '#include <dithering_fragment>',
         // vNormal + vViewPosition are standard varyings in three lit materials (toon included); `normal` and
         // `directionalLights` are in scope in the toon program's main().
         'float rimDot = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);\n' +
-        'gl_FragColor.rgb += uRimColor * pow(rimDot, uRimPower) * uRimStrength;\n' +
+        'float rimOwn = mix(1.0, min(1.0, 0.12 + 2.2 * dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), uRimOwn);\n' +
+        'gl_FragColor.rgb += uRimColor * pow(rimDot, uRimPower) * uRimStrength * rimOwn;\n' +
         `${FLASH_GLSL.apply}#include <dithering_fragment>`
       );
   };

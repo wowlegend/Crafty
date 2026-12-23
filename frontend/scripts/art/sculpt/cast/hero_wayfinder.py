@@ -108,7 +108,7 @@ def make():
     def scalp(p):
         y, z = p[:, 1] - k['mid'][1], p[:, 2]
         line = 0.064 + 0.012 * np.abs(p[:, 0]) / 0.06 - 2.8 * np.maximum(0, np.abs(p[:, 0]) - 0.047)   # the hairline over the brow
-        front = (y > line) & (z > 0.0)
+        front = (y > line) & (z > 0.0) & (np.abs(p[:, 0]) < 0.10)          # not the shoulders
         ear = (np.abs(p[:, 0]) > 0.052) & (y < 0.006 + 0.25 * np.maximum(0, z - 0.02)) & (z > -0.012)
         back = (z <= 0.0) & (y > -0.055 - 0.3 * np.maximum(0, z + 0.05))
         return ((front | back) & ~ear & (m.down(p) < 0)).astype(float)

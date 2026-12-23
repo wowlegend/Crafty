@@ -20,9 +20,9 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
-import { cleanName, colourHex, nameText } from '../names.ts';
+import { colourHex, nameText } from '../names.ts';
 import type { Friend as Known } from '../play.ts';
-import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
@@ -535,10 +535,9 @@ const SWING_MS = 700;
 
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
-  const name = cleanName(f.name);
-  const look = (name[0] * 7 + name[1]) % LOOKS;
   const parts = sharedParts();
-  const gltf = useHero(look);
+  const [who, setWho] = useState(f.hero ?? 0);
+  const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
   const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
@@ -602,6 +601,7 @@ function Friend({ f }: { f: Known }) {
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
+    if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     body.current.visible = built && !!hero && !form && m.sunk < 0.999;
     if (form) {
