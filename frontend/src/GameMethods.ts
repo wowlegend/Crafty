@@ -45,6 +45,8 @@ interface Methods {
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
   spawnXPText(amount: number, position: Point): void;
+  /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
+  spawnCoinText(coins: number, at: Triple): void;
   spawnAnvilText(position: Point): void;
   spawnPerfectText(position: Point): void;
   spawnLootPop(position: Point, color: Tint): void;
@@ -61,6 +63,10 @@ interface Methods {
 
   // missions/missions.js
   mission: MissionDoor;
+  /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
+  blowLanded(mob: Mob): void;
+  /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
+  riftLoot(item: string): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts

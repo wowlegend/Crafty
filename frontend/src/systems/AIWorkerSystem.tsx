@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
-import { mobGridsAt, snapMob } from '../game/localPath.ts';
+import { floorsFor, mobGridsAt, snapMob } from '../game/localPath.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
@@ -126,7 +126,7 @@ export const AIWorkerSystem = () => {
             // knockback shove, the first aggro tick — lands here, so the wall rule holds for all of them. It snaps
             // to the FLOOR under the feet, not the column top — a roof or a canopy (review #6, R7.1).
             if (entity.gripped) entity.position.y = gripY; // in Voidhand's hand, or thrown from it (arms/voidGrip.ts)
-            else snapMob(entity, store.getMobFloor, store.getMobGroundLevel, worldNow());
+            else snapMob(entity, store.getMobFloor && floorsFor(entity, store.getMobFloor), store.getMobGroundLevel, worldNow());
             // A windup the stagger above has not cancelled, and not the one already winding: its voice plays at the mob.
             if ((entity.windupUntil ?? 0) > 0 && entity.windupUntil !== windupBefore) {
               emit(EVENTS.windupStart, entity.type, [entity.position.x, entity.position.y, entity.position.z], entity);
@@ -235,7 +235,7 @@ export const AIWorkerSystem = () => {
         // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
         // over a column is not a wall in it (review #6, R7.1) — and the sight grid beside it, which keeps a wall's
         // true top where the floor says Infinity.
-        grids = getMobFloor ? mobGridsAt(e.position.x, e.position.z, e.position.y - 0.5, getMobFloor, store.getMobGroundLevel) : { heightGrid: [], sightGrid: null };
+        grids = getMobFloor ? mobGridsAt(e.position.x, e.position.z, e.position.y - 0.5, floorsFor(e, getMobFloor), store.getMobGroundLevel) : { heightGrid: [], sightGrid: null };
       }
       return buildMobPayload(e, {
         speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, performance.now()), // zone slow + iceball spell-freeze (separate channels)

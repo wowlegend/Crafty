@@ -4,7 +4,7 @@
 import { MOB_TYPES } from '../game/mobTypes.ts';
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
-// nouns below are written by hand and the nametag stays English in every locale, so they can differ from it.
+// nouns are written by hand, and a nametag reads the same keys (game/creatureName.ts).
 const IRREGULAR_PLURAL = Object.freeze({ Ox: 'Oxen' });
 const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap(([type, { displayName }]) => [
   [`mob.${type}.one`, displayName],
@@ -27,6 +27,10 @@ export const STRINGS = {
     'ui.paused': 'Paused',
     'ui.resume': 'Resume',
     'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
+    // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
+    'ui.awake': 'The world is awake',
+    'ui.awake_hint': 'Click to step into it.',
+    'ui.play': 'Play',
     // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
@@ -216,7 +220,7 @@ export const STRINGS = {
     'menu.openAnyway': 'Open it anyway',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
-    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world in the World Manager makes room.',
+    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt (QuestSystem), world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',
     // ErrorBoundary fallback (index.jsx — a CLASS component, so it uses the non-hook t()).
@@ -224,7 +228,6 @@ export const STRINGS = {
     'error.body': 'The game hit an unexpected error. Reload to get back to the frontier.',
     'ui.reload': 'Reload',
     // Icon-only controls: the aria-label IS the only name a screen reader gets.
-    'a11y.tapToPlay': 'Tap to play',
     'a11y.action': 'Action',
     'a11y.cast': 'Cast',
     'a11y.jump': 'Jump',
@@ -287,6 +290,7 @@ export const STRINGS = {
     'hud.levelReached': 'Level {level}',
     'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
     'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
+    'notice.swim': 'The water holds you up. Look down and swim forward to dive; stop, and you float back to the air.',
     'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
     'kite.word.climb': 'Something glows at the top. Walk into the ladder to climb.',
     'kite.word.leap': 'The Ember Kite is yours! Run off the end of the board.',
@@ -333,6 +337,7 @@ export const STRINGS = {
     'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
+    'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
     // World manager.
     'spell.fire': 'Flame Bolt',
     'spell.ice': 'Frost',

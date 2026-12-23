@@ -98,5 +98,6 @@ test.describe('a death on an iPad, where there is no Pointer Lock API', () => {
     await expect.poll(async () => { last = await screenState(page); return last.alive; },
       { timeout: 10000 }).toBe(true)
       .catch(() => { throw new Error(`the Respawn tap did not bring the player back: ${JSON.stringify(last)}`); });
+    await expect(page.getByTestId('resume-overlay'), 'a second tap is asked for before play').toHaveCount(0);
   });
 });

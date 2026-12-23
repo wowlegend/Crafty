@@ -6,6 +6,7 @@ import { useT } from '../../i18n/i18n.js';
 import { Button } from '../primitives/index.js';
 import { VictoryScreen } from '../panels/lazyPanels.js';
 import { Flame } from '../title/Flame.jsx';
+import { onTap } from '../../input/touchTap.ts';
 
 const Run = () => {
   const t = useT();
@@ -18,7 +19,8 @@ const Run = () => {
   );
 };
 
-/** The fire gone out: a cold flame with its last coal, and one way back. */
+/** The fire gone out: a cold flame with its last coal, and one way back, for a player whose other thumb is still on the
+ *  stick they fell with (input/touchTap.ts). */
 export const DeathScreen = ({ onRespawn }) => {
   const t = useT();
   return (
@@ -32,7 +34,7 @@ export const DeathScreen = ({ onRespawn }) => {
       <h1>{t('overlay.death')}</h1>
       <p>{t('overlay.deathLine')}</p>
       <Run />
-      <Button variant="primary" onClick={onRespawn} data-testid="death-respawn">{t('ui.respawn')}</Button>
+      <Button variant="primary" {...onTap(onRespawn)} data-testid="death-respawn">{t('ui.respawn')}</Button>
     </m.div>
   );
 };

@@ -20,6 +20,6 @@
 - `missions/kit.js` is what the bell and the shrine turned out to share. New missions start from it.
 - The Gloam wears the duskhound's body until its own model comes.
 - **The mountain is raised in worlds that already exist**, so what an old save built within about 90 m of it, 290 m or more
-  from the Hearth, is under rock now. A chest buried there gives its things back on load (`takenByMission`); placed blocks
-  do not. Worth it: the shrine is a mountaintop in every world, and a mission only new worlds had would be missing from
+  from the Hearth, is under rock now. A chest buried there gives its things back (`takenByMission`), once: the save
+  records that it was done, so a chest dug into the mountain later is left alone. Placed blocks are not given back. Worth it: the shrine is a mountaintop in every world, and a mission only new worlds had would be missing from
   everyone's.

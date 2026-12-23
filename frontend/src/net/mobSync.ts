@@ -62,22 +62,24 @@ type Facts = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
 const isText: Check = (v) => typeof v === 'string' && v.length <= 64;
 const isAlong: Check = (v) => typeof v === 'number' && Math.abs(v) < 1e6;
+/** A line every browser has the words of, that names a guardian: no text of a friend's own is shown. */
+const isLine: Check = (v) => typeof v === 'string' && /^(rematch|mission)\.[\w.]{1,40}$/.test(v);
 const isFlag: Check = (v) => typeof v === 'boolean';
 const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
-  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
+  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  nameKey: isLine, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
  *  is its runner's to write. */
-const LED: readonly string[] = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] satisfies (keyof Mob)[];
+const LED: readonly string[] = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] satisfies (keyof Mob)[];
 const isLed = (k: string) => LED.includes(k);
 const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
-const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again';
+const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;

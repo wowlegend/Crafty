@@ -2,7 +2,7 @@
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { film, type Cut } from '../shot.ts';
 import type { PupStory } from './rules.ts';
@@ -48,8 +48,8 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const kit: MissionKit<PupStory, PupSite> = missionKit(id, {
     sanitize, step, fresh: FRESH, leads: ['heard', 'way', 'found', 'pack'],
     // The trail runs further than one circle round its middle, and the way home ends at the Hearth.
-    reaches: (p: Spot, event: string) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
-  }, deps, changedTo as (...records: object[]) => void);
+    reaches: (p, event) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
+  }, deps, changedTo);
   const { record, ask, site } = kit;
   const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0, howlUntil: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
@@ -121,7 +121,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const over = (p: Place, h: number) => ({ x: p.x, y: p.y + h, z: p.z });
   const seeMother = (): Cut[] => {
     const m = { ...mother }, w = mouth();
-    return [{ from: from(m, w, 9.5, 2.4, 0.7), to: from(m, w, 7.4, 1.2, 1.5), look: over(m, 1.6), lookTo: over(m, 3), ms: 3600, title: 'mission.pup.card.seen' }];
+    return [{ from: from(m, w, 7.6, 2.4, 0.4), to: from(m, w, 5.6, 1.2, 0.8), look: over(m, 1.7), lookTo: over(m, 2.5), ms: 3600, title: 'mission.pup.card.seen' }];
   };
   const seeCub = (): Cut[] => {
     const c = { ...cub }, w = point(LAST - 1);
@@ -142,7 +142,10 @@ export function makePup(deps: MissionDeps<PupGame>) {
     const m = { ...mother }, p = playerFeet();
     mother.howlUntil = now() + 2400;
     sound('stormHowl', m, 0.7, 200);
-    return [{ from: from(m, p, 8, -2.6, 0.8), to: from(m, p, 9.5, -1, 1.8), look: over(m, 1.8), lookTo: over(m, 3.4), ms: 3800, title: 'mission.pup.card.done' }];
+    // From the side, low, with the pup in it: the two of them say goodbye.
+    const c = pet.placed && by(pet, m, 9) ? pet : from(m, p, 3, 0, 0), mid = { x: (m.x + c.x) / 2, y: Math.min(m.y, c.y), z: (m.z + c.z) / 2 };
+    const out = 4.6 + Math.hypot(c.x - m.x, c.z - m.z) * 0.5, side = { x: mid.x - (m.z - c.z), z: mid.z + (m.x - c.x) };
+    return [{ from: from(mid, side, out, 0.8, 0.5), to: from(mid, side, out - 0.9, 0, 0.7), look: over(mid, 1.2), lookTo: over(mid, 1.6), ms: 3800, title: 'mission.pup.card.done' }];
   };
   const sound = (name: VoiceName, p: Spot & { y?: number }, rate = 1, reach = 30) => getState().playSpatialSound?.(name, [p.x, (p.y ?? me().y - 1) + 1, p.z], rate, reach);
 

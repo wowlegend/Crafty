@@ -128,7 +128,7 @@ export const SpellUpgradePanel = React.memo(({ onClose }) => {
             return (
               <section key={a.aspect} className={`aspect ${tone}`} data-shown={a === tree} data-testid={`aspect-${a.aspect}`}>
                 <h3><Icon name={icon} size={24} />{t(`aspect.${a.aspect}`)}{!touch && <Key>{key}</Key>}</h3>
-                <p>{t(`aspect.${a.aspect}.${touch ? 'touch' : 'how'}`, { key })}</p>
+                <p>{t(`aspect.${a.aspect}.how`, { key })}</p>
                 <Tree tree={a} ranks={ranks} points={points} look={look} onLook={setLook} />
               </section>
             );
