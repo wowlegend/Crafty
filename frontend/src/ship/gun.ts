@@ -7,14 +7,22 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { GUN } from './shipShape.js';
+import { players } from '../net/players.ts';
+import { leadsWorld } from '../net/role.ts';
 
 interface Vec { x: number; y: number; z: number }
-export interface Ball { on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number }
+export interface Ball {
+  on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number;
+  /** A friend's own, on their page: the leader flies the true one, and this one hurts only what that cannot. */
+  told?: boolean;
+}
 
 const REST_S = 0.85, RECOIL_S = 0.5;
 const NEAR_M = 22, FAR_M = 150, BALL_MPS = 74, DROP = 16;
 export const BLAST_M = 5;
 const DAMAGE = 90;
+/** The leader has no more than a note of an ordinary mob this far from its own player (net/mobSync.ts SHOW_M). */
+const LEADER_SEES_M = 96;
 
 export const gun = {
   yaw: 0, pitch: 0.12, recoil: 0,
@@ -120,12 +128,14 @@ function land(b: Ball, water: boolean) {
   b.on = false;
   const at = { x: b.at.x, y: b.at.y, z: b.at.z };
   gun.landed.push({ ...at, water });
-  for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean }>)]) {
+  const leader = b.told ? players().find((p) => p.id === 0) : null;
+  for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean; remote?: boolean; mission?: unknown }>)]) {
     if (!(e.health > 0) || e.isAlly) continue;
+    if (b.told && (e.remote || e.mission || !leader || Math.hypot(e.position.x - leader.x, e.position.z - leader.z) < LEADER_SEES_M)) continue;
     const d = Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z);
     if (d < BLAST_M) (GameMethods as { damageMob?: (...a: unknown[]) => void }).damageMob?.(e.id, Math.round(DAMAGE * (1 - 0.5 * (d / BLAST_M))), 'physical', 'player');
   }
-  heard.forEach((cb) => cb(at, BLAST_M));
+  if (!b.told) heard.forEach((cb) => cb(at, BLAST_M));
 }
 
 /** Fire, if it is loaded. */
@@ -141,6 +151,7 @@ export function fire() {
   b.v.y += 0.5 * DROP * t;
   b.at.copy(_g).addScaledVector(b.v, 0.02);
   b.on = true;
+  b.told = !leadsWorld();
   b.left = t + 0.6;
   return true;
 }
