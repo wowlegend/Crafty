@@ -98,7 +98,7 @@ jobs:
       - name: Where a frame goes, part by part
         if: matrix.what == 'split'
         shell: bash --noprofile --norc {0}
-        run: sleep 20; node scripts/perf/split.mjs --scenes walk,village,night
+        run: sleep 20; node scripts/perf/split.mjs --scenes night,village,walk
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
