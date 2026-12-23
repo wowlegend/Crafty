@@ -11,6 +11,7 @@ export const TOUCH_STRINGS = {
     'aspect.soulbind.how': 'Tap Soulbind at a weakened creature and it joins you.',
     'aspect.elemancer.how': 'Tap Elemancer, then cast: the spell comes down huge.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
+    'ui.resume_hint': 'Tap to go on.',
     // The roar is held on its ring sector, the other three are tapped (ui/TouchControls.jsx).
     'notice.aspect.roar': 'New power! With a full fire, hold it on the Aspect ring to become a beast.',
     'coach.roar': 'Hold the paw to become a beast',
@@ -24,7 +25,8 @@ export const TOUCH_STRINGS = {
     'notice.talentsRespec.other': 'Talents now change your Aspects: {n} talent points to spend in Talents',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the Cast button throws your active magic!',
     'villager.greet.talents': 'A storm is brewing. Every level earns a talent point: spend it in Talents!',
-    // A mission's own lines (missions/tower/words.ts).
+    // The missions' lines (missions/strings.ts, missions/tower/words.ts).
+    'mission.open': 'open the chest: tap the prompt',
     'mission.tower.go.out': 'look up at the front door and tap the hook button to catch its edge',
     'mission.tower.card.done.text': 'Tap the hook button and it pulls you to walls, ledges and anything it can bite. The front door is open, high over the valley.',
     'villager.greet.chests': 'Unopened chests hold rich loot. Stand close and tap the prompt to open!',
@@ -44,6 +46,7 @@ export const TOUCH_STRINGS = {
     'aspect.soulbind.how': '对虚弱的生灵点“灵缚”，它会加入你。',
     'aspect.elemancer.how': '点“元素使”后施法，法术威力惊人。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
+    'ui.resume_hint': '点一下画面继续。',
     'notice.aspect.roar': '新能力！火焰满时，在化身之力轮盘上按住它，化身野兽。',
     'coach.roar': '按住爪印化身猛兽',
     'notice.aspect.grab': '新能力！看着怪物，在化身之力轮盘上点它，把怪物举起来。攻击把它扔出去，施法把它砸下来。',
@@ -56,6 +59,7 @@ export const TOUCH_STRINGS = {
     'notice.talentsRespec.other': '天赋现在会改变你的化身之力：有 {n} 个天赋点可在天赋页分配',
     'villager.greet.attack': '你好，旅行者！攻击按钮挥剑，“施法”按钮施放当前法术！',
     'villager.greet.talents': '风暴将至。每升一级获得一个天赋点：到天赋页分配吧！',
+    'mission.open': '打开宝箱：点提示',
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
     'villager.greet.chests': '未开启的宝箱里藏着丰厚的战利品。靠近后点提示即可打开！',

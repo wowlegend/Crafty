@@ -22,7 +22,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
-import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { questRewards } from '../../src/game/questRewards.js';
 
@@ -42,9 +41,8 @@ const GEAR_QUEST = {
 
 describe('B4 quest rewards — the full bundle actually LANDS (behavioral)', () => {
   beforeEach(() => {
-    GameMethods.grantXP = vi.fn();
     useGameStore.setState({
-      coins: 0,
+      coins: 0, level: 1, currentXP: 0, totalXP: 0,
       questState: {
         quests: [GEAR_QUEST],
         completedQuestIds: [],
@@ -70,7 +68,7 @@ describe('B4 quest rewards — the full bundle actually LANDS (behavioral)', () 
     expect(expected.coins).toBeGreaterThan(0); // coins derive from xp when not explicit
     expect(expected.item).toEqual({ item: 'Iron Sword', count: 1 });
 
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(75, 'Quest Reward');
+    expect(useGameStore.getState().totalXP, 'the XP').toBe(75);
     expect(useGameStore.getState().coins, 'coins must be paid, not just XP').toBe(expected.coins);
     expect(addToInventory, 'the gear item must reach the inventory').toHaveBeenCalledWith('Iron Sword', 1);
   });
@@ -80,11 +78,10 @@ describe('B4 quest rewards — the full bundle actually LANDS (behavioral)', () 
 
     act(() => result.current.claimQuest('hunter')); // legitimate
     const coinsAfterFirst = useGameStore.getState().coins;
-    GameMethods.grantXP.mockClear();
 
     act(() => result.current.claimQuest('hunter')); // repeat — already claimed
 
-    expect(GameMethods.grantXP, 'a repeat claim must not re-pay').not.toHaveBeenCalled();
+    expect(useGameStore.getState().totalXP, 'a repeat claim must not re-pay').toBe(75);
     expect(useGameStore.getState().coins).toBe(coinsAfterFirst);
   });
 

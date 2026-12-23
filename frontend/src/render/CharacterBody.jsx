@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Outlines } from './Outlines.jsx';
@@ -12,12 +12,13 @@ import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
+import { heldByIce } from '../game/freeze.js';
 import { isCreatureType } from '../game/creatureIds.js';
 import { canCrawl } from './crawling.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useShadersBuilt } from './useShadersBuilt.js';
-import { RankWear, rankWear } from './RankWear.tsx';
+import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.js';
@@ -126,6 +127,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
   const me = useRef({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0 }).current;
@@ -153,7 +155,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.z = _at.z;
     }
     const wnow = worldNow();
-    if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
+    if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
     if (crustRef.current) {
       const on = !!entity?.crusted;

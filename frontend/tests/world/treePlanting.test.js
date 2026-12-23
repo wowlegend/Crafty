@@ -5,6 +5,7 @@ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { hearthDistance, HEARTH_CLEAR } from '../../src/world/homeAnchor.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { PLANTED_KINDS } from '../../src/world/treeKinds.js';
 
 const world = (seed) => {

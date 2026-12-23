@@ -13,6 +13,7 @@ const fakeCtx = () => {
     currentTime: 0,
     destination,
     createGain: () => fakeNode(),
+    createBiquadFilter: () => ({ ...fakeNode(), frequency: fakeParam() }),
     createDynamicsCompressor: () => ({
       ...fakeNode(),
       threshold: fakeParam(), knee: fakeParam(), ratio: fakeParam(), attack: fakeParam(), release: fakeParam(),
@@ -25,13 +26,15 @@ describe('createMasterBus — the single mix bus + limiter (SFX overhaul)', () =
     expect(createMasterBus(null)).toBeNull();
     expect(createMasterBus(undefined)).toBeNull();
   });
-  it('builds gain(input) -> limiter -> destination', () => {
+  it('builds gain(input) -> the air -> limiter -> destination, the air letting everything through', () => {
     const ctx = fakeCtx();
     const bus = createMasterBus(ctx);
     expect(bus).toBeTruthy();
     expect(bus.input).toBeTruthy();
     expect(bus.limiter).toBeTruthy();
-    expect(bus.input._conns).toContain(bus.limiter);     // input -> limiter
+    expect(bus.input._conns).toEqual([bus.air]);
+    expect(bus.air._conns).toEqual([bus.limiter]);
+    expect(bus.air.frequency._calls).toEqual([[20000, 0]]);
     expect(bus.limiter._conns).toContain(ctx.destination); // limiter -> destination
   });
   it('takes the world through one gain into the limiter and the soundtrack through another beside it', () => {
