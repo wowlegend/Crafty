@@ -1,8 +1,8 @@
 // deck.ts — walking about the ship, pure, in her own space (shipShape.js): the planks, the steps, the rails that keep a
 // sailor aboard and what stands about on deck. The Player loop hands it the walk's own step in place of the swept
 // controller's, so the deck is as steady under the feet at thirty metres a second as at the dock.
-import { DECK, HELM, MAST, RAIL, STERN_Z, WHEEL, deckAt, halfBeam } from './shipShape.js';
-import { SOLIDS } from './shipRig.js';
+import { DECK, HELM, MAST, RAIL, STERN_Z, WHEEL, deckAt, halfBeam } from './shipShape.ts';
+import { SOLIDS } from './shipRig.ts';
 
 export interface Footing { x: number; y: number; z: number; grounded: boolean }
 

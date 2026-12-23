@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { FISH, livesHere, shares, takeBait } from './fish.js';
-import { writeCatch, liveBook } from './book.js';
-import { castSpot } from './castSpot.js';
-import { cast, pressLine, stepLine, CAST } from './line.js';
+import { FISH, livesHere, shares, takeBait } from './fish.ts';
+import { writeCatch, liveBook } from './book.ts';
+import { castSpot } from './castSpot.ts';
+import { cast, pressLine, stepLine, CAST } from './line.ts';
 
 const dice = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
 const SHORE = { depth: 2, fresh: false, night: false, storm: false };

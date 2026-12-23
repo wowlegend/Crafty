@@ -36,7 +36,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.ts';
 import { leadsWorld } from './net/role.ts';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and

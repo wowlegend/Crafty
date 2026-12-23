@@ -17,18 +17,18 @@ import { getInput } from '../input/inputState.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { riding } from '../pets/ride.ts';
-import { travelPose } from '../travel/travel.js';
+import { travelPose } from '../travel/travel.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { takeBait } from './fish.js';
-import { writeCatch } from './book.js';
-import { cast as castLine, pressLine, stepLine } from './line.js';
-import { fishPose } from './fishPose.js';
-import { castSpot } from './castSpot.js';
+import { takeBait } from './fish.ts';
+import { writeCatch } from './book.ts';
+import { cast as castLine, pressLine, stepLine } from './line.ts';
+import { fishPose } from './fishPose.ts';
+import { castSpot } from './castSpot.ts';
 import { FISHING_STRINGS } from './strings.js';
 import { FISHING_VOICES } from './voices.js';
-import { FishingAir, FishingView } from './scene.jsx';
+import { FishingAir, FishingView } from './scene.tsx';
 import { CatchCard, LineGauge } from './hud.jsx';
 
 const STRAY_M = 5; // walking this far from where the cast was made pulls the line in

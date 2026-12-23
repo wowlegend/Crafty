@@ -15,7 +15,7 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { loadPanels } from '../ui/panels/lazyPanels.js';
-import { requestGameLock } from '../input/pointerLock.js';
+import { requestGameLock } from '../input/pointerLock.ts';
 import { setLookbookPassesOff } from '../render/lookbookState.js';
 
 /** Register every hook and expose window.__craftyTest. The two setters are App's panel flags, held in React state. */

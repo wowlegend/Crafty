@@ -9,7 +9,7 @@ import { Icon, Key } from '../../ui/primitives/index.ts';
 import { Standstill } from '../../ui/Standstill.jsx';
 import { useHudMode } from '../../ui/hudLayout.js';
 import { getInput } from '../../input/inputState';
-import { isInputLive } from '../../input/inputLive.js';
+import { isInputLive } from '../../input/inputLive.ts';
 import { useActiveInput } from '../../input/useActiveInput';
 import { GameMethods } from '../../GameMethods';
 import { useGameSounds } from '../../SoundManager';

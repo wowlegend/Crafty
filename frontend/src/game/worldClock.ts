@@ -15,7 +15,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
-import { gameIsUp } from '../input/inputLive.js';
+import { gameIsUp } from '../input/inputLive.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.ts';
 import { frameStep } from './frameStep.ts';

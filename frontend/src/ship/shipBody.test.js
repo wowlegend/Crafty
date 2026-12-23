@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { BOOM_Y, DECK, MAST, RAIL, STEPS, STERN_Z, BOW_Z, deckAt, halfBeam } from './shipShape.js';
-import { COILS, SOLIDS } from './shipRig.js';
-import { makeCloth, moveCloth } from './sailCloth.js';
+import { BOOM_Y, DECK, MAST, RAIL, STEPS, STERN_Z, BOW_Z, deckAt, halfBeam } from './shipShape.ts';
+import { COILS, SOLIDS } from './shipRig.ts';
+import { makeCloth, moveCloth } from './sailCloth.ts';
 
 // The deck a player walks on is shipShape.js's formula; the deck they see is the model. Where the two part, they sink into
 // the planks or stand on air, and no other check would say so.

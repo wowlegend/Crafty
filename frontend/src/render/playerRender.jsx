@@ -3,8 +3,8 @@
 // view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
-import { lineHand, travelPose } from '../travel/travel.js';
-import { fishPose } from '../fishing/fishPose.js';
+import { lineHand, travelPose } from '../travel/travel.ts';
+import { fishPose } from '../fishing/fishPose.ts';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SPELL_COLORS } from '../GameSystems';

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.ts';
-import { gameIsUp } from '../input/inputLive.js';
+import { gameIsUp } from '../input/inputLive.ts';
 import { getInput } from '../input/inputState.ts';
 import { cutAt, endShot, type Spot } from '../missions/shot.ts';
 

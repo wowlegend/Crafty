@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HOOK, AIM_RINGS, throwHook, biteHook, stepHaul, stepFling, mantle } from './hook.js';
+import { HOOK, AIM_RINGS, throwHook, biteHook, stepHaul, stepFling, mantle } from './hook.ts';
 
 const wall = (x, y, z) => ({ x, y, z, nx: 0, ny: 0, nz: 1 });
 /** Ride `h` from `from` until it ends; returns how it ended, where, and how long it took. */

@@ -3,7 +3,7 @@
 // it early. render/shotView.ts moves the camera.
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.ts';
-import { blockingSurfaceUp } from '../input/inputLive.js';
+import { blockingSurfaceUp } from '../input/inputLive.ts';
 
 export interface Spot { x: number; y: number; z: number }
 /** One cut: the camera goes from `from` to `to` looking at `look`, then `lookTo`, over `ms`, with `title` (a

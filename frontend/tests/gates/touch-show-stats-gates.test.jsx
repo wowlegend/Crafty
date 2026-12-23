@@ -25,7 +25,7 @@ const seen = { showStats: undefined };
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
 vi.mock('../../src/render/postChain.jsx', () => ({}));
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const ROAR = ASPECT_VERBS.find((a) => a.verb === 'roar');
 const presses = [];

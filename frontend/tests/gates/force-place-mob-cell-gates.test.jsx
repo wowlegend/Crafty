@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { routeMouseVerb } from '../../src/input/verbRouter.js';
+import { routeMouseVerb } from '../../src/input/verbRouter.ts';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';

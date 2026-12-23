@@ -39,7 +39,7 @@ const withAspects = (unlocked) => {
 };
 
 // isTouchUIMode() decides whether the overlay renders at all; force it on for the test.
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

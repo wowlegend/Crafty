@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { attachPointerLook } from '../input/pointerLook';
+import { attachPointerLook } from '../input/pointerLook.ts';
 
 // PointerLook -- mounts the desktop pointer-lock camera-look handler (attachPointerLook) while playing;
 // disabled in capture mode + renders nothing (returns null). Extracted VERBATIM from GameScene.jsx

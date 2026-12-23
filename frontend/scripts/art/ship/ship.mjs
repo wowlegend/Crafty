@@ -2,8 +2,8 @@
 // body (all that never moves), glow (lit glass), and one mesh for each thing the game turns, about its own pivot.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.js';
-import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.js';
+import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.ts';
+import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.ts';
 import { Mesh, along, box, clamp, clay, curve, lathe, mirrored, mix, move, plank, plate, rnd, slack, smooth, stuff, sweep, tube, v3 } from './kit.mjs';
 import { KEEL_Y, bowStations, deckOf, hull, hullNormal, railTop, sheer, stations, sternHalf, sternZ, transom } from './hull.mjs';
 

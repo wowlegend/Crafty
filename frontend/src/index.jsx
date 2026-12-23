@@ -64,7 +64,7 @@ import { parseLookbookParam } from './render/lookbookState.js';
 import { loadNightWhenBuilt } from './night/nightLoader.ts';
 import { loadMissionsSurely } from './missions/missionLoader.ts';
 import { loadShipSurely } from './ship/loader.ts';
-import { loadFishingSurely } from './fishing/fishingLoader.js';
+import { loadFishingSurely } from './fishing/fishingLoader.ts';
 import { loadCreatures } from './creatures/creatureLoader.js';
 import { robotEyes } from './robotEyes.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';

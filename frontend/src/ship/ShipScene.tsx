@@ -6,8 +6,8 @@ import { CuboidCollider, CylinderCollider, RigidBody, type RapierRigidBody } fro
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
-import { ShipBody } from './ShipBody.jsx';
-import { MAST } from './shipShape.js';
+import { ShipBody } from './ShipBody.tsx';
+import { MAST } from './shipShape.ts';
 import { look, shipHull, turn } from './ship.ts';
 import { Wake } from './Wake.tsx';
 

@@ -1,6 +1,6 @@
 // TouchSlot.tsx — the touch controls, for a device that is touched. A desktop never downloads them.
 import React, { lazy, Suspense, type ComponentProps } from 'react';
-import { isTouchDevice } from '../input/touchDevice.js';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 
 const load = () => import('./TouchControls.jsx');

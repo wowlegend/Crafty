@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
