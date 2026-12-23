@@ -2,7 +2,7 @@
 // installed by render/webgpuRenderer.js). The WebGL fallback gets these trees plain: the same shapes in three's own
 // lambert, a leaf cut out of the first painted layer, no wind and no cross-fade.
 import * as THREE from 'three';
-import type { Draw } from './forest.ts';
+import type { Draw, Tree } from './forest.ts';
 import type { FoliageLayers, FoliageTextures } from './foliage.ts';
 import { PiecePool, drawPiece, type PiecedMesh, type Shape } from '../pieces.ts';
 import { drawsPieces } from '../quickDraws.ts';
@@ -25,6 +25,8 @@ export interface PoolPainter {
   meshes: [stand: PiecedMesh, cast: PiecedMesh];
   /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow, and after them the near two without their leaves, for the
    *  draws that are `leafy`: theirs are drawn as leaves (render/sward). True when a new shape casts. */
+  /** One tree by itself, in a mesh of its own that may be turned. */
+  one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh;
   all(draws: readonly Draw[], grownOf: (shape: string) => readonly Grown[] | null | undefined, leafy?: (d: Draw) => boolean): boolean;
   dispose(): void;
 }
@@ -32,6 +34,7 @@ export interface PoolPainter {
 export interface PlainPainter {
   casts: 'itself';
   uniforms: null;
+  one(grown: Grown, tree: Pick<Tree, 'data'>): THREE.Mesh;
   /** With nothing in it yet. */
   mesh(grown: Grown): THREE.Mesh;
   /** Put this frame's trees in it. */
@@ -59,6 +62,17 @@ export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolP
     casts: 'apart',
     uniforms: body.uniforms,
     meshes: [stand, cast],
+    one(grown, tree) {
+      const g = new THREE.InstancedBufferGeometry(), place = new THREE.InterleavedBuffer(grown.place, 5), look = new THREE.InterleavedBuffer(grown.look, 16);
+      g.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(place, 2, 3));
+      ['facing', 'tint', 'sway', 'skin'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(look, 4, i * 4, true)));
+      ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(tree.data.slice(i * 4, i * 4 + 4)), 4)));
+      g.setIndex(new THREE.BufferAttribute(grown.index, 1));
+      g.instanceCount = 1;
+      const mesh = new THREE.Mesh(g, body);
+      mesh.castShadow = mesh.receiveShadow = true;
+      return mesh;
+    },
     all(draws, grownOf, leafy = () => false) {
       let n = 0, fresh = false;
       stand.pieces.count = cast.pieces.count = 0;
@@ -120,9 +134,14 @@ function plainPainter(levels: LeafLevel[]): PlainPainter {
     g.setIndex(new THREE.BufferAttribute(a.index, 1));
     return g;
   };
-  return {
+  const plain: PlainPainter = {
     casts: 'itself',
     uniforms: null,
+    one(grown, tree) {
+      const mesh = plain.mesh(grown);
+      plain.fill(mesh, { trees: [tree as Tree], shares: [1], count: 1 });
+      return mesh;
+    },
     mesh(grown) {
       const mesh = new THREE.InstancedMesh(plainGeometry(grown), body, ROOM);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -146,4 +165,5 @@ function plainPainter(levels: LeafLevel[]): PlainPainter {
     },
     dispose() { map.dispose(); body.dispose(); },
   };
+  return plain;
 }
