@@ -56,7 +56,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [giant, setGiant] = useState(() => weaponMoves(weaponNow()).giant);
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, float: 0, head: 1.2 });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -132,6 +132,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
+      // At the top of the water its head is out, whatever the waves do; under it, it is where it is.
+      const face = doing === 'swim' ? playerFight.face : null;
+      if (doing === 'swim') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); w.head += (_v.y - soles - w.head) * (1 - Math.exp(-dt * 1.5)); }
+      w.float += ((face === null ? 0 : Math.max(-0.6, Math.min(1.4, face + 0.14 - soles - w.head))) - w.float) * (1 - Math.exp(-dt * 9));
+      g.position.y += w.float;
       if (me.move?.live.length) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
       fx.shown.space = null; fx.shown.of = null;
     } else {
