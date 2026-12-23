@@ -297,9 +297,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     const placeRef = useRef({ x: 0, y: 0, z: 0, yaw: 0, vy: 0 });
     const leanRef = useRef({ pitch: 0, roll: 0 });
 
-    // The world ms the kill was first drawn at, while the slain dragon collapses (null otherwise).
-    const dyingAtRef = useRef(null);
-
     useFrame((state, rawDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
         const delta = worldDelta(rawDelta);
@@ -313,23 +310,25 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             }
             bossCombat.active = false;
             bossCombat.move = null;
-            if (dyingAtRef.current === null) {
-                dyingAtRef.current = worldNow();
+            if (!bossCombat.dyingAt) {
+                bossCombat.dyingAt = worldNow();
                 useGameStore.getState().playSpatialSound?.('death:dragon', bossPositionRef.current, 1, DRAGON_HEARD_M);
             }
-            bossCombat.dyingAt = dyingAtRef.current;
-            const k = dragonCollapse(worldNow() - dyingAtRef.current);
+            const k = dragonCollapse(worldNow() - bossCombat.dyingAt);
             const [bx, by, bz] = bossPositionRef.current;
             const gy = useGameStore.getState().getMobGroundLevel?.(bx, bz);
-            const floor = Number.isFinite(gy) ? gy + 1.5 : by;
+            // The authored body dies by its own clip (render/dragonPose.js), level and on the ground; the boxes tip over.
+            const lies = bodyReady ? LANDED_Y : 1.5;
+            const floor = Number.isFinite(gy) ? gy + lies : by;
             const mesh = meshRef.current;
             // It falls toward the ground below it, never up into the air.
             mesh.position.set(bx, by - Math.max(0, by - floor) * k.fall, bz);
-            mesh.rotation.x = k.pitch;
+            mesh.rotation.x = bodyReady ? leanRef.current.pitch * (1 - k.fall) : k.pitch;
+            mesh.rotation.z = leanRef.current.roll * (1 - k.fall);
             poseWings(leftWingRef.current, rightWingRef.current, k.wingZ);
             return;
         }
-        dyingAtRef.current = null;
+        bossCombat.dyingAt = 0;
         if (!bossActive || !bossPositionRef?.current || !meshRef.current) {
             // Clean up any remaining visual effects if boss becomes inactive
             if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {

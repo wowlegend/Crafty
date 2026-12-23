@@ -8,7 +8,7 @@ import { STAGGER_MS } from '../game/perfectDodge.js';
 import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
-import { SLOWMO, slowMoAllowed } from '../game/slowMo.js';
+import { DRAGON_DEATH_S, SLOWMO, slowMoAllowed, slowMoLost } from '../game/slowMo.js';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.js';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.js';
@@ -57,6 +57,10 @@ function overLair() {
 /** With nobody at its lair for this long, world ms, the dragon goes back to it and the fight waits there. */
 export const LEAVES_MS = 8000;
 
+/** From the killing blow until the slain dragon is gone, page ms: the freeze, its death clip on the world's clock, which the
+ *  slow motion holds back, and a breath over the body. VICTORY pauses the world, so it waits for the end of this too. */
+export const DYING_MS = HITSTOP.boss + slowMoLost(1 + SLOWMO.ms, 1) + DRAGON_DEATH_S * 1000 + 900;
+
 /** The arrival on this screen: the call, the freeze, the swell and the shake, none of them in a capture. */
 function entrance(tier) {
     const s = useGameStore.getState();
@@ -86,7 +90,7 @@ function slain(tier) {
         }],
         ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
         // VICTORY for the FIRST dragon only, by the tier it had when it fell.
-        ['victory', () => { if (tier === 0) useGameStore.setState({ victoryPending: true }); }],
+        ['victory', () => { if (tier === 0) setTimeout(() => useGameStore.setState({ victoryPending: true }), DYING_MS); }],
     ];
 }
 
@@ -306,12 +310,12 @@ export const useBossSystem = (playerLevel) => {
         bossKilledRef.current = true;
         const store = useGameStore.getState();
         runBossKillEffects([
-            // The slain dragon stays drawn, collapsing, through the hitstop and the slow motion: set in the same batch
+            // The slain dragon stays drawn while it dies: set in the same batch
             // as 'deactivate' so React never commits a frame with the dragon gone.
             ['dying', () => {
                 useGameStore.setState({ dragonDying: true });
                 clearTimeout(dyingTimer.current);
-                dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), HITSTOP.boss + SLOWMO.ms + 100);
+                dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), DYING_MS);
             }],
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => writeEncounter({ defeated: true })],
