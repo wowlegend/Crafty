@@ -1,4 +1,4 @@
-// smoothSurface.js — how the terrain material paints smooth ground (world/smoothMesher.js), in both materials.
+// smoothSurface.ts — how the terrain material paints smooth ground (world/smoothMesher.js), in both materials.
 //
 // Smooth ground has no faces to hang a tile on, so it is projected: the block texture array is sampled at the world
 // position along each axis the surface faces, and blended by how much it faces that axis (triplanar mapping). The
@@ -11,6 +11,7 @@
 // The GLSL here and the node twin in world/terrainNodeMaterial.js are generated from the constants below, and the
 // weight formula has a JS twin (smoothWeightsOf) that the gates run against the generated GLSL.
 import { FACE_ROLE, BLOCK_LAYER_COUNT, faceLayer } from './materialGrammar.js';
+import type { Triple } from '../types/place.ts';
 
 /** The exponent on |normal| before the weights are normalised: higher narrows the band where two projections blend. */
 export const SMOOTH_SHARPNESS = 4;
@@ -33,7 +34,7 @@ export const SMOOTH_MACRO_SCALE = 0.37;
 /** The second sample's turn, in radians: about 36 degrees, off both axes and off the diagonal. */
 export const SMOOTH_MACRO_ANGLE = 0.62;
 /** The second sample's shift, in tiles, so its texels do not line up with the first's at the world origin. */
-export const SMOOTH_MACRO_OFFSET = [0.37, 0.71];
+export const SMOOTH_MACRO_OFFSET = [0.37, 0.71] as const;
 /** The second sample's share of each projection. */
 export const SMOOTH_MACRO_SHARE = 0.5;
 
@@ -41,7 +42,7 @@ export const SMOOTH_MACRO_SHARE = 0.5;
  * The JS twin of the GLSL smoothMacro: where the second sample reads for a projection coordinate.
  * @internal the gates' oracle for the generated function.
  */
-export function smoothMacroUv([u, v]) {
+export function smoothMacroUv([u, v]: readonly [u: number, v: number]): [u: number, v: number] {
   const c = Math.cos(SMOOTH_MACRO_ANGLE);
   const s = Math.sin(SMOOTH_MACRO_ANGLE);
   return [(c * u - s * v) * SMOOTH_MACRO_SCALE + SMOOTH_MACRO_OFFSET[0], (s * u + c * v) * SMOOTH_MACRO_SCALE + SMOOTH_MACRO_OFFSET[1]];
@@ -51,7 +52,7 @@ export function smoothMacroUv([u, v]) {
  * The JS twin of the GLSL weights: the share of the x, y and z projections at a surface normal.
  * @internal the gates' oracle for the generated weight formula.
  */
-export function smoothWeightsOf([nx, ny, nz]) {
+export function smoothWeightsOf([nx, ny, nz]: Triple) {
   const len = Math.hypot(nx, ny, nz) || 1;
   const w0 = [nx, ny, nz].map((c) => Math.abs(c / len) ** SMOOTH_SHARPNESS);
   const sum0 = Math.max(w0[0] + w0[1] + w0[2], 1e-4);
@@ -64,7 +65,7 @@ export function smoothWeightsOf([nx, ny, nz]) {
  * The layers a smooth vertex of `block` shows: its top tile up the y projection, its underside tile on the sides.
  * @internal the gates' oracle for the generated FACE_LAYER lookups.
  */
-export function smoothLayersOf(block) {
+export function smoothLayersOf(block: number) {
   const b = Math.min(BLOCK_LAYER_COUNT - 1, Math.max(0, Math.round(block)));
   return { top: faceLayer(b, FACE_ROLE.top), side: faceLayer(b, FACE_ROLE.bottom) };
 }
@@ -79,14 +80,15 @@ export function smoothLayersOf(block) {
 export function smoothSurfaceGlsl() {
   const last = BLOCK_LAYER_COUNT - 1;
   const block = `clamp(int(color.r + 0.5), 0, ${last}) * 3`;
-  const f = (x) => x.toFixed(6);
+  const f = (x: number) => x.toFixed(6);
   const c = f(Math.cos(SMOOTH_MACRO_ANGLE));
   const sn = f(Math.sin(SMOOTH_MACRO_ANGLE));
   const k = f(SMOOTH_MACRO_SCALE);
   const [ox, oy] = SMOOTH_MACRO_OFFSET.map(f);
   // One projection: the metre tile and the turned, stretched copy of it, both read with explicit gradients, and read
   // at all only where the projection has a share (a real branch: the gradients are explicit, so it may split a quad).
-  const sample = (name, w, a, b, layer) => `vec3 ${name} = vec3(0.0);\nif (smoothW.${w} > 0.0) { ${name} = mix(`
+  type Axis = 'x' | 'y' | 'z';
+  const sample = (name: string, w: Axis, a: Axis, b: Axis, layer: 'smoothSide' | 'smoothUp') => `vec3 ${name} = vec3(0.0);\nif (smoothW.${w} > 0.0) { ${name} = mix(`
     + `pow(textureGrad(voxelTextures, vec3(vWorldPos.${a}, vWorldPos.${b}, ${layer}), smoothDx.${a}${b}, smoothDy.${a}${b}).rgb, vec3(2.2)), `
     + `pow(textureGrad(voxelTextures, vec3(smoothMacro(vWorldPos.${a}${b}), ${layer}), smoothMacroD(smoothDx.${a}${b}), smoothMacroD(smoothDy.${a}${b})).rgb, vec3(2.2)), `
     + `${SMOOTH_MACRO_SHARE.toFixed(2)}); }`;

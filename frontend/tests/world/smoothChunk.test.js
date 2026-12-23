@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { cubeBlocks, mergeMeshes, groundMask, isGround, clearGround, fieldInputs, slotOf, chunkSurface, chunkColumns } from '../../src/world/smoothChunk.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
-import { SPAN, APRON, SMOOTH, CUBE, AIR, fieldIndex } from '../../src/world/smoothMesher.js';
+import { SPAN, APRON, SMOOTH, CUBE, AIR, fieldIndex } from '../../src/world/smoothMesher.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, CHUNK_VOLUME } from '../../src/world/chunkLayout.ts';
 
 // World W2 U2: which cells are ground, what the cube mesher is left with, and what a chunk assumes of a neighbour not

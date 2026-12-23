@@ -2,15 +2,15 @@
 // chunk's while its mesh is drawn, and the tree field (render/trees/forest.js, loaded later) places them. Kept apart from
 // the field so the boot code holds a Map and a counter, not the forest.
 export function createLoadedTrees() {
-  const chunks = new Map();
+  const chunks = new Map<string, Float32Array>();
   return {
     chunks,
     version: 0,
-    set(key, trees) {
+    set(key: string, trees: Float32Array) {
       chunks.set(key, trees);
       this.version += 1;
     },
-    delete(key) {
+    delete(key: string) {
       if (chunks.delete(key)) this.version += 1;
     },
   };

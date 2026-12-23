@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildField, smoothMesh, fieldIndex, SPAN, APRON, AIR, SMOOTH, CUBE,
-} from '../../src/world/smoothMesher.js';
+} from '../../src/world/smoothMesher.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 
 // SMOOTH LAND (World W2 U1; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md). Driven on synthetic

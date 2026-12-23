@@ -34,7 +34,7 @@ import {
   FAR_SKIRT, HORIZON_OUTER, HORIZON_RECENTRE, HORIZON_RINGS, HORIZON_SECTORS, horizonInnerRadius,
 } from './farField.js';
 import { travelPose } from '../travel/travel.js';
-import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
+import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { aerialGlsl } from '../render/aerialPerspective.js';
 import { landGradeGlsl } from '../render/landGrade.js';
 import { cloudShadowGlsl } from '../render/cloudField.js';

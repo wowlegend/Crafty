@@ -1,4 +1,4 @@
-// caveCull.js — what of a chunk lies out of sight underground, for a renderer that wants to skip it. Two answers, both
+// caveCull.ts — what of a chunk lies out of sight underground, for a renderer that wants to skip it. Two answers, both
 // from the chunk's cells alone, worked out by the terrain worker with the mesh:
 //
 //  - SKY REACH: which air is joined to the open sky, cell face to cell face, inside the chunk and its two columns of
@@ -21,14 +21,14 @@ import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.ts';
 const COLUMN_WORDS = CHUNK_HEIGHT / 32;
 
 /** Fills bits up through `air` from the ones in `v`, 32 cells in five steps. */
-const fillUp = (v, air) => {
+const fillUp = (v: number, air: number) => {
   v |= air & (v << 1); air &= air << 1;
   v |= air & (v << 2); air &= air << 2;
   v |= air & (v << 4); air &= air << 4;
   v |= air & (v << 8); air &= air << 8;
   return v | (air & (v << 16));
 };
-const fillDown = (v, air) => {
+const fillDown = (v: number, air: number) => {
   v |= air & (v >>> 1); air &= air >>> 1;
   v |= air & (v >>> 2); air &= air >>> 2;
   v |= air & (v >>> 4); air &= air >>> 4;
@@ -42,14 +42,14 @@ let queue = new Int32Array(0), queued = new Uint8Array(0);
  * Which air is joined to the sky. `ground` holds one bit a cell, set where it is solid, by column: word (z * span + x) *
  * 8 + (y >> 5), bit y & 31. The cells from `height` up are sky. Writes `out`, laid out the same, and returns it.
  */
-export function skyReach(ground, span, height, out) {
+export function skyReach(ground: Uint32Array, span: number, height: number, out: Uint32Array) {
   const columns = span * span, words = (height + 31) >> 5;
   if (queue.length < columns) { queue = new Int32Array(columns); queued = new Uint8Array(columns); }
   // The cells of the last word past `height`: air, and joined to the sky.
   const over = height & 31 ? -1 << (height & 31) : 0;
-  const airOf = (c, w) => ~ground[c * COLUMN_WORDS + w] | (w === words - 1 ? over : 0);
+  const airOf = (c: number, w: number) => ~ground[c * COLUMN_WORDS + w] | (w === words - 1 ? over : 0);
   /** Joins to what is reached in column c the air over and under it. */
-  const spread = (c) => {
+  const spread = (c: number) => {
     const at = c * COLUMN_WORDS;
     let carry = 0;
     for (let w = 0; w < words; w++) {
@@ -72,7 +72,7 @@ export function skyReach(ground, span, height, out) {
     spread(c);
     queue[c] = c; queued[c] = 1;
   }
-  const into = (c, n) => {
+  const into = (c: number, n: number) => {
     let more = 0;
     for (let w = 0; w < words; w++) {
       const add = out[c * COLUMN_WORDS + w] & airOf(n, w) & ~out[n * COLUMN_WORDS + w];
@@ -100,14 +100,14 @@ export function skyReach(ground, span, height, out) {
 }
 
 /** The six faces of a section, as the masks number them. */
-export const FACE = Object.freeze({ west: 0, east: 1, down: 2, up: 3, north: 4, south: 5 }); // -x +x -y +y -z +z
+export const FACE = { west: 0, east: 1, down: 2, up: 3, north: 4, south: 5 } as const; // -x +x -y +y -z +z
 /** Metres of a section's height; a chunk has CHUNK_HEIGHT / SECTION_HEIGHT of them, from y 0 up. */
 export const SECTION_HEIGHT = 16;
 /** Every pair of faces joined: a section of open air. */
 export const ALL_JOINED = 0x7fff;
 
 /** The bit of a section's mask for faces a and b, either way round: 01 02 03 04 05 12 13 14 15 23 24 25 34 35 45. */
-export function pairBit(a, b) {
+export function pairBit(a: number, b: number) {
   const lo = Math.min(a, b), hi = Math.max(a, b);
   return 1 << (lo * (11 - lo) / 2 + hi - lo - 1);
 }
@@ -126,7 +126,7 @@ const rowStack = new Int32Array(ROWS * CHUNK_SIZE), bitStack = new Int32Array(RO
  * The section masks of a chunk's blocks (chunkLayout.js voxelIndex), from y 0 up: bit pairBit(a, b) set where a path of
  * air and water, cell face to cell face, joins faces a and b of the section.
  */
-export function sectionMasks(blocks) {
+export function sectionMasks(blocks: Uint8Array) {
   const out = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT);
   const words = new Uint32Array(blocks.buffer, blocks.byteOffset, blocks.length >> 2);
   const perSection = words.length / out.length;
@@ -153,7 +153,7 @@ function joinedFaces() {
   for (let start = 0; start < ROWS && mask !== ALL_JOINED; start++) {
     while (open[start] !== 0) {
       let faces = 0, n = 0;
-      const push = (r, bits) => { bits &= open[r]; if (bits !== 0) { rowStack[n] = r; bitStack[n++] = bits; } };
+      const push = (r: number, bits: number) => { bits &= open[r]; if (bits !== 0) { rowStack[n] = r; bitStack[n++] = bits; } };
       push(start, open[start] & -open[start]);
       while (n > 0) {
         const r = rowStack[--n];

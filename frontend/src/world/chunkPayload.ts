@@ -1,15 +1,16 @@
-// chunkPayload.js — a chunk's mesh as the terrain worker posts it: the mesher's arrays in the smallest types that hold them
+// chunkPayload.ts — a chunk's mesh as the terrain worker posts it: the mesher's arrays in the smallest types that hold them
 // exactly, and what the main thread would otherwise work out from them. Pure, so node tests drive it. Every array is
 // posted with its buffer in the transfer list, so it must be this message's alone and no view of a longer one.
 import { CHUNK_HEIGHT } from './chunkLayout.ts';
-import { ALL_JOINED, SECTION_HEIGHT } from './caveCull.js';
+import { ALL_JOINED, SECTION_HEIGHT } from './caveCull.ts';
+import type { LandMesh } from './mesher.ts';
 
 /** The most vertices 16-bit indices reach: 0xFFFF itself restarts a primitive in WebGL2. */
 const MAX_VERTICES_16 = 0xffff;
 
 /** `indices` in 16 bits where the mesh has few enough vertices, which every chunk of generated ground does: half the bytes
  *  on the GPU. Rapier copies either into its own 32-bit array. */
-export function packIndices(indices, vertices) {
+export function packIndices(indices: Uint32Array, vertices: number) {
   return vertices <= MAX_VERTICES_16 ? new Uint16Array(indices) : indices;
 }
 
@@ -18,12 +19,12 @@ export function packIndices(indices, vertices) {
  * smooth ground's are all 0. Both renderers read a Float16Array attribute as floats (three r187); an engine without one
  * keeps 32 bits.
  */
-export function packUvs(uvs) {
+export function packUvs(uvs: Float32Array) {
   return globalThis.Float16Array ? new globalThis.Float16Array(uvs) : uvs;
 }
 
-/** A mesh's bounding sphere [x, y, z, r], as THREE.BufferGeometry.computeBoundingSphere finds it: about the middle of its box. */
-export function boundingSphere(positions) {
+/** A mesh's bounding sphere, as THREE.BufferGeometry.computeBoundingSphere finds it: about the middle of its box. */
+export function boundingSphere(positions: Float32Array): [x: number, y: number, z: number, r: number] {
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < positions.length; i += 3) {
     const x = positions[i], y = positions[i + 1], z = positions[i + 2];
@@ -48,7 +49,7 @@ export function boundingSphere(positions) {
  * start in `indices` and `sections` the section masks (world/caveCull.js); cube ground is not split, so all of it is
  * surface and every section open.
  */
-export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, sections = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT).fill(ALL_JOINED) }) {
+export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, sections = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT).fill(ALL_JOINED) }: LandMesh & { sections?: Uint16Array }) {
   return {
     positions, normals, colors, uvs: packUvs(uvs), indices: packIndices(indices, positions.length / 3), ao,
     surfaceIndexCount, sections, sphere: boundingSphere(positions),

@@ -7,7 +7,7 @@ import { routeMouseVerb } from '../../src/input/verbRouter.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { snapMob } from '../../src/game/localPath.js';
 
 /**

@@ -10,7 +10,7 @@ export const BEACON_GONE_M = 40;
 export const BEACON_FULL_M = 120;
 
 /** PURE. The share of a beam's opacity at `dist` metres (horizontal) from its target: 0 near, 1 far, smooth between. */
-export function beaconFade(dist) {
+export function beaconFade(dist: number) {
   const t = Math.min(1, Math.max(0, (dist - BEACON_GONE_M) / (BEACON_FULL_M - BEACON_GONE_M)));
   return t * t * (3 - 2 * t);
 }

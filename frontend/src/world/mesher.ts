@@ -1,4 +1,4 @@
-// mesher.js — the greedy voxel mesher, in a module of its own apart from terrain.worker.js.
+// mesher.ts — the greedy voxel mesher, in a module of its own apart from terrain.worker.js.
 //
 // WHY IT IS HERE. The worker has zero exports and assigns `self.onmessage` at module scope
 // (`terrain.worker.js:38`), so under vitest's `environment: 'node'` importing it throws before any test
@@ -14,6 +14,20 @@
 import { cornerAO } from './vertexAO.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.ts';
 
+/** A piece of a chunk as triangles, in chunk-local coordinates; exact-length arrays, safe to transfer. */
+export interface LandMesh {
+  positions: Float32Array;
+  normals: Float32Array;
+  /** r: the block; g: the biome; b: 1 on smooth ground, 0 on a block's face. */
+  colors: Float32Array;
+  uvs: Float32Array;
+  /** Each vertex's open sky, 0 to 3. */
+  ao: Float32Array;
+  indices: Uint32Array;
+  /** The indices before it draw what is on air joined to the sky, the rest the caves' (caveCull.ts). */
+  surfaceIndexCount?: number;
+}
+
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
 // type + dir, which is exactly why AO and biome could not be in it.
 const mask = new Uint32Array(CHUNK_SIZE * CHUNK_HEIGHT);
@@ -26,7 +40,7 @@ const CORNER_SV = [-1, -1, 1, 1];
 // it are solid: bit (dv + 1) * 3 + (du + 1) for the cell at (du, dv) from it. The ONE place a level is worked out, so
 // the merge key and the emitted corners cannot disagree.
 const AO_OF = Uint8Array.from({ length: 512 }, (_, around) => {
-  const solid = (du, dv) => (around >> ((dv + 1) * 3 + du + 1)) & 1;
+  const solid = (du: number, dv: number) => (around >> ((dv + 1) * 3 + du + 1)) & 1;
   let levels = 0;
   for (let k = 0; k < 4; k++) {
     const su = CORNER_SU[k], sv = CORNER_SV[k];
@@ -47,7 +61,7 @@ const WATER4 = 0x09090909;
 
 /** Fills the three views from `blocks`; the layers holding a solid cell are [solidFrom, solidTo). */
 let solidFrom = 0, solidTo = 0;
-function readOccupancy(blocks) {
+function readOccupancy(blocks: Uint8Array) {
   // Only the layers the last chunk marked can hold a bit.
   ALONG_X.fill(0, solidFrom * CHUNK_SIZE, solidTo * CHUNK_SIZE);
   ALONG_Z.fill(0, solidFrom * CHUNK_SIZE, solidTo * CHUNK_SIZE);
@@ -89,8 +103,8 @@ let uvBuf = new Float32Array(quadCap * 8);
 let aoBuf = new Float32Array(quadCap * 4);
 let idxBuf = new Uint32Array(quadCap * 6);
 
-function resize(cap, keep) {
-  const next = (buf, per) => { const out = new buf.constructor(cap * per); if (keep) out.set(buf); return out; };
+function resize(cap: number, keep: boolean) {
+  const next = <T extends Float32Array | Uint32Array>(buf: T, per: number) => { const out = new (buf.constructor as new (length: number) => T)(cap * per); if (keep) out.set(buf); return out; };
   posBuf = next(posBuf, 12);
   nrmBuf = next(nrmBuf, 12);
   colBuf = next(colBuf, 12);
@@ -100,7 +114,7 @@ function resize(cap, keep) {
   quadCap = cap;
 }
 
-function ensureQuads(quads) {
+function ensureQuads(quads: number) {
   if (quads <= quadCap) return;
   let cap = quadCap;
   while (cap < quads) cap *= 2;
@@ -123,9 +137,9 @@ const NORMALS = [[1, 0, 0, -1, 0, 0], [0, 1, 0, 0, -1, 0], [0, 0, 1, 0, 0, -1]];
 const KEY_CORNER = [0, 3, 1, 2];
 
 /** Bits u - 1, u and u + 1 of a 16-bit row, as bits 0, 1 and 2. */
-const around16 = (row, u) => ((row << 1) >> u) & 7;
+const around16 = (row: number, u: number) => ((row << 1) >> u) & 7;
 /** The same of column `c` of ALONG_Y. */
-function around256(c, u) {
+function around256(c: number, u: number) {
   const base = c * COLUMN_WORDS, w = u >> 5, b = u & 31;
   let bits = b === 0 ? (ALONG_Y[base + w] << 1) & 7 : (ALONG_Y[base + w] >>> (b - 1)) & 7;
   if (b === 0 && w > 0) bits |= ALONG_Y[base + w - 1] >>> 31;
@@ -135,7 +149,7 @@ function around256(c, u) {
 
 /** Which of the 3x3 cells of layer `ad` of sweep axis `d` round in-plane (cu, cv) are solid: AO_OF's index. A cell
  *  outside the chunk is air. */
-function solidAround(d, ad, cu, cv) {
+function solidAround(d: number, ad: number, cu: number, cv: number) {
   if (d === 0) {
     if (ad < 0 || ad >= CHUNK_SIZE) return 0;
     const c = cv * CHUNK_SIZE + ad;
@@ -155,7 +169,8 @@ function solidAround(d, ad, cu, cv) {
 // walks, in the order the cells are emitted in (v, then u).
 const ROW_CV = new Int16Array(CHUNK_HEIGHT), ROW_U0 = new Int16Array(CHUNK_HEIGHT), ROW_BITS = new Int32Array(CHUNK_HEIGHT);
 
-export function generateMesh(cx, cz, blocks, biomeIds) {
+/** The cubes of a chunk's blocks; `biomeIds` one a column. */
+export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeIds?: Uint8Array | null): LandMesh {
   let quads = 0;
   readOccupancy(blocks);
 
@@ -171,7 +186,7 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
   //    corner c0, which for four of six directions lies OUTSIDE the quad.
   // The face's column is the SOLID block's, which is inside the chunk by construction (a cell outside the chunk is air,
   // and a face needs a solid side). `at` is that block's slot, `dirFlag` 1 for a face toward +d and 2 toward -d.
-  function faceKey(d, q, cu, cv, at, dirFlag) {
+  function faceKey(d: number, q: number, cu: number, cv: number, at: number, dirFlag: number) {
     const biome = biomeIds ? biomeIds[at % CHUNK_AREA] : 0;
     return blocks[at] | (dirFlag << 8) | (AO_OF[solidAround(d, dirFlag === 1 ? q + 1 : q, cu, cv)] << 10) | (biome << 18);
   }
@@ -185,7 +200,7 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     const sizeU = u === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeV = v === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     // The block-array strides of one step along d, u and v, from chunkLayout.js's one definition.
-    const strideOf = (axis) => voxelIndex(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
+    const strideOf = (axis: number) => voxelIndex(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
     const sd = strideOf(d), su = strideOf(u), sv = strideOf(v);
     // The slices and rows that can hold a face: those beside or over a solid layer.
     const qFrom = d === 1 ? solidFrom - 1 : -1, qTo = d === 1 ? solidTo : CHUNK_SIZE;
@@ -198,7 +213,7 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
       // at q faces -d (Ocean.jsx owns the water's own surface, so water emits none; a seabed cell under water does). The
       // mask holds a key exactly where a face is, and the greedy pass zeroes every cell it takes, so it is all zeros here.
       let rows = 0;
-      const put = (cv, u0, a, b) => {
+      const put = (cv: number, u0: number, a: number, b: number) => {
         let faces = a ^ b;
         if (faces === 0) return;
         ROW_CV[rows] = cv; ROW_U0[rows] = u0; ROW_BITS[rows++] = faces;

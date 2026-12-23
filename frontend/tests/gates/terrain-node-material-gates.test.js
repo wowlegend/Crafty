@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
-import { generateMesh } from '../../src/world/mesher.js';
-import { packMesh } from '../../src/world/chunkPayload.js';
+import { generateMesh } from '../../src/world/mesher.ts';
+import { packMesh } from '../../src/world/chunkPayload.ts';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';

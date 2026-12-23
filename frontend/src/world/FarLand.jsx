@@ -13,7 +13,7 @@ import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.js';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches } from './farPatches.js';
 import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLandMaps.js';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.js';
-import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
+import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { skyFrameRef } from '../render/mood.js';
 import { FarTrees } from './FarTrees.jsx';
 

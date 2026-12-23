@@ -1,4 +1,4 @@
-// loadedChunks.js — WHICH CHUNKS ARE ON SCREEN, as one registry, and as a mask the far field can read.
+// loadedChunks.ts — WHICH CHUNKS ARE ON SCREEN, as one registry, and as a mask the far field can read.
 //
 // Terrain registers a chunk when its mesh mounts and drops it when the mesh unmounts; this Set is also what the
 // store's getGeneratedChunks hands to the spawner and the perf probe, so there is ONE loaded set, not a private
@@ -19,16 +19,16 @@ export { CHUNK_SIZE, chunkOf };
  */
 export const LOADED_MASK_SIZE = 64;
 
-const loaded = new Set();
+const loaded = new Set<string>();
 let version = 0;
 
-export function markChunkLoaded(key) {
+export function markChunkLoaded(key: string) {
   if (loaded.has(key)) return;
   loaded.add(key);
   version++;
 }
 
-export function markChunkUnloaded(key) {
+export function markChunkUnloaded(key: string) {
   if (loaded.delete(key)) version++;
 }
 
@@ -46,7 +46,7 @@ export function loadedChunksVersion() {
  * The mask around chunk (centreCx, centreCz): texel (i, j) is chunk (originX + i, originZ + j), stored at
  * data[j * size + i] — row j is v = (j + 0.5) / size in a DataTexture (flipY false). 255 = loaded.
  */
-export function buildLoadedMask(keys, centreCx, centreCz, size = LOADED_MASK_SIZE, out = new Uint8Array(size * size)) {
+export function buildLoadedMask(keys: Iterable<string>, centreCx: number, centreCz: number, size = LOADED_MASK_SIZE, out = new Uint8Array(size * size)) {
   const originX = centreCx - size / 2, originZ = centreCz - size / 2;
   out.fill(0);
   for (const key of keys) {

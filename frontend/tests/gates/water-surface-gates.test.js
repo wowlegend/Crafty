@@ -6,7 +6,7 @@ import { createWakes } from '../../src/render/waterWakes.js';
 import { createSplash } from '../../src/render/waterSplash.js';
 import { SWELL_MAX } from '../../src/render/waterNodes.js';
 import { transparentTargets } from '../../src/render/nodePostFx.jsx';
-import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
+import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';

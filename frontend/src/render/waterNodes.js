@@ -3,7 +3,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.js';
+import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.ts';
 import { WATER_TILE } from './waterTextures.js';
 import { SWELL, SWELL_DEPTH, POND_SWELL, STORM_SWELL } from '../world/waterSwell.ts';
 import { CALM_WAVES } from '../world/seaFace.ts';
