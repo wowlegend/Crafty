@@ -1,6 +1,6 @@
 /**
  * spells.ts: the four spells by the names a save and a friend's page know them by, and how a friend's flies here
- * (net/ui/FriendSpells.tsx). What a spell does is powers/spells.ts. Hues come from theme/tokens MAGIC, the one element colour.
+ * (net/partySync.ts). What a spell does is powers/spells.ts. Hues come from theme/tokens MAGIC, the one element colour.
  */
 import { MAGIC } from '../theme/tokens.js';
 

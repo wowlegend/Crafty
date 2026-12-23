@@ -3,7 +3,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
-import { projectileGrounded, advanceProjectile, PROJECTILE_SUBSTEP } from '../../src/game/projectilePhysics.js';
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
 import { snapMob, heightGridAt, settleOnGround } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
@@ -306,40 +305,9 @@ describe('a knockback shove under the canopy is not stopped by the canopy', () =
   });
 });
 
-// ---- points: a spell in flight, a dropped orb (QUEUE R7.9) ------------------------------------------------
+// ---- points: a dropped orb (QUEUE R7.9) ------------------------------------------------
 
-describe('a spell cast under a canopy or a roof flies; one flown into solid lands', () => {
-  const at = (x, y, z) => ({ x, y, z });
-  it('at the caster\'s eye height under the leaves and under the roof: in flight — the column-top control bursts it', () => {
-    expect(projectileGrounded(at(2.4, 51.6, 2.4), floorAt, topAt)).toBe(false);
-    expect(projectileGrounded(at(10.4, 51.6, 10.4), floorAt, topAt)).toBe(false);
-    expect(projectileGrounded(at(2.4, 51.6, 2.4), null, topAt), 'control: the column top did not burst it — the scenario is empty').toBe(true);
-    expect(projectileGrounded(at(10.4, 51.6, 10.4), null, topAt), 'control (roof)').toBe(true);
-  });
-  it('into the trunk, into the roof slab from below, down to the ground: landed; above the roof: in flight', () => {
-    expect(projectileGrounded(at(3.4, 51.6, 3.4), floorAt, topAt), 'flew through the trunk').toBe(true);
-    expect(projectileGrounded(at(10.4, 54.5, 10.4), floorAt, topAt), 'flew through the roof slab').toBe(true);
-    expect(projectileGrounded(at(10.4, 50.3, 10.4), floorAt, topAt), 'flew through the ground under the roof').toBe(true);
-    expect(projectileGrounded(at(10.4, 56.2, 10.4), floorAt, topAt)).toBe(false);
-    expect(projectileGrounded(at(15.4, 52, 1.4), floorAt, topAt), 'flew through the tall pillar').toBe(true);
-  });
-  it('a slow frame cannot carry a spell THROUGH the wall: the flight is checked every half metre', () => {
-    const grounded = (p) => projectileGrounded(p, floorAt, topAt);
-    const pos = { x: 10.4, y: 51.6, z: 6.4 };
-    const landed = advanceProjectile(pos, { x: 25, y: 0, z: 0 }, 1 / 3, grounded); // a 3 fps frame: 8.3 m
-    expect(landed, `the fireball flew through the wall to x ${pos.x.toFixed(2)}`).toBe(true);
-    expect(pos.x).toBeGreaterThan(13.9);
-    expect(pos.x, 'it landed, but not AT the wall').toBeLessThan(14.1 + PROJECTILE_SUBSTEP);
-    const one = { x: 10.4, y: 51.6, z: 6.4 };
-    expect(grounded({ x: one.x + 25 / 3, y: one.y, z: one.z }), 'control: the frame\'s END point is clear — only a sub-step sees the wall').toBe(false);
-  });
-  it('under the roof, sub-stepped: the floor predicate flies the whole frame; the column-top predicate bursts at once', () => {
-    const pos = { x: 9.4, y: 51.6, z: 10.4 };
-    expect(advanceProjectile(pos, { x: 0, y: 0, z: 25 }, 1 / 3, (p) => projectileGrounded(p, floorAt, topAt))).toBe(false);
-    const bug = { x: 9.4, y: 51.6, z: 10.4 };
-    expect(advanceProjectile(bug, { x: 0, y: 0, z: 25 }, 1 / 3, (p) => projectileGrounded(p, null, topAt)), 'control').toBe(true);
-    expect(bug.z, 'control: the column-top predicate let it get out from under the roof').toBeLessThan(10.4 + 2 * PROJECTILE_SUBSTEP);
-  });
+describe('the floor under a point', () => {
   it('floorUnderPoint asks no headroom: a point in a 1-high gap is in the gap', () => {
     expect(floorUnderPoint(floorAt, topAt, 5, 13, 50.5)).toBeCloseTo(50, 3); // under the low overhang
     expect(floorUnderPoint(null, topAt, 5, 13, 50.5), 'no floor probe: the column top').toBeCloseTo(52, 3);

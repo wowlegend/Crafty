@@ -618,7 +618,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     arrowFlies: null, // the same
-    friendSpell: null, // net/ui/FriendSpells.tsx
+    friendSpell: null, // powers/PowersRig.tsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx

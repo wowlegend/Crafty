@@ -1,76 +1,86 @@
 // @vitest-environment jsdom
-// A friend's spell as this page shows it (net/ui/FriendSpells.tsx): it flies from their hand and bursts on what stands in its way.
+// A friend's spell as this page shows it (powers/friends.ts): it flies from their hand as one's own does, bursts on what stands in its way, and
+// harms nothing here. And one's own stops at a house and counts in a duel (powers/spells.ts).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 
-let frame = null;
-const drawn = { bolts: 0 };
-vi.mock('@react-three/fiber', async (orig) => ({ ...(await orig()), useFrame: (cb) => { frame = cb; } }));
-vi.mock('../../src/render/spellVfx.jsx', () => ({
-  EnhancedSpellProjectile: () => { drawn.bolts += 1; return null; }, SpellImpactPop: () => null, CastTelegraph: () => null, ImpactPools: () => null,
-  spawnImpact() {}, advanceImpactPools() {},
-}));
-
-const { FriendSpellsView } = await import('../../src/net/ui/FriendSpells.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GameMethods } = await import('../../src/GameMethods.js');
-const { nearestDamageable } = await import('../../src/combat/targeting.js');
+const { GameMethods } = await import('../../src/GameMethods.ts');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { net } = await import('../../src/net/role.ts');
+const { friendCast } = await import('../../src/powers/friends.ts');
+const { QUICK, stepFlights } = await import('../../src/powers/spells.ts');
+const { eye } = await import('../../src/powers/eye.ts');
+const { clearStage, flights, pictures, walls } = await import('../../src/powers/stage.ts');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { G, builtLand } = await import('../_support/builtLand.js');
 
-const HAND = [0.5, G + 1.6, 0.5];
-let sounds = [], hurts = 0, mobs = [];
+const HAND = { x: 0.5, y: G + 1.6, z: 0.5 }, AWAY = { x: 0, y: 0, z: -1 };
+const hurts = vi.fn(() => ({}));
+const husk = (z) => ecs.add({ id: `h${z}`, type: 'zombie', health: 50, maxHealth: 50, isMob: true, position: new THREE.Vector3(0.5, G + 0.5, z) });
+/** Everything under way, thirty frames a second, for `s` seconds. */
+const run = (s) => { for (let i = 0; i < s * 30; i++) { tickWorldClock(1 / 30); stepFlights(1 / 30); } };
+const bursts = () => pictures.filter((p) => p.kind === 'burst');
 
 beforeEach(() => {
-  sounds = []; hurts = 0; mobs = []; drawn.bolts = 0;
-  const ground = builtLand();
-  GameMethods.checkMobCollision = (pos, range) => nearestDamageable(mobs, pos, range, ground.floorAt);
-  GameMethods.damageMob = () => { hurts += 1; return null; };
-  useGameStore.setState({
-    getMobFloor: ground.floorAt, getMobGroundLevel: ground.topAt, bossActive: false, getBossPosition: null, triggerGPUSparks: () => {},
-    playSpatialSound: (name, at) => { sounds.push([name, at]); },
-  });
+  const land = builtLand();
+  hurts.mockClear();
+  GameMethods.damageMob = hurts;
+  useGameStore.setState({ getMobFloor: land.floorAt, getMobGroundLevel: land.topAt, bossActive: false, playSpatialSound: () => {} });
+  Object.assign(eye.at, HAND); Object.assign(eye.hand, HAND); eye.dir.set(0, 0, -1);
 });
-afterEach(() => { cleanup(); delete GameMethods.checkMobCollision; delete GameMethods.damageMob; useGameStore.setState(useGameStore.getInitialState(), true); });
-
-/** Their spell along -z on this page, ten frames a second: where it burst, or null while it flies. */
-function thrown(type, { seconds = 2, metWall = null } = {}) {
-  render(<FriendSpellsView metWall={metWall} />);
-  act(() => { useGameStore.getState().friendSpell(type, HAND, [0, 0, -1]); });
-  for (let i = 0; i < seconds * 10; i++) act(() => { frame({}, 0.1); });
-  return sounds.find(([name]) => name === 'magicHit')?.[1] ?? null;
-}
+afterEach(() => {
+  clearStage(); walls.met = null; net.boltHits = null; net.rivals = null;
+  for (const e of [...ecs.entities]) ecs.remove(e);
+  delete GameMethods.damageMob;
+  useGameStore.setState(useGameStore.getInitialState(), true);
+});
 
 describe('a friend\'s spell', () => {
-  it('flies from their hand, bursts on the monster in its way and harms nothing', () => {
-    mobs.push({ id: 1, type: 'zombie', health: 50, maxHealth: 50, position: new THREE.Vector3(0.5, G + 0.5, -11.5) });
-    const at = thrown('fireball');
-    expect(sounds.map(([name]) => name)).toEqual(['magicCast', 'magicHit', 'magicExplosion']);
-    expect(at[2], 'it burst where the monster is').toBeGreaterThan(-12.5);
-    expect(at[2]).toBeLessThan(-8);
-    expect(hurts, 'it hurt it here too').toBe(0);
-    expect(drawn.bolts, 'it was never drawn').toBeGreaterThan(0);
+  it.each([['fireball', 1], ['iceball', 0]])('%s flies from their hand, bursts on the monster in its way and harms nothing', (spell, stops) => {
+    husk(-11.5);
+    friendCast(spell, HAND, AWAY);
+    expect(flights).toHaveLength(1);
+    run(0.6);
+    expect(bursts().some((b) => b.z < -9 && b.z > -13), 'it burst nowhere near the monster').toBe(true);
+    expect(flights).toHaveLength(stops ? 0 : 1); // a spear goes on through
+    expect(hurts, 'it hurt it here too').not.toHaveBeenCalled();
   });
 
-  it('stops at a building the land knows nothing of, before who stands behind it', () => {
-    mobs.push({ id: 1, type: 'zombie', health: 50, maxHealth: 50, position: new THREE.Vector3(0.5, G + 0.5, -9.5) });
-    const at = thrown('iceball', { metWall: (a, b) => (a.z > -4 && b.z <= -4 ? a.z + 4 : null) });
-    expect(at[2]).toBeCloseTo(-4, 5);
-  });
-
-  it('bursts at the end of its flight in the open, and on the dragon', () => {
-    expect(thrown('arcane'), 'it burst on nothing').toBeNull();
-    for (let i = 0; i < 12; i++) act(() => { frame({}, 0.1); });
-    expect(sounds.some(([name]) => name === 'magicHit')).toBe(true);
-    cleanup();
-    sounds = [];
-    useGameStore.setState({ bossActive: true, getBossPosition: () => [0.5, G + 3, -30] });
-    expect(thrown('arcane')[2]).toBeGreaterThan(-26);
+  it('a bolt of storm ends in the monster at once', () => {
+    husk(-9.5);
+    friendCast('lightning', HAND, AWAY);
+    expect(pictures.find((p) => p.kind === 'bolt').tz).toBeCloseTo(-9.5, 0);
+    expect(hurts).not.toHaveBeenCalled();
   });
 
   it('a name that is no spell, or no way to fly, is nothing', () => {
-    render(<FriendSpellsView />);
-    act(() => { for (const [type, way] of [['constructor', [0, 0, -1]], ['fireball', [0, 0, 0]]]) useGameStore.getState().friendSpell(type, HAND, way); });
-    expect(sounds).toEqual([]);
+    friendCast('constructor', HAND, AWAY);
+    friendCast('fireball', HAND, { x: 0, y: 0, z: 0 });
+    expect(flights.length + pictures.length).toBe(0);
+  });
+});
+
+describe('one\'s own', () => {
+  it('stops at a house the land knows nothing of, before who stands behind it', () => {
+    husk(-9.5);
+    walls.met = (a, b) => (a.z > -4 && b.z <= -4 ? a.z + 4 : null);
+    QUICK.fire();
+    run(1);
+    expect(bursts()[0].z).toBeGreaterThan(-4.6);
+    expect(hurts).not.toHaveBeenCalled();
+  });
+
+  it('strikes the friend it is thrown at in a duel once, and a bolt finds them', () => {
+    const them = { x: 0.5, y: G + 1, z: -8 };
+    net.rivals = () => [them];
+    net.boltHits = vi.fn((at, r) => Math.hypot(at.x - them.x, at.y - them.y, at.z - them.z) < r);
+    QUICK.frost();
+    run(1);
+    expect(net.boltHits.mock.results.filter((r) => r.value)).toHaveLength(1);
+    net.boltHits.mockClear();
+    QUICK.storm();
+    expect(net.boltHits).toHaveBeenCalledOnce();
+    expect(net.boltHits).toHaveReturnedWith(true);
   });
 });

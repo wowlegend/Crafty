@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('./Friends.jsx', () => ({ default: () => null }));
 vi.mock('./DuelRing.jsx', () => ({ DuelRing: () => null }));
-vi.mock('./FriendSpells.tsx', () => ({ FriendSpells: () => null }));
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { useCoop } = await import('../session.js');
