@@ -25,6 +25,7 @@
 // chunks never draw one quad and never leave one out; the apron on every side lets the cells on the border, and their
 // occlusion, be computed the same by both chunks, which is what keeps the seam closed.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.js';
+import { skyReach } from './caveCull.js';
 
 /**
  * Cells of apron read on each side of the chunk: one for the surface (a border cell's 2x2x2 samples), and one more for
@@ -173,6 +174,17 @@ const LAYER = SPAN * SPAN;
 // two columns differ, so the edges with a crossing are read off 32 at a time and nothing visits the rest.
 const COLUMN_WORDS = CHUNK_HEIGHT / 32;
 const GROUND_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
+/** Which air samples are joined to the sky (caveCull.js skyReach), laid out the same. */
+const SKY_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
+let fieldHeight = 0;
+/** What the last field meshed holds at sample (x, y, z), apron included: ground, air joined to the sky, or a cave's air. */
+export const GROUND = 0, SKY = 1, CAVE = 2;
+export function sampleAir(x, y, z) {
+  if (y < 0) return GROUND;
+  if (y >= fieldHeight) return SKY;
+  const w = ((z + APRON) * SPAN + x + APRON) * COLUMN_WORDS + (y >> 5), bit = 1 << (y & 31);
+  return GROUND_BITS[w] & bit ? GROUND : SKY_BITS[w] & bit ? SKY : CAVE;
+}
 // Cells span samples (i .. i + 1); cell i runs from -APRON to CHUNK_SIZE - 1 + APRON - 1 on x and z.
 const CELLS = SPAN - 1;
 /** Each cell's vertex, or -1. All -1 between chunks: a chunk puts back the cells it wrote. */
@@ -180,7 +192,7 @@ const VERTEX_OF = new Int32Array(CELLS * CELLS * CHUNK_HEIGHT).fill(-1);
 let vertexCap = 4096, quadCap = 4096;
 let pos = new Float64Array(vertexCap * 3), acc = new Float32Array(vertexCap * 3), cell = new Int16Array(vertexCap * 3);
 let named = new Uint8Array(vertexCap * 2), keep = new Int32Array(vertexCap);
-let own = new Int32Array(quadCap * 6), ring = new Int32Array(quadCap * 6);
+let own = new Int32Array(quadCap * 6), ring = new Int32Array(quadCap * 6), inCave = new Uint8Array(quadCap);
 let vertices = 0;
 
 const doubled = (buf) => { const out = new buf.constructor(buf.length * 2); out.set(buf); return out; };
@@ -188,7 +200,7 @@ function growVertices() {
   pos = doubled(pos); acc = doubled(acc); cell = doubled(cell); named = doubled(named); keep = doubled(keep);
   vertexCap *= 2;
 }
-function growQuads() { own = doubled(own); ring = doubled(ring); quadCap *= 2; }
+function growQuads() { own = doubled(own); ring = doubled(ring); inCave = doubled(inCave); quadCap *= 2; }
 
 /** Adds the area-weighted normals of the triangles in `list` to `acc`. */
 function addNormals(list, length) {
@@ -211,8 +223,9 @@ function addNormals(list, length) {
  * @param {Uint8Array} type  the block id per sample
  * @param {Uint8Array} [biome] per apron column, the biome id
  * @returns {{positions: Float32Array, normals: Float32Array, colors: Float32Array, uvs: Float32Array,
- *   ao: Float32Array, indices: Uint32Array}} exact-length arrays, safe to transfer. color.r is the block id, color.g
- *   the biome and color.b 1, which marks the vertex as smooth ground to the terrain material.
+ *   ao: Float32Array, indices: Uint32Array, surfaceIndexCount: number}} exact-length arrays, safe to transfer. color.r is the block id, color.g
+ *   the biome and color.b 1, which marks the vertex as smooth ground to the terrain material. `surfaceIndexCount`: the
+ *   indices before it draw the ground on air joined to the sky, the rest the caves' (caveCull.js).
  */
 export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
   const words = (height + 31) >> 5;
@@ -221,6 +234,8 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
     const at = y * LAYER, word = y >> 5, bit = 1 << (y & 31);
     for (let c = 0; c < LAYER; c++) if (s[at + c] > 0) GROUND_BITS[c * COLUMN_WORDS + word] |= bit;
   }
+  fieldHeight = height;
+  skyReach(GROUND_BITS, SPAN, height, SKY_BITS);
 
   // idx: the quads this chunk draws (`own`). ring: the quads on the samples one outside it, drawn by a neighbour; they only
   // complete the normals of the vertices on the border, so a border vertex is lit the same from both sides.
@@ -259,6 +274,10 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
             const into = outside ? ring : own, n = outside ? ringed : owned;
             // Solid at p and air past it: the surface faces +d, so CCW from +d; the other way, reversed.
             const faces = (a & low) !== 0;
+            // The sample on the air side, whose air the quad is seen from.
+            if (!outside) {
+              inCave[owned / 6] = (faces ? sampleAir(x + (d === 0 ? 1 : 0), y + (d === 1 ? 1 : 0), z + (d === 2 ? 1 : 0)) : sampleAir(x, y, z)) === CAVE ? 1 : 0;
+            }
             into[n] = c00; into[n + 1] = faces ? c10 : c11; into[n + 2] = faces ? c11 : c10;
             into[n + 3] = c00; into[n + 4] = faces ? c11 : c01; into[n + 5] = faces ? c01 : c11;
             if (outside) ringed += 6; else owned += 6;
@@ -296,7 +315,11 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
     ao[to] = occlusion(s, height, i, j, k, pos[q3] - 0.5, pos[q3 + 1] - 0.5, pos[q3 + 2] - 0.5, normals[t3], normals[t3 + 1], normals[t3 + 2]);
   }
   const indices = new Uint32Array(owned);
-  for (let t = 0; t < owned; t++) indices[t] = keep[own[t]];
+  let n = 0;
+  const list = (cave) => { for (let q = 0; q < owned; q += 6) if (inCave[q / 6] === cave) for (let t = q; t < q + 6; t++) indices[n++] = keep[own[t]]; };
+  list(0);
+  const surfaceIndexCount = n;
+  list(1);
   return {
     positions,
     normals,
@@ -304,6 +327,7 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
     uvs: new Float32Array(count * 2),
     ao,
     indices,
+    surfaceIndexCount,
   };
 }
 
