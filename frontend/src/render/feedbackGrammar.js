@@ -6,11 +6,15 @@
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { isStaggered } from '../game/perfectDodge.js';
-import { OUTLINE, RIM } from './characterStyle.js';
+import { OUTLINE, REAL_RIM, RIM } from './characterStyle.js';
+import { skyFrameRef } from './mood.js';
+import { isBloodRank } from '../game/eliteRank.js';
 
 /** The danger colour an edge heats to. Unlit, it reaches the screen as about sRGB (0.95, 0.25, 0.13) through the
  *  Neutral tone map: danger red, and under the bloom threshold, so a mob's eyes stay its only glow. */
 export const DANGER = '#ff3a00';
+/** The danger colour under a red moon, where every edge is already red: past red, toward the white of a forge. */
+export const DANGER_ON_RED = '#ffa23a';
 /** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (characterStyle.js
  *  FLASH_GLSL), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
@@ -23,9 +27,17 @@ export const SQUASH_MS = 50;
 export const MIN_SQUASH_FRAMES = 2;
 const SQUASH_AMPS = [1, 0.6, 0.25]; // the squash curve's knots at a third and two thirds of its window, 0 at its end
 const INK = new THREE.Color(OUTLINE.color);
-const RIM_REST = new THREE.Color(RIM.color);
 const HOT = new THREE.Color(DANGER);
+const HOT_ON_RED = new THREE.Color(DANGER_ON_RED);
+// The rim is added at RIM.strength, so a colour that must out-shine a red night carries its own gain, in linear light.
+const hotGain = (red) => 1 + 3 * red;
+/** A blood monster's own edge (game/eliteRank.js): crimson light that never leaves it, brighter than the moon's. */
+const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
+// Held to the very edge, so the body inside it keeps its own bands; a windup under a red moon spreads inward from it.
+const BLOOD_EDGE_POWER = 4;
+const HOT_EDGE_POWER = 1.8;
 const WHITE = new THREE.Color(CONTACT);
+const _hot = new THREE.Color();
 
 /** One mob's contact sequence for this frame: 'flash', 'squash' or 'rest'. `seq` is the mob's own record ({} at mount),
  *  advanced here; a new `lastHit` stamp restarts FLASH. */
@@ -55,10 +67,13 @@ export function squashAmp(seq, now) {
 }
 
 /**
- * The look this frame, into `out` ({ phase, telegraph, flash, squash, outline: Color, rim: Color }). `now` is the wall
+ * The look this frame, into `out` ({ phase, telegraph, flash, squash, blood, red, outline: Color, rim: Color }). `now` is the wall
  * clock the hit is stamped on, `wnow` the world clock the worker stamps windupUntil on, `juice` the feedback dial
  * (0 under reduced motion), `seq` the mob's contact record. Contact beats a stagger, which beats a telegraph, which
- * beats rest. A windup ramps over the entity's own windupMs when it has one.
+ * beats rest. A windup ramps over the entity's own windupMs when it has one. At rest the rim is the hour's own light
+ * (render/mood.js skyFrameRef `rim`), or a blood monster's crimson; the redder the night, the further past red a windup
+ * burns, so it still reads as the hottest thing on the body. `blood` says the edge is a blood monster's own; `red` (0..1)
+ * how red the edges around it are.
  */
 export function mobLook(entity, now, wnow, juice, seq, out) {
   out.phase = hitSequence(seq, now, entity.lastHit);
@@ -70,9 +85,14 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
   out.telegraph = r * r;
   out.flash = flash ? juice : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
-  out.outline.copy(INK).lerp(HOT, out.telegraph);
+  const sky = skyFrameRef.current;
+  const blood = out.blood = isBloodRank(entity.elite);
+  const red = out.red = blood ? 1 : sky.blood;
+  _hot.copy(HOT).lerp(HOT_ON_RED, red);
+  out.outline.copy(INK).lerp(_hot, out.telegraph);
   if (flash) out.outline.copy(WHITE);
-  out.rim.copy(RIM_REST).lerp(HOT, out.telegraph);
+  _hot.multiplyScalar(hotGain(red));
+  out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(_hot, out.telegraph);
   return out;
 }
 
@@ -85,9 +105,15 @@ export function applyMobLook(m, look) {
     m.visible = look.telegraph > 0 || look.phase === 'flash';
   }
   else if (m.userData?.rim) {
-    m.userData.rim.uRimColor.value.copy(look.rim);
-    m.userData.rim.uFlash.value = look.flash;
+    const { uRimColor, uRimPower, uRimStrength, uFlash } = m.userData.rim;
     const told = m.userData.told; // a body with no hull says a coming blow with its edge alone
-    if (told) m.userData.rim.uRimStrength.value = told[0] + (told[1] - told[0]) * look.telegraph;
+    uRimColor.value.copy(look.rim);
+    uFlash.value = look.flash;
+    const narrow = look.blood ? BLOOD_EDGE_POWER : told ? REAL_RIM.power : RIM.power;
+    uRimPower.value = narrow + (HOT_EDGE_POWER - narrow) * look.telegraph * look.red;
+    if (told) {
+      const rest = look.blood ? REAL_RIM.blood : told[0];
+      uRimStrength.value = rest + (told[1] / hotGain(look.red) - rest) * look.telegraph;
+    }
   }
 }

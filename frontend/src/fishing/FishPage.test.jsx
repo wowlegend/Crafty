@@ -17,7 +17,7 @@ describe('the Journal shows what the player has caught', () => {
     expect(screen.getByTestId('fish-detail').textContent).toMatch(/Rosefin.*44 cm.*3/);
     expect(screen.getByTestId('fish-card-lanternperch').textContent).toBe('?');
     fireEvent.click(screen.getByTestId('fish-card-lanternperch'));
-    expect(screen.getByTestId('fish-detail').textContent).toMatch(/night.*Not caught yet/);
+    expect(screen.getByTestId('fish-detail').textContent).toMatch(/Not caught yet.*night/);
     expect(screen.getByTestId('fish-count').textContent).toBe('1 of 13 caught');
     fireEvent.click(screen.getByTestId('field-guide-element-ice'));
     expect(screen.queryByTestId('fish-detail')).toBeNull();

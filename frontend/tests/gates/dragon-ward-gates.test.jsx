@@ -9,7 +9,7 @@ import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { Encounter } from '../../src/HUD.jsx';
+import { Fight } from '../../src/HUD.jsx';
 
 /**
  * THE DRAGON ANSWERS THE LIGHT (W3-B relight, R4). Each lit shrine, up to three, weakens the Shadow Dragon: the player's
@@ -107,13 +107,13 @@ describe('the bar says why', () => {
   afterEach(cleanup);
   const boss = (shrinesLit) => ({ bossActive: true, bossHealth: 500, bossMaxHealth: 700, bossPhase: 0, bossTier: 0, shrinesLit });
   it('a ward of 2 reads "Weakened by 2 lit shrines" on the bar the HUD mounts; a ward of 1 is singular', async () => {
-    const { rerender } = render(<Encounter bossSystem={boss(2)} notifications={[]} />);
+    const { rerender } = render(<Fight bossSystem={boss(2)} />);
     expect((await screen.findByTestId('boss-ward', {}, { timeout: 15000 })).textContent).toBe('Weakened by 2 lit shrines');
-    rerender(<Encounter bossSystem={boss(1)} notifications={[]} />);
+    rerender(<Fight bossSystem={boss(1)} />);
     expect(screen.getByTestId('boss-ward').textContent).toBe('Weakened by 1 lit shrine');
   });
   it('no ward, no line', async () => {
-    render(<Encounter bossSystem={boss(0)} notifications={[]} />);
+    render(<Fight bossSystem={boss(0)} />);
     await screen.findByTestId('boss-health-bar', {}, { timeout: 15000 });
     expect(screen.queryByTestId('boss-ward')).toBeNull();
   });

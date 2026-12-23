@@ -79,6 +79,13 @@ describe('<LightMotes> reads the presence every frame', () => {
     expect(mesh.material.vertexShader, 'the vertex shader lacks the near fade').toContain(moteNearFadeGlsl('length(mv.xyz)'));
     expect(mesh.material.fragmentShader, 'the fragment shader does not apply the near fade').toMatch(/\*\s*vNear\b/);
 
+    const { uColor, uScale } = mesh.material.uniforms, fly = uScale.value;
+    sampleMood(0, MIDNIGHT, skyFrameRef.current, 1);
+    await r.step(1);
+    expect(mesh.visible, 'nothing in the air under a blood moon').toBe(true);
+    expect(uColor.value.r, 'embers, not fireflies, on that night').toBeGreaterThan(5 * uColor.value.g);
+    expect(uScale.value, 'and smaller').toBeLessThan(fly);
+
     sampleMood(0, NOON, skyFrameRef.current);
     await r.step(1);
     expect(mesh.visible, 'motes drawn by day').toBe(false);

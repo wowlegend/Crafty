@@ -1,0 +1,83 @@
+import { missionLeg } from './_site.js';
+import * as plan from '../../../src/missions/tower/plan.ts';
+
+export const tower = missionLeg('tower', {
+  does: 'the Upside-Down Tower: it is turned over by its glasses, room by room, the tortoise is beaten on its back, and the hook is won',
+  foot: { x: 0, z: 14, within: 2 },
+  async play(p, s, { S }) {
+    // Where the feet are in the tower's own frame, and which way up it stands.
+    const feet = () => { const b = s.here(), copy = plan.copyAt(b.h); return { copy, ...plan.toOwn(copy, b) }; };
+    const spot = (o) => { const l = plan.toCopy(feet().copy, o); return s.at(l.x, l.h, l.z); };
+    const go = (x, z, o) => { const l = plan.toCopy(feet().copy, { x, n: 0, z }); return s.go(l.x, l.z, o); };
+    const glass = (id) => (id === 'great' ? plan.GREAT_GLASS : plan.glassMiddle(plan.GLASSES.find((g) => g.id === id)));
+    const turn = async (id) => {
+      const was = feet().copy;
+      await p.seconds(2);
+      for (let i = 0; i < 4 && feet().copy === was; i++) await p.hit(spot(glass(id)));
+      if (feet().copy === was) p.fail(`a blow on the glass ${id} did not turn the tower`);
+      await p.seconds(1.8);
+      if (Math.abs(S().gameCamera.rotation.z) > 0.05) p.fail('the view stayed on its side after the tower turned');
+    };
+    await s.go(0, 12, { limit: 30 });
+    await s.go(0, 3.4, { limit: 15 });
+    await p.until(() => s.record().seen, 3, 'the tower to be seen from inside');
+    await turn('great');
+    // The attic's hole, the library, its plate from under the gallery.
+    await go(-3.5, 0.5); await p.seconds(1.5);
+    // A turn in the wrong place comes down in the thorns, and back by the other glass: anyone may need a second go.
+    for (let i = 0; i < 4 && !s.record().library; i++) {
+      await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4, { within: 0.5 });
+      await turn('l1');
+      if (Math.abs(feet().n - plan.PLATE.n) < 0.5) { await go(plan.PLATE.x, plan.PLATE.z, { within: 0.5 }); await p.seconds(1); }
+      if (s.record().library) break;
+      p.log(`turned the library from the wrong place: ${JSON.stringify(feet())}`);
+      await p.seconds(4);
+      await turn('l3');
+    }
+    await p.until(() => s.record().library, 1, 'the library\'s plate to go down');
+    await go(-4.4, 1.8);
+    await turn('l2');
+    await go(0.5, 4.5); await p.seconds(2);
+    // The rolling stone.
+    const stone = () => spot(plan.stoneAt(s.record().stone, feet().copy));
+    const roll = async (ix, iz) => { for (let i = 0; i < 4 && !(s.record().stone.ix === ix && s.record().stone.iz === iz); i++) await p.hit(stone()); if (s.record().stone.ix !== ix || s.record().stone.iz !== iz) p.fail(`the stone would not roll to ${ix},${iz}: ${JSON.stringify(s.record().stone)}`); };
+    await go(-2, 2); await go(-3.4, -0.6); await go(-5.6, -1); await go(-5.7, -3.6, { within: 0.5 });
+    for (let k = 1; k <= 4; k++) { await roll(k, 0); if (k < 4) await go(-5.7 + 2 * k, -4, { within: 0.5 }); }
+    await go(1.6, -1.6);
+    await turn('w1');
+    await go(1.8, -4.6); await go(2.4, -5.7, { within: 0.5 }); await go(3.7, -5.5, { within: 0.5 });
+    for (let k = 1; k <= 4; k++) { await roll(4, k); if (k < 4) await go(4, -5.6 + 2 * k, { within: 0.5 }); }
+    await go(1.4, 1); await go(-1.4, 1);
+    await turn('w2');
+    await p.until(() => s.record().works, 4, 'the stone to land on its plate');
+    // The hall and its keeper: turned over it lies on its back, and only then is it hurt.
+    await go(-1.5, 2.5); await go(-3.5, 2.5); await p.seconds(2);
+    const e = await p.until(() => s.mobs().find((m) => m.keeper), 5, 'the tortoise');
+    let side = 'h1';
+    for (let i = 0; i < 14 && !s.record().keeper; i++) {
+      if (!S().isAlive) { await p.rise(); await s.go(0, 3.4, { limit: 90 }); }
+      if (e.crusted) {
+        await go(side === 'h1' ? 5.4 : 5.4, side === 'h1' ? -0.6 : 1.2, { limit: 20 });
+        const was = feet().copy;
+        for (let k = 0; k < 30 && feet().copy === was; k++) { await p.hit(spot(glass(side))); await p.seconds(1); }
+        side = side === 'h1' ? 'h3' : 'h1';
+        await p.seconds(1.5);
+      }
+      await p.fight({ m: 20, limit: 12, done: () => e.crusted || s.record().keeper });
+    }
+    await p.until(() => s.record().keeper, 2, 'the tortoise to fall');
+    if (feet().copy === 'up') { await go(5.4, 1.2); await turn('h3'); }
+    await p.seconds(1);
+    await go(0, -7, { limit: 15 }); await go(0, -11.2);
+    await s.use(() => s.record().done, 'the hook to be taken');
+    await go(0, -7); await go(5, -2.6);
+    await turn('h1');
+    await go(0, 1);
+    await p.face(spot({ x: 0, n: 5.6, z: 9 }));
+    p.hands.hook(true); await p.step(3); p.hands.hook(false);
+    await p.seconds(2.5);
+    if (Math.abs(feet().n - plan.FRONT.n[1]) > 0.5) p.fail(`the hook did not carry the player to the front door: ${JSON.stringify(feet())}`);
+    await go(0, 14.6);
+    return { falls: p.tally.falls };
+  },
+});

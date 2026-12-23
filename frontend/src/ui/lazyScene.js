@@ -2,14 +2,19 @@
 // Fiber, the post chain and Rapier are the scene's. Carried by the entry, their four megabytes had to arrive, parse and run
 // before the first word of the title could draw. index.html asks for them at low priority beside the entry
 // (vite.config.js preloadScene), so the world starts no later for it.
-import { lazy } from 'react';
+import { createElement, lazy, useEffect, useState } from 'react';
 import { rendererChosen } from '../render/rendererBackend.js';
+import { loadBlockTexels } from '../world/blockTexels.js';
 import { useGameStore } from '../store/useGameStore';
 import { attemptBoot } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
-const scene = Promise.all([import('../GameScene.jsx'), rendererChosen]).then(([m]) => ({ default: m.GameScene }));
+// The post chain waits its turn: the page fetches it beside the scene, and both import three.
+const scene = Promise.all([import('../GameScene.jsx'), rendererChosen, loadBlockTexels()]).then(async ([m, webgpu]) => {
+  if (!webgpu) await import('../render/postChain.jsx');
+  return m.GameScene;
+});
 // A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
 // The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
@@ -18,8 +23,20 @@ hud.catch(() => {});
 export const HUD = lazy(() => hud);
 
 /** The game's canvas and everything in it. It mounts once its code is here and the renderer is chosen
- *  (render/rendererBackend.js), since the Canvas builds its renderer once, at mount. */
-export const GameScene = lazy(() => scene.then((m) => {
-  attemptBoot(sessionStore(), useGameStore.getState()._bootAttempt);
-  return m;
-}));
+ *  (render/rendererBackend.js), since the Canvas builds its renderer once, at mount. Kept in state rather than suspended
+ *  on: React holds back what a Suspense boundary was waiting for until 300 ms after the last fallback anywhere, and the
+ *  title shows one as it draws, so a page with the scene already in its cache would wait for nothing. */
+export function GameScene(props) {
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    let mounted = true;
+    scene.then((Scene) => {
+      if (!mounted) return;
+      attemptBoot(sessionStore(), useGameStore.getState()._bootAttempt);
+      setLoaded({ Scene });
+    }, (error) => { if (mounted) setLoaded({ error }); });
+    return () => { mounted = false; };
+  }, []);
+  if (loaded?.error) throw loaded.error;
+  return loaded ? createElement(loaded.Scene, props) : null;
+}

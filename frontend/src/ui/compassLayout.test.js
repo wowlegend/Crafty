@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layoutCompass, wrapAngle, bearingTo, npcShortName, GAP_PX, COMPASS_PRIORITY, PINNED_KINDS, PIN_INSET_PX } from './compassLayout.js';
+import { layoutCompass, wrapAngle, bearingTo, GAP_PX, COMPASS_PRIORITY, PINNED_KINDS, PIN_INSET_PX } from './compassLayout.js';
 
 const DEG = Math.PI / 180;
 const STRIP = 280;
@@ -78,16 +78,22 @@ describe('the compass layout', () => {
     expect(pair(45), '5 px apart is clear of it').toEqual([true, true]);
   });
 
-  it('bearings use the heading convention (north is -Z, east +X), and NPCs are named short', () => {
+  it('bearings use the heading convention (north is -Z, east +X)', () => {
     expect(bearingTo(0, -10, 0, 0)).toBeCloseTo(0, 9);
     expect(bearingTo(10, 0, 0, 0)).toBeCloseTo(90 * DEG, 9);
-    expect(npcShortName('Mara the Smith')).toBe('Mara');
-    expect(npcShortName('Old Pike the Warden')).toBe('Old Pike');
-    expect(npcShortName('Sister Wren')).toBe('Sister Wren');
   });
 });
 
 describe('pinned markers (the siege, the cold Hearth)', () => {
+  it('the place followed is held to the nearer edge when it is behind, and its label is placed before every other', () => {
+    const out = layoutCompass([
+      { id: 'boss', kind: 'boss', bearing: 88 * DEG, labelWidth: 40 },
+      { id: 'shrine', kind: 'shrine', bearing: 120 * DEG, labelWidth: 40, followed: true },
+      { id: 'home', kind: 'home', bearing: 120 * DEG, labelWidth: 40 },
+    ], VIEW);
+    expect(out.map((m) => [m.id, m.pinned, m.labelVisible])).toEqual([['shrine', 'right', true], ['boss', null, false]]);
+  });
+
   it('a siege bearing behind the player is pinned to the nearer edge with its side; a chest behind is still dropped', () => {
     const out = layoutCompass([
       { id: 'siege:0', kind: 'siege', bearing: 170 * DEG, labelWidth: 30 },

@@ -1,7 +1,7 @@
 // A loaded character model as a drawable instance (render/CharacterBody.jsx): its own bones, its clips, and how they
 // play by the body's ground speed. Lazy with the body (render/characterModels.js loads both with the first model).
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from './cloneSkinned.js';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { makeSprings, stepSprings } from './springBones.js';
@@ -106,7 +106,7 @@ function guardianPose(e, wnow, clips, out) {
 }
 
 /**
- * One drawable copy of a loaded model: its own bones and skinned meshes (SkeletonUtils.clone, so two characters never
+ * One drawable copy of a loaded model: its own bones and skinned meshes (render/cloneSkinned.js, so two characters never
  * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
  * mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not, nor does the
  * `glow` (`*-glow`, drawn unlit: eyes, embers). A `crust` (`*-crust`) is worn only while its entity is `crusted`. `real`:

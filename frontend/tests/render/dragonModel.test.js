@@ -1,28 +1,28 @@
-// The Shadow Dragon's authored body (render/models/boss-dragon.glb, built by scripts/art/build-dragon.py): the file is
+// The Shadow Dragon's authored body (render/models/boss-dragon.glb, built by scripts/art/sculpt/cast/dragon.py): the file is
 // parsed by three's own GLTFLoader, as the game parses it, and each clip is played on an AnimationMixer and read back
 // as where its bones stand in the world, so a pose is checked by what it shows, not by its keyframe numbers.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { withoutPictures } from './_modelsFromDisk.js';
+import { foldFar } from '../../src/render/characterInstance.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
 import { makeDragonInstance, stepDragonBody } from '../../src/render/dragonInstance.js';
 
 const FILE = new URL('../../src/render/models/boss-dragon.glb', import.meta.url);
-const BONES = [
-  'root', 'hips', 'chest', 'neck1', 'neck2', 'head', 'jaw', 'tail1', 'tail2', 'tail3',
-  'wing_L', 'wingtip_L', 'wing_R', 'wingtip_R', 'foreleg_L', 'foreleg_R', 'hindleg_L', 'hindleg_R',
-];
+const BONES = ['root', 'hips', 'spine', 'chest', 'neck', 'neck1', 'neck2', 'head', 'jaw', ...[0, 1, 2, 3, 4, 5, 6].map((i) => `tail${i}`),
+  ...['wing', 'wfore', 'wspur', 'f1a', 'f1b', 'f2a', 'f2b', 'f3a', 'f3b', 'arm', 'fore', 'hand', 'thigh', 'shin', 'hock', 'foot'].flatMap((n) => [`${n}_L`, `${n}_R`])];
 // Each clip and its length in seconds: the loops the body moves in, and the held poses a fight scrubs through, at the
 // lengths render/dragonPose.js scrubs them by.
 const CLIPS = { idle: 4, walk: 1, glide: 2, flap: 1, hover: 20 / 24, ...DRAGON_CLIP_S };
 const LOOPS = ['idle', 'walk', 'glide', 'flap', 'hover'];
 
+const file = withoutPictures(readFileSync(FILE));
 function parse() {
-  const bytes = readFileSync(FILE);
-  const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  return new Promise((resolve, reject) => new GLTFLoader().parse(ab, '', resolve, reject));
+  return new Promise((resolve, reject) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(file.ab, '', (g) => resolve(foldFar(g)), reject));
 }
 
 let gltf;
@@ -45,47 +45,30 @@ const skinned = () => {
 };
 
 // The body as `clip` holds it `t` seconds in, read at once (the mixer moves the same bones for the next pose): where
-// each bone stands, where each wing ends (the wingtip bone's own length out along it), how far the jaw hangs open.
+// each bone stands, where each wing ends (its long finger's last joint), how far the jaw hangs open.
 function pose(clip, t) {
   mixer.stopAllAction();
   mixer.clipAction(gltf.animations.find((a) => a.name === clip)).reset().play();
   mixer.setTime(t);
   body.updateMatrixWorld(true);
   const where = Object.fromEntries(BONES.map((n) => [n, new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld)]));
-  const ends = Object.fromEntries(['L', 'R'].map((s) => [s, bones[`wingtip_${s}`].localToWorld(new THREE.Vector3(0, 2.5, 0))]));
   const q = (n) => bones[n].getWorldQuaternion(new THREE.Quaternion());
   const jaw = THREE.MathUtils.radToDeg(2 * Math.acos(Math.min(1, Math.abs(q('jaw').dot(q('head'))))));
-  return { at: (name) => where[name], tip: (side) => ends[side], jawDeg: () => jaw };
+  return { at: (name) => where[name], tip: (side) => where[`f1b_${side}`], jawDeg: () => jaw };
 }
 
 describe('the Shadow Dragon model file', () => {
-  it('is a painted, quantized, skinned body within its budget, on the rig the fight drives', () => {
-    expect(statSync(FILE).size).toBeLessThan(400_000);
+  it('is one baked body and its fire, inside its budget, on the rig the fight drives', () => {
+    expect(statSync(FILE).size).toBeLessThan(3_000_000);
     const meshes = skinned();
-    expect(meshes.map((m) => m.name).sort()).toEqual(['boss-dragon', 'boss-dragon-face', 'boss-dragon-glow']);
-    expect(meshes.reduce((t, m) => t + m.geometry.getAttribute('position').count, 0)).toBeLessThan(6000);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['boss-dragon', 'boss-dragon-glow']);
     const body = meshes.find((m) => m.name === 'boss-dragon');
-    const col = body.geometry.getAttribute('color');
-    const tones = new Set();
-    for (let i = 0; i < col.count; i += 7) tones.add(`${col.getX(i).toFixed(2)},${col.getY(i).toFixed(2)},${col.getZ(i).toFixed(2)}`);
-    expect(tones.size).toBeGreaterThan(40);
-    for (const m of meshes) {
-      expect(m.geometry.getAttribute('color').array, m.name).toBeInstanceOf(Uint8Array);
-      expect(m.geometry.getAttribute('skinWeight').array, m.name).toBeInstanceOf(Uint8Array);
-      expect(m.skeleton.bones.map((b) => b.name).sort()).toEqual([...BONES].sort());
-    }
-  });
-
-  it('paints scales that reflect enough of the boss fight\'s dim light to be seen', () => {
-    // The fight's light is the obsidian state's dim red key and fill at every hour (render/mood.js). A typical scale
-    // that reflects 2% of it draws as a hole in the sky, whatever the rim adds at the edge; 4% and up reads as a dark
-    // violet body. The median vertex is the typical scale: the pale horns and belly plates do not lift it.
-    const body = skinned().find((m) => m.name === 'boss-dragon');
-    const col = body.geometry.getAttribute('color');
-    const lum = [];
-    for (let i = 0; i < col.count; i++) lum.push(0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i));
-    lum.sort((a, b) => a - b);
-    expect(lum[lum.length >> 1]).toBeGreaterThanOrEqual(0.04);
+    expect(body.geometry.userData.ranges.near[1] / 3).toBeLessThan(50_000);
+    expect(body.geometry.userData.ranges.far[1] / 3).toBeLessThan(4_000);
+    const [material] = file.json.materials;
+    for (const map of ['normalTexture', 'occlusionTexture']) expect(material[map], map).toBeTruthy();
+    expect(material.pbrMetallicRoughness.baseColorTexture).toBeTruthy();
+    for (const m of meshes) expect(m.skeleton.bones.map((b) => b.name).sort()).toEqual([...BONES].sort());
   });
 
   it('carries every clip at its length, and each loop ends on the pose it starts on', () => {
@@ -114,10 +97,10 @@ describe('the Shadow Dragon model file', () => {
     expect(box.min.y).toBeLessThan(-0.78);
     const p = pose('idle', 0);
     expect(p.at('head').z).toBeGreaterThan(2);
-    expect(p.at('tail3').z).toBeLessThan(-3);
+    expect(p.at('tail6').z).toBeLessThan(-5);
     // Folded: the wing's far end comes back down along the body, not out to the side.
-    expect(Math.abs(p.tip('L').x)).toBeLessThan(2.5);
-    expect(p.tip('L').z).toBeGreaterThan(-1);
+    expect(Math.abs(p.tip('L').x)).toBeLessThan(2.8);
+    expect(p.tip('L').z).toBeGreaterThan(-3);
   });
 
   it('spreads its wings wide to glide, and beats them from high to low in its flap', () => {
@@ -133,7 +116,7 @@ describe('the Shadow Dragon model file', () => {
     const rest = pose('idle', 0);
     const hover = pose('hover', 0);
     expect(hover.at('head').y - rest.at('head').y).toBeGreaterThan(0.5);
-    expect(hover.at('tail3').y).toBeLessThan(rest.at('tail3').y - 1.5);
+    expect(hover.at('tail6').y).toBeLessThan(rest.at('tail6').y - 1);
   });
 
   it('draws its head back to wind up a bite and snaps it down and forward to bite', () => {
@@ -174,8 +157,8 @@ describe('the Shadow Dragon instance (render/dragonInstance.js)', () => {
     stepDragonBody(inst, 0, pose('glide', 'bite', 0.125));
     const biting = snap(inst);
     expect(gliding.head.y - biting.head.y).toBeGreaterThan(0.5);
-    expect(biting.wingtip_L.distanceTo(gliding.wingtip_L)).toBeLessThan(1e-4);
-    expect(biting.wingtip_L.x).toBeGreaterThan(2.5);
+    expect(biting.f1b_L.distanceTo(gliding.f1b_L)).toBeLessThan(1e-4);
+    expect(biting.f1b_L.x).toBeGreaterThan(2.5);
   });
 
   it('gives every bone back to the loop when the held clip ends, even one only the held clip moved', () => {
@@ -193,11 +176,11 @@ describe('the Shadow Dragon instance (render/dragonInstance.js)', () => {
   it('fades from one loop into the next rather than snapping', () => {
     const inst = makeDragonInstance(gltf);
     stepDragonBody(inst, 0, pose('idle'));
-    const idle = snap(inst).wingtip_L;
+    const idle = snap(inst).f1b_L;
     stepDragonBody(inst, 0.1, pose('glide'));
-    const between = snap(inst).wingtip_L;
+    const between = snap(inst).f1b_L;
     for (let i = 0; i < 60; i++) stepDragonBody(inst, 1 / 30, pose('glide'));
-    const glide = snap(inst).wingtip_L;
+    const glide = snap(inst).f1b_L;
     expect(between.x).toBeGreaterThan(idle.x + 0.05);
     expect(between.x).toBeLessThan(glide.x - 0.05);
   });

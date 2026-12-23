@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React from 'react';
 import { renderHook, render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useTreasureChests } from '../../src/QuestSystem.jsx';
-import { Inventory } from '../../src/ui/GamePanels.jsx';
+import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { CHEST_LOOT } from '../../src/data/lootTables.js';
@@ -70,9 +70,10 @@ describe('a chest item pays the chest\'s pickup, then its own XP once when Used'
       granted.length = 0;
       useGameStore.setState({ inventory: { blocks: { [row.item]: 1 }, tools: {}, magic: {} } });
       render(<Inventory onClose={() => {}} />);
-      const use = screen.queryAllByRole('button', { name: /^use$/i });
-      expect(use.length, `SETUP: the bag shows no Use for a ${row.item}`).toBe(1);
-      fireEvent.click(use[0]);
+      fireEvent.focus(document.querySelector(`[data-item="${row.item}"]`));
+      const use = screen.queryByRole('button', { name: /^use$/i });
+      expect(use, `SETUP: the bag shows no Use for a ${row.item}`).toBeTruthy();
+      fireEvent.click(use);
       const onUse = granted.reduce((n, g) => n + g.xp, 0);
       ledger[row.item] = { pickup: pickupOf[row.item], onUse, life: pickupOf[row.item] + onUse };
     }
