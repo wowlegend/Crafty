@@ -18,7 +18,7 @@ import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 // The real App on a touch device, with only the two 3D scenes stubbed (the game scene records the showStats prop it is
 // handed, which is what mounts the readout). Everything else is real: the touch entry, the HUD's Settings gear, the lazy Settings panel,
 // its Show Stats toggle and Close, App's wiring into TouchControls, and TouchControls' action button and roar sector.
-// Not covered: a real finger (the gear tap is tests/e2e/touch-controls.spec.js).
+// Not covered: a real finger (the gear tap is tests/e2e/panel-fit.spec.js).
 
 const seen = { showStats: undefined };
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));

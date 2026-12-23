@@ -79,7 +79,7 @@ GameMethods.hasPower = () => true; // the hook's button too
 //   L22 src/ui/TouchControlsSurface.jsx: the jump glyph drawn 8 px right of the cluster's rectangle
 //
 // BLIND SPOTS, stated: this is geometry, not hit-testing — stacking order, pointer-events and a real browser's CSS
-// engine are tests/e2e/touch-hold.spec.js's "every control owns its own centre". Of the HUD it models only the
+// engine are tests/e2e/touch-controls.spec.js's "every control owns its own centre". Of the HUD it models only the
 // interactive controls of the top-right band (on touch: the Settings gear; the coin and XP readouts, the quest toasts and
 // the minimap there are pointer-events none). It does not model the top-left quest tracker (interactive, but sized by its
 // content, so no fixed rectangle can be honest about it), the hotbar, the on-screen keyboard, or Safari's toolbar
