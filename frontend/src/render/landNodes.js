@@ -1,7 +1,6 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { vec2, vec3, vec4, float, dot, sin, fract, floor, mix, max, clamp, select, smoothstep, normalize, positionView } from 'three/tsl';
+import { vec2, vec3, float, dot, sin, fract, floor, mix, max, clamp, select, smoothstep, normalize } from 'three/tsl';
 import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.js';
-import { AERIAL_NEAR, AERIAL_FAR, AERIAL_DESAT, AERIAL_HAZE, AERIAL_HORIZON, AERIAL_HORIZON_HAZE } from './aerialPerspective.js';
 import { CLOUD_PARAMS, CLOUD_SHADOW_STRENGTH } from './cloudField.js';
 
 // The land's shared shading terms as TSL, for the node materials WebGPURenderer draws under `?renderer=webgpu`
@@ -21,31 +20,12 @@ export function landGradeNode(rgb, mood) {
   return mix(rgb, coolGrey, clamp(desat, 0, LAND_DESAT_MAX));
 }
 
-/** render/aerialPerspective.js aerialGlsl: `rgb` (the lit colour) hazed toward `skyHorizon` by `viewDistance` metres. */
-export function aerialNode(rgb, viewDistance, skyHorizon) {
-  const aerial = smoothstep(AERIAL_NEAR, AERIAL_FAR, viewDistance);
-  const lum = dot(rgb, LUMA);
-  const desat = mix(rgb, vec3(lum), aerial.mul(AERIAL_DESAT));
-  const deep = smoothstep(AERIAL_FAR, AERIAL_HORIZON, viewDistance);
-  return mix(desat, skyHorizon, aerial.mul(AERIAL_HAZE).add(deep.mul(AERIAL_HORIZON_HAZE - AERIAL_HAZE)));
-}
+/** Every fogged material already stands in the hour's air (render/heightFogNode.js), so a haze of its own would be the
+ *  second: the colour as it is. */
+export const aerialNode = (rgb) => rgb;
 
-/**
- * A lit standard node material whose lit colour is hazed toward `hazeColor` (a vec3 uniform) by view distance, before
- * fog, where the GLSL patches put aerialGlsl (after opaque_fragment). three applies a material's outputNode after the
- * fog, so the haze goes in setupOutput instead.
- */
-export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {
-  constructor(params, hazeColor) {
-    super(params);
-    this.hazeColor = hazeColor;
-  }
-
-  setupOutput(builder, outputNode) {
-    const hazed = aerialNode(outputNode.rgb, positionView.length(), this.hazeColor);
-    return super.setupOutput(builder, vec4(hazed, outputNode.a));
-  }
-}
+/** The land's lit material. Its haze is the scene's air (render/heightFogNode.js), which every fogged material shares. */
+export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {}
 
 const cfHash = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const cfNoise = (p) => {
