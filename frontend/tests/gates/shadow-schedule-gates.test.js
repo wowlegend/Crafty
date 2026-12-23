@@ -65,7 +65,7 @@ describe('shadowDue', () => {
     expect(renders, 'the cap starved the shadow').toBeGreaterThanOrEqual(29);
   });
 
-  it('the sun step is measured from the direction the map holds, so a slow drift still renders every 0.5 deg', () => {
+  it('the sun step is measured from the direction the map holds, so a slow drift still renders every 0.3 deg', () => {
     const s = createShadowSchedule(), aim = makeShadowAim();
     const drift = (deg) => aimShadow(aim, { x: 0, y: 0, z: 0 }, alongArc(deg), 40, 512);
     shadowDue(s, frame({ now: 0, aim: drift(0) }));
@@ -73,7 +73,7 @@ describe('shadowDue', () => {
     for (let i = 1; i <= 12; i++) {
       if (shadowDue(s, frame({ now: i * 100, aim: drift(i * 0.11) }))) fired.push(i);
     }
-    expect(fired, 'a 0.11 deg-per-frame drift rendered at the wrong steps').toEqual([5, 10]);
+    expect(fired, 'a 0.11 deg-per-frame drift rendered at the wrong steps').toEqual([3, 6, 9, 12]);
   });
 
   it('a moved frustum centre renders (within the cap)', () => {
@@ -103,7 +103,7 @@ describe('shadowDue', () => {
     expect(shadowWorldEpoch()).toBe(e0 + 1);
   });
 
-  it("with nothing moving, the REAL sun arc's 0.5 deg steps over the game's day are under 2 renders a second", () => {
+  it("with nothing moving, the REAL sun arc's 0.3 deg steps over the game's day are about 2.5 renders a second", () => {
     const noon = MOOD_SCALARS.explore.sunPos;
     const s = createShadowSchedule(), aim = makeShadowAim();
     let renders = 0;
@@ -114,9 +114,9 @@ describe('shadowDue', () => {
     }
     const hz = renders / CYCLE_S;
     console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(650);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(800);
-    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(2);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1300);
+    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3);
   });
 });
 
