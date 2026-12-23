@@ -267,6 +267,18 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     if (leadsWorld()) guards();
   };
 
+  /** What of the story is in reach of the player's hand. */
+  const inHand = () => {
+    const r = record(), p = me(), w = at();
+    if (by(p, w.captain, TALK_M) && Math.abs(p.y - w.captain.y) < 4) return { what: 'captain' } as const;
+    if (!r.m1 && r.wreck && reach(p, w.wreckBox, BOX_M)) return { what: 'box', which: 'wreck' } as const;
+    if (!r.m2 && r.eyes === 3 && reach(p, w.caveBox, BOX_M)) return { what: 'box', which: 'skull' } as const;
+    if (joined(r) && !r.done && reach(p, w.x, TALK_M)) return { what: 'x' } as const;
+    for (let i = 0; i < HOARDS; i++) if (!(r.hoards & (1 << i)) && reach(p, w.hoards[i], BOX_M)) return { what: 'hoard', i } as const;
+    const isle = cutOff();
+    return isle && by(p, isle.land.shore, SHORE_M) ? { what: 'whistle', isle } as const : null;
+  };
+
   /** What the captain says to whoever comes back to him. */
   const captainSays = () => {
     const r = record();
@@ -288,35 +300,39 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
       const k = piece();
       return stranded() ? 'mission.maps.go.whistle' : objective(record(), k, k ? barred(k) : false);
     },
+    /** What Talk would do where the player stands, in a word or two, for the line on screen. */
+    offer(): string | null {
+      const h = site() && kit.here() && !ship()?.steering() ? inHand() : null;
+      if (!h || (h.what === 'box' && barred(h.which))) return null;
+      return `mission.maps.offer.${h.what === 'captain' ? 'talk' : h.what === 'whistle' ? 'whistle' : h.what === 'x' && !record().dig ? 'dig' : 'open'}`;
+    },
     use() {
       if (!site() || !kit.here()) return false;
-      const r = record(), p = me(), w = at(), t = now();
-      if (by(p, w.captain, TALK_M) && Math.abs(p.y - w.captain.y) < 4) {
+      const r = record(), p = me(), w = at(), t = now(), h = inHand();
+      if (!h) return false;
+      if (h.what === 'captain') {
         talkedAt = t;
         sound('captainHm', w.captain, 0.95 + 0.1 * Math.random(), 20);
         if (!r.met) { ask('met'); return true; }
-        const h = ship()?.hull();
-        if (h && !by(h, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
-        const own = suits(r);
+        const q = ship()?.hull(), own = suits(r);
+        if (q && !by(q, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
         if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
         kit.card(captainSays());
         return true;
       }
-      for (const where of ['wreck', 'skull'] as const) {
-        const box: Vec = where === 'wreck' ? w.wreckBox : w.caveBox;
-        if (has(r, where) || !(where === 'wreck' ? r.wreck : r.eyes === 3) || !reach(p, box, BOX_M)) continue;
-        if (barred(where)) { kit.say('mission.maps.said.first'); return true; }
-        return ask('piece', where);
+      if (h.what === 'box') {
+        if (barred(h.which)) { kit.say('mission.maps.said.first'); return true; }
+        return ask('piece', h.which);
       }
-      if (joined(r) && reach(p, w.x, TALK_M)) {
-        if (t - dugAt < DIG_REST_MS || (r.dig && !r.done && t - chestAt < 1600)) return true;
-        if (!r.dig) return ask('dig', giant() ? 'giant' : null);
-        if (!r.done) return ask('chest');
+      if (h.what === 'x') {
+        if (t - dugAt < DIG_REST_MS || (r.dig && t - chestAt < 1600)) return true;
+        return r.dig ? ask('chest') : ask('dig', giant() ? 'giant' : null);
       }
-      for (let i = 0; i < HOARDS; i++) if (!(r.hoards & (1 << i)) && reach(p, w.hoards[i], BOX_M)) return ask('hoard', i);
-      const left = cutOff();
-      if (left && by(p, left.land.shore, SHORE_M)) { sound('whistle', p, 1, 60); request('missions.mapsShip', left.id); kit.say('mission.maps.said.whistle'); return true; }
-      return false;
+      if (h.what === 'hoard') return ask('hoard', h.i);
+      sound('whistle', p, 1, 60);
+      request('missions.mapsShip', h.isle.id);
+      kit.say('mission.maps.said.whistle');
+      return true;
     },
     struckBySpell: (p: Vec) => burst(p, 1.4),
     /** A blade in the kegs strikes a spark: long enough to run. */

@@ -672,6 +672,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // what it draws (missions/missions.js), null until it installs.
     missions: {},
     missionHere: null,
+    missionOffer: null,
     missionCard: null,
     missionViews: null,
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
@@ -1474,6 +1475,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
+                missionOffer: null,
                 missionCard: null,
                 chests,
                 maxHealth,

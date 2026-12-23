@@ -69,6 +69,8 @@ export interface MissionRun {
   clang?(mob: Mob, source?: string): void;
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
+  /** The line of what Talk would do where the player stands, for a prompt on screen, or null. */
+  offer?(): string | null;
   riseAt?(fell: Point): Rise | null;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;

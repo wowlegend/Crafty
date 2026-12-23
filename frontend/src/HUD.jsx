@@ -99,6 +99,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// What Talk would do for the mission here (missions/hud.jsx): on touch it is the button that does it.
+function MissionOfferSlot() {
+  const Offer = useGameStore((s) => (s.missionOffer ? s.missionViews?.Offer : null));
+  return Offer ? <Offer /> : null;
+}
+
 // The pirate's map, on his sea and once he has given it (missions/hud.jsx).
 function SeaMapSlot() {
   const Open = useGameStore((s) => (s.missionHere === 'maps' && s.missions?.maps?.met === true ? s.missionViews?.SeaMap : null));
@@ -514,6 +520,7 @@ export function HUD({
       <MissionCardSlot />
       {isPointerLocked && gameSystems.isAlive && <ShipHudSlot />}
       {isPointerLocked && gameSystems.isAlive && <SeaMapSlot />}
+      {isPointerLocked && gameSystems.isAlive && <MissionOfferSlot />}
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <FishingHudSlot live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
