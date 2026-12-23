@@ -19,6 +19,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { HARDEST } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
+import { throwMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry, painVoice } from '../audio/voicePick.ts';
 import { M } from './codec.ts';
@@ -44,6 +45,8 @@ export const SHARE_M = 40;
 const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 80;
 const REACH_M = 90;
+/** The furthest a friend's blow throws a mob, metres. */
+const MAX_THROW_M = 12;
 /** How far from where it was last heard of a friend's monster may loose, throw or strike the ground. */
 const LOOSED_M = 8;
 const MAX_MOBS = 400;
@@ -169,9 +172,9 @@ interface Known extends MobState {
 const isShove = (k: unknown): k is [number, number] => Array.isArray(k) && k.length === 2 && k.every(isNumber);
 const isSlow = (l: unknown): l is [number, number] => isShove(l) && l[0] >= 0 && l[0] <= 1 && l[1] > 0 && l[1] < 20000;
 /** A blow as it arrived, each part held to what one can be. */
-const readHit = ({ id, d, y, o, a, k, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
+const readHit = ({ id, d, y, o, a, k, g, s, w, l }: Heard<'hit'>): Messages['hit'] | null => (isInt(id) ? {
   id, d: isNumber(d) && d > 0 ? Math.min(d, MAX_BLOW) : 0, y: DAMAGE_KINDS.find((kind) => kind === y) ?? 'physical', o: o === true, a: a === true,
-  k: isShove(k) ? k : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
+  k: isShove(k) ? k : null, g: isShove(g) ? g : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
 } : null);
 
 const orLeft = (v: unknown) => (isNumber(v) ? v : undefined);
@@ -397,12 +400,14 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const hurt = r.at && m.health < r.health;
       const wound = r.windup > 0;
       const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
+      const calm = !(r.flags & M.aggro);
       Object.assign(r, m, { at: wall });
       const e = drawn(r);
       if (!e || e.dyingUntil) continue;
       e.position.set(m.x, m.y, m.z);
       e.rotation = m.rotation;
-      e.isAggro = !!(m.flags & M.aggro);
+      // Lured here and its browser not told yet (untold): it stays so till it is.
+      e.isAggro = !!(m.flags & M.aggro) || (!!e.isAggro && calm && now - (r.roused ?? -Infinity) > 500);
       e.isMoving = !!(m.flags & M.moving);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
@@ -500,7 +505,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (r) { if (r.owner !== from) send(r.owner, { t: 'hit', ...blow, b: from }); return; }
       const e = find(blow.id);
       if (!isMine(e) || !(e.health > 0)) return;
-      const { d, k, s, l } = blow;
+      const { d, k, g, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
       // The leader's missions stagger a guardian from wherever the leader is.
       if (by && !near(by, e)) return;
@@ -523,6 +528,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         e.knockback = [k[0] * c, 0, k[1] * c];
         if (len > 0) e.hitDirection = new THREE.Vector3(k[0] / len, 0, k[1] / len);
       } else if (d > 0) e.knockback = null;
+      if (g) throwMob(e, g[0], g[1], MAX_THROW_M);
     },
     kill(from, { id, b, p }) {
       const r = named(id);
@@ -670,9 +676,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       for (const { e, d, y, own } of blows) {
         const r = known.get(e.id);
         if (!r) continue;
-        const k = e.knockback;
-        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, ...untold(r, e, now) });
+        const k = e.knockback, g = e.slide;
+        send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
+        // Its runner throws it, and this screen sees it go from there.
         e.knockback = null;
+        e.slide = null;
       }
       blows.length = 0;
       // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.

@@ -3,12 +3,13 @@
 // Hearth's gift of the roar is (night/kindle.js), so a respec gives back a real point.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { EVENTS, on } from '../game/eventBus.ts';
+import type { Ranks, TalentId } from '../game/talentTree.ts';
 
-export const VERB_LEVELS: readonly (readonly [level: number, talent: string])[] = [[2, 'voidhand_grasp'], [3, 'elemancer_imbue'], [5, 'soulbind_snare']];
+export const VERB_LEVELS: readonly (readonly [level: number, talent: TalentId])[] = [[2, 'voidhand_grasp'], [3, 'elemancer_imbue'], [5, 'soulbind_snare']];
 const TASTE = 50;
 
 /** The first power a player of `level` is owed and has not got, or null. */
-export function owedVerb(level: number, unlocked?: Record<string, number>) {
+export function owedVerb(level: number, unlocked?: Ranks) {
   return VERB_LEVELS.find(([at, id]) => level >= at && !((unlocked?.[id] ?? 0) > 0))?.[1] ?? null;
 }
 

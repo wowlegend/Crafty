@@ -29,3 +29,4 @@ export { CratePanel } from '../crates/CratePanel.tsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { VictoryScreen } from '../VictoryScreen.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
+export { SeaMapPanel } from '../SeaMapPanel.tsx';
