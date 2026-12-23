@@ -8,22 +8,34 @@ const API = '/api/coop';
 const TIMEOUT = 10000;
 
 /**
- * Why a call failed, as `kind`:
+ * Why a call failed:
  *  - `gone`: no such room, or it closed, or it is no longer yours, or the knock ran out;
  *  - `busy`: three friends are already at the door, or this browser asked too often;
  *  - `offline`: the service could not be reached or could not do it.
  */
+type Why = 'gone' | 'busy' | 'offline';
+
+export interface Room {
+  code: string;
+  /** The host's alone. */
+  secret: string;
+}
+/** A friend at the door: their name as list indexes, and a WebRTC offer. */
+export interface Knock { id: string; slot: number; name: { first: number; second: number; colour: number }; offer: string }
+type Ticket = object;
+
 export class SignalError extends Error {
-  constructor(kind, detail = kind) {
+  kind: Why;
+  constructor(kind: Why, detail: string = kind) {
     super(`signal: ${detail}`);
     this.name = 'SignalError';
     this.kind = kind;
   }
 }
 
-const KIND = { gone: 'gone', full: 'busy', slow: 'busy' };
+const KIND: Record<string, Why> = { gone: 'gone', full: 'busy', slow: 'busy' };
 
-async function call(op, args, options) {
+async function call(op: string, args?: object, options?: RequestInit): Promise<any> {
   let body;
   try {
     const res = await fetch(API, {
@@ -36,49 +48,44 @@ async function call(op, args, options) {
     body = await res.json();
     if (res.ok) return body;
   } catch (err) {
-    throw new SignalError('offline', err?.name);
+    throw new SignalError('offline', (err as Error | null)?.name);
   }
   throw new SignalError(KIND[body?.error] ?? 'offline', body?.error);
 }
 
 // A knock stays listed for a moment after it is answered, because the service's store shows a change late.
-const answered = new Set();
+const answered = new Set<string>();
 
-/** @returns {Promise<{ code: string, secret: string }>} the room; `secret` is the host's alone */
-export const openRoom = () => call('open');
+export const openRoom = (): Promise<Room> => call('open');
 
 /** Keep the room open: it closes about ten minutes after the last call. */
-export const renewRoom = async ({ code, secret }) => { await call('renew', { code, secret }); };
+export const renewRoom = async ({ code, secret }: Room) => { await call('renew', { code, secret }); };
 
-/** @returns {Promise<{ id: string, slot: number, name: { first, second, colour }, offer: string }[]>} who is at the door */
-export async function pollRoom({ code, secret }) {
+/** Who is at the door. */
+export async function pollRoom({ code, secret }: Room): Promise<Knock[]> {
   const { knocks } = await call('poll', { code, secret });
-  return knocks.filter((k) => !answered.has(k.id));
+  return knocks.filter((k: Knock) => !answered.has(k.id));
 }
 
 /** Let a friend in with this browser's answer, or turn them away with null. */
-export async function answerKnock({ code, secret }, { id, slot }, sdp) {
+export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, sdp: string | null) {
   await call('answer', { code, secret, id, slot, sdp: sdp ?? null });
   answered.add(id);
 }
 
 /** Close the room. Never throws, and outlives the page: a room nobody closes runs out by itself. */
-export const closeRoom = ({ code, secret }) => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
+export const closeRoom = ({ code, secret }: Room): Promise<void> => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
 
-/**
- * @param {string} code
- * @param {{ name: { first: number, second: number, colour: number }, offer: string }} knock `name` is list indexes
- * @returns {Promise<object>} the ticket waitAnswer takes
- */
-export async function knock(code, { name, offer }) {
+/** Ask to be let in; the ticket is what waitAnswer takes. */
+export async function knock(code: string, { name, offer }: Pick<Knock, 'name' | 'offer'>): Promise<Ticket> {
   return (await call('knock', { code: normalizeCode(code), name, offer })).ticket;
 }
 
-/** @returns {Promise<{ state: 'waiting' | 'answer' | 'refused' | 'gone', sdp?: string }>} on `gone`, knock again */
-export const waitAnswer = (ticket) => call('wait', ticket);
+/** What became of a knock. On `gone`, knock again. */
+export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'refused' | 'gone' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
 
 /** What to give RTCPeerConnection. Inside a live room it may hold a relay; it never fails, STUN alone is the least. */
-export async function iceServers(code) {
+export async function iceServers(code: string | null): Promise<RTCIceServer[]> {
   if (!code) return STUN_SERVERS;
   try {
     return (await call('ice', { code: normalizeCode(code) })).iceServers;
@@ -88,9 +95,9 @@ export async function iceServers(code) {
 }
 
 /** A typed or pasted code as the service knows it, or null when it cannot be one. */
-export function normalizeCode(text) {
+export function normalizeCode(text: unknown): string | null {
   const code = String(text ?? '').toUpperCase().replace(/[\s\p{Pd}]/gu, '');
   return CODE_SHAPE.test(code) ? code : null;
 }
 
-export const inviteLink = (code) => `${location.origin}/?join=${code}`;
+export const inviteLink = (code: string) => `${location.origin}/?join=${code}`;

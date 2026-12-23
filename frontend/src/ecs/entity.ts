@@ -11,7 +11,8 @@ export type EntityId = number | string;
 /** What a mission marks its monsters with; the mark crosses to a friend's browser (net/mobSync.js). */
 type Marks = { [mark: `quest${string}` | `mission${string}`]: string | number | boolean | undefined };
 
-export interface Mob extends Marks {
+/** What every body has, whoever it fights for. */
+interface Body extends Marks {
   id: EntityId;
   /** A key of MOB_TYPES (game/mobTypes.js), a hybrid's id, or 'villager'. */
   type: string;
@@ -23,13 +24,8 @@ export interface Mob extends Marks {
   maxHealth: number;
   speed: number;
   damage: number;
-  passive: boolean;
   isAggro: boolean;
   isMoving: boolean;
-  targetX: number;
-  targetZ: number;
-  moveTimer: number;
-  lastAttackTime: number;
   /** Last struck, now. */
   lastHit: number;
   /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
@@ -123,6 +119,20 @@ export interface Mob extends Marks {
   clangAt?: number;
 }
 
+/** What the wild, the night, the hub or a mission put here (game/mobTypes.js mobEntity). */
+export interface Mob extends Body {
+  id: number;
+  passive: boolean;
+  targetX: number;
+  targetZ: number;
+  moveTimer: number;
+  /** When it last began a blow, world. */
+  lastAttackTime: number;
+}
+
+/** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
+export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
+
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
@@ -150,4 +160,4 @@ export type XpOrb = {
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */
-export interface Entity extends Partial<Mob>, Partial<Omit<LootDrop, keyof Mob>>, Partial<Omit<XpOrb, keyof Mob | keyof LootDrop>> {}
+export interface Entity extends Partial<Omit<Mob, 'id'>>, Partial<Omit<LootDrop, keyof Mob>>, Partial<Omit<XpOrb, keyof Mob | keyof LootDrop>> { id?: EntityId }

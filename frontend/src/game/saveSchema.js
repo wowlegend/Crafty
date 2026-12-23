@@ -330,7 +330,8 @@ export const loadedVital = (v, max, min) => (Number.isFinite(v) && v >= min ? Ma
  * While a load's spot is pending (`resumeSpawn`, until the Player places the body there), the save keeps that spot: the
  * body is in the sky freeze over the origin until the world is built, then held, and a save then wrote the freeze over
  * the place the world was saved at.
- * @param {{playerRigidBodyRef?: {current: ?{translation: () => {x: number, y: number, z: number}, collider?: (i: number) => ?{halfHeight: () => number, radius: () => number}}}, playerPosition?: object, resumeSpawn?: ?{x: number, y: number, z: number}}} state
+ * @param {Pick<import('../store/gameState.ts').GameState, 'playerRigidBodyRef' | 'playerPosition' | 'resumeSpawn'>} state
+ * @returns {import('../types/place.ts').Point}
  */
 export function savePosition(state) {
   const r = state.resumeSpawn;
