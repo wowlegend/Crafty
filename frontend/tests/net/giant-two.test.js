@@ -1,0 +1,113 @@
+// The giant with two in the world (tests/_support/twoPlayers.js): fought by a friend while the host is at home, and side by side.
+// Who climbs it is stood where they would have climbed to; the climb itself is tests/missions/giant-climb.test.jsx's.
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { twoPlayers } from '../_support/twoPlayers.js';
+
+const w = {};
+beforeAll(async () => { Object.assign(w, await twoPlayers()); });
+afterAll(() => w.end?.());
+
+const giant = (p) => p.mission('giant'), fight = (p) => p.S().giantFight, record = (p) => p.S().missions.giant ?? {};
+const EYE = 1.57, NEW = { heard: true, seen: true }, DUG = { m1: true, m2: true, m3: true, done: true };
+/** Stand `p` on the giant at a point of its shell's frame, wherever it has moved to. */
+const stand = (p, at) => { const q = giant(p).bodyWorld(at); p.go(q); return q; };
+function strikeAt(p) {
+  const c = giant(p).target(), at = stand(p, { x: c.x * 0.4, y: c.y + 0.3, z: c.z * 0.4 }), to = giant(p).bodyWorld({ ...c, y: c.y + 1.4 });
+  p.look(to);
+  const eye = { x: at.x, y: at.y + EYE, z: at.z }, d = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z);
+  return giant(p).swing(eye, { x: (to.x - eye.x) / d, y: (to.y - eye.y) / d, z: (to.z - eye.z) / d }, true);
+}
+/** What the story pays each from here on. */
+function pay() {
+  const paid = { host: [], friend: [] };
+  for (const p of w.both) { const grant = p.S().grantXP; p.store.setState({ grantXP: (n, why) => { if (why === 'Quest') paid[p.name].push(n); grant(n, why); } }); w.undo.push(() => p.store.setState({ grantXP: grant })); }
+  return paid;
+}
+/** `p` opens the chest, and `fighters` strike until it lies down. */
+async function play(p, fighters, limit = 60) {
+  stand(p, giant(p).chestAt());
+  await w.seconds(0.6);
+  expect(giant(p).use(), 'the chest did not open').toBe(true);
+  await w.seconds(1);
+  expect(w.both.map((q) => fight(q)?.act)).toEqual(['rise', 'rise']);
+  for (let i = 0; i < limit * 2 && record(w.host).open !== true; i++) { for (const q of fighters) if (fight(q)) strikeAt(q); await w.seconds(0.5); }
+}
+
+describe('the giant with two in the world', () => {
+  beforeEach(async () => {
+    for (const undo of w.undo ?? []) undo();
+    w.undo = [];
+    for (const p of w.both) { p.resume(); p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true, pup: null }); p.go({ x: 0, z: 0 }); }
+    w.host.store.setState({ gameWon: false, giantFight: null, missions: { giant: NEW, maps: DUG }, gameTime: 100, isDay: true, nightCount: 4 });
+    await w.seconds(1);
+  });
+
+  for (const [title, both] of [['a friend beats it alone while the host is at home, and it is the world\'s', false], ['two beat it side by side', true]]) {
+    it(`${title}; each is paid once`, async () => {
+      const { host, friend } = w, paid = pay();
+      if (both) stand(host, { x: 0, y: 16.5, z: 3 });
+      await play(friend, both ? [friend, host] : [friend]);
+      expect(record(host), JSON.stringify(fight(host))).toMatchObject({ open: true, beaten: 1 });
+      expect(record(friend)).toEqual(record(host));
+      await w.seconds(9);
+      expect(w.both.map(fight), 'it lies down on both screens').toEqual([null, null]);
+      const before = paid.friend.length;
+      stand(friend, giant(friend).chestAt());
+      await w.seconds(0.6);
+      expect(giant(friend).offer()).toBe('act.chest');
+      giant(friend).use(); giant(friend).use();
+      await w.seconds(1);
+      expect(record(host)).toMatchObject({ open: false, done: true, beaten: 1 });
+      expect(record(friend)).toEqual(record(host));
+      expect(paid.friend.length - before, `the treasure paid ${paid.friend}`).toBe(1);
+      if (both) expect(paid.host).toEqual(paid.friend); else expect(paid.friend.length).toBeGreaterThan(3);
+      if (!both) expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
+      expect(friend.bag().Diamond, 'the friend\'s share').toBeGreaterThan(0);
+    });
+  }
+
+  it('it lies down again when both have gone, with what they broke still broken', async () => {
+    const { host, friend } = w;
+    await play(friend, [], 0);
+    await w.seconds(7);
+    while (record(host).broken !== 1) { strikeAt(friend); await w.seconds(0.5); }
+    friend.go({ x: 0, z: 0 });
+    await w.seconds(40);
+    expect(w.both.map(fight)).toEqual([null, null]);
+    expect(record(friend)).toMatchObject({ broken: 1, open: false, beaten: 0 });
+    // And it wakes for the next who comes as they left it.
+    stand(friend, giant(friend).chestAt());
+    await w.seconds(0.6);
+    giant(friend).use();
+    await w.seconds(1);
+    expect(fight(host)?.crystal).toBe(1);
+  });
+
+  it('the last spade of sand on the map\'s X wakes it, for whoever digs; till then there is no chest', async () => {
+    const { host, friend } = w;
+    host.store.setState({ missions: { maps: { ...DUG, done: false } } });
+    await w.seconds(0.5);
+    stand(friend, giant(friend).chestAt());
+    await w.seconds(1);
+    expect(giant(friend).offer()).toBeNull();
+    expect(friend.S().missionHere).toBe('maps');
+    for (let i = 0; i < 3; i++) {
+      expect(fight(host), `after ${i} spades`).toBeNull();
+      friend.game.methods.GameMethods.mission.use();
+      await w.seconds(1.1);
+    }
+    expect(host.S().missions.maps).toMatchObject({ dig: true, done: true });
+    expect(w.both.map((p) => fight(p)?.act)).toEqual(['rise', 'rise']);
+    expect(record(friend).woke).toBe(true);
+    expect(friend.S().missionHere).toBe('giant');
+  });
+  it('nobody wakes it, strikes it or takes its treasure from the Hearth', async () => {
+    const { host, friend } = w;
+    friend.act('giant.wake', {});
+    for (const event of ['woke', 'broke', 'treasure', 'done', 'open']) friend.act('missions.giant', { event, arg: 0 });
+    await w.seconds(1);
+    expect(fight(host)).toBeNull();
+    expect(record(host).open ?? false).toBe(false);
+    expect(record(host).done ?? false).toBe(false);
+  });
+});

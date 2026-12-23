@@ -195,6 +195,8 @@ export interface Mission {
   Scene: ComponentType<{ run: never }>;
   /** What is drawn wherever the player is: a landmark seen from far off. */
   Far?: ComponentType<{ run: never }>;
+  /** The mission in whose land this one stands: its scene stays up round it. */
+  within?: MissionId;
   words?: Words;
   voices?: Voices;
 }

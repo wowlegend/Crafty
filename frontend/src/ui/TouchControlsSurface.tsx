@@ -6,6 +6,7 @@ import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHo
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.ts';
 import { useHookButton } from './useHookButton.ts';
 import { Icon } from './primitives/index.ts';
+import { useFoeNear, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
 import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
@@ -43,7 +44,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  */
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
-  const hookAt = useHookButton();
+  const hookAt = useHookButton(), open = useOpening(), foe = useFoeNear();
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
   const heavyRingRef = useRef<HTMLSpanElement>(null);
@@ -54,7 +55,7 @@ export default function TouchControlsSurface() {
     const paint = (aim: ReturnType<typeof readReticle>) => { if (handRef.current) handRef.current.dataset.lit = String(aim === 'mine' || aim === 'open'); };
     paint(readReticle());
     return subscribeReticle(paint);
-  }, []);
+  }, [foe]);
   useEffect(() => {
     if (isCaptureMode()) return undefined; // capture frames must stay byte-identical
     let raf = 0;
@@ -86,10 +87,10 @@ export default function TouchControlsSurface() {
         style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
-      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon="sword" size={50} kind="tb-main">
+      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={open ? 'finisher' : 'sword'} size={50} kind={open ? 'tb-main fp-finish' : 'tb-main'}>
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="tb-charge" />
       </Round>
-      <div ref={handRef} className="tb tb-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>
+      {!foe && <div ref={handRef} className="tb tb-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
       <Round data-testid="touch-dodge-glyph" at={THUMB_CLUSTER.dodge} icon="dodge" size={34} />
       <Round data-testid="touch-jump-glyph" at={THUMB_CLUSTER.jump} icon="jump" size={34} />
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}

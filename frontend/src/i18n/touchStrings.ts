@@ -20,6 +20,8 @@ export const TOUCH_STRINGS = {
     'notice.tip.dodge': 'Tap dodge just as a foe lunges: it staggers, and your next hits land harder.',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the glowing one beside it throws your magic!',
     'villager.greet.talents': 'A storm is brewing. New levels bring runes: tap the glowing rune to choose yours!',
+    // A mission's own lines (missions/tower/words.ts).
+    'mission.giant.go.open': 'open the chest', 'mission.giant.go.again': 'open the chest to wake it for a rematch', 'mission.giant.go.treasure': 'take the treasure',
     // The missions' lines (missions/strings.ts, missions/tower/words.ts).
     'mission.open': 'open the chest: tap the prompt',
     'mission.tower.go.out': 'look up at the front door and tap the hook button to catch its edge',
@@ -48,6 +50,7 @@ export const TOUCH_STRINGS = {
     'notice.tip.dodge': '在敌人扑来的瞬间点闪避按钮：完美闪避会让它踉跄，你接下来的几击更重。',
     'villager.greet.attack': '你好，旅行者！大按钮挥剑，旁边发光的按钮施放魔法！',
     'villager.greet.talents': '风暴将至。升级会带来符文：点发光的符文来选择！',
+    'mission.giant.go.open': '打开宝箱', 'mission.giant.go.again': '打开宝箱叫醒它，再战一场', 'mission.giant.go.treasure': '拿走宝藏',
     'mission.open': '打开宝箱：点提示',
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',

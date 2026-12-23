@@ -32,7 +32,7 @@ import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
-import { isSwimming, isDiving, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
+import { isSwimming, isDiving, divesNow, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
 import { openWaterFace, sayHowToSwim } from './world/openWater.ts';
 import { SEA_LEVEL } from './world/oceanProfile.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
@@ -110,9 +110,10 @@ import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
+import { groundUnder, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
 import { routeMouseVerb, routeUse } from './input/verbRouter.ts';
 import { aimContext, aimedMobs } from './input/aimContext.ts';
+import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.js';
@@ -167,7 +168,7 @@ export const Player = ({ isWorldBuilt }) => {
 
   const velocityY = useRef(0);
   const loftRef = useRef(null); // a speed up or down that a power asked for, taken by the next frame's fall
-  const wetRef = useRef({ at: -9, stroke: 0 }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming
+  const wetRef = useRef({ at: -9, stroke: 0, face: NaN, on: false, dives: false }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming; the face over it then, and whether it went under by choice
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
   const haulsRef = useRef(false);       // whether the controller is set to climb one
   const underRef = useRef(false);       // whether the player's eye was last left under open water (store.submerged)
@@ -613,7 +614,7 @@ export const Player = ({ isWorldBuilt }) => {
       const store = useGameStore.getState();
       // KEVIN-FIX C2: fire shares movement's gates — dead players don't shoot (the old
       // asymmetry presented as "can fire but cannot move" whenever the booleans disagreed). The one predicate
-      // (input/inputLive.js) adds the surfaces: no click behind a panel, VICTORY or the context-loss panel is a verb.
+      // (input/inputLive.js) adds the surfaces: no click behind a panel, the ending or the context-loss panel is a verb.
       if (!isInputLive(store, getInput().active)) return;
       // The camera is still the title's, coming down from above and behind: a second click on Start is not a verb.
       if (titleViewOn()) return;
@@ -1233,7 +1234,8 @@ export const Player = ({ isWorldBuilt }) => {
         const y = followBlindDrop(follow, ground ? ground.y : null, currentTrans, c.halfHeight() + c.radius(), delta, spawnHold(follow.anchor));
         if (y !== null) standAt = { x: ground.x, y, z: ground.z };
       }
-      if (!standAt) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
+      // The cells it reads are the land's: on a deck that moves (game/movingGround.js) they are nothing to go by.
+      if (!standAt && !travelRef.current.ride.on) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
       if (standAt) {
         // The fit's last resort stands the body on its column's top through whatever rock is over it: said apart.
         console.warn(standAt.by === 'column' ? 'Player was in the rock; stood on its column\'s top, through the rock over it.' : 'Player was in the rock; stood clear where they were.');
@@ -1409,19 +1411,26 @@ export const Player = ({ isWorldBuilt }) => {
     // Ground from the controller's last sweep, kept only where a walkable face bears the capsule (game/grounding.js): the
     // controller's own flag counts a wall, and every reader below (the jump, the coyote time, the glue) takes this one.
     const nowSec = performance.now() / 1000;
-    const standsOn = (steepest) => !!controllerRef.current
-      && supportedGround(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, steepest);
+    const standsOn = (steepest) => !controllerRef.current ? null
+      : groundUnder(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, steepest);
     // On the ship it is her planks (src/ship/deck.ts), which move and no sweep is made of.
     let aboard = GameMethods.ship?.footing() ?? null;
-    const walkable = aboard ? aboard.grounded : standsOn(MAX_SLOPE_CLIMB_RAD);
+    const under = aboard ? null : standsOn(MAX_SLOPE_CLIMB_RAD);
+    const walkable = aboard ? aboard.grounded : under !== null;
     // Out of the water the player hauls up a bank a walker could not climb, and keeps that grip till the ground is level enough.
     const hauling = !aboard && nowSec < haulRef.current;
-    const isGrounded = walkable || (hauling && standsOn(HAUL_OUT_RAD));
+    const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
+    const isGrounded = walkable || ground !== null;
     if (isGrounded && !walkable) haulRef.current = nowSec + HAUL_OUT_S;
     if (hauling !== haulsRef.current) {
       haulsRef.current = hauling;
       controllerRef.current?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
     }
+    // What moves under the player moves first (game/movingGround.ts), and turns their view with it.
+    const ride = travelRef.current.ride;
+    ride.world = world;
+    noteRide(ride, ground, delta);
+    stepCarriers(state.clock.elapsedTime, worldDelta(frameDelta));
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     deeds.grounded = isGrounded;
@@ -1437,9 +1446,11 @@ export const Player = ({ isWorldBuilt }) => {
     const swimCapsule = rigidBodyRef.current.collider(0);
     const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
     // A wave over ground that stands clear of the resting sea (a pier, the ice) washes past and lifts nobody off it.
-    const swimming = waterFace !== null && isSwimming(feetY, isGrounded && roomFace === null ? Math.min(waterFace, SEA_LEVEL) : waterFace, isGrounded);
+    const swimming = waterFace !== null && isSwimming(feetY, isGrounded && roomFace === null ? Math.min(waterFace, SEA_LEVEL) : waterFace, isGrounded, wetRef.current.on);
     const dives = roomFace === null && !mounted; // a rider looks down at the water all the time, and a mount keeps its head out
     const diving = swimming && dives && isDiving(feetY, waterFace);
+    wetRef.current.on = swimming;
+    if (!swimming) wetRef.current.face = NaN;
     if (swimming) {
       const wet = wetRef.current, play = useGameStore.getState().playSpatialSound;
       if (nowSec - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
@@ -1535,8 +1546,10 @@ export const Player = ({ isWorldBuilt }) => {
       lastGroundedAtRef.current = 0;
     } else if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
-      velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt)
-        : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
+      const wet = wetRef.current, gaze = isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, wave = bodyDt > 0 && Number.isFinite(wet.face) ? (waterFace - wet.face) / bodyDt : 0;
+      wet.face = waterFace;
+      wet.dives = divesNow(wet.dives, feetY, waterFace, gaze);
+      velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, gaze, bodyDt, wave, wet.dives) : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt, wave);
       if (hop && !diving) { setIntent('jump', false); lastJumpPressRef.current = null; } // held under water, it is the way up
     } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
@@ -1632,6 +1645,7 @@ export const Player = ({ isWorldBuilt }) => {
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.pool = swimming ? roomFace : null;
     playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
@@ -1701,9 +1715,10 @@ export const Player = ({ isWorldBuilt }) => {
     } else if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
-      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
+      const g = rideDue(ride, was, due);
+      const asked = { x: displacement.x + due.x - was.x - g.x, y: displacement.y + due.y - was.y - g.y, z: displacement.z + due.z - was.z - g.z };
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, ride);
       if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
       else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), bodyDt);
       // A ceiling ends the rise; without this the head stays against it until gravity has run the jump down.
@@ -1880,6 +1895,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Defensive camera pitch clamp to prevent gimbal lock or out-of-bounds rotation
     camera.rotation.order = 'YXZ';
+    camera.rotation.y += rideTurn(ride);
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
