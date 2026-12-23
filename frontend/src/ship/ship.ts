@@ -557,6 +557,8 @@ export const shipDoor = Object.freeze({
   begin, mark, footing, move, leave: getOff, film, use, verb, seenFromOutside,
   steering: () => rider.steering,
   aboard: () => rider.on,
+  /** Whether a player, a friend's too, stands on her. */
+  bears: isAboard,
   /** Where she is and how she lies, for the compass, the missions and the map. Read it, never keep it. */
   hull: shipHull,
   headway: () => headway(hull),
