@@ -11,8 +11,6 @@ import { useT } from '../i18n/i18n.js';
 import { GroundRing } from '../render/GroundRing.tsx';
 import { HOLD, holdProgress } from './shrineHold.js';
 
-const EMBER = '#FFB347';
-const WARN = '#E0482E';
 const OUTSIDE_TINT = '#FF3A2A'; // over the ring's own embers: red
 
 /** The ring the player holds, a band at its edge on the ground round the shrine. Ember inside, red while outside. */
