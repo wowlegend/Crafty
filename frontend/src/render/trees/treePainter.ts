@@ -100,7 +100,8 @@ function plainPainter(levels: LeafLevel[]): TreePainter {
       if (d.count > mesh.instanceMatrix.count) mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(d.count, mesh.instanceMatrix.count * 2) * 16), 16);
       let n = 0;
       for (let i = 0; i < d.count; i++) {
-        if (d.shares[i] < 0.5 && d.shares[i] >= -0.5 && d.shares[i] < 0) continue; // the other level draws the larger share
+        const share = d.shares[i]; // f from the nearer level, -f from the next one, which holds what is left of it
+        if (share > 0 ? share < 0.5 : share <= -0.5) continue; // no pixel to share here: the level with the larger part draws it whole
         const [x, y, z, s, c, sn, lx, lz] = d.trees[i].data;
         m.set(c * s, 0, sn * s, x, 0, s, 0, y, -sn * s, 0, c * s, z, 0, 0, 0, 1);
         lean.set(1, lx, 0, 0, 0, 1, 0, 0, 0, lz, 1, 0, 0, 0, 0, 1);
