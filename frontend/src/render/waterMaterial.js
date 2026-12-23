@@ -85,7 +85,7 @@ export function waterVertex() {
     const shape = waterShape(flat).toVar();
     const kind = waterKind(flat);
     const near = float(1).sub(smoothstep(160, 420, length(positionGeometry.xz)));
-    const s = swell(flat, swellHeight(shape.x, kind.x).mul(near));
+    const s = swell(flat, swellHeight(flat, shape.x, kind.x).mul(near));
     // On the shore only the lift counts: a sheet that also slid sideways would tear off the sand.
     return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near)), positionGeometry.z.add(s.disp.z));
   })();
@@ -131,7 +131,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const windSlope = slopeOf(a).mul(0.42).add(slopeOf(b).mul(0.26)).toVar();
     const slope = fromWind(windSlope).mul(mix(1, 0.45, river)).add(slopeOf(run).mul(mix(0.16, 0.42, river))).mul(rough).toVar();
     const near = float(1).sub(smoothstep(160, 420, dist));
-    const sw = swell(p, swellHeight(shape.x, sea).mul(near));
+    const sw = swell(p, swellHeight(p, shape.x, sea).mul(near));
     slope.addAssign(sw.slope);
     const wakeUv = p.sub(wakes.origin).div(WAKE_SIZE * WAKE_STEP);
     const inPatch = stepNode(max(abs(wakeUv.x.sub(0.5)), abs(wakeUv.y.sub(0.5))), 0.49).mul(wakes.on);

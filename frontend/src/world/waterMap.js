@@ -3,6 +3,7 @@
 // render/waterNodes.js as two small textures. Pure: the caller passes the world's seeded noise.
 import { SEA_LEVEL } from './oceanProfile.js';
 import { columnSurface } from './columnSurface.js';
+import { seanessAt } from './waterSwell.ts';
 
 /** Texels a side of either map. */
 export const WATER_MAP_SIZE = 256;
@@ -16,12 +17,6 @@ export const SHORE_REACH = 60;
 export const RIVER_SPEED = Object.freeze([2.6, 0.7]);
 
 const smooth01 = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-
-/**
- * How much of a sea a body of water is at this column, 0 a pond to 1 open water: the continent noise falls further the
- * wider the basin, so a small lake never reaches 1 and lies calm.
- */
-export const seaness = (continent) => smooth01(-0.36, -0.62, continent) || 0;
 
 /** The drawn ground's height at a column (the smooth surface passes through groundY + 0.5). */
 const groundTop = (c) => c.groundY + 0.5;
@@ -93,7 +88,7 @@ export function buildWaterMap(noise2D, originX, originZ, step, size = WATER_MAP_
       const k = j * size + i;
       const c = columnSurface(noise2D, originX + i * step, originZ + j * step);
       depth[k] = SEA_LEVEL - groundTop(c);
-      const r = c.river, sea = seaness(c.continent);
+      const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step, c.continent);
       if (r.strength > 0 && r.dist < r.halfWidth * 1.6 + step) {
         const wide = smooth01(4, 14, r.halfWidth);
         const across = Math.min(1, r.dist / Math.max(1, r.halfWidth * 1.6));

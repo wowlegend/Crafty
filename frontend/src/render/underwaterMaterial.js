@@ -80,7 +80,7 @@ export function createUndersideMaterial() {
     const wp = toWind(xz).toVar();
     const s = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0))).rg.sub(0.5).mul(0.9)
       .add(texture(water.ripples, wp.div(5.1).sub(vec2(t.mul(0.085), t.mul(0.012)))).rg.sub(0.5).mul(0.6));
-    const slope = fromWind(s).mul(mix(0.35, 0.6, kind.x)).add(swell(xz, swellHeight(shape.x, kind.x)).slope).toVar();
+    const slope = fromWind(s).mul(mix(0.35, 0.6, kind.x)).add(swell(xz, swellHeight(xz, shape.x, kind.x)).slope).toVar();
     const down = normalize(vec3(slope.x, -1, slope.y));
     const cosI = max(dot(dir, down.negate()), 0).toVar();
     // Snell's window: steeper than about 41 degrees off level the world above shows, bent; past it the surface is a mirror.
