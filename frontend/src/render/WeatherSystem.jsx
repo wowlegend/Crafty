@@ -26,6 +26,7 @@ export const WeatherSystem = () => {
   const country = useMemo(() => ({ cold: 0, dry: 0, due: 0, known: false }), []);
   const bed = useRef(null);
   const told = useRef('fair');
+  const heard = useRef(0); // the boost the store last heard from here: a value pinned there by a test stands until it changes
 
   useEffect(() => {
     if (import.meta.env.DEV) registerTestHook('holdWeather', (kind) => { holdWeather(kind); return skyWeather.held; });
@@ -42,7 +43,6 @@ export const WeatherSystem = () => {
       holdWeather('fair');
       advanceWeather({ gameTime: 0, seed: 0, delta: 0, country: FAIR, snap: true });
       holdWeather(held);
-      if (st.weatherMoodBoost !== 0) st.setWeatherMoodBoost(0);
       return;
     }
     country.due -= delta;
@@ -58,7 +58,7 @@ export const WeatherSystem = () => {
     // The store hears of it in steps the eye cannot see: a write a frame would wake every subscriber.
     const w = skyWeather;
     const boost = w.storm < 0.01 ? 0 : w.storm;
-    if (Math.abs(boost - st.weatherMoodBoost) > 0.02 || (boost === 0 && st.weatherMoodBoost !== 0)) st.setWeatherMoodBoost(boost);
+    if (Math.abs(boost - heard.current) > 0.02 || (boost === 0) !== (heard.current === 0)) { heard.current = boost; st.setWeatherMoodBoost(boost); }
 
     const loud = Math.min(1, Math.max(w.rain, w.snow * 0.35, w.dust * 0.7) * 0.9);
     const { ctx, busInput } = getAudioBridge();

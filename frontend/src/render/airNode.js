@@ -204,7 +204,7 @@ const leaves = (count) => drifters('leaves', count, {
 const embers = (count) => drifters('embers', count, {
   box: [40, 22, 40], size: [0.05, 0.07], drop: -1.1, drift: 0.5, sway: [0.9, 1.4], params: { blending: THREE.AdditiveBlending }, ground: 'any',
   wants: (s) => s.lair,
-  paint: (q, a, s) => vec4(mix(vec3(4.5, 0.9, 0.18), vec3(5, 2.2, 0.5), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
+  paint: (q, a, s) => vec4(mix(vec3(2.6, 0.42, 0.06), vec3(3, 1, 0.16), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
 });
 
 // ---- birds ----

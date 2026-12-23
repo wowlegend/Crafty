@@ -120,7 +120,8 @@ export function createSkyDomeNodeMaterial() {
     col.assign(mix(u.horizonColor, col, smoothstep(-0.012, 0.012, h)));
 
     // The sun: a wide warmth, a halo, and the disc.
-    col.addAssign(u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.38)).add(pow(s, 260).mul(0.7))));
+    const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.38)).add(pow(s, 260).mul(0.7))).toVar();
+    col.addAssign(glare);
     const disc = smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));
 
@@ -195,19 +196,24 @@ export function createSkyDomeNodeMaterial() {
     const cover = cloud.w;
     const p = max(dot(dir, normalize(u.lightDir)), 0);
     const thin = cover.mul(float(1).sub(cover)).mul(4);
-    const rim = pow(p, 8).mul(0.5).add(pow(p, 40).mul(0.7));
+    const rim = pow(p, 8).mul(0.5).add(pow(p, 40).mul(0.4));
     // The shade is the sky's colour and the light the sun's, one giving way to the other as a painter lays them.
     const full = max(cover, 0.001);
+    const haze = min(cloud.z.div(full), 1).toVar();
+    const close = float(1).sub(smoothstep(0.05, 0.42, haze));
     const lit = clamp(cloud.x.div(full).mul(1.12).sub(0.03), 0, 1).toVar();
-    const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.3).add(1)).add(u.sunlit.mul(thin.mul(rim)))
+    const light = mix(u.shade.mul(cloud.y), u.sunlit.mul(cloud.y.mul(0.5).add(cover.mul(0.52))), lit).mul(pow(p, 6).mul(0.3).add(1)).add(u.sunlit.mul(thin.mul(rim).mul(close)))
       .add(u.ember.mul(cloud.y.mul(cloud.y)).mul(exp(max(h, 0).mul(-6)).mul(near.mul(0.5).add(0.5)))).toVar();
     const bolt = (b, tight) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
     light.addAssign(vec3(0.72, 0.8, 1.15).mul(bolt(u.strike, 40).mul(0.7).add(bolt(u.strike, 4).mul(0.3)).add(bolt(u.sheet, 14).mul(0.6)))
       .mul(cloud.y.mul(cloud.y).mul(0.8).add(cover.mul(0.12))));
-    const haze = min(cloud.z.div(full), 1);
-    const seen = mix(light, air.mul(cover), haze);
+    // Cloud lost in the far air glows with the sun behind it rather than hiding it.
+    const seen = mix(light, air.add(glare).mul(cover), haze);
     const over = smoothstep(-0.03, 0.01, h);
-    col.assign(col.mul(float(1).sub(cover.mul(over))).add(seen.mul(over)));
+    const hides = cover.mul(float(1).sub(haze.mul(disc).mul(0.75))).mul(over);
+    col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over)));
+    // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
+    col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
     // The bow stands in the rain between the player and the clouds behind it.
     If(u.rainbow.greaterThan(0.004), () => {
       const a = acos(clamp(dot(dir, sun).negate(), -1, 1)).mul(57.29578);
