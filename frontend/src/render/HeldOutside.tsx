@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WAND, heldBlade } from './heldItems.js';
 import { heldSky } from './heldLook.js';
 import { useHeldModel } from './playerRender.jsx';
+import { useShadersBuilt } from './useShadersBuilt.js';
 import { MAGIC } from '../theme/tokens.js';
 
 export interface Fist { bone: THREE.Object3D; position: [number, number, number] }
@@ -20,13 +21,26 @@ export function HeldOutside({ weapon, right, left, size = 1 }: { weapon: () => u
   useFrame(() => { const w = weapon(); if (w !== name) setName(w); });
   const blade = typeof name === 'string' ? heldBlade(name) : null;
   const model = useHeldModel(blade ? blade.model : WAND.model);
+  return model && <Fists key={model.url} model={model} blade={blade} right={right} left={left} size={size} />;
+}
+
+type Model = NonNullable<ReturnType<typeof useHeldModel>>;
+type Blade = NonNullable<ReturnType<typeof heldBlade>>;
+
+function Fists({ model, blade, right, left, size }: { model: Model; blade: Blade | null; right: Fist; left: Fist; size: number }) {
   const gem = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(MAGIC.arcane).multiplyScalar(1.8) }), []);
   useEffect(() => () => gem.dispose(), [gem]);
-  if (!model) return null;
+  // Both fists hang under the body's first bone: their shaders are built there before either is drawn.
+  const bones = useMemo(() => {
+    let root = right.bone;
+    while ((root.parent as THREE.Bone | null)?.isBone) root = root.parent!;
+    return { current: root };
+  }, [right.bone]);
+  const built = useShadersBuilt(bones, model.url, null, model.gltf);
   const { Held, WandGem } = model.kit;
   const k = size * (blade?.scale ?? 1);
   const inFist = (fist: Fist, mirror: number) => createPortal(
-    <group name="held-outside" position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
+    <group name="held-outside" visible={built} position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
       <Held gltf={model.gltf} sky={heldSky().texture} shadow />
       {!blade && <WandGem material={gem} />}
     </group>, fist.bone as unknown as THREE.Scene);

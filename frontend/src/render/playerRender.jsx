@@ -326,7 +326,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       const sw = still ? stillSweep
         : handSwing(swingLatch.current, attackStartTime.current, attackType === 'melee', performance.now(), swingElapsed);
       const isSwingingMelee = sw !== null;
-      const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0;
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide'; // the left hand is on a cord, its block or its knife put away
+      const leftCuts = isSwingingMelee && !!blade?.pair && sw.dir < 0 && !onLine;
       if (isSwingingMelee) cuts.current = leftCuts ? 'left' : 'right';
       const isCastingSpell = still ? still.kind === 'cast' : attackType === 'spell' && swingElapsed < CAST_S;
 
@@ -457,8 +458,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
-      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
+      if (offItemRef.current) offItemRef.current.visible = !onLine;
       if (fingers.left) {
         fingers.left.step(dtW, onLine || blade?.pair ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
         const cut = leftCuts ? 1 : 0;
@@ -518,8 +518,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         )}
         <group ref={offItemRef}>
           {holdsBlock && <HeldBlock blockId={selectedBlock} />}
-          {blade?.pair && heldModel && shownAttack !== 'spell' && (
-            <group position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
+          {/* Hidden for a cast, never unmounted: in a mirror it is a pipeline of its own, too dear to build at every spell. */}
+          {blade?.pair && heldModel && (
+            <group visible={shownAttack !== 'spell'} position={rest.position} rotation={rest.rotation} scale={[-blade.scale, blade.scale, blade.scale]}><heldModel.kit.Held gltf={heldModel.gltf} /></group>
           )}
         </group>
       </group>
