@@ -6,7 +6,7 @@ import { villageColumns, WALL_FOOT_M, WALL_TOP_M } from '../render/villageGeomet
 import { createGroundIndex } from './groundIndex.js';
 import { HUB_BUILDINGS, standsAt } from './hubLayout.js';
 import { HEARTH_BRAZIER } from './homeAnchor.js';
-import { mobGridsAt, findLocalPath, clampMove, snapMob, cellCentre, gridOrigin } from '../game/localPath.js';
+import { heightGridAt, findLocalPath, clampMove, snapMob, cellCentre, gridOrigin } from '../game/localPath.js';
 import { steerGoalCell } from '../game/mobSteering.js';
 import { spawnGroundAt, floorUnderPoint } from '../game/mobFloor.js';
 import { castRayNearest } from './buildRay.js';
@@ -80,7 +80,7 @@ describe('the buildings at home stand in everyone\'s way', () => {
   const march = (index, x, z, goal) => {
     const e = { type: 'zombie', position: { x, y: TOP + 0.5, z } }, trod = new Set();
     for (let i = 0; i < 1200 && Math.hypot(goal.x - e.position.x, goal.z - e.position.z) > 1; i++) {
-      const p = e.position, { heightGrid } = mobGridsAt(p.x, p.z, p.y - 0.5, index.floorAt, index.topAt);
+      const p = e.position, heightGrid = heightGridAt(p.x, p.z, p.y - 0.5, index.floorAt);
       const { gx, gz } = steerGoalCell(goal.x, goal.z, p.x, p.z);
       const path = findLocalPath(heightGrid, 4, 4, gx, gz);
       const to = path?.length > 1 ? { x: cellCentre(path[1][0], gridOrigin(p.x)), z: cellCentre(path[1][1], gridOrigin(p.z)) } : goal;
