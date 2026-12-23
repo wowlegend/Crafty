@@ -28,7 +28,7 @@ interface Foe { missionAt?: string; health: number; position: Vec }
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
 /** Who guards what: creatures and where each stands about it, metres in the sea's own frame. */
 const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: number, v: number])[]> = {
-  wreck: [['skeleton', -8.4, 4.2], ['skeleton', 7.6, 4.4], ['skitterling', -5.2, 6.2], ['skitterling', 5, 6]],
+  wreck: [['skeleton', -13, -1], ['skeleton', 11.5, -4], ['skitterling', -12, -5], ['skitterling', 9.5, -7]],
   skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['skeleton', 0, -2.4], ['skitterling', -5, -3], ['skitterling', 5, -3]],
 };
 const TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
@@ -142,6 +142,12 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     return s && w.world({ x: b.x, h: 0, z: b.z });
   };
   const giant = () => (missionRuns() as Record<string, unknown>).giant != null;
+  /** Whether a place is in one of the skull's sockets (skull.ts), from its brow to the lamp at its back, `more` metres about it. */
+  const inSocket = (p: Vec, i: number, more: number) => {
+    const s = at().skull, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.x - s.x, dz = p.z - s.z;
+    const u = dx * c - dz * n, v = dx * n + dz * c, h = p.y - SEA_LEVEL;
+    return Math.abs(u - (i ? 7.6 : -7.6)) < 4 + more && h > 16.6 - more && h < 25.6 + more && v > 2.5 - more && v < 13.6 + more;
+  };
   const eyeMiddle = (i: number): Vec => { const e = at().eyes[i]; return { x: e.x, y: e.y + EYE_UP, z: e.z }; };
 
   // ---- What the ship's gun, a spell or a blade does to it -------------------------------------------------------------------
@@ -166,10 +172,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     const rec = record(), w = at();
     let told = false;
     if (!rec.wreck && Math.hypot(p.x - w.kegs.x, p.y - w.kegs.y, p.z - w.kegs.z) < r + 1.2) told = ask('wreck') || told;
-    for (const i of [0, 1]) {
-      const e = eyeMiddle(i);
-      if (!(rec.eyes & (1 << i)) && Math.hypot(p.x - e.x, (p.y - e.y) * 0.8, p.z - e.z) < r + 0.6) told = ask('eye', i) || told;
-    }
+    for (const i of [0, 1]) if (!(rec.eyes & (1 << i)) && inSocket(p, i, r * 0.5)) told = ask('eye', i) || told;
     if (rec.ghost < BLOWS && ghost.meets(p, r * 0.4)) told = ghost.strike() || told;
     return told;
   };
@@ -309,8 +312,15 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
       if (fuse < 0) { fuse = now() + FUSE_MS; sound('fuse', k, 1, 40); kit.say('mission.maps.said.fuse'); }
       return true;
     },
+    /** What a click is a blow or a spell at, and not a block: the kegs, and an eye still dark. */
     bellAhead(from: Vec, dir: Vec) {
-      if (!site() || !kit.here() || record().wreck) return false;
+      if (!site() || !kit.here()) return false;
+      const r = record();
+      for (const i of [0, 1]) {
+        const e = eyeMiddle(i), dx = e.x - from.x, dy = e.y - from.y, dz = e.z - from.z, d = Math.hypot(dx, dy, dz);
+        if (!(r.eyes & (1 << i)) && d < 40 && (dx * dir.x + dy * dir.y + dz * dir.z) / (d * (Math.hypot(dir.x, dir.y, dir.z) || 1)) > 0.965) return true;
+      }
+      if (r.wreck) return false;
       const k = at().kegs, dx = k.x - from.x, dz = k.z - from.z, d = Math.hypot(dx, dz) || 1;
       return d < 4 && (dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) > 0.8;
     },

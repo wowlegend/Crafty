@@ -110,14 +110,16 @@ interface ShipMade { group: THREE.Group; pose(look: object, t: number): void; di
 interface ShipAssets { solid: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial; canvas: THREE.MeshStandardMaterial }
 /** The player's own ship in moonlight: her wood gone pale and thin, and what was gold burning green. */
 function haunt(a: ShipAssets) {
-  const solid = new THREE.MeshStandardMaterial({ map: a.solid.map, normalMap: a.solid.normalMap, vertexColors: true, color: '#8FE8CC', emissive: '#1FBF93', emissiveIntensity: 0.32, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.86 });
+  const solid = new THREE.MeshStandardMaterial({ map: a.solid.map, normalMap: a.solid.normalMap, vertexColors: true, color: '#C4F2E8', emissive: '#6CF0D2', emissiveMap: a.solid.map, emissiveIntensity: 0.5, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0.93 });
   const lit = new THREE.MeshStandardMaterial({ color: '#CFFFE9', emissive: '#7CFFD0', emissiveIntensity: 2.4, toneMapped: false });
-  const canvas = new THREE.MeshStandardMaterial({ map: a.canvas.map, normalMap: a.canvas.normalMap, color: '#A8F0D8', emissive: '#3FE0B0', emissiveIntensity: 0.3, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
+  const canvas = new THREE.MeshStandardMaterial({ map: a.canvas.map, normalMap: a.canvas.normalMap, color: '#CFF7EC', emissive: '#7CF5D6', emissiveMap: a.canvas.map, emissiveIntensity: 0.4, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.84 });
   return { solid, lit, canvas, dispose: () => [solid, lit, canvas].forEach((m) => m.dispose()) };
 }
 
 function GhostShip({ run }: RunProps) {
-  const root = useRef<THREE.Group>(null), light = useRef<THREE.PointLight>(null);
+  const root = useRef<THREE.Group>(null), light = useRef<THREE.PointLight>(null), puffs = useRef<THREE.Group>(null);
+  const soft = useMemo(softDot, []);
+  useEffect(() => () => soft.dispose(), [soft]);
   const [ship, setShip] = useState<(ShipMade & { skin: ReturnType<typeof haunt> }) | null>(null);
   useEffect(() => {
     let gone = false, made: (ShipMade & { skin: ReturnType<typeof haunt> }) | null = null;
@@ -147,18 +149,38 @@ function GhostShip({ run }: RunProps) {
     ship.pose(look, t);
     // pose() sets the lamps as the player's ship has them; hers flare at a blow instead.
     const flare = Math.max(reel * reel, s > 0 ? 0.5 + 0.5 * Math.sin(t * 9) : 0);
-    ship.skin.solid.emissive.set('#1FBF93').lerp(HOT, flare * 0.8);
-    ship.skin.solid.emissiveIntensity = 0.32 + 0.1 * Math.sin(t * 1.7) + flare * 1.1;
-    ship.skin.canvas.emissive.set('#3FE0B0').lerp(PALE, flare);
-    ship.skin.canvas.emissiveIntensity = 0.32 + flare * 0.9;
+    // She is her own moonlight: faint by day, and after dark the brightest thing on the sea.
+    const dark = useGameStore.getState().isDay === false ? 1 : 0;
+    ship.skin.solid.emissive.set('#6CF0D2').lerp(HOT, flare * 0.8);
+    ship.skin.solid.emissiveIntensity = 0.45 + 0.75 * dark + 0.12 * Math.sin(t * 1.7) + flare * 1.8;
+    ship.skin.canvas.emissive.set('#7CF5D6').lerp(PALE, flare);
+    ship.skin.canvas.emissiveIntensity = 0.3 + 0.3 * dark + flare * 0.9;
+    // Mist at her waterline, falling astern.
+    puffs.current?.children.forEach((q, i) => {
+      const u = (t * 0.11 + i / PUFFS) % 1, a = i * 2.4, wide = 2.6 + 1.4 * u;
+      q.position.set(Math.cos(a) * wide, 0.5 + 0.9 * u, -8 + 19 * ((i * 0.618 + t * 0.05) % 1));
+      q.scale.setScalar(4.5 + 4 * u);
+      (q as THREE.Sprite).material.opacity = 0.34 * Math.sin(Math.PI * u) * (1 - down);
+    });
     ship.skin.lit.emissiveIntensity = 2.4 + flare * 3;
   });
   return (
     <group ref={root} visible={false}>
       {ship && <primitive object={ship.group} />}
+      <group ref={puffs}>{Array.from({ length: PUFFS }, (_, i) => <sprite key={i}><spriteMaterial map={soft} color="#BFFBEA" transparent opacity={0} depthWrite={false} /></sprite>)}</group>
       <PooledLight ref={light} position={[0, 5, 0]} intensity={0} distance={34} decay={1.3} color="#6CFFCB" />
     </group>
   );
+}
+
+const PUFFS = 12;
+/** A round of light, gone at its edge. */
+function softDot() {
+  const n = 32, data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { const d = Math.hypot((i % n) - 15.5, Math.floor(i / n) - 15.5) / 15.5; data.set([255, 255, 255, 255 * ease(1 - d)], i * 4); }
+  const t = new THREE.DataTexture(data, n, n);
+  t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
 }
 
 const MOST = 8, AROUND = 44;
@@ -194,8 +216,8 @@ function Rings({ run }: RunProps) {
     };
     for (const r of rings.slice(0, MOST)) {
       const k = 1 - r.left;
-      ring(r.x, r.z, SHIP_HIT_M, 0.55, 0.35, 0.35 + 0.6 * k);
-      ring(r.x, r.z, SHIP_HIT_M * (0.25 + 2.1 * r.left), 0.4 + 0.3 * k, 0.75, 0.25 + 0.7 * k);
+      ring(r.x, r.z, SHIP_HIT_M, 0.7, 0.22, 0.45 + 0.55 * k);
+      ring(r.x, r.z, SHIP_HIT_M * (0.25 + 2.1 * r.left), 0.5 + 0.4 * k, 0.6, 0.35 + 0.65 * k);
     }
     g.setDrawRange(0, Math.min(rings.length, MOST) * 2 * AROUND * 6);
     P.needsUpdate = C.needsUpdate = true;
