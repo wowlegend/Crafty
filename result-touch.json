@@ -1,0 +1,96 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.366300000000003,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear"
+   },
+   "game": 25.806,
+   "real": 8.198900000000009,
+   "did": {
+    "steps": 782,
+    "swings": 15,
+    "casts": 10,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 140
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 68,
+    "at": "12",
+    "left": 16
+   },
+   "game": 1.221,
+   "real": 0.2755,
+   "did": {
+    "steps": 37,
+    "metres": 10
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Hunting Spear"
+   },
+   "game": 9.075,
+   "real": 1.8775,
+   "did": {
+    "steps": 275,
+    "metres": 58
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "steps": 61,
+    "health": 235
+   },
+   "game": 6.699,
+   "real": 1.5112999999999883,
+   "did": {
+    "steps": 203,
+    "metres": 59
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
