@@ -19,25 +19,17 @@ import { showsAs } from '../../fight/seen.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { Burst } from '../Burst.tsx';
 import { BLADE, DUEL } from './knight.ts';
+import { GOLD, light, smooth, streak } from './glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
 
-const GOLD = '#FFC24A', SWORD = 'Gravecleaver', FEET_M = 0.5;
+const SWORD = 'Gravecleaver', FEET_M = 0.5;
 /** How near a player is when his body is fetched: a hero's is two megabytes. */
 const FETCH_M = 70;
 /** He is a head taller than anyone alive. */
 const TALL = 1.25;
 const CHIPS = { kind: 'rock', color: '#A9A698' } as const;
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
-
-/** A tall light, full down its middle and nothing at its edges. */
-function streak(w: number, h: number, base = 0) {
-  const g = new THREE.PlaneGeometry(1, 1, 6, 12).translate(0, 0.5, 0), p = g.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill((1 - Math.abs(p.getX(i)) * 2) ** 2 * Math.min(1, p.getY(i) * 7 + base) * Math.min(1, (1 - p.getY(i)) * 5), i * 3, i * 3 + 3);
-  return g.setAttribute('color', new THREE.BufferAttribute(c, 3)).scale(w, h, 1);
-}
-const light = () => new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 
 let kept: { flat: THREE.BufferGeometry; edge: THREE.BufferGeometry } | null = null;
 const shapes = () => (kept ??= { flat: streak(4.6, BLADE.top - BLADE.up), edge: streak(0.34, 1.35, 0.4) });
