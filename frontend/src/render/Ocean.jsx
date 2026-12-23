@@ -1,3 +1,6 @@
+// The water. The WebGPU renderer draws render/WaterSurface.jsx, installed here before the Canvas mounts; what follows is
+// the plain sea of the WebGL fallback, kept running and no more.
+//
 // W2 stylized tropical-toon ocean SURFACE — a real animated water plane that REPLACES the
 // old voxel water tops (the mesher no longer emits water faces). A subdivided plane pinned at
 // SEA_LEVEL, displaced by summed Gerstner waves in the VERTEX SHADER (oceanProfile.gerstnerGlsl) with analytic
@@ -48,8 +51,7 @@ function sheetGeometry() {
 const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 
 // The classic ocean material: three's standard material with the waves and the hour's light patched into its GLSL. Its
-// uniforms are `userData.shader.uniforms`, the names render/oceanNodeMaterial.js's twin uses, so the frame loop writes
-// either material the same way.
+// uniforms are `userData.shader.uniforms`, which the frame loop writes.
 //
 // Tropical water. NOTE WHAT CHANGED AND WHY IT MATTERS: this used to set `vertexColors: true` and
 // write the foam factor into the vertex COLOUR as (crest, crest, crest). three's standard chain does
@@ -105,18 +107,22 @@ function makeOceanMaterial({ time }) {
   return mat;
 }
 
-let makeMaterial = makeOceanMaterial;
-/** Which material the ocean draws with: render/webgpuRenderer.js installs the node one after init, before mount. */
-export function setOceanMaterialFactory(make) { makeMaterial = make; }
+let Surface = null;
+/** The component that draws the water in place of the plain sea: render/webgpuRenderer.js installs it before mount. */
+export function setWaterSurface(component) { Surface = component; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const oceanMaterialFactory = () => makeMaterial;
+export const waterSurface = () => Surface;
 
 export function Ocean() {
+  return Surface ? <Surface /> : <PlainSea />;
+}
+
+function PlainSea() {
   const meshRef = useRef();
   const { camera } = useThree();
   const geo = useMemo(sheetGeometry, []);
   const seen = useRef({ x: Infinity, z: Infinity, any: false });
-  const mat = useMemo(() => makeMaterial({ time: CAPTURE_TIME }), []);
+  const mat = useMemo(() => makeOceanMaterial({ time: CAPTURE_TIME }), []);
   const oceanUniforms = mat.userData.shader.uniforms;
 
   // prop-attached geometry + material are not auto-disposed by R3F -> dispose on unmount
@@ -124,7 +130,6 @@ export function Ocean() {
 
   useFrame((state) => {
     const mesh = meshRef.current; if (!mesh) return;
-    writeOceanLight(oceanUniforms, skyFrameRef.current);
     const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
     // B8: the plane only COVERS so far around the camera, so skip its render (and, since 9860eaa9, its
     // vertex-shader wave pass — the CPU loop is gone) when no water, sea or river, is within reach — deep inland / inside an inland cave, where the plane
@@ -135,6 +140,7 @@ export function Ocean() {
     const visible = isCaptureMode() || s.any;
     mesh.visible = visible;
     if (!visible) return;
+    writeOceanLight(oceanUniforms, skyFrameRef.current);
     oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
     // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
     mesh.position.set(cx, SEA_LEVEL, cz);

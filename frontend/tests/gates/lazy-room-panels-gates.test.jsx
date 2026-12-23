@@ -29,10 +29,10 @@ import { KEY_MAP } from '../../src/game/keyMap.js';
  * contents (controls-panel-gates, taught-keys-gates, lazy-motion-strict-gates), which import the modules directly.
  */
 const ACHIEVEMENTS = [
-  { id: 'a1', title: 'First Steps', description: 'Walk', icon: 'star' },
-  { id: 'a2', title: 'Builder', description: 'Build', icon: 'star' },
+  { id: 'first_step', title: 'First Steps', description: 'Walk', icon: 'star' },
+  { id: 'builder_ach', title: 'Builder', description: 'Build', icon: 'star' },
 ];
-const QUESTS = { achievements: ACHIEVEMENTS, unlockedAchievements: new Set(['a1']), stats: { kills: 3 }, quests: [], notifications: [] };
+const QUESTS = { achievements: ACHIEVEMENTS, unlockedAchievements: new Set(['first_step']), stats: { kills: 3 }, quests: [], notifications: [] };
 
 beforeAll(() => {
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
@@ -60,7 +60,7 @@ describe('the feats tab and the controls panel, lazy', () => {
       .map((id) => screen.findByTestId(id, {}, { timeout: 15000 }).catch(() => null)));
     expect([feats ? null : 'the feats panel', controls ? null : 'the controls panel'].filter(Boolean),
       'a lazy panel never resolved to the real panel through the panel chunk').toEqual([]);
-    expect(feats.textContent, 'presence: the real feats panel counts the unlocked feats and names them').toMatch(/1 \/ 2 unlocked[\s\S]*First Steps[\s\S]*Builder/);
+    expect(feats.textContent, 'presence: the real feats panel counts the unlocked feats and names them').toMatch(/1 of 2[\s\S]*First Steps[\s\S]*Builder/);
     const taught = KEY_MAP.filter((r) => !r.panelHide && !r.power).length;
     expect(controls.querySelectorAll('[data-controls-key]').length, 'presence: the real controls panel lists every taught key').toBe(taught);
   });

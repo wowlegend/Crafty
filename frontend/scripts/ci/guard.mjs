@@ -12,7 +12,7 @@
  *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
  *      comment on the PR, which wakes the session that landed it.
  *
- *   node scripts/ci/guard.mjs <folder with the shards' results.json files> <number of shards>
+ *   node scripts/ci/guard.mjs <folder with what the full suite's machines left: results.json files, and how many to expect>
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
@@ -188,17 +188,19 @@ async function revert(unit, files) {
   }
 }
 
-async function main(dir, shards) {
+async function main(dir) {
   const head = git('rev-parse', 'HEAD');
   const say = (state, text) => { log(text); setStatus(head, state, 'full suite', text); };
   const names = (l) => l.map((f) => f.file.replace('.spec.js', '')).join(', ');
-  const reports = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
-  const whole = reports.length === shards && reports.every((r) => !r.errors?.length);
+  const left = readdirSync(dir, { recursive: true });
+  const want = Number(readFileSync(join(dir, left.find((f) => /(^|\/)pieces$/.test(f))), 'utf8'));
+  const reports = left.filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  const whole = reports.length === want && reports.every((r) => !r.errors?.length);
   // What stops play first, and no more than the job has time for.
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
   for (const f of all) first.set(f.file, f.first);
-  if (!failed.length) return say('failure', `${reports.length} of ${shards} shards reported, and none named a failed spec`);
+  if (!failed.length) return say('failure', `${reports.length} of ${want} pieces reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
   const green = tryGit('rev-parse', '-q', '--verify', GREEN);
@@ -212,7 +214,7 @@ async function main(dir, shards) {
   const bad = failing(head, fresh.map((f) => f.file));
   const broken = fresh.filter((f) => bad.includes(f.file));
   if (!broken.length) {
-    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${shards} shards reported): ${names(all)}`);
+    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${want} pieces reported): ${names(all)}`);
     if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);
@@ -261,4 +263,4 @@ async function main(dir, shards) {
   if (undone) dispatch('full.yml', 'main');
 }
 
-if (import.meta.main) await main(resolve(process.argv[2]), Number(process.argv[3] || 3));
+if (import.meta.main) await main(resolve(process.argv[2]));

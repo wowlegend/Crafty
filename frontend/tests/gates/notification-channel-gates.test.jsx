@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, render, screen, cleanup } from '@testing-library/react';
-import { useQuestSystem, NotificationStack } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/QuestSystem.jsx';
+import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';
 import DuskWarning from '../../src/ui/DuskWarning.jsx';
@@ -55,7 +56,7 @@ describe('the notification channel', () => {
     expect(screen.getByTestId('notification').getAttribute('data-notification-key')).toBe('notice.dusk');
     act(() => useGameStore.setState({ locale: 'zh-CN' }));
     rerender(<NotificationStack notifications={result.current.notifications} />);
-    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至，夜幕即将降临，快做好防御！');
+    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至，做好准备。');
   });
 
   it('the dusk watcher sends the dusk KEY once on the edge, and again only after a night', () => {
@@ -88,9 +89,9 @@ describe('the notification channel', () => {
     const { result } = renderHook(() => useQuestSystem());
     act(() => useGameStore.getState().addNotification('notice.bossDefeated', 'danger', { vars: { boss: { key: 'boss.dragonRisen' }, xp: 900 } }));
     const { rerender } = render(<NotificationStack notifications={result.current.notifications} />);
-    expect(screen.getByTestId('notification').textContent).toBe('BOSS DEFEATED! You have slain the Shadow Dragon Risen! +900 XP!');
+    expect(screen.getByTestId('notification').textContent).toBe('You have slain the Shadow Dragon Risen! +900 XP');
     act(() => useGameStore.setState({ locale: 'zh-CN' }));
     rerender(<NotificationStack notifications={result.current.notifications} />);
-    expect(screen.getByTestId('notification').textContent).toBe('首领已被击败！你击杀了复苏的暗影巨龙！+900 经验！');
+    expect(screen.getByTestId('notification').textContent).toBe('你击杀了复苏的暗影巨龙！+900 经验');
   });
 });

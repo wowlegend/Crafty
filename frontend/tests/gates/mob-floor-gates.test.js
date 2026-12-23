@@ -18,7 +18,7 @@ import { drainKnockback } from '../../src/game/captureRest.js';
  * takes the bottom of the air gap the feet are in (game/mobFloor.js).
  *
  * Three layers: the pure rule on face lists; the game's ground index (world/groundIndex.js) over a chunk meshed by the
- * REAL mesher (the seam the pure rule cannot see: whether the mesh's faces alternate as the rule assumes); and the REAL ai.worker.js
+ * REAL mesher (the seam the pure rule cannot see: whether the mesh's faces alternate as the rule assumes); and the REAL ai.worker.ts
  * chasing through snapMob + heightGridAt, the two calls AIWorkerSystem makes — each run beside a CONTROL on the old
  * top-down probe, which must FAIL the same scenario, so a pass cannot be a scenario that never needed the floor.
  *
@@ -233,7 +233,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
 /**
