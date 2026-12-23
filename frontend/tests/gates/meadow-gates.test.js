@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-import { createElement } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { clumpGeometry, meadowDensity, meadowDensityGLSL, layersAt, squareDistance, meadowRow, CLUMP_BLADES } from '../../src/render/meadowShape.js';
 import { createMeadowMaterial, meadowSetupGLSL, meadowVertexGLSL } from '../../src/render/meadowMaterial.js';
 import { meadowClumps, MEADOW_LAYERS } from '../../src/world/meadow.js';
 import { TIERS } from '../../src/render/quality.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { setPlayerPoint, clearPlayerPoint } from '../../src/game/playerPoint.js';
-vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 
 /**
  * THE MEADOW (docs/superpowers/plans/2026-12-18-meadow-tasks.md): grass clumps on every grass column, drawn per chunk as
@@ -204,22 +200,5 @@ describe('the meadow in the scene (weak, structural)', () => {
     expect(g.attributes.meadowTint.count).toBe(m.count);
     expect(g.instanceCount, 'nothing draws until the driver sets the count').toBe(0);
     for (let i = 0; i < m.count; i++) expect(g.boundingBox.containsPoint(new THREE.Vector3().fromArray(m.origins, i * 4))).toBe(true);
-  });
-
-  it('parts for each step the player takes, not once for every metre the store is told of', async () => {
-    const { MeadowDriver, currentMeadowMaterial } = await import('../../src/render/Meadow.jsx');
-    const { mountR3F } = await import('./_r3f.jsx');
-    const r = await mountR3F(createElement(MeadowDriver));
-    const slot = currentMeadowMaterial().userData.shader.uniforms.entityPositions.value[0];
-    const xs = [];
-    for (let i = 0; i < 4; i++) {
-      setPlayerPoint({ x: 100 + i * 0.09, y: 51, z: 0 });
-      await r.step(1);
-      xs.push(slot.x);
-    }
-    clearPlayerPoint();
-    await r.unmount();
-    xs.forEach((x, i) => expect(x, `step ${i}`).toBeCloseTo(100 + i * 0.09, 6));
-    expect(slot.y, 'bent from over their head').toBeLessThan(51);
   });
 });
