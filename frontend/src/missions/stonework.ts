@@ -61,3 +61,6 @@ export function* stoneworkSteps(plan: Plan, block: number, ground: number, shade
   };
   return { floor: geometry(parts.floor), wall: geometry(parts.wall) };
 }
+
+/** Stone that has stood out in the weather: no two stretches quite the same. */
+export const weathered = (tone: THREE.Color, { x, h, z }: Pick<Corner, 'x' | 'h' | 'z'>) => tone.multiplyScalar(0.98 + 0.045 * Math.sin(x * 1.31 + z * 0.77) + 0.045 * Math.sin(z * 1.93 - x * 0.41 + h));

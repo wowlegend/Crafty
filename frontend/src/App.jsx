@@ -59,7 +59,7 @@ function App() {
   }, []);
   return (
     <MotionProvider>
-      <SoundProvider>
+      <SoundProvider openAfterMs={900}>
         <GameAppWrapper />
       </SoundProvider>
     </MotionProvider>
@@ -220,7 +220,7 @@ function GameApp({ experienceSystem }) {
     let live = true;
     if (import.meta.env.DEV) {
       import('./devtest/devBridge.js').then(({ installDevBridge }) => {
-        if (live) installDevBridge({ setShowAchievements, setShowSpellUpgrades });
+        if (live) installDevBridge();
       });
     }
     return () => { live = false; };
