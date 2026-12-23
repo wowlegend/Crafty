@@ -29,7 +29,7 @@ export const EYE_BOB_M = 0.06;
  *  body, not the eye, so a change of eye height leaves melee reach where it is. */
 export const SWING_APEX_OVER_BODY_M = 0.4;
 
-/** The eye without bob, shake or kick, written into `out`, which is returned: the snare's aim and the hurl's launch. */
+/** The eye without bob, shake or kick, written into `out`, which is returned: the snare's aim. */
 export function steadyEye<P extends Point>(body: Point, out: P): P {
   out.x = body.x;
   out.y = body.y + EYE_HEIGHT_M;

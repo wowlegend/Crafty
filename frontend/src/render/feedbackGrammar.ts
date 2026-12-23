@@ -86,7 +86,7 @@ export interface MobLook {
   phase: Phase; telegraph: number; flash: number; squash: number; chill: number; blood: boolean; red: number;
   outline: THREE.Color; rim: THREE.Color;
 }
-type Seen = Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'zoneSlowMult' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
+type Seen = Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
 
 /**
  * The look this frame, into `out`. `now` is the wall
@@ -109,8 +109,8 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   out.telegraph = r * r;
   out.flash = flash ? juice * FLASH_SHARE : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
-  // A spell's cold and a frozen zone's: at a third of its pace the edge is most of the way to ice, held still it is all ice.
-  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow) * (entity.zoneSlowMult || 1)));
+  // At a third of its pace the edge is most of the way to ice, held still it is all ice.
+  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow)));
   const sky = skyFrameRef.current;
   const blood = out.blood = isBloodRank(entity.elite);
   const red = out.red = blood ? 1 : sky.blood;

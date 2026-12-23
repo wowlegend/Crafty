@@ -112,10 +112,12 @@ describe('a tap on a bag tile acts on what the item is', () => {
 });
 
 describe('the numbers in the bag', () => {
-  it('the spell in hand is worth what a cast of it hits for at this level', () => {
+  it('the spell in hand hits as hard as the blade, and a fifth harder under a Golden Crown', () => {
+    const says = () => { const { container, unmount } = render(<Inventory onClose={() => {}} />); const n = [...container.querySelectorAll('.stats b')].map((b) => b.textContent); unmount(); return Number(n[1]); };
     useGameStore.setState({ activeSpell: 'iceball', level: 6 });
-    const { container } = render(<Inventory onClose={() => {}} />);
-    const damage = Math.round(playerBlow(useGameStore.getState()) * QUICK_SHARE.frost); // powers-in-play.test.jsx: what it takes
-    expect(container.querySelector('.stats').textContent).toContain(String(damage));
+    const blow = playerBlow(useGameStore.getState()) * QUICK_SHARE.frost; // powers-in-play.test.jsx: what it takes
+    expect(says()).toBe(Math.round(blow));
+    useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, helmet: 'Golden Crown' } });
+    expect(says()).toBe(Math.round(blow * 1.2));
   });
 });
