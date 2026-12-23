@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand';
 import type { Ally } from '../ecs/entity.ts';
 import type { GameState, Ally as Member } from '../store/gameState.ts';
 import { ecs, alliesQuery } from '../ecs/world.ts';
+import { bound } from '../game/allegiance.ts';
 import { rosterOf } from '../game/squadRoster.ts';
 import { HYBRIDS, hybridAlly, type Hybrid } from '../game/hybrids.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
@@ -64,6 +65,15 @@ export function adoptCreature(store: Pick<StoreApi<GameState>, 'getState'>, type
   return ecs.add(allyFor({ type }, `ally_${++minted}`, standing(store.getState(), 0)));
 }
 
+/** What has fallen stands up again on the player's side until `until`, on the world's clock (the rune Rise). It is not bound: no save
+ *  holds it, and it takes no place in the squad. */
+export function raiseFallen(type: string, at: { x: number; y: number; z: number }, until: number) {
+  if (!MOB_TYPES[type]) return null;
+  const e = allyFor({ type }, `risen_${++minted}`, new Vector3(at.x, at.y, at.z));
+  e.riseFor = until;
+  return ecs.add(e);
+}
+
 /**
  * The squad's two owners, kept as one (deep audit 2026-10-30, lane L3). The store's `squad` is the roster the save
  * writes; the ECS's allies are its bodies. Every way the ECS squad changes (a bind, a fusion, the cap's release) is an
@@ -112,8 +122,8 @@ export function installSquadPersistence(store: StoreApi<GameState>, { onWaiting 
     if (!ready.length) return;
     waiting = waiting.filter((e) => !buildable(e));
     const cap = store.getState().getVerbMods?.().squadCap ?? Infinity;
-    const since = alliesQuery.entities.filter((e) => !rebuilt.has(e));
-    const over = alliesQuery.entities.length + ready.length - cap;
+    const mine = bound(alliesQuery.entities), since = mine.filter((e) => !rebuilt.has(e));
+    const over = mine.length + ready.length - cap;
     if (over > 0) for (const e of since.slice(-over).reverse()) ecs.remove(e);
     place(ready);
     sync();

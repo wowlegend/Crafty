@@ -36,11 +36,11 @@ export function evolvedAlly(ally: Ally, next: CreatureId): Ally {
  */
 export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
-    if (isCreature(e.type)) store.getState().noteCreatures?.([], [e.type]);
+    if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type]);
   });
   const offKill = subscribeMobKill((_type, _position, source) => {
     if (source !== 'player' && source !== 'ally') return;
-    const squad = alliesQuery.entities.filter((a) => a && a.health > 0 && isCreature(a.type));
+    const squad = alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
     if (!squad.length) return;
     for (const a of squad) {
       a.creatureWins = (a.creatureWins || 0) + 1;
