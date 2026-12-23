@@ -16,15 +16,15 @@ const data = new Float32Array(TREES * TREE_WORDS), whole = new Uint32Array(data.
 /** A bush, or anything else that grows leafy twigs and is no tree of the forest: as much of one as is needed here. */
 export type Leafy = Pick<Tree, 'shape' | 'data'>;
 
-let address = '', asked: string | null = null;
+let address = '', asked: string | null = null, touch: boolean | undefined;
 /** Whether this tier draws the meadow blade by blade near the eye, and leaves by the leaf on the trees there (render/sward). A smaller card keeps the painted
- *  patches and twigs until this fits it too. `?grass=thick` has it on every tier, `?grass=plain` on none. */
+ *  patches and twigs until this fits it too, and so does a phone or a tablet, whose browser closes a page that holds too much: this holds some 45 MB. `?grass=thick` has it on every tier, `?grass=plain` on none. */
 export function thickOn(tier: Tier) {
   const search = globalThis.location?.search ?? '';
   if (search !== address) { address = search; asked = new URLSearchParams(search).get('grass'); }
   const told = (globalThis as { __thickGrass?: boolean }).__thickGrass;
   if (asked === 'thick' || told === true) return true;
-  return asked !== 'plain' && told !== false && tier === 'high';
+  return asked !== 'plain' && told !== false && tier === 'high' && !(touch ??= globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false);
 }
 
 export const crowns = {

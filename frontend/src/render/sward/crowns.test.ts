@@ -64,3 +64,10 @@ test('a new list on the card is filled again, though nobody came or went', () =>
   crowns.forget();
   expect(crowns.fresh()).toBeGreaterThan(0);
 });
+
+test('a phone or a tablet keeps the painted grass, however strong its card', async () => {
+  vi.resetModules();
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') }));
+  const { thickOn: onTouch } = await import('./crowns.ts');
+  expect(onTouch('high')).toBe(false);
+});
