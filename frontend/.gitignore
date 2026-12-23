@@ -7,5 +7,9 @@ playwright-report/
 playwright/.cache/
 .land-main.mjs
 full-results/
+<<<<<<< HEAD
 by-hand-out/
 robot-out/
+=======
+/pictures/
+>>>>>>> local/pictures-wt
