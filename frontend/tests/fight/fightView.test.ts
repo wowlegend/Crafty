@@ -89,3 +89,11 @@ describe('under a roof', () => {
     expect(picture.y).toBeGreaterThan(2.3);
   });
 });
+
+it('in a passage too narrow to stand beside a foe the picture stays in the hero\'s eyes, and does not go out and in', () => {
+  husk(0, -2.4);
+  const room = rock({ aside: 0.75 });
+  see(2, { room });
+  const outs = Array.from({ length: 90 }, () => { see(DT, { room }); return fightLook.out; });
+  expect(Math.max(...outs)).toBe(0);
+});
