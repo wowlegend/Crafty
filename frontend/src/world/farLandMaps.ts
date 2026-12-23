@@ -1,0 +1,151 @@
+import {
+  Fn, If, uniform, uniformArray, texture, textureLoad, ivec2, float, int, floor, max, min, mix, dot, clamp, log2,
+  smoothstep, cameraPosition,
+} from 'three/tsl';
+import * as THREE from 'three';
+import type { Node } from 'three/webgpu';
+import type { Bytes } from './blockTexels.ts';
+import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell, type LevelArray } from './farLevels.ts';
+import { RING_CELLS } from './farPatches.ts';
+import { TILE_N } from './farTextures.ts';
+
+// The far land's maps on the GPU (world/farLevels.js), and the nodes that read them. One set for the page: the far
+// land, its trees and anything else that wants to know how the hills stand round a point read the same textures. Only the
+// WebGPU path imports this module.
+
+/** One layer more than there are maps: a map that moves is written to the spare one and then takes its place whole, so
+ *  no frame shows half a map. */
+const LAYERS = FAR_LEVELS + 1;
+const arrays: Readonly<Record<LevelArray, readonly [data: Float32Array | Uint16Array | Uint8Array, format: THREE.PixelFormat, type: THREE.TextureDataType, channels: number]>> = {
+  h: [new Float32Array(FAR_N * FAR_N * LAYERS), THREE.RedFormat, THREE.FloatType, 1],
+  a: [new Uint16Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.HalfFloatType, 4],
+  b: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
+  c: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
+  d0: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
+  d1: [new Uint8Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.UnsignedByteType, 4],
+};
+const maps = {} as Record<LevelArray, THREE.DataArrayTexture>; // one for each of the arrays, below
+for (const name of Object.keys(arrays) as LevelArray[]) {
+  const [data, format, type] = arrays[name];
+  const t = new THREE.DataArrayTexture(data, FAR_N, FAR_N, LAYERS);
+  t.format = format; t.type = type;
+  t.minFilter = t.magFilter = name === 'h' ? THREE.NearestFilter : THREE.LinearFilter;
+  if (name === 'b') t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  maps[name] = t;
+}
+
+/** Write one of a map's arrays to `layer`. */
+export function writeLayer(name: LevelArray, layer: number, data: ArrayLike<number>) {
+  const [all, , , k] = arrays[name];
+  all.set(data, layer * FAR_N * FAR_N * k);
+  maps[name].addLayerUpdate(layer);
+  maps[name].needsUpdate = true;
+}
+
+const tile = (data: Bytes) => {
+  const t = new THREE.DataTexture(data, TILE_N, TILE_N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+};
+const blank = (...v: [number, number, number, number]) => { const d = new Uint8Array(TILE_N * TILE_N * 4); for (let i = 0; i < d.length; i++) d[i] = v[i & 3]; return d; };
+/** The painter's cloths (world/farTextures.js), even until the worker sends them. */
+export const cloths = { cloth: tile(blank(128, 128, 128, 128)), slope: tile(blank(128, 128, 128, 128)), roof: tile(blank(128, 128, 0, 255)) };
+export function writeCloths(from: Record<keyof typeof cloths, Bytes>) {
+  for (const name of Object.keys(cloths) as (keyof typeof cloths)[]) { cloths[name].image.data?.set(from[name]); cloths[name].needsUpdate = true; }
+}
+
+// x, y the map's corner in its texels, z its layer, w its cell in metres.
+const places = Array.from({ length: FAR_LEVELS }, (_, l) => new THREE.Vector4(0, 0, 0, farCell(l)));
+const placeNodes = uniformArray(places, 'vec4');
+const placeOf = (level: Node<'int'>) => placeNodes.element(level) as Node as Node<'vec4'>; // its types say only that it is a node
+/** The finest map in place: a ring inside it is drawn by none. */
+export const finest = uniform(FAR_LEVELS, 'int');
+export function setPlace(level: number, ox: number, oz: number, layer: number) { places[level].set(ox, oz, layer, farCell(level)); }
+
+// The key light's bearing as weights on the two of HORIZON_DIRS either side of it, and its height's sine.
+const w0 = uniform(new THREE.Vector4()), w1 = uniform(new THREE.Vector4());
+const keySin = uniform(1);
+export function setKeyLight([x, y, z]: readonly number[]) {
+  const turns = ((Math.atan2(x, z) / (Math.PI * 2)) * HORIZON_DIRS + HORIZON_DIRS) % HORIZON_DIRS;
+  const i = Math.floor(turns) % HORIZON_DIRS, f = turns - Math.floor(turns);
+  const w: number[] = new Array(HORIZON_DIRS).fill(0);
+  w[i] = 1 - f; w[(i + 1) % HORIZON_DIRS] += f;
+  w0.value.fromArray(w, 0); w1.value.fromArray(w, 4);
+  keySin.value = y / (Math.hypot(x, y, z) || 1);
+}
+
+/** The ground's height at map `level`'s texel under `xz`, unfiltered: for vertices, which stand on texels. */
+export const heightAtTexel = (xz: Node<'vec2'>, level: Node<'int'>) => {
+  const p = placeOf(level);
+  const at = clamp(xz.div(p.w).sub(p.xy).add(0.5).floor(), 0, FAR_N - 1);
+  return textureLoad(maps.h, ivec2(at)).depth(int(p.z)).r;
+};
+
+const uvOn = (p: Node<'vec4'>, xz: Node<'vec2'>) => xz.div(p.w).sub(p.xy).add(0.5).div(FAR_N);
+
+/** The ground's height at `xz` on map `level`, filtered by hand (32-bit floats have no filter everywhere). */
+export const heightOn = Fn(([xz, level]: [Node<'vec2'>, Node<'int'>]) => {
+  const p = placeOf(level);
+  const at = clamp(xz.div(p.w).sub(p.xy), 0, FAR_N - 1.001).toVar();
+  const i = ivec2(floor(at)).toVar(), f = at.sub(floor(at)).toVar(), layer = int(p.z);
+  const read = (x: number, y: number) => textureLoad(maps.h, i.add(ivec2(x, y))).depth(layer).r;
+  return mix(mix(read(0, 0), read(1, 0), f.x), mix(read(0, 1), read(1, 1), f.x), f.y);
+});
+
+// WGSL clamps whole numbers as readily as floats; three's types name only the floats.
+const clampInt = clamp as unknown as (v: Node<'int'>, lo: Node<'int'>, hi: number) => Node<'int'>;
+const minInt = min as unknown as (a: Node<'int'>, b: number) => Node<'int'>;
+/** The next coarser map than `level`, or the last. */
+export const coarser = (level: Node<'int'>) => minInt(level.add(1), FAR_LEVELS - 1);
+/** The map a point `d` metres from the eye is drawn from. */
+export const levelFor = (d: Node<'float'>) => clampInt(int(floor(log2(max(d, 1).div(RING_CELLS * farCell(0) * 0.86))).add(1)), finest, FAR_LEVELS - 1);
+
+/**
+ * What the maps say at `xz`, blending map `level` toward the next by `k`: { a, b, c } as world/farLevels.js makeLevel names
+ * them, `sky` the openness, and `key` how much of the key light clears the hills there.
+ */
+export function readLand(xz: Node<'vec2'>, level: Node<'int'>, k: Node<'float'>) {
+  const read = (name: LevelArray) => Fn(() => {
+    const p = placeOf(level);
+    const v = texture(maps[name], uvOn(p, xz)).depth(int(p.z)).level(float(0)).toVar();
+    If(k.greaterThan(0.001), () => {
+      const q = placeOf(coarser(level));
+      v.assign(mix(v, texture(maps[name], uvOn(q, xz)).depth(int(q.z)).level(float(0)), k));
+    });
+    return v;
+  })().toVar();
+  return { a: read('a'), b: read('b'), c: read('c'), key: keyClears(read('d0'), read('d1')) };
+}
+
+/** The share of the key light that clears the land round a point, from its horizon: a soft edge the sun's own width and
+ *  the hills' blur wide. */
+const keyClears = (d0: Node<'vec4'>, d1: Node<'vec4'>) => {
+  const rise = dot(d0, w0).add(dot(d1, w1));
+  return smoothstep(-0.015, 0.05, keySin.sub(rise).add(0.012));
+};
+
+/** The crowns that stand between `xz` and the key light, where the maps show single trees: the ground's tree shadows. */
+export const crownsOver = (xz: Node<'vec2'>, level: Node<'int'>) => {
+  const p = placeOf(level);
+  return texture(maps.b, uvOn(p, xz)).depth(int(p.z)).level(float(0)).a;
+};
+
+/**
+ * How much of the key light reaches a world point past the hills: 1 in the open, 0 in a mountain's shadow. For anything
+ * that stands in the world (the near ground, trees, buildings, the sea); 1 until the maps are in.
+ */
+export const landShadowNode = Fn(([point]: [Node<'vec3'>]) => {
+  const out = float(1).toVar();
+  If(finest.lessThan(FAR_LEVELS), () => {
+    const level = levelFor(point.xz.sub(cameraPosition.xz).length()).toVar();
+    const p = placeOf(level);
+    const uv = uvOn(p, point.xz), layer = int(p.z);
+    out.assign(keyClears(texture(maps.d0, uv).depth(layer).level(float(0)), texture(maps.d1, uv).depth(layer).level(float(0))));
+  });
+  return out;
+});
+
