@@ -10,7 +10,8 @@ import { ITEMS } from '../../src/data/items.js';
 import { ALL_WEAPONS } from '../../src/game/weapons.ts';
 import { WEAPON_LINE } from '../../src/game/forge.js';
 import { BLOCK_ALIAS, BLOCK_NAME } from '../../src/world/blockIds.js';
-import { SHAFT } from '../../src/missions/mirror/plan.js';
+import { TREASURE as BELL_TREASURE } from '../../src/missions/bell/plan.js';
+import { SHAFT, TREASURE as MIRROR_TREASURE } from '../../src/missions/mirror/plan.js';
 import * as tower from '../../src/missions/tower/plan.ts';
 
 /** A case that a known bug keeps red, by the words it fails with. */
@@ -37,7 +38,7 @@ async function fresh(w) {
   if (w.friend.page.hidden) w.friend.show();
   for (const p of w.both) {
     p.resume();
-    p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true });
+    p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true, pup: null });
     for (const e of [...p.game.ecs.mobsQuery.entities]) p.game.ecs.ecs.remove(e);
     p.game.session.currentPlay().mobs.known.clear();
     p.go({ x: p === w.host ? 0 : 2, z: 0 });
@@ -47,7 +48,6 @@ async function fresh(w) {
 }
 
 const w = pair();
-const others = (me) => (me === w.host ? w.friend : w.host);
 
 describe('two computers', () => {
   it('have nothing in common but the link: each page has its own modules, storage and clock, late imports too', async () => {
@@ -192,8 +192,8 @@ describe('nothing is made or lost', () => {
 
 /* ---------- 2. every mission, with a friend alone in it ---------- */
 
-/** What a mission needs to be told of here: its record as its creatures come, where to stand, how many there are, and how
- *  a player with its trick wins. `fight` is asked twice a second. */
+/** What a mission needs to be told of here: its record as its creatures come, where to stand, how many there are, how a
+ *  player with its trick wins, and what is left to do then. `fight` is asked twice a second. */
 const FIGHTS = {
   bell: {
     record: { tide: 0, heard: true, seen: true, low: true, power: true, tolled: true }, won: (r) => r.warden, n: 1,
@@ -204,6 +204,7 @@ const FIGHTS = {
       if (warden.crusted) p.game.methods.GameMethods.mission.swing(p.page.camera.position.clone(), { x: -1, y: 0, z: 0 }, true);
       else p.hit(warden, 30);
     },
+    end: (w, p) => openChest(w, p, 'bell', BELL_TREASURE),
   },
   mirror: {
     record: { heard: true, seen: true, first: true, hand: true, power: true, court: true }, won: (r) => r.keeper, n: 1,
@@ -213,11 +214,18 @@ const FIGHTS = {
       p.go(inWorld(p, 'mirror', { x: p.game.mirror.SPOTS[run.spotOf(gloam)], h: 0, z: SHAFT.at.z })).look(gloam.position);
       if (!gloam.crusted) p.hit(gloam, 30);
     },
+    end: (w, p) => openChest(w, p, 'mirror', MIRROR_TREASURE),
   },
   pup: {
     record: { heard: true, seen: true, way: 99, found: true }, won: (r) => r.pack, n: 3,
     at: (p) => { const n = p.mission('pup').site().points.at(-1); return { x: n.x, z: n.z, y: p.mission('pup').site().ground(n.x, n.z) }; },
     fight(p, [hound]) { p.hit(hound, 30); },
+    async end(w, p) {
+      for (let i = 0; i < 3; i++) { await w.seconds(1); p.game.methods.GameMethods.mission.use(); }
+      await w.seconds(1);
+      for (const q of w.both) q.go({ x: q === p ? 2 : 0, z: 0 });
+      await w.seconds(1);
+    },
   },
   tower: {
     record: { heard: true, seen: true, turned: true, library: true, works: true, stone: { ix: 4, iz: 4 }, from: 'up', turns: 2 }, won: (r) => r.keeper, n: 1,
@@ -230,9 +238,22 @@ const FIGHTS = {
       p.go({ ...eye, y: eye.y - 1.57 }).look(aim);
       p.game.methods.GameMethods.mission.swing(eye, { x: aim.x - eye.x, y: aim.y - eye.y, z: aim.z - eye.z }, false);
     },
+    end: (w, p) => openChest(w, p, 'tower', tower.toCopy('down', tower.TREASURE)),
   },
 };
 function inWorld(p, id, local) { const w = p.mission(id).world(local); return { x: w.x, y: w.y, z: w.z }; }
+async function openChest(w, p, id, at) {
+  p.go(inWorld(p, id, at));
+  await w.seconds(0.5);
+  p.game.methods.GameMethods.mission.use();
+  await w.seconds(0.5);
+}
+/** What the story pays each of the two from here on, until `stop`. */
+function pay(w) {
+  const paid = { host: [], friend: [] }, was = w.both.map((p) => [p, p.S().grantXP]);
+  for (const [p, grant] of was) p.store.setState({ grantXP: (n, why) => { if (why === 'Quest') paid[p.name].push(n); grant(n, why); } });
+  return { paid, stop: () => { for (const [p, grantXP] of was) p.store.setState({ grantXP }); } };
+}
 const placeIn = (p, id) => (FIGHTS[id].at ? FIGHTS[id].at(p) : inWorld(p, id, FIGHTS[id].stand));
 /** What of mission `id` is alive anywhere, as the browser that runs each has it. */
 const creatures = (w, id) => w.both.flatMap((p) => p.mobs().filter((e) => e.mission === id && !e.remote));
@@ -283,20 +304,18 @@ describe('a friend in a mission while the host is far away', () => {
 
   each('beaten', 'they beat it by its own trick; the story moves on both screens, once, and pays them once', async (id) => {
     visit(w, id);
-    const moves = { host: 0, friend: 0 }, paid = [];
-    const { won } = FIGHTS[id], grant = w.friend.S().grantXP;
+    const moves = { host: 0, friend: 0 }, { won } = FIGHTS[id], { paid, stop } = pay(w);
     const offs = w.both.map((p) => p.store.subscribe((s, was) => { if (won(s.missions[id] ?? {}) && !won(was.missions[id] ?? {})) moves[p.name] += 1; }));
-    w.friend.store.setState({ grantXP: (n, why) => { if (why === 'Quest') paid.push(n); grant(n, why); } });
     try {
       expect(await win(w, w.friend, id), JSON.stringify(record(w.host, id))).toBe(true);
       await w.seconds(5);
       expect(moves, 'how many times it moved').toEqual({ host: 1, friend: 1 });
       expect(record(w.friend, id)).toEqual(record(w.host, id));
-      expect(paid.length).toBeLessThanOrEqual(1);
+      expect(paid.friend.length).toBeLessThanOrEqual(1);
       expect(creatures(w, id).map((e) => e.type), 'left alive').toEqual([]);
     } finally {
       for (const off of offs) off();
-      w.friend.store.setState({ grantXP: grant });
+      stop();
     }
   });
 
@@ -340,12 +359,20 @@ describe('a power in a friend\'s hand', () => {
 describe('two in a mission together', () => {
   it('every mission in the game is played here', () => { expect(Object.keys(FIGHTS)).toEqual(Object.keys(w.host.game.live.missionRuns())); });
 
-  each('beside', 'the friend wins it as the host would, with the host beside them', async (id) => {
+  each('beside', 'the friend wins it as the host would, and ends it; both are paid, each thing once', async (id) => {
     visit(w, id, true);
-    expect(await win(w, w.friend, id), JSON.stringify(record(w.host, id))).toBe(true);
-    await w.seconds(1);
-    expect(record(w.friend, id)).toEqual(record(w.host, id));
-    expect(w.friend.mobs().filter((e) => e.mission === id)).toEqual([]);
+    const { paid, stop } = pay(w);
+    try {
+      expect(await win(w, w.friend, id), JSON.stringify(record(w.host, id))).toBe(true);
+      await w.seconds(1);
+      expect(w.friend.mobs().filter((e) => e.mission === id)).toEqual([]);
+      await FIGHTS[id].end(w, w.friend);
+      expect(record(w.host, id).done, JSON.stringify(record(w.host, id))).toBe(true);
+      expect(record(w.friend, id)).toEqual(record(w.host, id));
+      expect(paid.friend.length).toBeGreaterThan(0);
+      expect(new Set(paid.friend).size, `paid ${paid.friend}`).toBe(paid.friend.length);
+      expect(paid.host).toEqual(paid.friend);
+    } finally { stop(); }
   });
 });
 
@@ -406,6 +433,21 @@ describe('the world is one', () => {
     }
   });
 
+  it('a hole and a block are in the other\'s ground at once, and not only in their record', async () => {
+    for (const [me, z] of [[w.host, 20], [w.friend, 24]]) {
+      const other = me.other, y = me.page.ground.top(20, z);
+      for (const p of w.both) p.go({ x: 20, z: 22 });
+      me.give('stone');
+      await w.seconds(0.5);
+      await me.dig(20, y - 1, z);
+      await me.build('stone', 22, me.page.ground.top(22, z), z);
+      const built = me.page.ground.top(22, z) - 1;
+      await w.seconds(0.5);
+      const found = await new Promise((done) => { other.page.edits.request({ blockType: 0, cells: [{ x: 20, y: y - 1, z }, { x: 22, y: built, z }] }, done); });
+      expect(found, `what a pick finds of the ${me.name}'s hole and block in the ${other.name}'s ground`).toEqual([1]);
+    }
+  });
+
   it('two hands on one block end the same on both screens', async () => {
     w.wire.delay = 120;
     const y = w.host.page.ground.top(6, 6);
@@ -458,7 +500,7 @@ describe('each sees the other', () => {
   it('where they walk, on a bad line too, and never far behind', async () => {
     Object.assign(w.wire, { delay: 80, loss: 0.15 });
     for (const me of w.both) {
-      const seen = () => others(me).friends()[0];
+      const seen = () => me.other.friends()[0];
       let x = 0, worst = 0, last = null, jump = 0;
       await w.seconds(6, () => {
         me.go({ x: (x += 0.15), z: me === w.host ? 0 : 4 });
@@ -470,6 +512,21 @@ describe('each sees the other', () => {
       await w.seconds(0.6);
       expect(seen().x).toBeCloseTo(x, 1);
     }
+  });
+
+  it('less often on a page that falls behind, which more would only put further behind', async () => {
+    const told = async () => {
+      const link = w.host.game.session.currentPlay().link(w.friend.at().id), send = link.sendFast;
+      let n = 0;
+      link.sendFast = (b) => { n += 1; send(b); };
+      await w.seconds(2);
+      link.sendFast = send;
+      return n;
+    };
+    expect(await told()).toBeGreaterThan(25);
+    w.wire.delay = 1500;
+    await w.seconds(20);
+    expect(await told()).toBeLessThan(7);
   });
 
   known('and walk on smoothly when the line has become slow (P8-13)', /stand still/, async () => {
@@ -491,7 +548,7 @@ describe('each sees the other', () => {
       for (const p of w.both) p.store.setState({ equipment: { ...p.S().equipment, weapon } });
       await w.seconds(1.2);
       for (const p of w.both) {
-        const seen = others(p).friends()[0].weapon;
+        const seen = p.other.friends()[0].weapon;
         if (seen !== weapon || (weapon && !heldBlade(seen))) bad.push(`${p.name} holds ${weapon} and is seen with ${seen}`);
       }
     }
@@ -501,10 +558,10 @@ describe('each sees the other', () => {
   it('their name, a colour of their own, and each swing and spell though packets are lost', async () => {
     w.wire.loss = 0.3;
     for (const me of w.both) {
-      const [seen] = others(me).friends(), { deeds } = me.game.deeds, card = me.coop().card;
+      const [seen] = me.other.friends(), { deeds } = me.game.deeds, card = me.coop().card;
       expect([seen.name, seen.colour]).toEqual([card.name, card.colour]);
       Object.assign(deeds, { swings: deeds.swings + 1, casts: deeds.casts + 1, step: 2 });
-      const now = others(me).page.window.performance.now();
+      const now = me.other.page.window.performance.now();
       await w.seconds(0.6);
       expect(seen.swingStep).toBe(2);
       expect(Math.min(seen.swingAt, seen.castAt)).toBeGreaterThan(now);
@@ -517,7 +574,7 @@ describe('each sees the other', () => {
     for (const p of w.both) p.store.setState({ isPlayerInvincible: () => false });
     await w.seconds(5); // nobody is hurt in the first five seconds
     for (const me of w.both) {
-      const seen = () => others(me).friends()[0];
+      const seen = () => me.other.friends()[0];
       const S = me.S();
       S.damagePlayer(S.maxHealth / 2, 'a wolf');
       await w.seconds(0.5);
@@ -541,7 +598,7 @@ const kills = (p) => { const heard = []; return [heard, p.game.bus.on('mobKill',
 describe('one crowd of monsters', () => {
   for (const [runs, at, theirs, mine] of [['host', 10, 6, 0], ['friend', 205, 200, 130]]) {
     it(`one the ${runs}'s browser runs is in the same place for the other, who strikes it and kills it; both who fought are paid, once`, async () => {
-      const runner = w[runs], other = others(runner);
+      const runner = w[runs], other = runner.other;
       w.friend.go({ x: theirs, z: 0 });
       w.host.go({ x: mine, z: 0 });
       await w.seconds(0.5);
@@ -563,6 +620,18 @@ describe('one crowd of monsters', () => {
       offFriend?.();
     });
   }
+
+  it('one the host\'s browser runs hunts the friend, and hurts them and nobody else', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 24, z: 0 });
+    for (const p of w.both) p.store.setState({ isPlayerInvincible: () => false });
+    const id = host.spawn('zombie', 28, 0);
+    await w.seconds(6);
+    expect([!!host.mob(id).remote, !!friend.mob(id).remote]).toEqual([false, true]);
+    expect(friend.S().playerHealth).toBeLessThan(friend.S().maxHealth);
+    expect(host.S().playerHealth).toBe(host.S().maxHealth);
+    expect(host.friends()[0].hurtAt, 'and is seen to flinch').toBeGreaterThan(0);
+  });
 
   it('one goes to the browser of whoever is near it, by the host\'s orders still, and comes back', async () => {
     const { host, friend } = w;
@@ -595,6 +664,24 @@ describe('one crowd of monsters', () => {
     retireMob(host.mob(id));
     await w.seconds(1);
     expect([host.mob(id), friend.mob(id)]).toEqual([undefined, undefined]);
+  });
+
+  it('one given away while its giver was far off is still told of when it ends', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 200, z: 0 });
+    await w.seconds(0.5);
+    const id = friend.spawn('zombie', 190, 0);
+    await w.seconds(1);
+    host.go({ x: 130, z: 0 });
+    await w.seconds(1);
+    friend.go({ x: 330, z: 0 });
+    host.go({ x: 170, z: 0 });
+    await w.seconds(1.5);
+    expect(host.mob(id).remote).toBeFalsy();
+    host.game.ecs.ecs.remove(host.mob(id));
+    friend.go({ x: 200, z: 0 });
+    await w.seconds(1.5);
+    expect(friend.mob(id)).toBe(undefined);
   });
 
   it('a guardian\'s warnings come at one moment, on each computer\'s own clock', async () => {
@@ -669,7 +756,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
 
   it('a spell flies for the other, and a flood of them does not', async () => {
     for (const me of w.both) {
-      const flown = [], other = others(me);
+      const flown = [], other = me.other;
       other.store.setState({ friendSpell: (...a) => flown.push(a) });
       me.game.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
       await w.seconds(0.2);
@@ -716,7 +803,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
 /** What has stopped for `p`, of their time, the world's day, a monster that hunts them and its blows. */
 async function stopped(w, p) {
   p.store.setState({ isPlayerInvincible: () => false, playerHealth: p.S().maxHealth, isAlive: true });
-  others(p).page.closed || others(p).go({ x: -30, z: -30 });
+  p.other.page.closed || p.other.go({ x: -30, z: -30 });
   p.go({ x: 20, z: 20 });
   const before = { world: p.game.clock.worldNow(), day: p.S().gameTime, };
   const id = p.game.role.leadsWorld() ? p.spawn('zombie', 26, 20) : w.host.spawn('zombie', 26, 20);
@@ -743,7 +830,7 @@ describe('one leaves the other playing', () => {
     ['host', 'lies on the death screen', (p) => p.store.setState({ isAlive: false, playerHealth: 0 }), (p) => p.S().respawn()],
   ]) {
     it(`the ${who} ${what}, and comes back`, async () => {
-      const me = w[who], other = others(me);
+      const me = w[who], other = me.other;
       away(me);
       await w.seconds(1);
       expect(await stopped(w, other)).toEqual([]);
@@ -754,7 +841,8 @@ describe('one leaves the other playing', () => {
     });
   }
 
-  it('the friend leaves, by the door or like a light going out, and comes in again', async () => {
+  it('the friend leaves, by the door or like a light going out, and comes in again, under a number nobody had', async () => {
+    const numbers = [w.friend.at().id];
     for (const go of [(p) => p.game.session.leaveWorld(), (p) => p.page.close(), (p) => p.page.crash()]) {
       const mob = w.host.spawn('cow', 5, 5);
       await w.seconds(0.5);
@@ -764,9 +852,11 @@ describe('one leaves the other playing', () => {
       expect(await stopped(w, w.host)).toEqual([]);
       expect(w.host.mob(mob)?.remote).toBeFalsy();
       await w.join();
-      expect(w.host.friends()).toHaveLength(1);
+      numbers.push(w.friend.at().id);
+      expect(w.host.friends().map((f) => f.id)).toEqual([w.friend.at().id]);
       expect(await stopped(w, w.friend)).toEqual([]);
     }
+    expect(new Set(numbers).size).toBe(4);
   });
 
   it('the host closes the world: the friend is told, keeps what they earned, and can come again', async () => {
