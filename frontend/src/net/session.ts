@@ -120,7 +120,7 @@ export const currentPlay = () => play;
 if (import.meta.env.DEV) {
   registerTestHook('readWire', (id: number) => play?.link(id)?.wire?.());
   registerTestHook('readFriends', () => (play?.friends ?? []).map((f) => ({
-    id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, away: f.away, swings: f.swings, emote: f.emote?.kind ?? null, rtt: play?.link(f.id)?.rtt ?? null,
+    id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, away: f.away, swings: f.swings, emote: f.emote?.kind ?? null, guard: f.guard, body: f.beast, rtt: play?.link(f.id)?.rtt ?? null,
   })));
 }
 
