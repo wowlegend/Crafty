@@ -58,11 +58,15 @@ interface Gun { yaw: number; pitch: number }
 interface Shot { at: number[]; v: number[]; left: number }
 const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
 
+/** A shot's place goes in whole decimetres: whole numbers step (net/poseTrack.ts), where metres would be drawn between two shots,
+ *  and two shots far apart would be taken for a ship that was put somewhere else. */
+const DM = 10;
+
 /** Join her to the session. `fly` puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
 export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly: (at: number[], v: number[], left: number) => void; call: (by: Actor) => void }) {
   let shotAt = -Infinity;
   shareVessel('sloop', {
-    read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, lastShot.x, lastShot.y, lastShot.z, ...COUNTS.map((k) => count[k] % 65536)],
+    read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
       if (age > LOST_S) return;
@@ -70,7 +74,7 @@ export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly:
       WAY.forEach((k, i) => { told.way[k] = pose[i]; });
       const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
       told.gunYaw = yaw; told.gunPitch = pitch;
-      Object.assign(told.shot, { x, y, z });
+      Object.assign(told.shot, { x: x / DM, y: y / DM, z: z / DM });
       COUNTS.forEach((k, i) => { told[k] = counts[i]; });
       told.fresh = true;
     },

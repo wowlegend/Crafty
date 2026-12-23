@@ -230,6 +230,23 @@ describe('one ship, two browsers', () => {
     expect(blasts).toEqual({ host: 2, guest: 0 });
   });
 
+  it('a helmsman who fires as they go does not stop her under a friend\'s feet', () => {
+    beside(host); beside(guest); run(0.4);
+    guest.ship.use();
+    guest.keys = { moveF: true };
+    run(4);
+    let last = { ...host.ship.hull() }, slowest = Infinity, fastest = 0, frames = 0;
+    run(5, () => {
+      // Now to one side and now to the other: two shots come down far apart.
+      if (frames++ % 60 === 0) { guest.camera.rotation.y = guest.ship.hull().yaw + (frames % 120 === 1 ? 0.9 : -0.9); guest.ship.verb(); }
+      const h = host.ship.hull(), v = Math.hypot(h.x - last.x, h.z - last.z) * 60;
+      slowest = Math.min(slowest, v); fastest = Math.max(fastest, v); last = { ...h };
+    });
+    expect(guest.ship.headway(), 'SETUP: at full sail').toBeGreaterThan(17);
+    expect(slowest).toBeGreaterThan(10);
+    expect(fastest).toBeLessThan(35);
+  });
+
   it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {
     const was = { ...host.ship.hull() }, words = guest.encodeVessel('sloop', 0, 1e9, Array.from({ length: 17 }, () => 500));
     for (const buf of [words, words.slice(0, 40), guest.encodeVessel('sloop', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }
