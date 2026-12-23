@@ -254,13 +254,16 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
   };
 }
 
+/** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
+const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
+
 /** An edited chunk's re-mesh, with its meadow (an edit regrows it as generation grows it), stamped with
  *  the last placement seq applied. */
 function postChunkMesh(cx, cz, key, chunkBlocksAll) {
   // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
   // cells still collide, as their own trimesh (`treeShape`).
   const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
-    originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec),
+    originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), scratch: treeScratch,
   });
   const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
