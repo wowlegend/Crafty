@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// three first, whole: the scene and the panels ask for it in parallel, one by import and one by require, and Node refuses a
+// require of a module that is still loading.
+import 'three';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
