@@ -20,7 +20,7 @@ export const CAST = Object.freeze({
   farthest: 26,       // metres: it has taken all the line
 });
 /** A line on the Tidewyrm: it is hooked far out, fought across more water, and never comes to the hand. */
-export const WYRM = Object.freeze({ hookedAt: 25, farthest: 46, landAt: 12, landS: 3.4, rearS: 1.5, reel: 4.6 });
+export const WYRM = Object.freeze({ hookedAt: 25, farthest: 46, landAt: 12, landS: 3.4, rearS: 1.5, reel: 2.5 });
 
 
 /** A cast to a float `dist` metres off, with what will take it already on its way. `roll()` is 0 to 1. */
