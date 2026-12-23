@@ -220,7 +220,7 @@ function build() {
   const iceMaterial = new THREE.MeshStandardMaterial({ color: '#BFF0FF', emissive: '#2F9CC8', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.62, flatShading: true });
   const ice = instanced(iceGeometry(), iceMaterial, ICE);
   const shards = instanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#D8F7FF', emissive: '#4FC4EE', emissiveIntensity: 0.9, roughness: 0.15, flatShading: true }), SHARDS);
-  const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8C8071', roughness: 0.95, flatShading: true }), ROCKS);
+  const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 0.95, flatShading: true }), ROCKS);
   const axes = Array.from({ length: 2 }, () => {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -378,7 +378,8 @@ export function ArmsVfx() {
       if (p.kind === 'quake') {
         m.position.y += 0.12;
         m.scale.set(p.r * ease, 1, p.r * ease);
-        nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: 0.15, ring: p.r * 0.8 });
+        if (p.bare) m.visible = false;
+        nRock = lumps(rocks, nRock, ROCKS, p, age, 26, { out: 2.4, up: 5.5, size: p.bare ? 0.1 : 0.15, ring: p.r * 0.8 });
       } else if (p.kind === 'flash') {
         m.scale.setScalar(p.r * (0.25 + 0.75 * ease));
         m.material.opacity = 0.6 * (1 - u) ** 1.6;
