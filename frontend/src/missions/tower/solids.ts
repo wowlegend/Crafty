@@ -4,7 +4,7 @@
 import { insideSolids } from './inside.ts';
 import { outsideSolids } from './outside.ts';
 import type { Solid } from './shapes.ts';
-import { FRONT, GATE, GLASSES, GLASS_H, GREAT_GLASS, HATCHES, ROOMS, STONE_SIZE, stoneAt, type Copy } from './plan.ts';
+import { DOOR_Z, FRONT, GATE, GLASSES, GLASS_H, GREAT_GLASS, HATCHES, ROOMS, STONE_SIZE, stoneAt, type Copy } from './plan.ts';
 import type { TowerStory } from './rules.ts';
 
 const glasses: Solid[] = [
@@ -26,7 +26,7 @@ export function movingSolids(story: TowerStory, copy: Copy, shut: (h: 'library' 
     library: [shut('library'), barsAcross('library')],
     works: [shut('works'), barsAcross('works')],
     gate: [!story.keeper, { half: [GATE.width / 2, GATE.height / 2, 0.25], at: [GATE.x, GATE.height / 2, GATE.z] }],
-    door: [!story.done, { half: [half(FRONT.x), half(FRONT.n), 0.2], at: [middle(FRONT.x), middle(FRONT.n), 10.4] }],
+    door: [!story.done, { half: [half(FRONT.x), half(FRONT.n), 0.2], at: [middle(FRONT.x), middle(FRONT.n), DOOR_Z] }],
     stone: [true, { half: [STONE_SIZE / 2 - 0.05, STONE_SIZE / 2, STONE_SIZE / 2 - 0.05], at: [s.x, s.n, s.z] }],
   };
 }

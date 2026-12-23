@@ -9,6 +9,7 @@
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
+ *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
  *            --url http://... (a server already up)  --quiet (the medians only)
  *
@@ -65,6 +66,7 @@ async function main() {
   const skills = arg('skill', 'steady').split(',');
   const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon'), n: Number(arg('n', 1)) };
   if (arg('tier')) opts.tier = Number(arg('tier'));
+  if (arg('form')) opts.form = arg('form');
   if (arg('group')) opts.group = arg('group').split('+');
   if (arg('bot')) opts.tune = JSON.parse(arg('bot'));
   if (arg('seconds')) opts.seconds = Number(arg('seconds'));
