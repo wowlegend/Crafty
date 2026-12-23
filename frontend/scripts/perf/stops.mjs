@@ -46,6 +46,7 @@ try {
   await watched('PLAY', Number(arg('--seconds', '20')), async () => {
     await p.page.evaluate((s) => { document.querySelector(s).click(); }, START);
     await p.page.keyboard.down('w');
+    p.page.evaluate(async () => { const at = performance.now(), frame = () => new Promise(requestAnimationFrame); await frame(); while (document.querySelector('[data-testid="world-waking"], [data-testid="title-screen"]')) await frame(); return performance.now() - at; }).then((ms) => { console.log(`the world shows ${Math.round(ms)} ms after Start`); }, () => {});
   });
 } finally { await browser?.close(); server.close(); }
 process.exit(0);
