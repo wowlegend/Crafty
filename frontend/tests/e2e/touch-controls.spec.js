@@ -1,7 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { devices } from '@playwright/test';
 import { bootDev, startPlayActive } from './_boot.js';
-import { ANTICIPATION_SEC } from '../../src/game/beastTransform.js';
 // Reads the page's boxes, the store and the inputs, never a pixel of the scene (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
@@ -10,14 +9,14 @@ test.use({ lean: 'blind' });
 // press is held in jsdom (tests/gates/touch-hold-gates.test.jsx, touch-layout-gates.test.jsx); a browser is needed for
 // the stacking order it hit-tests and the compatibility mouse events it sends after a tap.
 //   the start:   a finger on Start asks for no pointer lock.
-//   the reach:   each button answers at every edge it draws; with both rings open, each of the 16 controls owns its centre.
+//   the reach:   each button answers at every edge it draws; with the full fire and the binding up, each control owns its centre.
 //   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
-//   a hold:      the roar held becomes the beast form during the hold, and not before its charge.
+//   the powers:  a flick throws the element it points at and the button keeps it; a tap on the full fire wakes the Heart.
 //   the bag:     a tap opens the menu on the gear, a tap on a Health Potion drinks it, and the last tab is the settings.
 //
 // The presses are CDP `Input.dispatchTouchEvent`, the pair Playwright's own touchscreen.tap sends, with a wait between, so
 // Chromium's pipeline makes the pointerdown, the pointerup and the compatibility mouse events. The device's own browser
-// (webkit) is not run: CDP touch is Chromium's. Scale factor 1 instead of 2, for frames inside the roar's hold.
+// (webkit) is not run: CDP touch is Chromium's. Scale factor 1 instead of 2, for more frames a second.
 const IPAD = devices['iPad Pro 11 landscape'];
 test.use({ viewport: IPAD.viewport, userAgent: IPAD.userAgent, isMobile: IPAD.isMobile, hasTouch: IPAD.hasTouch, deviceScaleFactor: 1 });
 
@@ -50,16 +49,14 @@ async function attached(page, testid, why) {
 }
 
 /** Window listeners that stamp every pointer press and lift on the handlers' clock (`t`) and the input's (`ts`, the
- *  event's timeStamp), with the target and the roar intent.
- *  BUBBLE phase on window: they run after React's root listener, so `roar` is the intent the press just wrote. */
+ *  event's timeStamp), with the target. BUBBLE phase on window: they run after React's root listener. */
 async function installPressLog(page) {
   await page.evaluate(() => {
     window.__pressLog = [];
     const id = (e) => (e.target && e.target.closest ? e.target.closest('[data-testid]')?.getAttribute('data-testid') : null) ?? null;
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'mousedown']) {
       window.addEventListener(type, (e) => {
-        window.__pressLog.push({ type, t: performance.now(), ts: e.timeStamp, id: id(e), pointerType: e.pointerType ?? null,
-          roar: window.__craftyTest.call('readIntents').roar, active: window.__craftyTest.call('readIntents').active });
+        window.__pressLog.push({ type, t: performance.now(), ts: e.timeStamp, id: id(e), pointerType: e.pointerType ?? null });
       });
     }
   });
@@ -115,7 +112,7 @@ const countLockRequests = () => {
   };
 };
 
-test('a finger starts the game without asking for the pointer, sees every control, reaches it at every edge, presses once, holds the roar, and drinks from the bag', async ({ page }) => {
+test('a finger starts the game without asking for the pointer, sees every control, reaches it at every edge, presses once, throws and wakes a power, and drinks from the bag', async ({ page }) => {
   test.setTimeout(360000);
   await page.addInitScript(countLockRequests);
   await bootDev(page);
@@ -139,8 +136,8 @@ test('a finger starts the game without asking for the pointer, sees every contro
   await test.step('each button answers at every edge it draws', async () => {
     const misses = await page.evaluate(() => {
       const out = [];
-      for (const id of ['action', 'cast', 'jump', 'dodge', 'bag', 'pause']) {
-        const drawn = document.querySelector(`[data-testid="touch-${id}-glyph"]`);
+      for (const id of ['action', 'power', 'jump', 'dodge', 'bag', 'pause']) {
+        const drawn = document.querySelector(id === 'power' ? '[data-testid="pad-power"]' : `[data-testid="touch-${id}-glyph"]`);
         const target = document.querySelector(`[data-testid="touch-${id}"]`);
         if (!drawn || !target) { out.push(`${id}: not drawn (${!!drawn}, ${!!target})`); continue; }
         const r = drawn.getBoundingClientRect();
@@ -174,71 +171,57 @@ test('a finger starts the game without asking for the pointer, sees every contro
     expect(delta('mousedown', 'dropped'), `a compat mousedown was not dropped as an echo: ${where}`).toBeGreaterThanOrEqual(mousedowns.length);
   });
 
-  await test.step('with both rings open, every control owns its centre', async () => {
-    for (const [opener, opened] of [['touch-aspects', 'touch-aspect-roar'], ['touch-spells', 'touch-spell-fireball']]) {
-      await press(page, cdp, await aimAt(page, opener), 60);
-      await attached(page, opened, `a tap on ${opener} opened nothing`);
-    }
-    const sweep = await page.evaluate(() => {
-      const rows = [];
-      for (const el of document.querySelectorAll('[data-touch-btn]')) {
-        const r = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        const name = (n) => (n ? (n.getAttribute('data-testid') || n.getAttribute('aria-label') || n.tagName) : 'nothing');
-        rows.push({ control: name(el), hit: hit === el ? 'self' : name(hit) });
-      }
-      return rows;
-    });
-    const stolen = sweep.filter((r) => r.hit !== 'self');
-    console.log(`[touch-controls] all open: ${sweep.length} controls, ${stolen.length} stolen: ${JSON.stringify(stolen)}`);
-    // pause, bag, action, cast, jump, dodge + 2 openers + 4 Aspect + 4 spell sectors.
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(16);
-    expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
-  });
-
-  await test.step('the roar, held, becomes the beast form during the hold', async () => {
+  await test.step('with the full fire and the binding up, every control owns its centre', async () => {
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
       s.setTimeOfDay?.(0.5);
-      window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth, ember: 100,
-        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1 } });
-      // Nothing near enough to hit the player out of the hold.
+      // Nothing near enough to hit the player out of what follows.
       const cam = window.__threeCamera;
       for (const m of window.__craftyTest.call('readMobs') || []) {
         if (!m.passive && Math.hypot(m.x - cam.position.x, m.z - cam.position.z) < 32) window.GameMethods?.damageMob?.(m.id, 99999, 'physical', 'ally');
       }
-      window.__roar = { formAt: null };
-      window.useGameStore.subscribe((st, prev) => {
-        if (st.beastFormActive && !prev.beastFormActive && window.__roar.formAt === null) window.__roar.formAt = performance.now();
-      });
+      window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth, mana: s.maxMana, ember: 100,
+        unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 }, runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], heart: 'beast' } });
     });
-    await attached(page, 'touch-aspect-roar', 'the Aspect ring closed by itself');
-    // At least 600 ms, then until the form commits: at a few frames a second a fixed 600 ms can end before any frame lands
-    // past the charge, which would be the machine failing and not the hold.
-    const holdAim = await aimAt(page, 'touch-aspect-roar');
-    await page.evaluate(() => { window.__pressLog = []; });
-    await touchStart(cdp, holdAim);
-    await page.waitForTimeout(600);
-    const committed = await page
-      .waitForFunction(() => window.useGameStore.getState().beastFormActive === true, null, { timeout: 20000 })
-      .then(() => true, () => false);
+    await attached(page, 'touch-awaken', 'the full fire showed no button');
+    await attached(page, 'touch-bind', 'a binding that is had showed no button');
+    const sweep = await page.evaluate(() => [...document.querySelectorAll('[data-touch-btn]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const name = (n) => (n ? (n.getAttribute('data-testid') || n.getAttribute('aria-label') || n.tagName) : 'nothing');
+      return { control: name(el), hit: hit === el ? 'self' : name(hit) };
+    }));
+    const stolen = sweep.filter((r) => r.hit !== 'self');
+    console.log(`[touch-controls] all open: ${sweep.length} controls: ${sweep.map((r) => r.control).join(' ')}`);
+    // pause, bag, action, power, use, jump, dodge, awaken, bind.
+    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(9);
+    expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
+  });
+
+  await test.step('the hand puts the block in hand where the sight is', async () => {
+    const at = await aimAt(page, 'touch-use');
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      window.useGameStore.setState({ selectedBlock: 'dirt', inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, dirt: 5 } } });
+      window.__threeCamera.rotation.x = -0.75;
+    });
+    await expect(page.getByTestId('touch-use-glyph'), 'the hand is dark with the ground in reach').toHaveAttribute('data-lit', 'true', { timeout: 20000 });
+    const before = await page.evaluate(() => window.useGameStore.getState().worldBlocks.size);
+    await press(page, cdp, at, 60);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().worldBlocks.size), { timeout: 20000, message: 'a tap on the hand placed no block' }).toBe(before + 1);
+    await page.evaluate(() => { window.__threeCamera.rotation.x = 0; });
+  });
+
+  await test.step('a flick to the right throws storm, and a tap on the full fire wakes the Heart', async () => {
+    const at = await aimAt(page, 'touch-power'), mana = await page.evaluate(() => window.useGameStore.getState().mana);
+    await touchStart(cdp, at);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + 40, y: at.y }] });
+    await page.waitForTimeout(60);
     await touchEnd(cdp);
-    await page.waitForTimeout(100);
-    const hold = await page.evaluate(() => {
-      const log = window.__pressLog.splice(0);
-      return { log, formAt: window.__roar.formAt, form: window.useGameStore.getState().beastFormActive };
-    });
-    const down = hold.log.find((e) => e.type === 'pointerdown');
-    const up = hold.log.find((e) => e.type === 'pointerup' || e.type === 'pointercancel');
-    const holdWhere = JSON.stringify({ heldMs: down && up ? Math.round(up.t - down.t) : null, formAfterPressMs: down && hold.formAt ? Math.round(hold.formAt - down.t) : null, hold });
-    console.log(`[touch-controls] roar HOLD: ${holdWhere}`);
-    expect(down?.id, `SETUP: the hold's pointerdown did not land on the roar sector — ${holdWhere}`).toBe('touch-aspect-roar');
-    expect(up, `SETUP: the hold's lift (pointerup or pointercancel) was never logged — ${holdWhere}`).toBeDefined();
-    expect(committed, `holding the roar sector never committed the beast form — ${holdWhere}`).toBe(true);
-    expect(hold.formAt <= up.t, `the form committed only after the lift, not during the hold — ${holdWhere}`).toBe(true);
-    // 25 ms of slack: the commit is stamped when the store flips, inside a frame whose clock read can precede it slightly.
-    expect(hold.formAt - down.t, `the form committed ${Math.round(hold.formAt - down.t)} ms into the hold — before the ${ANTICIPATION_SEC * 1000} ms charge: ${holdWhere}`)
-      .toBeGreaterThanOrEqual(ANTICIPATION_SEC * 1000 - 25);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().activeSpell), { timeout: 20000, message: 'a flick to the right did not take storm' }).toBe('lightning');
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().mana), { timeout: 20000, message: 'the flick threw nothing: no mana went' }).toBeLessThan(mana);
+    await press(page, cdp, await aimAt(page, 'touch-awaken'), 60);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().beastFormActive), { timeout: 20000, message: 'a tap on the full fire woke nothing' }).toBe(true);
   });
 
   await test.step('the bag opens on the gear, a tap on a potion drinks it, and the last tab is the settings', async () => {

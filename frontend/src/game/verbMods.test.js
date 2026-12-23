@@ -53,8 +53,8 @@ describe('foldVerbMods', () => {
       expect(out[relic.mod.key], name).toBeCloseTo(VERB_BASE[relic.mod.key] + relic.mod.add, 10);
       checked++;
     }
-    expect(checked).toBe(4);
-    expect(foldVerbMods({ voidhand_twin: 1 }, 'Lodestone').grabThrows).toBe(3);
+    expect(checked).toBe(2);
+    expect(foldVerbMods({}, 'Lodestone'), 'a relic that is a rune moves no key').toEqual(VERB_BASE);
     expect(foldVerbMods({}, 'Not A Relic')).toEqual(VERB_BASE);
     expect(foldVerbMods({}, 'toString')).toEqual(VERB_BASE);
   });
@@ -63,9 +63,7 @@ describe('foldVerbMods', () => {
     // Pinned as data, so a relic that adds nothing or moves the wrong key fails here rather than in a playtest.
     expect(Object.fromEntries(Object.entries(RELICS).map(([name, r]) => [name, { verb: r.verb, ...r.mod }]))).toEqual({
       'Ember Fang': { verb: 'roar', key: 'roarSec', add: 4 },
-      Lodestone: { verb: 'grab', key: 'grabThrows', add: 1 },
       'Snare Knot': { verb: 'snare', key: 'snareArc', add: Math.PI / 8 },
-      'Prism Shard': { verb: 'imbue', key: 'imbueChain', add: 1 },
     });
     expect(foldVerbMods({}, 'Snare Knot').snareArc, 'Snare Knot does not double the cone').toBeCloseTo(2 * VERB_BASE.snareArc, 10);
     expect(foldVerbMods({ soulbind_snare: 1, soulbind_wide: 1 }, null).snareArc, 'Wide Snare does not double the cone').toBeCloseTo(2 * VERB_BASE.snareArc, 10);
