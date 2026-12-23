@@ -1,5 +1,6 @@
-import { MOB_TYPES } from './mobTypes.js';
-import { SNARE_HP_FRAC } from './soulbind.js';
+import type { Ally, Mob } from '../ecs/entity.ts';
+import { MOB_TYPES } from './mobTypes.ts';
+import { SNARE_HP_FRAC } from './soulbind.ts';
 
 // Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard
 // label model (text/color/health-bar). Hostiles show name+bar within ~30m; NPCs/passives show
@@ -7,16 +8,19 @@ import { SNARE_HP_FRAC } from './soulbind.js';
 const HOSTILE_RANGE = 30;
 const NPC_RANGE = 24;
 
+/** What the tag shows; no more than `visible` where there is nobody. */
+interface Tag { visible: boolean; text?: string; showBar?: boolean; color?: string; hpFrac?: number }
+
 // `snareHpFrac` is the share of health a hostile binds at (game/verbMods.js; Communion raises it), so the jade tell below
 // marks exactly the hostiles the snare would take.
 // `name` is what the one shown is called in the player's language (render/Nametags.jsx).
-export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC, name = '') {
+export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, snareHpFrac = SNARE_HP_FRAC, name = ''): Tag {
   if (!entity) return { visible: false };
-  const cfg = MOB_TYPES[entity.type] || {};
-  const isPassive = entity.passive ?? cfg.passive;
+  const cfg = MOB_TYPES[entity.type];
+  const isPassive = entity.passive ?? cfg?.passive;
   const range = isPassive ? NPC_RANGE : HOSTILE_RANGE;
   const visible = dist <= range;
-  const baseName = name || entity.npcName || cfg.displayName || (entity.type ? entity.type.charAt(0).toUpperCase() + entity.type.slice(1) : 'Unknown');
+  const baseName = name || entity.npcName || cfg?.displayName || (entity.type ? entity.type.charAt(0).toUpperCase() + entity.type.slice(1) : 'Unknown');
   // M-AMBIENT.2: hub NPCs carry an interactable glyph (?/!/+) — prepend it to the floating nametag so the
   // overhead label reads as a "talk to me" cue (e.g. "?  Bram the Trader"). Other entities have no glyph.
   const text = entity.glyph ? `${entity.glyph}  ${baseName}` : baseName;

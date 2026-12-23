@@ -8,6 +8,8 @@ import type { Point, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import type { AspectVerb } from '../game/keyMap.ts';
+import type { TalentId } from '../game/talentTree.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { playerBlow as blow } from '../utils/combat.js';
@@ -97,13 +99,13 @@ function thorns(from: string, amount: number, times: number) {
 }
 
 /** The relics a player can have a use for: every battle relic, and a verb's own once the verb is learned. */
-const VERB_TALENT: Record<string, string> = Object.freeze({ roar: 'wildheart_roar', grab: 'voidhand_grasp', snare: 'soulbind_snare', imbue: 'elemancer_imbue' });
+const VERB_TALENT: Record<AspectVerb, TalentId> = Object.freeze({ roar: 'wildheart_roar', grab: 'voidhand_grasp', snare: 'soulbind_snare', imbue: 'elemancer_imbue' });
 const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0
   || [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {
-  const pool = [...Object.keys(BATTLE_RELICS), ...Object.entries(RELICS).filter(([, r]) => s.unlockedTalents?.[VERB_TALENT[r.verb]] > 0).map(([name]) => name)] as RelicName[];
+  const pool = [...Object.keys(BATTLE_RELICS), ...Object.entries(RELICS).filter(([, r]) => (s.unlockedTalents?.[VERB_TALENT[r.verb]] ?? 0) > 0).map(([name]) => name)] as RelicName[];
   const fresh = pool.filter((r) => !owns(s, r));
   const from = fresh.length ? fresh : pool.filter((r) => relicTier(s.relicTiers, r) < RELIC_MAX_TIER);
   const all = from.length ? from : pool;

@@ -7,13 +7,15 @@ import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
-import type { aspectUnlockHint } from '../game/aspectHints.js';
+import type { aspectUnlockHint } from '../game/aspectHints.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { SpellId } from '../game/spells.ts';
+import type { Ranks, TalentId } from '../game/talentTree.ts';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
+import type { BuildMode } from '../game/buildFootprint.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
 import type { RelicName, RiftPowers } from '../game/relics.ts';
@@ -164,8 +166,9 @@ interface Filled {
   weaponTemper: Partial<Record<GiantName, number>>;
   inventory: { blocks: Counts; tools: Counts; magic: Counts };
   selectedBlock: BlockKey;
+  buildingMode: BuildMode;
   /** Ranks taken, by talent (game/talentTree.js). */
-  unlockedTalents: Record<string, number>;
+  unlockedTalents: Ranks;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
   aspectHint: ReturnType<typeof aspectUnlockHint>;
@@ -283,6 +286,8 @@ interface Filled {
   onLevelChanged: Published<(level: number) => void>;
 
   renderDistancePin: string | null;
+  /** The player's own say on it; null follows the device. */
+  reducedMotionChoice: boolean | null;
 }
 
 /** A flag, or what turns the old one into it. */
@@ -322,7 +327,7 @@ interface Takes {
   removeFromInventory: [item: BagKey, quantity?: number];
   consumeForPlacement: [block: BlockKey];
   transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
-  spendTalentPoint: [talent: string];
+  spendTalentPoint: [talent: TalentId];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
   spendEmber: [ember: number];
@@ -338,6 +343,7 @@ interface Takes {
   setFrameCap: [fps: number];
   setJuiceIntensity: [share: number];
   applyReducedMotion: [reduced: boolean];
+  setReducedMotion: [reduced: boolean];
   setSfxVolume: [share: number];
   setMusicVolume: [share: number];
   setMasterMuted: [muted: boolean];
@@ -360,7 +366,7 @@ interface Takes {
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];
   getSpellStats: [spell: SpellId];
-  setBuildingMode: [mode: string];
+  setBuildingMode: [mode: BuildMode];
   setBuildSize: [size: number];
   setSelectedBlock: [block: BlockKey];
 

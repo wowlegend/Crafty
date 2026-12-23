@@ -16,6 +16,8 @@
 // builds at (ui/menu/BuildPage.jsx; DECISIONS 2026-10-31 item 273), so no label promises more
 // than the cap builds.
 
+import type { Point } from '../types/place.ts';
+
 /**
  * Hard ceiling on cells per action. Chosen from the economy, not from taste: 64 stone is a plausible
  * stack for a player who has been mining. Raising this is a balance decision, not a tuning knob; it also
@@ -24,7 +26,8 @@
 export const MAX_CELLS = 64;
 
 /** Largest size that keeps each mode within MAX_CELLS. Derived, so the cap cannot be bypassed by a mode. */
-export const MAX_SIZE = {
+export type BuildMode = 'single' | 'wall' | 'floor' | 'cube' | 'delete';
+export const MAX_SIZE: Readonly<Record<BuildMode, number>> = {
   single: 1,
   wall: MAX_CELLS,                                  // size cells (a column) — the cap is generous here
   floor: Math.floor(Math.sqrt(MAX_CELLS)),          // size^2
@@ -43,28 +46,25 @@ export const MAX_SIZE = {
  * ceiling, centred across a side face. It takes back only the player's own blocks, each paid as itself, so a removal
  * returns what placements spent and needs no separate cap (DECISIONS 2026-10-31 item 271). No normal reads as a top face.
  *
- * @param {string} mode  single | wall | floor | cube | delete
- * @param {number} size  the slider value, clamped per mode against MAX_SIZE
- * @param {{x:number,y:number,z:number}} cell  the block-space cell the ray resolved to
- * @param {{x:number,y:number,z:number}|null} [normal]  the hit face's normal
- * @returns {{x:number,y:number,z:number}[]} distinct cells, always including `cell`
+ * `size` is the slider value, clamped per mode against MAX_SIZE; `cell` the block-space cell the ray resolved to; `normal`
+ * the hit face's. Returns distinct cells, always including `cell`.
  */
-export function buildFootprint(mode, size, cell, normal) {
+export function buildFootprint(mode: BuildMode, size: number, cell: Point, normal?: Point | null): Point[] {
   if (!cell || !Number.isFinite(cell.x) || !Number.isFinite(cell.y) || !Number.isFinite(cell.z)) return [];
   const m = MAX_SIZE[mode] === undefined ? 'single' : mode;
   const n = Math.max(1, Math.min(Math.floor(Number(size) || 1), MAX_SIZE[m]));
-  const out = [];
-  const push = (x, y, z) => { out.push({ x, y, z }); };
+  const out: Point[] = [];
+  const push = (x: number, y: number, z: number) => { out.push({ x, y, z }); };
   const nx = normal ? normal.x : 0, ny = normal ? normal.y : 1, nz = normal ? normal.z : 0;
   const removal = m === 'delete';
   // The axis the face points along, and which way along it the footprint grows: out of the face for a build, into it
   // for a removal. Its sign is +1 or -1; an axis the face does not point along is spanned centred on the cell.
   const sideways = Math.abs(ny) < 0.5;
   const alongX = sideways && Math.abs(nx) >= Math.abs(nz);
-  const grow = (v) => (removal ? -Math.sign(v) : Math.sign(v)) || 1;
+  const grow = (v: number) => (removal ? -Math.sign(v) : Math.sign(v)) || 1;
   const h = Math.floor(n / 2);
   const centred = Array.from({ length: n }, (_, i) => i - h);
-  const outward = (sign) => Array.from({ length: n }, (_, i) => i * sign);
+  const outward = (sign: number) => Array.from({ length: n }, (_, i) => i * sign);
   // Height: a build rises unless it hangs under a ceiling; a removal digs down from a top face, up from a ceiling, and is
   // centred on a side face.
   const ys = sideways ? (removal ? centred : outward(1)) : outward(grow(ny));
@@ -83,7 +83,7 @@ export function buildFootprint(mode, size, cell, normal) {
 
   // Distinct, and capped again as a belt: a mode added later without a MAX_SIZE entry falls back to
   // 'single', but an arithmetic slip inside one of the branches would otherwise escape the ceiling.
-  const seen = new Set();
+  const seen = new Set<string>();
   const distinct = out.filter((c) => {
     const k = `${c.x},${c.y},${c.z}`;
     if (seen.has(k)) return false;
