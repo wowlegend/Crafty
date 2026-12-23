@@ -29,7 +29,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
  *   and I0, an identity mutant (a comment edit in FrameCap.jsx, same harness and batch), SURVIVED.
  *
  * BLIND SPOT: nothing here renders, and the loop switch here is a stand-in for R3F's. That the cap really draws frames
- * through the real Canvas, that capture/probe modes are left uncapped, and that R3F's own setFrameloop is the one
+ * through the real Canvas, and that R3F's own setFrameloop is the one
  * wrapped, are the e2e's job (tests/e2e/frame-cap.spec.js).
  */
 const run = (hz, fps, seconds = 10) => {
@@ -153,10 +153,10 @@ describe('the setting: 60 by default, a choice of two, persisted', () => {
       };
     };
     const first = makeStore();
-    initSettingsPersistence(first, () => false, storage);
+    initSettingsPersistence(first, storage);
     first.setState({ frameCap: 0 }); // the player picks Unlimited, and changes nothing else
     const second = makeStore(); // next session
-    initSettingsPersistence(second, () => false, storage);
+    initSettingsPersistence(second, storage);
     expect(second.getState().frameCap, 'Unlimited did not survive a reload').toBe(0);
   });
   it('the sanitizer keeps 0 and 60 and drops anything else', () => {

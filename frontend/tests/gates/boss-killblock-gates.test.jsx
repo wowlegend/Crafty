@@ -7,6 +7,7 @@ import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { BOSS_CONFIG } from '../../src/game/bossConfig';
+import { callTestHook } from '../../src/devtest/testBridge';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
@@ -49,9 +50,8 @@ describe('B2h runBossKillEffects — isolation with the win last', () => {
 // End-to-end through the REAL hook: force-spawn the boss (DEV hook), damage it to 0, and assert the win
 // fires — even when a reward throws. Proves the effects are wired AND isolated.
 const spawnBoss = () => {
-  const fn = useGameStore.getState().forceBossSpawn;
-  expect(fn, 'forceBossSpawn (DEV) must be registered').toBeTypeOf('function');
-  act(() => fn([0, 50, 0]));
+  act(() => callTestHook('spawnDragonAt', [0, 50, 0]));
+  expect(useGameStore.getState().bossActive, 'SETUP: the dragon is not awake').toBe(true);
 };
 
 describe('B2h wiring — the kill survives a throwing reward', () => {

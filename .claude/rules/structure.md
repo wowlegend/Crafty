@@ -10,7 +10,7 @@ The game is layers, and an import goes down or sideways, never up. Put a new fil
 |---|---|---|
 | Words and numbers | `types` `data` `theme` `i18n` `utils` | nothing here knows a game is running |
 | Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
-| State | `store` | one store, one file a subject |
+| State | `store` | one store, one file a subject: what it holds, what may be done to it, their types |
 | Machine | `input` `audio` `motion` `world` `render` `net` | the hands, the ears, the ground, the picture, the wire |
 | Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `drops` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
 | Screens | `ui` | menus, panels, the HUD |
@@ -29,4 +29,10 @@ none can redraw React. A frame that has grown past a screen is split the same wa
 **Moving code:** a move changes no behaviour, and a change moves nothing, so that each can be read. To prove a move of something
 stateful, run the old and the new through the same seeded script and compare every frame; the tests alone did not see everything.
 
-Split by what changes together, never to make a number smaller.
+**A field of the store** goes in its subject's file (`store/hero.ts`, `bag.ts`, `night.ts` and the rest) with its line in `...Fields` or
+`...Takes` there. What a save brings back is in `store/load.ts`, what a save is made of in `game/saveSchema.ts`: a saved field is in both.
+
+**No ring of imports** (lint): where two files need each other, what both need goes in a third that asks for neither. `net/company.ts` is
+what the store may know of a session, `game/clock.ts` what it may know of the time.
+
+Split by what changes together, never to make a number smaller. No file is over 900 lines (lint), and few should be over 400.

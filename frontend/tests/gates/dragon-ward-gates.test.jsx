@@ -75,7 +75,7 @@ describe('the fight under the ward', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     useGameStore.setState(useGameStore.getInitialState(), true);
-    useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, isCaptureMode: false, getMobGroundLevel: null, nightCount: 5 });
+    useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, getMobGroundLevel: null, nightCount: 5 });
     grantXP = GameMethods.grantXP;
     GameMethods.grantXP = vi.fn();
   });

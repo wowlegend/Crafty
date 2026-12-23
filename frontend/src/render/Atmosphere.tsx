@@ -3,8 +3,6 @@
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
-// In capture mode the mood SNAPS to target and the cycle is DECLARED
-// (captureCycle), for deterministic frames.
 import { setSkyLevel } from './skyLight.ts';
 import { asSkyLight } from './skyLightSlot.ts';
 import { bounceInto, landColour } from './skyAmbient.ts';
@@ -13,16 +11,15 @@ import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import {
-  moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
+  moodRef, moodTarget, sampleMood, skyFrameRef, liveCycle, sunDirRef,
   lightningFlashRef,
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
 import { makeSkyDomeMaterial } from './skyDome.ts';
 import { bloodSky } from './colourScript.ts';
 import { cloudTint } from './cloudField.ts';
-import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.ts';
+import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { resetShadowForConfig } from './shadowReset.ts';
@@ -47,8 +44,7 @@ const _flashColor = new THREE.Color(FLASH_COLOR);
 // up — by patching three's standard fog ShaderChunks ONCE (global, idempotent). This
 // touches NO material directly (terrain materials are off-limits this task) and adds NO
 // new uniforms: it reuses the existing `fogDensity` uniform (already mood-driven by
-// <Atmosphere> below, and SNAPPED in capture), so it is fully capture-deterministic — the
-// height term is a pure function of world-space Y and the mood-snapped density. The profile
+// <Atmosphere> below) — the height term is a pure function of world-space Y and that density. The profile
 // reaches full strength at/below FOG_SEA_LEVEL and fades to a residual floor by
 // FOG_SEA_LEVEL + FOG_HEIGHT_FALLOFF metres, so distant peaks read clear while the valley
 // floor reads misty. Kept subtle (FOG_RESIDUAL floor) so it never crushes mid-height detail.
@@ -224,38 +220,23 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   useFrame((state, frameDelta) => {
     const delta = realDelta(frameDelta); // the sky's mood lerp is ambient: a freeze does not stop the day (R2.6)
     const st = useGameStore.getState();
-    const cap = isCaptureMode();
 
-    // W4-T8: the storm sky-darken boost is FORCED to 0 in capture. The weather state machine still ticks
-    // during a capture (which runs >90s, longer than the 90s weather cycle), so a live weatherMoodBoost
-    // would darken every frame captured after the first transition -> non-deterministic baselines. Capture
-    // always renders the clear-sky mood; the storm darken is a live-play-only effect.
     // NIGHT IS NOT DANGER: the mood is the danger overlay only, so isDay is not passed.
-    const target = moodTarget({ dangerLevel: st.dangerLevel, weatherBoost: cap ? 0 : st.weatherMoodBoost });
-    if (cap) {
-      moodRef.current = target; // snap -> deterministic capture frames
-    } else {
-      moodRef.current = THREE.MathUtils.lerp(moodRef.current, target, Math.min(1, delta * 2.0));
-    }
+    const target = moodTarget({ dangerLevel: st.dangerLevel, weatherBoost: st.weatherMoodBoost });
+    moodRef.current = THREE.MathUtils.lerp(moodRef.current, target, Math.min(1, delta * 2.0));
     // THE CLOCK. cycleFraction drives the sun's orbit AND the whole colour script: night is the clock's, a moonlit blue, and the moon takes the key light.
     //
-    // CAPTURE SAFETY, per CLAUDE.md: "a capture guard must RESET to a declared value, never early-return."
-    // Freezing the clock wherever it happened to be would make every gated frame run-dependent, since boot length
-    // varies 1.68-10.43s between processes. So capture renders at a DECLARED fraction (captureCycle): noon for a day
-    // state and midnight for a night state. Live play goes
-    // through liveCycle, which maps a corrupt (non-finite) gameTime to noon rather than to the key-less dawn.
+    // liveCycle maps a corrupt (non-finite) gameTime to noon rather than to the key-less dawn.
     //
-    // LIVE PLAY READS THE SKY CLOCK, NEVER st.gameTime DIRECTLY: gameTime is a 1 Hz step, and the light read from it
+    // THE SKY READS ITS OWN CLOCK, NEVER st.gameTime DIRECTLY: gameTime is a 1 Hz step, and the light read from it
     // stepped once a second (the dawn key popped three times on its way up). followSkyClock moves toward it every frame.
-    // Capture resets the sky clock, so a return to play snaps to the game clock instead of panning from before capture.
-    if (cap) resetSkyClock(skyClock);
     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
-    const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
+    const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
-    // The land under the player throws the light back up in its own colour. Capture keeps the hour's authored one.
-    if (!cap) bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
+    // The land under the player throws the light back up in its own colour.
+    bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
@@ -309,10 +290,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
-      // The sky-studio subject cards sit ~74 m under the cloud plane, where clouds loom behind the subject:
-      // a declared reset for those cards only (the same call LightMotes makes), never an early return.
-      u.uCloudCover.value = st.captureStudio ? 0 : 1;
-      cloudCoverRef.current = u.uCloudCover.value; // the terrain's shadows obey the same cover
     }
 
     if (ambientRef.current) {
@@ -326,47 +303,42 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       sunRef.current.intensity = m.keyIntensity;
       // THE MAP LIES ON THE PLAYER'S GROUND (render/shadowAim.js), whatever the ground's height: past its edge the world
       // reads as lit. The light stands up the key's direction from there, its shadow's stand up the direction held.
-      aimShadow(aim, st.playerPosition, m.keyDir, shadowConfig.extent, mapW, cap);
+      aimShadow(aim, st.playerPosition, m.keyDir, shadowConfig.extent, mapW);
       sunTarget.position.copy(aim.centre);
       shadowStand.position.copy(aim.centre).addScaledVector(aim.dir, SUN_DISTANCE);
       sunRef.current.position.fromArray(m.keyDir).normalize().multiplyScalar(SUN_DISTANCE).add(aim.centre);
-      // SHADOW ON DEMAND. Capture renders it every frame, as before (the oracle is not this change's to move). In play,
-      // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, or the beast form.
+      // SHADOW ON DEMAND.
+      // A dynamic caster is any ECS mob, villager, ally or pickup, the boss, or the beast form.
       // The camera is not one: nothing in the world scene rides it (the hands are in the viewmodel scene and cast no
       // shadow, render/viewmodel.js), and the frustum's following the player is the schedule's centre check.
       // Transient reads only.
       const sh = sunRef.current.shadow;
       const cascades = cascadesRef.current;
-      if (cap) {
-        sh.needsUpdate = true;
-        if (cascades) for (const { shadow } of cascades.node.lights) if (shadow) shadow.needsUpdate = true;
-      } else {
-        const casters = shadowCasterEpoch();
-        const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
-          || cratesQuery.entities.length > 0
-          || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
-        // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
-        // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
-        const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };
-        if (cascades) {
-          const { node, views, schedules, due } = cascades;
-          cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
-          for (const i of due) {
-            views[i].copy(camera.matrixWorld);
-            const { shadow } = node.lights[i] ?? {};
-            if (shadow) shadow.needsUpdate = true;
-          }
-          if (due.length) sh.needsUpdate = true;
-        } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
-        if (sh.needsUpdate) castersDrawnRef.current = casters;
-      }
+      const casters = shadowCasterEpoch();
+      const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
+        || cratesQuery.entities.length > 0
+        || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
+      // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
+      // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
+      const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };
+      if (cascades) {
+        const { node, views, schedules, due } = cascades;
+        cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
+        for (const i of due) {
+          views[i].copy(camera.matrixWorld);
+          const { shadow } = node.lights[i] ?? {};
+          if (shadow) shadow.needsUpdate = true;
+        }
+        if (due.length) sh.needsUpdate = true;
+      } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
+      if (sh.needsUpdate) castersDrawnRef.current = casters;
     }
     setSkyLevel(m.hemiSky, m.hemiIntensity);
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's
       // blue, which never cleared the night grade (game/lightning.js hemiWithFlash). The whole world lights from above
-      // for a beat, shadows unchanged. 0 outside a flash and under capture, where this writes exactly the mood.
+      // for a beat, shadows unchanged. 0 outside a flash, where this writes exactly the mood.
       hemiWithFlash(hemiRef.current, m.hemiSky, m.hemiGround, m.hemiIntensity, lightningFlashRef.current, _flashColor);
       // The WebGL renderer has neither the sky's own light nor the tone curve that keeps dark colours: its shade fell to
       // black, most of all by night.
@@ -381,23 +353,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       <directionalLight name="sunlight"
         key={cascaded ? 'sun-cascades' : 'sun-one-map'}
         ref={sunRef}
-        // PHASE C: THE SUN CASTS SHADOWS IN THE GATED FRAMES NOW.
-        //
-        // This was `castShadow={!isCaptureMode()}`, which is the single largest thing the visual oracle
-        // could not see: every committed baseline depicted a world with NO sun shadows, so the shadow
-        // camera bounds, the map size, the bias, the receiveShadow flags and every future regression in
-        // any of them were invisible to a gate that photographs ten outdoor frames.
-        //
-        // AND IT IS THE ONE CONVERSION THAT THE 6% THRESHOLD CAN ACTUALLY RESOLVE. A 17-agent survey put
-        // 41 suppression sites forward for conversion; the value pass refuted all but this one on the
-        // grounds that their pixels sit under the gate — the entire QUESTS panel is 7.51% of the frame,
-        // the whole spell-cast VFX ensemble 0.64%. Shadows move a large fraction of every outdoor frame,
-        // so a regression that switches them off again goes red on its own, with no new assertion.
-        //
-        // Nothing about it is nondeterministic: the light FOLLOWS the player (2026-09-22) but the player's
-        // capture position is itself deterministic and the offset/angle are constants, the shadow config is
-        // derived from the quality tier that `enterCapture` pins to 'high', and the geometry casting
-        // the shadows is the same terrain the frame already had to settle before it could be shot.
         castShadow
         // Initial placement only — the useFrame above keeps this on the player every frame. Left at the
         // historical constant so the very first frame before that runs is unchanged.

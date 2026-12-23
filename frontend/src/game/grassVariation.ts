@@ -1,5 +1,5 @@
 // grassVariation.ts — the deterministic per-cell hash the meadow (world/meadow.js) draws its clumps' placement and
-// tint from. A function of the world (x, z) only: no RNG, no clock, no allocation order, so a captured frame of the
+// tint from. A function of the world (x, z) only: no RNG, no clock, no allocation order, so a picture of the
 // meadow is the same on every run.
 
 /**

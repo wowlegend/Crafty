@@ -235,16 +235,16 @@ describe('a knockback shove respects walls where it happens (review #5, R6.2/R6.
   // Impulses are x15 what they were: the shove is a fixed impulse * 4/60 now (R7.4), no longer * a long frame.
   it('a multi-block shove across a ONE-column wall stops at the wall — it does not land on the far side', () => {
     const e = shoved('zombie', 4.2, 60); // 60 * 4/60 = a 4 m shove: to x 8.2, past the wall
-    drainKnockback([e], false, (x) => wallAt5(x));
+    drainKnockback([e], (x) => wallAt5(x));
     expect(e.position.x, `the shove crossed the wall to x ${e.position.x.toFixed(2)}`).toBeLessThan(4.9);
     expect(e.position.x, 'the shove did not move it at all').toBeGreaterThan(4.2);
   });
   it('open ground takes the whole shove; a climber takes it through the wall; no probe = the old free shove', () => {
-    const open = shoved('zombie', 10, 30); drainKnockback([open], false, () => GROUND);
+    const open = shoved('zombie', 10, 30); drainKnockback([open], () => GROUND);
     expect(open.position.x).toBeCloseTo(12, 9);
-    const spider = shoved('spider', 4.2, 60); drainKnockback([spider], false, (x) => wallAt5(x));
+    const spider = shoved('spider', 4.2, 60); drainKnockback([spider], (x) => wallAt5(x));
     expect(spider.position.x).toBeCloseTo(8.2, 9);
-    const noProbe = shoved('zombie', 4.2, 60); drainKnockback([noProbe], false);
+    const noProbe = shoved('zombie', 4.2, 60); drainKnockback([noProbe]);
     expect(noProbe.position.x).toBeCloseTo(8.2, 9);
   });
 });
@@ -344,24 +344,24 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
   it('the shove per unit of impulse is the 60 fps tuning, and an impulse of 15 carries 1 m at any frame rate', () => {
     expect(KNOCKBACK_SHOVE_S).toBeCloseTo(4 / 60, 12);
     const e = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
-    drainKnockback([e], false);
+    drainKnockback([e]);
     expect(e.position.x, 'the shove scaled with something other than the impulse').toBeCloseTo(1, 9);
   });
   it('a shove glancing along a wall SLIDES along it instead of stopping dead', () => {
     const e = { type: 'zombie', health: 10, position: { x: 4.2, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 60] }; // 4 m each way
-    drainKnockback([e], false, (x) => wallAt5(x));
+    drainKnockback([e], (x) => wallAt5(x));
     expect(e.position.x, 'it crossed the wall').toBeLessThan(4.9);
     expect(e.position.z, `it stopped dead at the wall (z ${e.position.z.toFixed(2)}) instead of sliding along it`).toBeGreaterThan(4);
     // ...and the mirror: a wall ACROSS z, so it is the x-slide that must carry it (the case above only needs z).
     const f = { type: 'zombie', health: 10, position: { x: 0.3, y: GROUND + 0.5, z: 4.2 }, knockback: [60, 0, 60] };
-    drainKnockback([f], false, (x, z) => (Math.floor(z + 0.1) === 5 ? GROUND + 3 : GROUND));
+    drainKnockback([f], (x, z) => (Math.floor(z + 0.1) === 5 ? GROUND + 3 : GROUND));
     expect(f.position.z, 'it crossed the wall').toBeLessThan(4.9);
     expect(f.position.x, `it stopped dead at the wall (x ${f.position.x.toFixed(2)}) instead of sliding along it`).toBeGreaterThan(4);
   });
   it('the floor is probed once per COLUMN the shove crosses, not per sub-step', () => {
     let calls = 0;
     const e = { type: 'zombie', health: 10, position: { x: 10.3, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 0] }; // 4 m: 5 columns
-    drainKnockback([e], false, () => { calls++; return GROUND; });
+    drainKnockback([e], () => { calls++; return GROUND; });
     expect(e.position.x).toBeCloseTo(14.3, 9);
     expect(calls, `${calls} probes for a 4 m shove`).toBeLessThanOrEqual(5);
   });
@@ -376,7 +376,7 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
       return feet > GROUND - 1 ? Infinity : GROUND - 2; // under a slab: solid at the old feet, open two below
     };
     const e = { type: 'zombie', health: 10, position: { x: 10.3, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 0] }; // 4 m
-    drainKnockback([e], false, floorAt);
+    drainKnockback([e], floorAt);
     expect(e.position.x, `the shove stopped at x ${e.position.x.toFixed(2)}, at the overhang`).toBeCloseTo(14.3, 9);
     // The SAME column asked twice from two heights: a diagonal shove meets the overhang column (11, 1) from the upper
     // floor (refused), slides down the step into (11, 0), and asks (11, 1) again from below — where it is open. A
@@ -390,11 +390,11 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
       return feet > GROUND - 1 ? Infinity : GROUND - 2; // ...a one-column corridor under an overhang, open from below
     };
     const d = { type: 'zombie', health: 10, position: { x: 10.4, y: GROUND + 0.5, z: 0.4 }, knockback: [60, 0, 60] };
-    drainKnockback([d], false, diag);
+    drainKnockback([d], diag);
     expect(d.position.z, `the shove never went under the overhang (z ${d.position.z.toFixed(2)}): a stale refusal was replayed`).toBeGreaterThan(1.5);
     // CONTROL: from the SAME start height, a column that really is a wall still stops it.
     const w = { type: 'zombie', health: 10, position: { x: 10.3, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 0] };
-    drainKnockback([w], false, (x) => (Math.floor(x + 0.1) >= 12 ? Infinity : GROUND));
+    drainKnockback([w], (x) => (Math.floor(x + 0.1) >= 12 ? Infinity : GROUND));
     expect(w.position.x).toBeLessThan(11.9);
   });
 
@@ -412,7 +412,7 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
     const top = (x) => (Math.floor(x + 0.1) >= 12 ? GROUND + 1 : floorAt(x, 0, GROUND - 2));
     // A mob already snapped on the ledge: its foot memory is the ledge column, as in the running game.
     const e = { type: 'zombie', health: 10, position: { x: 10.3, y: GROUND + 0.5, z: 0.3 }, footX: 10.3, footZ: 0.3, knockback: [60, 0, 0] };
-    drainKnockback([e], false, floorAt);
+    drainKnockback([e], floorAt);
     expect(e.position.x, 'SETUP: the shove itself no longer reaches under the overhang').toBeCloseTo(14.3, 9);
     const refused = snapMob(e, floorAt, top, 1000);
     expect(refused, `the snap refused the shove and rewound the mob to x ${e.position.x.toFixed(2)}`).toBe(false);
@@ -420,7 +420,7 @@ describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wa
     expect(e.position.y, `the mob stands at y ${e.position.y} — on the slab, or inside it, not under it`).toBe(GROUND - 2 + 0.5);
     // CONTROL: a shove that stays on the ledge level leaves y where it was, and the snap keeps it there.
     const flat = { type: 'zombie', health: 10, position: { x: 4.3, y: GROUND + 0.5, z: 0.3 }, footX: 4.3, footZ: 0.3, knockback: [30, 0, 0] };
-    drainKnockback([flat], false, () => GROUND);
+    drainKnockback([flat], () => GROUND);
     expect(flat.position.y).toBe(GROUND + 0.5);
     expect(snapMob(flat, () => GROUND, () => GROUND, 1000)).toBe(false);
     expect(flat.position.x).toBeCloseTo(6.3, 9);

@@ -10,7 +10,7 @@
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, isRelic, relicTier, type RelicName } from './relics.ts';
-import { inSession } from '../net/role.ts';
+import { inSession } from '../net/company.ts';
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Counts } from '../store/gameState.ts';
 
@@ -55,7 +55,7 @@ const WEAPON_PRICE: Readonly<Record<Blade, Price>> = Object.freeze({
   'Diamond Sword': price({ diamond: 4 }, 80),
 });
 
-/** The armour the Forge makes, per equipment slot, weakest first (stats in store/useGameStore.jsx EQUIPMENT_STATS). */
+/** The armour the Forge makes, per equipment slot, weakest first (stats in game/equipment.ts EQUIPMENT_STATS). */
 export const ARMOUR_LINES = Object.freeze({
   offhand: Object.freeze(['Wooden Shield', 'Iron Shield', 'Diamond Shield'] as const),
   head: Object.freeze(['Leather Helmet', 'Iron Helmet', 'Diamond Helmet'] as const),

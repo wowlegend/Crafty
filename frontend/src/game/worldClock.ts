@@ -16,25 +16,15 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { getInput } from '../input/inputState';
 import { gameIsUp } from '../input/inputLive.js';
-import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
-import { frameStep } from './frameStep.js';
 import { slowMoScale, slowMoLost } from './slowMo.js';
+import { advance, worldNow } from './clock.ts';
 import { inSession, leaderAhead } from '../net/role.ts';
 
-let scale = 1;
-let worldMs: number | null = null;
-// The pause is seen per tick, so its span is counted on the hitstop-adjusted clock: a freeze that overlaps a pause
-// is then subtracted once, and the world clock can never run backwards.
-let pausedAt: number | null = null; // that clock's reading at the tick a pause was first seen; null while playing
-let pausedTotal = 0; // that clock's ms spent in every finished pause
-// The PLAY clock: wall time minus the pauses alone, for what the player's own hands drive (playNow below).
-let playMs: number | null = null;
-let playPausedAt: number | null = null; // the wall reading at the tick a pause was first seen; null while playing
-let playPausedTotal = 0; // wall ms spent in every finished pause
+export { isWorldFrozen, isWorldPaused, playNow, realDelta, worldDelta, worldNow } from './clock.ts';
 
 /** The store's flags, or any object that carries them. */
-type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: boolean; captureMode?: boolean };
+type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: boolean };
 
 /**
  * The player has stopped the game: play has begun, they are alive, and their input is not live (input/inputLive.js):
@@ -45,17 +35,16 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate
  * when the page is hidden (input/blurReset.js clears only held intents), so a hidden page is read as a pause of its own
  * (pausedIn): whoever answers a message comes back to the moment they left.
- * A world with friends in it never stops for one of them. The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
- * holds the world its own way.
+ * A world with friends in it never stops for one of them. The world behind the title keeps running, and the death screen is not a pause.
  */
-export function isPlayPaused(s: Flags = {}, active = s.active, captureMode = s.captureMode) {
-  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !gameIsUp(s, !!active);
+export function isPlayPaused(s: Flags = {}, active = s.active) {
+  return !!s.gameStarted && s.isAlive !== false && !inSession() && !gameIsUp(s, !!active);
 }
 
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
 function pausedIn(state: GameState) {
-  return isPlayPaused(state, getInput().active && !hidden(), isCaptureMode());
+  return isPlayPaused(state, getInput().active && !hidden());
 }
 
 /**
@@ -74,13 +63,7 @@ export function tickWorldClock(now = performance.now()) {
   // contributes its part, every earlier one is banked in slowMoLostTotal.
   const unfrozen = now - hitstopFrozenTotal - Math.max(0, Math.min(now, hitstopUntil) - hitstopStart)
     - slowMoLostTotal - slowMoLost(now, slowMoStart);
-  if (paused && pausedAt === null) pausedAt = unfrozen;
-  else if (!paused && pausedAt !== null) { pausedTotal += unfrozen - pausedAt; pausedAt = null; }
-  scale = paused ? 0 : worldTimeScale(now, hitstopUntil) * slowMoScale(now, slowMoStart);
-  worldMs = (pausedAt ?? unfrozen) - pausedTotal;
-  if (paused && playPausedAt === null) playPausedAt = now;
-  else if (!paused && playPausedAt !== null) { playPausedTotal += now - playPausedAt; playPausedAt = null; }
-  playMs = (playPausedAt ?? now) - playPausedTotal;
+  advance(now, unfrozen, paused, worldTimeScale(now, hitstopUntil) * slowMoScale(now, slowMoStart));
 }
 
 /**
@@ -94,55 +77,7 @@ export function isWorldFrozenNow(now = performance.now()) {
   return pausedIn(state) || worldTimeScale(now, state.hitstopUntil || 0) === 0;
 }
 
-/**
- * The WORLD clock, ms, in performance.now()'s units: it does not advance through a hitstop (QUEUE R2.7). The AI
- * worker's timers (windup, brace, charge, recovery), the windup telegraph and the dragon's attack timers read it,
- * so a freeze HOLDS them rather than spending them — a windup begun before your hit no longer expires inside
- * the freeze and strikes the frame it ends. Before the first tick it is the wall clock.
- */
-export function worldNow() {
-  return worldMs === null ? performance.now() : worldMs;
-}
-
 /** The world clock of whoever leads this world, the same moment on every friend's screen: a time in shared state (a shrine's
  *  hold) is read against it, and what must look alike to all runs on it. Alone it is worldNow. */
 export const leaderNow = () => worldNow() + leaderAhead();
 
-/**
- * The PLAY clock, ms, in performance.now()'s units: a pause holds it, a hitstop does not. The Aspect verbs read it (the
- * roar's charge and form, the snare and fuse channels, their cooldowns): a pause must hold the form
- * the player left, but a hitstop freezes the world the hands act on, not the hands, so a roar held through a perfect
- * dodge's freeze or the dragon's tell still commits. Before the first tick it is the wall clock.
- */
-export function playNow() {
-  return playMs === null ? performance.now() : playMs;
-}
-
-/**
- * A world-simulating useFrame's delta: 0 through a hitstop freeze or a pause, the frame's step otherwise. The step is
- * the frame's delta capped at MAX_FRAME_STEP_SEC (game/frameStep.js), the same cap realDelta applies, so a long frame
- * advances the world and the player by the same time.
- */
-export function worldDelta(delta: number) {
-  return frameStep(delta) * scale;
-}
-
-/** Is the world frozen this frame? For a frame consumer whose timers are not delta-driven (BossEntity's attacks, the spawner). */
-export function isWorldFrozen() {
-  return scale === 0;
-}
-
-/** Has the player stopped the game this frame (isPlayPaused)? A hitstop is not a pause: isWorldFrozen answers for both. */
-export function isWorldPaused() {
-  return pausedAt !== null;
-}
-
-/**
- * A useFrame that runs on REAL time on purpose — the player controller (it applies the freeze to its own
- * motion), the sky's mood lerp, the weather, the physics debris. It does not freeze: the name is the decision, made
- * where it is reviewed. It is capped like worldDelta (game/frameStep.js): the player walking a whole stalled frame
- * while every pursuer walked only the cap is how a fight was out-walked.
- */
-export function realDelta(delta: number) {
-  return frameStep(delta);
-}

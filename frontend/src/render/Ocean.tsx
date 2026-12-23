@@ -5,7 +5,7 @@
 // old voxel water tops (the mesher no longer emits water faces). A subdivided plane pinned at
 // SEA_LEVEL, displaced by summed Gerstner waves in the VERTEX SHADER (oceanProfile.gerstnerGlsl) with analytic
 // normals, a bright turquoise->teal toon palette, and the hour's light on it: lit foam, a sky Fresnel and the key
-// light's glint (render/oceanLook.js), all under the fog. Capture-frozen time => byte-stable frames.
+// light's glint (render/oceanLook.js), all under the fog.
 import React, { useRef, useMemo, useEffect, type ComponentType } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -19,7 +19,6 @@ import { readDepths, SPAN_M, RANGE_M, SHOAL_M } from '../world/seaDepth.ts';
 // the same wave table as oceanProfile's JS functions (constants substituted by value; ocean-gpu-waves-gates
 // interprets the text against them), so the surface is the tested one and the frame loop sets two uniforms.
 const GERSTNER_GLSL = gerstnerGlsl(undefined, undefined, { cell: true });
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
@@ -49,7 +48,6 @@ function sheetGeometry() {
   g.setAttribute('aCell', new THREE.BufferAttribute(cell, 1));
   return g;
 }
-const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 
 // The classic ocean material: three's standard material with the waves and the hour's light patched into its GLSL. Its
 // uniforms are `userData.shader.uniforms`, which the frame loop writes.
@@ -64,14 +62,14 @@ const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 //
 // The vertex colour is gone (foam is computed in the vertex shader from the same waves) and the diffuse
 // survives — so the sea takes the sun, the mood grade and the time of day like everything else does.
-function makeOceanMaterial({ time }: { time: number }) {
+function makeOceanMaterial() {
   const mat = new THREE.MeshStandardMaterial({
     ...OCEAN_SURFACE, flatShading: false, transparent: true,
   });
   // The wave clock and the plane's world centre, read by the vertex shader, and the hour's light for the foam, the
   // sky Fresnel and the glint (render/oceanLook.js). The shader samples the waves at the UNDISPLACED grid point
   // (position is never written back), so nothing compounds frame to frame.
-  const uniforms = { uTime: { value: time }, uCenter: { value: new THREE.Vector2() }, uCalm: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, ...oceanLookUniforms() };
+  const uniforms = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uCalm: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, ...oceanLookUniforms() };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     // The waves, on the GPU. The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample
@@ -139,7 +137,7 @@ function PlainSea() {
   const { camera } = useThree();
   const geo = useMemo(sheetGeometry, []);
   const seen = useRef({ x: Infinity, z: Infinity, any: false });
-  const mat = useMemo(() => makeOceanMaterial({ time: CAPTURE_TIME }), []);
+  const mat = useMemo(makeOceanMaterial, []);
   const oceanUniforms = mat.userData.shader.uniforms;
 
   const murk = useMemo(murkShell, []);
@@ -149,7 +147,7 @@ function PlainSea() {
 
   useFrame((state) => {
     const mesh = meshRef.current; if (!mesh) return;
-    murk.visible = !isCaptureMode() && useGameStore.getState().submerged;
+    murk.visible = useGameStore.getState().submerged;
     if (murk.visible) {
       const deep = Math.max(0, SEA_LEVEL - camera.position.y);
       murk.position.copy(camera.position);
@@ -162,20 +160,19 @@ function PlainSea() {
     // B8: the plane only COVERS so far around the camera, so skip its render (and, since 9860eaa9, its
     // vertex-shader wave pass — the CPU loop is gone) when no water, sea or river, is within reach — deep inland / inside an inland cave, where the plane
     // is fully buried under terrain (invisible) yet used to burn ~14% of the frame budget and render through
-    // cave walls. Always on in capture so the visual baselines stay byte-identical (a live-play perf gate).
+    // cave walls.
     const s = seen.current;
     if (Math.hypot(cx - s.x, cz - s.z) > 6) Object.assign(s, { x: cx, z: cz, any: SEEN_AT.some((m) => waterVisibleNear(cx, cz, sampleSurfaceY, riverWaterWithin, m)) });
-    const visible = isCaptureMode() || s.any;
-    mesh.visible = visible;
-    if (!visible) return;
+    mesh.visible = s.any;
+    if (!s.any) return;
     writeOceanLight(oceanUniforms, skyFrameRef.current);
-    oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
+    oceanUniforms.uTime.value = state.clock.elapsedTime;
     // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
     mesh.position.set(cx, SEA_LEVEL, cz);
     oceanUniforms.uCenter.value.set(cx, cz);
     // What floats on the water reads the same clock and the same calm (world/seaFace.ts).
     sea.time = oceanUniforms.uTime.value;
-    readDepths(cx, cz, isCaptureMode() ? 256 : 2);
+    readDepths(cx, cz, 2);
     if (sea.calm.far > 0) oceanUniforms.uCalm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);
   });
 

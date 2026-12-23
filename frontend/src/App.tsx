@@ -8,7 +8,6 @@ import { GameSystemsProvider, useGameSystems } from './GameSystems.tsx';
 import { useGameStore } from './store/useGameStore.tsx';
 import { selectHudState } from './store/hudState.ts';
 import type { GameState } from './store/gameState.ts';
-import { isCaptureMode } from './devtest/captureMode.ts';
 import { useQuestSystem, useTreasureChests } from './QuestSystem.tsx';
 import { useBossSystem } from './world/bossSystem.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
@@ -90,8 +89,6 @@ const LONGEST_WAIT_MS = 20_000;
 function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof useSimpleExperience> }) {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
-  // Capture-only HUD suppression (character-studio shots). Default false in gameplay.
-  const hudHidden = useGameStore(s => s.hudHidden);
   const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
   const { playSwing, playHit, playDefeat } = useGameSounds();
 
@@ -106,8 +103,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
     setTimeout(() => {
       const state = useGameStore.getState();
       // For a player who pressed Start while the world was waking. One still on the title keeps it, whatever they last
-      // clicked there: the lock would begin their game. Capture drives its own start.
-      if (state.isCaptureMode || !state.gameStarted) return;
+      // clicked there: the lock would begin their game.
+      if (!state.gameStarted) return;
       requestGameLock(state);
     }, 100);
   }, [shown]);
@@ -121,10 +118,10 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
   // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
   // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns
   // with no sense of the day-build / night-survive objective. It begins with play, not with the world, which is built
-  // behind the title: a player who read the menu first never saw it. Capture-SUPPRESSED (no toast in the gated frames).
+  // behind the title: a player who read the menu first never saw it.
   // A guest's first world is their own, later: it is not taught in a friend's.
   useEffect(() => {
-    if (!shown || !gameState.gameStarted || useGameStore.getState().isCaptureMode || !leadsWorld()) return;
+    if (!shown || !gameState.gameStarted || !leadsWorld()) return;
     try {
       if (localStorage.getItem('crafty_onboarded')) return;
       const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
@@ -147,7 +144,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
   const gameSystems = useGameSystems();
   // Day/night CLOCK ticker (M3a): advances gameTime over real time so the cycle
   // runs. Coarse 1s setInterval (Game-Loop Isolation -- NOT useFrame); pauses in
-  // menus / at click-to-play / on death / during visual capture.
+  // menus / at click-to-play / on death.
   useDayNightClock({ isWorldBuilt: shown, isAlive: gameSystems?.isAlive });
   const questSystem = useQuestSystem();
   const treasureChests = useTreasureChests();
@@ -200,11 +197,10 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
   // ITS OWN EFFECT, and that is the fix. This call used to be the last statement of the DEV-only
   // test-bridge effect, behind `if (!import.meta.env.DEV) return;` — so in the build Vercel actually
   // ships, settings never hydrated and never persisted. Invisible everywhere the repo looks: the dev
-  // server, the capture harness and the e2e suite all run with DEV true, where it works fine.
+  // server and the e2e suite both run with DEV true, where it works fine.
   // Returning the unsubscribe so React uses it as cleanup; it was previously discarded, leaking the
-  // store subscription on unmount. Capture-guarded inside settingsPersist, so the visual harness still
-  // never touches localStorage.
-  useEffect(() => initSettingsPersistence(useGameStore, isCaptureMode), []);
+  // store subscription on unmount.
+  useEffect(() => initSettingsPersistence(useGameStore), []);
 
   // Local-first autosave (game/autosave.js): a change to any field the save records schedules one, and hiding the tab or
   // closing it saves a pending one at once. It saves only a world in play (game/worldBoot.js saveWorldInPlay). As the
@@ -277,9 +273,9 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
   // M3 #3: respect the OS prefers-reduced-motion preference -> drive the feedback-intensity dial to 0
   // (kills screenshake + hitstop juice). Applies the OS default on mount + re-applies on change; the
-  // Settings slider/toggle remain the manual override between change events. No-op in capture.
+  // Settings slider/toggle remain the manual override between change events.
   useEffect(() => {
-    if (isCaptureMode() || typeof window === 'undefined' || !window.matchMedia) return;
+    if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     // applyReducedMotion, NOT setJuiceIntensity(motionIntensity(matches, 1)). The literal 1 is what
     // overwrote a player's chosen 40% with 100% on every OS reduced-motion OFF transition, persisted --
@@ -324,18 +320,16 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
       {/* Play was pressed before the world was built: the title's painting stays until it is (ui/title/Waking.jsx). */}
       {!shown && gameState.gameStarted && <Waking />}
 
-      {!hudHidden && (
-        <Suspense fallback={null}><HUD
-          isPointerLocked={isPointerLocked}
-          isWorldBuilt={shown}
-          gameState={gameState}
-          gameSystems={gameSystems}
-          experienceSystem={experienceSystem}
-          questSystem={questSystem}
-          treasureChests={treasureChests}
-          bossSystem={bossSystem}
-        /></Suspense>
-      )}
+      <Suspense fallback={null}><HUD
+        isPointerLocked={isPointerLocked}
+        isWorldBuilt={shown}
+        gameState={gameState}
+        gameSystems={gameSystems}
+        experienceSystem={experienceSystem}
+        questSystem={questSystem}
+        treasureChests={treasureChests}
+        bossSystem={bossSystem}
+      /></Suspense>
 
       {/* The two panels App itself holds: a held button is let go when one opens. */}
       <TouchSlot powersOpen={showPowers} otherPanelOpen={showAchievements} />
@@ -357,9 +351,9 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         questSystem={questSystem}
       />
 
-      {withFriends && !hudHidden && <CoopLayer />}
+      {withFriends && <CoopLayer />}
 
-      {import.meta.env.DEV && !hudHidden && <DebugOverlay isWorldBuilt={isWorldBuilt} />}
+      {import.meta.env.DEV && <DebugOverlay isWorldBuilt={isWorldBuilt} />}
 
     </div>
   );

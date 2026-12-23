@@ -4,28 +4,27 @@ import type { CompressedArrayTexture } from 'three';
 import type { LeafLayers } from './leafLayers.ts';
 import TreeModelsWorker from './treeModels.worker.ts?worker';
 import { leafTexture } from './treeGeometry.ts';
+import { dataCopy, letGo } from '../letGo.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../utils/late.ts';
 
 export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }
 
-let coming: Promise<FoliageLayers> | null = null;
-export function foliageLayers(): Promise<FoliageLayers> {
-  coming ??= new Promise((resolve) => {
-    // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.js).
-    const ask = (lost: number) => {
-      const worker = new TreeModelsWorker();
-      worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); resolve(data.layers); };
-      worker.onerror = () => {
-        worker.terminate();
-        if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1);
-      };
-      worker.postMessage({ type: 'layers' });
+const readLayers = () => new Promise<FoliageLayers>((resolve) => {
+  // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.js).
+  const ask = (lost: number) => {
+    const worker = new TreeModelsWorker();
+    worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); resolve(data.layers); };
+    worker.onerror = () => {
+      worker.terminate();
+      if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1);
     };
-    ask(0);
-  });
-  return coming;
-}
+    worker.postMessage({ type: 'layers' });
+  };
+  ask(0);
+});
+let coming: Promise<FoliageLayers> | null = null;
+export const foliageLayers = () => { coming ??= readLayers(); return coming; };
 
 const made = new WeakMap<FoliageLayers, FoliageTextures[]>();
 /** The arrays on the card, shared: nobody who asks disposes them. The finest mip is three quarters of the memory, and only
@@ -34,6 +33,10 @@ export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTex
   const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
   const held = made.get(layers) ?? [];
   made.set(layers, held);
-  held[from] ??= { detail: leafTexture(layers.detail.slice(from)), relief: leafTexture(layers.relief.slice(from), 1) };
+  const worn = (name: keyof FoliageLayers, anisotropy?: number) => {
+    const all = layers[name], levels = all.slice(from), copy = dataCopy(levels, async () => (await readLayers())[name].slice(from).map((l) => l.data));
+    return letGo(leafTexture(levels, anisotropy), { ...copy, drop: dataCopy(all, () => Promise.resolve([])).drop }); // the finest too, where this tier has no use for it
+  };
+  held[from] ??= { detail: worn('detail'), relief: worn('relief', 1) };
   return held[from];
 }
