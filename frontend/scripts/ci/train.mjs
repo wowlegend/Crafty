@@ -191,18 +191,19 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
+  // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
+  // that can fail.
+  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
     for (const p of car.riders) {
       seats.delete(p.number);
       // A push on a PR while it rode: what landed is what was checked, and the rest rides next.
       if (labelled.get(p.number)?.sha === p.sha) unlabel(p.number, LAND);
-      status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`);
+      try { status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`); } catch (e) { log(`#${p.number} was not told: ${e.message.split('\n')[0]}`); }
     }
     log(`landed car ${car.n} (${names(car.riders)}): main is ${sha.slice(0, 10)}`);
     tryGit('push', '--quiet', 'origin', '--delete', car.branch);
   }
-  // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand.
-  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
 }
 
 /** Read the line's checks and act on them. True when something moved, so the round starts over. */
@@ -261,8 +262,15 @@ function ready(labelled) {
 async function round() {
   const heads = git('ls-remote', 'origin', 'refs/heads/main', 'refs/heads/land/revert-*');
   // The guard is putting a revert on main: nothing else moves it.
-  if (heads.includes('land/revert-')) return true;
   git('fetch', '--quiet', 'origin', 'main');
+  const [undo, branch] = heads.split('\n').find((l) => l.includes('land/revert-'))?.split('\t') || [];
+  if (undo) {
+    git('fetch', '--quiet', 'origin', undo);
+    // Each of its tries makes a new commit and waits twenty minutes at most: an older one was left by a guard that was stopped.
+    if (Date.now() / 1000 - Number(git('log', '-1', '--format=%ct', undo)) < 25 * 60) return true;
+    log(`${branch} was left behind: deleted`);
+    tryGit('push', '--quiet', 'origin', '--delete', branch);
+  }
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
