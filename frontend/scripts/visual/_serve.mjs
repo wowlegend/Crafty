@@ -121,6 +121,7 @@ export function serveVite(port, { cwd, preview = false, outDir = null } = {}) {
  * is visible. The e2e (4179) and prod-smoke (4180) servers are managed outside it.
  */
 export const PROBE_PORTS = Object.freeze({
+  'travel-eyes.mjs': 4227,
   'gpu-cost-probe.mjs': 4210,
   'ipad-probe.mjs': 4211,
   'look-e2e.mjs': 4212,
@@ -133,7 +134,7 @@ export const PROBE_PORTS = Object.freeze({
   'first-night.mjs': 4219,
   'local-eyes.mjs': 4220,
   'play-perf.mjs': 4221,
-  'travel-eyes.mjs': 4227
+  'ui-eyes.mjs': 4222,
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */
