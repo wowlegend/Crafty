@@ -24,7 +24,7 @@ import { git, setStatus, sh, tryGit, api, REPO, sleep } from '../ci/_gh.mjs';
 import { carried, landings } from '../ci/guard.mjs';
 import { CouldNotMeasure, cardOf, census, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
-import { summarizeFrames } from './_playPerf.mjs';
+import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
 import { DRAWN, SLOWER, compare, fails, middle, nameOf, narrow, sortFindings, turns, verdict, words } from './_speed.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -58,8 +58,9 @@ async function turn(p, seconds, { act = null, hz = 0, warm = WARM_MS } = {}) {
     const a = await clocks(p), w = await watch(p, seconds), b = await clocks(p);
     on = false;
     await acting;
-    if (!w.frames.length) throw new CouldNotMeasure('a turn without one frame');
-    return { ...w, card: b.card - a.card, page: b.main - a.main, took: (b.at - a.at) / 1000 };
+    const frames = drawnFrames(w.frames);
+    if (!frames.length) throw new CouldNotMeasure('a turn without one frame');
+    return { ...w, frames, card: b.card - a.card, page: b.main - a.main, took: (b.at - a.at) / 1000 };
   } finally {
     on = false;
     await p.page.evaluate(() => { window.__pp.hz = 0; window.__pp.hold(); });

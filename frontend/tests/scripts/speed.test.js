@@ -1,5 +1,6 @@
 // The speed run's judgement (scripts/perf/_speed.mjs): what counts as slower on a machine whose own speed wanders, and whose it is.
 import { describe, expect, it } from 'vitest';
+import { drawnFrames } from '../../scripts/perf/_playPerf.mjs';
 import { compare, drift, fails, narrow, sortFindings, tell, turns, verdict } from '../../scripts/perf/_speed.mjs';
 
 /** Turns taken in order on a machine that is `at(i)` times as slow at the i-th, the new build costing `by` times the old. */
@@ -21,6 +22,9 @@ describe('what counts as slower', () => {
   it('believes a scene only when a second timing agrees, and then says the smaller of the two', () => {
     expect(fails(timed(1.4), timed(1.02))).toBe(null);
     expect(fails(timed(1.4), timed(1.2))).toMatchObject({ ratio: 1.2 });
+  });
+  it('counts a tick on which nothing was drawn as part of the next frame, not as a quick one', () => {
+    expect(drawnFrames([[16, 9], [0.01, 0], [0.01, 0.1], [40, 12], [16, 0]])).toEqual([[16, 9], [40.02, 12.1]]);
   });
   it('leaves alone a share of a frame too short for anyone to notice', () => {
     expect(fails(timed(1.2, undefined, 'was', 0.4))).toBe(null);
