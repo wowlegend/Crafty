@@ -227,7 +227,7 @@ export function ArmsVfx() {
   const kit = useMemo(build, []);
   useEffect(() => () => {
     resetArms();
-    kit.root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    kit.root.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
   }, [kit]);
 
   const clock = useMemo(() => ({ frost: 0, full: false, told: false }), []);
