@@ -4,7 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
-import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
+import { landStands } from '../world/loadedChunks.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';
@@ -145,7 +145,7 @@ const frame = {
     // The ray goes through water: two quick taps at the face are a hop out, not a kite an arm over it.
     return now_.face === null ? solid : Math.min(solid, frame.pos.y - FEET_M - now_.face);
   },
-  ready: (x, z) => loadedChunkSet().has(`${chunkOf(x)}_${chunkOf(z)}`),
+  ready: landStands,
   landY: (x, z) => surfaceBlockAt(x, z).groundY + FEET_M,
   aim: () => aimHook(now_),
   edge: (a) => edgeAt(now_, a),
