@@ -30,6 +30,7 @@ import { requestGameLock } from './input/pointerLock.js';
 import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.jsx';
+import { TitleBackdrop } from './ui/title/TitleBackdrop.tsx';
 
 const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
@@ -57,7 +58,8 @@ export function MenuSystem({
   // that path and the player was left with no input and no UI. Derived from state, so no close path —
   // present or future — can strand a player again. Capture-suppressed: the visual gate must never see it.
   // Published for the game canvas, which paces itself down while this opaque layer covers it (render/canvasPace.js).
-  // atTitle holds through a panel opened from the title: the world goes on being filmed behind it (render/titleView.js).
+  // atTitle holds through a panel opened from the title: its picture stays behind the panel, and under it the world goes on
+  // being filmed (render/titleView.js).
   const atTitle = !isPointerLocked && !gameState.gameStarted;
   useEffect(() => {
     useGameStore.setState({ titleCovering: titleMenuVisible, atTitle });
@@ -331,6 +333,7 @@ export function MenuSystem({
         )}
       </AnimatePresence>
 
+      {atTitle && panelCovering && <div className="fixed inset-0 z-40"><TitleBackdrop className="meadow-rest" /></div>}
       <AnimatePresence>
         {titleMenuVisible && <TitleScreen key="title" onPlay={enterPlay} onOpen={openFromTitle} />}
       </AnimatePresence>

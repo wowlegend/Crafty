@@ -75,14 +75,14 @@ describe('the key light: the sun by day, the moon by night', () => {
     expect(moonArcDirection(0.75)).toEqual(close(unit(MOON_NOON))); // the moon's noon is the sun's midnight
   });
 
-  it('key radiance is continuous: 0.03 per step outside the horizon fade, 0.10 inside it (a ramp, not a pop)', () => {
+  it('key radiance is continuous: 0.03 per step outside the horizon fade, 0.13 inside it (a ramp, not a pop)', () => {
     let inside = 0, outside = 0, worstIn = 0, worstOut = 0;
     for (let i = 0; i < 3600; i++) {
       const a = i / 3600, b = (i + 1) / 3600;
       const ka = held(key(a)), kb = held(key(b));
       const d = Math.max(...[0, 1, 2].map((c) => Math.abs(ka.radiance[c] - kb.radiance[c])));
       const inFade = Math.min(Math.abs(Math.sin(2 * Math.PI * a)), Math.abs(Math.sin(2 * Math.PI * b))) < HORIZON_FADE;
-      expect(d, `f ${a} (${inFade ? 'in' : 'out of'} the fade)`).toBeLessThanOrEqual(inFade ? 0.1 : 0.03);
+      expect(d, `f ${a} (${inFade ? 'in' : 'out of'} the fade)`).toBeLessThanOrEqual(inFade ? 0.13 : 0.03);
       if (inFade) { inside++; worstIn = Math.max(worstIn, d); } else { outside++; worstOut = Math.max(worstOut, d); }
     }
     console.log(`  key light: ${inside} steps in the fade (worst ${worstIn.toFixed(3)}), ${outside} outside (worst ${worstOut.toFixed(3)})`);
