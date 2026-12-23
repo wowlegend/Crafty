@@ -147,12 +147,10 @@ function touch() {
     jump: (on) => button(JUMP, 'touch-jump', on),
     dodge: (on) => { if (on) tap(byId('touch-dodge'), 'touch-dodge'); },
     primary: (on) => button(ACT, 'touch-action', on),
-    use: () => tap(byId('touch-cast'), 'touch-cast'),
-    cast: () => tap(byId('touch-cast'), 'touch-cast'),
-    async roar(on, step) {
-      if (on && !down.has(HOLD)) { if (!byId('touch-aspect-roar')) { tap(byId('touch-aspects'), 'touch-aspects'); await step?.(); } button(HOLD, 'touch-aspect-roar', true); }
-      if (!on) lift(HOLD);
-    },
+    use: () => tap(byId('touch-use'), 'touch-use'),
+    cast: () => tap(byId('touch-power'), 'touch-power'),
+    /** The full fire is a button of its own. */
+    roar: (on) => { if (on && byId('touch-awaken')) tap(byId('touch-awaken'), 'touch-awaken'); },
     hook: (on) => button(HOLD, 'touch-hook', on),
     /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
     async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },

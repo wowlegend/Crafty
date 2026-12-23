@@ -7,7 +7,7 @@ import { useGameStore } from '../store/useGameStore';
 import { NAME_TO_ID } from '../data/items.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
-import { ALL_RELICS, BATTLE_RELICS, glassDealt, glassTaken } from '../game/relics.js';
+import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
 import { relicEffectText } from '../ui/relicText.js';
@@ -119,17 +119,17 @@ describe('where relics come from and go', () => {
     expect(GameMethods.spawnLootDrop).not.toHaveBeenCalled();
     kill(stand(0, 3));
     expect(GameMethods.spawnLootDrop).toHaveBeenCalledTimes(1);
-    expect(BATTLE_RELICS[GameMethods.spawnLootDrop.mock.calls[0][0]]).toBeTruthy();
+    expect(relicByName(GameMethods.spawnLootDrop.mock.calls[0][0])).toBeTruthy();
     expect(bringsRelic('zombie', { elite: 'captain' }, 1, true, 0.99)).toBe(true);
     expect(bringsRelic('zombie', {}, 34, true, 0.99)).toBe(false);
   });
 
-  it('they get each once before any comes again, and a verb\'s relic only once the verb is theirs', () => {
-    const names = Object.keys(BATTLE_RELICS);
+  it('they get each once before any comes again, and the snare\'s only once they have one', () => {
+    const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot');
     for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));
     for (const n of names) expect(s().equipment.relic === n || s().inventory.blocks[n] === 1, n).toBe(true);
-    useGameStore.setState({ unlockedTalents: { wildheart_roar: 1 } });
-    expect(pickRelic(s(), 0.5)).toBe('Ember Fang');
+    useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } });
+    expect(pickRelic(s(), 0.5)).toBe('Snare Knot');
   });
 
   it('the first goes on, a second of it makes it stronger, and past the last tier it is coins', () => {

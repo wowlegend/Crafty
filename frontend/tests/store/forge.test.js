@@ -100,7 +100,6 @@ describe('buyForgeOffer', () => {
     expect(S().getVerbMods().roarSec, 'a tier-II Ember Fang still counted once').toBe(VERB_BASE.roarSec + 2 * fang.add);
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Lodestone' } });
     expect(S().getVerbMods().roarSec, 'the tier went with the slot, not the relic').toBe(VERB_BASE.roarSec);
-    expect(S().getVerbMods().grabThrows).toBe(VERB_BASE.grabThrows + RELICS.Lodestone.mod.add);
   });
 });
 
