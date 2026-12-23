@@ -36,7 +36,7 @@ export const CARD = Object.freeze([[0, 0.2], [0.45, 0.5], [1, 0.32]]);
 const CARD_FAR = [[0, 0.5], [1, 0.5]];
 
 /** Twigs whose leaves can be drawn as leaves (render/sward/leafShaders.ts); the rest stay the pictures they are. */
-export const LEAFY = Object.freeze([LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia]);
+export const LEAFY = Object.freeze([LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia, LAYER.spray, LAYER.clump]);
 const half16 = new Float32Array(1), bits16 = new Uint32Array(half16.buffer);
 /** A number as a half: 0, or from 0.00006 up. */
 const half = (v) => { half16[0] = v; const b = bits16[0], e = ((b >>> 23) & 255) - 112; return e <= 0 ? 0 : ((b >>> 16) & 0x8000) | (e << 10) | ((b >>> 13) & 1023); };
@@ -254,6 +254,16 @@ class Tree {
    * wide with its ribs along `pts`, folded down its middle by `fold`. `wide` is its cross direction.
    */
   strip(pts, wide, width, { layer, rows = 3, fold = 0, colour, ao, normal, swing = 1, phase = 0, flutter = 1, through = 0.8, v0 = 0, v1 = 1, flat = false }) {
+    if (this.twigs && LEAFY.includes(layer)) {
+      // A bough of real shoots: twigs off both its sides and one at its tip, all lying as it does.
+      const n = Math.max(2, Math.min(5, Math.round(width(0.5) * 2.2)));
+      for (let j = 0; j <= n; j++) for (const s of j === n ? [0] : [-1, 1]) {
+        const t = j === n ? 0.8 : 0.16 + 0.7 * (j + 0.5 + s * 0.18) / n, at = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.05)), along(pts, t - 0.05))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)]));
+        const stem = norm(add(add(d, w, s * 0.95), [0, -1, 0], 0.1)), up = norm(cross(w, d)), face = norm(sub(up[1] < 0 ? [-up[0], -up[1], -up[2]] : up, [0, 0, 0])), size = width(t) * (s === 0 ? 0.42 : 0.56) * (1.05 - 0.3 * t), p = add(at, stem, size * 0.5);
+        twigWords(this.twigs, { at, stem, face: norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)])), size, bow: 0.16, col: colour(Math.min(1, t + 0.2), s), ao: ao(p, Math.min(1, t + 0.15), s), crown: normal(p, t, s, face), hue: this.r() - 0.5, layer, sway: [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], through });
+      }
+      return;
+    }
     const { m } = this, R = Math.max(1, Math.round(rows * [1, 0.67, 0.34][this.level]));
     const cols = fold && this.level < 2 ? [-1, 0, 1] : [-1, 1];
     const first = m.count;
