@@ -361,48 +361,6 @@ for (const { module, marker } of DEV_ONLY_MARKERS) {
   }
 }
 
-// LAZY GAME ICONS: the baked game-icons.net path data (~75 KB) is fetched
-// after boot by Icon.jsx. Path data from the first, a middle and the last baked icon must be ABSENT from the boot chunk
-// and PRESENT in exactly one other chunk, the same one for all three: presence proves the icons still ship, absence
-// proves no static import of gameIcons.js pulled them back into the boot chunk.
-const GAME_ICON_MARKERS = ['M278.814 35.137c', 'M143.627 36.361c', 'M54.6 25.88L41.4']; // apple, star-formation, glowing-artifact
-const iconChunks = new Set();
-let iconBad = 0;
-for (const marker of GAME_ICON_MARKERS) {
-  const holders = holdersOf(marker);
-  if (inBoot(holders).length) {
-    console.error(`✘ lazy icons: game-icon path data "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); gameIcons.js is statically imported again`);
-    failed = true; iconBad++;
-  } else if (holders.length !== 1) {
-    console.error(`✘ lazy icons: game-icon path data "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy icon chunk`);
-    failed = true; iconBad++;
-  } else {
-    iconChunks.add(holders[0].file);
-  }
-}
-if (iconChunks.size > 1) {
-  console.error(`✘ lazy icons: the baked set is split across ${iconChunks.size} chunks (${[...iconChunks].join(', ')})`);
-  failed = true;
-} else if (iconChunks.size === 1 && iconBad === 0) {
-  console.log(`✓ lazy icons: ${GAME_ICON_MARKERS.length} game-icon markers only in ${[...iconChunks][0]}, none at boot`);
-}
-
-// PRELOADED GAME ICONS: the title button's sword is a game icon, due 0.9 s into the menu's fade-in. Lazy alone, its
-// chunk is requested only after the boot chunk has downloaded and run; vite.config.js's preloadGameIcons() adds a
-// modulepreload to index.html so the fetch starts beside the boot chunk's. Read from the HTML that ships.
-const INDEX_HTML = resolve(OUT_DIR, '../index.html');
-if (iconChunks.size === 1) {
-  const iconFile = [...iconChunks][0];
-  const html = existsSync(INDEX_HTML) ? readFileSync(INDEX_HTML, 'utf8') : '';
-  const preloads = (html.match(/<link\b[^>]*>/g) ?? []).filter((tag) => /\brel=["']?modulepreload\b/.test(tag));
-  if (preloads.some((tag) => new RegExp(`\\bhref=["']?[^"' >]*/${iconFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["' >]`).test(tag))) {
-    console.log(`✓ icon preload: index.html modulepreloads ${iconFile} (${preloads.length} modulepreload links)`);
-  } else {
-    console.error(`✘ icon preload: index.html has no modulepreload for ${iconFile} (${preloads.length} modulepreload links${html ? '' : '; build/index.html is missing'}); the title icon waits for the boot chunk to run`);
-    failed = true;
-  }
-}
-
 // NO N8AO (DECISIONS 2026-10-28 item 29): the ambient-occlusion pass was deleted on its measured GPU cost. Two
 // strings only n8ao's own code carries, an internal transparency mode and a line of its shader, so any chunk that has
 // either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk). The

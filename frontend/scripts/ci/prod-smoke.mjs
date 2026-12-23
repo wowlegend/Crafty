@@ -501,7 +501,7 @@ if (import.meta.main) {
     // 1. DID IT BOOT? The dev test-bridge is stripped in production, so this deliberately asks for a
     //    user-visible surface instead — exactly what a real visitor gets. `attached`: mounted in the DOM is the boot
     //    question; Playwright's default state would add a visibility test the render check below already answers.
-    await page.waitForSelector('canvas, [data-testid="title-diorama"]', { state: 'attached', timeout: 45000 });
+    await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 });
 
     // 2. DOES IT RENDER? A mounted canvas that never presents is the blank-frame failure the capture
     //    preflight exists for; a production bundle that boots and draws nothing looks identical to
@@ -694,7 +694,7 @@ if (import.meta.main) {
     const down = await fetch(url).then(() => false, () => true);
     if (!down) errors.push('offline: COULD NOT CHECK — the server still answered after it was stopped');
     const again = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => null);
-    const booted = await page.waitForSelector('canvas, [data-testid="title-diorama"]', { state: 'attached', timeout: 45000 }).then(() => true, () => false);
+    const booted = await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 }).then(() => true, () => false);
     const ov = offlineVerdict({ ...held, expected, booted, fromWorker: again?.fromServiceWorker() === true });
     console.log(`prod-smoke: ${ov.line}`);
     if (!ov.ok) errors.push(ov.line);

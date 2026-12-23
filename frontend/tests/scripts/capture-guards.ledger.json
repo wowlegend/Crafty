@@ -26,7 +26,6 @@
     "src/render/Nametags.jsx": 1,
     "src/render/Ocean.jsx": 2,
     "src/render/PointerLook.jsx": 2,
-    "src/render/TitleDiorama.jsx": 6,
     "src/render/WeatherSystem.jsx": 5,
     "src/render/captureGlow.jsx": 1,
     "src/render/deathVfx.jsx": 2,

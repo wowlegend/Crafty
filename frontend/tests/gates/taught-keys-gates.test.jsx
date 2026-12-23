@@ -160,7 +160,7 @@ describe('every key a player-facing string names is a key KEY_MAP binds', () => 
     }
     // Prose and numbers are not keys: an article, a pronoun, a word that is also a key's name, a count, a version.
     for (const prose of ['A grab holds 2 more blocks to hurl.', 'I heard rumors of a Shadow Dragon...', 'Enter world name...',
-      'A storm is brewing.', '3 级', '图标来自 game-icons.net，依据 CC BY 3.0 协议使用并重新着色。', 'Hold still']) {
+      'A storm is brewing.', '3 级', '由 Leon Lin 的 earshot 混制，源自公有领域录音。', 'Hold still']) {
       expect(keysNamed(prose), prose).toEqual([]);
     }
     expect(['L', 'U', 'Q', 'E', 'M'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);

@@ -1,17 +1,5 @@
-/* Eager Latin display + body faces (English default). CJK faces are injected
-   lazily by src/i18n/cjkFonts.js only when the zh-CN locale is toggled, so
-   English users download ZERO CJK bytes. woff2 files live in public/fonts/. */
-@font-face {
-  font-family: 'Lilita One';
-  src: url('/fonts/lilita-one-v15-latin-regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('/fonts/space-grotesk-v16-latin-regular.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
+/* The faces every page uses, cut to Latin by scripts/assets/fonts.py. vite.config.js reads this file for what the offline
+   copy keeps, so the Chinese faces stand in cjkFonts.css. */
+@font-face { font-family: 'Grenze'; src: url('/fonts/grenze-600.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('/fonts/alegreya-sans-500.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('/fonts/alegreya-sans-700.woff2') format('woff2'); font-weight: 600 900; font-display: swap; }
