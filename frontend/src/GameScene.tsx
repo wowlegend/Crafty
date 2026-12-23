@@ -26,7 +26,6 @@ import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
-import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
@@ -54,8 +53,8 @@ import { useSquadPersistence } from './world/useSquadPersistence.ts';
 import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
-// Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = lazySlot(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+// What flies about waits for the world, as the arms' pictures do.
+const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
@@ -431,8 +430,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <PositionTracker />
 
         <Suspense fallback={null}>
-          <GPUSparkSystem />
-          <ElementZoneRenderSystem />
+          <ScatterView />
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             <SpatialAudioController />
             <MinecraftWorld />

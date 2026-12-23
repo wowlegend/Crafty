@@ -283,8 +283,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
   return (
     <div data-app
-      className="w-full h-screen bg-panel-inset overflow-hidden relative"
-      style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
+      // Its four edges are the page's: 100vh in a phone's browser is the page without its bars, and the bottom would lie under them.
+      className="fixed inset-0 bg-panel-inset overflow-hidden"
     >
       {/* gameState / showAchievements / showPowers were passed here and DELETED 2026-08-11:
           GameScene's signature destructures exactly isWorldBuilt, the boss PRIMITIVES and showStats (the

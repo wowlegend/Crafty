@@ -1,7 +1,7 @@
 import React from 'react';
 import { mobsQuery, alliesQuery, companionsQuery, cratesQuery } from './ecs/world.ts';
 import { useGameStore } from './store/useGameStore.jsx';
-import { HitMarks } from './render/HitMarksView.tsx';
+import { HitNumbers } from './fight/NumbersView.tsx';
 import { getItemRarity } from './data/items.ts';
 import { MobModel } from './render/MobModel.jsx';
 import { lazySlot } from './utils/late.ts';
@@ -46,7 +46,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <AIWorkerSystem />
       <CombatSystem />
       <BurnSystem />
-      <HitMarks />
+      <HitNumbers />
       <MobStrikes />
       <XPOrbSystem />
       <LootSystem />
