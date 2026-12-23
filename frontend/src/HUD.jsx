@@ -96,7 +96,7 @@ function TravelHint({ live }) {
   return word ? (
     <div data-testid="travel-hint" role="status" className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 max-w-[88vw] text-center text-text font-display text-base tracking-wide"
       style={{ top: 'calc(50% + 72px)', textShadow: '0 1px 5px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6)' }}>
-      {t(`hint.travel.${word}`)}
+      {t(`kite.word.${word}`)}
     </div>
   ) : null;
 }
