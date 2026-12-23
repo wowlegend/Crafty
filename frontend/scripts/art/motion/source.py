@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
+MADE = Path(__file__).resolve().parent / 'made'  # moves nobody recorded, made from words and key poses for the hands (NVIDIA Kimodo)
 HOME = Path(os.environ.get('MOTION_HOME', Path.home() / '.cache/crafty-motion'))
 SWAP = [('Left', 'Right')]
 FLIP = np.diag([-1.0, 1, 1])
@@ -16,7 +17,8 @@ def orth(M):
 
 class Source:
     def __init__(self, name, mirror=False, home=HOME):
-        d = np.load(Path(home) / f'{name}.npz')
+        made = MADE / f'{name}.npz'
+        d = np.load(made if made.exists() else Path(home) / f'{name}.npz')
         self.name = name
         self.bones = [str(b) for b in d['bones']]
         self.R, self.P, self.rest = d['R'].astype(float), d['P'].astype(float), d['rest'].astype(float)

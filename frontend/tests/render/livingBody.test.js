@@ -80,6 +80,14 @@ it('stops on its feet from a run: a braking step, and then not a slide', () => {
   expect(Math.min(...FEET.map((f, i) => h.where(f).setY(0).distanceTo(was[i].setY(0))))).toBeLessThan(0.02);
 });
 
+it('falls a long way by its own loop, not by the weapon\'s falling blow', () => {
+  const h = hero();
+  h.go(0.3);
+  Object.assign(h.at, { ground: false, vy: 0, y: 80 });
+  h.go(1.4, () => { h.at.vy -= 32 / 60; h.at.y += h.at.vy / 60; });
+  expect(h.body.clip).toMatchObject({ name: 'drop', loop: true });
+});
+
 it('leaps as long as the game leaps, and takes the ground with its knees', () => {
   const h = hero();
   h.go(0.5);

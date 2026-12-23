@@ -29,7 +29,7 @@ CUTS = [
     Cut('about', 'Sword_And_Shield_180_Turn', [(0, 0), (620, 24)], turned=True),
     Cut('pivot', 'Running_Turn_180', [(0, 1), (520, 20)], turned=True),
     Cut('air', 'Sword_And_Shield_Jump', [(0, 4), (1000, 24)], air=True),
-    Cut('fall', 'Falling_Idle', [(0, 0), (700, 21)], loop=True, fps=20, air=True),
+    Cut('drop', 'Falling_Idle', [(0, 0), (700, 21)], loop=True, fps=20, air=True),
     Cut('land', 'Standing_Land_To_Standing_Idle', [(0, 11), (100, 15), (420, 28), (560, 33)], then=(260, 'idle')),
     Cut('landHard', 'Hard_Landing', [(0, 6), (90, 11), (330, 28), (720, 44), (1000, 56)], then=(700, 'idle')),
     Cut('roll', 'Falling_To_Roll', [(0, 16), (520, 42), (700, 52)]),

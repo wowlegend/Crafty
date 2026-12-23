@@ -172,7 +172,7 @@ export class LivingBody extends BodyMotion {
     if (!t.ground) {
       if (!own || !(t.vy > 3 || this.airMs > 90)) return;
       const falling = t.vy < -19;
-      if (falling ? name !== 'fall' : name !== 'air' && name !== 'fall') this.take(falling ? 'fall' : 'air', { blend: falling ? 420 : t.vy > 3 ? 70 : 180, rate: falling ? 1 : 0 });
+      if (falling ? name !== 'drop' : name !== 'air' && name !== 'drop') this.take(falling ? 'drop' : 'air', { blend: falling ? 420 : t.vy > 3 ? 70 : 180, rate: falling ? 1 : 0 });
       // The leap is as long as the game makes it: its pose goes by how fast it still rises, or falls.
       if (this.clip?.name === 'air') this.ms = t.vy > 0 ? APEX_MS * (1 - Math.min(1, t.vy / this.rise)) : APEX_MS + (this.clip.ms - APEX_MS) * Math.min(1, -t.vy / 12);
       return;
