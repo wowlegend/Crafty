@@ -36,7 +36,7 @@ function sideOf(own: Vec3) {
 }
 const NAMES: Record<Reaction, readonly string[]> = { flinch: ['flinch'], stagger: ['stagger', 'reel'], reel: ['reel', 'stagger'], launch: ['knock'], knockdown: ['knock'], crumple: ['knock'] };
 /** `f` gives way: the move its body has for that, and what comes after it. How far that move takes it is given back. */
-function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): number {
+export function react(f: Fighter, kind: Reaction, own: Vec3, ms = ANSWER[kind].ms): number {
   const { answers } = f;
   let side = sideOf(own), m: Move | undefined;
   for (const n of NAMES[kind]) {

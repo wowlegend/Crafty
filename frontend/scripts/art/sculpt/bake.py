@@ -14,6 +14,7 @@ The normal map's basis is the one three.js derives from the UVs when a mesh has 
 import argparse
 import importlib
 import io
+import itertools
 import os
 import sys
 import time
@@ -240,12 +241,32 @@ def lighter(m, tri, most, target):
 
     def fewer(src, count, error, prune=True):
         dst = np.zeros_like(src)
-        # A body in many small charts (ribs, rags) cannot come down far while its seams hold: then they may go (SIMPLIFY_PERMISSIVE).
-        for flags, err in ((mo.SIMPLIFY_PRUNE if prune else 0, error), (mo.SIMPLIFY_PRUNE | 32, error * 2)):
-            n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, err, flags, None)
-            if n <= count * 3 * 1.25 or not prune:
-                break
+        n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, error, mo.SIMPLIFY_PRUNE if prune else 0, None)
         return dst[:n].copy()
+
+    def welded(src, count, error):
+        """For a body in so many small charts (ribs, rags, shards) that its seams hold it up: they are sewn shut first. A face left lying
+        across two charts gets corners of its own, all three on one spot of the sheet: the colour it had there."""
+        nonlocal v
+        _, rep, inv = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
+        inv = inv.ravel()
+        one, pv, none, dst = inv[src].astype(np.uint32), v[rep].copy(order='C'), np.zeros((len(rep), 5), np.float32), np.zeros_like(src)
+        n = call(dst.ctypes.data, one.ctypes.data, len(one), pv.ctypes.data, len(pv), 12, none.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, error, mo.SIMPLIFY_PRUNE, None)
+        order, start, uv = np.argsort(inv, kind='stable'), np.r_[0, np.cumsum(np.bincount(inv))], m['uv']
+        wide = lambda c: max(np.abs(uv[c[i]] - uv[c[i - 1]]).sum() for i in range(3))  # noqa: E731
+        out, own = [], []
+        for t in dst[:n].reshape(-1, 3):
+            best = min(itertools.product(*(order[start[a]:start[a + 1]][:6] for a in t)), key=wide)
+            if wide(best) > 0.10:
+                own.append(best)
+                best = np.arange(3) + len(v) + 3 * (len(own) - 1)
+            out.append(best)
+        if own:
+            own = np.array(own).ravel()
+            for a in m:
+                m[a] = np.concatenate([m[a], np.repeat(m[a][own[::3]], 3, 0) if a == 'uv' else m[a][own]])
+            v = m['v'].astype(np.float32).copy(order='C')
+        return np.array(out, np.uint32).ravel()
     kind = lock[near.reshape(-1, 3)[:, 0]]
     whole = kind == 1
     near, kept = near.reshape(-1, 3)[~whole].ravel(), near.reshape(-1, 3)[whole].ravel()
@@ -253,12 +274,15 @@ def lighter(m, tri, most, target):
         near = fewer(near, most, 0.01)
     edge = lock[near.reshape(-1, 3)[:, 0]] == 2
     main, bits = near.reshape(-1, 3)[~edge].ravel(), near.reshape(-1, 3)[edge].ravel()
-    far = np.concatenate([fewer(main, target, 0.08), *([fewer(bits, target // 4, 0.05, False)] if len(bits) else []), kept])
+    far, bits = fewer(main, target, 0.08), [fewer(bits, target // 4, 0.05, False)] if len(bits) else []
+    if len(far) > target * 3 * 1.4:
+        far = welded(main, target, 0.05)
+    far = np.concatenate([far, *bits, kept])
     near = np.concatenate([near, kept])
     out = np.zeros_like(far)
     mo.optimize_vertex_cache(out, far)
-    used, near = np.unique(near, return_inverse=True)
-    out = np.searchsorted(used, out)
+    used = np.unique(np.concatenate([near, out]))
+    near, out = np.searchsorted(used, near), np.searchsorted(used, out)
     for a in m:
         m[a] = m[a][used]
     return near.reshape(-1, 3), out.reshape(-1, 3)
@@ -388,7 +412,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         from PIL import Image
         for name, a in pics.items():
             Image.fromarray(a).save(f'{maps}-{name}.png')
-    files = {n: webp(pics[n], q) for n, q in zip(('albedo', 'normal', 'orm', 'glow'), (*quality, 80)) if n in pics}
+    files = {n: webp(pics[n], q) for n, q in zip(('albedo', 'normal', 'orm', 'glow'), (*getattr(cast, 'QUALITY', quality), 80)) if n in pics}
     # The file.
     k, up = ch.scale, np.array([0, ch.lift, 0])
     parts = {}

@@ -6,6 +6,8 @@ import type { Art } from '../game/weapons.ts';
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
 /** What a blow is drawn and counted as: an element, or plain steel. */
 export type Tint = Element | 'steel' | 'dust';
+/** In the order friends' browsers name them by (mirror.ts). */
+export const TINTS = ['fire', 'frost', 'storm', 'void', 'water', 'steel', 'dust'] as const satisfies readonly Tint[];
 export const CAST = ['fire', 'frost', 'storm', 'void'] as const;
 export type Cast = (typeof CAST)[number];
 export const isCast = (v: unknown): v is Cast => CAST.includes(v as Cast);
