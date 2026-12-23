@@ -26,9 +26,6 @@ export const MOON_NOON = Object.freeze([0.284, 0.53, -0.799]);
  * over the land inside a level gaze all night, where the pale moon rides out of the top of the frame.
  */
 export const BLOOD_MOON_DEG = 17;
-/** Its light comes from higher than the disc: from the disc's own height the ground would take a quarter of the light
- *  and every tree would lay its shadow across the fight. */
-export const BLOOD_KEY_DEG = 27;
 /** The key fades to 0 within this much `s` of the horizon, on both sides. */
 export const HORIZON_FADE = 0.06;
 
@@ -38,9 +35,9 @@ const MOON_DEG = Math.atan2(MOON_NOON[1], FLAT) / DEG;
 const _noon = [0, 0, 0];
 
 /** The moon's unit direction at cycle fraction `f`: the sun's arc on MOON_NOON, half a cycle behind. `blood` (0..1) is
- *  how far its noon has come down toward `lowDeg`. */
-export function moonArcDirection(f, out = [0, 0, 0], blood = 0, lowDeg = BLOOD_MOON_DEG) {
-  const e = (MOON_DEG + (lowDeg - MOON_DEG) * blood) * DEG;
+ *  how far its noon has come down toward BLOOD_MOON_DEG. */
+export function moonArcDirection(f, out = [0, 0, 0], blood = 0) {
+  const e = (MOON_DEG + (BLOOD_MOON_DEG - MOON_DEG) * blood) * DEG;
   _noon[0] = (MOON_NOON[0] / FLAT) * Math.cos(e);
   _noon[1] = Math.sin(e);
   _noon[2] = (MOON_NOON[2] / FLAT) * Math.cos(e);
@@ -60,7 +57,8 @@ const copy3 = (dst, src) => { dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
  * (render/colourScript.js sampleScript): its `sun` and `moon` carry colour and intensity BEFORE exposure, and so does
  * `keyIntensity` here. `noonSunPos` is the mood's noon sun vector (render/mood.js MOOD_SCALARS). Writes into `out`
  * (a persistent scratch when omitted: read or copy it before the next call). `blood` (0..1, render/bloodSky.js) lowers
- * the moon, and its light by less.
+ * the disc in the sky and leaves its light on the pale moon's arc: from the disc's own height the ground would take a
+ * quarter of the light, and every tree would lay its shadow across the fight.
  */
 export function resolveKeyLight(noonSunPos, f, frame, out = _out, blood = 0) {
   const { s, f: ff } = solarPhase(f);
@@ -75,7 +73,7 @@ export function resolveKeyLight(noonSunPos, f, frame, out = _out, blood = 0) {
     out.keyIntensity = frame.sun.intensity * fade;
   } else {
     out.keyIsMoon = true;
-    moonArcDirection(ff, out.keyDir, blood, BLOOD_KEY_DEG);
+    moonArcDirection(ff, out.keyDir);
     out.keyColor.copy(frame.moon.color);
     out.keyIntensity = frame.moon.intensity * fade;
   }

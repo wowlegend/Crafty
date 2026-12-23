@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OBB } from 'three/examples/jsm/math/OBB.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { mobFeatures } from '../../src/game/mobFeatures.js';
-import { drawnFeatures, nametagY, NAMETAG_Y } from '../../src/night/eliteLook.js';
+import { drawnFeatures, nametagY, rankStature, NAMETAG_Y } from '../../src/night/eliteLook.js';
 
 // AN ELITE'S CREST AND BANNER CLEAR THE MOB THEY ARE WORN BY (siege plan Move E; W3-A PR A round 2). Round 1's crest sat
 // at one place on every head: its side boxes went inside a duskhound's ears (the frame showed one peach box between two
@@ -60,6 +60,10 @@ const obb = (b, shrink = 0) => {
 };
 const topOf = (b) => {
   const o = obb(b);
+  if (b.shard) { // an octahedron: its points are the middles of the box's faces
+    const e = o.rotation.elements, h = o.halfSize;
+    return o.center.y + Math.max(Math.abs(e[1]) * h.x, Math.abs(e[4]) * h.y, Math.abs(e[7]) * h.z);
+  }
   const c = [-1, 1];
   let top = -Infinity;
   for (const x of c) for (const y of c) for (const z of c) {
@@ -128,15 +132,40 @@ describe('an elite\'s crest and banner clear the mob that wears them', () => {
       for (const f of faces) expect(f, `${type}: crest faces shown from the front ${JSON.stringify(faces)}`).toBeGreaterThanOrEqual(MIN_FRONT_FACE);
     });
 
-    for (const rank of [null, 'ember', 'captain']) {
+    for (const rank of [null, 'ember', 'captain', 'blood', 'bloodlord']) {
       it(`${type} ${rank ?? 'plain'}: the nametag's bar clears the silhouette`, () => {
         const d = dimsOf(type);
-        const top = Math.max(d.bodyH + d.headH, ...drawnFeatures(type, rank, d).map(topOf));
+        const { scale, position } = rankStature(rank);
+        const top = Math.max(d.bodyH + d.headH, ...drawnFeatures(type, rank, d).map(topOf)) * scale + position[1];
         const y = tagY({ type, elite: rank });
         expect(y - BAR_HALF_M - top, `${type} ${rank}: the bar's bottom over the silhouette's top (${top.toFixed(3)} m)`).toBeGreaterThanOrEqual(TAG_CLEAR_M - 1e-9);
       });
     }
   }
+
+  for (const type of HOSTILES) {
+    it(`${type}: a blood monster's crystals grow out of its head and a lord's crown rings it, each seated in the skull`, () => {
+      const d = dimsOf(type);
+      const headTop = d.bodyH + d.headH;
+      for (const [rank, min] of [['blood', 3], ['bloodlord', 7]]) {
+        const crystals = drawnFeatures(type, rank, d).filter((f) => f.shard && f.pos[1] > headTop - 0.05);
+        expect(crystals.length, `${type} ${rank}`).toBeGreaterThanOrEqual(min);
+        for (const f of crystals) {
+          expect(f.tone).toBe('blood');
+          expect(f.pos[1] - f.box[1] / 2, `${type} ${rank}: air under a crystal`).toBeLessThan(headTop + d.headH * 0.65);
+          expect(topOf(f), `${type} ${rank}: a crystal inside the head`).toBeGreaterThan(headTop + 0.05);
+        }
+      }
+    });
+  }
+
+  it('a lord stands a third taller with its feet where any mob\'s are', () => {
+    const FEET = -0.5; // a mob's origin is half a metre over the ground (systems/spawnMob.js)
+    const { scale, position } = rankStature('bloodlord');
+    expect(scale).toBeGreaterThan(1.25);
+    expect(FEET * scale + position[1]).toBeCloseTo(FEET, 9);
+    for (const rank of [null, 'ember', 'captain', 'blood']) expect(rankStature(rank).scale).toBe(1);
+  });
 
   it('a low mob\'s nametag stays at NAMETAG_Y, 2.4 m', () => {
     expect(NAMETAG_Y).toBe(2.4);
