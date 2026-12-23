@@ -223,7 +223,7 @@ def flowers(k, x, y, z, rx, ry, n, tall=0.12, seed=0):
     m = max(3, n // 2)
     for i in range(m):
         t = (i + 0.5) / m * 2 - 1
-        k.ball((x + t * rx, y + (rnd(i, n, seed) - 0.5) * ry, z), 0.13 + 0.05 * rnd(i, 4), LEAF, sub=1, squash=(1.3, 1.1, 0.95), lump=0.3)
+        k.foliage((x + t * rx, y + (rnd(i, n, seed) - 0.5) * ry, z), 0.13 + 0.05 * rnd(i, 4), LEAF, 0.13, squash=(1.3, 1.1, 0.95), thick=1.6, seed=i)
     for i in range(n):
         t = rnd(i, n, seed, 5) * 2 - 1
         p = PETALS[int(rnd(i, seed, 8) * 3.99)]
@@ -570,7 +570,7 @@ def cottage(k, cover=THATCH, plaster=PLASTER, thatch=True, hx=2.55, hy=2.0, wing
             for i in range(6):
                 x = -2.2 + i * 0.34
                 if j == 1:
-                    k.ball((x, -hy - 1.35, 0.2), 0.14, LEAF, sub=1, squash=(1, 1, 1.2), lump=0.3)
+                    k.foliage((x, -hy - 1.35, 0.2), 0.14, LEAF, 0.13, squash=(1, 1, 1.2), thick=1.6, seed=j)
                     k.ball((x, -hy - 1.35, 0.38), 0.06, PETALS[i % 4], sub=1)
                 else:
                     k.tube([(x, -hy - 0.85 - j * 0.5, 0.05), (x + 0.03, -hy - 0.86 - j * 0.5, 0.3 + 0.12 * rnd(i, j))], [0.11, 0.02], LEAF, seg=5)
@@ -582,7 +582,7 @@ def healer(k):
     for i in range(11):  # roses round the door
         side = -1 if i < 6 else 1
         x, z = 0.95 + side * (0.86 + 0.12 * math.sin(i * 2.1)), 0.62 + 0.3 * (i % 6)
-        k.ball((x, -2.24, z), 0.2, LEAF, sub=1, lump=0.4)
+        k.foliage((x, -2.24, z), 0.2, LEAF, 0.15, thick=1.6, seed=i)
         if i % 2:
             k.ball((x + 0.05, -2.45, z + 0.05), 0.08, PETALS[1], sub=1)
     for s in (0, 1):
@@ -1163,6 +1163,7 @@ def main():
     near = k.arrays(**{**shade, **({'reach': 0.5, 'seat': 0.0001} if flat else {})})
     models = [('near', *near)]
     if not flat and kind != 'chest':  # from a way off only the big things show: the small ones go, then the rest is thinned
+        pk.from_afar(k)
         k.parts = [p for p in k.parts if np.ptp(p.V, axis=0).max() > FAR_PART]
         models.append(('far', *pk.decimated(k.arrays(**shade), FAR.get(kind, 900))))
     pk.write_glb(out, models, tower_solid() if kind == 'watchtower' else None)

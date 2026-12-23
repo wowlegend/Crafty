@@ -19,8 +19,8 @@ import { landmarkKind, landmarkYaw, siteHash, placedLandmarks } from './landmark
 export { GREAT_CELL };
 
 const CHUNK = 16;
-export const NEAR_REACH = 200;
-export const NEAR_FADE = 70;
+export const NEAR_REACH = 360;
+export const NEAR_FADE = 60;
 export const FAR_REACH = 2400;
 export const FAR_FADE = 450;
 

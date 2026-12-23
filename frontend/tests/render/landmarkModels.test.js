@@ -19,7 +19,8 @@ describe.each(Object.entries(LANDMARK_DESIGNS))('%s', (kind, d) => {
     expect(near.boundingBox.max.y).toBeGreaterThan(d.top * 0.85);
     expect(near.boundingBox.max.y).toBeLessThan(d.top * 1.15);
     expect(Math.abs(far.boundingBox.max.y - near.boundingBox.max.y), 'the simple one is another height').toBeLessThan(d.top * 0.08);
-    expect(near.index.count / 3).toBeLessThan(20000);
+    // The crowns and the ivy are leaves, each one drawn; one or two great ones are ever near at once.
+    expect(near.index.count / 3).toBeLessThan(26000);
     expect(far.index.count / 3).toBeLessThan(1750);
     // A chest stands in the middle, and the player before it: nothing solid between a metre and three over the floor.
     const mesh = new THREE.Mesh(solid, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));

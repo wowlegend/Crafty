@@ -60,6 +60,6 @@ describe('the village models', () => {
     expect(tris).toBeLessThan(190000);
     expect(v.far.index.count / 3).toBeLessThan(13000);
     expect(Math.max(...v.floor.getAttribute('lamp').array.filter((_, i) => i % 2 === 0)), 'no lantern lights the paving').toBeGreaterThan(0.2);
-    expect(Object.keys(BUILDING_MODEL_URLS).length).toBe(11);
+    expect(Object.keys(BUILDING_MODEL_URLS).length).toBe(12); // the chest has its own file
   });
 });

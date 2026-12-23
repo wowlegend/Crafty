@@ -7,11 +7,11 @@ import { classicColours } from './placeModels.js';
 let node = null;
 export function setPlaceMaterialFactory(make) { node = make; }
 
-/** The place material for `variant` ({ fading, lamps, loose }; `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it): { material, prepare(geometry) }. */
+/** The place material for `variant` ({ lamps, loose }; `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it): { material, prepare(geometry) }. */
 export function makePlaceMaterial(variant = {}) {
   if (node) return { material: node(variant), prepare: (g) => g };
   return {
-    material: new THREE.MeshLambertMaterial({ vertexColors: true, alphaHash: !!variant.fading, side: variant.side ?? THREE.FrontSide }),
+    material: new THREE.MeshLambertMaterial({ vertexColors: true, side: variant.side ?? THREE.FrontSide }),
     prepare: classicColours,
   };
 }

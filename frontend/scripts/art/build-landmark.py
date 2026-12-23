@@ -20,6 +20,7 @@ import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 _spec = importlib.util.spec_from_file_location('placekit', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placekit.py'))
@@ -35,7 +36,7 @@ RUBBLE = Mat('#CBC5B8', '#8C857A', '#CFC0A2', drift=0.7, patch=(1.0, 0.6), stone
 EMBER = Mat('#FFB45A', '#FF9A3C', drift=0.1, glow=0.75, when=pk.NIGHT)
 SOUL = Mat('#FFB347', '#FF9A36', drift=0.0, glow=1.0, when=pk.RELIT)
 BARK = Mat('#D3CABB', '#8F867A', '#CDBEA4', drift=0.3, patch=(1.6, 0.9), grain=2, stone=0.8, skin='bark')
-LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.35)
+LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.2)
 IVY = Mat('#6F9A40', '#3E6A35', '#93B452', drift=0.6, patch=(0.8, 0.8), wind=0.12)
 TIMBER = Mat('#9A6B42', '#5E3E27', '#B07E4C', drift=0.5, patch=(0.7, 0.7), stone=0.0, skin='wood')
 CLOTH = Mat('#E0662E', '#B8452A', '#F08A44', drift=0.3, patch=(0.8, 0.4), skin='cloth')
@@ -314,9 +315,9 @@ def eldertree(k):
     # Flat pads of living moss on the boughs, and ember fruit under them.
     for i, (a, z, l) in enumerate(((0.3, 34, 21), (2.4, 38, 23), (4.2, 34, 18), (5.4, 43, 19), (1.3, 46, 17), (3.3, 50, 15), (4.9, 55, 11), (0.2, 56, 9), (2.9, 57, 3))):
         x, y = math.cos(a) * l, math.sin(a) * l
-        k.ball((x, y, z + 0.8), 5.4 - 0.25 * i, LEAF, sub=3, squash=(1.2, 1.05, 0.46), lump=0.5)
-        k.ball((x * 0.72 + 2.6 * math.sin(i), y * 0.72 + 2.6 * math.cos(i), z + 1.4), 3.6, LEAF, sub=2, squash=(1.15, 1.1, 0.6), lump=0.5)
-        k.ball((x * 1.1 - 2.0 * math.sin(i), y * 1.1 - 2.0 * math.cos(i), z + 0.2), 2.6, LEAF, sub=2, squash=(1.1, 1.1, 0.6), lump=0.5)
+        k.foliage((x, y, z + 0.8), 5.4 - 0.25 * i, LEAF, 1.5, squash=(1.2, 1.05, 0.46), seed=i)
+        k.foliage((x * 0.72 + 2.6 * math.sin(i), y * 0.72 + 2.6 * math.cos(i), z + 1.4), 3.6, LEAF, 1.4, squash=(1.15, 1.1, 0.6), seed=i + 20)
+        k.foliage((x * 1.1 - 2.0 * math.sin(i), y * 1.1 - 2.0 * math.cos(i), z + 0.2), 2.6, LEAF, 1.3, squash=(1.1, 1.1, 0.6), seed=i + 40)
         k.ball((x * 0.9, y * 0.9, z - 2.7), 0.62, EMBER, sub=1)
         k.ball((x * 0.62 + 1.4, y * 0.62 - 1.2, z - 3.4), 0.5, EMBER, sub=1)
     rubble(k, 12, 23, 14, (0.8, 2.4), keep=lambda x, y: abs(x) > 4 or y > 0)
@@ -452,7 +453,7 @@ def ivy(k, path, w, seed=0, mat=IVY):
         t = i / n
         q = w * (1 - 0.62 * t) * (0.8 + 0.5 * rnd(seed, i, 1))
         off = Vector((rnd(seed, i, 2) - 0.5, rnd(seed, i, 3) - 0.5, 0)) * w * 0.8 * (1 - 0.6 * t)
-        k.ball(tuple(p + off), q, mat, sub=1, squash=(1, 1, 1.25), lump=0.4, R=rot(z=360 * rnd(seed, i, 4)))
+        k.foliage(tuple(p + off), q, mat, max(0.3, q * 0.8), squash=(1, 1, 1.25), thick=0.4, seed=seed * 50 + i)
 
 
 def tree(k, at, h, lean=0.0):
@@ -464,7 +465,7 @@ def tree(k, at, h, lean=0.0):
         a = i * 2.4
         q = h * (0.0 if i == 0 else 0.24)
         s = h * (0.27 if i == 0 else 0.16 + 0.07 * rnd(i, h))
-        k.ball((x + lean + math.cos(a) * q, y + math.sin(a) * q, z + h * (0.86 if i == 0 else 0.6 + 0.14 * rnd(i, 3, h))), s, LEAF, sub=2, squash=(1.08, 1.08, 0.86), lump=0.3)
+        k.foliage((x + lean + math.cos(a) * q, y + math.sin(a) * q, z + h * (0.86 if i == 0 else 0.6 + 0.14 * rnd(i, 3, h))), s, LEAF, s * 0.36, squash=(1.08, 1.08, 0.86), seed=i)
 
 
 def mask(k, w, h):
@@ -563,6 +564,12 @@ def temple(k):
         return 0.0
     # The shell: walls and dome as blocks, left out where it has fallen.
     with k.frame(C):
+        # From a way off the blocks are thinned to nothing: a plain shell stands for them there, open at the door.
+        far = []
+        for z, r in ((3.2, 10.7), (9.5, 10.7), (16, 10.6), (22.5, 10.5), (27, 9.6), (30.5, 7.6), (33.5, 5.0)):
+            far += [(math.cos(-math.pi / 2 + a) * r, math.sin(-math.pi / 2 + a) * r, z) for a in [0.36 + i * (2 * math.pi - 0.72) / 20 for i in range(21)]]
+        faces = [(j * 21 + i, j * 21 + i + 1, j * 21 + i + 22, j * 21 + i + 21) for j in range(6) for i in range(20) if j < 4 or not 3 < i < 12]
+        k.add(far, faces + [(j * 21 + 20, j * 21, j * 21 + 21, j * 21 + 41) for j in (1, 2, 3)], PALE, crease=60, solid=False).far_only = True
         for z in range(16):
             zz = 4.4 + z * 2.0
             r = 9.8 if zz < 23 else 9.8 * math.cos(min(1.45, (zz - 23) / 13.5))
@@ -579,7 +586,7 @@ def temple(k):
                 if zz > 17 and hole + (zz - 17) * 0.035 + 0.55 * math.cos(a - 0.5) > 0.42:
                     continue
                 with k.frame((math.cos(a) * r, math.sin(a) * r, zz), rot(z=math.degrees(a)) @ rot(y=-tilt)):
-                    k.box((0, 0, 0), (2.0, 2 * math.pi * r / m * 0.985, 2.05), PALE if (i * 7 + z * 3) % 5 else PALE_DARK, bevel=0.14, wonk=0.06)
+                    k.box((0, 0, 0), (2.0, 2 * math.pi * r / m * 0.985, 2.05), PALE if (i * 7 + z * 3) % 5 else PALE_DARK, bevel=0.14, wonk=0.06, fine=True)
         for i in range(12):  # the colonnade, some columns short
             a = -math.pi / 2 + (i + 0.5) * 2 * math.pi / 12
             h = 13.5 if rnd(i, 5) > 0.34 else 4 + 6 * rnd(i, 6)
@@ -593,7 +600,7 @@ def temple(k):
         # The tree, up through the dome.
         k.tube([(0.5, 0.5, 2), (0.2, 0.8, 12), (1.6, 0.4, 22), (3.0, 0.6, 31), (3.4, 0.2, 37)], [3.4, 2.5, 2.3, 2.0, 1.2], TIMBER, seg=10)
         for i, (x, y, z, s) in enumerate(((3, 0, 42.5, 8.0), (-4.5, 2.5, 38, 6.0), (10.5, -2, 38, 6.4), (4, -7.5, 37.5, 5.6), (5, 7.5, 38, 5.8), (-1, -3, 43, 5.2), (9.5, 4.5, 42, 4.8), (13.5, 1.5, 33, 3.9))):
-            k.ball((x, y, z), s, LEAF, sub=2, squash=(1.1, 1.1, 0.82), lump=0.3)
+            k.foliage((x, y, z), s, LEAF, 1.6, squash=(1.1, 1.1, 0.82), seed=i)
         for i in range(7):
             a = 0.2 + i * 0.86
             r = 10.0
@@ -789,10 +796,10 @@ def lair(k):
 
 # kind: (build, near triangles are what it builds, far triangles, seed, occlusion reach)
 KINDS = {
-    'shrine': (shrine, 700, 3, 5), 'spire': (spire, 900, 5, 9), 'circle': (circle, 900, 7, 9),
-    'eldertree': (eldertree, 1500, 11, 10), 'beacon': (beacon, 900, 13, 9), 'bridge': (bridge, 1100, 17, 9),
-    'guardian': (guardian, 1000, 19, 9), 'temple': (temple, 1300, 23, 9), 'gate': (gate, 450, 29, 4),
-    'head': (head, 500, 31, 4), 'waypost': (waypost, 420, 37, 3), 'lair': (lair, 1700, 41, 10),
+    'shrine': (shrine, 1050, 3, 5), 'spire': (spire, 1350, 5, 9), 'circle': (circle, 1350, 7, 9),
+    'eldertree': (eldertree, 1700, 11, 10), 'beacon': (beacon, 1350, 13, 9), 'bridge': (bridge, 1650, 17, 9),
+    'guardian': (guardian, 1500, 19, 9), 'temple': (temple, 1700, 23, 9), 'gate': (gate, 675, 29, 4),
+    'head': (head, 750, 31, 4), 'waypost': (waypost, 630, 37, 3), 'lair': (lair, 1700, 41, 10),
 }
 
 
@@ -803,9 +810,17 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     k = Kit(seed)
     build(k)
+    everything = k.parts
+    k.parts = [p for p in everything if not getattr(p, 'far_only', False)]
     near = k.arrays(reach=reach, rays=48, seat=2.2)
-    simple = pk.decimated(near, far)
-    pk.write_glb(out, [('near', *near), ('far', *simple)], k.hull(0.4 if near[0][:, 2].max() > 30 else 0.22, 700), laid=False)
+    k.parts = everything
+    hull = k.hull(0.4 if near[0][:, 2].max() > 30 else 0.22, 700)
+    pk.from_afar(k)
+    # What is small beside the whole would only be thinned to splinters.
+    least = 3.4 if near[0][:, 2].max() > 30 else 1.3
+    k.parts = [p for p in k.parts if np.ptp(p.V, axis=0).max() > least or p.mat.glow > 0 or p.V[:, 2].max() > 0.93 * near[0][:, 2].max()]
+    simple = pk.decimated(k.arrays(reach=reach, rays=24, seat=2.2), far)
+    pk.write_glb(out, [('near', *near), ('far', *simple)], hull, laid=False)
     pk.pack(out)
     pk.report(out, len(near[5]), len(near[0]))
     print(f'far: {len(simple[5])} triangles, {len(simple[0])} vertices')
