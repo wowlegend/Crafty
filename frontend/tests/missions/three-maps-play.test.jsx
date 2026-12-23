@@ -110,6 +110,7 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     fireAt({ ...w.kegs, y: w.kegs.y + 0.8 });
     seconds(2);
     expect(record().wreck, 'the kegs went up').toBe(true);
+    seconds(1.6);
     expect(S().missionCard?.id).toBe('mission.maps.card.wreck');
   });
 

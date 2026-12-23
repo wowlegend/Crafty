@@ -54,7 +54,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
   // This browser's own, none of it saved.
   let focus: Piece = 'wreck';
   let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity, gateAt = -Infinity;
-  let taken: { piece: Piece; at: number } | null = null;
+  let taken: { piece: Piece; at: number } | null = null, waiting: { card: string; at: number } | null = null;
   const guard: Record<'wreck' | 'skull', 'none' | 'up' | 'beaten'> = { wreck: 'none', skull: 'none' };
 
   const sound = (name: VoiceName, p: Vec, rate = 1, reach = 40) => getState().playSpatialSound?.(name, [p.x, p.y + 1, p.z], rate, reach);
@@ -74,7 +74,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     const here = kit.here();
     if (won('heard') && !after.met) getState().addNotification?.('mission.maps.heard', 'quest');
     if (won('met') && here && by(me(), at().captain, 12)) { kit.card('mission.maps.card.met'); chartAt = now() + 5200; }
-    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); kit.card('mission.maps.card.wreck'); } }
+    if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); } }
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
       at().eyes.forEach((e, i) => { if (lit & (1 << i)) sound('eyeLit', e, i ? 1.12 : 1, 220); });
@@ -82,7 +82,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     } else if (after.eyes === 3 && before.eyes !== 3) gateAt = now();
     if (after.ghost !== before.ghost) {
       ghost.struck(after.ghost >= BLOWS);
-      if (here && after.ghost >= BLOWS) kit.card('mission.maps.card.sunk');
+      if (here && after.ghost >= BLOWS) soon('mission.maps.card.sunk', 3200);
       else if (here && after.ghost === 3) kit.say('mission.maps.said.angry');
     }
     for (const p of PIECES) if (has(after, p) && !has(before, p) && here) {
@@ -106,6 +106,8 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
       kit.card(`mission.maps.card.sail${after.sail}`);
     }
   }
+  /** A card a moment late: on a small screen it would stand in front of the very thing it is about. */
+  const soon = (card: string, ms: number) => { waiting = { card, at: now() + ms }; };
   const shake = (p: Flat, weight: number, m: number) => { const d = Math.hypot(me().x - p.x, me().z - p.z); if (d < m) getState().triggerCameraShake?.(weight * (1 - (d / m) * 0.7)); };
 
   /** The piece the player is after: the one whose ground they are on, else the last one, else the nearest still to win. */
@@ -254,6 +256,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     if (!site()) return;
     const r = record(), t = now(), p = me();
     if (chartAt && t > chartAt) { chartAt = 0; if (kit.here() && getState().isAlive !== false && !ghost.fighting()) getState().setShowSeaMap?.(true); }
+    if (waiting && t > waiting.at) { if (kit.here()) kit.card(waiting.card); waiting = null; }
     kit.hearOfIt();
     aimAt();
     // The leader sails the ghost ship for a friend at the reef, wherever the leader is.
@@ -383,7 +386,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
     away() { setTargets([]); },
     reset() {
       fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = gateAt = -Infinity;
-      chartAt = 0; taken = null; guard.wreck = guard.skull = 'none'; focus = 'wreck';
+      chartAt = 0; taken = waiting = null; guard.wreck = guard.skull = 'none'; focus = 'wreck';
       quiet(); quiet = onBlast((p, r) => { burst(p, r); });
       ghost.reset();
       kit.reset();
