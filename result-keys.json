@@ -1,0 +1,124 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.9721000000000055,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 31.35,
+   "real": 8.860600000000005,
+   "did": {
+    "steps": 950,
+    "swings": 21,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 138
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 66,
+    "at": "10",
+    "left": 16
+   },
+   "game": 1.815,
+   "real": 0.39260000000000583,
+   "did": {
+    "steps": 55,
+    "metres": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 9.801000000000007,
+   "real": 1.8089000000000088,
+   "did": {
+    "steps": 297,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 4,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 2,
+    "burst": 2
+   },
+   "game": 183.315,
+   "real": 28.012100000000014,
+   "did": {
+    "steps": 5555,
+    "swings": 1,
+    "casts": 4,
+    "jumps": 1,
+    "metres": 38
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 19,
+    "steps": 61,
+    "health": 185
+   },
+   "game": 10.131,
+   "real": 4.153899999999994,
+   "did": {
+    "steps": 307,
+    "jumps": 4,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[6.5,52.9,-7.3],\"health\":\"26/245\",\"alive\":true,\"level\":4,\"coins\":108,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"zombie 3.3 m\",\"zombie 3.4 m\",\"zombie 3.5 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}

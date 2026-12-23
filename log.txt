@@ -1,0 +1,10 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (31 s played in 9 s) {"weapon":"Reaver"} {"steps":950,"swings":21,"casts":10,"dodges":4,"roars":1,"jumps":1,"metres":138}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":66,"at":"10","left":16} {"steps":55,"metres":16}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":297,"metres":54}
+ok   powers (183 s played in 28 s) {"casts":4,"lit":2,"blows":1,"grown":1,"greats":2,"burst":2} {"steps":5555,"swings":1,"casts":4,"jumps":1,"metres":38}
+STOP watchtower (27 s played in 6 s) {} {"steps":819,"jumps":8,"metres":94}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[6.5,52.9,-7.3],"health":"26/245","alive":true,"level":4,"coins":108,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.8 m","zombie 3.3 m","zombie 3.4 m","zombie 3.5 m"],"panel":[]}
+ok   watchtower (10 s played in 4 s) {"metres":19,"steps":61,"health":185} {"steps":307,"jumps":4,"metres":53}
+
+robot (keys): 6 of 6 legs, 4 min of play in 0.8 min, "watchtower" at the second try
