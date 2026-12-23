@@ -19,8 +19,9 @@ describe('what counts as slower', () => {
     expect(fails(timed(1, (i) => (i === 1 ? 2.5 : 1)))).toBe(null);
     expect(fails(timed(1.3, (i) => (i === 3 ? 2.5 : 1)))?.ratio).toBeCloseTo(1.3, 1);
   });
-  it('believes a scene only when a second timing agrees, and then says the smaller of the two', () => {
-    expect(fails(timed(1.4), timed(1.02))).toBe(null);
+  it('believes a scene only when every timing agrees, and then says the mildest', () => {
+    expect(fails(timed(1.4), timed(1.3), timed(1.02))).toBe(null);
+    expect(fails(timed(1.4), [])).toBe(null);
     expect(fails(timed(1.4), timed(1.2))).toMatchObject({ ratio: 1.2 });
   });
   it('counts a tick on which nothing was drawn as part of the next frame, not as a quick one', () => {

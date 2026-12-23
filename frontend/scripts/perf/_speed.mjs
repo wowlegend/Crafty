@@ -7,8 +7,9 @@ export const DRAWN = Object.freeze([...['render', 'world', 'ecs', 'systems', 'mi
 /** A scene is slower when its middle frame costs this much more than the last good build's. Two builds timed in two browsers,
  *  minutes apart on one Mac runner, differ by 24 % (one standard deviation, 18 pairs of the same build in perf.yml's logs of 23
  *  December): a neighbour takes the machine for a minute. So both stand in one browser and take turns of a few seconds, each
- *  turn is set against the one beside it, the middle of those ratios is what counts, and a scene that fails is timed again in
- *  fresh pages, the other build first. It is slower when both say so. */
+ *  turn is set against the one beside it, and the middle of those ratios is what counts. That leaves what a page is born with (what
+ *  the engine made of the code, which monsters came), up to a third on a busy machine, so a scene that fails is timed twice more in
+ *  fresh pages, the other build first and then this one. It is slower when all three say so. */
 export const SLOWER = 1.15;
 /** Up to this much is no change: the build becomes the last good one. Between the two, in every pair of turns, it passes and
  *  the old one stays, so that several small steps are seen as the one they add up to. */
@@ -39,13 +40,13 @@ export function compare(slices, key) {
   return { was: r1(was), now: r1(now), ratio: ratio && Math.round(ratio * 1000) / 1000, pairs: ratios.map((r) => Math.round(r * 100) / 100), slower: slower(SLOWER, 0.75), crept: slower(SAME, 1) };
 }
 
-/** What a scene fails by, or null: the page's work before the whole frame, which has that work in it. `again` are the turns of
- *  its second timing, which must agree; the milder of the two is told. */
-export function fails(slices, again = null) {
+/** What a scene fails by, or null: the page's work before the whole frame, which has that work in it. Every timing given, each
+ *  from pages of its own, must agree; the mildest is told. */
+export function fails(...timings) {
   for (const metric of Object.keys(JUDGED)) {
-    const a = compare(slices, metric), b = again && compare(again, metric);
-    if (!a.slower || (b && !b.slower)) continue;
-    const { was, now, ratio } = b && b.ratio < a.ratio ? b : a;
+    const all = timings.map((t) => compare(t, metric));
+    if (!all.every((c) => c.slower)) continue;
+    const { was, now, ratio } = all.reduce((a, b) => (b.ratio < a.ratio ? b : a));
     return { metric, was, now, ratio };
   }
   return null;
