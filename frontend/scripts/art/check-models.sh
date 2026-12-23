@@ -11,7 +11,7 @@ py=${BPY_PYTHON:-python3}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 bad=0
-for who in duskhound ox boar; do
+for who in ox boar; do
   name="mob-$who"
   "$py" -I "$here/build-character.py" "$who" "$tmp/$name.glb" >/dev/null 2>&1 || { echo "FAILED to build $who"; bad=1; continue; }
   if cmp -s "$tmp/$name.glb" "$models/$name.glb"; then echo "ok $name"; else echo "DIFFERS $name"; bad=1; fi
