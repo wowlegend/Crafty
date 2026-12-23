@@ -4,13 +4,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+/** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */
+const LAID_M = 16;
+
 /** The loader the place models need: they are packed with EXT_meshopt_compression. */
 export const placeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /**
  * A model file's meshes by name, each one indexed geometry in metres, Y up, standing on its origin:
- *   position, normal, color (rgb the square root of the painted linear colour, a the baked occlusion), fx (stone, glow,
- *   wind, when it glows). The mesh named `solid` has positions alone: what the player bumps into.
+ *   position, normal, color (rgb the square root of the painted linear colour, a the baked occlusion), fx (surface, glow,
+ *   wind, when it glows); in the village also loc, where each vertex lies on its photograph. The mesh named `solid` has positions alone: what the player bumps into.
  */
 export async function loadPlace(url, load = (u) => placeLoader().loadAsync(u)) {
   const { scene } = await load(url);
@@ -18,7 +21,7 @@ export async function loadPlace(url, load = (u) => placeLoader().loadAsync(u)) {
   const out = {};
   scene.traverse((o) => {
     if (!o.isMesh) return;
-    const src = o.geometry;
+    const src = /** @type {THREE.Mesh} */ (o).geometry;
     const n = src.getAttribute('position').count;
     const g = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3);
@@ -37,6 +40,8 @@ export async function loadPlace(url, load = (u) => placeLoader().loadAsync(u)) {
     packed('normal', 'normal', Float32Array, 3);
     packed('color', 'color', Uint8Array, 4);
     packed('_fx', 'fx', Uint8Array, 4);
+    const laid = src.getAttribute('_loc');
+    if (laid) g.setAttribute('loc', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => laid.getComponent(Math.floor(i / 3), i % 3) * LAID_M), 3));
     g.computeBoundingSphere();
     out[o.name] = g;
   });

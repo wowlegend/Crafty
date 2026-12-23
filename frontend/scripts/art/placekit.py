@@ -9,8 +9,11 @@ cool shade rather than black, and writes a small quantised GLB.
 
 What the vertex carries (render/placeNodeMaterial.js reads it, and nothing else does):
   COLOR_0  rgb the painted albedo with the baked shade in it, a the baked occlusion on its own
-  _FX      x how much the surface is stone (it takes moss, snow and wear), y how strongly it gives light,
+  _FX      x which photographed surface it wears (LAYER, the low four bits) and how much it is stone (it takes moss,
+           snow and wear, the high four), y how strongly it gives light,
            z how far it moves in the wind, w when it gives light (0 always, a quarter as the Hearth burns, a half only at night, 1 only when relit)
+  _LOC     (the village alone) metres in the part's own frame, x along its grain: where the photograph is laid. A landmark's
+           weathered stone is laid by its place in the model.
 
 Blender is Z-up and a front faces -Y; the file is written Y-up with the front facing +Z. The origin is the ground.
 """
@@ -24,8 +27,11 @@ import bmesh
 import numpy as np
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 ALWAYS, HEARTH, NIGHT, RELIT = 0.0, 0.25, 0.5, 1.0
+# The strips' order (bake-place-surfaces.py LAYERS); render/placeNodeMaterial.js says how each is laid.
+LAYER = {'wood': 0, 'plaster': 1, 'rock': 2, 'cliff': 3, 'bark': 4, 'cloth': 5, 'iron': 6, 'moss': 7, 'gravel': 8, 'dark': 9, 'plain': 15}
 
 
 def srgb(hexstr):
@@ -65,12 +71,13 @@ class Mat:
     """A painted material. `tone` and `deep` are its light and dark; `drift` how far one part's tone strays from the
     next's; `patch` (metres, amount) the brush-size variation over one surface; `grain` an axis streaks run along."""
 
-    def __init__(self, tone, deep=None, warm=None, drift=0.5, patch=(1.4, 0.5), grain=None, stone=0.0, glow=0.0, when=ALWAYS, wind=0.0, foot=0.0):
+    def __init__(self, tone, deep=None, warm=None, drift=0.5, patch=(1.4, 0.5), grain=None, stone=0.0, glow=0.0, when=ALWAYS, wind=0.0, foot=0.0, skin='plain'):
         self.tone = srgb(tone)
         self.deep = srgb(deep) if deep else self.tone * np.array([0.55, 0.56, 0.66])
         self.warm = srgb(warm) if warm else self.tone
         self.drift, self.patch, self.grain = drift, patch, grain
         self.stone, self.glow, self.when, self.wind, self.foot = stone, glow, when, wind, foot
+        self.surface = (LAYER[skin] + 16 * round(stone * 15)) / 255
 
     def paint(self, p, n, tint, z01):
         k = 1 / self.patch[0]
@@ -87,8 +94,9 @@ class Mat:
 
 
 class Part:
-    def __init__(self, V, F, mat, tint, crease=35, glow=None, wind=None, colour=None, solid=True):
+    def __init__(self, V, F, mat, tint, crease=35, glow=None, wind=None, colour=None, solid=True, loc=None):
         self.V = np.asarray(V, float)
+        self.loc = self.V if loc is None else np.asarray(loc, float)
         self.F = F
         self.mat, self.tint, self.crease = mat, tint, crease
         self.glow, self.wind, self.colour, self.solid = glow, wind, colour, solid
@@ -120,11 +128,26 @@ class Kit:
     def rng(self, *key):
         return rnd(self.seed, self.count, *key)
 
-    def add(self, V, F, mat, tint=None, **kw):
+    def add(self, V, F, mat, tint=None, grain=None, loc=None, **kw):
+        """A part. `loc` is where each vertex lies on its photograph (metres, x along the grain); without one it is the
+        vertex's own place, turned so that x runs along `grain` and z out of the face."""
         R, T = self.at
         A = np.array(R)
-        V = np.asarray(V, float) @ A.T + np.array(T)
+        V = np.asarray(V, float)
         self.count += 1
+        if loc is None:
+            loc = V
+            if grain is not None:
+                g = np.asarray(grain, float)
+                g = g / np.linalg.norm(g)
+                f = F[0]
+                n = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])
+                n = n - g * (n @ g)
+                n = n / max(np.linalg.norm(n), 1e-9)
+                loc = np.stack([V @ g, V @ np.cross(n, g), V @ n], 1)
+        loc = np.asarray(loc, float) + np.array([self.rng(0.7), self.rng(0.71), self.rng(0.72)]) * 5.0
+        kw['loc'] = loc
+        V = V @ A.T + np.array(T)
         if np.linalg.det(A) < 0:
             F = [f[::-1] for f in F]
         part = Part(V, [tuple(f) for f in F], mat, self.rng(0.3) if tint is None else tint, **kw)
@@ -134,6 +157,8 @@ class Kit:
     def add_bm(self, bm, mat, at=(0, 0, 0), r=None, tint=None, **kw):
         bm.verts.index_update()
         R = r or Matrix.Identity(3)
+        own = np.array([tuple(v.co) for v in bm.verts])
+        kw.setdefault('loc', own[:, np.argsort(-np.ptp(own, axis=0), kind='stable')])  # the grain runs its longest way
         V = [tuple(R @ v.co + Vector(at)) for v in bm.verts]
         F = [tuple(v.index for v in f.verts) for f in bm.faces]
         bm.free()
@@ -188,6 +213,12 @@ class Kit:
         if caps:
             F.append(tuple(range(seg))[::-1])
             F.append(tuple((len(prof) - 1) * seg + j for j in range(seg)))
+        if max(z for _, z in prof) - min(z for _, z in prof) > 0.5 * max(q for q, _ in prof):  # a post or a drum: unrolled
+            mean = sum(q for q, _ in prof) / len(prof)
+            run = [0.0]
+            for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+                run.append(run[-1] + math.hypot(r1 - r0, z1 - z0))
+            kw.setdefault('loc', [(run[i], mean * 2 * math.pi * min(j, seg - j) / seg, 0) for i in range(len(prof)) for j in range(seg)])
         R = np.array(r or Matrix.Identity(3))
         V = np.array(V) @ R.T + np.array(at)
         return self.add(V, F, mat, **kw)
@@ -201,9 +232,13 @@ class Kit:
             radii = [radii] * n
         prof = profile or [(math.cos(2 * math.pi * j / seg), math.sin(2 * math.pi * j / seg)) for j in range(seg)]
         m = len(prof)
-        V, F = [], []
+        V, F, L = [], [], []
         up = None
+        run = 0.0
+        girth = 2 * math.pi * sum(max(q) if isinstance(q, (list, tuple)) else q for q in radii) / len(radii)
         for i in range(n):
+            run += (P[i] - P[i - 1]).length if i else 0.0
+            L += [(run, girth * min(j, m - j) / m, 0) for j in range(m)]
             a = P[(i - 1) % n] if closed or i > 0 else P[i]
             b = P[(i + 1) % n] if closed or i < n - 1 else P[i]
             t = (b - a).normalized()
@@ -225,7 +260,7 @@ class Kit:
         if caps and not closed:
             F.append(tuple(range(m))[::-1])
             F.append(tuple((n - 1) * m + j for j in range(m)))
-        return self.add(V, F, mat, **{'crease': 40, **kw})
+        return self.add(V, F, mat, **{'crease': 40, 'loc': L, **kw})
 
     def ball(self, at, r, mat, sub=2, squash=(1, 1, 1), lump=0.0, R=None, **kw):
         """A round lump: `lump` pushes its surface about by that share of its radius."""
@@ -357,16 +392,17 @@ class Kit:
     # Finish ------------------------------------------------------------------------------------------------------------
     def arrays(self, ground=True, rays=40, reach=4.0, shade=(0.50, 0.53, 0.68), ao_power=1.0, seat=1.2):
         """The model as arrays: position, normal, colour (linear, with the shade in it), occlusion, fx and the index."""
-        tris, owner = [], []
+        tris, owner, loc = [], [], []
         V, o = [], 0
         for k, part in enumerate(self.parts):
             V.append(part.V)
+            loc.append(part.loc)
             for f in part.F:
                 for i in range(1, len(f) - 1):
                     tris.append((f[0] + o, f[i] + o, f[i + 1] + o))
                     owner.append(k)
             o += len(part.V)
-        V = np.concatenate(V)
+        V, loc = np.concatenate(V), np.concatenate(loc)
         T = np.array(tris)
         owner = np.array(owner)
         fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
@@ -380,7 +416,7 @@ class Kit:
             for j in range(3):
                 around[T[t, j]].append((t, j))
         cos_of = [math.cos(math.radians(p.crease)) for p in self.parts]
-        P, N, K, idx = [], [], [], np.empty_like(T)
+        P, N, K, at, idx = [], [], [], [], np.empty_like(T)
         for v, fan in enumerate(around):
             if not fan:
                 continue
@@ -409,7 +445,7 @@ class Kit:
                             s += fn[u]
                     l = np.linalg.norm(s)
                     made[g] = len(P)
-                    P.append(V[v]); N.append(s / l if l > 1e-12 else un[t]); K.append(owner[t])
+                    P.append(V[v]); N.append(s / l if l > 1e-12 else un[t]); K.append(owner[t]); at.append(v)
                 idx[t, j] = made[g]
         P, N = np.array(P), np.array(N)
         # Occlusion: rays over each corner's hemisphere, against the model and the ground it stands on.
@@ -439,7 +475,8 @@ class Kit:
                     hit += 1 - 0.75 * h[3] / reach
             ao[i] = (1 - hit / rays) ** ao_power
         C = np.empty((len(P), 3))
-        FX = np.zeros((len(P), 4))
+        FX = np.zeros((len(P), 7))
+        FX[:, 4:] = loc[at]
         top = max(1e-6, float(V[:, 2].max()))
         tone = np.array(shade)
         for i in range(len(P)):
@@ -454,13 +491,13 @@ class Kit:
                 c = c * (1 - 0.22 * low)
             C[i] = c
             wind = part.wind(P[i]) if callable(part.wind) else (m.wind if part.wind is None else part.wind)
-            FX[i] = (m.stone, glow, wind, m.when)
+            FX[i, :4] = (m.surface, glow, wind, m.when)
         return P, N, np.clip(C, 0, 1), ao, FX, idx
 
 
 # gltf-transform (MIT, Don McCurdy, the three.js glTF maintainer), pinned so a rebuild is byte-identical.
 PACK = ['npx', '--yes', '@gltf-transform/cli@4.5.1', 'meshopt', '--level', 'high', '--quantize-position', '14', '--quantize-normal', '8',
-        '--quantize-color', '8', '--quantize-generic', '8']
+        '--quantize-color', '8', '--quantize-generic', '16']
 
 
 def pack(path):
@@ -473,7 +510,10 @@ def report(path, tris, verts):
     print(f'{os.path.basename(path)}: {tris} triangles, {verts} vertices, {os.path.getsize(path) / 1024:.0f} KB')
 
 
-def write_glb(path, models, hull=None):
+LAID_M = 16.0  # render/placeModels.js reads _LOC by it
+
+
+def write_glb(path, models, hull=None, laid=True):
     """A GLB of named meshes: 16-bit positions, 8-bit normals and colours (KHR_mesh_quantization); and the `solid` mesh,
     positions alone, from `hull`."""
     blob, views, acc, meshes, nodes = b'', [], [], [], []
@@ -501,7 +541,7 @@ def write_glb(path, models, hull=None):
         # Linear light in 8 bits bands in the darks; the colour is stored as its square root and squared by the shader.
         col = np.concatenate([np.sqrt(C), ao[:, None]], 1)
         col = np.round(np.clip(col, 0, 1) * 255).astype(np.uint8)
-        fx = np.round(np.clip(FX, 0, 1) * 255).astype(np.uint8)
+        fx = np.round(np.clip(FX[:, :4], 0, 1) * 255).astype(np.uint8)
         n = len(P)
         a0 = len(acc)
         acc.append({'bufferView': view(pos.tobytes(), 8), 'componentType': 5122, 'normalized': True, 'count': n, 'type': 'VEC3',
@@ -509,10 +549,16 @@ def write_glb(path, models, hull=None):
         acc.append({'bufferView': view(nor.tobytes(), 4), 'componentType': 5120, 'normalized': True, 'count': n, 'type': 'VEC3'})
         acc.append({'bufferView': view(col.tobytes(), 4), 'componentType': 5121, 'normalized': True, 'count': n, 'type': 'VEC4'})
         acc.append({'bufferView': view(fx.tobytes(), 4), 'componentType': 5121, 'normalized': True, 'count': n, 'type': 'VEC4'})
+        at = {'POSITION': a0, 'NORMAL': a0 + 1, 'COLOR_0': a0 + 2, '_FX': a0 + 3}
+        if laid and FX.shape[1] > 4:  # LAID_M metres either way: no part of the village is longer
+            loc = np.zeros((n, 4), np.int16)
+            loc[:, :3] = np.round(np.clip(FX[:, 4:] / LAID_M, -1, 1) * 32767)
+            at['_LOC'] = len(acc)
+            acc.append({'bufferView': view(loc.tobytes(), 8), 'componentType': 5122, 'normalized': True, 'count': n, 'type': 'VEC3'})
         wide = n > 65535
         ix = idx.astype(np.uint32 if wide else np.uint16).ravel()
         acc.append({'bufferView': view(ix.tobytes(), None, 34963), 'componentType': 5125 if wide else 5123, 'count': len(ix), 'type': 'SCALAR'})
-        meshes.append({'name': name, 'primitives': [{'attributes': {'POSITION': a0, 'NORMAL': a0 + 1, 'COLOR_0': a0 + 2, '_FX': a0 + 3}, 'indices': a0 + 4}]})
+        meshes.append({'name': name, 'primitives': [{'attributes': at, 'indices': len(acc) - 1}]})
         nodes.append({'name': name, 'mesh': len(meshes) - 1, 'translation': [float(x) for x in mid], 'scale': [half] * 3})
     if hull:
         P, I = hull
@@ -544,7 +590,7 @@ def decimated(arrays, tris):
     P, N, C, ao, FX, idx = arrays
     me = bpy.data.meshes.new('far')
     me.from_pydata(P.tolist(), [], idx.tolist())
-    for nm, data in (('c', np.concatenate([C, ao[:, None]], 1)), ('f', FX)):
+    for nm, data in (('c', np.concatenate([C, ao[:, None]], 1)), ('f', FX[:, :4])):
         a = me.color_attributes.new(nm, 'FLOAT_COLOR', 'POINT')
         a.data.foreach_set('color', data.ravel())
     bm = bmesh.new()
@@ -567,6 +613,13 @@ def decimated(arrays, tris):
     me2.color_attributes['c'].data.foreach_get('color', cf)
     me2.color_attributes['f'].data.foreach_get('color', ff)
     cf, ff = cf.reshape(-1, 4), ff.reshape(-1, 4)
+    # What it is made of does not blend: each corner takes the surface of the full model's nearest.
+    tree = KDTree(len(P))
+    for i, p in enumerate(P):
+        tree.insert(p, i)
+    tree.balance()
+    near = [tree.find(p)[1] for p in Pf]
+    ff[:, 0], ff[:, 3] = FX[near, 0], FX[near, 3]
     I = np.array([tuple(p.vertices) for p in me2.polygons])
     return Pf, Nf, cf[:, :3], cf[:, 3], ff, I
 
@@ -581,7 +634,7 @@ def preview(path, arrays, eye=None, look=None, size=(640, 480), samples=20, lens
     a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
     a.data.foreach_set('color', np.concatenate([C, np.ones((len(C), 1))], 1).ravel())
     e = me.color_attributes.new('Fx', 'FLOAT_COLOR', 'POINT')
-    e.data.foreach_set('color', FX.ravel())
+    e.data.foreach_set('color', FX[:, :4].ravel())
     me.normals_split_custom_set_from_vertices(N.tolist())
     ob = bpy.data.objects.new('view', me)
     scene.collection.objects.link(ob)

@@ -3,7 +3,7 @@
 // hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
 import { isLandmarkChunk } from './landmarks.js';
-import { oceanGroundY, baseForGround, isSeaColumn } from './oceanProfile.js';
+import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.js';
 
 const CHUNK = 16;
 /** Chunks on a side of the square that has one great landmark (768 m). */
@@ -64,12 +64,17 @@ export function landmarkGrade(noise2D, column, x, z, ask, lair) {
 /** The ground a column ends at: its height, or on the shore its height blended with the seabed's. */
 const groundOf = ({ baseHeight, continent, n }) => oceanGroundY(baseHeight, n, continent);
 
+/** Whether a place is on the strand, where the sea's shelf is taking the land down: nothing is built there. */
+export const onStrand = (continent) => oceanBlend(continent) > 0.08;
+
 function siteAt(cx, cz, ask, lair) {
   if (!isLandmarkChunk(cx, cz)) return null;
   const x = cx * CHUNK + CHUNK / 2, z = cz * CHUNK + CHUNK / 2;
   if (Math.hypot(x - lair.x, z - lair.z) < LAIR_CLEAR_M) return null;
   if (ask.sea(x, z)) return null;
-  const y = groundOf(ask.raw(x, z));
+  const column = ask.raw(x, z);
+  if (onStrand(column.continent)) return null;
+  const y = groundOf(column);
   const surfaceY = Math.floor(y);
   return isSeaColumn(surfaceY) || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, x, z, y, surfaceY };
 }
