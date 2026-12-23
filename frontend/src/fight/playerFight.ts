@@ -560,6 +560,7 @@ export class PlayerFight {
       const { f } = this.known(e);
       if (!f.dead && f.side === 1) yield f;
     }
+    for (const { f } of this.greats) if (!f.dead && this.near.includes(f)) yield f; // as it stands before this player
   }
   private known(e: Mob): Foe {
     let k = this.foes.get(e.id as number);
