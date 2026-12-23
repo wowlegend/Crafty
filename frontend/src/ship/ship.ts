@@ -26,7 +26,7 @@ import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { NOBODY, askWheel, count, helm, lastShot, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
+import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
 import { showBall, showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
@@ -147,19 +147,21 @@ function leaveWheel(tell = true) {
   if (!rider.steering) return;
   rider.steering = rider.sure = false;
   rider.asked = performance.now();
-  if (tell) askWheel(false);
+  if (tell && !runsOn()) askWheel(false);
   travelPose.mode = null;
   travelPose.speed = travelPose.vx = travelPose.vz = 0;
   save();
   publish();
 }
+/** Let go of under way with the leader's page out of sight, she runs on here until she lies still, and only then is given back. */
+const runsOn = () => leaderAway() && Math.hypot(hull.vx, hull.vz) > 0.5;
 /** What the leader says of the wheel, against what this player's hands are doing. */
 function keepWheel() {
   mindTheWheel();
   const mine = helm() === me().id, waited = performance.now() - rider.asked;
   if (!rider.steering) {
     // Given back, and the word of it lost or crossed.
-    if (mine && (leadsWorld() || waited > 1500)) { rider.asked = performance.now(); askWheel(false); }
+    if (mine && !runsOn() && (leadsWorld() || waited > 1500)) { rider.asked = performance.now(); askWheel(false); }
     return;
   }
   if (mine) rider.sure = true;
@@ -589,7 +591,8 @@ export const shipDoor = Object.freeze({
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });
 shareShip({
-  hull, gun, call: comeTo,
+  hull, gun, call: comeTo, keep: save,
+  flies(dt) { stepGun(dt, null, false); },
   fly(at, v, left) {
     const b = gun.balls.find((x) => !x.on);
     if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.on = true; }
