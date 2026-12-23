@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { HYBRIDS } from '../../src/game/hybrids.ts';
 import { nametagFor } from '../../src/game/nametagData.js';
 import { VERB_BASE } from '../../src/game/verbMods.js';
 
@@ -24,6 +25,9 @@ describe('nametagFor', () => {
   });
   it('bound ally -> jade color, friendly read', () => {
     expect(nametagFor({ type: 'zombie', health: 50, maxHealth: 60, isAlly: true }, 10).color).toMatch(/3DFFB0|jade/i);
+  });
+  it('calls a fused hybrid by its name, not its id', () => {
+    for (const { id, name } of Object.values(HYBRIDS)) expect(nametagFor({ type: id, health: 1, maxHealth: 1, isAlly: true }, 10).text).toBe(name);
   });
   it('weakened hostile (<=30% HP) -> snareable jade tell (ported from the removed plane HealthBar)', () => {
     const tag = nametagFor({ type: 'zombie', health: 15, maxHealth: 60, passive: false, isAlly: false }, 10); // 0.25
