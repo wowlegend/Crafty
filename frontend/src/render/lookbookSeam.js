@@ -444,17 +444,22 @@ export function installLookbookSeam(win, {
       mob.snapSync = true; // a held world takes no damp step: copy the pose
       if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
       if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (mob.windupMs ?? WINDUP_MS);
-      if (moment === 'hit') mob.lookbookHit = true;
+      if (moment === 'hit' || moment === 'windup') mob.lookbookMoment = moment;
       _stage.mobs.push(mob);
-      if (moment === 'hit') {
-        mob.lastHit = performance.now();
+      if (mob.lookbookMoment) {
+        if (moment === 'hit') mob.lastHit = performance.now();
+        // A windup is renewed too: the clock it is planted on was read at the last frame, and the hold starts now, so on a
+        // machine that draws a frame a second the clock's next reading is already past it.
         // Renewed at the START of each frame, in the render loop's before-effect (ahead of every useFrame), so the look
         // reads a stamp of this frame: a stamp written after the loop is a frame old when the look reads it, and after a
         // frame longer than a second it is spent (render/feedbackGrammar.js hitSequence), so that frame draws no flash.
         if (!_stage.stopStamping && beforeFrame) {
           _stage.stopStamping = beforeFrame(() => {
             const t = performance.now();
-            for (const m of _stage.mobs) if (m.lookbookHit) m.lastHit = t;
+            for (const m of _stage.mobs) {
+              if (m.lookbookMoment === 'hit') m.lastHit = t;
+              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (m.windupMs ?? WINDUP_MS);
+            }
           });
         }
       }

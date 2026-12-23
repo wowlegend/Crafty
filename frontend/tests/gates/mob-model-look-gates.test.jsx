@@ -190,4 +190,20 @@ describe('the mounted MobModel draws an elite', () => {
       await elite.h.unmount();
     });
   }
+
+  it('a blood lord wears a crown of glowing crystal, stands taller, and looks at you with hotter eyes', async () => {
+    const eyes = (m) => { let c = null; m.traverse((o) => { if (o.isMesh && o.material?.isMeshBasicMaterial && !o.material.wireframe && !o.material.uniforms) c = o.material.color; }); return c; };
+    const plain = await mount('zombie');
+    const plainEye = eyes(plain.model).r;
+    const tall = (m) => new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).y;
+    const plainTall = tall(plain.model);
+    await plain.h.unmount();
+    const lord = await mount('zombie', { elite: 'bloodlord' });
+    const crystals = lord.parts.filter((o) => o.geometry.type === 'OctahedronGeometry');
+    expect(crystals.length).toBeGreaterThanOrEqual(7);
+    for (const o of crystals) { expect(o.castShadow).toBe(false); expect(o.material.emissive.r).toBeGreaterThan(5 * o.material.emissive.g); }
+    expect(tall(lord.model)).toBeGreaterThan(plainTall * 1.3);
+    expect(eyes(lord.model).r).toBeGreaterThan(plainEye * 1.5);
+    await lord.h.unmount();
+  });
 });

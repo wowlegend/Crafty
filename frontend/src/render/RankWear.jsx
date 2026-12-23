@@ -26,17 +26,21 @@ export function MobFeature({ f, coat, outline }) {
 
 const HEAD = new Set(['head', 'hood']);
 const CHEST = new Set(['chest', 'spine3', 'spine']); // the first of these a rig has
+const SKULL = 0.85; // this share of a head's vertices stand under its skull's top; the rest are spikes, which a crown sits among
 const measured = new WeakMap();
 const _v = new THREE.Vector3();
 
-/** The rest-pose box of the vertices `mesh` hangs mainly from a bone in `names`, in the body's frame. */
-function boneBox(mesh, names) {
+/** The rest-pose box of the vertices `mesh` hangs mainly from a bone in `names`, in the body's frame; their heights are
+ *  added to `ys`. */
+function boneBox(mesh, names, ys = null) {
   const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
   const box = new THREE.Box3();
   for (let i = 0; i < position.count; i++) {
     let best = 0;
     for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k;
-    if (names.has(mesh.skeleton.bones[skinIndex.getComponent(i, best)]?.name)) box.expandByPoint(_v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix));
+    if (!names.has(mesh.skeleton.bones[skinIndex.getComponent(i, best)]?.name)) continue;
+    box.expandByPoint(_v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix));
+    ys?.push(_v.y);
   }
   return box;
 }
@@ -48,11 +52,13 @@ export function wearDims(mesh) {
   if (d !== undefined) return d;
   const names = mesh.skeleton.bones.map((b) => b.name);
   const chestBone = [...CHEST].find((n) => names.includes(n));
-  const head = boneBox(mesh, HEAD), chest = chestBone ? boneBox(mesh, new Set([chestBone])) : new THREE.Box3();
+  const ys = [];
+  const head = boneBox(mesh, HEAD, ys), chest = chestBone ? boneBox(mesh, new Set([chestBone])) : new THREE.Box3();
+  const skullTop = ys.sort((a, b) => a - b)[Math.floor(ys.length * SKULL)];
   d = head.isEmpty() || chest.isEmpty() ? null : {
     chestBone,
     bodyW: chest.max.x - chest.min.x, bodyH: head.min.y, bodyD: 3 * ((head.min.z + head.max.z) / 2),
-    headW: head.max.x - head.min.x, headH: head.max.y - head.min.y, headD: head.max.z - head.min.z,
+    headW: head.max.x - head.min.x, headH: skullTop - head.min.y, headD: head.max.z - head.min.z,
     chestTop: chest.max.y, chestW: chest.max.x - chest.min.x, chestBack: chest.min.z,
   };
   measured.set(mesh.geometry, d);
