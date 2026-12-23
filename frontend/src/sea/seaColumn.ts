@@ -1,6 +1,6 @@
-// seaColumn.ts — the pirate sea a column at a time: what world/heightAt.js, the terrain worker and the far field ask of it.
+// seaColumn.ts — the pirate sea a column at a time: what world/heightAt.ts, the terrain worker and the far field ask of it.
 // Pure, and a function of the world's own noise (as missions/sites.ts is), so each of them is told the same sea. The places
-// in it, by name, are pirateSea.js's, which the page loads only when something is about to happen there.
+// in it, by name, are pirateSea.ts's, which the page loads only when something is about to happen there.
 //
 // heightAt asks seaAt (is this column the sea's, and how) and then either seaColumn (the open water and the islands, where
 // nothing of the world's own land shows) or coastColumn (the shore, where the world's land is brought down to meet it).
@@ -18,7 +18,7 @@ import type { Flat } from '../types/place.ts';
 import { armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, ease, islandAt, mix, seabedOff, smax, smin } from './seaLand.ts';
 
 const { sand: SAND, stone: STONE } = BLOCK_ID;
-/** What a foot stands on is the smooth surface, half a cell over a column's ground height (world/smoothMesher.js). */
+/** What a foot stands on is the smooth surface, half a cell over a column's ground height (world/smoothMesher.ts). */
 const FOOT = 0.5;
 /** A height over the still water, as the ground height of a column, and back. */
 const groundOf = (up: number) => SEA_LEVEL + up - FOOT;

@@ -1,6 +1,6 @@
 // pirateSea.ts — THE PIRATE SEA: a kilometre of open water with islands in it, and a cove on its home shore, that every
 // world has, as a record of its places by name. Pure, and the same for a world whoever asks. The water and the ground
-// themselves are seaColumn.js's, a column at a time; their shapes are seaLand.js's.
+// themselves are seaColumn.ts's, a column at a time; their shapes are seaLand.ts's.
 //
 // THE FRAME is missions/sites.ts's: local (x, z) with +z toward the Hearth, turned by quarter turns. A yaw here is a turn
 // about y for a model built with its bow, or its front, along the frame's -z: out to sea from the cove, and onto the beach

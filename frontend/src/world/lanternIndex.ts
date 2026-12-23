@@ -3,7 +3,7 @@
 // A lantern's state is its block (the W3-A task script's calls: no saved set of lit lights), and every lantern is one
 // the player placed, so the store's worldBlocks ("x_y_z" -> block id, every place and mine recorded) holds them all.
 // The store rebuilds this index wherever worldBlocks is replaced (setWorldBlocks: a place, a mine, a boss smash) and on
-// a load, so the lights (game/lights.js) read a list instead of scanning the edits.
+// a load, so the lights (game/lights.ts) read a list instead of scanning the edits.
 
 import type { Point } from '../types/place.ts';
 

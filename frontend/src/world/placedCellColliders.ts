@@ -19,7 +19,7 @@
 //  - a chunk whose mesh has landed, an empty one too, has answered while nothing is unindexed (`answered`): its trimesh, if
 //    it has one, is in the broad phase, so a ray that misses there misses ground that is not there. A column's own ray
 //    cannot tell that from a chunk not streamed in yet, and a load's hold read a corner column dug through the world as one
-//    (game/spawnPlacement.js cornersAnswer). Any unindexed collider holds every chunk back until the step: a frame at most.
+//    (game/spawnPlacement.ts cornersAnswer). Any unindexed collider holds every chunk back until the step: a frame at most.
 // Retirement goes by sequence: the click's update_block carries `seq`, the worker stamps every chunk_mesh with the last seq
 // it has applied (`editSeq`), and a mesh retires only its own chunk's cuboids with seq <= editSeq, so a mesh made for an
 // earlier message still in flight never retires a later cell. The worker keeps its last seq for as long as it lives, so

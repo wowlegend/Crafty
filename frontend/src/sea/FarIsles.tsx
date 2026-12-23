@@ -1,4 +1,4 @@
-// FarIsles.tsx — draws the pirate sea's islands past the loaded chunks (sea/farIsles.js), in the far field's own material:
+// FarIsles.tsx — draws the pirate sea's islands past the loaded chunks (sea/farIsles.ts), in the far field's own material:
 // its hole for the chunks on screen, its haze, its hour. They are built a few rows a frame, once, when the player first
 // comes within sight of the sea, and again only in another world.
 import { useEffect, useMemo, useRef } from 'react';

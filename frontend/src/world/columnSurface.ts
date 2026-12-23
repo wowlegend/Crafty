@@ -1,7 +1,7 @@
 // columnSurface.ts — what a world column's surface IS: its height, its climate biome and the blocks on top. The terrain
 // worker (which fills the voxels) and the main-thread climate sampler (footsteps, ambience, landmarks, the far field)
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
-// Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
+// Pure: the caller passes its own seeded noise2D (world/worldNoise.ts).
 import { pickBiome, type Biome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
@@ -59,7 +59,7 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   const biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
   let { surfaceBlock, secondaryBlock } = biome;
   if (block !== 0) {
-    surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.js)
+    surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.ts)
     secondaryBlock = block;
   } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;

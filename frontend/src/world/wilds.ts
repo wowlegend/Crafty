@@ -1,5 +1,5 @@
 // wilds.ts — how wild a world column is, and its climate. The home valley round the Hearth and the lair's arena are calm;
-// past them the wild lands' ranges, rivers and climate regions come in (world/heightAt.js shapes the land with these; the
+// past them the wild lands' ranges, rivers and climate regions come in (world/heightAt.ts shapes the land with these; the
 // pirate sea is placed by them, src/sea/). Pure: the caller passes its own seeded `noise2D`.
 
 import type { Flat } from '../types/place.ts';
@@ -11,7 +11,7 @@ export const HOME_CALM_OUTER = 1000;
 /** Metres from the Blight Heart: its arena stays the plain it was built on, ringed by the ranges. */
 export const LAIR_CALM_INNER = 150;
 export const LAIR_CALM_OUTER = 360;
-/** The lair's site (world/blightHeart.js blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
+/** The lair's site (world/blightHeart.ts blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
  *  so the worker's height formula has no game imports; tests/world/worldShape.test.js pins the two equal. */
 export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
 

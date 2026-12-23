@@ -2,7 +2,7 @@
 // it can tell an empty cell from a solid one: a footprint is sent as one `edit_cells` message, the worker changes only
 // the cells whose kind the edit changes (a block fills only air or water; a removal takes only a solid block) and replies
 // `cells_edited` with the cells it changed and the blocks it removed. The caller debits, records and credits only those
-// (world/placeAtHit.js, world/mineAtHit.js; DECISIONS 2026-10-31 items 230 and 270-272).
+// (world/placeAtHit.ts, world/mineAtHit.ts; DECISIONS 2026-10-31 items 230 and 270-272).
 
 import type { Point } from '../types/place.ts';
 import type { BrokenBlock, Drop, FromLand, ToLand } from './landMessages.ts';

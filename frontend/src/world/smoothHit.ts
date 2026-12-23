@@ -6,7 +6,7 @@
 //
 // Where a column meets a higher one, the surface over the lower column's edge rises past its top cell, and half a cell
 // behind the hit is still the air above it; where it meets a lower one, half a cell in front can still be the ground.
-// The column's natural top (climate.js, the worker's own column) settles those: the air cell just over the top steps down
+// The column's natural top (climate.ts, the worker's own column) settles those: the air cell just over the top steps down
 // to it, and the top steps up to the air over it, unless the player's own edits (store.worldBlocks: a placed block, or 0
 // where one was mined) say the cell is not what generation left.
 import { surfaceBlockAt } from './climate.ts';

@@ -46,7 +46,7 @@ export function boundingSphere(positions: Float32Array): [x: number, y: number, 
 
 /**
  * The mesher's arrays as the payload carries them. With smooth ground, `surfaceIndexCount` is where the cave triangles
- * start in `indices` and `sections` the section masks (world/caveCull.js); cube ground is not split, so all of it is
+ * start in `indices` and `sections` the section masks (world/caveCull.ts); cube ground is not split, so all of it is
  * surface and every section open.
  */
 export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, sections = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT).fill(ALL_JOINED) }: LandMesh & { sections?: Uint16Array }) {

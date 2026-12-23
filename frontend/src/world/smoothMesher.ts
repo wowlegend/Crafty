@@ -13,7 +13,7 @@
 // cube never stands on a gap. A cube in place of the ground near its column's natural top (GROUND_CUBE_DEPTH: the
 // Hearth's stone and the buildings' terraces, a block set in a dug cell) is ground to the field, but barely (CUBE_FIELD):
 // the ground beside it keeps its own shape up to the cube's side, where as air the cube pulled the surface down into a
-// trough up to three metres deep along the Hearth's edge, a wall to a mob (game/localPath.js STEP_UP); and where the cube
+// trough up to three metres deep along the Hearth's edge, a wall to a mob (game/localPath.ts STEP_UP); and where the cube
 // meets air the surface crosses near the cube's centre, inside it and out of sight behind the face the cube mesher draws.
 // Deeper, where a cube meets a cave or a room (a dungeon's walls, the bedrock), that surface would cut across each inner
 // corner as a bevel of smooth ground in the air, so a deeper cube stays air to the field. Not drawing the surface at a
@@ -42,9 +42,9 @@ const LIMIT = 1;
 const WATER = 9;
 /**
  * How many cells from a column's natural top down a cube in place of ground is ground to the field. It takes in the
- * Hearth's whole plinth (world/homeAnchor.js PLINTH_DEPTH, five under the cap): a cube under the window is air to the
+ * Hearth's whole plinth (world/homeAnchor.ts PLINTH_DEPTH, five under the cap): a cube under the window is air to the
  * field, and the surface the field draws between the two inside the stone reads to a column walked down from the sky as
- * a gap, the pad as a slab over it (game/mobFloor.js spawnGroundAt).
+ * a gap, the pad as a slab over it (game/mobFloor.ts spawnGroundAt).
  */
 const GROUND_CUBE_DEPTH = 6;
 /** The most a cube in place of ground holds to the field: against air (-1) the crossing lies within 0.05 of the cube's centre. */
@@ -178,7 +178,7 @@ const LAYER = SPAN * SPAN;
 // two columns differ, so the edges with a crossing are read off 32 at a time and nothing visits the rest.
 const COLUMN_WORDS = CHUNK_HEIGHT / 32;
 const GROUND_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
-/** Which air samples are joined to the sky (caveCull.js skyReach), laid out the same. */
+/** Which air samples are joined to the sky (caveCull.ts skyReach), laid out the same. */
 const SKY_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
 let fieldHeight = 0;
 /** What the last field meshed holds at sample (x, y, z), apron included: ground, air joined to the sky, or a cave's air. */

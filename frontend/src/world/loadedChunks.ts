@@ -7,7 +7,7 @@
 // The far field (world/FarField.jsx) draws land at the true surface everywhere and DISCARDS every fragment over a
 // loaded chunk, so real terrain and its impostor never overlap (QUEUE R3.9). It reads the set as a small R8 mask
 // around the player, rebuilt only when the set's version or the player's chunk changes.
-// The chunk size and chunkOf live in chunkLayout.js (the terrain worker needs them without this registry);
+// The chunk size and chunkOf live in chunkLayout.ts (the terrain worker needs them without this registry);
 // re-exported here so the streamer, block edits and the far-field mask keep one import.
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 export { CHUNK_SIZE, chunkOf };

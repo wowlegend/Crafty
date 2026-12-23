@@ -1,7 +1,7 @@
 // blockRecord.ts — the store's record of the player's block edits ("x_y_z" -> block id), in the order they were made.
 //
 // A Map keeps a key where it was first set, so a cell the player mined and then built on again would keep the mine's old
-// place. The siege's build anchor (night/buildMemory.js) reads the newest placements from the Map's end, so a placement
+// place. The siege's build anchor (night/buildMemory.ts) reads the newest placements from the Map's end, so a placement
 // deletes the key before it sets it: a wall raised on ground cleared earlier is the newest build, not an old one. Saves
 // keep the same entries; only their order changes.
 

@@ -2,7 +2,7 @@
 // thins at its edge into young trees; a birch grove or a stand of maples keeps to its own; plains hold lone trees and
 // the odd copse. All of it is read from the world's seeded noise and its column hash, so a seed grows one forest, in
 // any chunk order.
-// PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.js) and the climate.
+// PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
 import { computeHeight } from './heightAt.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
@@ -31,7 +31,7 @@ export function woodland(noise2D: Noise, x: number, z: number) {
   return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
 }
 
-// By flora (world/biomeTable.js): how likely a column is to root a tree at woodland `w`, and which tree from roll `r`
+// By flora (world/biomeTable.ts): how likely a column is to root a tree at woodland `w`, and which tree from roll `r`
 // with `g` the slow noise that keeps a grove to one kind.
 /** Up to where a roll means a tree, and which, in pairs. */
 type Odds = [number, TreeKind, number?, TreeKind?, number?, TreeKind?, number?, TreeKind?, number?, TreeKind?];
@@ -168,7 +168,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     if (y <= SEA_LEVEL || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
-    if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.js)
+    if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
     const wood = woodOf(block, s.biome.flora, y);
     if (!wood) continue;
     const w = woodland(noise2D, x, z);

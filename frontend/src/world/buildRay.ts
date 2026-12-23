@@ -3,7 +3,7 @@
 //
 // A RAY MUST SEE A CELL PLACED SINCE THE LAST STEP. Rapier answers world.castRay from a broad-phase BVH that only a world
 // step updates (rapier3d-compat 0.19.2), so a placed cell's cuboid and a rebuilt chunk's trimesh are missed by every ray
-// until the next step (world/placedCellColliders.js lists them as `unindexed`). Two clicks between one pair of frames
+// until the next step (world/placedCellColliders.ts lists them as `unindexed`). Two clicks between one pair of frames
 // aimed the second through the first click's new cell, at the ground behind it. So the query also casts against each of
 // those colliders by itself (Collider.castRayAndGetNormal reads the shape, not the BVH) and takes the nearer hit.
 // Lives here, not in Terrain.jsx, so a unit drives it with no terrain worker (tests/gates/build-ray-unindexed-gates.test.js).
@@ -26,7 +26,7 @@ const BUILD_REACH = 8.0;
  * The nearest solid hit along `ray` within `maxToi`: the world's query (the BVH), or a collider made since the last step,
  * whichever is nearer.
  *   flags, excludeBody, filter  the world query's filterFlags, filterExcludeRigidBody and filterPredicate
- *   unindexed                   the colliders made since the last world step (world/placedCellColliders.js), or undefined
+ *   unindexed                   the colliders made since the last world step (world/placedCellColliders.ts), or undefined
  *   groups                      the query's collision groups: LAND_ONLY reaches past buildings and towers
  */
 export function castRayNearest(
@@ -77,7 +77,7 @@ export interface BuildRayHit {
  * The single per-click build ray from the camera, or null on no hit.
  * NOTE (preserved quirk): multiplyScalar MUTATES `direction` to dir * toi, and the delete and place fallback offsets use
  * that scaled vector.
- *   unindexed  the colliders made since the last world step (world/placedCellColliders.js unindexed())
+ *   unindexed  the colliders made since the last world step (world/placedCellColliders.ts unindexed())
  */
 export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera: THREE.Camera, unindexed?: Iterable<RAPIER.Collider> | null): BuildRayHit | null {
   const playerRigidBody = useGameStore.getState().playerRigidBodyRef?.current;

@@ -3,7 +3,7 @@
 //
 //  - SKY REACH: which air is joined to the open sky, cell face to cell face, inside the chunk and its two columns of
 //    apron. A triangle on air that is not is a CAVE triangle, and the mesh lists those last (`surfaceIndexCount`,
-//    world/smoothMesher.js). Four in five of a chunk's ground triangles are.
+//    world/smoothMesher.ts). Four in five of a chunk's ground triangles are.
 //  - SECTION MASKS: for each 16 m of the chunk's height, which pairs of the section's six faces are joined through cells
 //    that are not solid (`sections`; Minecraft's cave culling). A walk from the camera's section, face to face through
 //    the masks, meets every section that can be seen.
@@ -123,7 +123,7 @@ const open = new Uint16Array(ROWS);
 const rowStack = new Int32Array(ROWS * CHUNK_SIZE), bitStack = new Int32Array(ROWS * CHUNK_SIZE);
 
 /**
- * The section masks of a chunk's blocks (chunkLayout.js voxelIndex), from y 0 up: bit pairBit(a, b) set where a path of
+ * The section masks of a chunk's blocks (chunkLayout.ts voxelIndex), from y 0 up: bit pairBit(a, b) set where a path of
  * air and water, cell face to cell face, joins faces a and b of the section.
  */
 export function sectionMasks(blocks: Uint8Array) {
