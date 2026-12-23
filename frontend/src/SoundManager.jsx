@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { makeNoise } from './audio/noise.js';
 import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
 import { createVoiceMaker } from './audio/voiceMaker.js';
+import { glide } from './audio/glide.js';
+import { steadyNoise } from './audio/noise.js';
 import { createMasterBus } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
@@ -45,6 +46,9 @@ export const useSounds = () => {
   return context;
 };
 
+/** The wind's share of its noise: a murmur under the music. */
+const WIND_LEVEL = 0.06;
+
 export const SoundProvider = ({ children }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
@@ -67,6 +71,9 @@ export const SoundProvider = ({ children }) => {
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
   const sfxVolume = useGameStore(state => state.sfxVolume ?? 1);
   const masterMuted = useGameStore(state => state.masterMuted || false);
+
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
 
   // The biome's wind: a looping noise voice whose filter and gain follow the ground the player stands on.
   const wind = useRef(null);
@@ -96,7 +103,7 @@ export const SoundProvider = ({ children }) => {
     try {
       const now = ctx.currentTime;
       const source = ctx.createBufferSource();
-      source.buffer = makeNoise(ctx, 2.0); source.loop = true;
+      source.buffer = steadyNoise(ctx, 2.0); source.loop = true;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass'; filter.frequency.setValueAtTime(900, now); filter.Q.setValueAtTime(0.7, now);
       const gain = ctx.createGain(); gain.gain.setValueAtTime(0, now);
@@ -109,8 +116,8 @@ export const SoundProvider = ({ children }) => {
         const pp = gameCamera?.position || playerPosition || { x: 0, z: 0 };
         const amb = ambienceAt(pp.x, pp.z);
         const t = ctx.currentTime;
-        filter.frequency.linearRampToValueAtTime(amb.cutoff, t + 2.0);
-        gain.gain.linearRampToValueAtTime(amb.gain * volume, t + 2.0);
+        glide(filter.frequency, amb.cutoff, t, 2);
+        glide(gain.gain, amb.gain * WIND_LEVEL * volumeRef.current, t, 2);
       }, 8000);
       wind.current = { source, filter, gain, timer };
     } catch (e) {
@@ -207,6 +214,7 @@ export const SoundProvider = ({ children }) => {
   // modules; only their commentary stayed, so this file documented an API it no longer contained and a
   // reader looking for those generators found paragraphs promising them.
 
+  /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
   const playSound = (soundName, playbackRate = 1) => {
     const voice = soundEnabled && audioContext.current ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;

@@ -19,6 +19,7 @@ const { Nametags } = await import('../../src/render/Nametags.jsx');
 const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
 
 const added = [];
@@ -71,6 +72,22 @@ describe('the mounted nametag stands at nametagY', () => {
     }
     expect(nametagY(mobs[0]), 'the presence twin: the spider keeps 2.4 m').toBe(NAMETAG_Y);
     expect(nametagY(mobs[1]), 'the ember zombie\'s crest raises its tag').toBeGreaterThan(NAMETAG_Y);
+    await h.unmount();
+  });
+
+  it('a captured frame names no one, a mob whose tag was already up included', async () => {
+    useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+    const e = addMob('zombie', 0);
+    const h = await mountR3F(<Nametags />);
+    await h.step(1);
+    expect(tagOf(h, e).length, 'SETUP: the zombie has no tag to hide').toBe(1);
+    try {
+      enterCaptureMode();
+      await h.step(1);
+      expect(tagOf(h, e).length).toBe(0);
+    } finally {
+      exitCaptureMode();
+    }
     await h.unmount();
   });
 
