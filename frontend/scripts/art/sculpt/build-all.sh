@@ -8,7 +8,8 @@ all="siltwarden:mob-siltwarden:2048:26000 duskhound:mob-duskhound:1024:11000 ox:
 skitterling:mob-skitterling husk:mob-husk bonepicker:mob-bonepicker emberhusk:mob-emberhusk mossbrute:mob-mossbrute
 settler_a:mob-settler-a settler_b:mob-settler-b smith:hub-smith guide:hub-guide merchant:hub-merchant healer:hub-healer
 storm_pup:pet-storm-pup:1024:15000 storm_youth:pet-storm-youth:1024:15000 storm_grown:pet-storm-grown:1024:15000
-dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:15000 storm_mother:pet-storm-mother:1024:15000 hand_r:hand-right:1024:9000 hand_l:hand-left:1024:9000"
+dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:15000 storm_mother:pet-storm-mother:1024:15000 hero_a:hero-a:1024:18000 hero_b:hero-b:1024:18000
+hero_c:hero-c:1024:18000 hero_d:hero-d:1024:18000 hand_r:hand-right:1024:9000 hand_l:hand-left:1024:9000"
 for pair in $all; do
   IFS=: read -r who name size tris <<EOF
 $pair
