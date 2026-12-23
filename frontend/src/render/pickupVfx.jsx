@@ -52,6 +52,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   // drop reads across the map.
   const beam = useMemo(() => rarityBeam(rarity), [rarity]);
   const color = beam.color;
+  const plain = rarity === 'common' || rarity === 'uncommon'; // what every fight leaves: a glint, and no light over it
 
   // M3-T3: the loot-drop glyph sprite painted a leading emoji from the (now
   // emoji-free) item name into a CanvasTexture. With item identity decoupled
@@ -85,7 +86,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   return (
     <group>
       <mesh ref={meshRef} castShadow>
-        <octahedronGeometry args={[0.25, 0]} />
+        <octahedronGeometry args={[plain ? 0.14 : 0.22, 0]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
@@ -97,7 +98,7 @@ export const LootDropRender = React.memo(({ entity }) => {
             toneMapped:false so the global Bloom blows it into a halo (the spellVfx outer-glow
             technique). Nested under the gem so it tracks its position; the up-close "it glows"
             tell that reads from any angle (the beam is the across-map tell). */}
-        <mesh>
+        <mesh visible={!plain}>
           <sphereGeometry args={[beam.auraRadius, 16, 16]} />
           <meshBasicMaterial
             color={color}
@@ -110,7 +111,7 @@ export const LootDropRender = React.memo(({ entity }) => {
         </mesh>
       </mesh>
 
-      <mesh ref={beamRef}>
+      <mesh ref={beamRef} visible={!plain}>
         <cylinderGeometry args={[0.08, 0.25, beam.height, 8, 1, true]} />
         <meshBasicMaterial
           color={color}

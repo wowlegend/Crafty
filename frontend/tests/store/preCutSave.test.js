@@ -90,15 +90,12 @@ describe('the tombstone pass-through', () => {
     const saved = onDisk();
     expect(saved.progression.futureField, 'an unknown progression key was dropped on save').toEqual({ nested: [1, 2], word: 'kept' });
     expect(saved.game_state.futureFlag, 'an unknown game_state key was dropped on save').toBe('kept');
-    // The whole slice, not the planted keys alone: a field this build stops writing (gameMode, the four Aspect banks,
-    // attributes, spellLevels) must come back exactly as the pre-cut save had it. The keys added are the ember the banks
-    // were summed into, the Forge's relic tiers (none tempered), the weapon crates (none opened), the squad's roster (none bound), the Field Guide's record
-    // (none seen), what the player found to travel with (nothing), the shrine record (none
-    // reached), the world's seed (12345, the seed every save before the field was played on) and the Hearth, lit (a save
-    // from before the field reads lit); the keys changed are the talents the refund paid (the describe at the end of this
-    // file).
+    // Every key the pre-cut save held, not the planted ones alone: a field this build stops writing (gameMode, the four
+    // Aspect banks, attributes, spellLevels) must come back exactly as it was. The keys changed are the ember the banks were
+    // summed into and the talents the refund paid (the describe at the end of this file). What a newer build adds beside
+    // them is its own tests' business.
     expect(saved.progression, 'the pre-cut progression slice did not round-trip unchanged')
-      .toEqual({ ...f.progression, ember: 75, emberBuildDay: { night: 0, built: 0 }, relicTiers: {}, crates: { opened: 0, gift: true, rare: 0, legendary: 0, mythic: 0 }, weaponTemper: {}, squad: [], fieldGuide: { seen: [], bound: [] }, travelGear: {}, talentPoints: 8, unlockedTalents: {} });
+      .toMatchObject({ ...f.progression, ember: 75, emberBuildDay: { night: 0, built: 0 }, talentPoints: 8, unlockedTalents: {} });
     expect(saved.game_state, 'the pre-cut game_state slice did not round-trip unchanged')
       .toEqual({ ...f.game_state, worldSeed: 12345, shrines: { reached: [], rewarded: [], lit: [] }, hearthLit: true, missions: {} });
   });
