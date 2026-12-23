@@ -70,6 +70,12 @@ describe('two browsers in one world', () => {
     expect(host.said).toContainEqual(['join', 1, undefined]);
   });
 
+  it('a friend whose page falls behind is told less often, and one on a good link is not', () => {
+    const told = (rtt) => { let n = 0; const real = net.a.sendFast; net.a.rtt = rtt; net.a.sendFast = (b) => { n += 1; real(b); }; run(2000); net.a.sendFast = real; return n; };
+    expect(told(120)).toBeGreaterThan(28);
+    expect(told(3000)).toBeLessThan(7);
+  });
+
   it('walks smoothly between packets', () => {
     const seen = guest.play.friends[0];
     let last = seen.x, worst = 0;

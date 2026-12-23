@@ -38,7 +38,14 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
   let parts = [];
   let size = 0;
   fast.binaryType = 'arraybuffer';
-  const link = { rtt: 0, onMessage: null, onFast: null, onClose: null };
+  // What comes before anyone listens waits: the first word can arrive with the opening itself, ahead of the news of it.
+  const early = [];
+  let hear = null;
+  const link = {
+    rtt: 0, onFast: null, onClose: null,
+    get onMessage() { return hear; },
+    set onMessage(fn) { hear = fn; while (hear && early.length) hear(early.shift()); },
+  };
 
   const finish = () => {
     if (closed) return;
@@ -76,7 +83,7 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     size = 0;
     let msg = null;
     try { msg = JSON.parse(text); } catch { return; }
-    if (msg && typeof msg === 'object' && typeof msg.t === 'string') link.onMessage?.(msg);
+    if (msg && typeof msg === 'object' && typeof msg.t === 'string') { if (hear) hear(msg); else if (early.length < 100) early.push(msg); }
   };
   fast.onmessage = ({ data }) => {
     heardAt = now();
@@ -111,6 +118,11 @@ function connection(iceServers) {
   const safe = pc.createDataChannel('safe', { negotiated: true, id: 0 });
   const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
   const link = makeLink({ safe, fast, end: () => pc.close() });
+  /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
+  link.wire = async () => {
+    const pair = [...(await pc.getStats()).values()].find((r) => r.type === 'candidate-pair' && r.nominated);
+    return { ms: Math.round((pair?.currentRoundTripTime ?? 0) * 1000), waiting: [safe.bufferedAmount, fast.bufferedAmount] };
+  };
   pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') link.close(); });
   return { pc, link };
 }
