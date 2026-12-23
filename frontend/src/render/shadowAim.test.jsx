@@ -132,8 +132,8 @@ describe('the shadow map over the world', () => {
 
   it('the WebGPU cascades too: the farthest, whose texels are the widest, turns twice a second and not at every redraw', async () => {
     const sun = await sunAt('high', MORNING, () => FAR, { cascades: true });
-    const drawn = await sun.frames(240);
-    expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(80);
+    const drawn = await sun.frames(240); // four seconds: the farthest is drawn ten times in each (shadowSchedule.js cascadesDue)
+    expect(drawn.length, 'SETUP: the cascades were not redrawn as a mob makes them').toBeGreaterThan(30);
     const moved = drawn.slice(1).filter((d, i) => slid(sun.texel(drawn[i].matrix, FAR), sun.texel(d.matrix, FAR)) > 0.001);
     expect(moved.length, `the edges moved on ${moved.length} of ${drawn.length} redraws`).toBeLessThanOrEqual(8);
     expect(moved.length, 'the sun stood still, so its shadows never turn').toBeGreaterThan(0);

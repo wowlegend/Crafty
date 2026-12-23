@@ -51,6 +51,6 @@ jobs:
       - run: |
           git config user.name 'crafty guard'
           git config user.email 'actions@users.noreply.github.com'
-          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results" 3
+          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results"
         env:
           GH_TOKEN: ${{ github.token }}

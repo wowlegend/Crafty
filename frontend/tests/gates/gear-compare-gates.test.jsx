@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { Inventory } from '../../src/ui/GamePanels.jsx';
+import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore, EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
 import { gearStatRows, STAT_ORDER } from '../../src/game/gearCompare.js';
 
@@ -73,9 +73,9 @@ describe('gearStatRows — the comparison is over the UNION of both stat sets', 
 describe('the inspector RENDERS the loss, not just computes it', () => {
   /** Hover an inventory tile to open the inspector on it. */
   const hover = (item) => {
-    const tile = document.querySelector(`[title="${item}"]`);
+    const tile = document.querySelector(`[data-item="${item}"]`);
     expect(tile, `no inventory tile for "${item}"`).toBeTruthy();
-    fireEvent.mouseEnter(tile);
+    fireEvent.focus(tile);
   };
 
   it('hovering an Iron Helmet while wearing a Golden Crown shows the intellect loss on screen', () => {

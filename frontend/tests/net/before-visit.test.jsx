@@ -43,10 +43,11 @@ describe('the host\'s world, kept as it was when friends came in', () => {
     const id = visited();
     wreck();
     expect(new Map(saves.readWorld(id).world_data.blocks).get('1_40_1'), 'SETUP: the wreck was not saved').toBe(0);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     useGameStore.setState({ coins: 30 }); // not saved yet
     render(<WorldManager onClose={() => {}} />);
     fireEvent.click(screen.getByTestId(`world-put-back-${id}`));
+    expect(reload, 'one press and no question').not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(`world-put-back-yes-${id}`));
     expect(reload).toHaveBeenCalledTimes(1);
     S().saveActiveWorld(AT); // the page saves as it goes
     useGameStore.setState(useGameStore.getInitialState(), true);

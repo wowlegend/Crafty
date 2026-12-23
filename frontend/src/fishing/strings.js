@@ -1,7 +1,7 @@
 // strings.js: fishing's words, merged into the table when its chunk installs.
 export const FISHING_STRINGS = Object.freeze({
   en: {
-    'fish.prompt': 'Fish', 'fish.away': 'It got away', 'fish.snapped': 'The line snapped! Let go while it runs',
+    'act.fish': 'Fish', 'fish.away': 'It got away', 'fish.snapped': 'The line snapped! Let go while it runs',
     'fish.first': 'First catch!', 'fish.record': 'Your biggest yet!', 'fish.cm': '{cm} cm', 'fish.coins': '+{coins} coins',
     'fish.tab': 'Fish', 'fish.none': 'Not caught yet', 'fish.best': 'Longest {cm} cm. Caught {n}', 'fish.count': '{n} of {total} caught',
     'fish.in.river': 'In rivers', 'fish.in.any': 'In any water', 'fish.in.off': 'Off the beach', 'fish.in.deep': 'In deep water',
@@ -14,7 +14,7 @@ export const FISHING_STRINGS = Object.freeze({
     'fish.soggyboot': 'A soggy boot', 'fish.corkedbottle': 'A corked bottle, with coins inside',
   },
   'zh-CN': {
-    'fish.prompt': '钓鱼', 'fish.away': '它跑掉了', 'fish.snapped': '鱼线断了！它冲的时候要松手',
+    'act.fish': '钓鱼', 'fish.away': '它跑掉了', 'fish.snapped': '鱼线断了！它冲的时候要松手',
     'fish.first': '第一次钓到！', 'fish.record': '你钓过最大的！', 'fish.cm': '{cm} 厘米', 'fish.coins': '+{coins} 金币',
     'fish.tab': '鱼', 'fish.none': '还没钓到', 'fish.best': '最长 {cm} 厘米，共 {n} 条', 'fish.count': '已钓到 {n}/{total} 种',
     'fish.in.river': '在河里', 'fish.in.any': '任何水域', 'fish.in.off': '离岸稍远', 'fish.in.deep': '在深水里',

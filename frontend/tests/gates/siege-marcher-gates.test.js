@@ -4,7 +4,7 @@ import { MARCHER_SENSE_M, marching } from '../../src/game/mobArchetypes.js';
 import { ROUT, routPoint } from '../../src/night/siegeDirector.js';
 
 /**
- * A SIEGE MARCHER KEEPS TO THE HEARTH UNTIL IT IS STRUCK, driven through the real worker tick (src/workers/ai.worker.js).
+ * A SIEGE MARCHER KEEPS TO THE HEARTH UNTIL IT IS STRUCK, driven through the real worker tick (src/workers/ai.worker.ts).
  * J1 on 561c11e8 played a night with 100 s engaged and the flame never moved: every marcher that passed within 6 m of a
  * player on the march line turned on them, and the pack alert pulled the rest of its wave.
  *
@@ -19,7 +19,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
 const PY = 50;

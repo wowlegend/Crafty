@@ -12,7 +12,7 @@ import { makeQuestSpine, OFFER_TAKE_MS } from '../../src/night/questSpineRun.js'
 import { SpineCard, SpineObjective } from '../../src/night/questSpineViews.jsx';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { QuestTracker } from '../../src/QuestSystem.jsx';
+import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { setNetRole } from '../../src/net/role.js';
 
 /**
@@ -184,14 +184,14 @@ describe('the save', () => {
 });
 
 describe('on screen', () => {
-  it('the card shows Pike\'s offer and the way to take it; the tracker leads with the beat', () => {
+  it('the card shows Pike\'s offer and the way to take it; the objective line leads with the beat', () => {
     useGameStore.setState({ spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
     talkTo('guide');
-    render(<><SpineCard /><QuestTracker quests={[]} /></>);
+    render(<><SpineCard /><ObjectiveLine quests={[]} /></>);
     const card = screen.getByTestId('spine-card');
     expect(card.textContent).toContain('Old Pike the Warden');
     expect(card.textContent).toContain('Cut one down');
     expect(card.textContent).toContain('Talk (G) again to take it on.');
-    expect(screen.getByTestId('spine-objective').textContent).toBe('The first horror · talk to Old Pike the Warden');
+    expect(screen.getByTestId('spine-objective').textContent).toBe('talk to Old Pike the Warden');
   });
 });
