@@ -1,0 +1,12 @@
+# The statues hold secrets, and nothing points at them
+
+The land between the missions had seven carved statues and nothing to do at them. Each kind now gets one thing to find,
+built whole before the next. The owl is first: from dusk its eyes open and light a golden mouse in the grass; it runs three
+times, the owl's eyes follow, and it goes to ground where a chest comes up.
+
+- **No card, no compass needle.** Its eyes show from 240 m after dark; that is the invitation. A line says it is asleep by day.
+- **The prize is a choice of runes**, once a world for each kind of statue, and coins at the others: the world has no end
+  of owls, and a rune at each would outrun levelling.
+- **Nothing is stored but a count** (`missions.secrets`, by the statue's chunk). Where the mouse hides comes from the
+  world's seed, so friends chase one mouse. The leader counts; each browser pays its own player.
+- Code: `src/missions/secrets/`. The next statue is a file beside `owl.ts`.
