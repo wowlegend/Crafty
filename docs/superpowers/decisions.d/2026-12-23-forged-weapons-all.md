@@ -14,3 +14,5 @@
 - **A pair of knives is one in each fist,** and the left one takes every other cut: the right hand's stroke in a mirror, so there is one
   authored cut and both knives stay in frame at any window shape. The block in the left hand gives way to it; the hotbar still shows it.
 - **Steel mirrors a hazed land.** The sky it reflects had bare warm earth below the horizon, and a blade turned that way read as brown iron.
+- **A friend's hands hold the same models** (`render/HeldOutside.tsx`), hung on the hand bones. The painted swords knew four names, so a
+  friend with a crate weapon was shown with a wand. The world has no environment light, so each of these materials is handed the held sky.

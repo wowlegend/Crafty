@@ -20,7 +20,7 @@ export function CrateFilm({ open, light, className = '' }: { open: boolean; ligh
     <div className={`relative aspect-square ${className}`} aria-hidden="true">
       <i className="absolute inset-0" style={{ backgroundImage: `url(${filmUrl})`, backgroundSize: strip, backgroundPosition: at, transition: `background-position ${run}` }} />
       <i className={`absolute inset-0 ${open ? '' : 'animate-pulse'}`} style={glow(light, 1)} />
-      {open && <i className="absolute inset-0 mix-blend-screen" style={glow('#fff', 0.28)} />}
+      <i className="absolute inset-0 mix-blend-screen" style={glow('#fff', open ? 0.28 : 0)} />
     </div>
   );
 }
