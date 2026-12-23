@@ -120,6 +120,28 @@ describe('a wall stops a monster\'s blow', () => {
   });
 });
 
+describe('a double swipe', () => {
+  it('lands with both hands on whoever stands there', async () => {
+    for (const type of ['zombie', 'emberhusk']) {
+      foe(type, 2, 0.5);
+      const hits = (await stand(builtLand(), [0.5, 0.5], 40)).filter((h) => h.kind === 'melee');
+      expect(hits.some((h, i) => i && h.at - hits[i - 1].at < 500), `SETUP: the ${type} never struck twice`).toBe(true);
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+      useGameStore.setState({ isAlive: true, maxHealth: 1e6, playerHealth: 1e6, _spawnTime: 0, damageLockouts: {}, isPlayerInvincible: null });
+      let felt = 0;
+      for (const h of hits) {
+        vi.setSystemTime(1e9 + h.at);
+        const had = useGameStore.getState().playerHealth;
+        was.damagePlayer(h.n, h.kind, [2, 0, 0.5], h.key);
+        if (useGameStore.getState().playerHealth < had) felt++;
+      }
+      vi.useRealTimers();
+      expect([type, felt]).toEqual([type, hits.length]);
+      ecs.remove(mobs.pop());
+    }
+  });
+});
+
 describe('an archer', () => {
   it('with a wall between you comes round it and shoots', async () => {
     const screen = [];
