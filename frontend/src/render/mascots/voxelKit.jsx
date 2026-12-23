@@ -8,6 +8,7 @@ const RIM_S = RIM.strength;
 
 // A toon voxel cube — one <mesh> = one cube, with the shared 2-band toon material +
 // rim. `size` is a scalar or [w,h,d].
+/** @param {import('@react-three/fiber').ThreeElements['mesh'] & { size?: number | readonly [number, number, number], color?: string, rim?: number }} props */
 export function Cube({ position, rotation, size = 1, color, rim = RIM_S, ...props }) {
   const s = Array.isArray(size) ? size : [size, size, size];
   return (
