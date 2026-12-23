@@ -12,6 +12,25 @@ import { itemName } from './menu/names.js';
 
 /** How long a toast is on screen, ms; a repeat inside it is dropped (the dedupe window is one toast's life). */
 export const TOAST_MS = 4000;
+/** A loot line's life: a glance. */
+export const LOOT_MS = 2600;
+export const lifeOf = (n) => (n.type === 'loot' ? LOOT_MS : TOAST_MS);
+
+/** PURE. The notice on screen that `n` joins instead of standing under it, or null: a loot line joins the loot line of its
+ *  own kind, so a fight's drops read as one line. */
+export const joins = (shown, n) => (n.type === 'loot' && Array.isArray(n.vars?.items) && shown.findLast((x) => x.key === n.key && x.type === 'loot')) || null;
+/** PURE. `into` with `n`'s things added. */
+export const joined = (into, n) => ({ ...into, vars: { ...into.vars, items: [...into.vars.items, ...n.vars.items] } });
+
+/** How many different things one line names; the rest are a number. */
+const NAMED = 3;
+/** PURE. A list of names as a line says it: each once with its count, the newest first, and the rest as a number. */
+export function tally(names, t) {
+  const counts = new Map();
+  for (const name of names) { const n = (counts.get(name) ?? 0) + 1; counts.delete(name); counts.set(name, n); }
+  const said = [...counts].reverse().map(([name, n]) => (n > 1 ? `${name} \u00d7${n}` : name));
+  return [...said.slice(0, NAMED), ...(said.length > NAMED ? [`+${said.length - NAMED}`] : [])].join(t('notice.listSep'));
+}
 
 /** PURE. A notification from what a caller hands addNotification: a dictionary key (with `vars`) or a plain string. Its
  *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none, and neither has a key raised with
@@ -34,9 +53,9 @@ export const admits = (recent, dedupe, now, windowMs = TOAST_MS) => {
 
 /** A var as shown: a `{ key, vars }` value (a name: a boss, a quest, a reward) translated by `t`, its own vars first, or
  *  its `or` where no table holds the key yet (the menu's lines come with its chunk); a list joined with the language's
- *  separator; and under `item` or `items`, what the bag calls a thing by its name. */
+ *  separator, things in it counted (tally); and under `item` or `items`, what the bag calls a thing by its name. */
 const shownVar = (v, t, name) => {
-  if (Array.isArray(v)) return v.map((x) => shownVar(x, t, name)).join(t('notice.listSep'));
+  if (Array.isArray(v)) { const all = v.map((x) => shownVar(x, t, name)); return name === 'items' ? tally(all, t) : all.join(t('notice.listSep')); }
   if (v && typeof v === 'object' && typeof v.key === 'string') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }
   return typeof v === 'string' && (name === 'item' || name === 'items') ? itemName(t, v) : v;
 };
