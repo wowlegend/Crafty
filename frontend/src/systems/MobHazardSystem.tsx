@@ -17,7 +17,7 @@ import type { Blocked, Hazard, HazardSink, HazardWorld } from '../game/mobHazard
 import type { FloorAt } from '../game/mobFloor.ts';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
 import { footstepTypeAt } from '../world/climate.js';
-import { SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
+import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
 import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
 import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
@@ -165,7 +165,7 @@ function take(g: Stage, h: Hazard, floorAt: FloorAt | null) {
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + s.seed * 6, d = h.r * 0.8 * Math.sqrt((i + 0.3) / n);
       const x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d;
-      writePuff(g, (slot - MARK_CAP) * TONGUES + i, PUFF.tongue, x, floorOr(floorAt, x, z, h.y) - 0.06, z, 0, 0, 0, 0,
+      writePuff(g, (slot - MARK_CAP) * TONGUES + i, PUFF.tongue, x, floorOr(floorAt, x, z, h.y) + DECAL_LIFT - 0.08, z, 0, 0, 0, 0,
         (0.8 + rnd() * 0.75) * (1.2 - 0.55 * (d / h.r)), 0, 1, 1, 1, h.ttlMs / 1000, born);
     }
   }
