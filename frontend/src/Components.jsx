@@ -1774,7 +1774,7 @@ export const Player = ({ isWorldBuilt }) => {
     titleViewBegin(state.camera);
     stepPlayer(state, frameDelta);
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
-    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.

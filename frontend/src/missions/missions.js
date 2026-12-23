@@ -12,7 +12,8 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
-import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
+import { players } from '../net/players.js';
+import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
@@ -52,6 +53,9 @@ export function makeMissions(deps) {
     return null;
   };
 
+  /** Whether the player has been told of a mission or walked into it. */
+  const known = (run) => { const r = run.record?.(); return !!r && (r.heard || r.seen); };
+
   /** @type {import('./types.ts').MissionDoor} */
   const door = {
     waterFace: (x, y, z) => {
@@ -66,6 +70,14 @@ export function makeMissions(deps) {
     flashFx: sunstone.fx,
     clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
     ward: wardHere,
+    fills: builtAt,
+    /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
+     *  Hearth. Only while everyone is, and never the night. */
+    holdsDay() {
+      const s = getState();
+      if (!s.missionHere || s.isDay === false) return false;
+      return players().every((p) => all.some((run) => { const r = run.record?.(), c = run.middle(); return r?.seen && !r.done && c && Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M); }));
+    },
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.
       if (hit && blocks?.get(hit.targetCoords) > 0) return false;
@@ -78,13 +90,12 @@ export function makeMissions(deps) {
     stones: again.stones,
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
-    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
+    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { if (!known(run)) continue; const m = run.mark?.(); if (m) return m; } return null; },
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) {
-        const r = run.record?.();
-        if (r && !r.done && (r.heard || r.seen)) return { id: run.id, at: run.mark?.() ?? null };
+        if (known(run) && !run.record().done) return { id: run.id, at: run.mark?.() ?? null };
       }
       return null;
     },
