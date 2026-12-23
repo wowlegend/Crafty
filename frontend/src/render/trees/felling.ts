@@ -43,8 +43,15 @@ interface Fall {
   mesh: Fading | null; logs: Log[] | null; done: number; shed: number;
 }
 
-/** The colours of what a kind sheds. */
-const LEAVES: Record<string, string> = { oak: '#4f8a2c', birch: '#8fae3a', maple: '#c9622b', pine: '#2f5d43', snowpine: '#d9e6f2', jungle: '#3c7f35', acacia: '#7f9a3a', willow: '#7ea04a', palm: '#6b9a3c', snag: '#6b5a48', sapling: '#6fa03c', great: '#c9a13a', coral: '#e08a7a', coralbare: '#c9a39a' };
+/** What a grown tree sheds: the middle colour of its leaves, or of its bark when it has none. */
+function leafColour({ look }: Grown) {
+  const c = [0, 0, 0];
+  let n = 0;
+  for (const leaf of [true, false]) {
+    for (let i = 0; i < look.length && !(n && !leaf); i += 16 * 7) if (look[i + 13] > 127 === leaf) { n += 1; for (let k = 0; k < 3; k++) c[k] += (look[i + 4 + k] / 255) ** 2; }
+  }
+  return `#${new THREE.Color(c[0] / n, c[1] / n, c[2] / n).multiplyScalar(1.25).getHexString()}`;
+}
 
 export function createFelling({ grownOf, one, add, remove, around }: {
   grownOf(shape: string): readonly Grown[] | null | undefined;
@@ -106,7 +113,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
       const rests = new THREE.Vector3(hinge.x + dir[0] * (girth + 0.25), 0, hinge.z + dir[1] * (girth + 0.25));
       rests.y = Math.min(hinge.y, (around.ground(rests.x, rests.z) ?? y) + girth * 0.9);
       const big = Math.min(2.5, tree.tall / 10);
-      falls.push({ tree, colour: LEAVES[tree.kind], dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, done: 0, shed: 0 });
+      falls.push({ tree, colour: '#5f8a3a', dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, done: 0, shed: 0 });
       around.crack({ x, y: hinge.y, z }, big);
       if (falls.length > 6) drop(falls[0]);
     },
@@ -119,6 +126,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
           if (!mesh) { if ((f.done += dt) > 3) drop(f); continue; } // its shape never came: its stump says it all
           mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.name = 'felled-tree';
           add(f.mesh = mesh);
+          f.colour = leafColour(grown!);
         }
         if (f.mesh) {
           const was = f.angle;
