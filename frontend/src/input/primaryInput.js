@@ -43,7 +43,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   const pressPrimary = (button, source, at) => {
     presses[source] = (presses[source] || 0) + 1;
     // A line in the water has the hands: the press strikes and reels (fishing/fishing.js).
-    if (button === 0 && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
+    if (button === 0 && isInputLive() && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
     const verb = performVerb(button);
     verbs[source] = verb ?? null;
     const st = getState();

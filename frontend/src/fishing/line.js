@@ -32,6 +32,8 @@ export function cast(dist, prey, roll) {
   };
 }
 
+const LATE_S = 0.7;
+
 const to = (c, phase) => { c.phase = phase; c.t = 0; };
 const over = (c, end) => { to(c, 'done'); c.end = end; };
 
@@ -48,7 +50,12 @@ export function pressLine(c, roll) {
     startRun(c, roll);
     return 'hooked';
   }
-  if (c.phase === 'wait') { over(c, 'in'); return 'in'; }
+  if (c.phase === 'wait') {
+    // Struck at a nibble, or a moment after the bite was missed: the line stays in for the next.
+    if (c.dip > 0 || (!c.second && c.t < LATE_S)) return null;
+    over(c, 'in');
+    return 'in';
+  }
   return null;
 }
 

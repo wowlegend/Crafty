@@ -134,6 +134,15 @@ export function talkToNearest(store) {
   return 'trade';
 }
 
+/** Whether a press of the talk verb here is already somebody's: a villager's, the cold Hearth's, an unlit shrine's. */
+export function talkIsTaken(store) {
+  const p = playerPoint(store.gameCamera?.position);
+  if (!p) return true;
+  const cold = !store.hearthLit || !(store.hearthFlame > 0);
+  return (cold && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE)
+    || !!nearestVillager(p.x, p.z) || !!unlitShrineNear(p.x, p.z, store.litShrines);
+}
+
 /** Did talking open a panel (so the caller yields input to it)? */
 export const talkOpenedPanel = (result) => result === 'forge' || result === 'trade';
 
