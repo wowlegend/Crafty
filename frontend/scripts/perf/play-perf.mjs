@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight] [--passes] [--busy]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight] [--passes] [--busy] [--scripts]
 //        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -32,6 +32,7 @@ import { CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage,
 import { SCENES } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { passTable } from './_gpuPasses.mjs';
+import { timeCallbacks, callbackCosts } from './_scriptCosts.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -227,6 +228,11 @@ async function measurePlay(browser, url, report) {
       if (!ONLY.has(name)) continue;
       report[name] = await play(p, SCENES[name], profile);
       if (name === 'walk') report.walk.end = (await p.page.evaluate(viewReading)).at;
+      if (name === 'night' && has('--scripts')) {
+        await p.page.evaluate(timeCallbacks);
+        await delay(SCENE_S * 1000);
+        console.log(`   script in a crowded night, ${report.build} ${TIER}: ${await p.page.evaluate(callbackCosts)}`);
+      }
       if (name === 'night') report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
     }
     if (ONLY.has('stream')) {

@@ -54,3 +54,5 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - A block is set down with the free hand at arm's length. It was the press of a button with the sword hand, and from behind nothing showed.
 - The Silt Warden and the Gloam have packs too, with moves for what their missions do to them (`src/render/recorded.ts`): `wake` while they are held still before the
   first blow, `crack` as what they wear breaks, and the Warden's `stamp`, whose feet land as its wave leaves them. `wear.py` leaves out joints a body lacks: stone has no neck.
+- Over the edge of a paving a foot stays level with the other (`onTheEdge` in `life.ts`): the hips went down after it, and the hero stood at the gate with one knee up. A foot that a
+  landing left wide comes back with a small step. The body turns to the way it goes only while the player steers it: after a swing on a hillside it slipped back a step and turned round.

@@ -15,7 +15,7 @@ const husk = (z: number, more: Partial<Mob> = {}) => { const e = ecs.add({ isMob
 function fighter(style: Style = 'sword') {
   const f = new PlayerFight(), struck: number[] = [];
   f.kit = { style, moves: KITS[style] } as unknown as Kit;
-  f.books = { hurt: (e) => { struck.push(e.id as number); return null; }, swung: () => false };
+  f.books = { hurt: (e) => { struck.push(e.id as number); return null; }, swung: () => false, over: () => {} };
   f.afoot(true);
   const run = (seconds: number, fps = 60) => { for (let t = 0; t < seconds; t += 1 / fps) f.step(1 / fps, HERE, 0, 0, 0, 0); };
   run(0.05);
@@ -25,15 +25,17 @@ beforeEach(() => { mobs = []; });
 afterEach(() => { for (const e of mobs) ecs.remove(e); });
 
 describe('a full charge', () => {
-  it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate', (style) => {
+  it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate, and is over after that and not before', (style) => {
     const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
     for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
       // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
-      f.books = { ...f.books!, swung: () => { if (whole) struck.push(e.id as number); return whole; } };
+      const metBy: number[] = [];
+      let on = false;
+      f.books = { ...f.books!, swung: () => { on = true; if (whole) struck.push(e.id as number); return whole; }, over: () => { if (on) metBy.push(struck.length); on = false; } };
       f.press('heavy');
       run(2.5, fps);
-      expect([fps, struck.length]).toEqual([fps, 1]);
+      expect([fps, struck.length, metBy]).toEqual([fps, 1, [1]]);
     }
   });
 });

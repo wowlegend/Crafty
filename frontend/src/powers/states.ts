@@ -194,7 +194,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
     case 'void': {
       if (hanging(e, now) || holds(e.steadyUntil, now)) return null;
       if (!fill(e, el, amount, now)) return null;
-      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { e.looseUntil = now + 5000; w.show('lift', e, { size: 0 }); return null; }
+      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { w.show('lift', e, { size: 0 }); return null; }
       if (!lit(e, now)) e.stateSize = 1;
       e.liftedUntil = now + HANG_MS;
       e.steadyUntil = e.liftedUntil + FIRM_MS;
