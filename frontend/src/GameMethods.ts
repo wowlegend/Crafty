@@ -5,6 +5,7 @@
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
+import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
@@ -61,6 +62,9 @@ interface Methods {
   // missions/missions.js
   mission: MissionDoor;
   hasPower(name: Power): boolean;
+
+  // ship/ship.ts
+  ship: ShipDoor;
 
   // fishing/fishing.js
   fishing: {

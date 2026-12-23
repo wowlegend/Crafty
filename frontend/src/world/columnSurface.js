@@ -41,7 +41,7 @@ const seaGround = (noise2D, x, z, baseHeight, n, continent) => missionIsle(noise
  * continent, moisture, temperature, river (heightAt.js riverAt) }. The beach override and the altitude lines are applied here, once.
  */
 export function columnSurface(noise2D, worldX, worldZ) {
-  const { continent, moisture, temperature, n, baseHeight, river } = computeHeight(noise2D, worldX, worldZ);
+  const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, worldX, worldZ);
   // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
   const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? seaGround(noise2D, worldX, worldZ, baseHeight, n, continent) : baseHeight;
   const surfaceY = Math.floor(groundY);
@@ -50,7 +50,10 @@ export function columnSurface(noise2D, worldX, worldZ) {
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
   const biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
   let { surfaceBlock, secondaryBlock } = biome;
-  if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+  if (block !== 0) {
+    surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.js)
+    secondaryBlock = block;
+  } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
   } else if (snowCap) {
