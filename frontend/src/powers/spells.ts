@@ -154,7 +154,7 @@ function stream() {
 }
 
 const RIDGE = { m: 11, everyM: 1.15, mps: 26, worth: 1.5, standsMs: 7000 };
-/** Ice standing out of the ground: what blocks and what is stood on (PowersRig gives each its body). */
+/** Ice standing out of the ground: what blocks and what is stood on (wall.ts gives each its body). */
 export interface Spike extends Point { from: number; until: number; yaw: number; h: number; seed: number }
 export const spikes: Spike[] = [];
 function ridge() {
@@ -167,7 +167,8 @@ function ridge() {
   S().triggerCameraShake?.(1.1);
   for (let m = 1.8, i = 0; m <= RIDGE.m; m += RIDGE.everyM, i++) {
     const x = b.x + dx * m, z = b.z + dz * m;
-    const g = floorAt(x, z, y + 1.2);
+    // Over ice that stands already it grows from the same ground: that column is a wall now (wall.ts).
+    const g = spikes.find((s) => Math.hypot(s.x - x, s.z - z) < 1.6)?.y ?? floorAt(x, z, y + 1.2);
     if (g === null || g > y + 1.6) break;
     y = Math.max(g, y - 1.4);
     const at = { x, y, z };

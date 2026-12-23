@@ -2,6 +2,7 @@
 // draws them (fx/draw.ts). A lazy chunk (PowersSlot.tsx); the looks come with it for the renderer that draws.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -32,6 +33,7 @@ import { eye, readEye } from './eye.ts';
 import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
+import { dropWalls, stepWalls } from './wall.ts';
 import { skyWeather } from '../render/skyWeather.js';
 import { openWaterFace } from '../world/openWater.ts';
 
@@ -68,7 +70,7 @@ const LIGHTS = 3;
 export function PowersRig({ looks }: { looks: Looks }) {
   const fx = useMemo(() => makeFx(looks), [looks]), solids = useMemo(makeSolids, []);
   const lights = useRef<(Lamp | null)[]>([]);
-  const camera = useThree((s) => s.camera);
+  const camera = useThree((s) => s.camera), physics = useRapier();
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
   const drawHeld = useHeldPowers(looks);
 
@@ -97,6 +99,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       fx.dispose(); solids.dispose();
     };
   }, [fx, solids]);
+  useEffect(() => () => dropWalls(physics), [physics]);
 
   // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
   useEffect(() => {
@@ -121,6 +124,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       stepFields(dt);
       stepFlights(dt);
       stepPatches();
+      stepWalls(physics);
       stepBodies(dt, world);
       runDue();
       keep.current.smoulder += dt;
