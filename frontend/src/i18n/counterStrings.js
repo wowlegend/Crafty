@@ -6,7 +6,7 @@ export const COUNTER_STRINGS = {
     'trade.title': 'Merchant', 'trade.who': 'Coins for potions, and a fair price for what the night left behind.', 'trade.wares': 'For sale', 'trade.yours': 'Wants from you',
     'trade.bought': 'Bought 1 {item} for {price} coins', 'trade.sellAll': 'Sell all', 'trade.soldMany': 'Sold {n} {item} for {price} coins',
     'chest.title': 'Chest', 'chest.who': 'What you leave here stays here.', 'chest.inside': 'In the chest', 'chest.put': 'Put {n} {item} in the chest', 'chest.take': 'Take {n} {item}',
-    'chest.takeAll': 'Take everything', 'chest.move': 'How many a press moves', 'chest.moveOne': 'One at a time', 'chest.moveStack': 'Whole stack',
+    'chest.takeAll': 'Take everything', 'chest.move': 'How many go at once', 'chest.moveOne': 'One at a time', 'chest.moveStack': 'Whole stack',
     'worlds.name': 'World name', 'worlds.namePlaceholder': 'Name your world', 'worlds.create': 'Create', 'worlds.cancel': 'Cancel', 'worlds.save': 'Save name', 'worlds.unnamed': 'Unnamed world',
     'worlds.here': 'Playing now', 'worlds.night': '{n} night', 'worlds.nights': '{n} nights', 'worlds.play': 'Play', 'worlds.saveNow': 'Save now', 'worlds.rename': 'Rename', 'worlds.delete': 'Delete',
     'worlds.deleteAsk': 'Delete {name}? It cannot be brought back.', 'worlds.keep': 'Keep it', 'worlds.none': 'No worlds yet. The first one is made when you start an adventure.',

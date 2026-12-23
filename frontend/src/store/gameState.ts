@@ -6,6 +6,7 @@
 import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { EliteRank } from '../game/eliteRank.ts';
 import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
@@ -134,7 +135,7 @@ interface Filled {
   performVerb: Published<(button: 0 | 2) => Verb | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
-  targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
+  targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
   lastHitDir: { angle: number | null; t: number } | null;
   lastHurtAt: number | null;

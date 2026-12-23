@@ -4,7 +4,7 @@
 import { MOB_TYPES } from '../game/mobTypes.ts';
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
-// nouns are written by hand, and a nametag reads the same keys (game/mobName.ts).
+// nouns are written by hand, and a nametag reads the same keys (game/creatureName.ts).
 const IRREGULAR_PLURAL = Object.freeze({ Ox: 'Oxen' });
 const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap(([type, { displayName }]) => [
   [`mob.${type}.one`, displayName],
@@ -110,8 +110,6 @@ export const STRINGS = {
     'stat.physicalHit': 'Blow damage',
     'stat.critStrike': 'Critical chance',
     'stat.mitigation': 'Damage blocked',
-    'stat.spellPower': 'Spell damage',
-    'stat.moveVelocity': 'Speed',
     // Magic / building / settings panels (GamePanels).
     'panel.magicSpells': 'Magic Spells',
     'panel.buildingTools': 'Building Tools',
@@ -255,6 +253,8 @@ export const STRINGS = {
     'act.climb': 'Climb on',
     'act.dismount': 'Climb down',
     'act.pat': 'Pat the pup',
+    // What two bound creatures fuse into (game/hybrids.js).
+    'mob.dreadweaver.one': 'Dreadweaver', 'mob.bonehide_bulwark.one': 'Bonehide Bulwark', 'mob.grimhound.one': 'Grimhound', 'mob.marrowspinner.one': 'Marrowspinner',
     'npc.guide': 'Old Pike',
     'npc.smith': 'Mara',
     'npc.healer': 'Sister Wren',
