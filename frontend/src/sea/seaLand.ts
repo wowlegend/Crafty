@@ -196,7 +196,7 @@ interface IslandRow extends Flat {
 }
 const ROWS = [
   { id: 'wreck', x: -210, z: 215, r: 42, top: 11.3, reach: 100, shape: wreck, steep: true, bare: -0.15, land: { u: 6, v: 27 }, spots: { beach: [4, 21], hull: [-15, 27], clearing: [-19, 4], top: [2, -10] } },
-  { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], eye1: [-7.9, 5.4], eye2: [7.9, 5.4], top: [0, -10] } },
+  { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], turn: [20, 22], bend: [15.5, 16.5], ledge: [5, 15.5], eye1: [-7.9, 5.4], eye2: [7.9, 5.4], top: [0, -10] } },
   { id: 'reef', x: -255, z: -115, r: 60, top: 8.4, reach: 111, shape: reef, steep: false, bare: 1, land: { u: 0, v: 8.6 }, spots: { hump: [0, 0] } },
   { id: 'sleeper', x: 20, z: -275, r: SLEEPER_R, top: 2.3, reach: 117, shape: sleeper, steep: false, bare: 1, land: { u: 0, v: 74 }, spots: { beach: [0, 66] } },
   { id: 'secret1', x: 345, z: -95, r: 20, top: 5.3, reach: 66, shape: horseshoe, steep: true, bare: -1, land: { u: 0, v: 20.5 }, spots: { hoard: [-14.5, 0], pool: [0, 0] } },
