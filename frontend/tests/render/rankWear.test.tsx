@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { flatBonesOf } from '../../src/render/flatBones.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import React from 'react';
@@ -78,6 +79,7 @@ describe('a rank on an authored body', () => {
         const tip = new THREE.Vector3().fromBufferAttribute(crest[0].geometry.getAttribute('position'), 0);
         const at = crest[0].localToWorld(tip.clone());
         head.rotateZ(0.6);
+        flatBonesOf(scene.getObjectByProperty('isSkinnedMesh', true).skeleton).place(null, 0);
         scene.updateMatrixWorld(true);
         expect(crest[0].localToWorld(tip.clone()).distanceTo(at), `${t}: it follows the head`).toBeGreaterThan(0.02);
         await h.unmount();
