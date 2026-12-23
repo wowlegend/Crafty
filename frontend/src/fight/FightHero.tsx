@@ -11,6 +11,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import { bossCombat } from '../game/bossCombat.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
@@ -45,6 +46,8 @@ import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
 
 const HELD_SIZE = 1.15;
+/** How long before the dragon's blow lands its glint shows, ms: it is a heavy one. */
+const DRAGON_GLINT_MS = 420;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3();
@@ -67,7 +70,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -212,6 +215,14 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
       const heavy = clip === 'slam' || sizeOf(e.type) > 1.4;
       fx.glint(_v.x, _v.y, _v.z, heavy ? 1.4 : 1);
       fightLine.hear?.tell(heavy ? 'heavy' : 'quick', [_v.x, _v.y, _v.z]);
+    }
+    // The dragon's on its head, for the blows that can be turned or dodged through.
+    const due = bossCombat.active ? bossCombat.windupUntil - wnow : 0;
+    if (due > 60 && due < DRAGON_GLINT_MS && dragonTold.current !== bossCombat.windupUntil) {
+      dragonTold.current = bossCombat.windupUntil;
+      const { position: b, aimHeading: way } = bossCombat;
+      fx.glint(b.x + Math.sin(way) * 2.2, b.y + 0.9, b.z + Math.cos(way) * 2.2, 2.6);
+      fightLine.hear?.tell('heavy', [b.x, b.y, b.z]);
     }
     const floor = soles;
     fx.update(real, camera, () => floor);
