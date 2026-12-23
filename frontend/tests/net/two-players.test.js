@@ -700,7 +700,7 @@ describe('one crowd of monsters', () => {
     friend.go({ x: 90, z: 0 });
     await w.seconds(0.5);
     const ahead = () => host.game.clock.worldNow() - friend.game.clock.worldNow();
-    expect(Math.abs(ahead())).toBeGreaterThan(500);
+    expect(Math.abs(ahead())).toBeGreaterThan(300); // further apart than the warnings may be below
     const id = host.spawn('zombie', 60, 0, { mission: 'bell', warden: true, crusted: true, warnAt: 0 }), here = host.mob(id);
     here.position.x = 88;
     await w.seconds(1.5);

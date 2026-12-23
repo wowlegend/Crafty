@@ -142,12 +142,14 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
   f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
   f.ms = to;
+  // A swing leaned down at a small one is told by eye no nearer than this, whichever hero's arms are longer.
+  const kind = 0.1 + Math.max(0, -(f.tilt ?? 0) - 0.4) * 0.2;
   for (const [a, b] of m.live) {
     if (to < a || from >= b) continue;
     let first: { hit: Meeting; who: Fighter } | null = null;
     for (const o of others) {
       if (o === f || o.side === f.side || o.dead || f.met.has(o.id)) continue;
-      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, 0.1, deep);
+      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, kind, deep);
       const hit = meets(BITE);
       if (hit && (!first || hit.ms < first.hit.ms)) first = { hit, who: o };
       else if (!hit && !f.brushed) { const skin = meets(1); if (skin) f.brushed = { hit: skin, who: o }; }
