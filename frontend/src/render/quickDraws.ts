@@ -23,7 +23,7 @@ interface Binding {
   isSampledTexture?: boolean; isSampler?: boolean; store?: boolean; updateRanges?: unknown[]; textureNode?: { value: Texture }; texture?: Texture | null; _texture?: Texture | null; version?: number; generation?: number | null;
 }
 interface BindGroup { bindings: Binding[] }
-interface GpuPass { setPipeline(p: object): void; setBindGroup(i: number, g: object): void; setIndexBuffer(b: object, f: string): void; setVertexBuffer(i: number, b: object): void; drawIndexed(n: number, instances: number, first: number, base: number, firstInstance: number): void; draw(n: number, instances: number, first: number, firstInstance: number): void }
+interface GpuPass { setPipeline(p: object): void; setBindGroup(i: number, g: object): void; setIndexBuffer(b: object, f: string): void; setVertexBuffer(i: number, b: object, from?: number): void; drawIndexed(n: number, instances: number, first: number, base: number, firstInstance: number): void; draw(n: number, instances: number, first: number, firstInstance: number): void }
 interface Sets { pipeline: object | null; bindingGroups: (object | null)[]; index: object | null; attributes: (object | null)[] }
 interface PassData { currentPass: GpuPass; currentSets: Sets }
 interface Drawn { vertexCount: number; firstVertex: number; instanceCount: number }
@@ -54,6 +54,10 @@ export interface QuickRenderer {
 }
 type Draw = [object: Mesh, material: Material, scene: object, camera: Camera & { isArrayCamera?: boolean }, lights: object, group: object | null, clipping: Clipping | null, pass?: string | null];
 
+/** An Apple M1 lent out by GitHub loses count where a draw's first vertex and its index come to 65,536: a pool that had grown past that drew every later tree
+ *  from the corners of others. So a piece never counts from further off than this: the buffers are laid from where it starts instead. Every shape has fewer corners
+ *  than what is left. */
+const NEAR_BASE = 32768;
 const DYNAMIC = 35048; // DynamicDrawUsage: three sends these again in every render, changed or not
 
 /** The parts of a material that choose its pipeline. three compares them for every draw; one look per render is enough. */
@@ -464,6 +468,18 @@ export function installQuickDraws(renderer: QuickRenderer) {
     }
   }
 
+  /** Vertex `base` of a pool is the first there is for the pieces that follow. */
+  function lay(card: Card, gpu: GpuPass, sets: Sets, base: number) {
+    const { vertexBuffers } = card;
+    for (let i = 0; i < vertexBuffers.length; i++) {
+      const v = vertexBuffers[i] as BufferAttribute & { stride?: number; isInstancedInterleavedBuffer?: boolean; isInstancedBufferAttribute?: boolean };
+      if (v.isInstancedInterleavedBuffer || v.isInstancedBufferAttribute) continue;
+      gpu.setVertexBuffer(i, card.vertexData[i]!.buffer, base * (v.stride ?? v.itemSize) * v.array.BYTES_PER_ELEMENT);
+      sets.attributes[i] = v;
+    }
+    return base;
+  }
+
   function send(card: Card, object: Mesh, at: PassState) {
     const { o } = card;
     const { pieces } = object;
@@ -483,10 +499,14 @@ export function installQuickDraws(renderer: QuickRenderer) {
     }
     if (pieces) {
       const { list } = pieces;
+      let from = 0;
       for (let i = 0, end = pieces.count * 5; i < end; i += 5) {
-        gpu.drawIndexed(list[i]!, list[i + 1]!, list[i + 2]!, list[i + 3]!, list[i + 4]!);
+        const base = list[i + 3]!;
+        if (base < from || base - from > NEAR_BASE) from = lay(card, gpu, sets, base);
+        gpu.drawIndexed(list[i]!, list[i + 1]!, list[i + 2]!, base - from, list[i + 4]!);
         renderer.info.update(object, list[i]!, list[i + 1]!);
       }
+      if (from > 0) lay(card, gpu, sets, 0);
       return;
     }
     if (p === null) return;
