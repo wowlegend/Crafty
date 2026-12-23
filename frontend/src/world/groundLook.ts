@@ -13,6 +13,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -46,7 +47,7 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  const worker = new SheetWorker();
+  const worker = sureWorker(() => new SheetWorker());
   worker.onmessage = ({ data }: MessageEvent) => {
     worker.terminate();
     if (data.error) { console.warn('ground pictures:', data.error); return; }

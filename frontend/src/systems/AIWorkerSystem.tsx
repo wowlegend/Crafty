@@ -24,6 +24,7 @@ const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -144,7 +145,7 @@ export const AIWorkerSystem = () => {
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
-    const worker = workerRef.current = new AIWorker();
+    const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
       const { type, updates, attacks } = e.data;
