@@ -91,7 +91,7 @@ describe('nightfall and dawn', () => {
 
 describe('the kill bus', () => {
   it('hands its subscribers the dying entity as the fourth argument', () => {
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
     const mob = ecs.add({ isMob: true, id: 41, type: 'zombie', passive: false, health: MOB_TYPES.zombie.health,
       maxHealth: MOB_TYPES.zombie.health, xp: MOB_TYPES.zombie.xp, position: new THREE.Vector3(2, 0, 3) });
     const kills = [];
