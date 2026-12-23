@@ -6,7 +6,6 @@
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
-import type { ItemName } from '../data/items.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
@@ -24,6 +23,8 @@ export const SPARK_MS = 850;
 const PACK_AFTER_MS = 2600;
 const PACK_GAP_MS = 350;
 const RIDGE_M = 21;
+/** Further than this from what was sent, the player has walked out of the fight. */
+const SIGHT_M = 45;
 /** The brute comes when this few of the pack are left, or this long after the last of them came. */
 const PACK_LEFT = 1;
 const BRUTE_BY_MS = 30000;
@@ -46,7 +47,7 @@ export interface FirstFightDeps {
   /** Lights the Hearth. */
   kindle: () => void;
   /** Leaves a pickup in the world. */
-  drop: (item: ItemName, at: Triple) => void;
+  drop: (at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null) => void;
 }
@@ -60,6 +61,10 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   const go = (to: Stage) => { stage = to; at = null; bodies = []; };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
+  /** Whether what was sent still stands, within `far` metres of the player. */
+  const about = (far: number) => { const p = player(); return mobs().some((e) => bodies.includes(e.id) && Math.hypot(e.position.x - p.x, e.position.z - p.z) < far); };
+  /** The world drops a monster left a hundred metres behind (systems/SpawnerSystem.tsx): another comes once the player is back by the fire. */
+  const comesAgain = () => { const p = player(); return !about(Infinity) && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) < RIDGE_M; };
   const say = (line: Line, kind: NoticeKind) => getState().addNotification?.(line, kind);
 
   /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
@@ -84,7 +89,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
         go('pack');
         return;
       }
-      if (t < HUSK_AFTER_MS || bodies.length) return;
+      if (t < HUSK_AFTER_MS || (bodies.length && !comesAgain())) return;
       const id = send('zombie', HUSK_M, 0, { health: 80, maxHealth: 80 });
       if (id != null) bodies = [id];
     },
@@ -102,7 +107,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     brute(t) {
       if (t < BRUTE_AFTER_MS) return;
-      if (next !== -1) {
+      if (next !== -1 || comesAgain()) {
         // Big to look at and slow to read, and it hits like a husk: nobody loses to the monster that shows them what a brute is.
         const id = send('moss_brute', RIDGE_M, 0, { damage: MOB_TYPES.zombie.damage });
         if (id == null) return;
@@ -127,6 +132,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   /** One thing at a time, and the thing that is next. */
   const advice = (): Line | null => {
     const s = getState();
+    if ((stage === 'husk' || stage === 'brute') && bodies.length && !spark && !about(SIGHT_M)) return null;
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return 'coach.brute';
@@ -156,7 +162,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
         spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
-        drop(CRATE, pos);
+        drop(pos);
         go('crate');
       }
     },

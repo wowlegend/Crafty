@@ -87,3 +87,11 @@ it('it rests between two, and ends with the form', () => {
   for (let i = 0; i < 40; i++) { vi.advanceTimersByTime(16); stepBeastPower(0.016, camera); }
   expect(e.health).toBe(500);
 });
+
+it.each(['fire', 'ice', 'lightning', 'arcane'])('%s strikes a mission\'s own thing once', (form) => {
+  const swing = vi.fn((p) => Math.hypot(p.x, p.z + 5) < 6);
+  GameMethods.mission = { swing };
+  play(form);
+  expect(swing.mock.results.filter((r) => r.value)).toHaveLength(1);
+  delete GameMethods.mission;
+});

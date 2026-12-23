@@ -104,6 +104,14 @@ export function makeTouchRouter() {
       touches.delete(touch.identifier);
       return { zone: t.zone };
     },
+    /** Forget every finger that is not among `down`, and say whether the stick's was one: a browser can take a finger away and
+     *  tell nobody, and a stick whose thumb is long gone would run on and take no other. */
+    keep(down: Iterable<Pick<Touch, 'identifier'>>) {
+      const here = new Set([...down].map((t) => t.identifier));
+      let stick = false;
+      for (const [id, t] of touches) if (!here.has(id)) { touches.delete(id); stick ||= t.zone === 'move'; }
+      return stick;
+    },
     get activeCount() { return touches.size; },
   };
 }

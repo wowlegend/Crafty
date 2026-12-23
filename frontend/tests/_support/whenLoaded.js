@@ -21,3 +21,17 @@ export async function whenLoaded(find, frame = null) {
   }
   return found;
 }
+
+/**
+ * `find` once it answers something, a frame at a time, for what comes from a file and is unpacked off this thread (a hero, a body's
+ * moves): no import says when. Counted in frames and not in seconds, so a busy machine only takes longer over it.
+ */
+export async function whenDrawn(find, frame) {
+  for (let i = 0; i < 4000; i++) {
+    await frame();
+    const found = find();
+    if (there(found)) return found;
+    await new Promise((next) => { setImmediate(next); });
+  }
+  throw new Error(`four thousand frames and it has not come: ${find}`);
+}

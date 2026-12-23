@@ -7,9 +7,8 @@
 // perfect dodge that zeroes windupUntil between frames is the cancel. Read transiently; React never subscribes to it.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
-import type { Point, Triple } from '../types/place.ts';
+import type { Point } from '../types/place.ts';
 import type { DragonMove, Strike } from './dragonMoves.ts';
-import type { Secondary } from './spells.ts';
 import { STAGGER_MS, riposteDamage } from './perfectDodge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { isPointInCone } from '../combat/cone.ts';
@@ -184,8 +183,12 @@ export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = wor
 }
 
 /** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
- *  iron sword wins in about a minute and a half. */
-export const BOSS_HIDE = 17;
+ *  iron sword, whose blow is MEETS times a beginner's, wins in a minute to a minute and a half: only half of what is swung meets a limb. */
+export const BOSS_HIDE = 15;
+/** It meets whoever fights it, or a level 12 sword ends it in twenty seconds and the first one takes three minutes: `blows` is
+ *  theirs, times a beginner's (night/might.ts). A better sword still ends it sooner. */
+const MEETS = 2.5;
+export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.5);
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
 export const STRAIN_SHARE = 0.07;
@@ -215,7 +218,7 @@ const _targets: Target[] = [];
 export const ON_THE_GROUND = { groundOnly: true } as const;
 
 /**
- * The systems that hit mobs (hurl and its slam, the element zones, the squad) read the dragon beside them: `mobs` with
+ * The systems that hit mobs (the burning ground, the squad) read the dragon beside them: `mobs` with
  * the record appended while it fights. One module array, refilled per call, so a 15 Hz tick allocates nothing; a caller
  * uses it before the next call. `groundOnly`: zones paint the ground and allies fight on foot, so they reach the dragon
  * only when it is not airborne.
@@ -267,23 +270,3 @@ export function bossDamage(amount: number, source: DamageSource, rec: BossCombat
 // A spell projectile reaches the flying dragon anywhere this close to its centre: the body, the wings' sweep and some
 // grace, since a bolt is aimed at a target that moves in the air.
 export const SPELL_DRAGON_REACH = 6.0;
-
-/**
- * A spell projectile at `at` against the dragon at `bossPos` ([x, y, z], or null while none is up). Out of reach it does
- * nothing and returns false. In reach it returns true and, once the store's `damageBoss` is wired, deals the spell's
- * damage and, for a spell that burns, sets the dragon burning through `burn(BOSS_TARGET_ID, duration, dps)`: the burn's
- * ticks reach the dragon through damageMob, as a mob's do (systems/CombatSystem.jsx).
- */
-export function spellOnDragon(at: Point, bossPos: Triple | null, damage: number, secondary: Secondary | undefined, { damageBoss, burn }: {
-  damageBoss: ((amount: number) => void) | null;
-  burn(id: typeof BOSS_TARGET_ID, secs: number, dps: number): void;
-}) {
-  if (!bossPos) return false;
-  const dx = at.x - bossPos[0], dy = at.y - bossPos[1], dz = at.z - bossPos[2];
-  if (dx * dx + dy * dy + dz * dz >= SPELL_DRAGON_REACH * SPELL_DRAGON_REACH) return false;
-  if (damageBoss) {
-    damageBoss(damage);
-    if (secondary?.type === 'burn') burn(BOSS_TARGET_ID, secondary.duration, secondary.damagePerSecond);
-  }
-  return true;
-}

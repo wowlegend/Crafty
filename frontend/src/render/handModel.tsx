@@ -126,29 +126,26 @@ export function aimForearm(hand: HandRig, elbow: THREE.Vector3, weight: number) 
   fore.position.copy(_p).sub(_a.copy(wrist.position).applyQuaternion(_turn)).sub(_d.copy(twist.position).applyQuaternion(fore.quaternion));
 }
 
-/** A hand from its glTF. `core` is the ember stone's material (render/viewmodel.js), `onHand` gets the hand to step. */
-export const Hand = React.memo(({ gltf, core, onHand }: { gltf: GLTF; core: THREE.Material; onHand: (hand: HandRig | null) => void }) => {
+/** A hand from its glTF. `onHand` gets the hand to step. */
+export const Hand = React.memo(({ gltf, onHand }: { gltf: GLTF; onHand: (hand: HandRig | null) => void }) => {
   const hand = useMemo(() => makeHand(gltf), [gltf]);
-  const mat = useMemo(() => surface(hand.meshes.find((m) => !/-glow$/.test(m.name))), [hand]);
+  const mat = useMemo(() => surface(hand.meshes[0]), [hand]);
   useEffect(() => () => mat.dispose(), [mat]);
   useEffect(() => { onHand(hand); return () => onHand(null); }, [hand, onHand]);
   return (
     <group name="hand-model">
       <primitive object={hand.root} />
-      {hand.meshes.map((m) => {
-        const glow = /-glow$/.test(m.name);
-        return (
-          <skinnedMesh
-            key={m.name}
-            name={m.name}
-            geometry={m.geometry}
-            skeleton={m.skeleton}
-            material={glow ? core : mat}
-            frustumCulled={false}
-            onUpdate={(o) => o.bind(m.skeleton, m.bindMatrix)}
-          />
-        );
-      })}
+      {hand.meshes.map((m) => (
+        <skinnedMesh
+          key={m.name}
+          name={m.name}
+          geometry={m.geometry}
+          skeleton={m.skeleton}
+          material={mat}
+          frustumCulled={false}
+          onUpdate={(o) => o.bind(m.skeleton, m.bindMatrix)}
+        />
+      ))}
     </group>
   );
 });

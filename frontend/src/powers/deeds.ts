@@ -7,43 +7,54 @@ import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods, type DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isHostile } from '../combat/targeting.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { playerBlow } from '../utils/combat.js';
+import { mindOf, playerBlow } from '../utils/combat.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
+import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
-import { later, lay, middle, show } from './stage.ts';
+import { later, lay, middle, show, stage } from './stage.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
 
+/** How often each thing has happened by the player's own hand, for the robot that checks that spells and blows still meet (robotEyes.ts). */
+export const met: Partial<Record<Parameters<World['show']>[0], number>> = {};
+
 /** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
 export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
 const _near: { e: Mob; d: number }[] = [];
-/** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first. */
-export function nearest(at: Point, r: number, but?: Mob, up = 4.5): Mob[] {
+/** Hostile bodies within `r` metres (flat) of a place and no more than `up` above or below it, the nearest first; or all that `may` allows. */
+export function nearest(at: Point, r: number, but?: Mob, up = 4.5, may: (e: Mob) => boolean = mayHold): Mob[] {
   _near.length = 0;
   for (const e of mobsQuery.entities) {
-    if (e === but || !mayHold(e) || Math.abs(e.position.y - at.y) > up) continue;
+    if (e === but || !may(e) || Math.abs(e.position.y - at.y) > up) continue;
     const d = Math.hypot(e.position.x - at.x, e.position.z - at.z);
     if (d <= r + bodyRadius(e) * 0.5) _near.push({ e, d });
   }
   return _near.sort((a, b) => a.d - b.d).map((n) => n.e);
 }
 
+/** Whether nothing stands between a place and a monster: the one rule for every blow (combat/blowPath.ts), and the stone of towers and arches,
+ *  which is not ground. `feet` is where one who struck from there would stand. */
+export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
+  blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
+/** `nearest`, but for whoever a wall hides from that place. */
+export const inOpen = (at: Point, r: number, up?: number) => nearest(at, r, undefined, up).filter((e) => opens(at, e));
+
 // The Heart fills from what the player makes happen: the same thing again gives half, something new double.
 const lastFilled: { what: string | null; n: number } = { what: null, n: 0 };
 const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run: 6, blast: 7, 'burst:fire': 3, 'burst:frost': 4, 'burst:storm': 4, 'burst:void': 4, 'burst:water': 1 };
-let wokenUntil = 0;
-export const setWoken = (until: number) => { wokenUntil = until; };
+/** Two elements in one body, which the Journal asks for once; a chain of them is told as one. */
 function fillHeart(what: Meeting) {
   const n = FILL[what];
-  if (!n || worldNow() < wokenUntil) return;
+  if (!n || woken()) return;
   const share = lastFilled.what === what ? 0.5 ** Math.min(3, ++lastFilled.n) : 2;
   if (lastFilled.what !== what) { lastFilled.what = what; lastFilled.n = 0; }
   useGameStore.getState().gainEmber?.(n * share);
@@ -52,6 +63,15 @@ function fillHeart(what: Meeting) {
 const feet = (e: Mob | Point): Point => ('position' in e ? { x: e.position.x, y: e.position.y - 0.45, z: e.position.z } : e);
 const heart = (e: Mob | Point): Point => ('position' in e ? middle(e, heightOf(e)) : e);
 
+let aloft = false;
+/** A spell of the player's sets out: the first body it wounds makes it one that landed, which is what the quests count. */
+export const setsOut = () => { aloft = true; };
+function lands(by: By) {
+  if (!aloft || by !== 'player') return;
+  aloft = false;
+  useGameStore.getState().onSpellHit?.();
+}
+
 export const world: World = {
   now: worldNow,
   blow: () => playerBlow(useGameStore.getState()),
@@ -59,7 +79,9 @@ export const world: World = {
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
-    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || (h.force ?? 1) < 3 ? tick : blow, false);
+    if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
+    const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, false); // a crust answers any blow
+    if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();
     if (h.stagger && e.health > 0) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + h.stagger); e.windupUntil = 0; }
@@ -71,8 +93,12 @@ export const world: World = {
   ground: (el, at, r, ms, by) => { lay(el, at, r, ms, by); },
   show(what, on, info = {}) {
     const at = heart(on), low = feet(on);
-    const mine = info.by === undefined || info.by === 'player';
-    if (mine && info.by) fillHeart(what as Meeting);
+    if (info.by === 'player') fillHeart(what as Meeting);
+    if (info.by === undefined || info.by === 'player') met[what] = (met[what] ?? 0) + 1;
+    // Told to friends whenever it is this player's doing or their beasts', even from inside a flight they follow for themselves.
+    const was = stage.hush;
+    // What a friend's own hand sets off here (a body they threw, fire of theirs that spreads) is worked out on this page alone.
+    stage.hush = info.by === 'world';
     switch (what) {
       case 'bolt': if (info.to) { show('bolt', 'storm', at, 240, 0.5 + 0.25 * (info.size ?? 1), heart(info.to)); sound('zap', at, 0.9 + Math.random() * 0.4, 25); } break;
       case 'run': show('motes', 'storm', at, 400, 1); show('ring', 'storm', low, 380, 1.8); break;
@@ -106,6 +132,7 @@ export const world: World = {
       case 'burst:void': if ('id' in on && on.thrownUp) { show('burst', 'steel', at, 300, 1.4); goesOff('steel', 1, at); break; } show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); goesOff('void', info.size ?? 1, at); break;
       case 'burst:water': show('splash', 'water', low, 600, info.r ?? 3); sound('splash', at, 1, 25); break;
     }
+    stage.hush = was;
   },
 };
 
@@ -116,12 +143,24 @@ export const grow = (e: Mob, by: By = 'player') => { if (mayHold(e) && !e.dyingU
 /** A breaking blow lands on it, the way of `way`: whether anything burst. */
 export const breakIt = (e: Mob, way: Way, by: By = 'player') => mayHold(e) && !e.dyingUntil && burst(e, world, way, by).length > 0;
 
-/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
-export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+/** Whether the dragon's body comes within `r` of a place. */
+export function nearDragon(at: Point, r: number) {
   if (!bossCombat.active || !(bossCombat.health > 0)) return false;
   const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
-  if (!pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage), KIND[el], 'player', false);
+  return pts.some((p) => Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) <= r + BOSS_BODY_RADIUS);
+}
+/** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
+export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
+  if (!nearDragon(at, r)) return false;
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player', false);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
+export { rings, ringsRound, TOUCH } from '../game/spellRings.ts';
+
+const _at = new THREE.Vector3();
+/** How far along `way` from `a` the first place is, in half metres and no further than `far`, of which `is` holds; or null. */
+export function along(a: Point, way: Point, far: number, is: (p: Point) => boolean): number | null {
+  for (let d = Math.min(0.5, far); d <= far; d = d < far ? Math.min(d + 0.5, far) : Infinity) if (is(_at.set(a.x + way.x * d, a.y + way.y * d, a.z + way.z * d))) return d;
+  return null;
+}

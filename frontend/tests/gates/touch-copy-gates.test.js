@@ -27,7 +27,6 @@ const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
   'gear.hint': 'the bag shows a finger its own line, gear.hintTouch (ui/menu/GearPage.jsx)',
-  ...Object.fromEntries(['voidhand', 'wildheart', 'soulbind', 'elemancer'].map((a) => [`aspect.${a}.how`, `Talents shows a finger aspect.${a}.touch`])),
   'chest.move': 'its press is any press',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',

@@ -17,7 +17,7 @@ import { useShadersBuilt } from './useShadersBuilt.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
-const GLOW = 2.0, SKY = 0.5, LIT_BY_ITSELF = 0.10;
+const GLOW = 1.25, SKY = 0.5, LIT_BY_ITSELF = 0.10;
 const RATES = { fade: 6, take: 22, give: 9 };
 const DETAIL_M = 20;
 const _at = new THREE.Vector3();
@@ -90,7 +90,7 @@ function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motio
     g.getWorldPosition(_at);
     const off = _at.distanceTo(camera.position);
     it.far = off > DETAIL_M;
-    if (!it.far && it.springs.length) { g.updateWorldMatrix(true, true); stepSprings(it.springs, dt); }
+    if (!it.far && it.springs.length) { it.layers.root.updateWorldMatrix(true, false); stepSprings(it.springs, dt); }
     if (body.current) {
       const m = body.current.material as Rimmed;
       m.envMapIntensity = Math.max(0.3, skyLevel.value) * SKY;

@@ -17,6 +17,8 @@ export interface Places {
   captain: Stand; tavern: Stand;
   wreck: Stand; kegs: Vec; wreckBox: Stand;
   eyes: readonly [Stand, Stand]; gate: Stand; caveBox: Stand; caveMiddle: Vec;
+  /** The trodden way from the beach to the ledge under the jaw, corner by corner. */
+  climb: readonly Vec[];
   /** The skull's middle, for its face. */
   skull: Stand;
   x: Stand;
@@ -46,6 +48,7 @@ export function placesOf(site: MapsSite): Places {
     wreck: to(from(wreck, 0, 0), Math.PI), kegs: from(wreck, 0.3, 4.4), wreckBox: to(from(wreck, -1.3, -1.3), Math.PI),
     eyes: [to(from(skull, -7.9, 5.6)), to(from(skull, 7.9, 5.6))],
     gate: to(from(skull, 0, MOUTH.v - 2.2, CAVE_FLOOR), Math.PI), caveBox: to(from(skull, 0, CHAMBER.v - 5, CAVE_FLOOR), Math.PI), caveMiddle: from(skull, 0, CHAMBER.v, CAVE_FLOOR),
+    climb: [skull.spots.turn, skull.spots.bend, skull.spots.ledge],
     skull: to({ x: skull.x, y: SEA_LEVEL, z: skull.z }),
     x: to(isle('sleeper').spots.treasure),
     hoards: [1, 2, 3, 4, 5].map((n) => to(isle(`secret${n}`).spots.hoard, Math.PI)),

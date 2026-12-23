@@ -2,6 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HeartPage, RuneChoice } from './HeartPage.tsx';
+import { newBook } from '../../powers/book.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { PowersPanel } from './PowersPanel.tsx';
 import { ELEMENTS, PLACES, type PowersView } from './roster.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 
@@ -30,11 +33,28 @@ describe('the powers page', () => {
     expect(screen.queryByTestId('rune-wild-spell')).toBeNull();
   });
 
+  it('promises no Heart that nothing in the game gives', () => {
+    render(<HeartPage view={{ ...view, places: { ...view.places, heavy: { ...view.places.heavy, open: false } } }} acts={{ wear: vi.fn(), wake: vi.fn() }} onClose={() => {}} />);
+    expect(screen.getByTestId('heart-beast')).toBeTruthy();
+    expect(screen.queryByText(POWER_STRINGS.en['heart.dragon.what'])).toBeNull();
+    expect(screen.queryByText(POWER_STRINGS.en['heart.giant.what'])).toBeNull();
+  });
+
   it('one of three is taken by the press on its card', () => {
     const take = vi.fn();
-    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} owned={view.owned} onTake={take} />);
+    render(<RuneChoice offer={['pull-heavy', 'steel-kill', 'many-blow']} owned={view.owned} onTake={take} onLater={() => {}} />);
     fireEvent.click(screen.getByTestId('choice-steel-kill'));
     expect(take).toHaveBeenCalledWith('steel-kill');
+  });
+
+  it('a choice can wait: a finger has a way out of it, and the same three are there the next time', () => {
+    const was = useGameStore.getState(), close = vi.fn();
+    useGameStore.setState({ level: 20, runeBook: { ...newBook(), owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] } });
+    render(<PowersPanel onClose={close} />);
+    fireEvent.click(screen.getByTestId('choice-later'));
+    expect(close).toHaveBeenCalledOnce();
+    expect(useGameStore.getState().runeBook).toMatchObject({ owed: ['spell', 'any'], offer: ['weave-spell', 'pull-spell', 'wild-spell'] });
+    useGameStore.setState({ level: was.level, runeBook: was.runeBook });
   });
 
   it('every element\'s name is in the page\'s own lines, not only in the creatures\', which come later', () => {

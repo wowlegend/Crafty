@@ -78,7 +78,7 @@ describe('held C at a mob\'s feet', () => {
     // passes through the husk (mobs have no collider) and meets the ground beyond its centre.
     const eye = new THREE.Vector3(CELL.x + 0.5, GROUND + 1.4, CELL.z + 3.5);
     const hitPoint = new THREE.Vector3(CELL.x + 0.5, GROUND, CELL.z + 0.5);
-    const ctx = { held: false, meleeHit: false, chestTargeted: false, chestHasItems: false,
+    const ctx = { meleeHit: false, chestTargeted: false, chestHasItems: false,
       aimedMobDist: eye.distanceTo(new THREE.Vector3(CELL.x + 0.5, GROUND + 0.9, CELL.z + 0.5)), terrainDist: eye.distanceTo(hitPoint) };
     expect(ctx.terrainDist, 'SETUP: the ground is not beyond the husk along the aim').toBeGreaterThan(ctx.aimedMobDist);
     expect(routeMouseVerb(2, ctx), 'SETUP: without C the click at the husk is not a cast').toBe('cast');

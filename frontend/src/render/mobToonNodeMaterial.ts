@@ -1,6 +1,8 @@
-import { MeshStandardNodeMaterial, MeshToonNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection } from 'three/tsl';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, max, length, smoothstep, fract, vec2, uniform, positionView, screenCoordinate } from 'three/tsl';
 import * as THREE from 'three';
+import { HOLE, sightline } from './seeThrough.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 import { getToonGradient, REAL_RIM, RIM, type RimUniforms } from './characterStyle.ts';
 
 // The mob toon material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -38,6 +40,9 @@ export class MobToonNodeMaterial extends MeshToonNodeMaterial {
   }
 }
 
+/** The edge light and the flash as a shader reads them. */
+export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }
+
 /** The realistic body's twin (render/MobRealMaterial.tsx): the same rim and flash on a physically lit surface. */
 export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -54,8 +59,30 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   override setupEnvironment() { return null; }
 
   override setupOutput(builder: NodeBuilder, outputNode: Node) {
-    return withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>);
+    return withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>, this.edge());
   }
+
+  edge(): Edge { return ownEdge(); }
+}
+
+const sight = uniform(sightline.value);
+/** seeThrough.ts's hole, as nodes: true where a great body is not drawn. */
+function gone() {
+  const to = sight.xyz, far = max(length(to), 0.001), along = dot(positionView, to).div(far), wide = mix(HOLE.lens, HOLE.hero, clamp(along.div(far), 0, 1));
+  const off = length(positionView.sub(to.mul(along.div(far))));
+  const hole = float(1).sub(smoothstep(wide.mul(0.75), wide.mul(1.2), off)).mul(float(1).sub(smoothstep(far.sub(HOLE.short + 0.6), far.sub(HOLE.short), along))).mul(1 - HOLE.ghost);
+  const near = float(1).sub(smoothstep(HOLE.near, HOLE.near * 1.5, length(positionView)));
+  return fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).lessThan(max(hole, near).mul(sight.w));
+}
+
+/** The twins of a great body's own, and of what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
+export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
+  override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
+}
+export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
+  override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
+  override setupDiffuseColor(builder: NodeBuilder) { gone().discard(); super.setupDiffuseColor(builder); }
 }
 
 function rimUniforms({ color, power, strength }: { color: string; power: number; strength: number }): RimUniforms {
@@ -63,22 +90,24 @@ function rimUniforms({ color, power, strength }: { color: string; power: number;
     uRimColor: { value: new THREE.Color(color) },
     uRimPower: { value: power },
     uRimStrength: { value: strength },
+    uRimOwn: { value: 0 },
     uFlash: { value: 0 },
   };
 }
 
-function withRim(builder: NodeBuilder, out: Node<'vec4'>) {
+function ownEdge(): Edge {
   const ref = <T extends 'color' | 'float'>(name: keyof RimUniforms, type: T) => materialReference(`userData.rim.${name}.value`, type) as unknown as Node<T>;
-  const uRimColor = ref('uRimColor', 'color');
-  const uRimPower = ref('uRimPower', 'float');
-  const uRimStrength = ref('uRimStrength', 'float');
-  const uFlash = ref('uFlash', 'float');
+  return { color: ref('uRimColor', 'color') as unknown as Vec3, power: ref('uRimPower', 'float'), strength: ref('uRimStrength', 'float'), own: ref('uRimOwn', 'float'), flash: ref('uFlash', 'float') };
+}
+
+function withRim(builder: NodeBuilder, out: Node<'vec4'>, { color, power, strength, own, flash } = ownEdge()) {
   const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
-  const lit = out.rgb.add(uRimColor.mul(pow(rimDot, uRimPower)).mul(uRimStrength));
+  const rimOwn = mix(vec3(1), min(vec3(1), diffuseColor.rgb.mul(3).add(0.04)), own);
+  const lit = out.rgb.add(color.mul(pow(rimDot, power)).mul(strength).mul(rimOwn));
   // The band facing the key light: the scene's first directional light, as the GLSL's directionalLights[0]. With none,
   // the whole surface flashes, as the GLSL's NUM_DIR_LIGHTS == 0 branch did.
   const { lightsNode } = builder as NodeBuilder & { lightsNode?: { getLights(): THREE.Light[] } };
   const key = lightsNode?.getLights().find((l) => (l as THREE.DirectionalLight).isDirectionalLight);
   const fgLit = key ? step(0, dot(normalView, lightTargetDirection(key))) : float(1);
-  return vec4(mix(lit, vec3(1), uFlash.mul(fgLit)), out.a);
+  return vec4(mix(lit, vec3(1), flash.mul(fgLit)), out.a);
 }

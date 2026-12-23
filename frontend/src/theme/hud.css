@@ -32,8 +32,9 @@
 .fire > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fire-cold { filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 1px 3px rgb(var(--ui-ink) / 0.8)); }
 .fire-lit { position: absolute; inset: 0; transition: clip-path 420ms cubic-bezier(0.2, 0, 0, 1); }
-.fire-lit > svg { width: 100%; height: 100%; }
-.fire[data-full='true'] { filter: drop-shadow(0 0 14px rgb(var(--ui-ember) / 0.85)); }
+/* A filter over a moving flame is worked out anew every frame; a light laid behind it is not. */
+.fire-lit > .flame { width: 100%; height: 100%; }
+.fire[data-full='true']::before { content: ''; position: absolute; inset: -22px -26px -24px; background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.7), rgb(var(--ui-ember) / 0.36) 50%, rgb(var(--ui-ember) / 0.1) 78%, transparent); }
 .vital { display: flex; align-items: center; gap: 9px; height: 13px; }
 .vital-track { position: relative; height: 100%; overflow: hidden; background: rgb(var(--ui-ink) / 0.62); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.72), 0 2px 7px rgb(var(--ui-ink) / 0.5);
   clip-path: polygon(-4px -4px, calc(100% - 5px) -4px, calc(100% + 4px) 5px, calc(100% + 4px) calc(100% + 4px), -4px calc(100% + 4px)); }
@@ -105,34 +106,35 @@
 .hud:not([data-hud='keys']) .belt-slots { gap: 6px; }
 .hud[data-hud='phone'] .belt { transform: translateX(-50%) scale(0.72); }
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-xp { bottom: calc(100% + 7px); }
+/* between the stick and the fire button, which a notch moves in by its own width */
+.hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.84); }
 @media (max-width: 920px) { .hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.72); } }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .belt { transform: translateX(-50%) scale(0.86); } }
 /* The elements over the vitals are as wide as the bars: they stand clear of the belt, or over it. */
 @media (max-width: 1264px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } }
 @media (max-width: 1020px) { .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
 
-/* ── The way: the compass strip, what to do, and a clue when one is held ── */
+/* ── The way: the compass strip, and what to do ── */
 .way { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: min(420px, calc(100vw - 480px)); min-width: 200px; }
 .way::before { content: ''; position: absolute; z-index: -1; left: -130px; right: -130px; top: -56px; height: 190px; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.44), rgb(var(--ui-ink) / 0.3) 42%, transparent); }
 .compass { position: relative; width: 100%; height: 32px; overflow: hidden; }
 .compass-horizon { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
-.compass-ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, rgb(var(--ui-text) / 0.75) 0 1.5px, transparent 1.5px var(--tick, 35px)); background-position-x: var(--at, 0px); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))); }
-.compass-mark { position: absolute; left: 0; bottom: 7px; height: 24px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 16px; line-height: 1; }
+/* Every mark, pip and tick is moved by `transform` alone and is a layer of its own: the way turns with the head, and what turns with the head must not be painted. */
+.compass-ticks { position: absolute; left: 0; width: calc(100% + 2 * var(--tick, 35px)); bottom: 0; height: 6px; will-change: transform; background: repeating-linear-gradient(90deg, rgb(var(--ui-text) / 0.75) 0 1.5px, transparent 1.5px var(--tick, 35px)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))); }
+.compass-mark { will-change: transform; position: absolute; left: 0; bottom: 7px; height: 24px; display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 16px; line-height: 1; }
 .compass-mark[data-compass-label='cardinal'] { color: rgb(var(--ui-text) / 0.92); }
-.compass-pip { position: absolute; left: 0; bottom: 0; width: 3px; height: 7px; margin-left: -1.5px; background: currentColor; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.6); }
+.compass-pip { will-change: transform; position: absolute; left: 0; bottom: 0; width: 3px; height: 7px; margin-left: -1.5px; background: currentColor; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.6); }
 .compass-turn { font-weight: 700; width: 9px; text-align: center; }
 .compass-mark[data-followed='true'] { color: rgb(var(--ui-magic)); font-weight: 700; }
 .compass-needle { width: 0; height: 0; margin-top: 3px; border: 5px solid transparent; border-top: 0; border-bottom: 6px solid rgb(var(--ui-accent-raise)); filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 0 5px rgb(var(--ui-ember))); }
 .objective { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 5px; font-size: 18px; line-height: 1.2; text-align: center; text-wrap: balance; }
 .objective small { font-size: 16px; color: rgb(var(--ui-accent-raise)); }
-.clue { display: flex; align-items: center; gap: 7px; margin-top: 5px; font-size: 16px; line-height: 1.2; font-weight: 600; color: #CDFBEF; text-align: center; text-wrap: balance; }
-.clue svg { flex: none; color: rgb(var(--ui-magic)); }
 @media (max-width: 1000px) { .hud:is([data-hud='tall'], [data-hud='keys']) .way { width: 300px; } }
 @media (max-width: 900px) { .hud[data-hud='tall'] .way { top: calc(var(--t) + 74px); width: 320px; } }
 .hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); width: 188px; min-width: 0; }
 .hud[data-hud='short'] .way { width: 214px; min-width: 0; }
-.hud:is([data-hud='phone'], [data-hud='short']) :is(.objective, .clue) { font-size: 15px; margin-top: 2px; }
-.hud[data-hud='short'] :is(.objective, .clue) { width: max-content; max-width: calc(100vw - 480px); }
+.hud:is([data-hud='phone'], [data-hud='short']) .objective { font-size: 15px; margin-top: 2px; }
+.hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 480px); }
 .hud:is([data-hud='phone'], [data-hud='short']) .objective small { font-size: 15px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .compass { height: 28px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .compass-mark { height: 21px; font-size: 15px; }
@@ -169,7 +171,8 @@
 
 /* ── The fight, under the way in its own column: the hold at a shrine, the one you aim at, the dragon ── */
 .fight { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 14px; width: min(520px, calc(100vw - 32px)); }
-.hud[data-hud='phone'] .fight { width: calc(100vw - 28px); gap: 10px; }
+/* between the powers down the left and the view button under the map */
+.hud[data-hud='phone'] .fight { width: calc(100vw - 160px); gap: 10px; }
 .hud[data-hud='short'] .fight { width: 340px; gap: 6px; margin-top: 7px; }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .fight { width: 420px; } }
 @media (max-width: 900px) { .hud[data-hud='tall'] .fight { width: 320px; } }
@@ -210,7 +213,7 @@
 .news .notice > span { color: rgb(var(--ui-text)); }
 .hud[data-hud='tall'] .news { top: calc(var(--t) + 118px); max-width: 300px; }
 @media (max-width: 900px) { .hud[data-hud='tall'] .news { min-width: 0; max-width: calc(50vw - 172px); } }
-.hud[data-hud='short'] .news { top: calc(var(--t) + 74px); max-width: 238px; }
+.hud[data-hud='short'] .news { top: calc(var(--t) + 74px); max-width: calc(222px + var(--l)); } /* its words begin past a notch, and keep their width */
 .hud:is([data-hud='phone'], [data-hud='short']) .notice { font-size: 15px; padding-block: 6px; }
 .hud[data-hud='short'] .news .notice { padding-right: 20px; padding-block: 5px; line-height: 1.2; }
 .hud[data-hud='phone'] .news { position: static; max-width: 100%; align-self: flex-start; margin-left: -14px; }
@@ -225,10 +228,12 @@ button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; 
 .hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 196px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
 
 /* Under the hero and foe, between the stick and the belt. */
-.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 62px); max-width: calc(100vw - 208px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
-@media (max-height: 700px) { .hud[data-hud='phone'] button.act { bottom: calc(var(--b) + 48px); } }
+.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 54px); max-width: calc(100vw - 212px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
 button.act.cut { position: absolute; }
 .act[data-away], button.act[data-away] { opacity: 0.86; }
+/* at her wheel the ship herself is behind it: it goes down to the belt, small */
+.hud[data-hud='keys'] .act[data-away] { bottom: calc(var(--b) + 82px); font-size: 17px; }
+.hud[data-hud='keys'] .act[data-away] .keycap { font-size: 14px; }
 
 /* Over the words while somebody speaks. */
 .hud[data-hud='keys']:has(.says) .act { bottom: calc(50% - 100px); }
@@ -241,7 +246,7 @@ button.act.cut { position: absolute; }
 .says-next { margin-top: 8px; font-size: 16px; color: rgb(var(--ui-magic)); }
 /* thumbs hold the bottom, so there it is said at the top, in place of the errand and the fight for as long as it takes */
 .hud:not([data-hud='keys']) .says { bottom: auto; top: calc(var(--t) + 44px); }
-.hud:not([data-hud='keys']):has(.says) :is(.objective, .clue, .fight) { visibility: hidden; }
+.hud:not([data-hud='keys']):has(.says) :is(.objective, .fight) { visibility: hidden; }
 .hud[data-hud='phone'] .says { top: calc(var(--t) + 128px); padding: 18px 20px; }
 .hud[data-hud='short'] .says { top: calc(var(--t) + 34px); padding: 8px 26px; width: min(440px, calc(100vw - 420px)); }
 @media (max-width: 900px) { .hud[data-hud='tall'] .says { top: calc(var(--t) + 122px); } }
@@ -254,17 +259,22 @@ button.act.cut { position: absolute; }
 .sea-map .keycap { font-size: 15px; }
 button.sea-map { bottom: auto; min-width: 0; min-height: 44px; padding: 8px 15px 8px 11px; gap: 7px; font-size: 17px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; --edge: rgb(var(--ui-accent) / 0.8); --fill: rgb(var(--ui-ink) / 0.72); }
 button.sea-map.cut { position: absolute; }
-.hud[data-hud='tall'] .sea-map { top: calc(var(--t) + 206px); }
-.hud[data-hud='phone'] .sea-map { top: calc(var(--t) + 146px); }
-/* a phone on its side has its room on the left, between the vitals and the news */
-.hud[data-hud='short'] .sea-map { top: calc(var(--t) + 45px); right: auto; left: var(--l); min-height: 40px; font-size: 16px; }
-.hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 94px); }
+/* beside the button of the view (ui/thumbCluster.ts), which stands under the small map there */
+.hud[data-hud='tall'] .sea-map { top: calc(var(--t) + 207px); right: calc(var(--r) + 98px); }
+.hud[data-hud='phone'] .sea-map { top: calc(var(--t) + 143px); right: calc(var(--r) + 70px); }
+/* a phone on its side has its room between the vitals and the compass, and a small one under the powers */
+.hud[data-hud='short'] .sea-map { top: calc(var(--t) - 4px); right: auto; left: calc(var(--l) + 194px); min-height: 40px; font-size: 16px; }
+@media (max-width: 780px) {
+  .hud[data-hud='short'] .sea-map { top: calc(var(--t) + 76px); left: var(--l); }
+  .hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 122px); }
+}
 @media (max-width: 1020px) { .hud[data-hud='keys'] .sea-map { bottom: calc(var(--b) + 234px); } }
 
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
 
+.hud[data-hud='keys'] .ship-keys { top: auto; bottom: calc(var(--b) + 116px); }
 /* the thumbs hold her wheel and the button that lets go of it is under the sight, so there her keys are told above it */
-.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 66px); width: min(420px, 50vw); font-size: 17px; }
+.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 80px); width: min(420px, 50vw); font-size: 17px; }
 .hud[data-hud='tall'] .ship-keys { top: calc(var(--t) + 116px); }
 .hud[data-hud='phone'] .ship-keys { top: calc(var(--t) + 200px); width: 76vw; }
 
@@ -287,6 +297,7 @@ button.sea-map.cut { position: absolute; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
 .earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
+.hud[data-hud='phone'] .earned { top: max(25%, calc(var(--t) + 192px)); } /* under the Map button */
 .hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
 
 /* ── First steps: the keys a new player needs, once ── */
@@ -299,7 +310,7 @@ button.sea-map.cut { position: absolute; }
 [data-calm] .keys-card > span { transition: none; }
 
 /* ── The sight ── */
-.sight { position: absolute; left: 50%; top: 50%; z-index: 30; width: 26px; height: 26px; margin: -13px; pointer-events: none; }
+.sight { will-change: transform; position: absolute; left: 50%; top: 50%; z-index: 30; width: 26px; height: 26px; margin: -13px; pointer-events: none; }
 .sight-cross { position: absolute; inset: 0; transition: transform 110ms cubic-bezier(0.2, 0, 0, 1); }
 .sight-cross > i { position: absolute; left: 50%; top: 50%; background: var(--sight); box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.55); transition: background 110ms; }
 .sight-cross > i:nth-child(1), .sight-cross > i:nth-child(2) { width: 2px; height: 6px; margin-left: -1px; }
@@ -308,8 +319,6 @@ button.sea-map.cut { position: absolute; }
 .sight-cross > i:nth-child(3) { margin-left: -10px; } .sight-cross > i:nth-child(4) { margin-left: 4px; }
 .sight-cross > i:nth-child(5) { width: 2px; height: 2px; margin: -1px; }
 .sight-ring { position: absolute; inset: 0; border: 2px solid var(--sight); border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.5), inset 0 0 0 1px rgb(var(--ui-ink) / 0.5); display: none; }
-.sight-armed { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid rgb(var(--ui-resonance)); box-shadow: 0 0 14px rgb(var(--ui-resonance) / 0.8), inset 0 0 10px rgb(var(--ui-resonance) / 0.4); animation: armed 1.6s ease-in-out infinite; }
-@keyframes armed { 50% { transform: scale(1.12); opacity: 0.7; } }
 
 /* ── A level gained; a little experience gained ── */
 .levelup { position: absolute; left: 0; right: 0; top: 24%; text-align: center; }
@@ -339,7 +348,7 @@ button.sea-map.cut { position: absolute; }
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.vital-low .vital-track, .minimap-orb, .sight-armed, .act, .purse-pop, .catch, .earned) { animation: none !important; }
+[data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned) { animation: none !important; }
 [data-calm] .belt-name { display: none; }
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .fp) { transition: none; }
 .objective > span { display: inline-block; }

@@ -6,15 +6,24 @@ import { mobsQuery } from '../ecs/world.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { GUN } from './shipShape.js';
+import { players } from '../net/players.ts';
+import { leadsWorld } from '../net/role.ts';
 
 interface Vec { x: number; y: number; z: number }
-export interface Ball { on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number }
+export interface Ball {
+  on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number;
+  /** A friend's own, on their page: the leader flies the true one, and this one hurts only what that cannot. */
+  told?: boolean;
+}
 
 const REST_S = 0.85, RECOIL_S = 0.5;
 const NEAR_M = 22, FAR_M = 150, BALL_MPS = 74, DROP = 16;
 export const BLAST_M = 5;
 const DAMAGE = 90;
+/** The leader has no more than a note of an ordinary mob this far from its own player (net/mobSync.ts SHOW_M). */
+const LEADER_SEES_M = 96;
 
 export const gun = {
   yaw: 0, pitch: 0.12, recoil: 0,
@@ -37,6 +46,12 @@ export const onBlast = (cb: (at: Vec, r: number) => void) => { heard.add(cb); re
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Vector3();
 
+// How near the line of the look a thing must lie to be meant, radians. A thumb is wider than a mouse, and the one that aims
+// has to come off the glass to fire while the other turns her: so on touch what was picked out stays picked out, until the
+// look has gone well past it.
+const PICK = 0.075, THUMB_PICK = 0.12, THUMB_HOLD = 0.14;
+let held: Target | null = null;
+
 /** What the look falls on: a mob near the line of it, else the ground or the water. */
 function aim(camera: THREE.PerspectiveCamera) {
   camera.getWorldDirection(_f);
@@ -44,7 +59,8 @@ function aim(camera: THREE.PerspectiveCamera) {
   const h = ship.hull();
   const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
   _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19 + sx, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19 + sz);
-  let best: Vec | null = null, off = 0.075;
+  const thumb = isTouchDevice();
+  let best: Vec | null = null, off = thumb ? THUMB_PICK : PICK;
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (!(e.health > 0) || e.isAlly) continue;
     const dx = e.position.x - _q.x, dy = e.position.y - _q.y, dz = e.position.z - _q.z, d = Math.hypot(dx, dy, dz);
@@ -56,9 +72,11 @@ function aim(camera: THREE.PerspectiveCamera) {
   for (const t of targets) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
     if (d > FAR_M + 19) continue;
-    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
+    const kept = thumb && held !== null && (t === held || (t.x === held.x && t.z === held.z));
+    const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d)) - (kept ? THUMB_HOLD : 0);
     if (a < off) { off = a; led = t; }
   }
+  held = led;
   if (led) {
     // One that sails is led: the ball comes down where it will be.
     const t = Math.hypot(led.x - h.x, led.z - h.z) / BALL_MPS;
@@ -83,11 +101,12 @@ let targets: readonly Target[] = [];
 /** Whoever owns them keeps the list, and may move what is in it. */
 export const setTargets = (list: readonly Target[]) => { targets = list; };
 
-export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boolean) {
+/** `camera`: whoever mans it looks through it. */
+export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, manned: boolean) {
   rest = Math.max(0, rest - dt);
   gun.recoil = Math.max(0, gun.recoil - dt / RECOIL_S);
   gun.aimed = manned;
-  if (manned) {
+  if (manned && camera) {
     aim(camera);
     ship.onShip(GUN, _g);
     const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;
@@ -119,12 +138,14 @@ function land(b: Ball, water: boolean) {
   b.on = false;
   const at = { x: b.at.x, y: b.at.y, z: b.at.z };
   gun.landed.push({ ...at, water });
-  for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean }>)]) {
+  const leader = b.told ? players().find((p) => p.id === 0) : null;
+  for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean; remote?: boolean; mission?: unknown }>)]) {
     if (!(e.health > 0) || e.isAlly) continue;
+    if (b.told && (e.remote || e.mission || !leader || Math.hypot(e.position.x - leader.x, e.position.z - leader.z) < LEADER_SEES_M)) continue;
     const d = Math.hypot(e.position.x - at.x, e.position.y - at.y, e.position.z - at.z);
     if (d < BLAST_M) (GameMethods as { damageMob?: (...a: unknown[]) => void }).damageMob?.(e.id, Math.round(DAMAGE * (1 - 0.5 * (d / BLAST_M))), 'physical', 'player');
   }
-  heard.forEach((cb) => cb(at, BLAST_M));
+  if (!b.told) heard.forEach((cb) => cb(at, BLAST_M));
 }
 
 /** Fire, if it is loaded. */
@@ -140,6 +161,7 @@ export function fire() {
   b.v.y += 0.5 * DROP * t;
   b.at.copy(_g).addScaledVector(b.v, 0.02);
   b.on = true;
+  b.told = !leadsWorld();
   b.left = t + 0.6;
   return true;
 }

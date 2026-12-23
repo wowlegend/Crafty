@@ -65,6 +65,38 @@ describe('a guardian with the host at home', () => {
   });
 });
 
+describe('the kneeling knight, with the host at home', () => {
+  it('gets up for a friend who bows, and gives a rune to whoever beat him', async () => {
+    const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { fromStatue } = await import('../../src/missions/secrets/kind.ts');
+    const s = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0], at = fromStatue(s, { x: 0, z: 11 }), { secrets } = g.guest.GameMethods.mission;
+    g.host.store.setState({ getMobGroundLevel: () => null });
+    g.guest.stand(at.x, s.y + 1.6, at.z);
+    g.run(1500);
+    expect(secrets.use()).toBe(true);
+    g.run(1000);
+    const e = secrets.knight.foe(s);
+    expect(e).toMatchObject({ type: 'sworn', nameKey: 'mission.knight.name' });
+    expect(g.host.living('knight')).toHaveLength(1);
+    g.guest.GameMethods.damageMob(e.id, 5000, 'physical', 'player');
+    g.run(9000);
+    expect(g.host.store.getState().missions.secrets[s.key]).toBe(4);
+    expect(g.guest.store.getState().runeBook.owed).toHaveLength(1);
+  });
+});
+
+describe('the stands at home, with the host away', () => {
+  it('bring a statue home for a friend who is there, once, for both', async () => {
+    const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { HOME_RING } = await import('../../src/world/hubLayout.ts');
+    const owl = statuesNear({ x: 0, z: 0 }, 1500, ['owl'])[0], { stands } = g.guest.GameMethods.mission.secrets;
+    g.host.stand(400, 60, 400);
+    g.guest.stand(HOME_RING.x, HOME_RING.y + 1, HOME_RING.z + 8);
+    g.host.store.setState({ missions: { secrets: { [owl.key]: 4 } } });
+    g.run(4000);
+    expect(g.host.store.getState().missions.stands).toEqual({ owl: true });
+    expect([stands.up('owl'), stands.age('owl') < 1e6, stands.age('king')]).toEqual([true, true, -1]);
+  });
+});
+
 describe('a mission\'s story', () => {
   it('is the host\'s too when a friend ends it without them: paid once, wherever they are', () => {
     const won = { bell: { ...TOLLED.bell, warden: true } };

@@ -24,6 +24,7 @@ const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -143,7 +144,7 @@ export const AIWorkerSystem = () => {
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
-    const worker = workerRef.current = new AIWorker();
+    const worker = workerRef.current = sureWorker(() => new AIWorker(), false);
 
     worker.onmessage = (e: MessageEvent<MindReply>) => {
       const { type, updates, attacks } = e.data;
@@ -191,7 +192,7 @@ export const AIWorkerSystem = () => {
             // The snap REFUSES a climb (review #4, R5.3/R5.6): every mover — the worker's chase or wander, a
             // knockback shove, the first aggro tick — lands here, so the wall rule holds for all of them. It snaps
             // to the FLOOR under the feet, not the column top — a roof or a canopy (review #6, R7.1).
-            if (entity.gripped) entity.position.y = gripY; // in Voidhand's hand, or thrown from it (arms/voidGrip.ts)
+            if (entity.gripped) entity.position.y = gripY; // held or thrown (powers/bodies.ts)
             else snapMob(entity, store.getMobFloor && floorsFor(entity, store.getMobFloor), store.getMobGroundLevel, worldNow());
             // A windup the stagger above has not cancelled, and not the one already winding: its voice plays at the mob.
             if ((entity.windupUntil ?? 0) > 0 && entity.windupUntil !== windupBefore) {
@@ -305,8 +306,8 @@ export const AIWorkerSystem = () => {
 
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
       const { x, y, z } = e.position;
-      // A zone's slow and a spell's; and one in Voidhand's hand, or thrown from it, does nothing at all.
-      const slow = e.gripped ? 0 : (e.zoneSlowMult || 1) * spellSlowFactor(e, now);
+      // One held or thrown (powers/bodies.ts) does nothing at all.
+      const slow = e.gripped ? 0 : spellSlowFactor(e, now);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];

@@ -6,11 +6,11 @@
 // what throws them, what they hit. A blow is a request (net/role.ts).
 import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
-import { Matrix4, Vector3 } from 'three';
-import { FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import {
-  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, waveAt, wrap,
+  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
   type Act, type Fight, type Flat, type Mark, type Stand,
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
@@ -20,8 +20,9 @@ import { makeRig } from './rig.ts';
 import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
+import { makeEar } from '../calls.ts';
 import { missionRuns } from '../live.ts';
-import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
+import type { CompassMark, Deck, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
@@ -39,7 +40,7 @@ import { getWeaponBaseDamage } from '../../game/equipment.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
-  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef'>>;
+  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera' | 'endingPending' | 'missionShot'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
 
@@ -59,7 +60,7 @@ export type GiantRun = ReturnType<typeof makeGiant>;
 export function makeGiant(deps: MissionDeps<GiantGame>) {
   const { getState, setState, now } = deps;
   const id = 'giant';
-  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH, leads: ['heard', 'seen', 'woke', 'broke'] }, deps, changedTo);
+  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH, leads: ['heard', 'seen', 'woke', 'broke', 'ended'] }, deps, changedTo);
   const { record, ask, site, near } = kit;
 
   const feel = makeFeel(getState);
@@ -72,9 +73,12 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const puffs: Puff[] = [], marks: Mark[] = [];
   const pace = new Map<unknown, { x: number; z: number; t: number; vx: number; vz: number }>();
   let onWin: (() => void) | null = null;
+  const ear = makeEar(now, deps.mobs);
   let hollow = false, here = 1;
+  let spent = false; // it lies as its last fight left it, for as long as anyone here can see it
   let gripped = -1, struckAt = -Infinity;
   let asked = -1, holder = -1; // the slam this browser's pup went for, and may hold
+  let framedAt = -Infinity, unseen = false; // this page draws nothing: its player is left alone, as a friend who is away is
 
   const fight = (): Fight | null => getState().giantFight ?? null;
   /** The leader's clock, as near as this browser knows it. */
@@ -85,7 +89,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const toWorld = (p: Flat & { y?: number }) => { const s = site()!; return { x: p.x + s.x, y: (p.y ?? 0) + s.floor, z: p.z + s.z }; };
 
   // The body's frame, both ways.
-  const _m = new Matrix4(), _v = new Vector3();
+  const _m = new Matrix4(), _v = new Vector3(), _turn = new Quaternion();
   const onBody = (p: Xyz): Xyz => { _v.set(p.x, p.y, p.z).applyMatrix4(_m.copy(rig.body).invert()); return { x: _v.x, y: _v.y, z: _v.z }; };
   const offBody = (p: Xyz): Xyz => { _v.set(p.x, p.y, p.z).applyMatrix4(rig.body); return { x: _v.x, y: _v.y, z: _v.z }; };
   const bodyWorld = (p: Xyz) => toWorld(offBody(p));
@@ -161,7 +165,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
         [B.rise.heave, () => { const m = mine(); if (m.on || m.hangs) throwOff(m); if (near(me(), NEAR_M)) kit.card('mission.giant.card.wake'); }],
         [B.rise.heave + 0.35, () => {
           kit.film([{ from: { x: -7, h: 2.2, z: 63 }, to: { x: 5, h: 3.4, z: 57 }, look: { x: 0, h: 11, z: 20 }, lookTo: { x: 0, h: 14, z: 18 }, ms: 2600, title: 'giant.name' }]);
-          if (f.tier) say2('giant.again.stronger', { name: giantTier(f.tier).name });
+          const it = giantTier(f.tier), last = giantTier(f.tier - 1);
+          if (f.tier) say2(it.tricks.length > last.tricks.length ? 'giant.again.stronger' : 'giant.again.tougher', { name: it.name });
         }],
       ];
       case 'slam': return [
@@ -170,7 +175,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
           const p = f.aim!, m = mine(), d = Math.hypot(m.feet.x - p.x, m.feet.z - p.z);
           sound('slam', { ...p, y: 0.5 }, 0.55, 110); quake(p, 2.6);
           puff('slam', { ...p, y: 0.2 }, REACH.slam + 2); feel.crashes(toWorld(p), d);
-          if (!m.on && m.feet.y < 3.5 && d < REACH.slam) { hurt(HURT.slam, 'slam', p); knock(m, p); }
+          // Out to the side, or the claw that lies there now would lie on them; its arm costs whoever ran in under it less than its mark.
+          const off = underClaw(f, m.feet);
+          if (!m.on && m.feet.y < 3.5 && (d < REACH.slam || off.under)) { hurt(d < REACH.slam ? HURT.slam : HURT.foot, 'slam', p); knock(m, { x: m.feet.x - off.x, z: m.feet.z - off.z }); }
         }],
       ];
       case 'sweep': return [[0.2, () => sound('crabRoar', face(), 1.35, 90)], [B.sweep.from, () => sound('swing:heavy', face(), 0.4, 80)]];
@@ -246,7 +253,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (m.on || m.r > 27.3 || m.q.y > 0) return;
     let belly = -2.2;
     for (let i = 1; i < BELLY.length; i++) { const [r0, y0] = BELLY[i - 1]!, [r1, y1] = BELLY[i]!; if (m.r <= r0 && m.r >= r1) belly = y1 + (y0 - y1) * ((m.r - r1) / (r0 - r1)); }
-    const room = belly - m.q.y, falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
+    // From the sand under them: a jump is not the belly coming down. Only one whose own waist is past it is in the shell, however they came there.
+    const room = belly - (m.q.y > belly - 1 ? m.q.y : Math.min(m.q.y, onBody({ ...m.feet, y: 0 }).y)), falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
     if (room > 2.15 && !falls) return;
     const o = outward(m), d = Math.hypot(m.feet.x - pose.x, m.feet.z - pose.z);
     if (f.act === 'stomp' && s > BEAT.stomp.hit - 0.1 && s < BEAT.stomp.hit + 0.4 && begun !== swept) { swept = begun; hurt(HURT.crush, 'crush', pose); }
@@ -254,7 +262,11 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       const w = toWorld({ x: pose.x + o.x * 33, z: pose.z + o.z * 33, y: 1 });
       placeBody(physics, getState().playerRigidBodyRef!.current!, w);
       tossPlayer({ x: o.x * 14, y: 4, z: o.z * 14 });
-    } else tossPlayer({ x: o.x * Math.max(24, (33 - d) * 3.2), y: 1.5, z: o.z * Math.max(24, (33 - d) * 3.2) });
+    } else {
+      // A shove for each frame of it and down again at once, so that they come to rest by its rim; it only crouches slower than it falls.
+      const mps = Math.min(falls ? 105 : 42, Math.max(24, (33 - d) * 3.2));
+      tossPlayer({ x: o.x * mps, y: 1.5 - m.feet.y * 8, z: o.z * mps });
+    }
   }
 
   /** A grown pup by its player's side goes for a claw stuck in the sand, and holds it there. */
@@ -350,7 +362,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     for (const p of players()) {
       if (!near(p, NEAR_M)) continue;
       n++;
-      if (!p.alive || p.away) { if (!p.alive) dead++; continue; }
+      if (!p.alive || p.away || (p.self && unseen)) { if (!p.alive) dead++; continue; }
       const f = feetOf(p), q = onBody(f), { r } = shellAt(q.x, q.z), on = r < 27.6 && q.y > shellTop(q.x, q.z) - 1.3;
       const was = pace.get(p.id), dt = was ? (t - was.t) / 1000 : 0;
       if (!was) pace.set(p.id, { x: f.x, z: f.z, t, vx: 0, vz: 0 });
@@ -446,7 +458,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   function changedTo(before: GiantStory, after: GiantStory) {
     const won = (k: 'heard' | 'seen' | 'done' | 'open') => after[k] && !before[k];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.giant.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen') && !after.woke) kit.card('mission.giant.card.seen');
     if (after.broken > before.broken && !after.open && kit.here()) { kit.pay({ xp: 120 }); kit.say(`mission.giant.said.left.${(3 - after.broken) as 0 | 1 | 2}`); }
     if (won('open')) { kit.pay({ xp: 300 }); if (kit.here()) { GameMethods.powers?.won('giant'); setState({ missionCard: { id: 'mission.giant.card.won', at: now(), grand: true } }); } }
@@ -457,6 +469,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
+      kit.unveil({ x: 0, h: 14.72, z: 0 }, 'mission.giant.treasure', Math.PI / 2); // from behind whoever took it, it rose in the lens
       if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }
@@ -469,13 +482,15 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (f !== known) { if (f && known && f.tier === known.tier) turned(known, f); skew = f && !leadsWorld() ? f.now - now() : 0; known = f; }
     // Its crown stays open over whoever took the treasure until they have climbed out.
     if (record().open) hollow = true; else if (hollow && (f || !players().some((p) => { const q = near(p, 40) && onBody(feetOf(p)); return q && Math.hypot(q.x, q.z) < HOLLOW_R && q.y > 10; }))) hollow = false;
+    if (record().open) spent = true; else if (spent && (f || !near(me(), 400))) spent = false;
     const s = f ? into(f, clock()) : 0, open = hollow;
     poseOf(f, s, t, want, open);
     if (!placed) { copyPose(pose, want); rig.plant(pose); placed = true; } else lean(pose, want, 1 - Math.exp(-want.quick * dt));
     rig.step(pose, dt);
     const down = !!f && clawDown(f, s) && s > BEAT.slam.hit + 0.12;
-    phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: f ? f.crystal : record().open ? 4 : record().broken, crowned: pose.crown > 0.5 });
+    phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: broken(), crowned: pose.crown > 0.5 });
     if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; if (phys && near(me(), 34)) swallowed(mine(), true); return; }
+    if (unseen) { direct(); return; }
     if (f.held && f.act === 'slam' && gripped !== f.n) { gripped = f.n; grip(f); }
     if (f.n !== begun) { begun = f.n; beats = beatsOf(f); beat = 0; while (beat < beats.length && s - beats[beat]![0] > 0.8) beat++; }
     while (beat < beats.length && s >= beats[beat]![0]) beats[beat++]![1]();
@@ -483,6 +498,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     flySpits(mine(), now());
     direct();
   }
+  const frame = (dt: number) => { framedAt = now(); unseen = false; step(dt); };
 
   /** How hard a swing of this player's lands, in light blows of a plain sword: a better blade counts, a little. */
   const might = (heavy: boolean) => { const s = getState(), base = Number(getWeaponBaseDamage(s.equipment?.weapon as never, s.weaponTemper as never)) || 8; return (heavy ? HEAVY : 1) * Math.min(2, Math.max(0.7, Math.sqrt(base / 20))); };
@@ -526,13 +542,33 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     } else if (was.crust > 0 && f.crust <= 0) { const w = at(f.crystal); feel.bared(w, far(w)); puff('chips', toArena(w), 3); }
   }
 
+  /** The ending has not been answered: the page went in front of it, or a friend took the treasure while its host was elsewhere. */
+  const owes = () => { const s = getState(); return leadsWorld() && record().owed && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
+
+  /** How many of its crystals are gone, and which of its coats it wears (tiers.ts), as it is seen. */
+  const broken = () => fight()?.crystal ?? (spent ? ALL_CRYSTALS : record().broken);
+  const tier = () => fight()?.tier ?? record().beaten - (spent ? 1 : 0);
+
   const chestAt = () => (record().open ? { x: 0, y: 14.72, z: 0 } : CHEST);
   const byChest = (m: Mine) => { const c = chestAt(); return !fight() && !mapped() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
 
+  const deck: Deck = {
+    // A friend's own giant stands where the leader's does, and not where this one stood a tenth of a second ago.
+    deckPlace() {
+      if (!site() || !fight() || !near(me(), NEAR_M)) return null;
+      const m = mine();
+      return m.on || (m.hangs && m.r < 29) ? { ...m.q, yaw: (getState().gameCamera?.rotation.y ?? 0) - pose.yaw, on: 'giant' } : null;
+    },
+    onShip: (p, out) => { const w = bodyWorld(p); return out.set(w.x, w.y, w.z); },
+    hull: () => ({ yaw: pose.yaw, rudder: 0 }),
+    get turn() { return _turn.setFromRotationMatrix(rig.body); },
+  };
+
   return {
-    id, site, record, ask, changed, mapped, wake: WAKE_M,
-    /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea. */
-    claims: () => !!site() && !mapped() && near(me(), kit.here() ? WAKE_M + 45 : WAKE_M), pose, rig, fight, puffs, spits, swell, chestAt,
+    id, site, record, ask, changed, mapped, deck, broken, tier, wake: WAKE_M,
+    /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea: its sand, and round a
+     *  fight as far as that reaches. The nearest secret island, 185 m off, is the maps'. */
+    claims: () => { const f = fight() !== null; return !!site() && !mapped() && near(me(), (f ? WAKE_M : 115) + (kit.here() ? 20 : 0)); }, pose, rig, fight, puffs, spits, swell, chestAt,
     clock, bodyWorld,
     into: () => { const f = fight(); return f ? into(f, clock()) : 0; },
     marks: () => { const f = fight(); return f ? marksOf(f, marks) : (marks.length = 0, marks); },
@@ -547,7 +583,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     /** The scene's: the bodies, in this physics world. Answers the way to take them out. */
     attach(world: World, rapier: Parameters<typeof makeColliders>[1]) {
-      phys = makeColliders(world, rapier, step);
+      phys = makeColliders(world, rapier, frame);
       physics = world;
       placed = false;
       step(0);
@@ -557,7 +593,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     attached: () => phys !== null,
     colliders: () => phys,
     /** A frame with nothing of it in the physics: only its picture, from afar. */
-    step,
+    step: frame,
     onWin(cb: (() => void) | null) { onWin = cb; },
 
     goal(): Line | null {
@@ -583,6 +619,15 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       if (!rested()) { kit.say('giant.again.asleep'); return true; }
       return request('giant.wake', {});
     },
+    /** The hill it sleeps as, for the pup at its player's heels and whatever else walks there. */
+    stepsAt(x: number, z: number, feet: number) {
+      const s = site();
+      if (!s || fight() || Math.abs(x - s.x) > 32 || Math.abs(z - s.z) > 32) return null;
+      const { r } = shellAt(x - s.x, z - s.z), top = hollow && r < 3.2 ? 14.72 : heightAt(r);
+      if (top === -Infinity) return null;
+      // A cliff is a wall from its foot, and not a slope that steps up it a hand's breadth at a time.
+      return r > 3.2 && s.floor + heightAt(r - 0.4) - feet > 1.4 ? Infinity : s.floor + top;
+    },
     swing(p: Xyz, dir: Xyz, heavy = false) {
       const f = fight();
       if (!f || !site()) return false;
@@ -596,23 +641,24 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     /** A thumb screen's only button for `use`. */
     offer: (): Line | null => (site() && kit.here() && byChest(mine()) && (record().open || rested()) ? 'act.chest' : null),
     bellAhead: (p: Xyz, dir: Xyz) => aimed(p, dir) !== null || (site() && near(p, 60) && mine().on ? true : false),
-    struckBySpell(w: Xyz) {
+    struckBySpell(w: Xyz, weight = 1) {
       const f = fight();
       if (!site() || !near(w, 100)) return false;
       const p = toArena(w), q = onBody(p), r = shellAt(q.x, q.z).r;
       if (f && f.crystal < 4) {
         const c = crystalFoot(f.crystal), h = CRYSTALS[f.crystal]?.h ?? 5;
         if (Math.hypot(q.x - c.x, q.z - c.z) < 2.1 && q.y > c.y - 0.5 && q.y < c.y + h + 0.8) {
-          if (mine().on) land_('crystal', 1.1, w); else { puff('burst', p, 1); say('mission.giant.said.far', 30000); }
+          if (mine().on) land_('crystal', 1.1 * weight, w); else { puff('burst', p, 1); say('mission.giant.said.far', 30000); }
           return true;
         }
       }
       if (f) {
-        for (const e of EYES) { const b = shellPoint(e.r, e.y, e.a); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 2.6) { land_('eye', 1, w); return true; } }
-        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 3.2) { land_('claw', 1.1, w); return true; }
-        for (const [i, b] of BARNACLES.entries()) { const c = footOf(b); if (f.buds[i] && Math.hypot(q.x - c.x, q.y - c.y - 0.7, q.z - c.z) < 1.7) { land_('bud', 1.1, w, i); return true; } }
+        for (const e of EYES) { const b = shellPoint(e.r, e.y, e.a); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 2.6) { land_('eye', weight, w); return true; } }
+        // As wide as a blade finds it: a spell stops on its shell, 3.6 m off its bone at a corner.
+        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 4) { land_('claw', 1.1 * weight, w); return true; }
+        for (const [i, b] of BARNACLES.entries()) { const c = footOf(b); if (f.buds[i] && Math.hypot(q.x - c.x, q.y - c.y - 0.7, q.z - c.z) < 1.7) { land_('bud', 1.1 * weight, w, i); return true; } }
       }
-      return r < 26.5 && q.y < heightAt(r) - 0.1 && q.y > -4.5;
+      return r < 26.5 && q.y < heightAt(r) - 0.1 && q.y > -4.5 && 'wall';
     },
     flash(on: (p: Xyz, more?: number) => boolean) {
       const f = fight();
@@ -630,17 +676,17 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     tick() {
       if (!site()) return;
       kit.hearOfIt();
-      if (winAt && onWin && now() > winAt) { winAt = 0; onWin(); }
+      if (winAt) { if (onWin && now() > winAt) { winAt = 0; onWin(); } } else if (owes()) onWin?.();
       if (!leadsWorld()) return;
       if (!record().seen && !mapped() && players().some((p) => p.alive && near(p, 95))) ask('seen');
-      // The leader is somewhere else and a friend fights it: its scene is not up here, and it is directed all the same.
-      if (fight() && !phys) step(0.25);
+      // The leader is somewhere else, or behind another tab, and a friend fights it: nothing draws it here, and it is directed all the same.
+      if (fight() && now() - framedAt > 600) { unseen = phys !== null; step(0.25); }
     },
     reset() {
-      placed = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0;
+      placed = spent = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
-      kit.reset();
+      kit.reset(); ear.reset();
       dug = mapDug();
     },
   };

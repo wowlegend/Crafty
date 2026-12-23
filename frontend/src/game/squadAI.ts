@@ -1,9 +1,9 @@
 /**
- * squadAI.ts — S2-B3-M5: the pure squad brain (the voidhand/soulbind purity discipline).
+ * squadAI.ts — S2-B3-M5: the pure squad brain (the soulbind purity discipline).
  * stepSquad(allies, hostiles, playerPos, now, playerAlive, ground) -> { moves, attacks, teleports, faces }.
  * v1 auto-assist (design §2): FOLLOW a 3-5m ring · ENGAGE the nearest hostile within
  * ENGAGE_RADIUS of the PLAYER (the leash anchor — squads never chase the horizon) ·
- * attack at <=ATTACK_RANGE on a per-ally cooldown (entity.lastAllyAttack, written by the
+ * attack at <=ATTACK_RANGE as often as its kind does (natureOf; entity.lastAllyAttack, written by the
  * bridge) · LEASH-teleport at >LEASH_DIST, or when it stands on another floor than a player it has
  * caught up with (underground, on a tower) and there is room beside them. The brain ORDERS; the SquadAISystem bridge
  * APPLIES (positions ground-snapped, damage via damageMob(...,'ally'), isAggro set).
@@ -13,6 +13,7 @@ import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Flat } from '../types/place.ts';
 import { bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.ts';
 import { APART_M } from './beside.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 
 /** What the squad fights: a mob, or the dragon's record (game/bossCombat.js), whose body reaches `bodyRadius` from its middle. */
 export interface Target { id: EntityId; position: Point; health: number; passive?: boolean; maxHealth?: number; bodyRadius?: number }
@@ -22,10 +23,32 @@ export interface SquadOrders { moves: Step[]; attacks: { id: EntityId; targetId:
 export const FOLLOW_RING = { min: 3, max: 5 };
 export const ENGAGE_RADIUS = 18;   // hostiles must be near the PLAYER to be squad targets
 export const ATTACK_RANGE = 2.2;
-export const ATTACK_COOLDOWN_SEC = 1.5;
 export const LEASH_DIST = 40;
-export const ALLY_DPS_HIT = 12;    // per swing (Kevin-tunable; ~the design's DPS-assist stance)
-const PACE = 4.2;                  // m/s, a brisk follow
+/** What an ally of its kind is in a fight. A husk is the middling one; its blow is SHARE of the player's own light one. */
+const SHARE = 0.55, HUSK = MOB_TYPES.zombie.damage, EVERY_SEC = 1.4;
+/** At this damage and more a kind has a heavy hand: what it strikes reels. */
+const HEAVY_HAND = 18;
+/** Behind by this much it runs, metres. */
+const BEHIND_M = 9;
+export interface Nature {
+  /** Its blow, times the player's own light one. */
+  blow: number;
+  /** Seconds between two of them. */
+  every: number;
+  /** Metres a second at the player's side. */
+  pace: number;
+  heavy: boolean;
+}
+/**
+ * How `a` fights for the player: what it was when it fought against them. A brute's blow is slow and lands like one, a
+ * skitterling nips and nips, a hound is on a foe before a husk has turned round. Read from its kind and not from the body: one bound on
+ * a hard night was made stronger for that night.
+ */
+export function natureOf(a: Pick<Ally, 'type' | 'damage' | 'speed'>): Nature {
+  const kind = MOB_TYPES[a.type ?? ''] ?? a;
+  const weight = Math.min(3, Math.max(0.5, (kind.damage || HUSK) / HUSK));
+  return { blow: SHARE * weight ** 0.75, every: EVERY_SEC * weight ** 0.4, pace: 2.3 + 0.95 * (kind.speed || 2), heavy: (kind.damage ?? 0) >= HEAVY_HAND };
+}
 /** A blow reaches this far up and down; a foe further off than that is worth a walk only as steep as a hillside. */
 const REACH_UP = 3;
 
@@ -46,10 +69,10 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
   const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: SquadOrders['teleports'] = [], faces: Step[] = [];
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
-  const step = PACE * tickSec;
   for (const a of allies) {
     if (!a || !a.position) continue;
     const dPlayer = Math.sqrt(d2(a.position.x, a.position.z, playerPos.x, playerPos.z));
+    const { pace, every } = natureOf(a), step = pace * tickSec * (dPlayer > BEHIND_M ? 1.5 : 1);
     const lost = dPlayer > LEASH_DIST;
     if (lost || (beside && feet && dPlayer <= FOLLOW_RING.max + 1 && Math.abs(a.position.y - 0.5 - feet.y) > APART_M)) {
       const at = beside?.(a);
@@ -78,7 +101,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
       // A body with a bodyRadius (the dragon, game/bossCombat.js) is struck from its edge, not walked into.
       if (dist <= ATTACK_RANGE + (target.bodyRadius || 0)) {
         faces.push({ id: a.id, x: target.position.x, z: target.position.z });
-        if (now - (a.lastAllyAttack || 0) >= ATTACK_COOLDOWN_SEC) attacks.push({ id: a.id, targetId: target.id });
+        if (now - (a.lastAllyAttack || 0) >= every) attacks.push({ id: a.id, targetId: target.id });
       } else {
         const k = step / dist;
         moves.push({ id: a.id, x: a.position.x + (target.position.x - a.position.x) * k, z: a.position.z + (target.position.z - a.position.z) * k });
