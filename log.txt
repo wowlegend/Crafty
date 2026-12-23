@@ -1,0 +1,4 @@
+ok   title (1 s played in 8 s) {} {"steps":16}
+ok   first fight (30 s played in 11 s) {"weapon":"Wood Axe"} {"steps":919,"swings":19,"casts":9,"dodges":6,"roars":1,"metres":162}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":65,"at":"9","left":17} {"steps":73,"metres":25}
+ok   mine and forge (11 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":323,"metres":54}
