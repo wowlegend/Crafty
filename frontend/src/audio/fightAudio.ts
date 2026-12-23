@@ -10,8 +10,8 @@ import { fightLine } from './fightLine.ts';
 import { trimLead } from './recordedVoices.js';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
-  contactSound, fallSound, finishSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
-  type BlowKind, type Force, type Grain, type Material, type Result, type Weapon, type Weight,
+  contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
+  type BlowKind, type Force, type Grain, type Material, type Result, type Voice, type Weapon, type Weight,
 } from './fightSound.ts';
 import type { Triple } from '../types/place.ts';
 
@@ -61,9 +61,13 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
     hurt: (force: Force, guarded = false) => { mixer.play(hurtSound(force, guarded)); },
     stagger: (at: At) => { mixer.play(staggerSound(), at); },
     finish: (part: 'drive' | 'pull', material: Material, at: At = null) => { mixer.play(finishSound(part, material), at); },
-    fall: (force: Force, at: At, size = 1) => { mixer.play(fallSound(force, size), at); },
+    fall: (force: Force, at: At, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass') => { mixer.play(fallSound(force, size, ground), at); },
     wall: (force: Force, at: At, size = 1) => { mixer.play(wallSound(force, size), at); },
     tell: (kind: 'quick' | 'heavy' | 'unguardable', at: At) => { mixer.play(tellSound(kind), at); },
+    dodge: (at: At = null) => { mixer.play(dodgeSound(), at); },
+    /** A voice: the hero's effort, or a husk's. */
+    effort: (kind: 'light' | 'great' | 'hurt', voice: Voice = 'high', at: At = null) => { mixer.play(effortSound(kind, voice), at); },
+    husk: (kind: 'windup' | 'struck' | 'falls', at: At, size = 1) => { mixer.play(huskSound(kind, size), at); },
   };
 }
 export type HearFight = ReturnType<typeof createHearFight>;
