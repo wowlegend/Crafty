@@ -2,7 +2,7 @@
 // leads the quest tracker's line while the player is on a mission's ground. Both mount through the boot chunk's slots.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { missionRuns } from './live.ts';
 import { RiftFlash } from './rift/hud.tsx';
 

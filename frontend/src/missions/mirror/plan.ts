@@ -6,7 +6,7 @@
 //   north door an eye no standing mirror can reach
 //   the court: dark but for one shaft of light from the roof, and what lives in it
 //   the last room: the treasure, and the door out onto the mountain's back
-import { BLOCK_ID } from '../../world/blockIds.ts';
+import { BLOCK_ID } from '../../world/blockIds.js';
 import { AIR, box, room, rasterize, type Blueprint } from '../blueprint.ts';
 import type { Local } from '../types.ts';
 

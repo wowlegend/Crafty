@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM, homeCalm } from './spawnMob.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { siegeParams } from '../game/dayNight.ts';
-import { MOB_TYPES } from '../game/mobTypes.ts';
+import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM, homeCalm } from './spawnMob.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { siegeParams } from '../game/dayNight.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
 
 function seeded(seed) {
   let a = seed >>> 0;

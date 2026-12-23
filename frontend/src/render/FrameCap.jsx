@@ -10,7 +10,7 @@
 // uncapped ('always', the old loop). Never under capture or the perf probe: they step or time their own frames.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { registerTestHook } from '../devtest/testBridge.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
 
 /**

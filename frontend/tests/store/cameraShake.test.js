@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { SHAKE_WEIGHT_MAX } from '../../src/game/trauma.ts';
-import { shakeTrauma, shakeDir, _resetShake } from '../../src/game/cameraShakeChannel.ts';
+import { SHAKE_WEIGHT_MAX } from '../../src/game/trauma.js';
+import { shakeTrauma, shakeDir, _resetShake } from '../../src/game/cameraShakeChannel.js';
 
 // THE STORE SEAM, NOT THE PURE MODULE.
 //

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { requestGameLock, notePress } from './pointerLock.ts';
+import { requestGameLock, notePress } from './pointerLock.js';
 
 // A FINGER NEVER ASKS FOR THE LOCK (REVIEW:start-stall:touch-start-auto-lock). The latest press decides: after a touch
 // press no path asks (the Start tap, App's world-ready auto-lock, a re-lock); after a mouse, a pen or a key every path
@@ -31,7 +31,7 @@ describe('whether a press lets the game ask for the pointer lock', () => {
   });
   it('with no press yet it asks, as before', async () => {
     vi.resetModules();
-    const fresh = await import('./pointerLock.ts');
+    const fresh = await import('./pointerLock.js');
     const requestPointerLock = vi.fn();
     fresh.requestGameLock({ requestPointerLock });
     expect(requestPointerLock).toHaveBeenCalledTimes(1);

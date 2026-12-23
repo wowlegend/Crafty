@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aoFloorColor, AO_FLOOR, AO_SKY_STRENGTH } from '../../src/world/biomeTable.ts';
+import { aoFloorColor, AO_FLOOR, AO_SKY_STRENGTH } from '../../src/world/biomeTable.js';
 
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 

@@ -7,7 +7,7 @@ async function fresh() {
   vi.resetModules();
   const strings = await import('../../src/i18n/strings.js');
   const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-  const { t } = await import('../../src/i18n/i18n.ts');
+  const { t } = await import('../../src/i18n/i18n.js');
   return { ...strings, useGameStore, t };
 }
 

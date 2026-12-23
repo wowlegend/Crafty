@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { CREATURE_SKILLS, stepCreatureSkills, engagedFoes } from './creatureSkills.ts';
-import { CREATURE_TYPES } from './creatureIds.ts';
-import { BOSS_TARGET_ID } from './bossCombat.ts';
-import { ENGAGE_RADIUS } from './squadAI.ts';
+import { CREATURE_SKILLS, stepCreatureSkills, engagedFoes } from './creatureSkills.js';
+import { CREATURE_TYPES } from './creatureIds.js';
+import { BOSS_TARGET_ID } from './bossCombat.js';
+import { ENGAGE_RADIUS } from './squadAI.js';
 
 const at = (x, z) => ({ x, y: 10, z });
 const ally = (type, x = 0, z = 0, extra = {}) => ({ id: `ally_${type}`, type, position: at(x, z), health: 50, maxHealth: 50, ...extra });

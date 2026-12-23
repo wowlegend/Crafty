@@ -1,6 +1,6 @@
 import React from 'react';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 
 const Row = ({ name, href, licence }) => (
   <div className="credit"><b>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{name}</a> : name}</b><small>{licence}</small></div>

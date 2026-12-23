@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { xpForLevel, levelAttributes } from '../../src/game/progression.ts';
+import { xpForLevel, levelAttributes } from '../../src/game/progression.js';
 
 const reset = () => useGameStore.setState({
   level: 1, currentXP: 0, totalXP: 0,

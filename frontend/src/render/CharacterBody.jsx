@@ -9,14 +9,14 @@ import { OUTLINE } from './characterStyle';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
-import { isFrozen } from '../game/frost.ts';
+import { isFrozen } from '../game/frost.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
-import { isBloodRank } from '../game/eliteRank.ts';
+import { isBloodRank } from '../game/eliteRank.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh

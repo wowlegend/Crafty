@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GLIDE, openGlide, stepGlide, glideVelocity, pathFor } from './glide.ts';
+import { GLIDE, openGlide, stepGlide, glideVelocity, pathFor } from './glide.js';
 
 const v = { x: 0, y: 0, z: 0 };
 /** Fly `g` for `seconds` under `ctl(t, g)`; the height won, the ground covered and the most height held at any time. */

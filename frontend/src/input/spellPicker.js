@@ -18,7 +18,7 @@
  *
  * Same purity contract as `touchMath.js` / `aspectWheel.js`: no React, no DOM, no Three.
  */
-import { SPELL_TYPES } from '../game/spells.ts';
+import { SPELL_TYPES } from '../game/spells.js';
 
 /** Spell ids in roster order — the same order Digit1-4 selects them in. */
 export const SPELL_ORDER = Object.keys(SPELL_TYPES);

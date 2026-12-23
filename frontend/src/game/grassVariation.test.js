@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hash01 } from './grassVariation.ts';
+import { hash01 } from './grassVariation.js';
 
 // The meadow hashes world columns, negative and positive, so the sweep covers both, not a convenience range.
 const LATTICE = [];

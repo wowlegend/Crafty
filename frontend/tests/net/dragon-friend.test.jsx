@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import { mountBoss } from '../_support/mountBoss.jsx';
-import { setNetRole, net } from '../../src/net/role.ts';
-import { setFriends } from '../../src/net/players.ts';
-import { dragonFeed } from '../../src/net/dragonFeed.ts';
-import { worldNow } from '../../src/game/worldClock.ts';
+import { setNetRole, net } from '../../src/net/role.js';
+import { setFriends } from '../../src/net/players.js';
+import { dragonFeed } from '../../src/net/dragonFeed.js';
+import { worldNow } from '../../src/game/worldClock.js';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));

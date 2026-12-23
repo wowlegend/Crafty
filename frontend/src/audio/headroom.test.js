@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 // The limiter is wrapped, not replaced: every call is recorded with the buffer's peak BEFORE it, then the real one runs, so
 // a test can say both that a voice called it and that the call had something to do.
 const seen = vi.hoisted(() => ({ calls: [] }));
-vi.mock('./headroom.ts', async (importOriginal) => {
+vi.mock('./headroom.js', async (importOriginal) => {
   const real = await importOriginal();
   return {
     limitPeak: (d, limit) => {
@@ -15,8 +15,8 @@ vi.mock('./headroom.ts', async (importOriginal) => {
   };
 });
 
-import { limitPeak } from './headroom.ts';
-import { VOICES } from './synthVoices.ts';
+import { limitPeak } from './headroom.js';
+import { VOICES } from './synthVoices.js';
 
 const peakOf = (d) => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 

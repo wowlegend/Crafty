@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { LootDrop } from '../ecs/entity.ts';
 import { CrateModel } from '../render/CrateModel.tsx';
 import { coinsQuery } from './spoils.ts';
-import { MAX_XP_ORBS } from '../game/xpOrbStepper.ts';
+import { MAX_XP_ORBS } from '../game/xpOrbStepper.js';
 
 const _coin = new THREE.Object3D();
 _coin.rotation.order = 'YXZ';

@@ -13,8 +13,8 @@ modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
-const { nametagY, rankStature } = await import('../../src/night/eliteLook.ts');
-const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.ts');
+const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
+const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.js');
 const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
 const { makeCharacterInstance } = await import('../../src/render/characterInstance.js');
 

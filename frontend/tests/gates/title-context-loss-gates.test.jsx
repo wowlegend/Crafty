@@ -6,10 +6,10 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 // "Graphics were reset by the system" with a second button over its own. Now the painting stands in, the page reloads by
 // itself once if the browser has not brought them back, and Start is a way back too.
 const reload = vi.fn();
-vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => reload() }));
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
 import { useGameStore } from '../../src/store/useGameStore';
-import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
-import { TitleScreen } from '../../src/ui/title/TitleScreen.tsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
+import { TitleScreen } from '../../src/ui/title/TitleScreen.jsx';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
 
 const paint = () => Number(document.querySelector('.title-paint').style.opacity);

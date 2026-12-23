@@ -1,9 +1,9 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.ts';
-import { Button, Icon, Slider, Toggle } from '../primitives/index.ts';
-import { replayOnboardingTips } from '../../game/onboardingTips.ts';
+import { useT } from '../../i18n/i18n.js';
+import { Button, Icon, Slider, Toggle } from '../primitives/index.js';
+import { replayOnboardingTips } from '../../game/onboardingTips.js';
 import { MenuPage, Heading } from './MenuPage.jsx';
 
 const Row = ({ name, what, children }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;

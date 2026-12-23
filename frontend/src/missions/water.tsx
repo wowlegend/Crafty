@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { worldNow } from '../game/worldClock.ts';
+import { worldNow } from '../game/worldClock.js';
 import type { Span } from './blueprint.ts';
 
 /** The water over the local box `box` with its face where `faceAt()` says, metres in the mission's frame; under `floor` it is

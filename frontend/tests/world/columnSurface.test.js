@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import {
   columnSurface, aboveTreeLine, wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE, LINE_WANDER,
-} from '../../src/world/columnSurface.ts';
-import { computeHeight } from '../../src/world/heightAt.ts';
-import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.ts';
+} from '../../src/world/columnSurface.js';
+import { computeHeight } from '../../src/world/heightAt.js';
+import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 import { farColumn, layerMeanLinear, FAR_CANOPY_HEIGHT } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 
 // THE ALTITUDE LINES (World W1, DECISIONS 2026-12-13). The wild lands' ranges climb past y 200, so a column's
 // surface follows its height as well as its climate: bare stone over the rock line, snow over the snow line, nothing

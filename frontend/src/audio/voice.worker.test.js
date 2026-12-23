@@ -1,9 +1,9 @@
 import { it, expect, vi } from 'vitest';
-import { VOICES } from './synthVoices.ts';
+import { VOICES } from './synthVoices.js';
 import { MISSIONS } from '../missions/list.ts';
-import { MISSION_VOICES } from '../missions/voices.ts';
-import { NIGHT_VOICES } from '../night/voices.ts';
-import { TRAVEL_VOICES } from '../travel/voices.ts';
+import { MISSION_VOICES } from '../missions/voices.js';
+import { NIGHT_VOICES } from '../night/voices.js';
+import { TRAVEL_VOICES } from '../travel/voices.js';
 
 // A voice the worker does not know is made on the page, as a frozen frame.
 it('the voice worker makes every voice the game registers', async () => {

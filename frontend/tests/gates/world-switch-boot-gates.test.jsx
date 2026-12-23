@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.ts';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { blightHeartSite } from '../../src/world/blightHeart.ts';
-import { bossTierStats } from '../../src/game/bossTier.ts';
+import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { bossTierStats } from '../../src/game/bossTier.js';
 
 /**
  * EVERY WORLD SWITCH IS A BOOT (deep audit 2026-10-30, seam S1 and lane L2; DECISIONS 2026-10-30 items 200-203).
@@ -50,7 +50,7 @@ vi.mock('../../src/GameScene', () => ({
 vi.mock('../../src/HUD', () => ({ HUD: (p) => { globalThis.__hudQuest = p.questSystem; return null; } }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
@@ -59,7 +59,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.ts', () => ({
+vi.mock('../../src/game/pageReload.js', () => ({
   reloadPage: () => {
     const disk = {};
     for (let i = 0; i < localStorage.length; i++) disk[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));
@@ -79,8 +79,8 @@ async function pageLoad() {
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
-  const bus = await import('../../src/game/mobKillBus.ts');
-  const input = await import('../../src/input/inputState.ts');
+  const bus = await import('../../src/game/mobKillBus.js');
+  const input = await import('../../src/input/inputState.js');
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });

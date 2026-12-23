@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {
   createProceduralVoxelTextures, fitFilteringToRenderer, isSoftwareRasteriser, ANISOTROPY,
 } from '../../src/world/proceduralTextures.js';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { TEXTURE_LAYER_COUNT, FACE_VARIANTS } from '../../src/world/materialGrammar.js';
 
 // The invariants the terrain relies on: layer index == block code, square REPEAT tiles, and the filtering that keeps

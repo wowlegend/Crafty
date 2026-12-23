@@ -1,7 +1,7 @@
 // calls.ts: how a mission first reaches the player: a card, wherever they are, in a moment with nothing trying to eat them.
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { players } from '../net/players.ts';
+import { players } from '../net/players.js';
 
 /** A monster this near anyone is a fight, metres; and how long after one the world is quiet again. */
 const LOUD_M = 22;

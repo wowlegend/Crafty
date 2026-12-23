@@ -32,7 +32,7 @@ const GAME = [
   // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
   {
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
-    message: 'use moveKinematic() (src/game/kinematicMove.js) or supportedGround() (src/game/grounding.js)',
+    message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
   },
   // Capture turns on after boot, so a module-scope read is always false.
   {

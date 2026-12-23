@@ -2,8 +2,8 @@
 // talk key does beside her is the HUD's own prompt (ui/hud/ActPrompt.jsx).
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
-import { isTouchDevice } from '../input/touchDevice.ts';
+import { useT } from '../i18n/i18n.js';
+import { isTouchDevice } from '../input/touchDevice.js';
 
 const TAUGHT = 'crafty_helm_taught', TIMES = 3, SHOW_MS = 16000;
 const taught = () => { try { return Number(localStorage.getItem(TAUGHT)) || 0; } catch { return 0; } };

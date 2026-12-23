@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tileValueOffset } from '../../src/world/detile.ts';
+import { tileValueOffset } from '../../src/world/detile.js';
 
 // Bold-flat de-tile: a bounded, deterministic per-world-cell value offset that breaks the
 // repeated-identical-tile monotony of the voxel terrain WITHOUT leaving the flat-shaded look.

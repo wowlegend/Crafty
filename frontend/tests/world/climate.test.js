@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { surfaceBlockAt, footstepTypeAt } from '../../src/world/climate.ts';
-import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.ts';
+import { surfaceBlockAt, footstepTypeAt } from '../../src/world/climate.js';
+import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 
 // Anchored against the worker's real field (the same coords the M2/M4a node-probes verified):
 // origin is land (plains/grass); [0,-40] is a solid snowfield (snow); low/ocean columns beach to sand.

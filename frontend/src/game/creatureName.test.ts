@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { entityName } from './creatureName.ts';
-import { t } from '../i18n/i18n.ts';
+import { t } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { NIGHT_STRINGS, mergeStrings } from '../night/nightStrings.js';
 

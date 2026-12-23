@@ -5,9 +5,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useSurvivalMode } from '../../src/world/survivalSystem.ts';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
-import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/game/ember.ts';
+import { useSurvivalMode } from '../../src/world/survivalSystem.js';
+import { buildSaveData } from '../../src/game/saveSchema.js';
+import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/game/ember.js';
 
 // THE STORE'S EMBER (DECISIONS 2026-10-28 W1-H item 5). One bank, its spend, its build accrual under the daily cap,
 // its place in the save, and dawn emptying it. The pure rules are tests/game/ember.test.js; this is the store glue the

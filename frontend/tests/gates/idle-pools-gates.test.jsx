@@ -15,10 +15,10 @@ const { WARM_FRAMES } = await import('../../src/render/warmUp.js');
 const { GPUSparkSystem } = await import('../../src/world/GPUSparkSystem.jsx');
 const { ElementZoneRenderSystem } = await import('../../src/world/ElementZoneRenderSystem.jsx');
 const { HurlSystem } = await import('../../src/world/HurlSystem.jsx');
-const { requestHurl } = await import('../../src/game/hurlChannel.ts');
+const { requestHurl } = await import('../../src/game/hurlChannel.js');
 const { MeadowChunk, MeadowDriver } = await import('../../src/render/Meadow.jsx');
 const { meadowClumps } = await import('../../src/world/meadow.js');
-const { getLiveZones } = await import('../../src/world/ElementZoneSystem.tsx');
+const { getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
 
 const initial = useGameStore.getInitialState();
 let h = null;

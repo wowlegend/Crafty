@@ -20,13 +20,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.ts';
-import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
-import { tickWorldClock } from '../../src/game/worldClock.ts';
+import { setActive } from '../../src/input/inputState.js';
+import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { tickWorldClock } from '../../src/game/worldClock.js';
 import { nearestLandmark } from '../../src/world/shrines.js';
-import { blightHeartSite } from '../../src/world/blightHeart.ts';
-import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.ts';
-import { ecs, mobsQuery } from '../../src/ecs/world.ts';
+import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.js';
+import { ecs, mobsQuery } from '../../src/ecs/world.js';
 
 const frameLoops = vi.hoisted(() => []);
 vi.mock('@react-three/fiber', () => ({
@@ -114,7 +114,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
 
     it('the opening spawn waits for the release', async () => {
       useGameStore.setState({ getGeneratedChunks: () => new Set(['0_0']), isSpawnChunkLoaded: true });
-      const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.tsx');
+      const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.jsx');
       render(<SpawnerSystem />);
       hold();
       advance(2000);
@@ -128,7 +128,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
       // isSpawnChunkLoaded false keeps the opening spawn out, so only the per-frame spawner can add a mob.
       const ring = ['2_0', '0_2', '-3_0', '0_-3', '2_2', '-3_-3'];
       useGameStore.setState({ getGeneratedChunks: () => new Set(ring), isSpawnChunkLoaded: false });
-      const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.tsx');
+      const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.jsx');
       render(<SpawnerSystem />);
       expect(frameLoops.length, 'SpawnerSystem registered no frame loop').toBeGreaterThan(0);
       const loop = frameLoops[frameLoops.length - 1];
@@ -150,7 +150,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
         playerPosition: { x: lair.x, y: 40, z: lair.z }, gameWon: false, isCaptureMode: false, getMobGroundLevel: null,
         bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
       });
-      const { useBossSystem } = await import('../../src/world/bossSystem.ts');
+      const { useBossSystem } = await import('../../src/world/bossSystem.js');
       renderHook(() => useBossSystem(BOSS_BASE_LEVEL));
       hold();
       advance(4600);
@@ -175,9 +175,9 @@ describe.each([
   });
 
   it('outlives a hold longer than its life, and then expires on world time', async () => {
-    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.tsx');
-    const { requestZone } = await import('../../src/game/elemancerChannel.ts');
-    const { ZONE_DEFS } = await import('../../src/game/elementZones.ts');
+    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
+    const { requestZone } = await import('../../src/game/elemancerChannel.js');
+    const { ZONE_DEFS } = await import('../../src/game/elementZones.js');
     const life = ZONE_DEFS.burning.ttl;
     render(<ElementZoneSystem />);
     const loop = frameLoops[frameLoops.length - 1];
@@ -246,7 +246,7 @@ describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release
 
 describe('health on calm (W3-A V2): the 4 s after a hit', () => {
   it('flat for 4 s of world time after a hit, then back; a hit at 3 s restarts the clock; the dead gain nothing', async () => {
-    const { worldNow } = await import('../../src/game/worldClock.ts');
+    const { worldNow } = await import('../../src/game/worldClock.js');
     tickWorldClock();
     useGameStore.setState({ playerHealth: 50, maxHealth: 100, isAlive: true, lastHurtAt: worldNow() });
     await mountStatsProvider();

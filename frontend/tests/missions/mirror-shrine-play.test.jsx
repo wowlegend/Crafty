@@ -28,19 +28,19 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { hasPower } = await import('../../src/missions/powers.ts');
-const plan = await import('../../src/missions/mirror/plan.ts');
-const { KEEP } = await import('../../src/missions/mirror/run.ts');
-const { landBeforeMissions } = await import('../../src/world/heightAt.ts');
-const { climateNoise } = await import('../../src/world/climate.ts');
-const { worldNow } = await import('../../src/game/worldClock.ts');
-const { act: request } = await import('../../src/net/role.ts');
-const { buildSaveData } = await import('../../src/game/saveSchema.ts');
+const plan = await import('../../src/missions/mirror/plan.js');
+const { KEEP } = await import('../../src/missions/mirror/run.js');
+const { landBeforeMissions } = await import('../../src/world/heightAt.js');
+const { climateNoise } = await import('../../src/world/climate.js');
+const { worldNow } = await import('../../src/game/worldClock.js');
+const { act: request } = await import('../../src/net/role.js');
+const { buildSaveData } = await import('../../src/game/saveSchema.js');
 
 const doorBox = (name, shut, d) => [name, shut, d.across === 'z' ? [0.25, d.height / 2, d.width / 2 + 0.05] : [d.width / 2 + 0.05, d.height / 2, 0.25], [d.at.x, d.height / 2, d.at.z]];
 const p = makeMissionPlayer(h, {

@@ -55,17 +55,17 @@ import './theme/firelight.css'; // before index.css, so a Tailwind utility on an
 import './index.css';
 import './theme/fonts.css';
 import './theme/cjkFonts.css';
-import { applyThemeVars } from './theme/cssVars.ts';
+import { applyThemeVars } from './theme/cssVars.js';
 import { startGame } from './startGame.jsx';
 import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
-import { loadNightWhenBuilt } from './night/nightLoader.ts';
+import { loadNightWhenBuilt } from './night/nightLoader.js';
 import { loadMissionsSurely } from './missions/missionLoader.ts';
 import { loadShipSurely } from './ship/loader.ts';
-import { loadFishingSurely } from './fishing/fishingLoader.ts';
-import { loadCreatures } from './creatures/creatureLoader.ts';
+import { loadFishingSurely } from './fishing/fishingLoader.js';
+import { loadCreatures } from './creatures/creatureLoader.js';
 import { robotEyes } from './robotEyes.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 

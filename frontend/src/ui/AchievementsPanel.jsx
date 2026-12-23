@@ -1,8 +1,8 @@
 // The Journal's feats: what the player has shown they can do (game/feats.js), the milestones, and the run in numbers.
 import React from 'react';
-import { useT } from '../i18n/i18n.ts';
-import { progressOf } from '../game/feats.ts';
-import { Icon } from './primitives/index.ts';
+import { useT } from '../i18n/i18n.js';
+import { progressOf } from '../game/feats.js';
+import { Icon } from './primitives/index.js';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
 const STATS = [['kills', 'sword', 'text-danger'], ['spells', 'magic', 'text-spell-arcane'], ['chests', 'chest-closed', 'text-warn'], ['blocks_placed', 'home', 'text-success'], ['blocks_broken', 'pickaxe', 'text-info'], ['deaths', 'skull', 'text-text-muted']];

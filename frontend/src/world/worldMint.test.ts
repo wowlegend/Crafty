@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
-import { makeWorldNoise } from './worldNoise.ts';
-import { computeHeight, landBeforeMissions } from './heightAt.ts';
-import { columnSurface } from './columnSurface.ts';
-import { isSeaColumn } from './oceanProfile.ts';
-import { blightHeartSite } from './blightHeart.ts';
+import { makeWorldNoise } from './worldNoise.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { columnSurface } from './columnSurface.js';
+import { isSeaColumn } from './oceanProfile.js';
+import { blightHeartSite } from './blightHeart.js';
 import { missionSites } from '../missions/sites.ts';
 import { pupSite } from '../missions/pup/where.ts';
-import { seaAt } from '../sea/seaColumn.ts';
+import { seaAt } from '../sea/seaColumn.js';
 
 const SEEDS = Array.from({ length: 160 }, (_, i) => Math.imul(i + 31, 2654435761) >>> 0);
 

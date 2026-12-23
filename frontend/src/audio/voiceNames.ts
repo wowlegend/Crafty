@@ -4,16 +4,16 @@
  */
 import type { Place } from '../types/place.ts';
 import type { FISHING_VOICES } from '../fishing/voices.ts';
-import type { BLOOD_VOICES, NIGHT_VOICES } from '../night/voices.ts';
-import type { MISSION_VOICES } from '../missions/voices.ts';
+import type { BLOOD_VOICES, NIGHT_VOICES } from '../night/voices.js';
+import type { MISSION_VOICES } from '../missions/voices.js';
 import type { VOICES as bell } from '../missions/bell/voices.ts';
 import type { VOICES as mirror } from '../missions/mirror/voices.ts';
 import type { VOICES as pup } from '../missions/pup/voices.ts';
 import type { VOICES as tower } from '../missions/tower/voices.ts';
 import type { VOICES as rift } from '../missions/rift/voices.ts';
 import type { VOICES as ship } from '../ship/voices.ts';
-import type { TRAVEL_VOICES } from '../travel/voices.ts';
-import type { VOICES } from './synthVoices.ts';
+import type { TRAVEL_VOICES } from '../travel/voices.js';
+import type { VOICES } from './synthVoices.js';
 import type recorded from './sfxManifest.json';
 
 type Synth = keyof typeof VOICES;

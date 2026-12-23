@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
-import { MOB_TYPES } from '../../src/game/mobTypes.ts';
+import { MOB_TYPES } from '../../src/game/mobTypes.js';
 
 // Survival-progression quests (2026-06-14). The siege loop (onboarding promise -> siege audio) lacked a
 // matching GOAL: no quest rewarded surviving nights, and the distinctive new hostiles (moss_brute elite,

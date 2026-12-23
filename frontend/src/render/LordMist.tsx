@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
-import { makeSeededRandom } from '../devtest/captureMode.ts';
+import { makeSeededRandom } from '../devtest/captureMode.js';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { makeMoteMaterial } from './moteMaterial.js';
 

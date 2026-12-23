@@ -20,7 +20,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { registerTestHook } from '../devtest/testBridge.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 
 /** Pool lights per quality tier. */
 export const POOL_SIZE = { low: 2, med: 4, high: 6 };

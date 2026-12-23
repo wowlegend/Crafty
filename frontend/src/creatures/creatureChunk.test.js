@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { installCreatures } from './creatureChunk.ts';
-import { MOB_TYPES } from '../game/mobTypes.ts';
+import { installCreatures } from './creatureChunk.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
 import { STRINGS } from '../i18n/strings.js';
-import { CREATURE_DEFS } from '../game/creatureRoster.ts';
-import { CREATURE_TYPES } from '../game/creatureIds.ts';
-import { CREATURE_IDS, creatureForSpawn } from '../game/creatures.ts';
-import { CREATURE_STRINGS } from '../i18n/creatureStrings.ts';
+import { CREATURE_DEFS } from '../game/creatureRoster.js';
+import { CREATURE_TYPES } from '../game/creatureIds.js';
+import { CREATURE_IDS, creatureForSpawn } from '../game/creatures.js';
+import { CREATURE_STRINGS } from '../i18n/creatureStrings.js';
 import { creatureBody } from '../render/creatureBodySlot.js';
-import { CreatureBody } from '../render/CreatureBody.tsx';
+import { CreatureBody } from '../render/CreatureBody.jsx';
 import { legendCrest } from '../render/legendCrests.js';
 
 describe('the creature chunk', () => {

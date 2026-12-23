@@ -2,7 +2,7 @@
 //
 // A trigger, a target or a spawn that reads one position belongs to one browser. Read these instead: alone they hold the
 // player at this browser, with friends they hold them all, whichever browser asks.
-import { playerPoint } from '../game/playerPoint.ts';
+import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import type { PlayerId } from './messages.ts';

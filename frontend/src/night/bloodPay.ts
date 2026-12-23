@@ -11,8 +11,8 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { AddNotification, GameState } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { EVENTS, type Events, type on } from '../game/eventBus.ts';
-import { isBloodRank } from '../game/eliteRank.ts';
-import { killCoins } from '../game/killCoins.ts';
+import { isBloodRank } from '../game/eliteRank.js';
+import { killCoins } from '../game/killCoins.js';
 import { tallied } from './tally.ts';
 
 interface Deps {

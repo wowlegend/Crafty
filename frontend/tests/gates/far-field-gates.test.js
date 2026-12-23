@@ -7,13 +7,13 @@ import {
   HORIZON_RINGS, HORIZON_SECTORS, seamRadius,
 } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.ts';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
-import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.ts';
+import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
-import { seedClimate, surfaceBlockAt } from '../../src/world/climate.ts';
-import { columnSurface } from '../../src/world/columnSurface.ts';
-import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
 
 /**
  * THE FAR HORIZON — a heightfield ring beyond the loaded chunks (spec 2026-09-22-crafty-far-horizon-design,

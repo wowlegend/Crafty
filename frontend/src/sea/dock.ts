@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { DOCK } from './seaLand.ts';
+import { DOCK } from './seaLand.js';
 
 /** Half the walk's width, and the wider end of it. */
 export const HALF = 1.45;

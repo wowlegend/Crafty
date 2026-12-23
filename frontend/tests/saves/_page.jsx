@@ -11,18 +11,18 @@ import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 const { Player } = await import('../../src/Components.jsx');
 const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GameMethods } = await import('../../src/GameMethods.ts');
+const { GameMethods } = await import('../../src/GameMethods.js');
 const { bootWorld, saveWorldInPlay } = await import('../../src/game/worldBoot.js');
 const worldSaves = await import('../../src/game/worldSaves.js');
 const { setActive, resetInput } = await import('../../src/input/inputState');
-const { setPlayerPoint } = await import('../../src/game/playerPoint.ts');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
-const { castBuildRay } = await import('../../src/world/buildRay.ts');
-const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit.ts');
-const { placeAtHit } = await import('../../src/world/placeAtHit.ts');
+const { setPlayerPoint } = await import('../../src/game/playerPoint.js');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { castBuildRay } = await import('../../src/world/buildRay.js');
+const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit.js');
+const { placeAtHit } = await import('../../src/world/placeAtHit.js');
 const { makeMissions } = await import('../../src/missions/missions.ts');
 const { sitesHere } = await import('../../src/missions/ward.ts');
-const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.ts');
+const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 
 export const S = () => useGameStore.getState();
 

@@ -2,15 +2,15 @@
 // placer, siege director, wander re-roll and melee roll, each on the named stream the game gives it, over a flat world
 // with a guard at the Hearth. No physics, path or render: mobs step straight to their march point or wander target.
 // What it replays is every draw the sim makes; what it returns is a hash of the state at the end.
-import { setSimSeed, simSeed, simStream } from '../../src/game/simRandom.ts';
-import { makeSpawnMob } from '../../src/systems/spawnMob.ts';
-import { runSpawnPlacement, spawnCandidates } from '../../src/systems/spawnPlacement.ts';
-import { makeGroupPlacer } from '../../src/night/groupPlacement.ts';
-import { createSiegeDirector } from '../../src/night/siegeRun.ts';
-import { rollWander } from '../../src/game/mobWander.ts';
+import { setSimSeed, simSeed, simStream } from '../../src/game/simRandom.js';
+import { makeSpawnMob } from '../../src/systems/spawnMob.js';
+import { runSpawnPlacement, spawnCandidates } from '../../src/systems/spawnPlacement.js';
+import { makeGroupPlacer } from '../../src/night/groupPlacement.js';
+import { createSiegeDirector } from '../../src/night/siegeRun.js';
+import { rollWander } from '../../src/game/mobWander.js';
 import { solveMeleeDamage } from '../../src/utils/combat.js';
-import { siegeParams, HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
+import { siegeParams, HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
 // The game clock runs 2.5 units a second (dayNight.js: 600 units a half cycle, 4 minutes).
 const UNITS_PER_S = 2.5;

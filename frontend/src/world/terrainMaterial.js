@@ -6,8 +6,8 @@
 // (tests/gates/terrain-shader-patch-gates.test.js). Terrain.jsx draws every chunk with this material and writes its
 // per-frame uniforms through userData.shader.
 import * as THREE from 'three';
-import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.ts';
-import { TERRAIN_SURFACE } from './terrainSurface.ts';
+import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.js';
+import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { biomeTintGlsl, biomeTintMask } from './terrainTint.js';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { sunDirRef, cloudCoverRef } from '../render/mood.js';
@@ -17,7 +17,7 @@ import { landGradeGlsl } from '../render/landGrade.js';
 import { oreGlowTable, oreGlowGlsl, oreGlowTexture } from './oreGlow.js';
 import { leafFeelGlsl } from './leafFeel.js';
 import { faceLayerGlsl, TEXTURE_LAYER_COUNT } from './materialGrammar.js';
-import { smoothSurfaceGlsl } from './smoothSurface.ts';
+import { smoothSurfaceGlsl } from './smoothSurface.js';
 
 // The textures are baked on the first compile, not at import: Terrain.jsx imports this module before it spawns the
 // terrain worker, so a bake here would hold the main thread ahead of the worker instead of running beside it.

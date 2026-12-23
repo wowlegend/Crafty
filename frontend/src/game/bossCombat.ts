@@ -34,6 +34,8 @@ export interface BossCombat {
   active: boolean;
   passive: false;
   health: number;
+  /** Its whole health at this tier (render/BossEntity.jsx writes both). */
+  maxHealth: number;
   bodyRadius: number;
   /** Higher over its ground than a ground fighter reaches (render/BossEntity.jsx writes it every frame). */
   airborne: boolean;
@@ -99,6 +101,7 @@ export function createBossCombat(): BossCombat {
     active: false,
     passive: false,
     health: 0,
+    maxHealth: 0,
     bodyRadius: BOSS_BODY_RADIUS,
     airborne: false,
     position: point(),

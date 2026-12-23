@@ -17,8 +17,8 @@
 // sample edges that start in it, each quad's corners in the four cells round its edge (world/smoothMesher.js). So a point in
 // an outer column reads the neighbour's mesh too. A column's centre never does: the four corners of the quad on its own
 // vertical edge lie one in each quarter round it, and every other quad stops at it. So a neighbour changes no kept answer.
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, chunkOf, columnIndex } from './chunkLayout.ts';
-import { columnFaces, floorInColumn, reachesFloor } from '../game/mobFloor.ts';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, chunkOf, columnIndex } from './chunkLayout.js';
+import { columnFaces, floorInColumn, reachesFloor } from '../game/mobFloor.js';
 
 /** A chunk's columns and one more on each side, for the triangles that reach past it. */
 const SPAN = CHUNK_SIZE + 2;

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.ts';
+import { setActive } from '../../src/input/inputState.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 
 // THE WHEEL WALKS THE HOTBAR ONE SLOT PER NOTCH, NOT ONE PER EVENT (AUDIT:input:wheel-hotbar-per-event).

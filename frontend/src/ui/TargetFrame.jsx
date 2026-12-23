@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { entityName } from '../game/creatureName.ts';
 
 /** The one you are aiming at: its name, and its health as a line that shows what the last blow took. A villager is a name

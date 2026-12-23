@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { LEAF_LAYER, SWAY_AMP, LEAF_TRANSLUCENCY, leafSway, backLight, leafDay, leafFeelGlsl } from '../../src/world/leafFeel.js';
 
 /**

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateMesh } from '../../src/world/mesher.ts';
-import { cornerAO } from '../../src/world/vertexAO.ts';
+import { generateMesh } from '../../src/world/mesher.js';
+import { cornerAO } from '../../src/world/vertexAO.js';
 import { realChunk, CHUNK, HEIGHT, idx } from './_terrainFixture.js';
 
 /**

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { readReticle, subscribeReticle } from '../input/reticle.ts';
+import { readReticle, subscribeReticle } from '../input/reticle.js';
 import { useGameStore } from '../store/useGameStore';
 
 // How each state draws (input/reticle.js). Shape as well as colour, so the strike reads without telling red from

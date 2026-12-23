@@ -8,7 +8,7 @@ import { ecs, alliesQuery } from '../ecs/world.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import type { SpellId } from '../game/spells.ts';
-import { HYBRIDS, hybridAlly } from '../game/hybrids.ts';
+import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Triple } from '../types/place.ts';
 import { dispatch, isInt, isPlace } from './messages.ts';

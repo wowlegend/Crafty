@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CONTROLS TABLE — the README's keyboard and mouse table, rendered from KEY_MAP (src/game/keyMap.js), the
+ * CONTROLS TABLE — the README's keyboard and mouse table, rendered from KEY_MAP (src/game/keyMap.ts), the
  * same list the in-game controls panel reads. Run it with --write in the change that rebinds a key.
  *
  *   node scripts/ci/controls-table.mjs           print the block
@@ -15,7 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
 export const README = join(ROOT, 'README.md');
 
-export const BEGIN = '<!-- BEGIN CONTROLS (generated from frontend/src/game/keyMap.js: node frontend/scripts/ci/controls-table.mjs --write) -->';
+export const BEGIN = '<!-- BEGIN CONTROLS (generated from frontend/src/game/keyMap.ts: node frontend/scripts/ci/controls-table.mjs --write) -->';
 export const END = '<!-- END CONTROLS -->';
 
 const kbd = (k) => `<kbd>${escapeCell(k)}</kbd>`;

@@ -7,12 +7,12 @@
 // looks, its speed's field of view) is as if the title were not there. Module state, read each frame (Game-Loop
 // Isolation); Components.jsx calls both.
 import * as THREE from 'three';
-import { getInput } from '../input/inputState.ts';
+import { getInput } from '../input/inputState.js';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.ts';
+import { isCaptureMode } from '../devtest/captureMode.js';
 import { lookbookPose } from './lookbookState.js';
-import { registerTestHook } from '../devtest/testBridge.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { nearestLandmark } from '../world/shrines.js';
 
 /** The arc: how far back and up from the player, how far to each side it sways (radians) and how long a sway takes. */

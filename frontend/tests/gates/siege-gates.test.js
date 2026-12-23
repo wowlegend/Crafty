@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
-import { CYCLE_UNITS } from '../../src/game/dayNight.ts';
+import { CYCLE_UNITS } from '../../src/game/dayNight.js';
 
 /**
  * M3b-T2 night siege wiring — one authority for dangerLevel, and the ramp DRIVEN by siegeParams.

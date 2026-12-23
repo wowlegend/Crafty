@@ -8,7 +8,7 @@ import {
   readString, handSwing, _resetStringForTest,
   STRING_STEPS, SWING_COOLDOWN_MS, STRING_WINDOW_MS, BUFFER_MS, FINISHER_RECOVERY_MS, FINISHER_MULT, FINISHER_ARC_RAD,
   FINISHER_SHOVE_MULT, SWING_WALK_MULT, SWING_WALK_MS, FINISHER_WALK_MULT, FINISHER_WALK_MS,
-} from './meleeString.ts';
+} from './meleeString.js';
 
 beforeEach(() => { _resetStringForTest(); });
 

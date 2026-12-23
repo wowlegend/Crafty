@@ -1,6 +1,6 @@
-import { isLandmarkChunk, landmarkTypeAt } from './landmarks.ts';
-import { surfaceBlockAt, getClimateSeed } from './climate.ts';
-import { seaClearHere } from '../sea/seaClear.ts';
+import { isLandmarkChunk, landmarkTypeAt } from './landmarks.js';
+import { surfaceBlockAt, getClimateSeed } from './climate.js';
+import { seaClearHere } from '../sea/seaClear.js';
 
 const CHUNK = 16;
 // A landmark stands on land at least this high: below it the tower would rise out of the seabed or the beach.

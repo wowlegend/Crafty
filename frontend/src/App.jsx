@@ -1,43 +1,43 @@
 import { useShallow } from 'zustand/react/shallow';
-import { loadTouchStrings } from './i18n/i18n.ts';
+import { loadTouchStrings } from './i18n/i18n.js';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
 import { useSimpleExperience } from './SimpleExperienceSystem';
 import { GameSystemsProvider, useGameSystems } from './GameSystems';
 import { useGameStore } from './store/useGameStore';
-import { selectHudState } from './store/hudState.ts';
+import { selectHudState } from './store/hudState.js';
 import { isCaptureMode } from './devtest/captureMode';
 import { useQuestSystem, useTreasureChests } from './QuestSystem';
 import { useBossSystem } from './world/bossSystem';
 import { useSurvivalMode } from './world/survivalSystem';
-import { useEmberAccrual } from './world/accrualHooks.ts';
+import { useEmberAccrual } from './world/accrualHooks';
 
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
-import TouchSlot from './ui/TouchSlot.tsx';
+import TouchSlot from './ui/TouchSlot.jsx';
 import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
-import { Waking } from './ui/title/Waking.tsx';
-import { MotionProvider } from './ui/MotionProvider.tsx';
+import { Waking } from './ui/title/Waking.jsx';
+import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
-import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
-import { readPrologueEligible } from './game/prologueFlags.ts';
-import { loadNight } from './night/nightLoader.ts';
+import { ONBOARDING_TIPS } from './game/onboardingTips.js';
+import { readPrologueEligible } from './game/prologueFlags.js';
+import { loadNight } from './night/nightLoader.js';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
 import { selectTier, readDeviceSignals } from './render/quality';
 import { installAutosave } from './game/autosave';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
-import { sessionStore } from './game/worldSwitch.ts';
+import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
-import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
-import { requestGameLock } from './input/pointerLock.ts';
-import { leadsWorld } from './net/role.ts';
+import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
+import { requestGameLock } from './input/pointerLock.js';
+import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
@@ -129,7 +129,9 @@ function GameApp({ experienceSystem }) {
         // Dev capture mode: keep the menu overlay visible by NOT auto-locking the pointer;
         // the harness drives the menu->explore transition explicitly via the `start` hook.
         if (state.isCaptureMode) return;
-        requestGameLock(state);
+        // Only for a player who pressed Start while the land was still being made. At the title nobody has, and a lock taken
+        // there (a press on it is gesture enough) would begin the game by itself.
+        if (state.gameStarted) requestGameLock(state);
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
@@ -217,7 +219,7 @@ function GameApp({ experienceSystem }) {
   useEffect(() => {
     let live = true;
     if (import.meta.env.DEV) {
-      import('./devtest/devBridge.ts').then(({ installDevBridge }) => {
+      import('./devtest/devBridge.js').then(({ installDevBridge }) => {
         if (live) installDevBridge({ setShowAchievements, setShowSpellUpgrades });
       });
     }

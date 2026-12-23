@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.ts';
+import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter';
 
 // ctx shape: { held, meleeHit, aimedMobDist, terrainDist, chestTargeted }
 const base = { held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity, chestTargeted: false };

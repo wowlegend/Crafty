@@ -1,8 +1,8 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { seedClimate } from '../../src/world/climate.ts';
+import { seedClimate } from '../../src/world/climate.js';
 import { landmarkAt } from '../../src/world/shrines.js';
-import { isLandmarkChunk } from '../../src/world/landmarks.ts';
-import { blightHeartSite } from '../../src/world/blightHeart.ts';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
+import { blightHeartSite } from '../../src/world/blightHeart.js';
 import {
   landmarksInSight, fillLandmarkBoxes, isGreatLandmark, BOX_VERTS, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
 } from '../../src/world/landmarkField.js';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS, crossedHalfCycle, isDayAtUnit, shouldAdvanceClock, gameTimeForTimeOfDay } from './dayNight.ts';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS, crossedHalfCycle, isDayAtUnit, shouldAdvanceClock, gameTimeForTimeOfDay } from './dayNight.js';
 
 describe('dayNight pure module', () => {
   describe('constants', () => {

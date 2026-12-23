@@ -12,12 +12,12 @@
 // discards every fragment over a loaded chunk (world/loadedChunks.js, QUEUE R3.9). A fixed sink was tried first
 // and could not be right — the sink must be deep exactly where a chunk IS loaded, and that set moves.
 import * as THREE from 'three';
-import { BIOME_TINT, BIOME_ID, groundBiomeId } from './biomeTable.ts';
-import { BLOCK_ID } from './blockIds.ts';
+import { BIOME_TINT, BIOME_ID, groundBiomeId } from './biomeTable.js';
+import { BLOCK_ID } from './blockIds.js';
 import { BIOME_TINTED_BLOCKS } from './terrainTint.js';
-import { SEA_LEVEL, WAVES } from './oceanProfile.ts';
-import { aboveTreeLine } from './columnSurface.ts';
-import { RIVER_WATER_STRENGTH } from './heightAt.ts';
+import { SEA_LEVEL, WAVES } from './oceanProfile.js';
+import { aboveTreeLine } from './columnSurface.js';
+import { RIVER_WATER_STRENGTH } from './heightAt.js';
 
 /**
  * How far below sea level far WATER sits: just past the deepest trough the Gerstner sum can reach, so where the

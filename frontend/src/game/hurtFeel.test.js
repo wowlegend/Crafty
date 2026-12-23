@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hurtStopMs, isNewHit, HURT_TIERS } from './hurtFeel.ts';
-import { HITSTOP } from './trauma.ts';
+import { hurtStopMs, isNewHit, HURT_TIERS } from './hurtFeel.js';
+import { HITSTOP } from './trauma.js';
 
 // E-ter — hitstop existed only for OUTGOING hits, so the player's swings had weight and the enemies' did
 // not. A moss brute's 25-damage blow landed with exactly the same feedback as a skitterling's 5.

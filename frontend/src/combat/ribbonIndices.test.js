@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { buildRibbonIndices } from './ribbonIndices.ts';
+import { buildRibbonIndices } from './ribbonIndices.js';
 
 // Ribbon-trail index builder, extracted from Components.jsx's ProceduralRibbonTrail.
 // A ribbon of N point-pairs (2N vertices: base/tip per point) is N-1 quads.

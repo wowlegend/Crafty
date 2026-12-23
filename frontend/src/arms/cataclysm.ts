@@ -12,7 +12,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { HITSTOP } from '../game/trauma.ts';
+import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../utils/combat.js';
 import { reached, dragonOnLine, show } from './armsWorld.ts';

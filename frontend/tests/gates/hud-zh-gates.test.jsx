@@ -22,10 +22,10 @@ import { Compass } from '../../src/ui/Compass.jsx';
 import { SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
-import { KEY_MAP } from '../../src/game/keyMap.ts';
+import { KEY_MAP } from '../../src/game/keyMap.js';
 import { toNotification } from '../../src/ui/notifications.js';
 import { questTitleVar } from '../../src/game/questText.js';
-import { rewardParts } from '../../src/game/rewardNotice.ts';
+import { rewardParts } from '../../src/game/rewardNotice.js';
 
 const KEY_NAMES = KEY_MAP.map((r) => r.key).filter((k) => /^[A-Za-z][A-Za-z0-9]+$/.test(k));
 const PROPER = new RegExp(`\\b(WILDHEART|VOIDHAND|SOULBIND|ELEMANCER|${KEY_NAMES.join('|')})\\b`, 'g');

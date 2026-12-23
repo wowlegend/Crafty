@@ -1,6 +1,6 @@
 import { texture, fract, floor, mix, vec2 } from 'three/tsl';
 import * as THREE from 'three';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 
 // How high the ground, a roof or a treetop stands round the player, one height a metre, for what falls and drifts in the
 // air: rain stops at a roof, splashes lie on the ground, fireflies keep to the grass. Each height is one probe of the

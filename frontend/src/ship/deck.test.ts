@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aboard, atWheel, floorAt, NEST, PLACES, walkDeck, type Footing } from './deck.ts';
-import { DECK, HELM, MAST, RAIL, STERN_Z } from './shipShape.ts';
+import { DECK, HELM, MAST, RAIL, STERN_Z } from './shipShape.js';
 
 /** Her deck is walked, not swept: whoever is aboard stays aboard but by the gangway or over the rail, and reaches every deck. */
 const at = (x: number, y: number, z: number): Footing => ({ x, y, z, grounded: true });

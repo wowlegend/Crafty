@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { resolveDawn } from './dawnSurvival.ts';
-import { tIn } from '../i18n/i18n.ts';
+import { resolveDawn } from './dawnSurvival.js';
+import { tIn } from '../i18n/i18n.js';
 import { notificationText } from '../ui/notifications.js';
 import { NIGHT_STRINGS, mergeStrings } from '../night/nightStrings.js';
 

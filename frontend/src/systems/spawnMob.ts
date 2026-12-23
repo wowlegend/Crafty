@@ -28,11 +28,11 @@ import { zoneTier } from '../world/zoneTier.ts';
 import { weightedPick } from '../game/spawnWeights.ts';
 import { seaCalm } from '../sea/seaHere.js';
 import { riftCalmHere } from '../missions/rift/here.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { surfaceBlockAt } from '../world/climate.js';
 import { net } from '../net/role.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
 import { litLights, isWarded } from '../game/lights.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 export const SPAWNS_PER_SECOND = 3;
 /** Around a cold Hearth, and a burning one by day, no natural hostile nearer than this, metres from the brazier. */

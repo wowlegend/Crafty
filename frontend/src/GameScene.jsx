@@ -12,12 +12,12 @@ import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { Ocean } from './render/Ocean.jsx';
-import { FarFieldSlot } from './world/FarFieldSlot.tsx';
+import { FarFieldSlot } from './world/FarFieldSlot.jsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
 import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
-import { BootSettle } from './systems/BootSettle.tsx';
+import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
@@ -26,8 +26,8 @@ import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { e2eDpr } from './devtest/e2eDpr.ts';
-import { WorldClockTicker } from './systems/WorldClockTicker.tsx';
+import { e2eDpr } from './devtest/e2eDpr.js';
+import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
@@ -38,21 +38,21 @@ import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
-import { registerTestHook } from './devtest/testBridge.ts';
-import { holdLean } from './devtest/leanScene.ts';
+import { registerTestHook } from './devtest/testBridge.js';
+import { holdLean } from './devtest/leanScene.js';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
-import { FrameStall } from './devtest/FrameStall.tsx';
+import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
-import { useSquadPersistence } from './world/useSquadPersistence.ts';
-import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
-import { inSession } from './net/role.ts';
+import { useSquadPersistence } from './world/useSquadPersistence.js';
+import { onContextLost, onContextRestored } from './game/contextRecovery.js';
+import { inSession } from './net/role.js';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
 const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.

@@ -4,8 +4,8 @@ import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { bossTierStats } from '../../src/game/bossTier.ts';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { bossTierStats } from '../../src/game/bossTier.js';
+import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bootWorld, settleBoot } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
 

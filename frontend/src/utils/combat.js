@@ -1,5 +1,5 @@
-import { simStream } from '../game/simRandom.ts';
-import { getWeaponBaseDamage } from '../game/equipment.ts';
+import { simStream } from '../game/simRandom.js';
+import { getWeaponBaseDamage } from '../game/equipment.js';
 
 const CRIT = simStream('crit');
 

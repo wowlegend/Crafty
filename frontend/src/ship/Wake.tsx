@@ -4,11 +4,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { worldDelta, worldNow } from '../game/worldClock.js';
 import { seaFaceAt } from '../world/seaFace.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { halfBeam, STERN_Z } from './shipShape.ts';
+import { surfaceBlockAt } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { halfBeam, STERN_Z } from './shipShape.js';
 import { headway } from './sail.ts';
 import { onShip, shipHull, splashes } from './ship.ts';
 import { gun } from './gun.ts';

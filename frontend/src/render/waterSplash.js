@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { uniform, instancedBufferAttribute, positionGeometry, uv, vec2, vec3, vec4, float, length, smoothstep, cameraViewMatrix, max } from 'three/tsl';
 import * as THREE from 'three';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { water } from './waterNodes.js';
 
 // Drops thrown up where something runs or falls into the water: a fixed pool of small discs, each on its own arc, worked

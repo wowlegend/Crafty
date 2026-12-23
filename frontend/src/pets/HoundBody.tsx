@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
-import { characterModel, loadCharacterModel, STORM_MODEL_URLS } from '../render/characterModels.ts';
+import { characterModel, loadCharacterModel, STORM_MODEL_URLS } from '../render/characterModels.js';
 
 export type HoundKind = keyof typeof STORM_MODEL_URLS;
 /** Where a hound stands this frame: its feet and its heading. How fast it goes the body sees for itself. */

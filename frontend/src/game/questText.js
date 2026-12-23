@@ -7,7 +7,7 @@
 // the words it was authored with. A hunt's text is built from its id and mob key alone, never
 // from the words a save carried, so a hunt saved under an older name reads the current one.
 // Pure: `t(key, vars)` translates in `locale`, the caller's pairing (useT() and the store's locale, or i18n's tIn).
-import { MOB_TYPES } from './mobTypes.ts';
+import { MOB_TYPES } from './mobTypes.js';
 import { STRINGS } from '../i18n/strings.js';
 
 /** The plural form `count` takes in `locale`: 'one' or 'other' (a locale's other categories read as 'other'). */

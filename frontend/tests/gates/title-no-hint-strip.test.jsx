@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { isTouchDevice } from '../../src/input/touchDevice.ts';
+import { isTouchDevice } from '../../src/input/touchDevice';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { STRINGS } from '../../src/i18n/strings.js';
 

@@ -6,13 +6,13 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element } from './beastForms.ts';
 import { makeLayers, stepLayers } from './clipLayers.ts';
-import { characterModel, loadCharacterModel } from './characterModels.ts';
+import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
-import { makeSprings, stepSprings } from './springBones.ts';
+import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
 const GLOW = 2.0, SKY = 0.5, LIT_BY_ITSELF = 0.10;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EVENTS, on, emit, subscriberCount, _resetBus } from './eventBus.ts';
+import { EVENTS, on, emit, subscriberCount, _resetBus } from './eventBus.js';
 
 beforeEach(() => _resetBus());
 

@@ -15,9 +15,9 @@
 // (CLAUDE.md, Invariants). It now asserts the BEHAVIOUR through the real resolver, so it survives any refactor and
 // still fails if an ore ever stops dropping its item.
 import { describe, it, expect } from 'vitest';
-import { blockForId, idForBlock } from '../../src/world/blockIds.ts';
-import { forgeOffers } from '../../src/game/forge.ts';
-import { LOOT_TABLES } from '../../src/data/lootTables.ts';
+import { blockForId, idForBlock } from '../../src/world/blockIds.js';
+import { forgeOffers } from '../../src/game/forge.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.js';
 
 describe('S6 Slice 3 — mined ore drops its item', () => {
   it('the 4 ore codes drop their lowercase block keys', () => {

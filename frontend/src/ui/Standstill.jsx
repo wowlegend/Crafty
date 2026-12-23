@@ -1,6 +1,6 @@
-import { Flame } from './title/Flame.tsx';
-import { Button } from './primitives/index.ts';
-import { cn } from './primitives/cn.ts';
+import { Flame } from './title/Flame.jsx';
+import { Button } from './primitives/index.js';
+import { cn } from './primitives/cn.js';
 
 /** The game has stopped and one press starts it again: the mouse let go, the picture lost, the world saved elsewhere. The
  *  Hearth, what happened, and the button; `onPress` on the whole screen makes all of it the button. `solid` hides a world

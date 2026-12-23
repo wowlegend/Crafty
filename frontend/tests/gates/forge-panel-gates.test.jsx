@@ -4,11 +4,11 @@ import { render, renderHook, fireEvent, cleanup, screen, act } from '@testing-li
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
-import { setActive } from '../../src/input/inputState.ts';
-import { ecs } from '../../src/ecs/world.ts';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
+import { setActive } from '../../src/input/inputState.js';
+import { ecs } from '../../src/ecs/world.js';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { talkToNearest, TALK_RANGE, talk, talkOpenedPanel } from '../../src/input/talk.js';
-import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
+import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 // MARA'S FORGE, THROUGH THE CARD AND THE TALK VERB (DECISIONS 2026-10-29 items 60-65). The real ForgePanel against the
 // real store: each line shows its price beside what the player holds, a press on Buy spends exactly that and puts the

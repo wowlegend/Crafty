@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.ts';
-import { LOOT_TABLES } from '../../src/data/lootTables.ts';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
-import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.ts';
-import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.ts';
+import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
+import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { ITEMS, NAME_TO_ID, CURRENCY_KEYS, isDeliverableKey } from '../../src/data/items.js';
 import { BLOCK_TYPES } from '../../src/world/Blocks.js';
-import { idForBlock } from '../../src/world/blockIds.ts';
-import { foldVerbMods, VERB_BASE } from '../../src/game/verbMods.ts';
+import { idForBlock } from '../../src/world/blockIds.js';
+import { foldVerbMods, VERB_BASE } from '../../src/game/verbMods.js';
 
 // A PURCHASE THAT DELIVERS NOTHING (DECISIONS 2026-10-29 items 60-64: the Forge sells nothing that does nothing).
 //

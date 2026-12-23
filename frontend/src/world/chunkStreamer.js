@@ -13,7 +13,7 @@
 // worker can finish several inside one frame. In play a new chunk lands LAND_PER_FRAME a frame, more only when the backlog
 // says the machine draws slower than the worker builds. Nothing is held back before the world is built (there is no
 // frame to protect), and an edit's re-mesh is never held back: a click must show at once.
-import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
 
 /** Chunks asked for and not answered, at most. One is being built and one waits; the third covers a slow message. */
 export const IN_FLIGHT = 3;

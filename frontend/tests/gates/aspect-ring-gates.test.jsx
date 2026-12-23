@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, getInput, setIntent } from '../../src/input/inputState.ts';
+import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { SPELL_ORDER } from '../../src/input/spellPicker.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
@@ -39,7 +39,7 @@ const withAspects = (unlocked) => {
 };
 
 // isTouchUIMode() decides whether the overlay renders at all; force it on for the test.
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

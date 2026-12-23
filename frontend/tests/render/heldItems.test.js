@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
-import { CRATE_WEAPONS } from '../../src/game/weapons.ts';
+import { CRATE_WEAPONS } from '../../src/game/weapons.js';
 import { heldParts, makeHeldSky, stirHeld } from '../../src/render/heldLook.js';
 import { sampleMood } from '../../src/render/mood.js';
 import { loadHeldModel, makeHand } from '../../src/render/handModel.jsx';

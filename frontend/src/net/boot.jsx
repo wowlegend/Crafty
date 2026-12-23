@@ -2,15 +2,15 @@
 // player's own character in it, and the character's own save under it (net/guestSave.js).
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { buildSaveData, asRespawned } from '../game/saveSchema.ts';
+import { buildSaveData, asRespawned } from '../game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
 import { forgetLoad, latestOwnedWorld } from '../game/worldBoot.js';
-import { readPrologueEligible } from '../game/prologueFlags.ts';
-import { joinedSave, homeSave } from './guestSave.ts';
-import { net, setNetRole } from './role.ts';
-import { nameText } from './names.ts';
-import { joinWorld, failJoin } from './session.ts';
-import { JoinScreen } from './ui/JoinScreen.tsx';
+import { readPrologueEligible } from '../game/prologueFlags.js';
+import { joinedSave, homeSave } from './guestSave.js';
+import { net, setNetRole } from './role.js';
+import { nameText } from './names.js';
+import { joinWorld, failJoin } from './session.js';
+import { JoinScreen } from './ui/JoinScreen.jsx';
 
 /** This player's own latest world, or a new one's: { id, name, data }, id null until its first save. */
 function homeWorld() {

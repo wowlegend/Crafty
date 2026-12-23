@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isConsumable, consumeEffect, CONSUMABLE_EFFECTS } from './consumables.ts';
+import { isConsumable, consumeEffect, CONSUMABLE_EFFECTS } from './consumables.js';
 
 describe('isConsumable — exact-name (fixes the substring consume-trap)', () => {
   it('true for real consumables (potions/XP tokens)', () => {

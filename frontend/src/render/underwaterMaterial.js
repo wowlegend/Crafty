@@ -5,7 +5,7 @@ import {
   viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, caustics, onScreen, gradable } from './waterNodes.js';
 import { waterVertex, sheetTargets } from './waterMaterial.js';
 import { windTime } from './windNode.js';

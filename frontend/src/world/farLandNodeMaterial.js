@@ -4,12 +4,12 @@ import {
   float, int, floor, fract, max, min, mix, mod, dot, clamp, select, sign, smoothstep, normalize,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
+import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.js';
 import { FAR_LEVELS } from './farLevels.js';
 import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.js';
 import { heightAtTexel, readLand, crownsOver } from './farLandMaps.js';
 import { paintLand } from './farGround.js';
-import { TERRAIN_SURFACE } from './terrainSurface.ts';
+import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import { moodRef, sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
 import { windTime } from '../render/windNode.js';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VOICES } from '../../src/audio/synthVoices.ts';
+import { VOICES } from '../../src/audio/synthVoices.js';
 
 /**
  * Aspect verb SFX — every named sound is REGISTERED and CALLED. WILDHEART once shipped audio-silent.

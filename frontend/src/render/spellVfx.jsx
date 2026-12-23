@@ -7,7 +7,7 @@ import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles';
 import { computeSpellMotion } from '../game/spellMotion';
 import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry';
 import { isCaptureMode } from '../devtest/captureMode';
-import { worldDelta } from '../game/worldClock.ts';
+import { worldDelta } from '../game/worldClock.js';
 // Every projectile and every impact mounted its own pointLight: from the fixed light pool now (render/lightPool.jsx),
 // so a cast changes no light count and re-links no shader. The impact's fade still drives its light through the ref.
 import { PooledLight } from './lightPool.jsx';

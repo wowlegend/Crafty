@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import { setActive, getInput, setIntent } from '../../src/input/inputState.ts';
+import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
 
 // SOTA M3 #6 (touch dodge): touch had no dodge at all — Shift-only, unreachable on iPad. A dodge button
@@ -17,7 +17,7 @@ import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
 // repo's own rule for this is one line long — copy is not a selector, use data-testid — and the third
 // version stops spelling-matching altogether: it renders the overlay, taps the button, and watches the
 // intent go true and then false on a real timer.
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

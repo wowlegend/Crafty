@@ -8,7 +8,7 @@ import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import { runIsolatedEffects } from '../game/isolatedEffects.ts';
-import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.ts';
+import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
 import { EMBER_MAX } from '../game/ember.ts';
 import { LEND_NOTICE } from './hearthLend.ts';
 

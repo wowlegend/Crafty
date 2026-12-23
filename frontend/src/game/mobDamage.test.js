@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mobLockoutKey, damageArgsForAttack } from './mobDamage.ts';
+import { mobLockoutKey, damageArgsForAttack } from './mobDamage.js';
 
 // The invariant, not an example: two mobs of the SAME TYPE must get DIFFERENT lockout keys. That is the
 // whole defect — `attack.type` was being used as the key, so every melee mob in the world shared one

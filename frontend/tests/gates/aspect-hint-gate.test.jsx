@@ -4,8 +4,8 @@ import { render, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { aspectUnlockHint } from '../../src/game/aspectHints.js';
 import { TALENT_LIMITS, talentNode } from '../../src/game/talentTree.js';
-import AspectHintToast from '../../src/ui/AspectHintToast.tsx';
-import { tIn } from '../../src/i18n/i18n.ts';
+import AspectHintToast from '../../src/ui/AspectHintToast.jsx';
+import { tIn } from '../../src/i18n/i18n.js';
 
 // WAS A SOURCE-GREP (test-vacuity finding, queue line 372). It asserted three literal substrings in
 // useGameStore.jsx — `currentVal === 0 ? aspectUnlockHint(talentId)`, `aspectHint: hint || ...` — plus

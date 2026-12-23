@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildMobPayload, applyMobUpdate, MOB_STATE_FIELDS } from '../../src/game/mobStateSync.ts';
+import { buildMobPayload, applyMobUpdate, MOB_STATE_FIELDS } from '../../src/game/mobStateSync.js';
 import {
   SHOULDER_OVERSHOOT, SHOULDER_CHARGE_DIST, SHOULDER_BRACE_MS, SHOULDER_RECOVER_MS,
-} from '../../src/game/mobMovement.ts';
+} from '../../src/game/mobMovement.js';
 
 /**
  * THE AI LOOP, DRIVEN ACROSS TICKS — the seam the pure-function gates could not see (QUEUE R1.2).

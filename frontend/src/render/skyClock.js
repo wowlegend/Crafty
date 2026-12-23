@@ -15,7 +15,7 @@
 // than its frame step (frames over game/frameStep.js's 0.25 s cap, CI's software renderer) leaves the sky further
 // behind, and it pans the lag back at twice the rate. Judging the lag cut a dawn rush on such a page by 140 units in one
 // frame (DECISIONS, the First Night's sky).
-import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+import { GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 
 /** A move of the game clock larger than this in one frame (game units) is a jump, never followed: two ticks' worth (at
  *  the clock's own rate; a dawn rush's snap is two of its ticks). @internal the sky-clock gate reads it; followSkyClock

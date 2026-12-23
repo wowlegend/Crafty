@@ -1,7 +1,7 @@
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { Standstill } from './Standstill.jsx';
-import { goToWorld } from '../game/worldSwitch.ts';
+import { goToWorld } from '../game/worldSwitch.js';
 
 // ANOTHER TAB SAVED THIS WORLD. The store's saveActiveWorld refused to write this tab's older state over it and set
 // slotConflict; from then on this tab saves nothing, so playing on here would be play that is never kept. Derived from

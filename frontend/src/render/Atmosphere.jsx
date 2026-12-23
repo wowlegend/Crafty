@@ -10,7 +10,7 @@ import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
+import { isCaptureMode } from '../devtest/captureMode.js';
 import {
   moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
   lightningFlashRef,
@@ -20,16 +20,16 @@ import { makeSkyDomeMaterial } from './skyDome.js';
 import { bloodSky } from './colourScript.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
-import { realDelta } from '../game/worldClock.ts';
-import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
+import { realDelta } from '../game/worldClock.js';
+import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
-import { TERRAIN_SURFACE } from '../world/terrainSurface.ts';
-import { registerTestHook, callTestHook } from '../devtest/testBridge.ts';
+import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
+import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
 import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
 import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
-import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
+import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { WorldPointLight } from './lightPool.jsx';
 import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.js';
 

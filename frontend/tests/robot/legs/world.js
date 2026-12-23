@@ -1,6 +1,6 @@
 // The open world: a death and the way back, a shrine held, the dragon and the end of the story.
 import { byId } from '../page/hands.js';
-import { blightHeartSite } from '../../../src/world/blightHeart.ts';
+import { blightHeartSite } from '../../../src/world/blightHeart.js';
 
 export const death = {
   name: 'death', does: 'the player falls, reads the screen, and stands up with what they had', limit: 90,

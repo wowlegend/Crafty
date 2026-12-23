@@ -2,8 +2,8 @@
 // (world/climate.js surfaceBlockAt): the biome's colour, the water, and relief shaded from the north-west. One tile is a
 // square of TILE_PX pixels, PX_M metres each, filled a few rows at a time so no frame pays for it all. It knows the land as
 // it was made, not what a player has built or dug.
-import { surfaceBlockAt, getClimateSeed } from './climate.ts';
-import { BIOME_NAMES, BIOMES, hexToRgb01 } from './biomeTable.ts';
+import { surfaceBlockAt, getClimateSeed } from './climate.js';
+import { BIOME_NAMES, BIOMES, hexToRgb01 } from './biomeTable.js';
 
 export const TILE_PX = 112;
 export const PX_M = 2;

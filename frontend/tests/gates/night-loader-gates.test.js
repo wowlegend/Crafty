@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import { loadNight, loadNightWhenBuilt } from '../../src/night/nightLoader.ts';
+import { loadNight, loadNightWhenBuilt } from '../../src/night/nightLoader.js';
 
 /**
  * THE NIGHT'S CHUNK IS FETCHED ONCE THE WORLD IS BUILT (W3-A task script, unit U1; DECISIONS 2026-11-01 (W3-A PR C)

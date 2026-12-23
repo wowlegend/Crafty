@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rosterOf, liveSquad } from './squadRoster.ts';
+import { rosterOf, liveSquad } from './squadRoster.js';
 
 describe('a roster creature\'s victories', () => {
   it('rides on the roster where it has any, and nowhere else', () => {

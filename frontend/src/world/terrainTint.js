@@ -13,8 +13,8 @@
 // Both are now DATA derived here and drivable by a test: the array length comes from BIOME_NAMES, and the
 // mask is a table indexed by the texture layer a face shows (world/materialGrammar.js), so a face takes the tint of
 // the tile it draws: a snow block's underside shows stone and keeps stone's colour.
-import { BIOME_NAMES } from './biomeTable.ts';
-import { BLOCK_ID } from './blockIds.ts';
+import { BIOME_NAMES } from './biomeTable.js';
+import { BLOCK_ID } from './blockIds.js';
 import { TEXTURE_LAYER_COUNT, FACE_VARIANTS, variantLayer } from './materialGrammar.js';
 
 /**

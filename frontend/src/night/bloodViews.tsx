@@ -3,7 +3,7 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Icon } from '../ui/primitives/index.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { tallyOf } from './tally.ts';
 
 export function BloodTally() {

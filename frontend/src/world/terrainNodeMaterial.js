@@ -5,8 +5,8 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
-import { TERRAIN_SURFACE } from './terrainSurface.ts';
+import { BIOME_TINT, AO_FLOOR } from './biomeTable.js';
+import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { biomeTintMask } from './terrainTint.js';
 import { terrainTextures } from './terrainMaterial.js';
 import { sunDirRef, cloudCoverRef } from '../render/mood.js';
@@ -16,7 +16,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } fro
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
-} from './smoothSurface.ts';
+} from './smoothSurface.js';
 
 // The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's

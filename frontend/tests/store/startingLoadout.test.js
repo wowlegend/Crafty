@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { forgeOffers, shortfall } from '../../src/game/forge.ts';
+import { forgeOffers, shortfall } from '../../src/game/forge.js';
 
 // The starting loadout (Phase B / B6, Kevin 2026-06-22 "build all"): a HUMBLE frontier start, so the loot and the
 // Forge's weapon line have something to climb. A starter holding the Diamond Sword (the best blade, 35 base damage), an

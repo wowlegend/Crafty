@@ -8,13 +8,13 @@ import { useGameStore } from '../store/useGameStore';
 import { BeastBody, type BeastRead } from './BeastBody.tsx';
 import { BEASTS, ELEMENT_COLOR, EYE_LOCAL_Y, FEET_OFFSET, FIRST_PERSON_M, formLift, isBeast } from './beastForms.ts';
 import { followHoldsView } from './followView.js';
-import { elementForSpell } from '../game/beasts.ts';
+import { elementForSpell } from '../game/beasts.js';
 import { beastAct } from '../game/beastAct.ts';
-import { deeds } from '../game/playerDeeds.ts';
-import { realDelta } from '../game/worldClock.ts';
+import { deeds } from '../game/playerDeeds.js';
+import { realDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
-import { ANTICIPATION_SEC } from '../game/beastTransform.ts';
-import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.ts';
+import { ANTICIPATION_SEC } from '../game/beastTransform.js';
+import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.js';
 import { isCaptureMode } from '../devtest/captureMode';
 
 const CHARGE_OPACITY = 0.85;

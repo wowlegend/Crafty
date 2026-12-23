@@ -4,12 +4,12 @@ import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } fr
 import { ecs, lootDropsQuery, xpOrbsQuery } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { on, EVENTS } from '../../src/game/eventBus.ts';
-import { subscribeMobKill } from '../../src/game/mobKillBus.ts';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
-import { worldNow } from '../../src/game/worldClock.ts';
-import { setSimSeed } from '../../src/game/simRandom.ts';
-import { loadNight } from '../../src/night/nightLoader.ts';
-import { currentBeat } from '../../src/night/questSpine.ts';
+import { subscribeMobKill } from '../../src/game/mobKillBus.js';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { worldNow } from '../../src/game/worldClock.js';
+import { setSimSeed } from '../../src/game/simRandom.js';
+import { loadNight } from '../../src/night/nightLoader.js';
+import { currentBeat } from '../../src/night/questSpine.js';
 import { VERB_LEVELS } from '../../src/arms/verbGifts.ts';
 import { CRATE } from '../../src/game/crates.ts';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 
 describe('hub NPCs', () => {
   it('defines merchant + smith + guide + healer with name + role + color', () => {

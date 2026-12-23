@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
-import { answerKnock, closeRoom, inviteLink, knock, lendRelay, normalizeCode, openRoom, pollRoom, renewRoom, waitAnswer } from './signal.ts';
+import { answerKnock, closeRoom, inviteLink, knock, lendRelay, normalizeCode, openRoom, pollRoom, renewRoom, waitAnswer } from './signal.js';
 
 const OFFER = 'v=0\r\ns=offer\r\n';
 const ANSWER = 'v=0\r\ns=answer\r\n';

@@ -9,9 +9,9 @@ import type { Flat, Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { CRATE } from '../game/crates.ts';
-import { simStream } from '../game/simRandom.ts';
-import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.ts';
-import { nextSpawnId } from '../systems/_npcShared.ts';
+import { simStream } from '../game/simRandom.js';
+import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
+import { nextSpawnId } from '../systems/_npcShared.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 const DROP_POP = simStream('drop-pop');

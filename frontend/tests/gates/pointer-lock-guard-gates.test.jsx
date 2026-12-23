@@ -7,9 +7,9 @@ import { ErrorBoundary } from '../../src/ui/ErrorBoundary.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { installAutosave } from '../../src/game/autosave.ts';
-import { setActive, getInput } from '../../src/input/inputState.ts';
-import { isAnyPanelOpen } from '../../src/ui/panelState.ts';
+import { installAutosave } from '../../src/game/autosave.js';
+import { setActive, getInput } from '../../src/input/inputState.js';
+import { isAnyPanelOpen } from '../../src/ui/panelState.js';
 
 // A DEATH, OR A PANEL KEY, ON A BROWSER WITH NO POINTER LOCK API.
 //
@@ -30,7 +30,7 @@ import { isAnyPanelOpen } from '../../src/ui/panelState.ts';
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 // The title's 3D diorama is a lazy R3F canvas, which throws in jsdom (no ResizeObserver) when its chunk lands: a crash page
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const initial = useGameStore.getState();
 let saves = 0;

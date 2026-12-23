@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cycleFraction, dayPhase, halfCycleFraction, isDuskApproaching } from '../../src/game/dayPhase.ts';
+import { cycleFraction, dayPhase, halfCycleFraction, isDuskApproaching } from '../../src/game/dayPhase.js';
 
 // M6 #10 (day-phase dial): pure cycle math for the HUD sun/moon dial. CYCLE_UNITS=1200 (full day+night),
 // HALF_CYCLE_UNITS=600. cycleFraction drives the marker's orbit angle; dayPhase is the dial descriptor.

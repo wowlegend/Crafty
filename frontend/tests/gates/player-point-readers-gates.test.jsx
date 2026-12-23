@@ -13,10 +13,10 @@ vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ camera: h.camera }),
 }));
 
-const { PositionTracker } = await import('../../src/systems/PositionTracker.tsx');
+const { PositionTracker } = await import('../../src/systems/PositionTracker.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { setPlayerPoint, clearPlayerPoint } = await import('../../src/game/playerPoint.ts');
-const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
+const { setPlayerPoint, clearPlayerPoint } = await import('../../src/game/playerPoint.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 
 afterEach(() => { cleanup(); clearPlayerPoint(); vi.restoreAllMocks(); });
 

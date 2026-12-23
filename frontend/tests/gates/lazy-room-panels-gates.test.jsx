@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 import { render, screen, cleanup, act } from '@testing-library/react';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { selectHudState } from '../../src/store/hudState.ts';
-import { KEY_MAP } from '../../src/game/keyMap.ts';
+import { selectHudState } from '../../src/store/hudState.js';
+import { KEY_MAP } from '../../src/game/keyMap.js';
 
 /**
  * THE FEATS TAB AND THE CONTROLS PANEL LOAD WHEN THEY ARE OPENED (W3-A PR C, DECISIONS 2026-11-01 (W3-A PR C) item 495).

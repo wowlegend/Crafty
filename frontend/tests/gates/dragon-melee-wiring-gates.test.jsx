@@ -45,20 +45,20 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
-const { _resetShake } = await import('../../src/game/cameraShakeChannel.ts');
-const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
-const { GameMethods } = await import('../../src/GameMethods.ts');
-const { bossCombat, resetBossCombat, KNOCKDOWN_HEAVIES } = await import('../../src/game/bossCombat.ts');
-const { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, cancelHeavy } = await import('../../src/game/heavyAttack.ts');
-const { SWING_APEX_OVER_BODY_M } = await import('../../src/combat/swingOrigin.ts');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
+const { GameMethods } = await import('../../src/GameMethods.js');
+const { bossCombat, resetBossCombat, KNOCKDOWN_HEAVIES } = await import('../../src/game/bossCombat.js');
+const { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, cancelHeavy } = await import('../../src/game/heavyAttack.js');
+const { SWING_APEX_OVER_BODY_M } = await import('../../src/combat/swingOrigin.js');
 
 beforeAll(async () => {
   await RAPIER.init();

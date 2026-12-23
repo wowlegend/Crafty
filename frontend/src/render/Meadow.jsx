@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { collectBendSources } from '../game/grassBend.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.js';
 import { createMeadowMaterial } from './meadowMaterial.js';
-import { registerTestHook } from '../devtest/testBridge.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { ORIGIN_STRIDE, TINT_STRIDE } from '../world/meadow.js';
 
 // The meadow (world/meadow.js places its clumps in the terrain worker): one instanced draw of grass clumps per chunk,

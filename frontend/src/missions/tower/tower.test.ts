@@ -4,7 +4,7 @@ import { COPIES, RAIL, ROOMS, copyAt, otherCopy, roomAt, stoneAt, stoneIn, toCop
 import { ROLL_MS, rollLeft } from './turn.ts';
 import { RISE_Z, makeTower } from './run.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
-import { mobEntity } from '../../game/mobTypes.ts';
+import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
 import { Vector3 } from 'three';
 

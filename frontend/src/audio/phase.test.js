@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makePhaseAccumulator, triangleFromPhase } from './phase.ts';
-import { makeFreezeSound, makeBindSound, makeDefeatSound, VOICES } from './synthVoices.ts';
-import { NIGHT_VOICES } from '../night/voices.ts';
+import { makePhaseAccumulator, triangleFromPhase } from './phase.js';
+import { makeFreezeSound, makeBindSound, makeDefeatSound, VOICES } from './synthVoices.js';
+import { NIGHT_VOICES } from '../night/voices.js';
 
 // THE SWEEPS RAN AT DOUBLE SPEED, AND ONE OF THEM TURNED AROUND.
 //

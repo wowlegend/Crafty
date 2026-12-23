@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BLOWS, HEARTS, MAX_ROUNDS, answer, ask, begin, fight, isDuel, leave, outside, strike, timeUp } from './duel.ts';
+import { BLOWS, HEARTS, MAX_ROUNDS, answer, ask, begin, fight, isDuel, leave, outside, strike, timeUp } from './duel.js';
 
 const p = (id, x, more = {}) => ({ id, x, y: 40, z: 0, alive: true, ...more });
 const two = [p(0, 0), p(1, 4)];

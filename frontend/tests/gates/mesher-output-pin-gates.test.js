@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { generateMesh } from '../../src/world/mesher.ts';
+import { generateMesh } from '../../src/world/mesher.js';
 
 // THE MESHER'S OUTPUT, PINNED TO THE BYTE. The geometry and merge-key gates say what the output must MEAN (winding, UVs,
 // AO, biome footprint); this one says the output must not CHANGE, so a rewrite meant to be invisible is held to it:
@@ -85,7 +85,7 @@ describe('greedy mesher — output pinned to the byte', () => {
   // grows them mid-chunk.
   it('every array, its type and its length match the pinned digest', async () => {
     vi.resetModules();
-    const fresh = await import('../../src/world/mesher.ts');
+    const fresh = await import('../../src/world/mesher.js');
     const meshes = [fresh.generateMesh(0, 0, checkerChunk(), undefined)];
     expect(meshes[0].indices.length / 6, 'the checker chunk outgrows the starting scratch').toBeGreaterThan(fresh.START_QUADS);
     for (const seed of [1, 2, 3, 4]) {
@@ -115,7 +115,7 @@ describe('greedy mesher — output pinned to the byte', () => {
 
   it('an outsized chunk does not keep its scratch: the buffers go back to their first size after it', async () => {
     vi.resetModules();
-    const fresh = await import('../../src/world/mesher.ts');
+    const fresh = await import('../../src/world/mesher.js');
     const dense = new Uint8Array(CHUNK * CHUNK * HEIGHT);
     for (let y = 0; y < 128; y++) for (let z = 0; z < CHUNK; z++) for (let x = 0; x < CHUNK; x++) if ((x + y + z) % 2 === 0) dense[idx(x, y, z)] = 1;
     expect(fresh.generateMesh(0, 0, dense, undefined).indices.length / 6, 'control: the chunk is outsized').toBe(98_304);

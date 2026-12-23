@@ -2,10 +2,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { ecs } from '../../src/ecs/world.ts';
+import { ecs } from '../../src/ecs/world.js';
 import { landmarkAt } from '../../src/world/shrines.js';
-import { SHRINE_START_M } from '../../src/game/frontier.ts';
-import { HOLD } from '../../src/night/shrineHold.ts';
+import { SHRINE_START_M } from '../../src/game/frontier.js';
+import { HOLD } from '../../src/night/shrineHold.js';
 
 // THE TALK VERB AT AN UNLIT SHRINE (W3-B R2). G or Talk within SHRINE_START_M of a frontier shrine's crystal starts the
 // hold there, once the night chunk (which holds its rules) arrives; a chest beside the player is opened first, and a
@@ -13,7 +13,7 @@ import { HOLD } from '../../src/night/shrineHold.ts';
 
 let arrive;
 const loadNight = vi.fn(() => new Promise((resolve) => { arrive = resolve; }));
-vi.mock('../../src/night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
+vi.mock('../../src/night/nightLoader.js', () => ({ loadNight: () => loadNight() }));
 const { talkToNearest, unlitShrineNear } = await import('../../src/input/talk.js');
 
 const S = () => useGameStore.getState();

@@ -5,8 +5,8 @@
 // (input/touchOwnership.js), or a tablet player could never change block.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.ts';
-import { Slot, Icon, BlockIcon, SpellRing } from '../primitives/index.ts';
+import { useT } from '../../i18n/i18n.js';
+import { Slot, Icon, BlockIcon, SpellRing } from '../primitives/index.js';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../world/Blocks';
 import { itemName } from '../menu/names.js';
 import { spellGlyph } from '../../input/spellPicker.js';

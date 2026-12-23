@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf,
-} from '../../src/world/chunkLayout.ts';
-import { generateMesh } from '../../src/world/mesher.ts';
+} from '../../src/world/chunkLayout.js';
+import { generateMesh } from '../../src/world/mesher.js';
 
 /**
  * ONE CHUNK LAYOUT (QUEUE R7.2, R7.3). Four files each typed their own copy of the block-array layout — the terrain

@@ -10,13 +10,13 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.ts';
-import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
+import { worldNow } from '../game/worldClock.js';
+import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.js';
 import { lightningFlashRef, moodRef } from './mood';
 import { skyWeather, strikeNow } from './skyWeather.js';
-import { surfaceBlockAt } from '../world/climate.ts';
-import { registerTestHook } from '../devtest/testBridge.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
+import { surfaceBlockAt } from '../world/climate.js';
+import { registerTestHook } from '../devtest/testBridge.js';
+import { isCaptureMode } from '../devtest/captureMode.js';
 
 /** How far away a strike lands, m: near enough to feel, far enough that the crack arrives after the flash. */
 const STRIKE_NEAR_M = 250;

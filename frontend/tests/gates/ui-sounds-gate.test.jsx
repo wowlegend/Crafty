@@ -2,8 +2,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
-import { VOICES } from '../../src/audio/synthVoices.ts';
+import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import { VOICES } from '../../src/audio/synthVoices.js';
 import { panelWrites, applyPanelWrites, closeAllPanels } from '../../src/ui/panelGroups.js';
 
 const heard = [];

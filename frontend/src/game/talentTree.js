@@ -10,8 +10,8 @@
  * capstones behind one of those that exclude each other. Its words are `talent.<id>` and `talent.<id>.what`
  * (i18n/menuStrings.js), `{n}` in them the mod's `add`; its picture is the page's (ui/SpellUpgradePanel.jsx).
  */
-import { ENDURANCE_SEC_PER_RANK } from './beastTransform.ts';
-import { SNARE_ARC } from './soulbind.ts';
+import { ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
+import { SNARE_ARC } from './soulbind.js';
 
 export const ASPECT_TREES = [
   {

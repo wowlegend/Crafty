@@ -7,13 +7,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
-} from '../../src/render/characterModels.ts';
+} from '../../src/render/characterModels.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
-import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.ts';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
-import { mobEntity } from '../../src/game/mobTypes.ts';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
+import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const FOLK = ['wave', 'work'];

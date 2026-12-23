@@ -1,9 +1,9 @@
 // mobMovement.test.js — the chase multiplier, as the ONE reader the worker and the combat stance share.
 // (tests/gates/mob-movement-gates.test.js covers movementGoal and is left alone.)
 import { describe, it, expect } from 'vitest';
-import { chaseSpeedMult, holdsStandoff, MOB_STANDOFF_M } from './mobMovement.ts';
-import { archetypeFor } from './mobArchetypes.ts';
-import { MOB_TYPES } from './mobTypes.ts';
+import { chaseSpeedMult, holdsStandoff, MOB_STANDOFF_M } from './mobMovement.js';
+import { archetypeFor } from './mobArchetypes.js';
+import { MOB_TYPES } from './mobTypes.js';
 
 describe('chaseSpeedMult', () => {
   it('chaseSpeedMult is the worker\'s chase multiplier: 1.0 calm, 2.0 aggro spider, 1.5 any other aggro', () => {

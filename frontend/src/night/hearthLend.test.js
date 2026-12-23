@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { lendsRoar, lendPatch, LEND_WAVE } from './hearthLend.ts';
-import { EMBER_MAX } from '../game/ember.ts';
+import { lendsRoar, lendPatch, LEND_WAVE } from './hearthLend.js';
+import { EMBER_MAX } from '../game/ember.js';
 
 // THE HEARTH LENDS THE ROAR (W3-A task script, R1): the predicate's truth table over its four conditions (night 1, the
 // roar learned, the Hearth lit with flame, the bar not full), all 16 rows counted, then the edges of each condition.

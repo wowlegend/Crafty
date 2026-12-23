@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chainArcPoints, ARC_SEGMENTS } from './chainArc.ts';
+import { chainArcPoints, ARC_SEGMENTS } from './chainArc.js';
 
 describe('chainArcPoints — jagged inter-target lightning arc geometry', () => {
   it('returns (segments+1)*3 flat coords', () => {

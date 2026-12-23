@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { steerGoalCell } from '../../src/game/mobSteering.ts';
+import { steerGoalCell } from '../../src/game/mobSteering.js';
 
 describe('archer kite — Step-3 steers toward the tactical target (worker inline-mirror sync)', () => {
   it('the pure reference kites: a retreat target (away from the player) yields an away-side goal cell', () => {

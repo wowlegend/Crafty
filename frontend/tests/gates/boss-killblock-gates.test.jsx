@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.ts';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, act } from '@testing-library/react';
 import { applyBossDamage, runBossKillEffects } from '../../src/game/bossKill';
 import { useBossSystem } from '../../src/world/bossSystem';

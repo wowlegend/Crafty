@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bossTierStats, tierDamage } from './bossTier.ts';
-import { CORE_MOVES } from './dragonMoves.ts';
+import { bossTierStats, tierDamage } from './bossTier.js';
+import { CORE_MOVES } from './dragonMoves.js';
 
 // THE MOVES A TIER KNOWS (DECISIONS 2026-10-30 item 123). Every tier carries its tricks, the one list the move machine
 // reads for its non-core moves (game/dragonMoves.js), so a later unit can add a move to a return and move 14 can take

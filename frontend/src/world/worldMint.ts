@@ -6,12 +6,12 @@
 // mission finds nothing dry, or the pirate sea lies across the water from home. Those worlds are drawn again. Each test reads the continent alone, one noise call a sample,
 // and rivers are left out on purpose: at most 28 m of water, a swim.
 import { makeWorldNoise, type Noise } from './worldNoise.ts';
-import { blightHeartSite } from './blightHeart.ts';
-import { landBeforeMissions } from './heightAt.ts';
-import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.ts';
-import { DEFAULT_WORLD_SEED } from './worldSeed.ts';
+import { blightHeartSite } from './blightHeart.js';
+import { landBeforeMissions } from './heightAt.js';
+import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+import { DEFAULT_WORLD_SEED } from './worldSeed.js';
 import { missionSites } from '../missions/sites.ts';
-import { seaPlace } from '../sea/seaColumn.ts';
+import { seaPlace } from '../sea/seaColumn.js';
 import { SEA_R } from '../sea/seaSite.js';
 
 interface Spot { x: number; z: number }

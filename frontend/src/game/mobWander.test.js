@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollWander } from './mobWander.ts';
+import { rollWander } from './mobWander.js';
 
 // A SEEDED CONSTANT IS NOT DETERMINISM, IT IS PARALYSIS.
 //

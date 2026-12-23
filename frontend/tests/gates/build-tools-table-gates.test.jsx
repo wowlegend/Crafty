@@ -4,10 +4,10 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { BuildingTools } from '../../src/ui/panels/panelBundle.js';
-import { placeAtHit } from '../../src/world/placeAtHit.ts';
-import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
-import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
+import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
 // EVERY BUILDING TOOL DOES WHAT ITS LABEL SAYS (DECISIONS 2026-10-31 items 231-233, 271, 273). The "Delete Tool - Remove

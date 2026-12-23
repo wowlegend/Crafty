@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { MAGIC } from '../../src/theme/tokens.js';
-import { SPELL_TYPES } from '../../src/game/spells.ts';
+import { SPELL_TYPES } from '../../src/game/spells.js';
 import { SPELL_COLORS } from '../../src/GameSystems.jsx';
-import { SPARK_PROFILE, WAND_CONFIGS, ENERGY_PROFILE, _defaultEnergy } from '../../src/game/spellVisualProfiles.ts';
+import { SPARK_PROFILE, WAND_CONFIGS, ENERGY_PROFILE, _defaultEnergy } from '../../src/game/spellVisualProfiles.js';
 
 // B2 (Phase B) — spell-color unify. Before this, each element's identity hue was redefined
 // independently in 5+ places with DRIFTED/contradictory values (GameSystems SPELL_COLORS used

@@ -4,7 +4,7 @@
 // order, and a session in the field clips into the rock over the cave under it; the rest is wandering with clicks.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BEAST_FORMS } from '../../../src/game/beasts.ts';
+import { BEAST_FORMS } from '../../../src/game/beasts.js';
 import {
   makeSession, tick, lookDir, buildRay, ownBlockRay, rightClick, leftClick, deleteClick, enterForm, exitForm, voidFall, writeSave, loadSave,
   checkEscape, finishSession, mulberry32, clipInto, wholeInRock, CLIP_RECOVERY_FRAMES, FIELD_CAVE, LAND_TOP,

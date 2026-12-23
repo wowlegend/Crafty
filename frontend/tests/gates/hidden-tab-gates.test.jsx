@@ -30,15 +30,15 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => {} }));
-vi.mock('../../src/input/touchDevice.ts', async (importOriginal) => ({ ...(await importOriginal()), isTouchDevice: () => true }));
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
+vi.mock('../../src/input/touchDevice', async (importOriginal) => ({ ...(await importOriginal()), isTouchDevice: () => true }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
 const WORLD = 'local_hidden';
@@ -50,7 +50,7 @@ let writes = 0; // writes of a world blob, counted at the storage
 
 async function playWorld() {
   const saves = await import('../../src/game/worldSaves.js');
-  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
+  const { buildSaveData } = await import('../../src/game/saveSchema.js');
   const { useGameStore: seedStore } = await import('../../src/store/useGameStore');
   saves.writeWorld(WORLD, { name: 'Hidden', created_at: '2026-10-01T00:00:00Z', is_owner: true, saved_at: '2026-10-30T12:00:00Z' },
     buildSaveData({ ...seedStore.getInitialState(), coins: 10 }, { position: { x: 0.5, y: 40, z: 0.5 } }));

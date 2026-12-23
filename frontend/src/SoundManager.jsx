@@ -1,16 +1,16 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
 import { createVoiceMaker } from './audio/voiceMaker.js';
-import { glide } from './audio/glide.ts';
-import { steadyNoise } from './audio/noise.ts';
+import { glide } from './audio/glide.js';
+import { steadyNoise } from './audio/noise.js';
 import { createMasterBus } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
-import { ambienceAt } from './audio/biomeAmbience.ts';
-import { subscribeEventSounds } from './audio/soundEvents.ts';
-import { installAudioRecovery, wakeContext } from './audio/audioRecovery.ts';
-import { pickVoice, breakVoice, placeVoice } from './audio/voicePick.ts';
+import { ambienceAt } from './audio/biomeAmbience.js';
+import { subscribeEventSounds } from './audio/soundEvents.js';
+import { installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
+import { pickVoice, breakVoice, placeVoice } from './audio/voicePick.js';
 import { isCaptureMode } from './devtest/captureMode';
 
 const SoundContext = createContext();
@@ -21,7 +21,7 @@ const addedVoices = {};
 let liveBank = null; // { hold } while a provider with a context is mounted
 // The synth voices come right behind boot, not with it: nothing sounds before the page has been up a moment.
 let synth = null;
-const synthLoad = import('./audio/synthVoices.ts').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
+const synthLoad = import('./audio/synthVoices.js').then((m) => { synth = m.VOICES; }, () => { synth = {}; });
 
 /**
  * Add `voices` ({ name: (ctx) => AudioBuffer }) to the sound bank, for playSound and the spatial voices. A name the bank
@@ -256,7 +256,7 @@ export const SoundProvider = ({ children }) => {
     const ctx = audioContext.current;
     if (!ctx || recordedFor.current === ctx || isCaptureMode() || /[?&]sfx=synth(?:&|$)/.test(window.location.search)) return;
     recordedFor.current = ctx;
-    import('./audio/recordedVoices.ts')
+    import('./audio/recordedVoices.js')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
       .catch(() => { /* the synth voices play on */ });
   };

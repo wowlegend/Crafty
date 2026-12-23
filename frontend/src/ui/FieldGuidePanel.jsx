@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Panel, Icon, Button, Slot } from './primitives/index.ts';
+import { Panel, Icon, Button, Slot } from './primitives/index.js';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { CREATURE_DEFS } from '../game/creatureRoster.ts';
-import { CREATURES } from '../game/creatures.ts';
-import { creaturePortrait } from '../game/creatureShape.ts';
-import { guideState, starterOffered } from '../game/fieldGuide.ts';
-import { lineKey } from '../i18n/creatureStrings.ts';
-import { loadCreatures } from '../creatures/creatureLoader.ts';
+import { CREATURE_DEFS } from '../game/creatureRoster.js';
+import { CREATURES } from '../game/creatures.js';
+import { creaturePortrait } from '../game/creatureShape.js';
+import { guideState, starterOffered } from '../game/fieldGuide.js';
+import { lineKey } from '../i18n/creatureStrings.js';
+import { loadCreatures } from '../creatures/creatureLoader.js';
 import { FishCount, FishGrid, FishLook } from '../fishing/FishPage.jsx';
-import { adoptCreature } from '../world/squadPersistence.ts';
+import { adoptCreature } from '../world/squadPersistence.js';
 
 // The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
 // with no name; a seen one has its name, portrait and story; a bound one is marked so. An on-demand panel, so it rides

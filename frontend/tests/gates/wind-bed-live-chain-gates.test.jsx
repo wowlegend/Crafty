@@ -12,9 +12,9 @@ vi.mock('@react-three/fiber', () => ({
 import { SoundProvider, useSounds } from '../../src/SoundManager';
 import { PositionTracker } from '../../src/systems/PositionTracker';
 import { useGameStore } from '../../src/store/useGameStore';
-import { biomeAmbience } from '../../src/audio/biomeAmbience.ts';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.ts';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { biomeAmbience } from '../../src/audio/biomeAmbience.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns } from '../_support/terrainWorker.js';
 
 /**

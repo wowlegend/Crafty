@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
+import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useBossSystem } from '../../src/world/bossSystem.ts';
-import { BOSS_CONFIG } from '../../src/game/bossConfig.ts';
-import { tIn } from '../../src/i18n/i18n.ts';
-import { blightHeartSite } from '../../src/world/blightHeart.ts';
+import { useBossSystem } from '../../src/world/bossSystem.js';
+import { BOSS_CONFIG } from '../../src/game/bossConfig.js';
+import { tIn } from '../../src/i18n/i18n.js';
+import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';
-import { RETURN_NIGHTS } from '../../src/game/bossTier.ts';
+import { RETURN_NIGHTS } from '../../src/game/bossTier.js';
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])

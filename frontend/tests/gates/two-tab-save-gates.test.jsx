@@ -37,14 +37,14 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
 
 const WORLD = 'local_skyhold';
 let clock = Date.parse('2026-10-30T12:00:00Z');
@@ -64,7 +64,7 @@ async function openTab() {
 const diskCoins = () => JSON.parse(localStorage.getItem(`crafty_world_save_${WORLD}`)).progression.coins;
 const seed = async () => {
   const saves = await import('../../src/game/worldSaves.js');
-  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
+  const { buildSaveData } = await import('../../src/game/saveSchema.js');
   const { useGameStore } = await import('../../src/store/useGameStore');
   saves.writeWorld(WORLD, { name: 'Skyhold Keep', created_at: '2026-10-01T09:00:00.000Z', is_public: true, is_owner: true, saved_at: new Date(clock).toISOString() },
     buildSaveData({ ...useGameStore.getInitialState(), coins: 100 }, { position: { x: 0, y: 40, z: 0 } }));
@@ -136,7 +136,7 @@ describe('the stale tab is told when the other tab writes, not at its own next s
   it('B saves the world: A, which has not saved since, shows the conflict at once; a write that is not the slot\'s tells it nothing', async () => {
     await seed();
     const A = await openTab();
-    const { installAutosave } = await import('../../src/game/autosave.ts');
+    const { installAutosave } = await import('../../src/game/autosave.js');
     const uninstallA = installAutosave(A.store, { save: () => {} });
     const deliver = (key) => act(() => { window.dispatchEvent(new StorageEvent('storage', { key })); });
     tick(); act(() => { A.S().addCoins(5); });

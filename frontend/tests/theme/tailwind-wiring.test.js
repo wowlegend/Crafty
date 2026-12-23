@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CSS_VAR_MAP, TW_SCALES, TW_COLORS } from '../../src/theme/cssVars.ts';
+import { CSS_VAR_MAP, TW_SCALES, TW_COLORS } from '../../src/theme/cssVars.js';
 import twConfig from '../../tailwind.config.cjs';
 
 const CONFIG = readFileSync(resolve(process.cwd(), 'tailwind.config.cjs'), 'utf8');

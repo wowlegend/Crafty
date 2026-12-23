@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.ts';
+import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 
 // Which chunks have answered (createPlacedCellColliders' `answered`): the load's hold reads it chunk by chunk
 // (game/spawnPlacement.js cornersAnswer), since a column's own ray cannot tell a column dug through the world from one in

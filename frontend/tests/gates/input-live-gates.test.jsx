@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 
 let TOUCH = false;
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
 
 import { useRef, useState } from 'react';
 import { useInputManager } from '../../src/InputManager.jsx';
@@ -11,17 +11,17 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 import { panelWrites, applyPanelWrites } from '../../src/ui/panelGroups.js';
 import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, getInput } from '../../src/input/inputState.ts';
-import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.ts';
-import { tickWorldClock, isWorldFrozen } from '../../src/game/worldClock.ts';
-import { routeExpressVerb } from '../../src/input/expressVerbs.ts';
-import { requestGameLock } from '../../src/input/pointerLock.ts';
+import { setActive, getInput } from '../../src/input/inputState.js';
+import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.js';
+import { tickWorldClock, isWorldFrozen } from '../../src/game/worldClock.js';
+import { routeExpressVerb } from '../../src/input/expressVerbs.js';
+import { requestGameLock } from '../../src/input/pointerLock.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
-import { ecs } from '../../src/ecs/world.ts';
+import { ecs } from '../../src/ecs/world.js';
 import { useShallow } from 'zustand/react/shallow';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
-import { selectHudState } from '../../src/store/hudState.ts';
+import { selectHudState } from '../../src/store/hudState.js';
 
 // A SURFACE OVER THE GAME TAKES THE INPUT, WHICHEVER WAY IT OPENED (lane L5 of the 2026-10-30 deep audit).
 //

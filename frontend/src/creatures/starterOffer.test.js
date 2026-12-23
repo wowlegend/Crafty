@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { installStarterOffer } from './starterOffer.ts';
-import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.ts';
+import { installStarterOffer } from './starterOffer.js';
+import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.js';
 
 // A store with zustand's subscribe, and the fields the offer reads.
 function fakeStore(init) {

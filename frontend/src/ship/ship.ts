@@ -6,23 +6,23 @@
 // two saves of that is here, a module record read every frame.
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { getInput, setIntent } from '../input/inputState.ts';
-import { isInputLive } from '../input/inputLive.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { getInput, setIntent } from '../input/inputState.js';
+import { isInputLive } from '../input/inputLive.js';
+import { worldNow } from '../game/worldClock.js';
 import { placeBody, type PhysicsWorld } from '../game/kinematicMove.ts';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { BASE_CAPSULE } from '../game/beasts.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { BASE_CAPSULE } from '../game/beasts.js';
+import { surfaceBlockAt } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { leadsWorld } from '../net/role.ts';
-import { travelPose } from '../travel/travel.ts';
+import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { DECK, GUN, HELM } from './shipShape.ts';
+import { DECK, GUN, HELM } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
 interface Vec { x: number; y: number; z: number }

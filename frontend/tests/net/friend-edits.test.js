@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
 // What a friend builds reaches the ground here through the real terrain worker, drawn chunk or not (net/worldSync.js).

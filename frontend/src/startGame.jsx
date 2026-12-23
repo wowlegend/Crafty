@@ -3,9 +3,9 @@ import App from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary.jsx';
 import { useGameStore } from './store/useGameStore';
 import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
-import { sessionStore } from './game/worldSwitch.ts';
+import { sessionStore } from './game/worldSwitch.js';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo } from './net/invited.ts';
+import { invitedTo } from './net/invited.js';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.js says why the load comes

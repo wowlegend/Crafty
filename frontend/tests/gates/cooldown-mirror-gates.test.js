@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { buildCooldownMirror } from '../../src/game/cooldownMirror.ts';
-import { makeVoidhandState, decideVoidhand } from '../../src/game/voidhand.ts';
-import { makeSoulbindState, decideSoulbind } from '../../src/game/soulbind.ts';
-import { makeTransformState, decideTransform } from '../../src/game/beastTransform.ts';
+import { buildCooldownMirror } from '../../src/game/cooldownMirror.js';
+import { makeVoidhandState, decideVoidhand } from '../../src/game/voidhand.js';
+import { makeSoulbindState, decideSoulbind } from '../../src/game/soulbind.js';
+import { makeTransformState, decideTransform } from '../../src/game/beastTransform.js';
 
 /**
  * ONE FACT, ONE CONSTANT: HOW LONG IS THE COOLDOWN? (AUDIT:ultra:ultra-game-logic-6)

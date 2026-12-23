@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
-import { isAnyPanelOpen } from './panelState.ts';
+import { isAnyPanelOpen } from './panelState.js';
 
 /**
  * UISounds -- the soft open and close of the panels, every one of them (ui/panelState.js). A step from one panel to the

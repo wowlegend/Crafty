@@ -1,6 +1,6 @@
 // dragonVoice.ts: what the dragon sounds like. A move is heard as it winds up, so the ear gets the warning that the mark on
 // the ground gives the eye; then as it lands. Events are the move machine's (game/dragonMoves.js stepDragon).
-import type { DRAGON_MOVES } from '../game/dragonMoves.ts';
+import type { DRAGON_MOVES } from '../game/dragonMoves.js';
 import type { VoiceName } from './voiceNames.ts';
 
 type Move = keyof typeof DRAGON_MOVES;

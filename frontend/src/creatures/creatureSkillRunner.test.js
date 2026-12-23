@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { ecs, alliesQuery, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
-import { registerCreatureTypes } from '../game/creatures.ts';
-import { makeCreatureSkillRunner } from './creatureSkillRunner.ts';
+import { registerCreatureTypes } from '../game/creatures.js';
+import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
 
 // The skill runner over the real ECS queries: what game/creatureSkills.js decides lands on the foe it names, through
 // damageMob as the squad, with the hold it carries. The choice of targets is creatureSkills.test.js's; this is the doing.

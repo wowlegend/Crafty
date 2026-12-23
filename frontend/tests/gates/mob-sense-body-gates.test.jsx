@@ -33,15 +33,15 @@ vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   },
 }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.tsx');
-const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.tsx');
+const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.jsx');
+const { EnemyProjectileSystem } = await import('../../src/systems/EnemyProjectileSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { transformCamPose } = await import('../../src/game/transformCam.ts');
-const { stanceFrame } = await import('../../src/game/combatStance.ts');
-const { stance } = await import('../../src/game/stanceState.ts');
-const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
-const { ecs } = await import('../../src/ecs/world.ts');
-const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
+const { transformCamPose } = await import('../../src/game/transformCam.js');
+const { stanceFrame } = await import('../../src/game/combatStance.js');
+const { stance } = await import('../../src/game/stanceState.js');
+const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
+const { ecs } = await import('../../src/ecs/world.js');
+const { CombatSystem } = await import('../../src/systems/CombatSystem.jsx');
 const { GameMethods } = await import('../../src/GameMethods');
 
 // The real worker, run in this process: it assigns self.onmessage and replies through self.postMessage.

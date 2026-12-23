@@ -8,7 +8,7 @@
 // a matrix, where the chunks' vertices are written in world metres and share the identity; and it hands out buffer space it
 // takes back only by repacking everything, where chunks come and go for as long as the player walks.
 import * as THREE from 'three';
-import { CHUNK_SIZE } from './chunkLayout.ts';
+import { CHUNK_SIZE } from './chunkLayout.js';
 
 const MAX_RANGES = 512;
 /** Rings of chunks round the camera whose caves are drawn from outside: past them, 48 m off, a cave mouth is small. */

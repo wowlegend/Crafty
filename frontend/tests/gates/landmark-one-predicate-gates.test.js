@@ -1,8 +1,8 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { nearestLandmark } from '../../src/world/shrines.js';
-import { isLandmarkChunk } from '../../src/world/landmarks.ts';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.ts';
-import { seaClearHere } from '../../src/sea/seaClear.ts';
+import { isLandmarkChunk } from '../../src/world/landmarks.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { seaClearHere } from '../../src/sea/seaClear.js';
 
 /**
  * ONE FACT, ONE PREDICATE: WHERE IS A LANDMARK? (AUDIT:ultra:ultra-player-world-6)

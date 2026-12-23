@@ -1,13 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
-import { playerPoint } from '../game/playerPoint.ts';
+import { playerPoint } from '../game/playerPoint.js';
 import { ecs } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { stepXPOrb, cutXPOrbs } from '../game/xpOrbStepper';
 import { xpOrbsQuery } from '../ecs/world.ts';
-import { worldDelta } from '../game/worldClock.ts';
-import { floorUnderPoint } from '../game/mobFloor.ts';
+import { worldDelta } from '../game/worldClock.js';
+import { floorUnderPoint } from '../game/mobFloor.js';
 
 // XPOrbSystem -- XP-orb magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js).
 // Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.6); behavior unchanged. The shared

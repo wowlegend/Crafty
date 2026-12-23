@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
-import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import DamageDirection from '../../src/ui/DamageDirection.jsx';
 

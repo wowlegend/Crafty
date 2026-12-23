@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickBiome, BIOMES } from '../../src/world/biomeTable.ts';
+import { pickBiome, BIOMES } from '../../src/world/biomeTable.js';
 
 // The OLD inline 3-branch (terrain.worker.js:396-404), reproduced verbatim as the oracle for the
 // HARD-THRESHOLD corners that W2-T8 must preserve (so climate.test.js + the M3 surface contract hold).

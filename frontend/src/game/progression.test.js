@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { xpForLevel, computeEffective, deriveMaxStats } from './progression.ts';
+import { xpForLevel, computeEffective, deriveMaxStats } from './progression.js';
 
 const STATS = {
   'Diamond Sword': { strength: 15, agility: 8 },

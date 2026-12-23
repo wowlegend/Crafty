@@ -1,13 +1,13 @@
 // The Journal's quests: the story at the left with the missions under it, the bounties at the right. It only tells: a
 // finished quest pays itself, and the story moves by talking to people.
 import React from 'react';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription } from '../game/questText.js';
-import { BEATS, currentBeat } from '../night/questSpine.ts';
+import { BEATS, currentBeat } from '../night/questSpine.js';
 import { STORY } from '../missions/story.ts';
 import { missionRuns } from '../missions/live.ts';
-import { Icon, Panel } from './primitives/index.ts';
+import { Icon, Panel } from './primitives/index.js';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */

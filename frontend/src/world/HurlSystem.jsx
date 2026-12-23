@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { mobsQuery } from '../ecs/world';
-import { bossTargets } from '../game/bossCombat.ts';
+import { bossTargets } from '../game/bossCombat.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel';
 import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS } from '../game/hurl';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { playerBlow } from '../utils/combat.js';
-import { worldDelta } from '../game/worldClock.ts';
+import { worldDelta } from '../game/worldClock.js';
 import { skipWhileHidden } from '../render/matrixWalk.js';
 
 /**

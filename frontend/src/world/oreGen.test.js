@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { oreCodeFor } from './oreGen.ts';
+import { oreCodeFor } from './oreGen';
 
 // S6 Slice 2: deterministic depth-banded ore generation. oreCodeFor returns the worker block code for a
 // deep-solid voxel: 3 (plain stone) or an ore code 10(coal)/11(iron)/12(gold)/13(diamond). Pure +

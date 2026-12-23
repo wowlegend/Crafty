@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runSpawnPlacement, spawnPick, spawnCandidates } from './spawnPlacement.ts';
+import { runSpawnPlacement, spawnPick, spawnCandidates } from './spawnPlacement.js';
 
 // A cycling deterministic rng driving a fixed pick pattern. Each spawn iteration consumes three rng
 // values: [chunk-pick, x-fraction, z-fraction]. With candidateChunks ['3_2', '0_0'] and the player at

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   makeTransformState, decideTransform,
   ANTICIPATION_SEC, FORM_DURATION_SEC, COOLDOWN_SEC, ENDURANCE_SEC_PER_RANK,
-} from './beastTransform.ts';
+} from './beastTransform.js';
 
 // S2-B1-M3: the beast-transform state machine is a PURE reducer (no React/store/Rapier) so the
 // roar charge -> anticipation -> commit -> duration -> exit -> cooldown logic is unit-testable.

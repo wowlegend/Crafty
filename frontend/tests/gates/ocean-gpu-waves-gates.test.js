@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gerstnerGlsl, WAVES, STEEPNESS, gerstnerDisplace, gerstnerNormal, SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { gerstnerGlsl, WAVES, STEEPNESS, gerstnerDisplace, gerstnerNormal, SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
 /**
  * THE WAVES MOVE TO THE GPU (EXTERNAL-BASELINE runner-up: "Gerstner into the vertex shader").
