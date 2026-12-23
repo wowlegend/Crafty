@@ -68,7 +68,7 @@ describe('Show Stats on touch, through the real App', () => {
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
     // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
-    await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
+    await Promise.all([import('../../src/ui/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     GameMethods.powers = { press: (n) => thrown.push(n), release() {}, releaseAll() {}, awaken() {} };
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);

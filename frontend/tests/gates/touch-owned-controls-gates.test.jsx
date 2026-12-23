@@ -54,7 +54,7 @@ describe('touch on the controls over the live game, through the real App', () =>
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
     // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
-    await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
+    await Promise.all([import('../../src/ui/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });

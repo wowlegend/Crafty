@@ -5,7 +5,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { useGameSounds } from '../SoundManager.jsx';
+import { useGameSounds } from '../audio/SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { breakUp } from './breakUp.ts';

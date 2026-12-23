@@ -10,7 +10,7 @@ import { MOB_TYPES } from '../../src/game/mobTypes';
 import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
-import { useQuestSystem } from '../../src/QuestSystem';
+import { useQuestSystem } from '../../src/quests/useQuestSystem';
 
 // B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub
 // questgivers (merchant / smith / healer / guide) with 2.7 seconds of holding left-click, deleting
@@ -25,7 +25,7 @@ import { useQuestSystem } from '../../src/QuestSystem';
 // MUTATION-PROOF: drop the `canPlayerDamage` guard in CombatSystem's damageMob, or swap
 // `damageableInCone` back to a bare `mobsQuery.entities.filter(isPointInCone)`, and these go RED.
 
-vi.mock('../../src/SoundManager', () => ({
+vi.mock('../../src/audio/SoundManager', () => ({
   useGameSounds: () => ({ playHit: () => {} }),
 }));
 

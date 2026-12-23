@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, fireEvent, cleanup, screen, act } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useInputManager } from '../../src/InputManager.jsx';
+import { useInputManager } from '../../src/input/InputManager.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { ecs } from '../../src/ecs/world.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
@@ -24,7 +24,7 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 // Mutation-Proof: see the commit trailer.
 
 const sounds = vi.hoisted(() => ({ playCraft: vi.fn() }));
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => sounds }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => sounds }));
 const { ForgePanel } = await import('../../src/ui/panels/ForgePanel.jsx');
 
 const S = () => useGameStore.getState();

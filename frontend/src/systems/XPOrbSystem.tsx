@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGameSounds } from '../SoundManager.jsx';
+import { useGameSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { playerPoint } from '../game/playerPoint.ts';
 import { ecs, xpOrbsQuery } from '../ecs/world.ts';

@@ -7,7 +7,7 @@ import { VOICES } from '../../src/audio/synthVoices.js';
 import { panelWrites, applyPanelWrites, closeAllPanels } from '../../src/ui/panelGroups.js';
 
 const heard = [];
-vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen: () => heard.push('open'), playUIClose: () => heard.push('close') }) }));
+vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen: () => heard.push('open'), playUIClose: () => heard.push('close') }) }));
 const { default: UISounds } = await import('../../src/ui/UISounds.jsx');
 
 const store = () => useGameStore.getState();

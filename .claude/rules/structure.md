@@ -12,9 +12,9 @@ The game is layers, and an import goes down or sideways, never up. Put a new fil
 | Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
 | State | `store` | one store, one file a subject: what it holds, what may be done to it, their types |
 | Machine | `input` `audio` `motion` `world` `render` `net` | the hands, the ears, the ground, the picture, the wire |
-| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `drops` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
+| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `quests` `drops` `scatter` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
 | Screens | `ui` | menus, panels, the HUD |
-| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it |
+| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it, and no other file lies loose beside it |
 
 `GameMethods.ts` is the list of doors: what one part asks of another inside a frame, by name, without importing it.
 
