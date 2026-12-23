@@ -16,8 +16,8 @@ something a player would notice is a cost: delete it.
 
 ## Landing: a PR, then one command
 
-1. Branch, commit, push, open a PR. Its checks (`ci.yml`) take about five minutes: lint, the build, the shipped bundle
-   booting, the logic tests, and five groups of play specs.
+1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
+   bundle booting, and the logic tests. The play specs run once, on the car that lands it.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
    moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
@@ -33,7 +33,7 @@ leave the game playable, behind a `?flag` until it is better than what it replac
 A change that makes a spec wrong changes or deletes that spec in the same PR.
 
 **Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
-shot on a real GPU in about ten minutes, again at every push; main is shot as it moves. `git fetch origin refs/look/<sha>`
+shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
 has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
 read: these machines are few, and the full suite needs them.
 

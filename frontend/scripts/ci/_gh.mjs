@@ -1,5 +1,8 @@
 // What the landing scripts share: git, GitHub's REST API, and the verdict of ci.yml on a commit.
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export const REPO = process.env.GITHUB_REPOSITORY || 'wowlegend/Crafty';
 export const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
@@ -62,3 +65,16 @@ export function failedJobs(sha) {
 }
 
 export const dispatch = (workflow, ref) => api(`repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-X', 'POST', '-f', `ref=${ref}`);
+
+/** The Playwright reports a full suite's machines left (full.yml's results-* artifacts). */
+export function fullReports(runId) {
+  const reports = [];
+  for (const a of api(`repos/${REPO}/actions/runs/${runId}/artifacts?per_page=50`).artifacts) {
+    if (!a.name.startsWith('results-') || a.expired) continue;
+    const dir = mkdtempSync(join(tmpdir(), 'full-'));
+    writeFileSync(join(dir, 'a.zip'), execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
+    execFileSync('unzip', ['-q', join(dir, 'a.zip'), '-d', dir]);
+    for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('results.json')) reports.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  }
+  return reports;
+}

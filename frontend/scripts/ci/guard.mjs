@@ -15,10 +15,10 @@
  *   node scripts/ci/guard.mjs <folder with the shards' results.json files> <number of shards>
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { REPO, api, dispatch, failedJobs, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, waitForCi } from './_gh.mjs';
 
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
@@ -120,15 +120,7 @@ function earlier(head) {
     .filter((r) => ['success', 'failure'].includes(r.conclusion) && r.head_sha !== head && tryGit('merge-base', '--is-ancestor', r.head_sha, head) !== null);
   const out = [];
   for (const run of runs.slice(0, 4)) {
-    const reports = [];
-    for (const a of api(`repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=50`).artifacts) {
-      if (!a.name.startsWith('results-') || a.expired) continue;
-      const dir = mkdtempSync(join(tmpdir(), 'full-'));
-      writeFileSync(join(dir, 'a.zip'), execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
-      execFileSync('unzip', ['-q', join(dir, 'a.zip'), '-d', dir]);
-      for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('results.json')) reports.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
-    }
-    out.push({ sha: run.head_sha, ran: verdicts(reports) });
+    out.push({ sha: run.head_sha, ran: verdicts(fullReports(run.id)) });
   }
   return out;
 }

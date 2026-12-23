@@ -1,8 +1,9 @@
 name: coop (two real browsers)
 
 # Two players in one world over a real WebRTC link (tests/e2e/coop.spec.js), for a change that could break it: once on a
-# real GPU, with pictures of the two together, and once with the link made slow and lossy. The cloud sessions have no
-# browser, so the pictures go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
+# real GPU, with pictures of the two together, and once with the link made slow and lossy. The full suite plays the spec
+# after every landing, so a change to the rest of the game does not start this. The cloud sessions have no browser, so
+# the pictures go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
 on:
   pull_request:
     branches: [main]
@@ -10,10 +11,6 @@ on:
       - 'frontend/src/net/**'
       - 'frontend/api/**'
       - 'frontend/tests/e2e/coop.spec.js'
-      - 'frontend/src/workers/ai.worker.js'
-      - 'frontend/src/systems/**'
-      - 'frontend/src/game/worldBoot.js'
-      - 'frontend/src/startGame.jsx'
       - '.github/workflows/coop.yml'
   workflow_dispatch:
 
