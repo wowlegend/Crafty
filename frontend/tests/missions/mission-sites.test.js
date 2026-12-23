@@ -3,6 +3,7 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { computeHeight, landBeforeMissions } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { findSite, missionSites, missionPlan, shape, toLocal, toWorld } from '../../src/missions/sites.js';
+import { DOWN_H } from '../../src/missions/tower/plan.ts';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
@@ -33,6 +34,15 @@ describe('mission sites in any world', () => {
       expect(columnSurface(noise2D, site.x, site.z).surfaceY, `seed ${seed}: the bowl's floor`).toBe(site.y - 3);
     }
     expect(checked).toBeGreaterThan(10000);
+  });
+
+  it('every seed has a dry place for the tower, clear of the other missions, with rock enough under it for its second copy', () => {
+    for (const seed of seeds) {
+      const { noise2D } = makeWorldNoise(seed), all = missionSites(noise2D, landBeforeMissions(noise2D)), site = all.tower;
+      expect(site.dry, `seed ${seed}`).toBe(true);
+      expect(site.floor - DOWN_H - 2, `seed ${seed}: its deepest stone`).toBeGreaterThan(1);
+      for (const [id, s] of Object.entries(all)) if (id !== 'tower' && Number.isFinite(s?.x)) expect(Math.hypot(s.x - site.x, s.z - site.z), `seed ${seed}: ${id}`).toBeGreaterThan(60);
+    }
   });
 
   it('two worlds bury it in different places, and one world always in the same one', () => {
