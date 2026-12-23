@@ -4,15 +4,11 @@
  * a line there and every reader of it is checked, in JavaScript too.
  */
 import type { RefObject } from 'react';
-import type { Camera, Object3D, Vector3 } from 'three';
+import type { Camera, Object3D } from 'three';
+import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { firstState } from './useGameStore.jsx';
-
-export interface Point { x: number; y: number; z: number }
-export type Triple = readonly [x: number, y: number, z: number];
-/** A place, in any of the three ways the game writes one. */
-export type Place = Point | Vector3 | Triple | number[];
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
 export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
@@ -161,6 +157,8 @@ interface Filled {
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: any;
   spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  /** A friend's spell, for show: it flies and bursts and harms nothing. */
+  friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;

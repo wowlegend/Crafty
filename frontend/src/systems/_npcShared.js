@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import * as THREE from 'three';
-import { ecs } from '../ecs/world';
+import { ecs } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { simStream } from '../game/simRandom.js';
@@ -9,9 +9,6 @@ import { simStream } from '../game/simRandom.js';
 // Hoisted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.5) so XPOrbSystem / LootSystem /
 // CombatSystem + the NPCSystem orchestrator can each be extracted while still sharing one query set,
 // one id counter, and one spawnLootDrop registration. Behavior unchanged.
-
-export const xpOrbsQuery = ecs.with('isXPOrb', 'position', 'amount');
-export const lootDropsQuery = ecs.with('isLootDrop', 'position', 'item', 'xp');
 
 // One monotonic id for ECS-spawned pickups (loot drops + XP orbs). They render with key={id}; without
 // a stamped id React threw the duplicate/undefined unique-key warning. One counter keeps both unique.
