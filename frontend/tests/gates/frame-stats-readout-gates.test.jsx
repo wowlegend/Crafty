@@ -119,8 +119,7 @@ describe('FrameStats, mounted', () => {
     frames(1300);
     expect(readout().textContent.split('\n')[1], 'the cap came on and the readout did not follow the prop')
       .toBe('Tier High · DPR 1.50 · Frame cap 60 FPS');
-    // A cap is SET but not in force (capture mode and the perf probe step their own frames: GameScene's capActive is
-    // false with frameCap 60). Only the prop knows that, so a readout deriving "capped" from the store reads 60 here.
+    // A cap is SET but not in force. Only the prop knows that, so a readout deriving "capped" from the store reads 60 here.
     rerender(<FrameStats capActive={false} />);
     frames(1600);
     expect(readout().textContent.split('\n')[1], 'frameCap 60 not in force must read Unlimited')

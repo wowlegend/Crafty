@@ -43,14 +43,14 @@ describe('Settings: the language', () => {
 
   it('the choice is saved and a later boot restores it', async () => {
     const storage = memoryStorage();
-    stop = initSettingsPersistence(useGameStore, () => false, storage);
+    stop = initSettingsPersistence(useGameStore, storage);
     panel();
     fireEvent.click(language('\u4e2d\u6587'));
     await waitFor(() => expect(useGameStore.getState().locale).toBe('zh-CN'));
     expect(JSON.parse(storage.getItem(SETTINGS_KEY)).locale, 'the switch to Chinese was not saved').toBe('zh-CN');
     stop();
     useGameStore.getState().setLocale('en');
-    stop = initSettingsPersistence(useGameStore, () => false, storage);
+    stop = initSettingsPersistence(useGameStore, storage);
     await waitFor(() => expect(useGameStore.getState().locale, 'a boot did not restore the saved language').toBe('zh-CN'));
   });
 });

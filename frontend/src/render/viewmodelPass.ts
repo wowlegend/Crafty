@@ -8,7 +8,7 @@ import { getViewmodel } from './viewmodel.ts';
  * Draws the viewmodel scene over the composer's input buffer: no clear pass and no background, and the renderer's
  * autoClear off for the draw, because R3F's composer turns autoClear ON around composer.render (its `autoClear` prop
  * defaults to true) and three would then clear the world before drawing the hands. With `hands` given and empty (the
- * lookbook, capture, no Player) it draws nothing; the composer's depth copy after it still runs, as the frame's one.
+ * lookbook, no Player) it draws nothing; the composer's depth copy after it still runs, as the frame's one.
  */
 export class ViewmodelPass extends RenderPass {
   hands: Object3D | null;

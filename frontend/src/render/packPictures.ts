@@ -3,6 +3,7 @@
 // third of what a packed picture of the same quality weighs on the way.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { letGo, parkedCopy } from './letGo.ts';
 import { packer } from './packer.ts';
 import { HALVE_WGSL, packWgsl } from './packWgsl.ts';
 
@@ -106,6 +107,7 @@ export function packPictures(gltf: GLTF): Promise<GLTF> {
       if (!p) {
         worn.set(t, p = new THREE.CompressedTexture(mips, mips[0]!.width, mips[0]!.height, use.format));
         Object.assign(p, { name: t.name, colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, magFilter: t.magFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: t.anisotropy, channel: t.channel, needsUpdate: true });
+        letGo(p, parkedCopy(mips));
       }
       m[slot] = p;
     }

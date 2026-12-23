@@ -154,7 +154,7 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
     //   three world-space projections, blended by the normal and tinted per projection; the block face's de-tile and tint
     //   are off there, since a per-cell step would draw the voxel grid back onto a slope.
     // - De-tile (world/detile.js tileValueOffset's twin): a per-world-cell value jitter, bounded +/-0.08, flat (no normal
-    //   map), static per cell so captures are deterministic. No water guard: the mesher emits no water faces
+    //   map), static per cell. No water guard: the mesher emits no water faces
     //   (mesher-geometry-gates.test.js); a water face reaching this material needs a guard here first.
     // - S1 vertex AO (aAO 0..3, the mesher's cornerAO): darkens concave corners before lighting, toward a floor that is
     //   a COLOUR: a contact shadow is lit by the sky, so a crevice at noon is blue and at dusk warm. Its luminance is held
@@ -214,9 +214,8 @@ const compileShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
 
     // S2 aerial perspective (non-water LAND): distant terrain hazes toward the sky-horizon colour so far mountains read
     // as atmospheric DEPTH, not a dark wall (the height fog only fogs LOW areas, so tall distant terrain never faded).
-    // Pure view distance plus a gentle desaturation, so captures are deterministic (the camera is pinned and skyHorizon
-    // snaps with mood). The arithmetic and its tunables live in render/aerialPerspective.js; the far field hazes by the
-    // same lines.
+    // Pure view distance plus a gentle desaturation. The arithmetic and its tunables live in render/aerialPerspective.js;
+    // the far field hazes by the same lines.
     shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `

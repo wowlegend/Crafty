@@ -7,7 +7,6 @@ import { killXP } from './game/killReward.ts';
 import { MOB_TYPES } from './game/mobTypes.ts';
 import { GameMethods } from './GameMethods.ts';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { isCaptureMode } from './devtest/captureMode.ts';
 import { isWorldFrozenNow } from './game/worldClock.ts';
 import { useActiveInput } from './input/useActiveInput.ts';
 import { tIn } from './i18n/i18n.ts';
@@ -399,13 +398,11 @@ export const useQuestSystem = () => {
     // whenever it is in the feed: a shrine reached before Pilgrimage is offered counts when it is, so a reach made while the
     // quest was not active is never lost, and a saved record cannot make that loss permanent. In a friend's world the record
     // is theirs, so a shrine counts there when this player stands at it.
-    // Capture-suppressed; ~3s poll with transient store reads -> Game-Loop-Isolation. Gives the outward journey a
+    // ~3s poll with transient store reads -> Game-Loop-Isolation. Gives the outward journey a
     // concrete GOAL (replaces the dead Travel-500 explorer quest, which had no driver).
     useEffect(() => {
         const interval = setInterval(() => {
-            // INSIDE the callback: this effect's deps are [] and the harness flips the capture flag AFTER
-            // mount, so a guard on the setup path is provably false every time and suppresses nothing.
-            if (isCaptureMode() || isWorldFrozenNow()) return;
+            if (isWorldFrozenNow()) return;
             const store = useGameStore.getState();
             const playerPos = store.playerPosition;
             if (!playerPos) return;
@@ -602,15 +599,8 @@ export const useTreasureChests = () => {
 
     // Generate chest near player periodically
     useEffect(() => {
-        // Dev capture mode: suppress quest-chest spawning entirely. Chests spawn at a
-        // RANDOM angle/distance RELATIVE to the live player entity, and the player
-        // drifts during the capture settle window, so even a seeded position yields a
-        // run-varying Compass distance label + 3D chest screen-position. Zero chests =
-        // deterministic frame. No-op in normal gameplay.
         const interval = setInterval(() => {
-            // INSIDE the callback. Deps are [] and the harness flips the capture flag AFTER mount, so a
-            // guard on the setup path is provably false every time and suppressed nothing.
-            if (isCaptureMode() || isWorldFrozenNow()) return;
+            if (isWorldFrozenNow()) return;
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
 
@@ -651,10 +641,6 @@ export const useTreasureChests = () => {
 
     // Spawn initial chest near player
     useEffect(() => {
-        // Dev capture mode: suppress the initial chest too (see periodic spawner above) —
-        // its screen position / Compass distance is non-deterministic against the drifting
-        // player. No-op in normal gameplay.
-        if (isCaptureMode()) return;
         const playerPos = useGameStore.getState().playerPosition;
         if (playerPos && chests.length === 0) {
             const angle = CHEST_PLACE() * Math.PI * 2;
@@ -692,16 +678,14 @@ export const useTreasureChests = () => {
 
     // S8c-bis: a guaranteed reward chest at each landmark, shrine or arch -- the deferred S8 destination payoff.
     // Lives HERE (the hook that owns setChests) so no cross-hook bridge is needed. Deterministic +
-    // once-per-shrine + capture-guarded (shrines can sit near origin, so the guard keeps chests out of the deterministic
-    // baselines). ONCE PER SHRINE, PER WORLD: opening its chest records the shrine as rewarded in the store (saved with the
+    // once-per-shrine. ONCE PER SHRINE, PER WORLD: opening its chest records the shrine as rewarded in the store (saved with the
     // world), and a rewarded shrine spawns none again; the ref is the board's own record that a chest for the shrine is
     // on it, which dies with the board. A chest left shut is owed after a reload, and comes back once.
     // Game-Loop-Isolation: setInterval + transient getState reads, not a useFrame subscription.
     const shrineChestsSpawned = useRef(new Set<string>());
     useEffect(() => {
         const interval = setInterval(() => {
-            // INSIDE the callback — same reason as the two sibling pollers above.
-            if (isCaptureMode() || isWorldFrozenNow()) return;
+            if (isWorldFrozenNow()) return;
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
             const s = nearestLandmark(playerPos.x, playerPos.z);
@@ -843,11 +827,7 @@ export const useTreasureChests = () => {
             if (chest) return openChest(chest.id);
             return null;
         }});
-        // In capture mode the visual fixtures own treasureChestsList (e.g. the
-        // character-closeup studio chest); don't let the quest system clobber it.
-        if (!isCaptureMode()) {
-            useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)) });
-        }
+        useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)) });
     }, [checkChestProximity, openChest, chests, openedChestIds]);
 
     return { chests, openedChestIds, checkChestProximity, openChest };

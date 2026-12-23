@@ -1,6 +1,5 @@
 // BossEntity.tsx — the Shadow Dragon R3F render (extracted from AdvancedGameFeatures S3-M4 p4 T4; byte-exact); its
-// terrain smash is world/bossSmash.js. The capture-determinism
-// freeze (if (isCaptureMode()) { ... } before the bossPositionRef movement) is preserved verbatim.
+// terrain smash is world/bossSmash.js.
 import { eyeOf } from './playerEye.ts';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -9,7 +8,6 @@ import * as THREE from 'three';
 // The boss's body light and each fireball's light mount with them: from the fixed light pool (render/lightPool.jsx).
 import { PooledLight } from './lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
@@ -24,7 +22,7 @@ import { DragonFire, makeFire } from './DragonFire.tsx';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
 import { dragonCollapse } from '../game/slowMo.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
-import { bossCaptureReset, BOSS_REST } from '../game/captureRest.ts';
+import { BOSS_REST } from '../game/captureRest.ts';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { dragonModel, loadDragonModel } from './dragonModel.ts';
@@ -50,7 +48,7 @@ const LAVA_WINDUP_MS = 750;
 // bold-flat boxes in the dragon body-local frame (dragon faces +Z, head/eyes forward). Swept-back horns,
 // a tapering down-back tail, and a back-ridge of spine spikes — the cues that push the blocky winged
 // torso to read unmistakably as a DRAGON. Rendered with the torso material (flash/phase together) + the
-// boss outline. Static (no anim) -> capture-frozen with the boss group, byte-deterministic.
+// boss outline. Static (no anim).
 const DRAGON_FEATURES: readonly { box: Triple; pos: Triple; rot: Triple }[] = [
   // swept-back horns off the head top (head box at [0,1.4,1.8]; tilt back = negative rot.x)
   { box: [0.22, 1.0, 0.22], pos: [-0.5, 2.3, 1.4], rot: [-0.5, 0, 0.18] },
@@ -324,21 +322,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             return;
         }
         const rec = bossCombat;
-
-        // Capture-determinism freeze: pin the dragon to its forced spawn pose and skip
-        // ALL movement / attacks / fireballs / wing-flap so the boss-closeup fixture is
-        // byte-stable. No-op in gameplay (isCaptureMode() is always false there).
-        if (isCaptureMode()) {
-            // Declared rest pose, via the shared seam. The old inline version reset the wings and the
-            // position and left ROTATION alone — while the flight loop below writes rotation.y (turn) and
-            // rotation.x (pitch) every frame — so the captured dragon faced a different way each run,
-            // from the very guard that existed to stop that.
-            bossCaptureReset(
-                { mesh: meshRef.current, leftWing: leftWingRef.current, rightWing: rightWingRef.current },
-                bossPositionRef.current
-            );
-            return;
-        }
 
         // The record a perfect dodge, the heavy and the systems that hit mobs read: written before the freeze below, so
         // a fight that begins inside a hitstop is already a target.

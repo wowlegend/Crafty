@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
@@ -63,7 +62,6 @@ export default function TouchControlsSurface() {
     return subscribeReticle(paint);
   }, [foe]);
   useEffect(() => {
-    if (isCaptureMode()) return undefined; // capture frames must stay byte-identical
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
