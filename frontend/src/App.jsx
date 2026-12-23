@@ -26,7 +26,7 @@ import { Waking } from './ui/title/Waking.jsx';
 import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
-import { ONBOARDING_TIPS } from './game/onboardingTips.js';
+import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.js';
 import { loadNight } from './night/nightLoader.js';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
@@ -125,8 +125,8 @@ function GameApp({ experienceSystem }) {
       localStorage.setItem('crafty_onboarded', '1');
       // S10: the CAMPAIGN goal after the loop, so a new player knows the point. The compass already shows the SHRINE +
       // BLIGHT HEART markers it names.
-      setTimeout(() => say(ONBOARDING_TIPS[0].key, ONBOARDING_TIPS[0].type), 1600);
-      setTimeout(() => say(ONBOARDING_TIPS[1].key, ONBOARDING_TIPS[1].type), 8600);
+      setTimeout(() => say(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type), 1600);
+      setTimeout(() => say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type), 8600);
     } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
   }, [isWorldBuilt, gameState.gameStarted]);
 

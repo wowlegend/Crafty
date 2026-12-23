@@ -60,9 +60,9 @@ describe('what a new player is told waits for play', () => {
     await press('title-start');
     await grant();
     await wait(1700);
-    expect(said.now).toContain('tip.loop');
+    expect(said.now).toContain('notice.tip.loop');
     await wait(7000);
-    expect(said.now).toContain('tip.goal');
+    expect(said.now).toContain('notice.tip.goal');
   });
 
   it('what a load owes is read in play, one line after another; and what the title refused is read on the title', async () => {
