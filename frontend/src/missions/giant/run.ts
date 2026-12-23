@@ -6,7 +6,7 @@
 // what throws them, what they hit. A blow is a request (net/role.ts).
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
+import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import {
   BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
@@ -74,6 +74,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   let onWin: (() => void) | null = null;
   const ear = makeEar(now, deps.mobs);
   let hollow = false, here = 1;
+  let spent = false; // it lies as its last fight left it, for as long as anyone here can see it
   let gripped = -1, struckAt = -Infinity;
   let asked = -1, holder = -1; // the slam this browser's pup went for, and may hold
   let framedAt = -Infinity, unseen = false; // this page draws nothing: its player is left alone, as a friend who is away is
@@ -477,12 +478,13 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (f !== known) { if (f && known && f.tier === known.tier) turned(known, f); skew = f && !leadsWorld() ? f.now - now() : 0; known = f; }
     // Its crown stays open over whoever took the treasure until they have climbed out.
     if (record().open) hollow = true; else if (hollow && (f || !players().some((p) => { const q = near(p, 40) && onBody(feetOf(p)); return q && Math.hypot(q.x, q.z) < HOLLOW_R && q.y > 10; }))) hollow = false;
+    if (record().open) spent = true; else if (spent && (f || !near(me(), 400))) spent = false;
     const s = f ? into(f, clock()) : 0, open = hollow;
     poseOf(f, s, t, want, open);
     if (!placed) { copyPose(pose, want); rig.plant(pose); placed = true; } else lean(pose, want, 1 - Math.exp(-want.quick * dt));
     rig.step(pose, dt);
     const down = !!f && clawDown(f, s) && s > BEAT.slam.hit + 0.12;
-    phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: f ? f.crystal : record().open ? 4 : record().broken, crowned: pose.crown > 0.5 });
+    phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: broken(), crowned: pose.crown > 0.5 });
     if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; if (phys && near(me(), 34)) swallowed(mine(), true); return; }
     if (unseen) { direct(); return; }
     if (f.held && f.act === 'slam' && gripped !== f.n) { gripped = f.n; grip(f); }
@@ -539,6 +541,10 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   /** The ending has not been answered: the page went in front of it, or a friend took the treasure while its host was elsewhere. */
   const owes = () => { const s = getState(); return leadsWorld() && record().owed && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
 
+  /** How many of its crystals are gone, and which of its coats it wears (tiers.ts), as it is seen. */
+  const broken = () => fight()?.crystal ?? (spent ? ALL_CRYSTALS : record().broken);
+  const tier = () => fight()?.tier ?? record().beaten - (spent ? 1 : 0);
+
   const chestAt = () => (record().open ? { x: 0, y: 14.72, z: 0 } : CHEST);
   const byChest = (m: Mine) => { const c = chestAt(); return !fight() && !mapped() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
 
@@ -555,7 +561,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   };
 
   return {
-    id, site, record, ask, changed, mapped, deck, wake: WAKE_M,
+    id, site, record, ask, changed, mapped, deck, broken, tier, wake: WAKE_M,
     /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea: its sand, and round a
      *  fight as far as that reaches. The nearest secret island, 185 m off, is the maps'. */
     claims: () => { const f = fight() !== null; return !!site() && !mapped() && near(me(), (f ? WAKE_M : 115) + (kit.here() ? 20 : 0)); }, pose, rig, fight, puffs, spits, swell, chestAt,
@@ -672,7 +678,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       if (fight() && now() - framedAt > 600) { unseen = phys !== null; step(0.25); }
     },
     reset() {
-      placed = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
+      placed = spent = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
       kit.reset(); ear.reset();
