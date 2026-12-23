@@ -53,6 +53,7 @@ import './theme/fonts.css';
 import './theme/cjkFonts.css';
 import { applyThemeVars } from './theme/cssVars.js';
 import { startGame } from './startGame.jsx';
+import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
@@ -84,6 +85,7 @@ function boot(installSeam) {
   // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js). The renderer is chosen
   // while the title draws: only the world's scene waits for it (ui/lazyScene.js).
   startGame(ReactDOM.createRoot(document.getElementById('root')));
+  startTerrain(); // the ground of that world, built while the scene's code is still arriving
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
@@ -105,5 +107,5 @@ if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)
   bootLookbookPage();
 } else {
   boot(null);
-  registerServiceWorker();
+  loadNightWhenBuilt(useGameStore, registerServiceWorker);
 }

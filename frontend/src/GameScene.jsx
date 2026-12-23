@@ -8,19 +8,14 @@ import { SpatialAudioController } from './render/SpatialAudioController';
 import { WeatherSystem } from './render/WeatherSystem';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
-import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import { TIERS, readDeviceSignals } from './render/quality';
 import { CASCADE_SPLITS } from './render/sunCascades.js';
-import { BLOOM_THRESHOLD } from './render/hdrGain.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { Ocean } from './render/Ocean.jsx';
 import { FarFieldSlot } from './world/FarFieldSlot.jsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
-import { MoodGradeDriver } from './render/MoodGradeDriver';
-import { BloomSpikeDriver } from './render/BloomSpikeDriver';
 import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
@@ -43,12 +38,9 @@ import { FrameStats } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
-import { NodePostFxSlot } from './render/postFxSlot.jsx';
+import { NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
-import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
-import { SUN_SHAFTS } from './render/sunShafts.js';
-import { getViewmodel } from './render/viewmodel.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { holdLean } from './devtest/leanScene.js';
@@ -69,37 +61,6 @@ const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then(
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
 // Sun extracted -> src/render/Sun.jsx (v6 de-monolith A2.1).
 
-// S1-D-M1: Transient bloom-spike on spell impact. Reads `bloomSpikeUntil` from the store
-// and drives the Bloom effect's `intensity` (a live setter on the BloomEffect instance,
-// reached via the wrapEffect ref) up to a brief peak, then eases it back to the baseline.
-// Capture-safe: in capture mode it does nothing and leaves intensity at the baseline so
-// the visual-regression frame is byte-stable. Cheap transient ref read — no React state.
-//
-// IMPORTANT (version gotcha): attaching a React `ref` to <Bloom> in
-// @react-three/postprocessing@3.0.4 crashes the canvas tree ("Converting circular
-// structure to JSON" — the effect's Textures get serialized on reconciliation). So we do
-// NOT ref the component. Instead we reach the live BloomEffect through the composer
-// context (`composer.passes[].effects`) — a one-time lookup cached on first frame.
-// W2-T1 fix: the warm magic-hour grade bumped <Bloom intensity> 0.8->0.95, but the
-// BloomSpikeDriver clamps the LIVE BloomEffect back to BLOOM_BASE every frame (both in
-// capture and in live play, once the spike window has elapsed). So the JSX prop alone
-// was a dead no-op — the rendered base must be set HERE. Raised 0.8->0.95 to make the
-// intended glowier base real (matches the <Bloom intensity={0.95}> prop below).
-// BLOOM_BASE/PEAK moved with BloomSpikeDriver -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
-// per-frame scratch (_audioDir/_rayStart/_weatherDummy) hoisted -> src/render/_sceneScratch.js (v6 de-monolith A2.0).
-// BloomSpikeDriver extracted -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
-
-// S1-D-M3: THE MAGIC-HOUR COLOUR SCRIPT driver. Replaces the old STATIC global grade
-// (HueSaturation 0.22 + BrightnessContrast 0.04/0.08) with a per-mood grade lerped on the
-// continuous `mood` (saturation/brightness/contrast live in mood.js MOOD_GRADE — the
-// tuning knobs). It reaches the live HueSaturationEffect + BrightnessContrastEffect through
-// the composer context (same one-time lookup as BloomSpikeDriver; ref-on-effect crashes in
-// this pkg version), then writes their uniforms each frame from sampleMood(moodRef).
-// Capture-safe: mood is SNAPPED in capture, so the grade is byte-stable. Cheap ref read —
-// no React state. NOTE: <HueSaturation>/<BrightnessContrast> below keep their explore-grade
-// initial props so the very first frame (before this driver resolves) already reads warm.
-// MoodGradeDriver extracted -> src/render/MoodGradeDriver.jsx (v6 de-monolith A2.2).
-
 // Step 2: Spatial Audio Controller — bridges SoundProvider buffers to THREE.PositionalAudio with custom cavern reverb
 // SpatialAudioController extracted -> src/render/SpatialAudioController.jsx (v6 de-monolith A2.6).
 
@@ -108,67 +69,6 @@ const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then(
 // Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
 // pointer-lock controls). Suppressed in capture mode (the harness pins the camera). Renders nothing.
 // PointerLook extracted -> src/render/PointerLook.jsx (v6 de-monolith A2.4).
-
-// THE POST-PROCESSING CHAIN, BUILT ONCE (plan 2026-09-23-crafty-perf-heat-ipad, Task 2). @react-three/postprocessing
-// rebuilds every EffectPass whenever its <EffectComposer>'s children re-render — its pass-building layout effect
-// depends on `children` — and removePass/addPass delete and re-create the composer's depth textures and depth
-// render target. Inline in GameScene it re-rendered on every mana tick (1 s while regenerating): GPU allocations
-// every second of idle play, the heat Kevin measured on an M3 Max. Memoised on the things the
-// chain actually reads, it rebuilds only when the sun mesh changes or a tier first needs GodRays.
-// (Defined here, not in its own file: the effect-chain gates read this file.)
-//
-// BUILT ONCE, TOGGLED IN PLACE (2026-10-27, plan 2026-10-27-crafty-steady-cool item c). GodRays and Bloom here are
-// render/postFx.jsx's components, not the package's: each builds its effect once per mount and disposes it on unmount
-// (the package's GodRays built a new effect on every render and never disposed one — a leak per sunrise and per tier
-// step). GodRays mounts the first time a tier needs it (`withGodRays` is sticky) and then stays;
-// <PostTierDriver> applies the tier and the horizon to the live instances. So the props here no longer include the tier
-// or the horizon flag, and a tier step or a horizon flip re-renders no composer child.
-// No screen-space ambient occlusion: on an M3 Max, N8AO cost about 15% of the GPU's frame at its low busy level and
-// about 31% at its high one, for contact shading the mesher's vertex AO already gives every block corner (DECISIONS
-// 2026-10-28 item 29).
-export const PostFX = React.memo(function PostFX({ sunMesh, withGodRays }) {
-  return (
-    <EffectComposer multisampling={0}>
-      {/* The first-person hands, drawn over the world before any effect, so they take the grade, SMAA, tone mapping
-          and bloom like the world (render/viewmodel.js ViewmodelPass; the composer adds a Pass child as a pass, in
-          order). A process-lifetime singleton, hence dispose={null}. */}
-      <primitive object={getViewmodel().pass} dispose={null} />
-      {/* HORIZON GATE (2026-09-22, with the sun arc). GodRays is a screen-space effect whose light
-          source is the sun BILLBOARD, and three.js#18446 records the official godrays example
-          flipping its shaft downwards when "the signs of the sun's screen space position vector
-          components change" — which an arcing sun crosses at every dawn and dusk by construction.
-          Casting sun shafts at night is also just wrong. The gate now lives in render/postFx.jsx
-          applyPostTier: below the horizon the effect is GATED (its render work skipped, its blend
-          opacity 0) rather than unmounted, because each unmount leaked the effect and rebuilt the chain.
-          Samples per tier (q.godRaySamples) are applied by the driver too. */}
-      {withGodRays && sunMesh && (
-        <GodRays sun={sunMesh} {...SUN_SHAFTS} blur />
-      )}
-      {/* S1-D-M3 MAGIC-HOUR COLOUR SCRIPT: these two effects are now driven PER-MOOD
-          by <MoodGradeDriver> (saturation/brightness/contrast lerped on mood — knobs
-          in mood.js MOOD_GRADE). The props here are the EXPLORE-grade initial values
-          so the first frame already reads warm before the driver resolves the live
-          effect instances. Capture-safe (mood snapped in capture). */}
-      <HueSaturation saturation={0.30} />
-      <BrightnessContrast brightness={0.09} contrast={0.06} />
-      {/* The tier's mipmapBlur (low false, med/high true) is the driver's: as a prop it rebuilt Bloom on every
-          low<->med step while BloomSpikeDriver kept driving the old one (refute F8). */}
-      <Bloom
-        intensity={0.95}
-        luminanceThreshold={BLOOM_THRESHOLD}
-        luminanceSmoothing={0.25}
-      />
-      <SMAA />
-      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-      <Vignette eskil={false} offset={0.45} darkness={0.35} />
-      <BloomSpikeDriver />
-      <MoodGradeDriver />
-      <PostTierDriver />
-      {/* The package resizes the composer on a CSS size change only; this follows a pixel-ratio change (render/postFx.jsx). */}
-      <ComposerPixelRatioSync />
-    </EffectComposer>
-  );
-});
 
 // The renderer's construction options. Built once: R3F reads `gl` only when it creates the renderer.
 const GL_OPTIONS = {
@@ -572,7 +472,7 @@ export const GameScene = React.memo(function GameSceneRender({
               To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
           {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
               WebGPURenderer has neither in that form. */}
           {!WEBGPU && <Preload all />}
