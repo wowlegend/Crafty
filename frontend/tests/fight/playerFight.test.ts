@@ -11,6 +11,7 @@ import { PlayerFight, onBlow, playerFight } from '../../src/fight/playerFight.ts
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import type { Vec3 } from '../../src/fight/types.ts';
+import { deeds } from '../../src/game/playerDeeds.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -42,6 +43,17 @@ describe('a full charge', () => {
       expect([fps, struck.length]).toEqual([fps, 1]);
     }
   });
+});
+
+it('a friend is told of the blows that go, each by its place in the string, and not of the clicks', () => {
+  const { f, run } = fighter(), told: [number, boolean][] = [];
+  let had = deeds.swings;
+  const look = () => { if (deeds.swings !== had) { had = deeds.swings; told.push([deeds.step, deeds.heavy]); } };
+  for (let i = 0; i < 100; i++) { if (i % 6 === 0) f.press('light'); run(1 / 60); look(); }
+  expect(told.slice(0, 4)).toEqual([[1, false], [2, false], [3, false], [1, false]]);
+  run(2); look(); told.length = 0;
+  f.press('heavy'); run(0.1); look();
+  expect(told.map(([, heavy]) => heavy)).toEqual([true]);
 });
 
 describe('a guard', () => {

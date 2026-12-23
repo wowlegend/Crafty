@@ -10,6 +10,7 @@ import { materialOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { noteSwing } from '../game/playerDeeds.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { Style } from '../game/weapons.ts';
 import { Bend } from './bend.ts';
@@ -310,6 +311,7 @@ export class PlayerFight {
     // From behind a blow goes at whom it is for, or the way the player walks.
     if (this.behind) me.yaw = who ? Math.atan2(who.x - me.x, who.z - me.z) : this.books?.toward?.(me, this.going ?? this.look, this.going === null ? 3.2 : 1.7) ?? this.going ?? this.look;
     begin(me, m, who);
+    noteSwing(this.step_ || 3, act === 'heavy'); // a friend sees the blow that goes, when it goes: a great answer as the string's last
     this.stringUntil = clock + (m.end + STRING_MS) / 1000;
     this.busy = clock;
     const weight = act === 'heavy' ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light';

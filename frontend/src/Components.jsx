@@ -359,11 +359,10 @@ export const Player = ({ isWorldBuilt }) => {
     landStrike(s, { camera, body, wallAt });
   }, [camera, wallAt]);
 
-  // The new fight (fight/playerFight.ts) times its own string and lands its own blows; the game hears of a swing as it always did.
+  // The new fight (fight/playerFight.ts) times its own string and lands its own blows.
   const fightPress = useCallback((heavy) => {
     playerFight.press(heavy ? 'heavy' : 'light');
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
-    noteSwing(heavy ? 0 : 1, heavy);
     lastAttackTime.current = performance.now();
   }, []);
 
