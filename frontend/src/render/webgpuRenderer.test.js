@@ -22,8 +22,8 @@ const nodeTerrain = { name: 'terrain (node)' };
 vi.mock('../world/terrainNodeMaterial.js', () => ({ createTerrainNodeMaterial: () => nodeTerrain }));
 const createFarNode = () => ({ name: 'far field (node)' });
 vi.mock('../world/farFieldNodeMaterial.js', () => ({ createFarFieldNodeMaterial: createFarNode }));
-const createOceanNode = () => ({ name: 'ocean (node)' });
-vi.mock('./oceanNodeMaterial.js', () => ({ createOceanNodeMaterial: createOceanNode }));
+const WaterStub = () => null;
+vi.mock('./WaterSurface.jsx', () => ({ WaterSurface: WaterStub }));
 const nodeMeadow = { name: 'meadow (node)' };
 vi.mock('./meadowNodeMaterial.js', () => ({ createMeadowNodeMaterial: () => nodeMeadow }));
 const nodeSky = { name: 'sky dome (node)' };
@@ -50,7 +50,7 @@ vi.mock('./heightFogNode.js', () => ({ createHeightFogNode: createHeightFogNodeS
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
 const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('../world/FarField.jsx');
-const { oceanMaterialFactory, setOceanMaterialFactory } = await import('./Ocean.jsx');
+const { waterSurface, setWaterSurface } = await import('./Ocean.jsx');
 const { currentMeadowMaterial, setMeadowMaterial } = await import('./Meadow.jsx');
 const { makeSkyDomeMaterial, setSkyDomeMaterialFactory } = await import('./skyDome.js');
 const { sparkMaterialFactory, setSparkMaterialFactory } = await import('../world/GPUSparkSystem.jsx');
@@ -88,12 +88,10 @@ describe('the WebGPU renderer factory', () => {
     expect(farFieldMaterialFactory(), 'the far horizon would draw with the classic patch, which this renderer drops').toBe(createFarNode);
   });
 
-  it('installs the ocean node material factory before it returns', async () => {
-    const classic = () => null;
-    setOceanMaterialFactory(classic);
-    expect(oceanMaterialFactory()).toBe(classic);
+  it('installs the water before it returns', async () => {
+    setWaterSurface(null);
     await createWebGPURenderer({ canvas: {} }, {});
-    expect(oceanMaterialFactory(), 'the sea would draw as a flat plane: its waves live in the classic patch, which this renderer drops').toBe(createOceanNode);
+    expect(waterSurface(), 'the sea would draw as a flat plane: its waves live in the classic patch, which this renderer drops').toBe(WaterStub);
   });
 
   it('installs the meadow node material before it returns', async () => {

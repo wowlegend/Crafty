@@ -45,6 +45,7 @@ export const water = {
   webs: tile([0, 60, 60, 128]),
   storm: uniform(0),
   rain: uniform(0),
+  night: uniform(0),
   // The hour's light on a flat sheet, as a diffuse surface of albedo 1 returns it.
   sunLight: uniform(new THREE.Color(1, 1, 1)),
   skyLight: uniform(new THREE.Color(0.4, 0.45, 0.5)),
@@ -110,7 +111,7 @@ export function swell(p, amp) {
 }
 
 /** Where along its cycle the wash is at a place: 0 to 1, rising as a front runs in. Beaches a few tens of metres apart take turns. */
-export const washPhase = (xz, shore) => shore.mul(0.16).add(windTime.mul(0.13))
+export const washPhase = (xz, shore) => shore.mul(0.14).add(windTime.mul(0.13))
   .add(sin(xz.x.mul(0.047).add(cos(xz.y.mul(0.031)).mul(1.3))).mul(0.32)).add(sin(xz.y.mul(0.06)).mul(0.2));
 /** Metres the wash climbs over the still level at its height. */
 export const washReach = (sea) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));

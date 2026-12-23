@@ -12,6 +12,7 @@ import { getClimateSeed } from '../world/climate.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.js';
 import { skyFrameRef } from './mood.js';
+import { nightOf } from './oceanLook.js';
 import { TIERS } from './quality.js';
 import { WIND_CALM, WIND_STORM, wind } from './wind.js';
 import { water } from './waterNodes.js';
@@ -115,6 +116,7 @@ export function writeWaterLight(frame) {
   water.keyColor.value.copy(frame.keyColor).multiplyScalar(frame.keyIntensity * INV_PI);
   water.skyTop.value.copy(frame.skyTop); water.skyMid.value.copy(frame.skyMid); water.skyHorizon.value.copy(frame.skyHorizon);
   water.glow.value.copy(frame.keyColor).multiplyScalar(frame.keyIsMoon ? 0.05 : 0.45);
+  water.night.value = nightOf(frame);
   const blow = Math.min(1, Math.max(0, (wind.strength - WIND_CALM) / (WIND_STORM - WIND_CALM)));
   water.storm.value = Math.max(blow, frame.storm);
   water.rain.value = Math.min(1, Math.max(0, (frame.storm - 0.35) * 2));

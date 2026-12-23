@@ -33,7 +33,15 @@ export function isSeaColumn(surfaceY) {
 // the new coast in the same slice. OCEAN_FULL_SPAN (the shore->deep RAMP width) is unchanged — it's a
 // separate concern from WHERE the shore sits; the ramp now runs continent [-0.50, -0.35].
 export const OCEAN_CONTINENT_THRESHOLD = -0.35;
-export const OCEAN_FULL_SPAN = 0.15; // continent in [thr - SPAN, thr] = shore -> full-ocean (ramp width)
+export const OCEAN_FULL_SPAN = 0.3; // continent in [thr - SPAN, thr] = shore -> full-ocean (ramp width)
+// THE SHELF. A straight ramp from a hill to the deep crossed the waterline at 45 degrees: no beach to stand on and no
+// shallows to see into. The land comes down to a beach, the beach runs on under the water as a shelf a wader can cross,
+// and only then does the bed fall away.
+/** Where on the ramp (0 land, 1 deep) the beach begins and the shelf ends. */
+export const SHELF = Object.freeze([0.25, 0.62]);
+/** The beach's top over the water and the shelf's edge under it, metres. */
+export const SHELF_RISE = 2.2;
+export const SHELF_DROP = 2.8;
 
 export function oceanBlend(continent) {
   return Math.min(1, Math.max(0, (OCEAN_CONTINENT_THRESHOLD - continent) / OCEAN_FULL_SPAN));
@@ -52,9 +60,19 @@ export function oceanGroundY(baseHeight, n, continent) {
   // Clamp n to [0,1] for the seabed: the worldgen `n` overshoots to ~[-0.1,1.1] (the +noise*0.1
   // octave), which would otherwise push the deepest seabed to y5 (depth 23). Clamping keeps the
   // divable depth STRICTLY 18-22 (seabed ∈ [6,10]) — a predictable, bounded basin.
-  const seabed = DEEP_FLOOR + Math.min(1, Math.max(0, n)) * 4;
-  return baseHeight * (1 - t) + seabed * t;
+  const swell = Math.min(1, Math.max(0, n));
+  const seabed = DEEP_FLOOR + swell * 4;
+  // The shelf rolls a little with the land's own noise, so the waterline wanders and bars and pools form. A river's bed
+  // comes in lower than the beach and keeps its level.
+  const roll = (swell - 0.5) * 1.6;
+  const top = Math.min(baseHeight, SEA_LEVEL + SHELF_RISE + roll), edge = Math.min(baseHeight, SEA_LEVEL - SHELF_DROP + roll);
+  const [a, b] = SHELF;
+  if (t < a) return baseHeight + (top - baseHeight) * ease(t / a);
+  if (t < b) return top + (edge - top) * ((t - a) / (b - a));
+  return edge + (seabed - edge) * ease((t - b) / (1 - b));
 }
+
+const ease = (s) => s * s * (3 - 2 * s);
 
 // --- W2 stylized-toon ocean SURFACE (summed Gerstner) ---
 // World-space (x,z) in, height around SEA_LEVEL out. 4 summed Gerstner components with world-space
