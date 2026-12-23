@@ -51,6 +51,12 @@ class Frame:
     def __init__(self, src, R, P):
         self.src, self._R, self._P = src, R, P
 
+    def about(self, rad, x, z):
+        """Turn the whole body about the upright through (x, z)."""
+        c, s = np.cos(rad), np.sin(rad)
+        Y, at = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]), np.array([x, 0, z])
+        self._R, self._P = Y @ self._R, (self._P - at) @ Y.T + at
+
     def R(self, bone):
         return orth(self._R[self.src.ix[bone]])
 
