@@ -4,7 +4,6 @@ import { lendPointerLock, makeHands } from './hands.js';
 import { makePlayer } from './player.js';
 import * as see from './see.js';
 import { LEGS } from '../legs/index.js';
-import { closePanels } from '../legs/opening.js';
 
 installSteppedClock();
 lendPointerLock();
@@ -38,11 +37,8 @@ window.__robot = {
     const did = Object.fromEntries(Object.entries(player.tally).map(([k, v]) => [k, Math.round(v - before[k])]).filter(([, v]) => v));
     return { name, ok: !error, error, out, game: (performance.now() - t0) / 1000, real: (window.__clock.realNow() - r0) / 1000, did, said: player.said.splice(0) };
   },
-  /** After a leg that stopped: stand up, close what is open, and go on from here (--keep-going). */
-  async recover() {
-    player.limit(30000);
-    try { player.hands.rest(); if (!see.S().isAlive) await player.rise(); await closePanels(player, see.S); return null; } catch (e) { return e.message; }
-  },
+  /** Stand here for `s` seconds, and answer what comes. */
+  wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
   step: (n) => player.step(n),
   keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),

@@ -20,6 +20,9 @@ export function installSteppedClock() {
   performance.now = () => (running ? virtual + (real.now() - lastReal) : virtual);
   Date.now = () => Math.floor(epoch + performance.now());
 
+  // An event's own time too: the game times a held button by it (input/primaryInput.js).
+  Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => performance.now() });
+
   const add = (fn, ms, args, every) => {
     const id = nextId++;
     if (typeof fn === 'function') timers.set(id, { at: performance.now() + Math.max(every ? 1 : 0, Number(ms) || 0), every: every ? Math.max(1, Number(ms) || 0) : 0, fn, args });

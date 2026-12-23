@@ -54,13 +54,17 @@ export function nearestShrine(chunks = 40) {
   return best && { x: best.worldX, z: best.worldZ, y: best.surfaceY, key: `${best.cx}_${best.cz}` };
 }
 
+function inMission(id, p) {
+  const m = mission(id), l = m?.local?.(p.x, p.feet, p.z);
+  return m && { goal: m.goal(), local: l && ['x', 'h', 'z'].map((k) => +l[k].toFixed(1)), record: m.record() };
+}
 /** One line of where things stand, for a failure's message. */
 export function state() {
   const s = S(), p = body();
   const r = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v);
   return {
     at: p && [r(p.x), r(p.y), r(p.z)], health: `${r(s.playerHealth)}/${s.maxHealth}`, alive: s.isAlive, level: s.level, coins: s.coins,
-    day: s.isDay, night: s.nightCount, story: s.questSpine, missionHere: s.missionHere, goal: s.missionHere ? mission(s.missionHere)?.goal?.() : undefined,
+    day: s.isDay, night: s.nightCount, story: s.questSpine, missionHere: s.missionHere, ...(s.missionHere && p ? inMission(s.missionHere, p) : {}),
     foes: p ? foes(20).slice(0, 4).map((f) => `${f.e.type ?? 'dragon'} ${r(f.d)} m`) : [], panel: openPanel(),
   };
 }

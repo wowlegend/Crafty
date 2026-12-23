@@ -87,7 +87,7 @@ async function main() {
     /** Close the page on a world and open it again: what the title offers and what comes back. */
     const reload = async (name) => {
       const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
-      const before = await page.evaluate(async () => { await window.__robot.step(600); return { ...window.__robot.keep(), at: window.__robot.at() }; }); // 20 s: an autosave comes every few
+      const before = await page.evaluate(async () => { await window.__robot.wait(20); return { ...window.__robot.keep(), at: window.__robot.at() }; }); // 20 s: an autosave comes every few
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       await open();
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
@@ -99,7 +99,18 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    await page.goto(`${server.url}/?renderer=webgl&seed=${seed}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const start = `${server.url}/?renderer=webgl&seed=${seed}`;
+    // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
+    let good = null;
+    const keepGood = async () => { good = await page.evaluate(async () => { await window.__robot.wait(10); return Object.entries({ ...localStorage }); }); };
+    const backToGood = async () => {
+      await page.goto(`${server.url}/nothing.txt`); // a page of the same site without the game, which would save over it
+      await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of all) localStorage.setItem(k, v); }, good);
+      await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await open();
+      return (await page.evaluate(() => window.__robot.play('title'))).error;
+    };
+    await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await open();
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim());
@@ -116,9 +127,9 @@ async function main() {
       for (const s of r.said) console.log(`       ${s}`);
       if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
       r.picture = await shoot(leg.name);
-      if (r.ok) continue;
+      if (r.ok) { if (has('keep-going')) await keepGood(); continue; }
       if (!has('keep-going')) break;
-      const why = await page.evaluate(() => window.__robot.recover());
+      const why = good ? await backToGood() : 'nothing was saved yet';
       if (why) { console.log(`       and could not go on: ${why}`); break; }
     }
   } catch (e) {
