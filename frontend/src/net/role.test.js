@@ -16,7 +16,7 @@ describe('who leads the world', () => {
     expect(leadsWorld()).toBe(true);
     expect(inSession()).toBe(false);
     expect(act('test.ring', { bell: 2 })).toBe(true);
-    expect(rung).toHaveBeenCalledWith({ bell: 2 }, null);
+    expect(rung).toHaveBeenCalledWith({ bell: 2 }, expect.objectContaining({ self: true, x: expect.any(Number) }));
   });
 
   it("a guest's action goes to the leader and changes nothing here", () => {
