@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { BufferGeometry } from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { landmarkAt } from '../world/shrines.ts';
 import { landmarkStanding } from '../world/landmarkField.ts';
 import { LANDMARK_DESIGNS } from '../world/landmarkDesigns.ts';
@@ -52,7 +51,7 @@ export default function Chests() {
         return (
           <group key={c.id} position={at} rotation={[0, turn, 0]}>
             {shape && <mesh geometry={shape} material={paint.material} castShadow receiveShadow />}
-            {!isCaptureMode() && <PooledLight position={[0, 1.2, 0.5]} intensity={0.9} distance={5} color="#FFC46A" />}
+            <PooledLight position={[0, 1.2, 0.5]} intensity={0.9} distance={5} color="#FFC46A" />
           </group>
         );
       })}

@@ -3,13 +3,11 @@ import type { EliteRank } from '../game/eliteRank.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { Point } from '../types/place.ts';
 import type { RefObject } from 'react';
-import type { Camera, Object3D } from 'three';
+import type { Camera } from 'three';
 import type { PlayerBody, Pressed, PressSource, Published, SetState, Slice } from './gameState.ts';
 
 export interface BodyFields {
   playerRigidBodyRef: RefObject<PlayerBody | null> | null;
-  playerVisualAnchorRef: RefObject<Object3D | null> | null;
-  beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
   /** `by` 'use': the hand's own button on a touch screen, which never casts (input/verbRouter.ts routeUse). */
@@ -25,10 +23,6 @@ export interface BodyTakes {
 
 export const body = (set: SetState) => ({
   playerRigidBodyRef: null,
-  // Its parent is the body's own Object3D, the side that is drawn.
-  playerVisualAnchorRef: null,
-  // The beast as it is drawn (render/BeastAvatar.tsx).
-  beastGroupRef: null,
   gameCamera: null,
   // Five times a second (systems/PositionTracker.tsx); what needs the place now asks game/playerPoint.ts.
   playerPosition: { x: 0, y: 0, z: 0 },

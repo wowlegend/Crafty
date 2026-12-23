@@ -160,11 +160,11 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   useEffect(() => {
     // Rapier's own impulse does nothing to a body the game moves: a shove goes into its velocity.
     if (p.body.current) p.body.current.applyImpulse = (shove: Point) => { p.knockback.x += shove.x; p.velocityY += shove.y; p.knockback.z += shove.z; };
-    useGameStore.setState({ playerRigidBodyRef: p.body, playerVisualAnchorRef: p.anchor });
+    useGameStore.setState({ playerRigidBodyRef: p.body });
     return () => {
       clearPlayerPoint();
       resetTravel(p.travel);
-      useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null, submerged: false });
+      useGameStore.setState({ playerRigidBodyRef: null, submerged: false });
     };
   }, [p]);
 
@@ -189,12 +189,11 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   useFrame((state, frameDelta) => stepFilmed(p, f, state, frameDelta, stepPlayer));
 
   const [wallAt] = useState(() => (dir: Point, reach: number) => wallAhead(p, dir, reach));
-  const inCapture = useGameStore((s) => s.isCaptureMode);
   return (
     <group>
       <RigidBody ref={p.body} colliders={false} type="kinematicPosition" position={PLAYER_SPAWN} enabledRotations={[false, false, false]}>
         <CapsuleCollider args={[0.5, 0.4]} />
-        {/* Its parent is the body's own Object3D, the side that is drawn: Rapier does not move that one while physics is paused. */}
+        {/* Its parent is the body's own Object3D, the side that is drawn. */}
         <group ref={p.anchor} />
         <BeastAvatar />
         {/* These two draw nothing. */}
@@ -203,7 +202,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       </RigidBody>
       {/* In the world's own space, so not under the body, which stands at the player's place already. */}
       <SnareTetherSystem />
-      {!inCapture && <FightHero body={p.body} wallAt={wallAt} />}
+      <FightHero body={p.body} wallAt={wallAt} />
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

@@ -50,7 +50,7 @@ export const PostFX = React.memo(function PostFX({ sunMesh, withGodRays }: { sun
           by <MoodGradeDriver> (saturation/brightness/contrast lerped on mood — knobs
           in mood.js MOOD_GRADE). The props here are the EXPLORE-grade initial values
           so the first frame already reads warm before the driver resolves the live
-          effect instances. Capture-safe (mood snapped in capture). */}
+          effect instances. */}
       <HueSaturation saturation={0.30} />
       <BrightnessContrast brightness={0.09} contrast={0.06} />
       {/* The tier's mipmapBlur (low false, med/high true) is the driver's: as a prop it rebuilt Bloom on every

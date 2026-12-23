@@ -2,25 +2,11 @@ import { useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.ts';
 import { biasAlong } from '../game/mobHitFx.ts';
 import { makeWarmUp } from '../render/warmUp.js';
 import type { GameState } from '../store/gameState.ts';
 
 const MAX_SPARKS = 1200;
-
-// S1-D-M2: capture-determinism for the spark burst. In capture mode the ember clock is
-// pinned to uTime=0 (see the useFrame below). A burst fired during gameplay stamps
-// aStartTime = live elapsed time (e.g. ~5s); with uTime=0 that makes t = uTime - aStartTime
-// strongly NEGATIVE, so the vertex shader takes the dead-spark branch and displaces every
-// spark into the clip void -> a capture frame shows NO spray (the M1-flagged bug). The fix:
-// when isCaptureMode(), stamp aStartTime at a fixed NEGATIVE phase so that at uTime=0 each
-// spark sits at t = +CAPTURE_SPARK_PHASE seconds into its life -> alive, mid-flight, visible
-// in-frame (not at the origin, not clipped). Velocities are drawn from a per-burst SEEDED
-// stream (keyed by a stable burst counter) instead of Math.random, so two capture runs are
-// byte-identical. Lifetime is fixed in capture (no RNG) so the mid-life scale is stable too.
-const CAPTURE_SPARK_PHASE = 0.30;   // seconds into each spark's life shown at uTime=0
-const CAPTURE_SPARK_LIFETIME = 0.85; // fixed lifetime in capture (no RNG); phase/lifetime ~= 0.35 (well alive)
 
 const vertexShader = `
   uniform float uTime;
@@ -106,7 +92,6 @@ export const GPUSparkSystem = () => {
   const particleIndex = useRef(0);
   const lit = useRef({ until: -Infinity, used: 0 }); // when the last spark dies, and how many slots have held one since
   const warming = useMemo(() => makeWarmUp(), []);
-  const captureBurstSeq = useRef(0); // stable per-burst key for the seeded capture RNG
 
   // Instanced attribute array holders
   const [positions, velocities, colors, startTimes, lifetimes] = useMemo(() => {
@@ -145,14 +130,8 @@ export const GPUSparkSystem = () => {
       const lifeAttr = geom.getAttribute('aLifetime');
 
       const tempColor = new THREE.Color(colorHex);
-      const capture = isCaptureMode();
-
-      // Capture: pin the burst to a fixed negative phase so each spark is mid-life at
-      // uTime=0 (alive + visible, not clipped), and draw velocities from a per-burst
-      // SEEDED stream so two runs are byte-identical. Gameplay: live clock + Math.random.
-      const burstSeq = captureBurstSeq.current++;
-      const rnd = capture ? makeSeededRandom(`gpu-spark-burst-${burstSeq}-${type}`) : Math.random;
-      const uTime = capture ? -CAPTURE_SPARK_PHASE : clockRef.current.getElapsedTime();
+      const rnd = Math.random;
+      const uTime = clockRef.current.getElapsedTime();
 
       const baseCount = Math.min(count, 120);
 
@@ -165,8 +144,7 @@ export const GPUSparkSystem = () => {
         posAttr.array[idx * 3 + 1] = pos.y;
         posAttr.array[idx * 3 + 2] = pos.z;
 
-        // Custom velocity profiles by hit type (seeded `rnd` is order-stable per burst
-        // in capture; identical to the old behavior in gameplay where rnd === Math.random)
+        // Custom velocity profiles by hit type
         let vx = (rnd() - 0.5) * 5.0;
         let vy = rnd() * 6.0 + 2.0; // upward bias
         let vz = (rnd() - 0.5) * 5.0;
@@ -213,10 +191,9 @@ export const GPUSparkSystem = () => {
         colAttr.array[idx * 3 + 1] = tempColor.g;
         colAttr.array[idx * 3 + 2] = tempColor.b;
 
-        // Time and lifetime bounds. Capture uses a fixed lifetime (no RNG) so the
-        // mid-life scale is stable; at uTime=0 the spark sits CAPTURE_SPARK_PHASE into it.
+        // Time and lifetime bounds.
         startAttr.array[idx] = uTime;
-        lifeAttr.array[idx] = capture ? CAPTURE_SPARK_LIFETIME : 0.35 + rnd() * 0.55; // 0.35 - 0.9s duration
+        lifeAttr.array[idx] = 0.35 + rnd() * 0.55; // 0.35 - 0.9s duration
         lit.current.until = Math.max(lit.current.until, uTime + lifeAttr.array[idx]);
         lit.current.used = Math.max(lit.current.used, idx + 1);
       }
@@ -238,9 +215,7 @@ export const GPUSparkSystem = () => {
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    // Dev capture-determinism: pin the ember clock so any in-flight sparks hold a
-    // frozen frame across capture runs. Inert in normal gameplay — live elapsed time.
-    const now = isCaptureMode() ? 0 : clockRef.current.getElapsedTime();
+    const now = clockRef.current.getElapsedTime();
     const l = lit.current;
     if (now > l.until && l.used > 0) {
       l.until = -Infinity;

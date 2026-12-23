@@ -31,7 +31,7 @@ const STORM_MOOD_BOOST = 0.85; // the storm weight the reference tints were meas
  *   M7 skyDome: plausible-wrong — the ray cast from the origin, not the camera -> ray RED
  *   M8 skyDome: the above-horizon mask dropped from the composite         -> composite RED
  *   M9 skyDome: clouds composited BEFORE the stars/moon                   -> order RED
- *   M10 Atmosphere: plausible-wrong — uTime from performance.now()        -> capture-clock RED (structural)
+ *   M10 Atmosphere: plausible-wrong — uTime from performance.now()        -> clock RED (structural)
  *   Task 4 (the shadows):
  *   M12 plausible-wrong — the shadow multiplies the albedo (darkens caves and shade too) -> direct-only RED
  *   M13 plausible-wrong — sampled straight up, not toward the sun        -> sun-ray RED
@@ -50,8 +50,8 @@ const STORM_MOOD_BOOST = 0.85; // the storm weight the reference tints were meas
  * The cloud tint is keyed on the sky frame's `daylight`, and a storm dims the sunlit body. The tint cases pin design
  * anchors, not the keying variable: a tint keyed on the key light's intensity also sits inside every anchor.
  *
- * BLIND SPOT: the GLSL is not compiled here — only a browser does that (the capture). How the clouds and
- * their shadows LOOK is judged from the captured frames. Atmosphere's and Terrain's per-frame writes are
+ * BLIND SPOT: the GLSL is not compiled here — only a browser does that. How the clouds and
+ * their shadows LOOK is judged from pictures. Atmosphere's and Terrain's per-frame writes are
  * asserted by source shape (weak). Whether a shadow lands under ITS cloud is geometry this cannot see.
  */
 describe('cloud field constants', () => {

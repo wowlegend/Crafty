@@ -16,11 +16,10 @@ import { gerstnerGlsl, WAVES, STEEPNESS, gerstnerDisplace, gerstnerNormal, SEA_L
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED: W1 plausible-wrong: the height's sign
  * flipped; W2 plausible-wrong: x and z swapped in the phase; W3 a wave dropped; W4 plausible-wrong: the
  * steepness left out of the normal (survived until the driven case checked the normal at Q = 0.8 — the
- * shipped Q = 1 makes it an equivalent mutant); W5 phase speed not scaled by k; W6 Ocean: capture time
- * unfrozen (structural).
+ * shipped Q = 1 makes it an equivalent mutant); W5 phase speed not scaled by k.
  *
  * BLIND SPOT: the interpreter reads this generator's own statement shapes, not GLSL in general, and nothing
- * here compiles the shader — a browser does (the capture A/B, with wave time frozen, is the visual oracle).
+ * here compiles the shader — a browser does.
  */
 const G = gerstnerGlsl();
 

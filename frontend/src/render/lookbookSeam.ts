@@ -21,8 +21,8 @@
 //
 // WHAT KEEPS RUNNING WHILE POSED, AND WHAT STOPS. It does not pause the world: the physics step, mobs, weather,
 // particles and the day clock keep running (the clock is live, so the probe re-sets the time just before each shot and
-// records where it actually was). But the pose is applied by the Player's useFrame (player/Player.tsx) right after the
-// capture branch, with the same EARLY RETURN, so everything below that return in the Player's controller does not run
+// records where it actually was). But the pose is applied by the Player's useFrame (player/Player.tsx), with an EARLY RETURN,
+// so everything below that return in the Player's controller does not run
 // while a pose is set: movement and the kinematic character controller, the death branch, the void-fall guard and the
 // beast's state machine. And the camera is the game's position source: PositionTracker mirrors
 // camera.position into store.playerPosition, so while posed the store's player position is the HERO-SHOT CAMERA, not
@@ -101,7 +101,7 @@ function setPose(p: PoseAsked) {
   // Validate everything before touching state: a refused pose leaves the previous one (or none) in place.
   const position = finite3(p && p.position, 'position');
   const lookAt = finite3(p && p.lookAt, 'lookAt');
-  const fov = p.fov !== undefined && Number.isFinite(p.fov) ? p.fov : 75; // the game's own base fov (GameScene camera, capture pin)
+  const fov = p.fov !== undefined && Number.isFinite(p.fov) ? p.fov : 75; // the game's own base fov (GameScene camera)
   setLookbookPose({ position, lookAt, fov, hands: p.hands === true });
 }
 
@@ -326,8 +326,8 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
       setLookbookHandPose(held);
       return held === null ? null : { ...held };
     },
-    /** Remove the live hostiles within `radius` metres of the eye (else the body), the way capture mode clears mobs
-     *  (ecs.remove, so no kill, XP or loot is counted), so a frame shows the world rather than a fight in the player's
+    /** Remove the live hostiles within `radius` metres of the eye (else the body), by ecs.remove, so no
+     *  kill, XP or loot is counted: a frame shows the world rather than a fight in the player's
      *  face. Returns how many it removed. */
     clearHostiles: ({ radius = 12 } = {}) => {
       const r = finite(radius, 'radius');

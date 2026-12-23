@@ -1,5 +1,5 @@
 // Signature landmark placement (World-Design M6). Pure deterministic coordinate hashing — the same
-// seed regenerates the same landmark layout (NEVER Math.random; visual-gate load-bearing). Sparse
+// seed regenerates the same landmark layout (NEVER Math.random). Sparse
 // so landmarks read as occasional wayfinding silhouettes, not clutter. Which of them are in sight, and how far
 // each carries, is landmarkField.js; only those on LAND exist (shrines.js landmarkAt).
 /** @internal Exported for the tests that enumerate it. */

@@ -1,7 +1,7 @@
 // pointerLook.ts — DESKTOP mouse-look (replaces drei <PointerLockControls>). drei/three's PLC only
 // rotated while its EXACT canvas was document.pointerLockElement (element-match-fragile, version-drift
-// prone across drei/three bumps) AND is untestable in our headless harness (capture mode suppresses
-// pointer lock) — that combination silently broke mouse-look with no gate to catch it. This is the same
+// prone across drei/three bumps) AND is untestable in a headless browser —
+// that combination silently broke mouse-look with no gate to catch it. This is the same
 // look MATH the touch path already uses (applyLook; its LOOK_BASE_SENSITIVITY is verbatim three PLC, so
 // identical feel), driven by raw mouse movementX/Y while ANY pointer lock is held (lenient — robust to
 // whether the canvas or the body holds the lock).

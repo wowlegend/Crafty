@@ -1,8 +1,7 @@
 // starterOffer.ts — tells a player whose world has no creature yet that one is waiting to join them, once a session, the
 // first time they are in play having met a creature. The choice itself is in the Journal's Creatures tab
 // (ui/FieldGuidePanel.jsx); this is only the word that it is there. It waits for a sighting because a creature met is
-// when the offer means something, and because a capture's world spawns none (systems/SpawnerSystem.jsx), so its frames
-// never carry the toast.
+// when the offer means something.
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
 import { starterOffered } from '../game/fieldGuide.ts';

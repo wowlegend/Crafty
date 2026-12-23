@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
   resetInput();
   useGameStore.setState(useGameStore.getInitialState(), true);
-  useGameStore.setState({ isAlive: true, gameStarted: true, atTitle: false, isCaptureMode: false, getMobGroundLevel: () => FLOOR, getMobFloor: () => FLOOR, addNotification() {}, mana: 100, maxMana: 100,
+  useGameStore.setState({ isAlive: true, gameStarted: true, atTitle: false, getMobGroundLevel: () => FLOOR, getMobFloor: () => FLOOR, addNotification() {}, mana: 100, maxMana: 100,
     runeBook: { ...S().runeBook, open: ['fire', 'frost', 'storm', 'void'] } });
   render(<><Keys /><Player isWorldBuilt /><PowersRig looks={{}} /></>);
   act(() => setActive(true));

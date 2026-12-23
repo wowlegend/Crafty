@@ -2,8 +2,7 @@
 // (origin 0,0) -> an integer tier 0..MAX_TIER in concentric rings. Danger + reward ramp with the tier,
 // so walking far is a deliberate risk/reward choice instead of aimless wandering.
 //
-// Pure (no state, no GL) -> unit-testable AND capture-deterministic: the visual-capture camera is pinned
-// at the spawn origin (tier 0), so consuming zoneTier never shifts the regression baselines.
+// Pure (no state, no GL) -> unit-testable.
 //
 // Named zoneTier (NOT `tier`) on purpose: the codebase already uses `tier` for QUEST unlock tiers
 // (QuestSystem.jsx) -- a distinct name avoids conflating world-distance zones with quest gating.

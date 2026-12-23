@@ -85,7 +85,7 @@ beforeEach(() => {
   resetInput();
   cells = createPlacedCellColliders(h.world, RAPIER, createEditSeq());
   GameMethods.placedCells = cells;
-  useGameStore.setState({ isCaptureMode: false, isAlive: true, getMobGroundLevel: () => 50, addNotification: () => {} });
+  useGameStore.setState({ isAlive: true, getMobGroundLevel: () => 50, addNotification: () => {} });
 });
 afterEach(() => {
   cleanup();

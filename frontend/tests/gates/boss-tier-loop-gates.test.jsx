@@ -48,7 +48,7 @@ const poll = () => act(() => { vi.advanceTimersByTime(1600); });
 
 const arm = (over = {}) => useGameStore.setState({
   addNotification: vi.fn(),
-  playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0,
+  playerPosition: atLair, gameWon: false, hitstopUntil: 0, hitstopStart: 0,
   bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
   nightCount: 5, getMobGroundLevel: null, ...over,
 });

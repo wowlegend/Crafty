@@ -122,12 +122,12 @@ describe('a tab that lost its graphics comes back a step lighter', () => {
 
 describe('the governor samples only a canvas running at its play pace', () => {
   it('in play: yes under the cap and under Unlimited', () => {
-    expect(governorSamples(paceFor({ frameCap: 60, titleCovering: false, harness: false }), 60)).toBe(true);
-    expect(governorSamples(paceFor({ frameCap: 0, titleCovering: false, harness: false }), 0)).toBe(true);
+    expect(governorSamples(paceFor({ frameCap: 60, titleCovering: false }), 60)).toBe(true);
+    expect(governorSamples(paceFor({ frameCap: 0, titleCovering: false }), 0)).toBe(true);
   });
   it('behind the title (paced to 10 fps on purpose): no — 10 fps is not a slow GPU', () => {
     for (const frameCap of [60, 0]) {
-      expect(governorSamples(paceFor({ frameCap, titleCovering: true, harness: false }), frameCap), `cap ${frameCap}`).toBe(false);
+      expect(governorSamples(paceFor({ frameCap, titleCovering: true }), frameCap), `cap ${frameCap}`).toBe(false);
     }
   });
 });

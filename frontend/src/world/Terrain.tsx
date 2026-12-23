@@ -10,7 +10,6 @@ import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.ts';
 import { BlockParticleSystem } from './BlockParticleSystem.tsx';
 import { activeTerrainMaterial } from './terrainMaterial.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { getInput } from '../input/inputState.ts';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.ts';
@@ -75,7 +74,7 @@ const TargetOutline = () => {
     const direction = React.useMemo(() => new THREE.Vector3(), []);
 
     useFrame((state) => {
-        if (!meshRef.current || !world || !getInput().active || isCaptureMode() || useGameStore.getState().missionShot) {
+        if (!meshRef.current || !world || !getInput().active || useGameStore.getState().missionShot) {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }
@@ -183,7 +182,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
     // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
-    // capture-frozen wave time now, so the land material has no time-varying term.
+    // wave time now, so the land material has no time-varying term.
     useFrame((state) => {
         const mood = moodRef.current;                                   // smoothed by <Atmosphere>
         // THE PUBLISHED SKY FRAME (render/mood.js skyFrameRef): the one frame <Atmosphere> resolved at the clock's
@@ -198,7 +197,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // It multiplies the albedo of every occluded corner, so a sky colour here (blue by day, navy at night)
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
-            // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
+            // Cloud shadows: the sky dome's clock and the sun Atmosphere resolved.
             opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;

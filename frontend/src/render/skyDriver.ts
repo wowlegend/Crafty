@@ -17,7 +17,7 @@ import { LAIR_SITE } from '../world/heightAt.ts';
 type SkyUniforms = typeof skyUniforms;
 interface Frame {
   renderer: WebGPURenderer; eye: THREE.Vector3; sky: SkyFrame; mood: number; cycle: number; day?: number; uniforms: SkyUniforms;
-  tier: Tier; delta: number; moving?: boolean;
+  tier: Tier; delta: number;
 }
 
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
@@ -38,18 +38,18 @@ export class SkyDriver {
 
   /**
    * `sky` the resolved sky frame (render/mood.js skyFrameRef.current), `mood` its danger (0..2), `cycle` the clock's
-   * fraction, `day` the count of days, `uniforms` the dome's. `moving` false holds everything that drifts (capture).
+   * fraction, `day` the count of days, `uniforms` the dome's.
    */
-  update({ renderer, eye, sky, mood, cycle, day = 0, uniforms: u, tier, delta, moving = true }: Frame) {
+  update({ renderer, eye, sky, mood, cycle, day = 0, uniforms: u, tier, delta }: Frame) {
     const w = skyWeather;
     const boss = Math.min(1, Math.max(0, mood - 1));
     const { s } = solarPhase(cycle);
-    if (moving) advanceClouds(delta);
+    advanceClouds(delta);
     const st = this.state;
     st.eye.copy(eye);
     st.cover = w.cover; st.deck = Math.max(w.deck, w.snow * 0.9, w.dust * 0.6); st.anvil = w.anvil; st.rain = Math.max(w.rain, w.snow * 0.5);
     st.cirrus = w.cirrus; st.boss = boss;
-    if (moving) st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
+    st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
     cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = 1 - boss;
     const moonlit = s < MOON_TAKES;
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
@@ -61,7 +61,7 @@ export class SkyDriver {
     cloudMap.setTier(tier);
     // The tools' own: play-perf.mjs prices the clouds, and local-eyes.mjs, whose frames take a second, wants a new sky whole.
     const { __craftyPasses: off, __craftySkyAtOnce: atOnce } = window as { __craftyPasses?: Set<string>; __craftySkyAtOnce?: boolean };
-    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !moving || (!!atOnce && (jump || cloudMap.fresh)));
+    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !!atOnce && (jump || cloudMap.fresh));
 
     // The colours.
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
@@ -88,7 +88,7 @@ export class SkyDriver {
     u.strike.value.set(_v.x, _v.y, _v.z, k.flash);
     _v.set(k.sheet.x, k.sheet.y, k.sheet.z).normalize();
     u.sheet.value.set(_v.x, _v.y, _v.z, k.sheet.flash);
-    this.shoot(u, delta, moving && s < -0.2);
+    this.shoot(u, delta, s < -0.2);
   }
 
   shoot(u: SkyUniforms, delta: number, on: boolean) {
