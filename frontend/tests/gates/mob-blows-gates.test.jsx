@@ -147,11 +147,11 @@ describe('an archer', () => {
 });
 
 describe('a spider\'s leap', () => {
-  /** A spider in the air at a player in the open, near enough to bite. */
+  /** A spider in the air at a player in the open, a moment before it can bite. */
   const leaping = async () => {
     const e = foe('spider', 6.4, 0.5);
     const ground = builtLand();
-    for (let i = 0; i < 240 && !(e.rushing && e.position.x < 3); i++) await stand(ground, [0.5, 0.5], 1 / 30);
+    for (let i = 0; i < 240 && !(e.rushing && e.position.x < 4); i++) await stand(ground, [0.5, 0.5], 1 / 30);
     expect(e.rushing, 'SETUP: it never leapt').toBe(true);
     return { e, ground };
   };
