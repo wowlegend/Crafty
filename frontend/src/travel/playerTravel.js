@@ -5,10 +5,9 @@ import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { emit, EVENTS } from '../game/eventBus.js';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
-import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { isWorldFrozen } from '../game/worldClock.js';
 import { moveVector } from '../game/locomotion.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
 import { makeLadder, stepLadder, nearLadder } from './ladder.js';
 import { opensItself, noteFlown } from './lookout.js';
@@ -141,7 +140,9 @@ const frame = {
   pos: null, vel: { x: 0, y: 0, z: 0 },
   clearance() {
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
-    return hit ? hit.toi - FEET_M : Infinity;
+    const solid = hit ? hit.toi - FEET_M : Infinity;
+    // The ray goes through water: two quick taps at the face are a hop out, not a kite an arm over it.
+    return now_.face === null ? solid : Math.min(solid, frame.pos.y - FEET_M - now_.face);
   },
   ready: (x, z) => loadedChunkSet().has(`${chunkOf(x)}_${chunkOf(z)}`),
   landY: (x, z) => surfaceBlockAt(x, z).groundY + FEET_M,
@@ -153,7 +154,8 @@ const frame = {
 const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
 
 /**
- * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz, world, rapier, body, filter }.
+ * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz, world, rapier, body, filter,
+ * face (the height of the water under or over the player, or null) }.
  * Returns stepTravel's answer, or null when nothing of it is on and nothing carries over.
  */
 export function travelPlayer(tr, now) {
@@ -191,7 +193,7 @@ export function travelPlayer(tr, now) {
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
   frame.updraft = updraftAt(pos.x, pos.y, pos.z, s.litShrines);
-  frame.water = pos.y - FEET_M < SEA_LEVEL + 0.4 && surfaceBlockUnderfoot(pos.x, pos.z).isWater;
+  frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;
   const at = [pos.x, pos.y, pos.z];

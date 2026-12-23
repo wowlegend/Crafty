@@ -16,9 +16,11 @@ import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
 const GERSTNER_GLSL = gerstnerGlsl();
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
+import { setWaveClock } from '../world/openWater.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
 import { skyFrameRef } from './mood.js';
-import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment } from './oceanLook.js';
+import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment, nightOf } from './oceanLook.js';
 
 // B8: surface world-Y sampler for the visibility gate (shares the terrain formula via climate.js).
 const sampleSurfaceY = (x, z) => surfaceBlockAt(x, z).surfaceY;
@@ -86,6 +88,22 @@ export function setOceanMaterialFactory(make) { makeMaterial = make; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const oceanMaterialFactory = () => makeMaterial;
 
+// UNDER THE SURFACE: the water between the eye and what it looks at is the scene's own fog, thick and sea-green, and a shell
+// of the same colour where the fog has long closed, brighter overhead, in place of the sky. Both are what either renderer
+// draws of itself, so there is no shader and no twin.
+const MURK = new THREE.Color('#1C8CA3');
+const MURK_DENSITY = 0.075;
+const MURK_AT_NIGHT = 0.12;
+const MURK_M = 60;
+function murkShell() {
+  const g = new THREE.SphereGeometry(MURK_M, 24, 16);
+  const p = g.attributes.position;
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) c.fill(1 + 1.1 * Math.max(0, p.getY(i) / MURK_M), i * 3, i * 3 + 3);
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
+}
+
 export function Ocean() {
   const meshRef = useRef();
   const { camera } = useThree();
@@ -93,11 +111,22 @@ export function Ocean() {
   const mat = useMemo(() => makeMaterial({ time: CAPTURE_TIME }), []);
   const oceanUniforms = mat.userData.shader.uniforms;
 
+  const murk = useMemo(murkShell, []);
+
   // prop-attached geometry + material are not auto-disposed by R3F -> dispose on unmount
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+  useEffect(() => () => { geo.dispose(); mat.dispose(); murk.geometry.dispose(); murk.material.dispose(); setWaveClock(null); }, [geo, mat, murk]);
 
   useFrame((state) => {
     const mesh = meshRef.current; if (!mesh) return;
+    murk.visible = !isCaptureMode() && useGameStore.getState().submerged;
+    if (murk.visible) {
+      const deep = Math.max(0, SEA_LEVEL - camera.position.y);
+      murk.position.copy(camera.position);
+      murk.material.color.copy(MURK).multiplyScalar((1 + (MURK_AT_NIGHT - 1) * nightOf(skyFrameRef.current)) * Math.exp(-0.035 * deep));
+      // After Atmosphere's write, which is the way back to the air's fog on the first frame above the surface.
+      const { fog } = state.scene;
+      if (fog && 'density' in fog) { fog.color.copy(murk.material.color); fog.density = MURK_DENSITY; }
+    }
     writeOceanLight(oceanUniforms, skyFrameRef.current);
     const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
     // B8: the plane only COVERS ~110m around the camera, so skip its render (and, since 9860eaa9, its
@@ -107,6 +136,7 @@ export function Ocean() {
     const visible = isCaptureMode() || waterVisibleNear(cx, cz, sampleSurfaceY, riverWaterWithin);
     mesh.visible = visible;
     if (!visible) return;
+    setWaveClock(isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime);
     oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
     // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
     mesh.position.set(cx, SEA_LEVEL, cz);
@@ -114,6 +144,9 @@ export function Ocean() {
   });
 
   return (
-    <mesh ref={meshRef} geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1} frustumCulled={false} />
+    <>
+      <mesh ref={meshRef} geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1} frustumCulled={false} />
+      <primitive object={murk} visible={false} />
+    </>
   );
 }

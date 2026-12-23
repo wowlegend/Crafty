@@ -31,7 +31,8 @@ import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
-import { isSwimming, swimVelocity, SWIM_SPEED } from './game/swim.js';
+import { isSwimming, isDiving, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
+import { openWaterFace, sayHowToSwim } from './world/openWater.ts';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
@@ -67,6 +68,8 @@ const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
 const NO_KEYS = Object.freeze({});
 const STOPPED = Object.freeze({ x: 0, z: 0 });
+const _look = new THREE.Vector3();
+const STROKE_S = 0.85;
 const UP = { x: 0, y: 1, z: 0 };
 let camBall = null;
 /**
@@ -102,7 +105,7 @@ import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
+import { supportedGround, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
 import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
 import { aimContext } from './input/aimContext.js';
 import { reticleState, setReticle } from './input/reticle.js';
@@ -155,7 +158,9 @@ export const Player = ({ isWorldBuilt }) => {
   const { rapier, world } = useRapier();
 
   const velocityY = useRef(0);
-  const wetRef = useRef(false); // the body was swimming last frame: the splash plays on the way in
+  const wetRef = useRef({ at: -9, stroke: 0 }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming
+  const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
+  const haulsRef = useRef(false);       // whether the controller is set to climb one
   const planarVelRef = useRef({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
   const lastGroundedAtRef = useRef(0);     // W4 coyote-time: performance.now()/1000 of the last grounded frame
   const lastJumpPressRef = useRef(null);   // W4 jump-buffer: performance.now()/1000 of the last jump-intent rising edge
@@ -1347,23 +1352,46 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Ground from the controller's last sweep, kept only where a walkable face bears the capsule (game/grounding.js): the
     // controller's own flag counts a wall, and every reader below (the jump, the coyote time, the glue) takes this one.
-    const isGrounded = controllerRef.current
-      ? supportedGround(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC)
-      : false;
+    const nowSec = performance.now() / 1000;
+    const standsOn = (steepest) => !!controllerRef.current
+      && supportedGround(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, steepest);
+    const walkable = standsOn(MAX_SLOPE_CLIMB_RAD);
+    // Out of the water the player hauls up a bank a walker could not climb, and keeps that grip till the ground is level enough.
+    const hauling = nowSec < haulRef.current;
+    const isGrounded = walkable || (hauling && standsOn(HAUL_OUT_RAD));
+    if (isGrounded && !walkable) haulRef.current = nowSec + HAUL_OUT_S;
+    if (hauling !== haulsRef.current) {
+      haulsRef.current = hauling;
+      controllerRef.current?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
+    }
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
-    const nowSec = performance.now() / 1000;
     deeds.grounded = isGrounded;
     deeds.dodging = dodge.isActive;
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
-    // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or none. The body's own lower
-    // end is what the water holds, whatever shape it wears.
-    const waterFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
+    // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or else the sea's or a river's.
+    // The body's own lower end is what the water holds, whatever shape it wears. Nobody dives in a mission's room: its doors
+    // open to the height the water is called to.
+    const roomFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
+    const waterFace = roomFace ?? openWaterFace(currentTrans.x, currentTrans.y, currentTrans.z,
+      (up) => !!world.castRay(new rapier.Ray(currentTrans, UP), up, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, rigidBodyRef.current, filterPredicate));
     const swimCapsule = rigidBodyRef.current.collider(0);
     const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
     const swimming = waterFace !== null && isSwimming(feetY, waterFace, isGrounded);
-    if (swimming && !wetRef.current) useGameStore.getState().playSpatialSound?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
-    wetRef.current = swimming;
+    const diving = swimming && roomFace === null && isDiving(feetY, waterFace);
+    if (swimming) {
+      const wet = wetRef.current, play = useGameStore.getState().playSpatialSound;
+      if (nowSec - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
+        play?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
+        wet.stroke = nowSec;
+        if (roomFace === null) sayHowToSwim();
+      } else if (!diving && nowSec - wet.stroke > STROKE_S && Math.hypot(planarVelRef.current.x, planarVelRef.current.z) > 2) {
+        play?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1.4, 0.35);
+        wet.stroke = nowSec;
+      }
+      wet.at = nowSec;
+      haulRef.current = nowSec + HAUL_OUT_S;
+    }
 
     // jump-buffer: stamp the RISING edge of the jump intent so a slightly-early press still fires on land.
     if (input.jump && !prevJumpIntentRef.current) lastJumpPressRef.current = nowSec;
@@ -1439,8 +1467,9 @@ export const Player = ({ isWorldBuilt }) => {
     const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
     if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
-      velocityY.current = swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
-      if (hop) { setIntent('jump', false); lastJumpPressRef.current = null; }
+      velocityY.current = roomFace !== null ? swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt)
+        : openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt);
+      if (hop && !diving) { setIntent('jump', false); lastJumpPressRef.current = null; } // held under water, it is the way up
     } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
       useGameStore.getState().playSpatialSound?.('jump', [camera.position.x, camera.position.y, camera.position.z], 1, 6); // locomotion-audio: jump cue
@@ -1460,7 +1489,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
     const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
+      dt: delta, grounded: isGrounded || swimming, face: waterFace, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
@@ -1502,7 +1531,9 @@ export const Player = ({ isWorldBuilt }) => {
       // above (the i-frame burst must be immediate); only walking carries momentum.
       const cameraDir = new THREE.Vector3();
       camera.getWorldDirection(cameraDir);
-      const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED : speed);
+      // A diver's stroke goes the way they look, so straight down leaves little of it along the ground.
+      const along = diving && input.moveF ? Math.max(0.3, Math.hypot(cameraDir.x, cameraDir.z)) : 1;
+      const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED * along : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
       const ramped = stanceWalk(mv, stance, loco, walkMult, planarVelRef.current, bodyDt);
@@ -1513,8 +1544,9 @@ export const Player = ({ isWorldBuilt }) => {
     if (mounted && !dodge.isActive && !trip?.on) {
       camera.rotation.order = 'YXZ';
       const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, bodyDt);
-      desiredVelX = v.x;
-      desiredVelZ = v.z;
+      const wade = swimming ? SWIM_SPEED : 1;
+      desiredVelX = v.x * wade;
+      desiredVelZ = v.z * wade;
       planarVelRef.current = dodgeBurst(v.x, v.z);
     }
     if (trip?.on) {
@@ -1744,6 +1776,10 @@ export const Player = ({ isWorldBuilt }) => {
       );
       markFollowView(true);
     }
+
+    // Whether the eye is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) change with it.
+    const submerged = waterFace !== null && camera.position.y < waterFace;
+    if (submerged !== store.submerged) useGameStore.setState({ submerged });
 
     // Defensive camera pitch clamp to prevent gimbal lock or out-of-bounds rotation
     camera.rotation.order = 'YXZ';

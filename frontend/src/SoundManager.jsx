@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { glide } from './audio/glide.js';
 import { steadyNoise } from './audio/noise.js';
-import { createMasterBus } from './audio/masterBus';
+import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
@@ -138,6 +138,13 @@ export const SoundProvider = ({ children }) => {
     if (bus && bus.gain) bus.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
+  // Under water the whole mix, music too, comes through the water (audio/masterBus.js).
+  const submerged = useGameStore((s) => s.submerged);
+  useEffect(() => {
+    const bus = masterBusRef.current;
+    if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
+  }, [submerged]);
+
   useEffect(() => stopWind, []);
 
   useEffect(() => {
@@ -175,7 +182,7 @@ export const SoundProvider = ({ children }) => {
     if (!audioContext.current) return null;
     if (!masterBusRef.current || masterBusRef.current.ctx !== audioContext.current) {
       const bus = createMasterBus(audioContext.current);
-      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input } : null;
+      masterBusRef.current = bus ? { ctx: audioContext.current, input: bus.input, air: bus.air } : null;
       // M3 #3: a freshly-created bus picks up the current SFX-volume + master-mute setting immediately.
       if (masterBusRef.current?.input?.gain) {
         const st = useGameStore.getState();

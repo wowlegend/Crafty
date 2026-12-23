@@ -234,6 +234,7 @@ export const ZH_STRINGS = {
   'hud.quests': '任务',
   'controls.move': '移动', 'controls.jump': '跳跃', 'controls.glide': '在空中：展开或收起余烬风筝',
   'controls.hook': '掷出余烬钩爪（按住，途中松开可荡出）', 'a11y.hook': '掷出钩爪',
+  'notice.swim': '水会托着你。向下看，再往前游就能下潜；停下来就会浮回水面。',
   'notice.power.hook': '余烬钩爪归你了！看向悬崖或高塔，按 Q 飞速拉过去。按住 Q，途中松开就能荡出去。悬挂时按 Space 跃起，按 S 落下。',
   'kite.word.climb': '塔顶有东西在发光。走向梯子就能往上爬。',
   'kite.word.leap': '余烬风筝归你了！从木板尽头跑出去吧。',
