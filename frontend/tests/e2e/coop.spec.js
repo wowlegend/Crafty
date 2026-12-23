@@ -176,6 +176,11 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
     expect(own).toEqual([coins, null]);
+  } catch (e) {
+    // The two games' own words on it: a run far away leaves nothing else to go by.
+    const tell = (s) => { const g = s.getState(); return JSON.stringify({ health: g.playerHealth, alive: g.isAlive, active: g.inputActive, time: g.gameTime, night: g.nightCount, siege: g.siege, boss: g.bossActive, duel: g.duel, tab: document.visibilityState, says: document.body.innerText.replace(/\s+/g, ' ').slice(-600) }); };
+    for (const [who, p] of [['host', host], ['guest', guest]]) console.log(`[${who}]`, await store(p, tell).catch(String), JSON.stringify(await friends(p).catch(String)));
+    throw e;
   } finally {
     await context.close().catch(() => {});
   }
