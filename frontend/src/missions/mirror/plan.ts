@@ -66,6 +66,8 @@ const door = (x: number, z: number, across: Door['across'] = 'x'): Door => Objec
 
 /** The great sun mirror in its frame on the roof: the one no blow turns. */
 export const SUN_MIRROR = Object.freeze({ at: at(0.5, 11.5, 7.5), radius: 2.5 });
+/** The gold sun over it (Beacon.tsx). The mountain's shoulder hides anything lower than about 40 m from its foot. */
+export const BEACON = Object.freeze({ h: 44, radius: 3.6 });
 
 /** Where light comes from: the lens in the west wall, and the shaft that falls through the court's roof. */
 export const LENS = Object.freeze({ at: at(-5.9, BEAM_H, 8.5), dir: Object.freeze({ x: 1, h: 0, z: 0 }) });
