@@ -1,0 +1,78 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (33 s played in 8 s) {"weapon":"Galewing Knives"} {"steps":1005,"swings":29,"casts":8,"dodges":4,"roars":1,"jumps":5,"metres":139}
+STOP first errand (0 s played in 0 s) {} {"steps":9,"metres":2}
+::warning title=The robot stopped at "first errand" the first time (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+STOP first errand (0 s played in 1 s) {} {"steps":9,"metres":2}
+::error title=The robot stopped at "first errand" (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+STOP mine and forge (20 s played in 5 s) {} {"steps":608,"metres":47}
+       13s talking to the smith opened showForge
+       15s talking to the smith opened showForge
+       18s talking to the smith opened showForge
+       20s talking to the smith opened showForge
+       22s talking to the smith opened showForge
+       24s talking to the smith opened showForge
+::warning title=The robot stopped at "mine and forge" the first time (keys)::talked to the smith six times without handing the second errand in | {"at":[11.5,53,-7.2],"health":"245/245","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP mine and forge (20 s played in 5 s) {} {"steps":603,"metres":45}
+       14s talking to the smith opened showForge
+       16s talking to the smith opened showForge
+       18s talking to the smith opened showForge
+       20s talking to the smith opened showForge
+       22s talking to the smith opened showForge
+       24s talking to the smith opened showForge
+::error title=The robot stopped at "mine and forge" (keys)::talked to the smith six times without handing the second errand in | {"at":[11.5,52.9,-7.2],"health":"245/245","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 653 steps, {"at":[22.7,54.7,-7.6],"health":"240/240","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (23 s played in 51 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":4,"broken":4} {"steps":706,"jumps":1,"metres":40}
+::warning title=A known fault (keys)::15s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (11 s played in 3 s) {"metres":29,"steps":61,"health":240} {"steps":342,"jumps":3,"metres":81}
+STOP first night (10 s played in 2 s) {} {"steps":295,"metres":22}
+::warning title=The robot stopped at "first night" the first time (keys)::talked to the healer six times without the dawn errand | {"at":[8.2,53,8.4],"health":"240/240","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (10 s played in 3 s) {} {"steps":309,"jumps":1,"metres":22}
+::error title=The robot stopped at "first night" (keys)::talked to the healer six times without the dawn errand | {"at":[8.4,53,8.6],"health":"240/240","alive":true,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[4,-13],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       18s fell: {"at":[4.1,53,-12.7],"health":"0/240","alive":false,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP powers (107 s played in 16 s) {} {"steps":3244,"metres":1}
+::warning title=The robot stopped at "powers" the first time (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+STOP powers (112 s played in 24 s) {} {"steps":3383,"metres":2}
+::error title=The robot stopped at "powers" (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+ok   shrine (179 s played in 31 s) {"metres":113,"level":4} {"steps":5425,"swings":11,"casts":4,"dodges":2,"heavies":1,"roars":1,"metres":214}
+STOP bell (139 s played in 24 s) {} {"steps":4201,"swings":2,"jumps":52,"metres":525}
+       306s walked 185 m to the bell
+::warning title=The robot stopped at "bell" the first time (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+STOP bell (45 s played in 12 s) {} {"steps":1370,"jumps":5,"metres":246}
+       21s walked 185 m to the bell
+::error title=The robot stopped at "bell" (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+ok   mirror (90 s played in 19 s) {"walked":186,"level":5,"falls":0} {"steps":2735,"swings":11,"casts":4,"heavies":1,"jumps":34,"metres":461}
+       60s walked 186 m to the mirror
+  ... pup, 45 s: 8996 steps, {"at":[41.5,54.3,170.1],"health":"320/320","alive":true,"level":7,"coins":461,"day":true,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   pup (206 s played in 48 s) {"metres":372,"rode":457,"rodeFor":27} {"steps":6246,"swings":132,"casts":31,"dodges":33,"roars":2,"jumps":28,"metres":1690}
+ok   tower (119 s played in 24 s) {"walked":400,"level":8,"falls":0} {"steps":3604,"swings":7,"heavies":1,"jumps":12,"metres":662}
+       359s walked 400 m to the tower
+STOP captain (90 s played in 18 s) {} {"steps":2738,"casts":2,"jumps":26,"metres":579}
+       506s talking to the merchant opened showTradingInterface
+       508s talking to the merchant opened showTradingInterface
+       543s talking to the merchant opened showTradingInterface
+       545s talking to the merchant opened showTradingInterface
+       547s talking to the merchant opened showTradingInterface
+::warning title=The robot stopped at "captain" the first time (keys)::talked to the merchant six times without the captain errand | {"at":[-11.2,55.7,-5.5],"health":"340/340","alive":true,"level":8,"coins":975,"day":true,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP captain (96 s played in 22 s) {} {"steps":2922,"swings":4,"casts":5,"dodges":1,"roars":1,"jumps":36,"metres":608}
+       53s talking to the merchant opened showTradingInterface
+       55s talking to the merchant opened showTradingInterface
+       56s talking to the merchant opened showTradingInterface
+       99s talking to the merchant opened showTradingInterface
+       101s talking to the merchant opened showTradingInterface
+::error title=The robot stopped at "captain" (keys)::talked to the merchant six times without the captain errand | {"at":[-11.1,55.9,-6.3],"health":"340/340","alive":true,"level":8,"coins":987,"day":true,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... dragon, 45 s: 5664 steps, {"at":[675.8,48.4,721.5],"health":"315/360","alive":true,"level":9,"coins":1054,"day":false,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 3.7 m","zombie 4.8 m","zombie 8.5 m","spider 9.5 m"],"panel":[]}
+ok   dragon (195 s played in 47 s) {"tries":1,"level":9,"weapon":"Galewing Knives"} {"steps":5908,"swings":177,"casts":40,"dodges":37,"heavies":3,"roars":4,"jumps":5,"metres":1725}
+  ... maps, 45 s: 11822 steps, {"at":[11.7,32.2,-460.3],"health":"360/360","alive":true,"level":9,"coins":1161,"day":true,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":"maps","goal":"mission.maps.go.hull","record":{"heard":true,"seen":true,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":["showSeaMap"]}
+STOP maps (189 s played in 47 s) {} {"steps":5736,"swings":66,"casts":7,"dodges":16,"heavies":2,"roars":2,"jumps":29,"metres":1784}
+::warning title=The robot stopped at "maps" the first time (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+  ... maps, 45 s: 4732 steps, {"at":[23.9,32.5,-435.9],"health":"360/360","alive":true,"level":9,"coins":1155,"day":false,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+STOP maps (171 s played in 50 s) {} {"steps":5169,"swings":34,"casts":19,"dodges":6,"heavies":1,"roars":2,"jumps":15,"metres":1598}
+::error title=The robot stopped at "maps" (keys)::Unexpected token 'l', "local_1798045313431" is not valid JSON
+STOP giant (18 s played in 4 s) {} {"steps":531}
+::warning title=The robot stopped at "giant" the first time (keys)::waited 6 s for the giant to wake at the last spade | {"at":[658.7,50.6,713.8],"health":"360/360","alive":true,"level":9,"coins":1089,"day":false,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP giant (20 s played in 4 s) {} {"steps":614}
+::error title=The robot stopped at "giant" (keys)::waited 6 s for the giant to wake at the last spade | {"at":[658.7,50.6,713.8],"health":"360/360","alive":true,"level":9,"coins":1089,"day":false,"night":2,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (keys): 11 of 19 legs, 23 min of play in 6.2 min; stopped at "first errand", "mine and forge", "first night", "powers", "bell", "captain", "maps", "giant"
