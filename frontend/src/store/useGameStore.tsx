@@ -10,6 +10,7 @@ import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControl
 import { mitigateDamage } from '../utils/combat.ts';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.ts';
+import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
 import { spellStatsAt } from '../game/spellTiers.ts';
 import { foldVerbMods } from '../game/verbMods.ts';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
@@ -20,7 +21,6 @@ import { isBloodNight } from '../game/bloodMoon.js';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
-import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
@@ -46,6 +46,7 @@ import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
+import { treasureTaken } from '../missions/story.ts';
 import { fightHurts } from '../fight/hurts.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { climateNoise, seedClimate } from '../world/climate.js';
@@ -154,9 +155,6 @@ const takeOne = ({ blocks, tools, magic }: GameState['inventory'], item: ItemNam
   if (bag) bag[item] = (bag[item] ?? 0) - 1;
   return !!bag;
 };
-
-// The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
-const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
 const skyBoosts = { weather: 0, mission: 0 };
 /** The store's fields and what may be done to them, as a page starts with them (types: store/gameState.ts). */
@@ -599,19 +597,17 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         let level = state.level;
         let currentXP = state.currentXP + (amount || 0);
         const totalXP = state.totalXP + (amount || 0);
-        let talentPoints = state.talentPoints;
         let leveledUp = false;
         while (currentXP >= xpForLevel(level)) {
             currentXP -= xpForLevel(level);
             level += 1;
-            talentPoints += 1; // a level's one choice; its stats come from the level itself (effectiveWith)
             leveledUp = true;
         }
         const effective = effectiveWith(level, state.equipment);
         const { maxHealth, maxMana } = deriveMaxStats(level, effective);
         return {
-            level, currentXP, totalXP, talentPoints, maxHealth, maxMana,
-            ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana } : {}),
+            level, currentXP, totalXP, maxHealth, maxMana,
+            ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
         };
     }),
 
@@ -774,11 +770,17 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Phase 23: Skill Talent Tree & Placeable Container Chests
     talentPoints: 0,
     unlockedTalents: {},
+    // The powers (powers/book.ts): the elements, the runes found and worn, the Heart, and the choices still to make.
+    runeBook: newBook(),
+    wearRune: (place, rune) => set((s) => ({ runeBook: wearRune(s.runeBook, place, rune) })),
+    wearHeart: (heart) => set((s) => ({ runeBook: wearHeart(s.runeBook, heart) })),
+    // The first choice that is owed shows its three runes, the same three until one is taken.
+    offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
+    takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
+    gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
     // The Aspect verbs' numbers for the player's talents and equipped relic (game/verbMods.js). Every verb site reads it
     // through getState(), so a talent or a relic changes a verb with no subscription in the frame loop.
     getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment.relic, get().relicTiers),
-    aspectHint: null, // just-in-time teaching toast on a fresh Aspect-verb unlock (auto-cleared by AspectHintToast)
-    setAspectHint: (v) => set({ aspectHint: v }),
     // S2a: serializable mirror of useQuestSystem's persistable state (quest
     // progress + achievement counters). The gameplay hook owns the working
     // state; this is a JSON-safe snapshot for buildSaveData.
@@ -822,12 +824,9 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         const currentVal = state.unlockedTalents[talentId] || 0;
         
         const newUnlocked = { ...state.unlockedTalents, [talentId]: currentVal + 1 };
-        // just-in-time teaching: on the FIRST unlock of an Aspect verb-talent, surface a hint toast.
-        const hint = currentVal === 0 ? aspectUnlockHint(talentId) : null;
         return {
             talentPoints: state.talentPoints - 1,
             unlockedTalents: newUnlocked,
-            aspectHint: hint || state.aspectHint,
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
@@ -980,8 +979,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     showForge: false,
     setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),
 
-    showMagic: false,
-    setShowMagic: (show) => set((state) => ({ showMagic: typeof show === 'function' ? show(state.showMagic) : show })),
 
     showSettings: false,
     setShowSettings: (show) => set((state) => ({ showSettings: typeof show === 'function' ? show(state.showSettings) : show })),
@@ -1001,8 +998,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
     // The Talents panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
     // whether any panel is up (ui/panelState.js) for the world clock and the verb gate, which cannot see React state.
-    showSpellUpgrades: false,
-    setShowSpellUpgrades: (show) => set((state) => ({ showSpellUpgrades: typeof show === 'function' ? show(state.showSpellUpgrades) : show })),
+    showPowers: false,
+    setShowPowers: (show) => set((state) => ({ showPowers: typeof show === 'function' ? show(state.showPowers) : show })),
 
     showAchievements: false,
     setShowAchievements: (show) => set((state) => ({ showAchievements: typeof show === 'function' ? show(state.showAchievements) : show })),
@@ -1187,15 +1184,12 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // player enters play (Components pointer-lock OR touch enterPlay) and never unset (pre-game vs mid-game).
     gameStarted: false,
     markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
-    // S9c WIN-STATE (persisted): set true the first time the Blight-Heart (Shadow Dragon) is slain,
-    // so the victory survives a reload (the VictoryOverlay's bossDefeated is transient useState) and
-    // the boss does not auto-respawn into a beaten game. One-way latch; serialized in game_state.
+    // The world is won: its treasure was taken (missions/story.ts). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
     gameWon: false,
     markGameWon: () => set((state) => (state.gameWon ? {} : { gameWon: true })),
-    // VICTORY is an EVENT of the first dragon's death, not a state (review #4, R5.5): raised by that kill's own
-    // isolated effect and cleared when the overlay is dismissed. Never saved, so a reload cannot resurrect it —
-    // deriving it from saved state (defeated + tier) showed the win screen again on every load of a won game.
-    victoryPending: false,
+    // The ending is up (ui/ending/): raised by the moment that won the world (ui/ending/ending.ts showEnding), cleared by
+    // Keep exploring. An event, never saved: derived from saved state it came back on every load of a won world.
+    endingPending: false,
     damageFlash: false,
     screenShake: 0,
     lastHitDir: null, // {angle,t} of the most recent hit (combat-legibility cue); angle null for a hit with no source
@@ -1211,11 +1205,14 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
     // The friendly battle (net/duel.js), whole or null, and whether this player is fighting in it.
     duel: null,
+    // The giant's fight as it goes (missions/giant/moves.ts); a world that loads finds it asleep.
+    giantFight: null,
     sparring: false,
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring || state.missionShot || state.journey) return; // a friendly battle costs nobody a real heart, nor does a filmed moment or a journey
+        // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, and friends' world runs on behind the ending.
+        if (!state.isAlive || state.sparring || state.missionShot || state.journey || state.endingPending) return;
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible?.()) {
@@ -1362,7 +1359,9 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             // phase-consistent (the clock is authoritative). Fixes the edge where a save's stored isDay disagreed
             // with its gameTime and would not self-correct until the next half-cycle crossing.
             const isDay = isDayAtUnit(gameTime);
-            const gameWon = saveData.game_state?.gameWon ?? state.gameWon; // S9c: the win persists across reload
+            const missions = liveMissions(saveData.game_state?.missions);
+            const savedWin = saveData.game_state?.gameWon ?? state.gameWon;
+            const gameWon = treasureTaken(missions);
             // A-bis B2g: restore the ENCOUNTER, not just the win. Hydration is invariant-enforcing, not a
             // spread: a won game can never re-arm the dragon, a defeated one stays defeated, health is
             // clamped into [0, max], and a save with no boss block (written before this existed) reads as
@@ -1371,7 +1370,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             // return from the night it was loaded on. A save the context-loss resume wiped loads its slain dragon
             // (saveSchema.js BOSS_WIPE_REPAIR, DECISIONS 2026-10-31 item 250).
             const boss = hydrateBossState(owed.bossState || saveData.game_state?.bossState, {
-                gameWon, nightCount: saveData.progression?.nightCount ?? state.nightCount, level: saveData.progression?.level ?? state.level,
+                // A win that is not the treasure's was the dragon's.
+                gameWon: !!savedWin && !treasureTaken(missions), nightCount: saveData.progression?.nightCount ?? state.nightCount, level: saveData.progression?.level ?? state.level,
             });
 
             // Full progression slice — tolerate pre-A3 saves (no `progression`) by falling back to current state.
@@ -1393,6 +1393,13 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
+            const _book = liveRunes(prog?.runeBook);
+            const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
+            if (!_book && prog) {
+                _talentRefund.unlockedTalents = (_talentRefund.unlockedTalents.soulbind_snare ?? 0) > 0 ? { soulbind_snare: 1 } : {};
+                _talentRefund.talentPoints = 0;
+            }
             const coins = prog?.coins ?? state.coins;
             const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
@@ -1414,7 +1421,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
-            const missions = liveMissions(saveData.game_state?.missions);
             const fishBook = liveBook(prog?.fishBook);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
@@ -1458,8 +1464,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 isDay,
                 gameTime,
                 gameWon,
-                // A pending VICTORY belongs to the kill that raised it, never to the world loaded next (R6.5).
-                victoryPending: false,
+                // The ending belongs to the world that was won, never to the one loaded next.
+                endingPending: false,
                 bossHealth: boss.health,
                 bossActive: boss.active,
                 bossDefeated: boss.defeated,
@@ -1477,6 +1483,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
+                runeBook,
                 coins,
                 nightCount,
                 lastRewardedNight,
@@ -1537,11 +1544,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         if (owed.paidTitles.length) {
             s.addNotification?.('notice.questRewardFor', 'reward', { vars: { titles: owed.paidTitles, parts: rewardParts(owed.xp, owed.coins, owed.items) }, each: true });
         }
-        // Read after the grants above: a retired quest's XP can level the player up, and each level adds a point.
-        const points = get().talentPoints;
-        if (owed.respec && points > 0) {
-            s.addNotification?.(RESPEC_NOTICE[points === 1 ? 'one' : 'other'], 'reward', { vars: { n: points } });
-        }
+        // A save from before the powers: its talents are runes now, some of them to choose. Read after the grants above, whose XP
+        // can bring a level more.
+        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? get().runeBook.owed.length : 0;
+        if (choices > 0) s.addNotification?.('notice.powersNew', 'reward', { vars: { n: choices, key: 'K' } });
 
         // Teleport the live Rapier body (imperative; outside the reactive set) if present, leaving any fight behind
         // (game/stanceState.js teleportPlayer resets the stance).

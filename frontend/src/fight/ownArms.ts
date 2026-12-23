@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 type Side = 'L' | 'R';
-interface Arm { arm: THREE.Object3D; fore: THREE.Object3D; hand: THREE.Object3D; upper: number; lower: number }
+interface Arm { arm: THREE.Object3D; fore: THREE.Object3D; hand: THREE.Object3D; upper: number; lower: number; rest: [THREE.Object3D, THREE.Vector3][] }
 const _a = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _t = new THREE.Quaternion();
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4();
@@ -21,7 +21,7 @@ export class OwnArms {
   constructor(root: THREE.Object3D) {
     root.updateWorldMatrix(true, true);
     const at = (n: string) => root.getObjectByName(n)!, far = (a: THREE.Object3D, b: THREE.Object3D) => a.getWorldPosition(_a).distanceTo(b.getWorldPosition(_h));
-    const arm = (s: Side): Arm => { const a = at(`arm_${s}`), f = at(`fore_${s}`), h = at(`hand_${s}`); return { arm: a, fore: f, hand: h, upper: far(a, f), lower: far(f, h) }; };
+    const arm = (s: Side): Arm => { const a = at(`arm_${s}`), f = at(`fore_${s}`), h = at(`hand_${s}`); return { arm: a, fore: f, hand: h, upper: far(a, f), lower: far(f, h), rest: [a, f, h].map((b) => [b, b.position.clone()]) }; };
     this.arms = { L: arm('L'), R: arm('R') };
   }
 
@@ -36,8 +36,16 @@ export class OwnArms {
     return out;
   }
 
-  /** After the body is posed. `eye` is in the space of `body`; `turn` how fast the view turns, radians a second: the arms trail a little behind. */
-  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0) {
+  /** The view has stepped out: the arms go back on the shoulders. A recording turns a bone and never moves it. */
+  back() {
+    if (!this.begun) return;
+    this.begun = false;
+    for (const s of ['R', 'L'] as const) for (const [bone, at] of this.arms[s].rest) bone.position.copy(at);
+  }
+
+  /** After the body is posed. `eye` is in the space of `body`; `turn` how fast the view turns, radians a second: the arms trail a little behind.
+   *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. */
+  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0) {
     body.updateMatrixWorld(true);
     _m.copy(body.matrixWorld).invert();
     this.clock += dt;
@@ -49,16 +57,12 @@ export class OwnArms {
       const x = _h.x - eye.x, y = _h.y - eye.y, z = _h.z - eye.z, side = s === 'R' ? -1 : 1;
       // Low hands come up into the frame, near ones go out from the face; the way across is hardly touched.
       this.want[s].set(x * 0.8 + side * 0.05 - x, y * 0.5 - 0.03 - y, Math.max(0.36, 0.2 + z * 0.72) - z);
-      if (s === 'L') {
-        // A second hand on the grip goes where the first one goes.
-        const both = 1 - THREE.MathUtils.smoothstep(this.arms.R.hand.getWorldPosition(_a).applyMatrix4(_m).distanceTo(_h), 0.16, 0.4);
-        this.want.L.lerp(this.want.R, both);
-      }
+      if (s === 'L') this.want.L.lerp(this.want.R, both); // a second hand on the grip goes where the first one goes
     }
     const k = this.begun ? 1 - Math.exp(-dt * 40) : 1;
     this.begun = true;
     for (const s of ['R', 'L'] as const) {
-      const n = this.now[s].lerp(this.want[s], k), { arm, fore, hand, upper, lower } = this.arms[s], side = s === 'R' ? -1 : 1;
+      const n = s === 'L' ? this.now.L.lerp(this.want.L, k).lerp(this.now.R, both) : this.now.R.lerp(this.want.R, k), { arm, fore, hand, upper, lower } = this.arms[s], side = s === 'R' ? -1 : 1;
       hand.getWorldQuaternion(_t);
       hand.getWorldPosition(_h).applyMatrix4(_m).add(n);
       _h.x += w.x; _h.y += w.y + Math.sin(this.clock * 2.1) * 0.004;

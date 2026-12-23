@@ -81,15 +81,15 @@ export const KEEP_EMPTY_SLOTS = 3;
  *  screens call it by ui/worldName.ts. */
 export const unnamed = (w: { name?: string | null | undefined } | null | undefined) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
 const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
-// Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no quest claimed, no shrine reached
-// (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
+// Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest
+// claimed, no shrine reached (reaching one grants nothing, store reachShrine). A save with no progression slice is from before the slice, and what
 // it holds cannot be read off it, so it is never empty.
 function holdsNothing(data: WorldSave | null) {
   const p = data && data.progression;
   if (!p || typeof p !== 'object') return false;
   const g = data.game_state;
   return !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.world_data?.blocks) && !count(data.chests)
-    && !g?.gameWon && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached);
+    && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached);
 }
 
 /** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */

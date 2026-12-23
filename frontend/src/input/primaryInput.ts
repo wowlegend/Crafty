@@ -29,8 +29,8 @@ import type { GameState, PressSource, Pressed } from '../store/gameState.ts';
 import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 interface Deps {
-  /** What a click of the mouse's `button` does here (Components.jsx). With no `source` it is a tap that nobody will let go of. */
-  performVerb(button: number, source?: PressSource): Pressed | undefined;
+  /** What a click of the mouse's `button` does here (Components.jsx). With no `by` it is a tap that nobody will let go of. */
+  performVerb(button: number, by?: PressSource | 'use'): Pressed | undefined;
   setState(patch: Partial<GameState>): void;
   getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
   isInputLive(): boolean;

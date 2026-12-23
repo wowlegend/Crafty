@@ -3,7 +3,7 @@
 // that aims, turns or measures ever meets it: a blow's kick, and from behind, the step back over the right shoulder. The sight is then
 // moved to where the hero's own line of aim lands on this picture, so both views aim alike.
 import { addAfterEffect, addEffect } from '@react-three/fiber';
-import { Vector3, type PerspectiveCamera } from 'three';
+import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import { standsOff } from '../render/playerEye.ts';
 import { moveSight } from '../input/reticle.ts';
@@ -30,8 +30,9 @@ let drawn = false;
 export const handsAt = (on: boolean) => { drawn = on; };
 /** Where the hero's hand (or the tip of what it holds) is drawn now, in either view: light and thrown things start there. False while the hero is not. */
 export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if (drawn) out.copy(hands[which]); return drawn; }
-/** The hero's body says where they are, each frame it is drawn (FightHero.tsx). */
+/** The hero's body says where they are, each frame it is drawn (FightHero.tsx), and which bone holds the blade: along its +z, `HELD_SIZE` as long as in the first-person hand. */
 export const handsNow = hands;
+export const grip = { R: null as Object3D | null };
 
 export function setView(view: View) { fightLook.view = view; try { localStorage.setItem(KEY, view); } catch { /* a private window keeps it for the visit */ } }
 export const otherView = () => setView(fightLook.view === 'eyes' ? 'behind' : 'eyes');

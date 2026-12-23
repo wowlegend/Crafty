@@ -129,9 +129,8 @@ describe('an imbued spell brings down', () => {
   });
 });
 
-it('each power comes at its level, one at a time, and never twice', () => {
-  expect(owedVerb(1, {})).toBeNull();
-  expect(owedVerb(2, {})).toBe('voidhand_grasp');
-  expect(owedVerb(9, { voidhand_grasp: 1 })).toBe('elemancer_imbue');
-  expect(owedVerb(9, { voidhand_grasp: 1, elemancer_imbue: 1, soulbind_snare: 1 })).toBeNull();
+it('the binding comes at its level, and never twice', () => {
+  expect(owedVerb(3, {})).toBeNull();
+  expect(owedVerb(4, {})).toBe('soulbind_snare');
+  expect(owedVerb(9, { soulbind_snare: 1 })).toBeNull();
 });

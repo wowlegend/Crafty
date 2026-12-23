@@ -13,13 +13,20 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { useHeldPowers } from './fx/held.ts';
 import { makeFx } from './fx/draw.ts';
 import type { Looks } from './fx/looks.ts';
-import { stepBodies } from './bodies.ts';
+import { fling, hang, stepBodies } from './bodies.ts';
 import { bladeHolds, inHand } from './caster.ts';
 import { world, mayHold } from './deeds.ts';
 import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
+import { build, putOn } from './build.ts';
+import { wornRune } from '../game/relics.ts';
+import type { GameState } from '../store/gameState.ts';
+import { giveLessons } from './lessons.ts';
+import { powersAsked } from './on.ts';
+import { makeSolids } from './fx/solids.ts';
+import { Shades } from './fx/Shades.tsx';
 import { stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
@@ -42,6 +49,9 @@ export interface PowersDoor {
   awaken(): boolean;
   /** A blow of `by` was parried, or dodged at the last moment. */
   parried(by: Mob | null): void;
+  /** A friend has hung it in the air, or thrown it; this browser runs it. */
+  hung(e: Mob, ms: number): void;
+  flung(e: Mob, way: Way, size: number): void;
   /** The player hangs in the air among those a blow threw up. */
   floats(): boolean;
 }
@@ -56,7 +66,7 @@ interface Lamp { anchor: THREE.Object3D | null; color: THREE.Color; intensity: n
 const LIGHTS = 3;
 
 export function PowersRig({ looks }: { looks: Looks }) {
-  const fx = useMemo(() => makeFx(looks), [looks]);
+  const fx = useMemo(() => makeFx(looks), [looks]), solids = useMemo(makeSolids, []);
   const lights = useRef<(Lamp | null)[]>([]);
   const camera = useThree((s) => s.camera);
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
@@ -71,9 +81,11 @@ export function PowersRig({ looks }: { looks: Looks }) {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
       releaseAll, down, meets, met, done, dodging, awaken, floats, parried,
+      hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
     const offs = [
+      giveLessons(),
       on(EVENTS.mobKill, (_type, _at, source, e) => { if (e && (source === 'player' || source === 'player-dot')) killed(e); }),
       on(EVENTS.playerHurt, (from, amount) => { const id = /^mob:(.+)$/.exec(String(from))?.[1]; hurt((id && mobsQuery.entities.find((m) => String(m.id) === id)) || null, amount); }),
     ];
@@ -82,9 +94,19 @@ export function PowersRig({ looks }: { looks: Looks }) {
       for (const off of offs) off();
       Object.assign(hooks, { thrown: () => false, arrived() {}, replaces: () => false, sent() {}, planted() {} });
       clearSpells(); clearMoments(); clearStage();
-      fx.dispose();
+      fx.dispose(); solids.dispose();
     };
-  }, [fx]);
+  }, [fx, solids]);
+
+  // What the player wears is the book's, unless the address names it (build.ts wearNamed), and the relic's own rune.
+  useEffect(() => {
+    const dress = (s: GameState, p?: GameState) => {
+      if (!powersAsked && s.runeBook !== p?.runeBook) putOn(s.runeBook);
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) build.relic = wornRune(s);
+    };
+    dress(useGameStore.getState());
+    return useGameStore.subscribe(dress);
+  }, []);
 
   useFrame((_, delta) => {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();
@@ -114,12 +136,15 @@ export function PowersRig({ looks }: { looks: Looks }) {
     fx.step(camera, dt, _near);
     drawHeld(fx, camera, dt);
     fx.send();
+    solids.step();
     shine(lights.current, now);
   });
 
   return (
     <>
       <primitive object={fx.group} />
+      <primitive object={solids.group} />
+      <Shades />
       {Array.from({ length: LIGHTS }, (_, i) => <PooledLight key={i} ref={(l: Lamp | null) => { lights.current[i] = l; }} intensity={0} distance={14} decay={1.6} />)}
     </>
   );

@@ -29,8 +29,8 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
   // The Talents panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
   const showAchievements = useGameStore((s) => s.showAchievements);
   const setShowAchievements = useGameStore((s) => s.setShowAchievements);
-  const showSpellUpgrades = useGameStore((s) => s.showSpellUpgrades);
-  const setShowSpellUpgrades = useGameStore((s) => s.setShowSpellUpgrades);
+  const showPowers = useGameStore((s) => s.showPowers);
+  const setShowPowers = useGameStore((s) => s.setShowPowers);
 
   useEffect(() => {
     // One slot per notch, not per event (input/wheelStep.js): a trackpad swipe used to spin the bar through 30 slots.
@@ -62,6 +62,7 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
       if (event.code !== 'Escape' && isTextEntry(event.target)) return;
       if (event.repeat && TOGGLE_KEYS.has(event.code)) return;
       const state = useGameStore.getState();
+      if (state.endingPending) return; // the ending answers its own keys (ui/ending/EndingScreen.tsx), Esc among them
       // Show Stats is not a panel (ui/panelState.js): spells, claims and every other key act with the readout up.
       const anyPanelOpen = isAnyPanelOpen(state);
       // Input acts on the world only while it is live and nothing covers the game (input/inputLive.js).
@@ -91,16 +92,18 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
       }
 
       if (live || (anyPanelOpen && !state.atTitle)) {
-        // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, spells, talents)
+        // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, powers)
         // and J the Journal (quests, feats), each on its first tab, or closes the group when one of its tabs is up
         // (ui/panelGroups.js), and M the treasure map. Each closes every other panel first, from the one list.
         const group = event.code === 'Tab' ? 'character' : event.code === 'KeyJ' ? 'journal' : null;
+        const runes = event.code === 'KeyK';
         const map = event.code === 'KeyM' && state.missions?.maps?.seen === true; // the pirate's, once there is one
-        if (group || map || event.code === 'KeyH' || event.code === 'KeyB') {
+        if (group || runes || map || event.code === 'KeyH' || event.code === 'KeyB') {
           event.preventDefault();
           event.stopImmediatePropagation();
           let target: PanelFlag | null;
           if (group) target = toggleGroupTarget(group, state);
+          else if (runes) target = state.showPowers ? null : 'showPowers';
           else if (map) target = state.showSeaMap ? null : 'showSeaMap';
           else if (event.code === 'KeyH') target = state.showControls ? null : 'showControls';
           else target = state.showBuildingTools ? null : 'showBuildingTools';
@@ -143,7 +146,7 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
   }, []);
 
   // A surface that covers the game takes the pointer back, whatever opened it: the one release for every opener (the
-  // panel keys, G, a chest from the world, VICTORY, a lost WebGL context). Under a lock every click goes to the canvas,
+  // panel keys, G, a chest from the world, the ending, a lost WebGL context). Under a lock every click goes to the canvas,
   // so a surface raised with the lock held leaves its control unclickable while the clicks act behind it. App's
   // pause-on-unlock is suppressed for the release (ui/panelState.js).
   const covered = useGameStore((s) => coveringSurfaceUp(s));
@@ -158,6 +161,6 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
   return {
     showStats, setShowStats,
     showAchievements, setShowAchievements,
-    showSpellUpgrades, setShowSpellUpgrades
+    showPowers, setShowPowers
   };
 }

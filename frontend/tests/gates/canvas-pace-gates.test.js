@@ -135,7 +135,7 @@ describe('Show Stats is not a panel: F3 neither paces the canvas nor unmounts th
     const quest = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
     const props = (o) => ({
       gameState: { gameStarted: true, isAlive: true, requestPointerLock: NOOP },
-      showAchievements: false, setShowAchievements: NOOP, showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+      showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
       showStats: false, setShowStats: NOOP, isPointerLocked: true, setIsPointerLocked: NOOP, questSystem: quest, ...o,
     });
     const published = (o) => {

@@ -6,7 +6,6 @@ import '../../src/ui/panels/panelBundle.js'; // merges the counters' lines
 import { CratePanel } from '../../src/ui/crates/CratePanel.jsx';
 import { EMPTY_CRATES, ODDS, forgeable } from '../../src/game/crates.js';
 import { CRATE_WEAPONS, TEMPER_MAX, giantOf } from '../../src/game/weapons.ts';
-import { VictoryScreen } from '../../src/ui/VictoryScreen.jsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { listWorlds, readWorld, renameWorld } from '../../src/game/worldSaves.js';
@@ -47,20 +46,6 @@ describe('the crate', () => {
     fireEvent.click(screen.getByTestId('crate-reel'));
     expect(forgeable(useGameStore.getState())).toEqual([]);
     expect(screen.getByTestId('crate-note').textContent).toMatch(/^You have 1\. Bram buys spares/);
-  });
-});
-
-describe('victory', () => {
-  it('a choice with no handler is not offered; the others run theirs', () => {
-    const keep = vi.fn(); const again = vi.fn();
-    const { rerender } = render(<VictoryScreen onKeepExploring={keep} />);
-    expect(screen.queryByTestId('victory-play-again')).toBeNull();
-    expect(screen.queryByTestId('victory-new-world')).toBeNull();
-    fireEvent.click(screen.getByTestId('victory-keep-exploring'));
-    expect(keep).toHaveBeenCalledTimes(1);
-    rerender(<VictoryScreen onKeepExploring={keep} onPlayAgain={again} />);
-    fireEvent.click(screen.getByTestId('victory-play-again'));
-    expect(again).toHaveBeenCalledTimes(1);
   });
 });
 
