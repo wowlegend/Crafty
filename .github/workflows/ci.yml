@@ -68,8 +68,8 @@ jobs:
   play:
     name: play · ${{ matrix.group.name }}
     runs-on: ubuntu-24.04
-    # Three times the usual. A runner slower than that is replaced: the train runs a failed job once more.
-    timeout-minutes: 9
+    # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
