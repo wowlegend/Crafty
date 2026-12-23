@@ -9,7 +9,7 @@ import { Matrix4, Vector3 } from 'three';
 import { FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
 import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
 import {
-  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, waveAt, wrap,
+  BEAT, REACH, beamAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
   type Act, type Fight, type Flat, type Mark, type Stand,
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
@@ -170,7 +170,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
           const p = f.aim!, m = mine(), d = Math.hypot(m.feet.x - p.x, m.feet.z - p.z);
           sound('slam', { ...p, y: 0.5 }, 0.55, 110); quake(p, 2.6);
           puff('slam', { ...p, y: 0.2 }, REACH.slam + 2); feel.crashes(toWorld(p), d);
-          if (!m.on && m.feet.y < 3.5 && d < REACH.slam) { hurt(HURT.slam, 'slam', p); knock(m, p); }
+          // Out to the side, or the claw that lies there now would lie on them; its arm costs whoever ran in under it less than its mark.
+          const off = underClaw(f, m.feet);
+          if (!m.on && m.feet.y < 3.5 && (d < REACH.slam || off.under)) { hurt(d < REACH.slam ? HURT.slam : HURT.foot, 'slam', p); knock(m, { x: m.feet.x - off.x, z: m.feet.z - off.z }); }
         }],
       ];
       case 'sweep': return [[0.2, () => sound('crabRoar', face(), 1.35, 90)], [B.sweep.from, () => sound('swing:heavy', face(), 0.4, 80)]];

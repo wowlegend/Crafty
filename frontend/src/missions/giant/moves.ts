@@ -93,6 +93,16 @@ export function standAt(f: Fight, s: number, out: Stand = { x: 0, z: 0, yaw: 0 }
 export const toStance = (p: Flat, at: Stand): Flat => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(at.yaw), n = Math.sin(at.yaw); return { x: x * c - z * n, z: x * n + z * c }; };
 export const fromStance = (p: Flat, at: Stand): Flat => { const c = Math.cos(at.yaw), n = Math.sin(at.yaw); return { x: at.x + p.x * c + p.z * n, z: at.z - p.x * n + p.z * c }; };
 
+/** Where an arm that strikes joins the body, in the stance's frame. */
+export const shoulder = (arm: 0 | 1): Flat => ({ x: arm ? -15 : 15, z: 19.5 });
+/** Which way off its line is out from under the claw that falls on `f.aim`, for `p` in the arena's frame, and whether it falls on them:
+ *  it lies aslant, and from ten metres behind its tip on there is room under it. */
+export function underClaw(f: Fight, p: Flat): { x: number; z: number; under: boolean } {
+  const from = fromStance(shoulder(f.arm), f.at), to = f.aim!, dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const x = to.x - p.x, z = to.z - p.z, back = x * ux + z * uz, aside = z * ux - x * uz, k = aside < 0 ? -1 : 1;
+  return { x: uz * k, z: -ux * k, under: back > 0 && back < 10 && Math.abs(aside) < 3.4 };
+}
+
 /** A strike that lands on one spot at one moment, for the mark that warns of it: `lead` seconds from the warning to the blow. */
 export interface Mark { kind: 'slam' | 'rock' | 'bolt'; x: number; z: number; r: number; at: number; lead: number }
 export function marksOf(f: Fight, out: Mark[] = []): Mark[] {
@@ -168,7 +178,7 @@ function takeArm(a: ArmPose, r: Reach, side: number, k: number): void {
 /** The claw that comes down on `p` (the stance's frame) and lies there: nearly straight from the shoulder, its broad side to the sky's side,
  *  so its back is a road up. */
 function strikeArm(a: ArmPose, p: Flat, y: number, side: number, k: number): void {
-  const sx = 15 * side, sz = 19.5, dx = p.x - sx, dz = p.z - sz, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const { x: sx, z: sz } = shoulder(side < 0 ? 1 : 0), dx = p.x - sx, dz = p.z - sz, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
   const down = 0.42, flat = Math.sqrt(1 - down * down);
   blend(a.wrist, p.x - ux * flat * 12.2, y + down * 12.2, p.z - uz * flat * 12.2, k);
   blend(a.dir, ux * flat, -down, uz * flat, k);
