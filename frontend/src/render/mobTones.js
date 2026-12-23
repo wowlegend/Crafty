@@ -21,15 +21,3 @@ export function mobTones(hex) {
 /** A hostile's eyes: red at 1.25x the bloom threshold's luminance. Through the Neutral tone map the core reads hot
  *  red-pink, about sRGB (0.99, 0.58, 0.58), with a red halo. */
 export const HOSTILE_EYE = new THREE.Color('#ff0000').multiplyScalar(hdrGain('#ff0000', BLOOM_THRESHOLD, 1.25));
-/** A blood monster's eyes: the same red, twice as far over the threshold, so the halo carries across the field on the one
- *  night the whole sky is red. */
-export const BLOOD_EYE = new THREE.Color('#ff0c08').multiplyScalar(hdrGain('#ff0c08', BLOOM_THRESHOLD, 2.4));
-// The same red on a body whose glow is a skin of embers, not a pair of eyes: at the eyes' strength it would be a lamp.
-const BLOOD_EMBERS = new THREE.Color('#ff1408').multiplyScalar(hdrGain('#ff1408', BLOOM_THRESHOLD, 0.7));
-/** What lights the glow a blood monster of `type` is painted with. */
-export const bloodGlow = (type) => (type === 'emberhusk' ? BLOOD_EMBERS : BLOOD_EYE);
-/** What a blood monster's painted body is washed with: its own colours, darker and toward wine. */
-export const BLOOD_COAT = '#c48e98';
-const _coat = new THREE.Color(BLOOD_COAT);
-/** A box body's colour under that wash, as sRGB hex. */
-export const bloodCoat = (hex) => `#${new THREE.Color(hex).multiply(_coat).getHexString()}`;

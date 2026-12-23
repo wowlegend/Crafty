@@ -1,5 +1,5 @@
 // bloodPay.ts — what the blood moon pays, and only for what the player beats: coins that spill out of its monsters, a whole
-// weapon crate out of each of its lords, and the count of both (game/bloodTally.ts) that the morning reads back. Hiding
+// weapon crate out of each of its lords, and the count of both (night/tally.ts) that the morning reads back. Hiding
 // until dawn pays nothing.
 //
 // The kill event fires on every friend's browser that shows the monster, so each browser pays its own player and no one
@@ -13,7 +13,7 @@ import type { Flat, Triple } from '../types/place.ts';
 import { EVENTS, type Events, type on } from '../game/eventBus.ts';
 import { isBloodRank } from '../game/eliteRank.js';
 import { killCoins } from '../game/killCoins.js';
-import { tallied } from '../game/bloodTally.ts';
+import { tallied } from './tally.ts';
 
 interface Deps {
   getState: () => GameState;

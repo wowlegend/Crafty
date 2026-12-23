@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { sampleMood, makeSkyFrame } from '../../src/render/mood.js';
-import { bloodRamp } from '../../src/render/bloodSky.ts';
+import { bloodRamp, installBloodSky } from '../../src/render/bloodSky.ts';
 import { linearLuminance } from '../../src/render/hdrGain.js';
 import { RIM } from '../../src/render/characterStyle.js';
 import { displayed, oklch, stoneFaceUnder } from './_lightModel.js';
@@ -13,6 +13,7 @@ import { displayed, oklch, stoneFaceUnder } from './_lightModel.js';
 const VISIBLE_STEP = 0.02; // one just-visible difference in OKLab
 const NIGHT = [0.53, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.94];
 const GROUND = { stone: '#8C8C8C', grass: '#4a7a2e', dirt: '#7a5a3c', snow: '#e8eef4', skin: '#7fa070' };
+installBloodSky();
 type Frame = ReturnType<typeof makeSkyFrame>;
 // A frame each, so two nights can be held side by side.
 const held = (f: number, blood: number, mood = 0): Frame => sampleMood(mood, f, makeSkyFrame(), blood);

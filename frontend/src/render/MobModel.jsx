@@ -19,10 +19,9 @@ import { MobToonMaterial } from './MobToonMaterial';
 import { OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { mobLook, applyMobLook } from './feedbackGrammar.js';
-import { mobTones, bloodCoat, BLOOD_EYE, HOSTILE_EYE } from './mobTones.js';
-import { drawnFeatures, rankStature } from '../night/eliteLook.js';
-import { MobFeature } from './MobFeature.tsx';
-import { isBloodRank } from '../game/eliteRank.js';
+import { mobTones, HOSTILE_EYE } from './mobTones.js';
+import { rankStature } from '../night/eliteLook.js';
+import { featureColor, mobFeatures } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
@@ -63,16 +62,13 @@ const MobModel = React.memo(({ entity }) => {
 
   // Mob-distinctness T3: per-type silhouette feature boxes (pure game/mobFeatures), derived from the
   // body dims. Empty for unfeatured types (pig, spider) -> zero render change for them.
-  // An elite's crest and a captain's banner join them (src/night/eliteLook.js); `entity.elite` is set at spawn.
   const features = useMemo(
-    () => drawnFeatures(entity.type, entity.elite, { bodyW, bodyH, bodyD, headW, headH, headD }),
-    [entity.type, entity.elite, bodyW, bodyH, bodyD, headW, headH, headD],
+    () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
+    [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
   );
 
   // Two more tones on parts the mob already has (render/mobTones.js): a lighter head, darker legs.
-  const blood = isBloodRank(entity.elite); // the blood moon's own: a coat washed toward wine, hotter eyes
-  const coat = blood ? bloodCoat(entity.color) : entity.color;
-  const tones = useMemo(() => mobTones(coat), [coat]);
+  const tones = useMemo(() => mobTones(entity.color), [entity.color]);
 
   const qualityTier = useGameStore(state => state.qualityTier) || 'low';
   const q = TIERS[qualityTier] || TIERS.low;
@@ -300,7 +296,13 @@ const MobModel = React.memo(({ entity }) => {
     }
   });
 
-  const featureMesh = (f, i) => <MobFeature key={`feat-${i}`} f={f} coat={coat} outline={!!q.charOutline} />;
+  const featureMesh = (f, i) => (
+    <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
+      <boxGeometry args={f.box} />
+      <MobToonMaterial color={featureColor(f.tone, entity.color)} />
+      {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+    </mesh>
+  );
 
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
@@ -326,7 +328,7 @@ const MobModel = React.memo(({ entity }) => {
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
-          <MobToonMaterial color={coat} />
+          <MobToonMaterial color={entity.color} />
           {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </mesh>
         {/* Head */}
@@ -340,11 +342,11 @@ const MobModel = React.memo(({ entity }) => {
           <>
             <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={blood ? BLOOD_EYE : HOSTILE_EYE} />
+              <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
             <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={blood ? BLOOD_EYE : HOSTILE_EYE} />
+              <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
           </>
         )}
