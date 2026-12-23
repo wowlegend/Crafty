@@ -1,0 +1,96 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.0377000000000116,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost"
+   },
+   "game": 25.74,
+   "real": 9.424,
+   "did": {
+    "steps": 780,
+    "swings": 20,
+    "casts": 7,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 155
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 73,
+    "at": "11",
+    "left": 16
+   },
+   "game": 0.66,
+   "real": 0.15930000000001746,
+   "did": {
+    "steps": 20,
+    "metres": 4
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Everfrost"
+   },
+   "game": 9.207,
+   "real": 2.146,
+   "did": {
+    "steps": 279,
+    "metres": 57
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 37,
+    "steps": 73,
+    "health": 300
+   },
+   "game": 7.062,
+   "real": 1.6251999999999824,
+   "did": {
+    "steps": 214,
+    "metres": 69
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
