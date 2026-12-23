@@ -46,13 +46,15 @@ export function step(s, event, arg) {
 }
 
 /** The one thing to do next, as a line key (missions/strings.js), or null once the mission is done. `dug` says whether the
- *  sand plug has been opened. */
-export function objective(s, dug = false) {
+ *  sand plug has been opened, `inShaft` whether the player stands behind it, where high water is the way up. */
+export function objective(s, dug = false, inShaft = false) {
   if (s.done) return null;
   if (!s.seen) return 'mission.bell.go.dig';
   if (s.warden) return 'mission.bell.go.treasure';
   if (s.tolled) return 'mission.bell.go.warden';
   if (s.power) return 'mission.bell.go.toll';
-  if (!s.low) return s.tide === 2 ? 'mission.bell.go.ring' : 'mission.bell.go.bars';
+  if (dug && inShaft) return 'mission.bell.go.rise';
+  // The sand and the shaft's door are at the floor and no body dives, so high water means the bells again.
+  if (!s.low || s.tide > 0) return s.tide === 2 ? 'mission.bell.go.ring' : 'mission.bell.go.bars';
   return dug ? 'mission.bell.go.rise' : 'mission.bell.go.plug';
 }

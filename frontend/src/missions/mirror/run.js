@@ -6,7 +6,7 @@ import {
   COURT, DOORS, KEEPER, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, TREASURE, mirrorPlan,
 } from './plan.js';
 import { aimFrom, traceBeam } from './beam.js';
-import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
+import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.js';
 import { missionKit } from '../kit.js';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
@@ -130,6 +130,7 @@ export function makeMirror(deps) {
   const chestNear = () => {
     if (!near(me(), REACH_M)) return null;
     const p = kit.me(), r = record();
+    if (cellAt(mirrorPlan(), p) !== AIR) return null; // through a wall
     const by = (c) => Math.hypot(c.x - p.x, c.h + 0.6 - p.h, c.z - p.z) < 3.2;
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;

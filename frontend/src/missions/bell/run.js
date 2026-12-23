@@ -9,7 +9,7 @@ import { FRESH, objective, sanitize, step } from './rules.js';
 import {
   BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan,
 } from './plan.js';
-import { planCell } from '../blueprint.js';
+import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.js';
 import { toLocal, toWorld } from '../sites.js';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.js';
@@ -32,6 +32,8 @@ const FIRST_TOLL_MS = 45000;
 const GUARD = Object.freeze([['zombie', 4, -26], ['zombie', -4, -15], ['skeleton', 6, -15]]);
 export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } });
 
+/** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
+const inRooms = (p) => cellAt(bellPlan(), p) !== UNTOUCHED;
 const inBox = (v, p, pad = 0) => p.x >= v.x[0] - pad && p.x < v.x[1] + pad && p.z >= v.z[0] - pad && p.z < v.z[1] + pad;
 
 export function makeBell({ getState, setState, methods, sites, mobs, remove, now, deny = () => {} }) {
@@ -267,6 +269,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     const at = me();
     if (!near(at, 60)) return null;
     const p = local(at.x, at.y, at.z), r = record();
+    if (cellAt(bellPlan(), p) !== AIR) return null; // in the rock beside the room: the wall is between
     const by = (c) => Math.hypot(c.x - p.x, c.h + 0.6 - p.h, c.z - p.z) < USE_M;
     if (!r.power && by(POWER_CHEST)) return 'power';
     return r.warden && !r.done && by(TREASURE) ? 'treasure' : null;
@@ -293,7 +296,11 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     rungAt: (key) => rungAt[key],
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
-    goal: () => (chestNear() ? 'mission.open' : objective(record(), dug())),
+    goal() {
+      if (chestNear()) return 'mission.open';
+      const at = me(), p = near(at, 60) ? local(at.x, at.y, at.z) : null;
+      return objective(record(), dug(), !!p && (inBox(WATER.shaft, p) || inBox(WATER.shelf, p)));
+    },
 
     waterFace(x, y, z) {
       if (!near({ x, z }, 60)) return null;
@@ -357,7 +364,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
 
     riseAt(fell) {
       const s = site();
-      if (!s || !record().seen || record().done || !near(fell, 60) || fell.y > s.y - 2) return null;
+      if (!s || !record().seen || record().done || !near(fell, 60) || fell.y > s.y - 2 || !inRooms(local(fell.x, fell.y, fell.z))) return null;
       const w = toWorld(s, 0.5, 5.5);
       return { kind: 'mission', x: w.x, z: w.z, y: s.y - 3 };
     },
@@ -394,7 +401,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
         guarded = false;
         return;
       }
-      const inside = all.filter((p) => p.alive && near(p, 60)).map((p) => local(p.x, p.y, p.z)).filter((p) => p.h < LAND_H - 6 && p.h > -2 && p.z < -8);
+      const inside = all.filter((p) => p.alive && near(p, 60)).map((p) => local(p.x, p.y, p.z)).filter((p) => p.h < LAND_H - 6 && p.z < -8 && inRooms(p));
       if (inside.length && !r.seen) ask('seen');
       if (r.tide > 0 && !r.tolled) guarded = false;
       const dry = face === null || face < 0.4;
