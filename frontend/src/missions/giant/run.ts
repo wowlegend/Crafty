@@ -454,7 +454,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   function changedTo(before: GiantStory, after: GiantStory) {
     const won = (k: 'heard' | 'seen' | 'done' | 'open') => after[k] && !before[k];
-    if (won('heard') && !after.seen) getState().addNotification?.('mission.giant.heard', 'quest');
+    if (won('heard') && !after.seen) kit.announce();
     if (won('seen') && !after.woke) kit.card('mission.giant.card.seen');
     if (after.broken > before.broken && !after.open && kit.here()) { kit.pay({ xp: 120 }); kit.say(`mission.giant.said.left.${(3 - after.broken) as 0 | 1 | 2}`); }
     if (won('open')) { kit.pay({ xp: 300 }); if (kit.here()) setState({ missionCard: { id: 'mission.giant.card.won', at: now(), grand: true } }); }
