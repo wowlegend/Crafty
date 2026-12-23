@@ -1,0 +1,7 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   first fight (25 s played in 6 s) {"weapon":"Everfrost"} {"steps":746,"swings":13,"casts":7,"dodges":3,"roars":1,"jumps":1,"metres":101}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":67,"at":"9","left":16} {"steps":29,"metres":7}
+ok   mine and forge (9 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Everfrost"} {"steps":281,"metres":51}
+ok   watchtower (7 s played in 1 s) {"metres":31,"steps":61,"health":280} {"steps":212,"metres":65}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.2 min
