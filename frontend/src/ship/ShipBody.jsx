@@ -5,6 +5,9 @@
 //   set      0..1  how far her sails are raised        fill    0..1  how full of wind they stand
 //   side    -1..1  where the boom swings (+1 starboard) wheel  radians  rudder  radians (+ its tail to starboard)
 //   gunYaw, gunPitch  radians (+ to port, + up)          recoil  0..1    night  0..1 how bright her lamps burn
+//   sails    0..5  the suit of sails she wears (sailClothPicture.ts SAILS; left out, her own)
+// With `ghost` she is the ghost ship: the same ship in sea-green light, her sails in rags. Two more numbers are read then:
+//   ghost    0..1  how much of her is here (left out, all)  sink  0..1  going under: she flares and is gone (whoever places her tilts and lowers her)
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
@@ -26,24 +29,25 @@ export function preloadShip() {
   return assets;
 }
 
-export function ShipBody({ look }) {
+/** @param {{ look: Record<string, number>, ghost?: boolean }} props */
+export function ShipBody({ look, ghost = false }) {
   const [ship, setShip] = useState(null);
   const lamp = useRef(null);
   useEffect(() => {
     let gone = false, made = null;
-    preloadShip().then((a) => { if (gone) return; made = makeShip(a); setShip(made); }).catch((err) => console.warn('the ship did not load', err));
+    preloadShip().then((a) => { if (gone) return; made = makeShip(a, { ghost }); setShip(made); }).catch((err) => console.warn('the ship did not load', err));
     return () => { gone = true; made?.dispose(); };
-  }, []);
+  }, [ghost]);
   useFrame(() => {
     if (!ship) return;
     ship.pose(look, worldNow() / 1000);
-    if (lamp.current) lamp.current.intensity = look.night * 9;
+    if (lamp.current) lamp.current.intensity = ghost ? (5 + 13 * look.night) * (look.ghost ?? 1) * (1 - (look.sink ?? 0)) : look.night * 9;
   });
   if (!ship) return null;
   return (
     <>
       <primitive object={ship.group} />
-      <PooledLight ref={lamp} position={[0, 4.7, 8.1]} color="#ffb258" intensity={0} distance={13} decay={1.7} />
+      <PooledLight ref={lamp} position={ghost ? [0, 3.4, 0.5] : [0, 4.7, 8.1]} color={ghost ? '#5cf0c0' : '#ffb258'} intensity={0} distance={ghost ? 22 : 13} decay={1.7} />
     </>
   );
 }
