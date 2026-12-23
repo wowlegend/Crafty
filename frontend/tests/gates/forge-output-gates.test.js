@@ -2,12 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
-import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
+import { RELICS, RELIC_MAX_TIER, wornAdds } from '../../src/game/relics.js';
 import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { ITEMS, NAME_TO_ID, CURRENCY_KEYS, isDeliverableKey } from '../../src/data/items.js';
 import { BLOCK_TYPES } from '../../src/world/Blocks.js';
 import { idForBlock } from '../../src/world/blockIds.js';
-import { foldVerbMods, VERB_BASE } from '../../src/game/verbMods.js';
 
 // A PURCHASE THAT DELIVERS NOTHING (DECISIONS 2026-10-29 items 60-64: the Forge sells nothing that does nothing).
 //
@@ -66,9 +65,8 @@ describe('every Forge offer gives a thing the game uses', () => {
     for (const o of tempers) {
       const key = RELICS[o.give]?.mod.key;
       expect(key, `${o.give} is not a relic`).toBeTruthy();
-      const before = foldVerbMods({}, o.give, o.tier - 1)[key];
-      const after = foldVerbMods({}, o.give, o.tier)[key];
-      expect(Math.abs(after - VERB_BASE[key]), `${o.give} tier ${o.tier} changes nothing over tier ${o.tier - 1}`).toBeGreaterThan(Math.abs(before - VERB_BASE[key]));
+      const adds = (tier) => Math.abs(wornAdds({ equipment: { relic: o.give }, relicTiers: { [o.give]: tier } }, key));
+      expect(adds(o.tier), `${o.give} tier ${o.tier} changes nothing over tier ${o.tier - 1}`).toBeGreaterThan(adds(o.tier - 1));
     }
   });
 

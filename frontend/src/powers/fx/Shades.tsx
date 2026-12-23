@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { BONES, HIP_M, makeHero, useHero } from '../../net/ui/heroBody.tsx';
+import { useOwnHero } from '../../game/heroes.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { TINT } from './draw.ts';
 import { shades, type Shade } from '../fields.ts';
@@ -32,7 +33,7 @@ function poseOf(s: Shade, now: number) {
 }
 
 export function Shades() {
-  const gltf = useHero(0);
+  const gltf = useHero(useOwnHero((o) => o.hero));
   const bodies = useMemo(() => (gltf ? Array.from({ length: MOST }, () => {
     const hero = makeHero(gltf, '#ffffff'), material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: true });
     const skin = new THREE.SkinnedMesh(hero.geometry, material);

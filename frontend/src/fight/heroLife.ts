@@ -8,9 +8,6 @@ import type { Fighter } from './fighter.ts';
 import type { Deed } from './playerFight.ts';
 import type { Move } from './types.ts';
 
-/** The clip a spell is thrown with (motion/packs/hero-cast). */
-export const HERO_SPELL: Readonly<Record<string, string>> = { fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' };
-
 export class HeroLife {
   readonly body: LivingBody;
   private readonly bend: Bend;

@@ -10,8 +10,8 @@ import { addTrauma, traumaFromWeight, decayTrauma } from './trauma.ts';
  *
  * And it bought nothing. The ONLY reader is the player controller's useFrame, which already read it
  * transiently via `getState()`; no component ever subscribed, and it was never persisted. So the value has
- * no business being in the store at all. This is the same single-slot transient shape as hurlChannel and
- * elemancerChannel — no React, no store, no per-frame allocation.
+ * no business being in the store at all. This is a single-slot transient —
+ * no React, no store, no per-frame allocation.
  *
  * The store still exposes `triggerCameraShake` / `decayCameraShake` as thin delegates, so the eight
  * producers keep calling exactly what they called before. What changed is that neither one writes state.
