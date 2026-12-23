@@ -30,5 +30,5 @@ export function Glitter({ count, at, spread, size, color = '#fff0b8' }: { count:
     }
     it.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={ref} args={[quad, material, count]} frustumCulled={false} renderOrder={3} dispose={null} />;
+  return <instancedMesh ref={ref} args={[quad, material, count]} frustumCulled={false} renderOrder={13} dispose={null} />;
 }

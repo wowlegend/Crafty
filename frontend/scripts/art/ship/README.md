@@ -17,7 +17,9 @@ The player's pirate sloop, written in numbers: no modelling program, a rebuild i
   white; `kit.mjs` lays every face on a row and tints it by vertex colour, with the shade of the sky it sees baked in. So a new part
   costs triangles and no draw call. The glass is a second material, the four cloths a third.
 - **Files:** `hull.mjs` her skin as one formula, `ship.mjs` every part, `kit.mjs` boxes, turned work, ropes, mouldings, plates and clay
-  with smooth normals, `build.mjs` the shade and the GLB (meshopt-packed; its colours are square roots, `shipModel.js` undoes both).
+  with smooth normals, `pack.mjs` the shade and the GLB (meshopt-packed; its colours are square roots, `shipModel.js` undoes both), which
+  `../maps/` uses too.
   Rays and packing use three-mesh-bvh and meshoptimizer, which come with drei and three's types.
-- **The sails** are not in the file: `src/ship/sailCloth.js` moves them each frame. Their picture is `sails-color.webp`, a box each (`BOX`).
+- **The sails** are not in the file: `src/ship/sailCloth.js` moves them each frame. Their picture is `sails-color.webp`, a box each (`BOX`);
+  `src/ship/sailClothPicture.ts` paints five more suits, and a ghost's rags, from it in memory.
 - `AUDIT=1 node .../build.mjs` counts triangles by part.

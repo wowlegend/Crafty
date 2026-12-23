@@ -66,8 +66,9 @@ export function EyeFire({ lit, gold = false }: { lit: boolean; gold?: boolean })
     <>
       {parts && <mesh geometry={parts.shape('basket')} material={parts.solid} castShadow receiveShadow dispose={null} />}
       {parts && <mesh geometry={parts.shape('coals')} material={made.coal} dispose={null} />}
-      <instancedMesh ref={fire} args={[made.quad, made.flame, TONGUES + SPARKS]} frustumCulled={false} renderOrder={4} visible={false} dispose={null} />
-      <mesh ref={halo} geometry={made.flat} material={made.haze} position={[0, 3.4, 0]} renderOrder={3} visible={false} dispose={null} />
+      {/* Over the fog bank, which is drawn at 9 to 12: a fire shines through fog, and fog behind it must not lie on it. */}
+      <instancedMesh ref={fire} args={[made.quad, made.flame, TONGUES + SPARKS]} frustumCulled={false} renderOrder={15} visible={false} dispose={null} />
+      <mesh ref={halo} geometry={made.flat} material={made.haze} position={[0, 3.4, 0]} renderOrder={14} visible={false} dispose={null} />
       <PooledLight ref={light} position={[0, 3.7, 0]} color="#9dffa0" intensity={0} distance={24} decay={1.7} />
     </>
   );

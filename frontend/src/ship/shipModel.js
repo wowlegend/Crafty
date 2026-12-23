@@ -113,7 +113,7 @@ function stretch(m, i, ax, ay, az, bx, by, bz, r) {
   e[o + 12] = ax; e[o + 13] = ay; e[o + 14] = az; e[o + 15] = 1;
 }
 
-const GHOST = { wood: '#9fe6d0', light: '#46e0ae', cloth: '#8dffdc', lamp: '#b8ffe6' };
+const GHOST = { wood: '#74d8bc', light: '#3fe0a8', cloth: '#8dffdc', lamp: '#b8ffe6' };
 /** A ghost of her: the same timbers in the green of deep water, lit from inside themselves, thinning toward the keel and the
  *  mastheads. How much of her there is lies in each corner's alpha, so both renderers draw it with no shader of their own. */
 function ghostOf(assets) {
@@ -123,8 +123,8 @@ function ghostOf(assets) {
     const own = g.clone(), p = g.getAttribute('position'), c = g.getAttribute('color'), out = new Uint16Array(p.count * 4);
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) + at[1], z = p.getZ(i) + at[2], grey = 0.3 * c.getX(i) + 0.55 * c.getY(i) + 0.15 * c.getZ(i);
-      for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.min(65535, (grey * 0.75 + c.getComponent(i, k) * 0.25) * 1.5 * 65535);
-      out[i * 4 + 3] = 65535 * (0.12 + 0.8 * ease(y, -1, 2.2)) * (1 - 0.45 * ease(y, 9, 16)) * (1 - 0.35 * ease(Math.abs(z), 6.5, 12));
+      for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.min(65535, (grey * 0.75 + c.getComponent(i, k) * 0.25) * 1.25 * 65535);
+      out[i * 4 + 3] = 65535 * (0.3 + 0.68 * ease(y, -0.9, 1.6)) * (1 - 0.28 * ease(y, 9, 16)) * (1 - 0.22 * ease(Math.abs(z), 7, 12));
     }
     own.setAttribute('color', new THREE.BufferAttribute(out, 4, true));
     geometry[name] = { geometry: own, at };
