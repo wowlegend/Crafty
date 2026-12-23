@@ -1,0 +1,29 @@
+// The news: one stack of notices (ui/notifications.js), the newest few, each a strip of night at the left edge that fades
+// before it reaches the middle.
+import React from 'react';
+import { m, AnimatePresence } from 'framer-motion';
+import { useT } from '../../i18n/i18n.js';
+import { Icon, Toast } from '../primitives/index.js';
+import { notificationText } from '../notifications.js';
+
+const STATUS = { quest: 'success', achievement: 'success', reward: 'success', success: 'success', loot: 'info', info: 'info', warn: 'warn', warning: 'warn', danger: 'danger' };
+const ICON = { achievement: 'trophy', quest: 'check', reward: 'gift', loot: 'gift', warn: 'warning', warning: 'warning', danger: 'skull', success: 'check', info: 'sparkles' };
+
+export const NotificationStack = React.memo(({ notifications, max = 4 }) => {
+  const t = useT();
+  return (
+    <div data-testid="notification-stack" className="news">
+      <AnimatePresence mode="popLayout">
+        {notifications.slice(-max).map((n) => (
+          <m.div key={n.id} layout="position" data-testid="notification" data-notification-key={n.key || ''} data-notification-id={n.id}
+            initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+            <Toast status={STATUS[n.type] || 'info'} display="flex" pad="">
+              <Icon name={ICON[n.type] || 'sparkles'} size={20} />
+              <span>{notificationText(n, t)}</span>
+            </Toast>
+          </m.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+});
