@@ -11,7 +11,7 @@ const dist = (g, px, pz) => Math.hypot(g.targetX - px, g.targetZ - pz);
 /**
  * C5/Q25 — HOW a mob approaches, as data. Five of seven hostiles shared one movement.
  *
- * `ai.worker.js` had exactly two typed arms, `skeleton` (archery) and `spider` (leap); zombie,
+ * `ai.worker.ts` had exactly two typed arms, `skeleton` (archery) and `spider` (leap); zombie,
  * skitterling, duskhound, moss_brute and emberhusk all fell through to beeline-and-bonk. The archetype
  * table had already moved the per-type NUMBERS and its own docblock named this as the next slice — "a
  * brute that shoulders through, a hound that flanks" — but the distinctions it draws do not survive

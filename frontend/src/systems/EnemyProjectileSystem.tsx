@@ -3,38 +3,33 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { stepEnemyProjectiles, arrowLaunch } from '../game/enemyProjectiles.js';
-import { worldDelta } from '../game/worldClock.js';
-import { playerSensePoint } from './playerSensePoint.js';
-import { makeSegmentProbe } from '../world/segmentProbe.js';
+import { stepEnemyProjectiles, arrowLaunch, type Arrow } from '../game/enemyProjectiles.ts';
+import { worldDelta } from '../game/worldClock.ts';
+import { playerSensePoint } from './playerSensePoint.ts';
+import { makeSegmentProbe, type Blocked } from '../world/segmentProbe.ts';
 
-const _hitPoint = { x: 0, y: 0, z: 0 };
+const _hitPoint = new THREE.Vector3();
 
-// EnemyProjectileSystem -- ranged-mob projectiles. Extracted VERBATIM from SimplifiedNPCSystem.jsx
-// (v6 de-monolith A1.2); behavior unchanged. Self-contained: only top-level imports, no shared
-// module-local state from the former host file.
-//
-// GLI fix (STATE-REVIEW-2026-06-10 BLOCKING #1): the live list is a REF mutated per frame by the
-// pure stepper (src/game/enemyProjectiles.js); React state mirrors MEMBERSHIP only (spawn /
-// expire / hit), so this component re-renders on transitions, never at render rate. Mesh
-// positions are written transiently each frame below (same pattern as EnhancedMagicSystem).
 /**
+ * The archers' arrows. The live list is a ref the stepper moves each frame (game/enemyProjectiles.ts); React holds only
+ * which arrows there are, so this renders when one comes or goes and never at the frame rate.
+ *
  * `blocked(a, b)` says whether solid ground lies between two points; without it (a scene with no physics world) arrows
  * fly through everything, as a test of the flight alone wants.
  */
-export const EnemyProjectileSystem = ({ blocked = null }) => {
-  const liveRef = useRef([]);
-  const meshRefs = useRef(new Map());
-  const [rendered, setRendered] = useState([]);
+export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | null }) => {
+  const liveRef = useRef<Arrow[]>([]);
+  const meshRefs = useRef(new Map<number, THREE.Mesh>());
+  const [rendered, setRendered] = useState<Arrow[]>([]);
   const projectileId = useRef(0);
   const { camera } = useThree();
 
   useEffect(() => {
-    useGameStore.setState({ spawnEnemyProjectile: (pos, target) => {
+    useGameStore.setState({ spawnEnemyProjectile: (pos, target, { damage, key }) => {
         const shot = arrowLaunch(pos, target, blocked);
         if (!shot) return false;
         liveRef.current.push({
-            id: projectileId.current++,
+            id: projectileId.current++, damage, key,
             position: new THREE.Vector3(shot.origin.x, shot.origin.y, shot.origin.z),
             velocity: new THREE.Vector3(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(0.4),
             age: 0
@@ -52,8 +47,8 @@ export const EnemyProjectileSystem = ({ blocked = null }) => {
     // A bolt is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
     const { survivors, landed } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
     if (landed.length > 0) {
-      const damagePlayer = useGameStore.getState().damagePlayer;
-      if (damagePlayer) for (const from of landed) damagePlayer(15, 'projectile', from);
+      const { damagePlayer } = useGameStore.getState();
+      for (const { arrow, from } of landed) damagePlayer(arrow.damage, 'projectile', from, arrow.key);
     }
     if (survivors.length !== list.length) {
       liveRef.current = survivors;
