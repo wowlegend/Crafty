@@ -317,5 +317,7 @@ export const ZH_STRINGS = {
   'credits.font_smiley': '得意黑 / Smiley Sans',
   'credits.font_puhuiti': '阿里巴巴普惠体 / Alibaba PuHuiTi 3.0',
   'credits.license_free_commercial': '免费商用',
+  'credits.sounds_heading': '音效',
+  'credits.sounds_note': '由 Leon Lin 的 earshot 混制，源自公有领域录音。',
   'credits.built_with': '基于 React 与 Three.js 构建。',
 };

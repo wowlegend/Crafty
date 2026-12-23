@@ -8,6 +8,8 @@ import { useGameStore } from './store/useGameStore';
 import { ambienceAt } from './audio/biomeAmbience.js';
 import { subscribeEventSounds } from './audio/soundEvents.js';
 import { installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
+import { pickVoice, breakVoice, placeVoice } from './audio/voicePick.js';
+import { isCaptureMode } from './devtest/captureMode';
 
 // Procedural music gain. 0 = the synthPad chords + arpeggiator are MUTED (Kevin disliked the procedural
 // music) in favour of the ElevenLabs tracks played by ui/MusicPlayer.jsx. The biome-ambience wind bed is a
@@ -61,6 +63,7 @@ export const SoundProvider = ({ children }) => {
   // SFX overhaul: cache for the single master bus + limiter (audio/masterBus.js). Stores { ctx, input }
   // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
   const masterBusRef = useRef(null);
+  const recordedFor = useRef(null); // the context the recorded bank was asked for on
 
   // Subscribe reactively to hostile counts and boss state for dynamic soundtrack scaling
   const activeHostiles = useGameStore(state => state.activeHostilesCount) || 0;
@@ -522,14 +525,15 @@ export const SoundProvider = ({ children }) => {
   // reader looking for those generators found paragraphs promising them.
 
   const playSound = (soundName, playbackRate = 1) => {
-    if (!soundEnabled || !audioContext.current || !sounds.current[soundName]) return;
+    const voice = soundEnabled && audioContext.current ? pickVoice(sounds.current, soundName) : null;
+    if (!voice) return;
 
     try {
       const source = audioContext.current.createBufferSource();
       const gainNode = audioContext.current.createGain();
 
-      source.buffer = sounds.current[soundName];
-      source.playbackRate.value = playbackRate;
+      source.buffer = voice.buffer;
+      source.playbackRate.value = playbackRate * voice.rate;
       gainNode.gain.value = volume;
 
       source.connect(gainNode);
@@ -550,7 +554,21 @@ export const SoundProvider = ({ children }) => {
   // is off -- so without this a music-off player kept a suspended ctx and ALL SFX were silently dropped.
   // Idempotent (acts only on a context that is not running) -> safe to call on every gesture; capture-safe (no ctx
   // in capture -> no-op).
-  const resumeAudio = () => wakeContext(audioContext.current);
+  const resumeAudio = () => {
+    wakeContext(audioContext.current);
+    primeRecordedVoices();
+  };
+
+  // The recorded bank comes with the first gesture, so boot and the title carry none of its half megabyte. `?sfx=synth`
+  // keeps the synth voices, to hear one against the other.
+  const primeRecordedVoices = () => {
+    const ctx = audioContext.current;
+    if (!ctx || recordedFor.current === ctx || isCaptureMode() || /[?&]sfx=synth(?:&|$)/.test(window.location.search)) return;
+    recordedFor.current = ctx;
+    import('./audio/recordedVoices.js')
+      .then((m) => m.loadRecordedVoices(ctx, sounds.current))
+      .catch(() => { /* the synth voices play on */ });
+  };
 
   const playBackgroundMusic = () => {
     startSynthPad();
@@ -584,15 +602,14 @@ export const useGameSounds = () => {
   const spatialTrigger = useGameStore(state => state.playSpatialSound);
 
   return {
-    playBlockPlace: (pos, type = 'grass') => {
-      const rate = type === 'stone' || type === 'cobblestone' ? 0.7 : type === 'wood' ? 1.2 : 1;
-      if (spatialTrigger && pos) spatialTrigger('blockPlace', pos, rate);
-      else playSound('blockPlace', rate);
+    // `block` is the block's name or its engine id.
+    playBlockPlace: (pos, block) => {
+      if (spatialTrigger && pos) spatialTrigger(placeVoice(block), pos);
+      else playSound(placeVoice(block));
     },
-    playBlockBreak: (pos, type = 'grass') => {
-      const rate = type === 'stone' || type === 'cobblestone' ? 0.6 : type === 'wood' ? 1.3 : 0.9;
-      if (spatialTrigger && pos) spatialTrigger('blockBreak', pos, rate);
-      else playSound('blockBreak', rate);
+    playBlockBreak: (pos, block) => {
+      if (spatialTrigger && pos) spatialTrigger(breakVoice(block), pos);
+      else playSound(breakVoice(block));
     },
     playPickup: () => playSound('pickup'),
     playCraft: () => playSound('craft'),
@@ -600,9 +617,8 @@ export const useGameSounds = () => {
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
-    playAttack: () => playSound('attack', 0.9 + Math.random() * 0.2),
-    playSwing: () => playSound('swing', 0.8 + Math.random() * 0.4),
-    playHit: () => playSound('hit', 0.9 + Math.random() * 0.2),
+    playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),
+    playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
     playDefeat: () => playSound('defeat'),
     // Enhanced magic sounds
     playMagicCast: () => playSound('magicCast', 0.9 + Math.random() * 0.2),

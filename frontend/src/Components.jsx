@@ -341,10 +341,8 @@ export const Player = ({ isWorldBuilt }) => {
     const shape = swingShape(step); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
-    // M6: every committed swing whooshes (playAttackSounds = swing + attack; was DEFINED-BUT-NEVER-CALLED,
-    // so connecting hits had impact but no whoosh + swings only sounded on a MISS). A hit adds the spatial
-    // 'hit' impact below; a miss is just the whoosh. Capture never runs the input path -> capture-inert.
-    store.playAttackSounds?.();
+    // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
+    store.playAttackSounds?.(!!heavy);
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
@@ -421,7 +419,7 @@ export const Player = ({ isWorldBuilt }) => {
             // sound at the boss (damageBoss plays no SFX of its own, unlike the spell
             // path) plus the same visceral crit camera-shake the mob path triggers.
             if (store.playSpatialSound) {
-              store.playSpatialSound('hit', bp, 1.1, 30);
+              store.playSpatialSound('hit:scale', bp, 1, 30);
             }
             // M6 #3: spark spray at the boss-hit point -- verb-consistency with the mob melee path (the
             // mob loop sparks via damageMob; the boss is a separate entity so a melee hit on it sparked
@@ -443,7 +441,6 @@ export const Player = ({ isWorldBuilt }) => {
         store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
         store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
       }
-      // (the swing whoosh now plays on EVERY swing via playAttackSounds above -- no miss-only sound)
     }
   }, [camera]);
 
@@ -1575,13 +1572,12 @@ export const Player = ({ isWorldBuilt }) => {
         if (time - lastStepRef.current > stride) {
           lastStepRef.current = time;
           const t = footstepTypeAt(px, pz);
-          const rate = t === 'stone' ? 0.8 : t === 'snow' ? 1.25 : t === 'sand' ? 0.95 : 1.05;
-          sStore.playSpatialSound?.('footstep', [px, camera.position.y, pz], rate, 5);
+          sStore.playSpatialSound?.(`footstep:${t}`, [px, camera.position.y, pz], 1, 5);
         }
       }
       if (isGrounded && !prevGroundedRef.current) { // landing edge -> a firmer footstep
         const t = footstepTypeAt(px, pz);
-        sStore.playSpatialSound?.('footstep', [px, camera.position.y, pz], (t === 'stone' ? 0.7 : 0.85), 8);
+        sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
         addKick(kickRef.current, KICK_PROFILES.land); // game-feel: landing dip (vertical; capture-immune via the follow-cam early-return)
       }

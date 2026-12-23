@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+/**
+ * local-eyes.mjs: look at the game from a machine with no GPU and no Playwright browser (a cloud session), on the real
+ * WebGPU renderer or on WebGL: about 20 s to stand in the world, then 20 s a shot. It is a drafting eye, not a verdict: the pixels come from
+ * SwiftShader, so read shape, colour, light and layout here, and leave frame time and the final look to look.yml.
+ *
+ * THE BROWSER. Playwright's own download host is closed to cloud sessions, so the binary comes from npm: the
+ * @sparticuz/chromium tarball (MIT), unpacked once into ~/.cache/crafty-eyes with Node's own zlib. None of the package's
+ * code runs. CRAFTY_CHROMIUM=<path> uses another binary.
+ *
+ * WEBGPU WITHOUT A GPU takes four things together (measured 2026-12-23 on Chromium 158, 4 cores): the SwiftShader
+ * adapter switch, --enable-features=Vulkan (without it the device is destroyed at once), VK_ICD_FILENAMES naming the
+ * SwiftShader driver, and LD_LIBRARY_PATH for the libraries beside the binary. Without the ICD the game's device was
+ * lost in its first second and the page drew white under a live HUD.
+ *
+ * Needs a build: `npx vite build --outDir <dir>`.
+ * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 800x500] [--frames 3]
+ *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02] [--seed N] [--query "&x=1"]
+ *   a shot is a lookbook place (scripts/visual/_lookbook.mjs) or eye:<bearing>, at a dawn-origin time of day
+ *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
+ * Exit 0 = every shot written; 3 = could not look, with the reason.
+ */
+import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { brotliDecompressSync } from 'node:zlib';
+import { serveVite, probePort } from './_serve.mjs';
+import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
+import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
+
+const PORT = probePort(import.meta.url);
+const CHROMIUM_NPM = '158.0.1';
+const CACHE = join(homedir(), '.cache', 'crafty-eyes', CHROMIUM_NPM);
+const WORLD_TIMEOUT_MS = 90000;
+
+/** The browser's path, fetched and unpacked on the first call. */
+export function localChromium(dir = CACHE) {
+  if (process.env.CRAFTY_CHROMIUM) return process.env.CRAFTY_CHROMIUM;
+  const bin = join(dir, 'chromium');
+  if (existsSync(bin)) return bin;
+  mkdirSync(dir, { recursive: true });
+  const tgz = execFileSync('npm', ['pack', `@sparticuz/chromium@${CHROMIUM_NPM}`, '--silent', '--ignore-scripts'], { cwd: dir, encoding: 'utf8' }).trim().split('\n').pop();
+  execFileSync('tar', ['xzf', tgz], { cwd: dir });
+  for (const name of ['swiftshader', 'fonts']) {
+    const tar = join(dir, `${name}.tar`);
+    writeFileSync(tar, brotliDecompressSync(readFileSync(join(dir, 'package', 'bin', `${name}.tar.br`))));
+    execFileSync('tar', ['xf', tar], { cwd: dir });
+  }
+  // Written beside and renamed, so a run stopped halfway leaves no half browser for the next to start.
+  writeFileSync(`${bin}.part`, brotliDecompressSync(readFileSync(join(dir, 'package', 'bin', 'chromium.br'))));
+  chmodSync(`${bin}.part`, 0o755);
+  renameSync(`${bin}.part`, bin);
+  return bin;
+}
+
+/** Playwright launch options for a software browser on `renderer`. */
+export function softwareLaunch(bin, renderer = 'webgpu') {
+  const dir = resolve(bin, '..');
+  const gpu = renderer === 'webgpu'
+    ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [];
+  return {
+    executablePath: bin,
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...gpu],
+    env: { ...process.env, LD_LIBRARY_PATH: dir, FONTCONFIG_PATH: dir, VK_ICD_FILENAMES: join(dir, 'vk_swiftshader_icd.json') },
+  };
+}
+
+/** PURE. "hearth@0.25,eye:120@0.5" as [{ name, place | heading, cycle }]; throws on a place nobody defined. */
+export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) {
+  return text.split(',').map((raw) => {
+    const [what, at = '0.25'] = raw.trim().split('@');
+    const cycle = Number(at);
+    if (!(cycle >= 0 && cycle < 1)) throw new RangeError(`local-eyes: "${raw}" needs a time of day from 0 to 1`);
+    const name = `${what.replace(':', '-')}-${cycle.toFixed(2)}`;
+    if (what.startsWith('eye:')) {
+      const heading = Number(what.slice(4));
+      if (!Number.isFinite(heading)) throw new RangeError(`local-eyes: "${raw}" needs a bearing in degrees`);
+      return { name, heading, cycle };
+    }
+    const place = places.find((p) => p.id === what);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing> or one of ${places.map((p) => p.id).join(', ')}`);
+    return { name, place, cycle };
+  });
+}
+
+/** Two drawn frames, so the shot shows what was just set. */
+const frames = (page, n) => page.evaluate((k) => new Promise((done) => {
+  const tick = () => { if (k-- <= 0) done(); else requestAnimationFrame(tick); };
+  tick();
+}), n);
+
+async function main() {
+  const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+  const renderer = arg('--renderer', 'webgpu');
+  const out = resolve(arg('--out', '/tmp/crafty-eyes'));
+  const [width, height] = arg('--size', '800x500').split('x').map(Number);
+  const shots = parseShots(arg('--shots', 'hearth@0.25,eye:120@0.25'));
+  const tier = arg('--tier', 'med');
+  mkdirSync(out, { recursive: true });
+  const t0 = Date.now();
+  const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
+  const server = serveVite(PORT, { preview: true, outDir: resolve(arg('--build-dir', 'build')) });
+  let browser = null;
+  try {
+    await server.waitReady();
+    browser = await chromium.launch(softwareLaunch(localChromium(), renderer));
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = new Map();
+    page.on('pageerror', (e) => { const k = String(e.message).slice(0, 160); errors.set(k, (errors.get(k) ?? 0) + 1); });
+    await page.addInitScript(initScript, initArgs());
+    await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
+    await page.evaluate((t) => window.__craftyLookbook.pinTier(t), tier);
+    await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: WORLD_TIMEOUT_MS, polling: 500 });
+    say('world built');
+    if (!(await holdActive(page)).held) throw new Error('the input gate never held live');
+    const stand = await restingBody(page);
+    say(`standing at ${JSON.stringify(stand)}`);
+    for (const s of shots) {
+      if (s.place) await page.evaluate((p) => window.__craftyLookbook.pose(p), { position: s.place.position, lookAt: s.place.lookAt });
+      else {
+        await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
+      }
+      await setCycle(page, s.cycle);
+      await frames(page, Number(arg('--frames', 3)));
+      await clearHostiles(page);
+      await setCycle(page, s.cycle);
+      await frames(page, 2);
+      await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
+      say(`${s.name}.png`);
+    }
+    const end = await info(page);
+    say(`drew with ${end.gl?.renderer ?? 'unknown'}, tier ${end.tier}, dpr ${end.gl?.dpr}`);
+    for (const [text, n] of errors) say(`page error x${n}: ${text}`);
+  } finally {
+    await server.shutdown(browser);
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().then(() => process.exit(0), (e) => { console.error(`local-eyes: COULD NOT LOOK: ${e.message}`); process.exit(3); });
+}
