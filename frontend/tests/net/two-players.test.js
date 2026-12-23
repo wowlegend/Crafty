@@ -861,10 +861,23 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     const real = friend.S().playerHealth;
     friend.S().damagePlayer(30, 'a wolf');
     expect(friend.S().playerHealth).toBe(real);
-    const swing = (way) => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, 'heavy'); };
+    const swing = (way, kind = 'heavy') => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, kind); };
     expect([swing(1), swing(-1)], 'away from them, and at them').toEqual([false, true]);
     await w.seconds(0.4);
     expect(duel(host).hearts).toEqual({ 0: 76, [me]: 100 });
+    // The host raises their guard toward the friend: a light blow leaves a quarter of itself, and a fresh guard nothing, and them open.
+    const { playerFight } = await host.page.load('/src/fight/playerFight.ts');
+    host.S().gameCamera.rotation.set(0, -Math.PI / 2, 0);
+    Object.assign(playerFight.me.guard, { up: true, since: 1e4 });
+    swing(-1, 'light'); await w.seconds(0.3);
+    expect(duel(friend)).toMatchObject({ hearts: { 0: 76 - 9 / 4 }, hit: { a: 'guard' } });
+    playerFight.me.guard.since = 0;
+    swing(-1); await w.seconds(0.3);
+    expect(duel(friend)).toMatchObject({ hearts: { 0: 76 - 9 / 4 }, hit: { a: 'parry' } });
+    playerFight.me.guard.up = false;
+    swing(-1); await w.seconds(0.3);
+    expect(duel(friend).hearts[0], 'one turned away lands no blow at once').toBe(76 - 9 / 4);
+    await w.seconds(1);
     for (let i = 0; i < 40 && duel(host)?.phase !== 'over'; i++) { swing(-1); await w.seconds(0.5); }
     await w.seconds(0.3);
     expect(duel(friend)).toMatchObject({ phase: 'over', won: me });

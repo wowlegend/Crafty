@@ -5,7 +5,9 @@ import { isPointInCone } from '../combat/cone.js';
 import { deeds } from '../game/playerDeeds.js';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
-import { ASK_M, ASK_MS, COUNT_MS, OVER_MS, ROUND_MS, answer, ask, begin, fight, leave, outside, strike, timeUp } from './duel.ts';
+import { eyeOf } from '../render/playerEye.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { BLOWS, HEARTS, OPEN_MS, ASK_M, ASK_MS, COUNT_MS, OVER_MS, ROUND_MS, answer, ask, begin, fight, leave, outside, strike, timeUp } from './duel.ts';
 import type { Battle, Blow, Duel } from './duel.ts';
 import { me, players } from './players.ts';
 import type { Player } from './players.ts';
@@ -28,9 +30,10 @@ export function createDuelRun() {
   let stage = '';
   let tickedAt = performance.now();
   const last = new Map<string, number>(); // `from to` -> when that one's last blow on that other counted: a wide swing may meet two
+  const openTill = new Map<number, number>(); // whose blow was turned away, and until when they land none
   let feltHit: Battle['hit'] = null;
 
-  const all = (): Player[] => players().map((p) => (p.self ? { ...p, dodging: !!deeds.dodging } : p));
+  const all = (): Player[] => players().map((p) => (p.self ? { ...p, dodging: !!deeds.dodging, guard: playerFight.guarding, yaw: playerFight.facing(store.getState().gameCamera ? eyeOf(store.getState().gameCamera!).rotation.y : 0) } : p));
   const write = (next: Duel | null) => { if (next !== duel()) store.setState({ duel: next }); };
 
   const offs = [
@@ -43,9 +46,11 @@ export function createDuelRun() {
     onAct('duel.hit', (a, by) => {
       const now = performance.now();
       const from = all().find((p) => p.id === by?.id), to = all().find((p) => p.id === a?.to);
+      if (now < (openTill.get(by.id) ?? 0)) return;
       const next = strike(duel(), from, to, a?.k, now - (last.get(`${by.id} ${a?.to}`) ?? -Infinity));
       if (next === duel()) return;
       last.set(`${by.id} ${a?.to}`, now);
+      if (next && next.phase !== 'ask' && next.hit?.a === 'parry') openTill.set(by.id, now + OPEN_MS);
       write(next);
     }),
     store.subscribe((s, was) => { if (s.duel !== was.duel) heard(s.duel); }),
@@ -64,7 +69,10 @@ export function createDuelRun() {
     feltHit = h;
     const to = players().find((p) => p.id === h.to), by = players().find((p) => p.id === h.by);
     if (!to || !by) return;
-    s.playSpatialSound?.('hit', [to.x, to.y - 0.5, to.z], h.k === 'heavy' ? 0.8 : 1, 30);
+    if (h.by === id && h.a === 'parry') playerFight.turnedAway(OPEN_MS);
+    if (h.to === id && playerFight.sparred({ x: by.x, y: by.y, z: by.z }, BLOWS[h.k] / HEARTS, h.k === 'heavy' || h.k === 'spell', h.a ?? null)) {
+      if (h.a) return; // held or turned: they stand where they stood
+    } else s.playSpatialSound?.(h.a ? 'parry' : 'hit', [to.x, to.y - 0.5, to.z], h.a === 'guard' ? 0.75 : h.k === 'heavy' ? 0.8 : 1, 30);
     if (h.to !== id) return;
     const dx = to.x - by.x, dz = to.z - by.z, far = Math.hypot(dx, dz) || 1, push = PUSH[h.k] ?? 7;
     s.triggerCameraShake?.(h.k === 'heavy' ? 1.6 : 0.8);

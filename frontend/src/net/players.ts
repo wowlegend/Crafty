@@ -16,6 +16,9 @@ export interface Player extends Point {
   /** Their page is out of sight, so it runs nothing. */
   away?: boolean;
   dodging?: boolean;
+  /** Which way they face, as a camera does, and their guard: 0 down, 1 up, 2 so freshly up that it turns a blow. */
+  yaw?: number;
+  guard?: number;
   /** What is left of it, 0 to 1. */
   health?: number;
   /** A friend's, as they last said; this browser's own is in the store. */

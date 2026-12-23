@@ -106,4 +106,27 @@ describe('the dragon on the leader\'s screen', () => {
     expect(Math.hypot(boss.posRef.current[0], boss.posRef.current[2] - 7), 'it circles the friend').toBeLessThan(24);
     expect(hits).toEqual([]);
   });
+
+  it('flies on while the leader looks at another tab: at the friend, never at the leader, with its moves told in time', async () => {
+    setNetRole('host');
+    // The leader stands under it, looking elsewhere (their page is away), and the friend further off.
+    const { players } = await import('../../src/net/players.js');
+    setFriends([{ id: 1, self: false, alive: true, x: 0, y: GROUND + EYE, z: -9 }], 0);
+    players()[0].away = true;
+    const told = [];
+    net.dragonMove = (m, aim, ms) => told.push([m, aim, ms]);
+    await run(2);
+    let flown = 0, was = [...boss.posRef.current];
+    for (let i = 0; i < 400; i++) {
+      await boss.beat();
+      const at = boss.posRef.current;
+      flown += Math.hypot(at[0] - was[0], at[2] - was[2]);
+      was = [...at];
+    }
+    players()[0].away = false;
+    expect(flown, 'it hung in the air').toBeGreaterThan(20);
+    expect(told.length).toBeGreaterThan(3);
+    for (const [, aim, ms] of told) { expect(aim).toEqual([0, GROUND, -9]); expect(ms).toBeGreaterThan(300); }
+    expect(hits).toEqual([]);
+  });
 });

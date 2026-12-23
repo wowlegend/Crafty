@@ -22,7 +22,7 @@ import type { Kit } from './heroKit.ts';
 import type { Great } from './dragonFoe.ts';
 import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
-import { onLanded, strike, PARRY_MS, type Landed } from './strike.ts';
+import { onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
 import type { Blow, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
@@ -215,6 +215,28 @@ export class PlayerFight {
     this.shake.kick({ fov: 5, z: 0.02 });
     // What comes next finds them open.
     this.open = { until: this.clock + 1.1, move: 'counter', who: f };
+  }
+  /** The guard as a friend's page is told it: 0 down, 1 up, 2 so freshly up that it turns a blow. */
+  get guarding(): 0 | 1 | 2 { const { up, since } = this.me.guard; return !up ? 0 : since <= PARRY_MS ? 2 : 1; }
+  /** A blow of a friendly battle reached the player, and `answer` is what the battle's own rules made of it (net/duel.ts): the body, the sound and
+   *  the view do as they do at any other. False while there is no fight to show it. */
+  sparred(from: Place, share: number, heavy: boolean, answer: 'parry' | 'guard' | null): boolean {
+    if (!this.ready) return false;
+    const { me, stranger: f } = this, p = 'x' in from ? from : { x: from[0], z: from[2] };
+    f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
+    // The word comes a moment after the guard it speaks of.
+    if (answer) { me.guard.up = true; me.guard.since = answer === 'parry' ? 0 : 1e4; me.yaw = Math.atan2(f.x - me.x, f.z - me.z); } else if (me.guard.up) me.guard.since = 1e4;
+    this.struck(null, f, share, 1, heavy ? 'heavy' : 'yes');
+    fightHurts.stood = false;
+    return true;
+  }
+  /** A friend turned this player's blow away: it leaves them open for `ms`. */
+  turnedAway(ms: number) {
+    if (!this.ready) return;
+    this.want = null;
+    this.charging = this.meant = false;
+    react(this.me, 'reel', { x: 0, y: 0, z: -1 }, ms);
+    this.shake.kick({ z: 0.05, pitch: 0.02 });
   }
   /** Knocked off their feet, and not up again: a roll is the quick way. */
   get lies() { return this.me.reaction?.kind === 'knockdown'; }
