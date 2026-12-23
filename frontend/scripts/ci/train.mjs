@@ -232,7 +232,7 @@ function arrive(i, labelled) {
   if (line[i].live) shown = Date.now();
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
-  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
+  for (const w of ['full.yml', 'robot.yml', 'pictures.yml', 'pace.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
     for (const p of car.riders) {
       seats.delete(p.number);

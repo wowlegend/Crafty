@@ -2,25 +2,24 @@ name: robot player
 
 # A robot plays the build players get, from the title on, by a keyboard and by fingers (frontend/tests/robot/run.mjs).
 #   on a pull request that touches the game: the first minutes, title to watchtower, about two minutes
-#   on main: the whole journey, about ten
+#   on main, and on a pull request with the label `robot`: the whole journey, by keys, on a tablet, on a phone, and on from
+#   an old save, about ten
 # It is information and not a landing check. When it stops, its log names the leg, what the player could not get past and
 # where they stood; the picture shows it. On a pull request that is for whoever wrote it. On main it is for the landings
 # since the last run that got through (`git log <that sha>..<this sha> --first-parent`): tell the thread whose landing
 # touched that leg's ground, or fix the leg when the game changed on purpose.
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/**', '.github/workflows/robot.yml']
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ['frontend/src/**', 'frontend/tests/robot/**', '.github/workflows/robot.yml']
-  workflow_dispatch:
+  workflow_dispatch: # the train starts it on main after a landing (scripts/ci/train.mjs)
 
 permissions:
   contents: read
 
-# On main the newest landing waits for the run under way; on a branch it takes its place.
+# On main the newest landing waits for the run under way; on a branch it takes its place. Another label stops nothing.
 concurrency:
-  group: robot-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  group: robot-${{ github.event_name }}-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'robot' && github.run_id || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
@@ -29,7 +28,8 @@ defaults:
 
 jobs:
   play:
-    name: robot · ${{ matrix.hands }}
+    if: github.event.action != 'labeled' || github.event.label.name == 'robot'
+    name: robot · ${{ matrix.who }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        hands: [keys, touch]
+        who: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'robot')) && '["keys", "touch", "phone", "save"]' || '["keys", "touch"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,8 +52,10 @@ jobs:
       #   git fetch origin refs/robot/<sha>-<hands> && git show FETCH_HEAD:log.txt    (also while it plays)
       - name: Play, and publish the log and the pictures
         env:
-          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.hands }}
-          LEGS: ${{ github.event_name == 'pull_request' && 'title,first fight,first errand,mine and forge,watchtower' || '' }}
+          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
+          HANDS: ${{ matrix.who == 'save' && 'touch' || matrix.who }}
+          LEGS: ${{ matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,watchtower' || '' }}
+          SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
         run: |
           mkdir -p robot-out
           publish() (
@@ -64,7 +66,7 @@ jobs:
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
+          node tests/robot/run.mjs --hands "$HANDS" --keep-going ${LEGS:+--legs "$LEGS"} ${SAVE:+--save "$SAVE"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
           tail -n +1 -F --pid=$robot "$RUNNER_TEMP/log.txt" &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?

@@ -6,7 +6,7 @@
  * could not get past, says what it was doing, and leaves a picture.
  *
  *   node tests/robot/run.mjs                       the whole journey, on a keyboard and mouse
- *   node tests/robot/run.mjs --hands touch         the same on a tablet
+ *   node tests/robot/run.mjs --hands touch         the same on a tablet; --hands phone, on a phone held sideways
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
  *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
@@ -81,9 +81,8 @@ async function main() {
   let browser, reached = 0, names = [];
   try {
     browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-    const context = await browser.newContext(hands === 'touch'
-      ? { viewport: { width: 1024, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' }
-      : { viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
+    const fingers = { hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+    const context = await browser.newContext({ serviceWorkers: 'block', ...{ touch: { ...fingers, viewport: { width: 1024, height: 700 } }, phone: { ...fingers, viewport: { width: 956, height: 440 } } }[hands] ?? { viewport: { width: 1280, height: 720 } } });
     const page = await context.newPage();
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
@@ -95,7 +94,7 @@ async function main() {
     }
     const open = async () => {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
-      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands, skill, seed });
+      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed });
     };
     const shoot = async (name) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
