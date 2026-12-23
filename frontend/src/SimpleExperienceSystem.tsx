@@ -8,7 +8,7 @@ import { useT } from './i18n/i18n.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 
 interface Gain { id: number; amount: number; reason: string; timestamp: number }
-interface LevelGained { id: number; level: number; timestamp: number }
+export interface LevelGained { id: number; level: number; timestamp: number }
 
 // Simple Experience System - No Runtime Errors
 export const useSimpleExperience = () => {

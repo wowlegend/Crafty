@@ -74,7 +74,7 @@ describe('a first-time player finds the controls', () => {
     expect(firstRun(), 'a fresh profile is not shown the controls card').toBe(true);
     cleanup();
     setActive(true);
-    renderHook(() => useInputManager({}, {}));
+    renderHook(() => useInputManager({}));
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', bubbles: true })); });
     expect(useGameStore.getState().showControls, 'H did not open the controls panel').toBe(true);
     cleanup();

@@ -1,7 +1,7 @@
 ---
 paths:
-  - "frontend/src/App.jsx"
-  - "frontend/src/Components.jsx"
+  - "frontend/src/App.tsx"
+  - "frontend/src/Components.tsx"
   - "frontend/src/GameScene.tsx"
   - "frontend/src/HUD.tsx"
   - "frontend/src/InputManager.tsx"
@@ -9,7 +9,7 @@ paths:
   - "frontend/src/game/keyMap.ts"
   - "frontend/src/input/**"
   - "frontend/src/ui/panelState.ts"
-  - "frontend/src/ui/TouchControls.jsx"
+  - "frontend/src/ui/TouchControls.tsx"
 ---
 # Input and pointer lock
 
@@ -26,7 +26,7 @@ Mobs keep swinging when the player's input is dead, so a player left with no inp
   `active` alone: on touch, `active` stays true behind a chest (`input-live-gates`, `player-input-live-gates`).
 - **On close, write your flag, then call `requestGameLock(useGameStore.getState())`:** it refuses while any surface is up,
   so a snapshot from before the write gets no lock (`close-relock-gates`).
-- **`active` follows the lock through one listener,** `pointerlockchange` in `Components.jsx`; on touch, `enterPlay` and
+- **`active` follows the lock through one listener,** `pointerlockchange` in `Components.tsx`; on touch, `enterPlay` and
   `TouchControls` set it. Never set it when asking for a lock: a refusal leaves clicks firing and the camera dead. A lock
   granted once a surface is up is given back there.
 - **The player's frame reads `frameIntents()`,** once, not `getInput()`: it holds the taps that began and ended between two
