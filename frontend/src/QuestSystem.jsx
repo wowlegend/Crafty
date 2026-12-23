@@ -23,7 +23,7 @@ import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
-import { toNotification, admits, hushed, TOAST_MS } from './ui/notifications.js';
+import { toNotification, admits, hushed, waits, WAIT_MS, joined, joins, lifeOf } from './ui/notifications.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -217,6 +217,8 @@ export const useQuestSystem = () => {
     // still stale for calls 2..N. The ref is what makes call 2 see call 1's unlock.
     const unlockedRef = useRef(unlockedAchievements);
     const [notifications, setNotifications] = useState([]);
+    const shown = useRef([]); // the same list, read by the next notice before React has drawn this one
+    const leaving = useRef(new Map()); // id -> the timer that takes it down
     const notifId = useRef(0);
     // R1: synchronous in-tick mirrors of the claim-relevant state (assigned in the render body below).
     const questsRef = useRef(quests);
@@ -263,18 +265,32 @@ export const useQuestSystem = () => {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
+    const waiting = useRef([]); // what a new player's first fight held back
     const addNotification = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
-        if (hushed(n, useGameStore.getState().coach)) return;
+        const { coach } = useGameStore.getState();
+        if (hushed(n, coach)) return;
+        if (waits(n, coach)) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
-        const id = notifId.current++;
-        setNotifications(prev => [...prev, { id, ...n, timestamp: now }]);
-        setTimeout(() => {
-            setNotifications(prev => prev.filter(x => x.id !== id));
-        }, TOAST_MS);
+        const twin = joins(shown.current, n);
+        const id = twin ? twin.id : notifId.current++;
+        const next = twin ? shown.current.map((x) => (x === twin ? joined(x, n) : x)) : [...shown.current, { id, ...n, timestamp: now }];
+        const show = (list) => { shown.current = list; setNotifications(list); };
+        show(next);
+        clearTimeout(leaving.current.get(id));
+        leaving.current.set(id, setTimeout(() => {
+            leaving.current.delete(id);
+            show(shown.current.filter((x) => x.id !== id));
+        }, lifeOf(n)));
     }, []);
+    const coached = useGameStore((s) => !!s.coach || s.showCrates);
+    useEffect(() => {
+        if (coached) return undefined;
+        const id = setInterval(() => { const next = waiting.current.shift(); if (next) addNotification(...next); else clearInterval(id); }, WAIT_MS);
+        return () => clearInterval(id);
+    }, [coached, addNotification]);
 
     // Check and unlock achievements.
     //
