@@ -76,6 +76,8 @@ interface Session {
   taken(mob: Mob): void;
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
   retire(mob: Mob): void;
+  /** A mission stood a remote mob somewhere else: its runner is to go on from there. */
+  moved(mob: Mob): void;
   /** Show the leader's notice on every friend's screen too. */
   tell(key: string, kind: string): void;
   /** Whether a friend stands near (x, z), so a mob placed there has someone to walk it though the ground is not loaded here. */
@@ -93,6 +95,6 @@ interface Session {
   save(position: Point): boolean;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
-  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
+  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, moved: null, tell: null, groundFor: null, spawnsHere: null,
   dragonMove: null, cast: null, swing: null, boltHits: null, save: null,
 };

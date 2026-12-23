@@ -42,8 +42,10 @@ const MAX_BLOW = 5000;
 const MAX_BLOWS_PER_S = 80;
 const REACH_M = 90;
 const MAX_MOBS = 400;
-/** The most mobs one friend's browser can run: twice what the land round a player ever holds. */
+/** The most living mobs one friend's browser may have brought: twice what the land round a player ever holds. */
 const MAX_THEIRS = 120;
+/** How far past its kind's own a mob of a friend's may be: a captain in the last ring of the land, and room to spare. */
+const STRONGEST = { maxHealth: ['health', 8], damage: ['damage', 2], speed: ['speed', 3] } as const;
 
 /** A friend keeps a mob another friend is nearer to until they are this much nearer, so two side by side trade none. */
 const HOLD_M = 12;
@@ -62,16 +64,22 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
-/** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
-const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];
+/** The leader's directors write these, and a mission its own marks, on whichever copy they hold, so the leader's word on them goes
+ *  to the mob's runner. */
+const LED: readonly string[] = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'speed', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] satisfies (keyof Mob)[];
+const isLed = (k: string) => LED.includes(k) || k.startsWith('mission');
+const isRunners = (k: string) => !isLed(k);
+/** What only the leader's own missions put on a mob: nobody else makes a guardian. */
+const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
 const fact = (k: string, v: unknown) => (Object.hasOwn(FACTS, k) ? FACTS[k as keyof typeof FACTS]!(v) : MARK.test(k) && (isText(v) || isFlag(v) || isAlong(v)));
 /** A mob's own fields, to read and write by the names above. */
 const facts = (e: Mob) => e as unknown as Facts;
+const ledFacts = (e: Mob): Facts => Object.fromEntries(Object.entries(e).filter(([k, v]) => isLed(k) && fact(k, v)));
 
 /** How far the leader's world clock stands ahead of this browser's, ms; 0 on the leader's own. */
 let ahead = 0;
@@ -99,12 +107,25 @@ export function unpackMob(m: PackedMob, x: number, y: number, z: number): Mob | 
   return e;
 }
 
-/** Put the facts `f` on `e`, and take off those of `was`, its record before, that are no longer true. */
-function applyFacts(e: Mob, f: unknown, was: Facts | null = null, but: readonly string[] | null = null) {
+/** Put the facts `f` on `e`, and take off those of `was`, its record before, that are no longer true; of `these` alone when given. */
+function applyFacts(e: Mob, f: unknown, was: Facts | null = null, these: ((k: string) => boolean) | null = null) {
   const now = shift(isObject(f) ? { ...f } : {}, -ahead);
   const own = facts(e);
-  for (const [k, v] of Object.entries(was ?? {})) if (fact(k, v) && !Object.hasOwn(now, k) && !but?.includes(k)) delete own[k];
-  for (const [k, v] of Object.entries(now).slice(0, 60)) if (fact(k, v) && !but?.includes(k)) own[k] = v;
+  for (const [k, v] of Object.entries(was ?? {})) if (fact(k, v) && !Object.hasOwn(now, k) && these?.(k) !== false) delete own[k];
+  for (const [k, v] of Object.entries(now).slice(0, 60)) if (fact(k, v) && these?.(k) !== false) own[k] = v;
+}
+
+/** A friend's word on a mob as the leader takes it, `was` being its record before: it can neither make a guardian nor a mob
+ *  stronger than any of its kind, or than it was when they were given it. */
+function vetted({ id, y, f }: PackedMob, was: Facts | null): PackedMob {
+  const kind = Object.hasOwn(MOB_TYPES, y) ? MOB_TYPES[y as keyof typeof MOB_TYPES] : null;
+  const ok: Facts = isObject(f) ? { ...f } : {};
+  for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined) delete ok[k];
+  for (const [k, [of, times]] of Object.entries(STRONGEST)) {
+    const v = ok[k], had = was?.[k];
+    if (isNumber(v)) ok[k] = Math.min(v, Math.max((kind?.[of] ?? 0) * times, isNumber(had) ? had : 0));
+  }
+  return { id, y, f: ok };
 }
 
 /** Whose browser should run a mob at (x, z), where `owner` runs it now. Pure. */
@@ -165,6 +186,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
   const budgets = new Map<PlayerId, { at: number; n: number }>();
+  /** Who first told the leader of a mob. */
+  const brought = new Map<number, PlayerId>();
   let blows: { e: Mob; d: number; y: string; own: boolean }[] = [];
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
@@ -187,6 +210,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const m = packMob(e);
       texts.set(e.id, { m, text: JSON.stringify(m.f), x: e.position.x, y: e.position.y, z: e.position.z });
     }
+    if (host) for (const r of known.values()) lead(r);
     for (const p of peers()) {
       const seen = shownTo(p.id);
       const still = new Set<number>();
@@ -243,23 +267,22 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     }
     if (!host) return;
     for (const r of [...known.values()]) {
-      lead(r);
       const owner = all.find((p) => p.id === r.owner);
       if (owner && !owner.away && r.owner !== self()) continue;
       rehome(r, all, !owner);
     }
   }
 
-  /** The directors' word on a mob a friend runs: what they wrote on the copy here goes to its runner. */
-  function lead(r: Known) {
+  /** The directors' word on a mob a friend runs: what they wrote on the copy here goes to its runner, and with `moved` where it
+   *  now stands. */
+  function lead(r: Known, moved = false) {
     const e = drawn(r);
     if (!e || r.owner === self()) return;
-    const f: Facts = {};
-    for (const k of LED) if (fact(k, e[k])) f[k] = e[k];
+    const f = ledFacts(e);
     const text = JSON.stringify(f);
-    if (text === r.led) return;
+    if (text === r.led && !moved) return;
     r.led = text;
-    send(r.owner, { t: 'lead', id: r.id, f });
+    send(r.owner, { t: 'lead', id: r.id, f, ...(moved && { p: at(e), r: e.rotation }) });
   }
 
   /** A mob whose runner left or looked away: to the host, to another friend near it, or, with nobody left who ran it, gone. */
@@ -317,7 +340,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     dropEntity(drawn(r));
   }
 
-  /** Near records are drawn, far ones are only kept. One the leader's directors are moving stays, for them to move. */
+  /** Near records are drawn, far ones are only kept. One the leader's directors move or a mission placed stays, for them to go on
+   *  with: a mission that found its guardian gone would place another. */
   function show() {
     const p = me();
     for (const r of known.values()) {
@@ -331,7 +355,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         if (r.health > 0) n.health = r.health;
         r.entity = n;
         ecs.add(n);
-      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null))) {
+      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null || e.mission != null))) {
         dropEntity(e);
         r.entity = null;
       }
@@ -385,10 +409,13 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** Whether player `id` is near enough to have touched `e`. */
   const near = (id: PlayerId, e: Mob) => everyone().some((q) => q.id === id && Math.hypot(q.x - e.position.x, q.z - e.position.z) <= REACH_M);
   /** Whether the leader takes word of one more mob from this friend. */
-  const mayBring = (from: PlayerId) => {
+  const mayBring = (from: PlayerId, id: number) => {
+    const alive = new Set(mobsQuery.entities.map((e) => e.id));
     let n = 0;
-    for (const r of known.values()) if (r.owner === from) n += 1;
-    return n < MAX_THEIRS && mobsQuery.entities.length < MAX_MOBS;
+    for (const [mob, by] of brought) if (!known.has(mob) && !alive.has(mob)) brought.delete(mob); else if (by === from) n += 1;
+    if (n >= MAX_THEIRS || alive.size >= MAX_MOBS) return false;
+    brought.set(id, from);
+    return true;
   };
   /** The record of the mob a message names. */
   const named = (id: unknown) => (isInt(id) ? known.get(id) : undefined);
@@ -400,11 +427,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const owner = host ? from : o;
       if (!isInt(owner) || owner === self() || isMine(find(m.id))) return; // already run here
       const had = known.get(m.id);
-      if (host && (had ? had.owner !== from : !mayBring(from))) return;
-      const was = had?.m.f;
-      const r = record(m.id, owner, m, had ? [had.x, had.y, had.z] : p);
+      if (host && (had ? had.owner !== from : !mayBring(from, m.id))) return;
+      const was = had?.m.f ?? null;
+      const r = record(m.id, owner, host ? vetted(m, was) : m, had ? [had.x, had.y, had.z] : p);
       const e = drawn(r);
-      if (e) applyFacts(e, m.f, was, host ? LED : null);
+      if (e) applyFacts(e, r.m.f, was, host ? isRunners : null);
     },
     gone(from, { id }) {
       const r = named(id);
@@ -414,28 +441,30 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const to = host ? named : self();
       if (!packed(m) || !isPlace(p) || !isInt(to)) return;
       const had = known.get(m.id);
-      if (host && (had ? had.owner !== from : !mayBring(from) || !may(from))) return;
       if (isMine(find(m.id))) return;
-      const was = had?.m.f;
-      const r = record(m.id, to, m, p);
+      if (host && (had ? had.owner !== from : !may(from) || !mayBring(from, m.id))) return;
+      const was = had?.m.f ?? null;
+      const r = record(m.id, to, host ? vetted(m, was) : m, p);
       const windup = inRange(w, 0, 1000, 0);
       Object.assign(r, { health: inRange(h, 0, 60000, 0), rotation: isNumber(rotation) ? rotation : 0, flags: a ? M.aggro : 0, led: null });
       const e = drawn(r);
-      if (e) { applyFacts(e, m.f, was); e.position.set(p[0], p[1], p[2]); }
+      if (e) { applyFacts(e, r.m.f, was, host ? isRunners : null); e.position.set(p[0], p[1], p[2]); }
       // The giver draws it still, and must hear of it from here on.
       if (host) shownTo(from).set(m.id, r.text);
       if (to === self()) {
         const took = adopt(r);
         if (took) took.windupUntil = windup > 0 ? worldNow() + windup : 0;
-      } else if (friends().some((f) => f.id === to && !f.away)) send(to, { t: 'give', to, m, p, r: r.rotation, h: r.health, a: !!a, w: windup });
+      } else if (friends().some((f) => f.id === to && !f.away)) send(to, { t: 'give', to, m: r.m, p, r: r.rotation, h: r.health, a: !!a, w: windup });
       else rehome(r, everyone().filter((q) => q.id !== to), true);
     },
-    lead(from, { id, f }) {
+    lead(from, { id, f, p, r }) {
       const e = find(id);
       if (host || !isMine(e) || !isObject(f)) return;
-      const led = shift({ ...f }, -ahead);
-      const own = facts(e);
-      for (const k of LED) if (fact(k, led[k])) own[k] = led[k]; else delete own[k];
+      applyFacts(e, f, ledFacts(e), isLed);
+      if (!isPlace(p)) return;
+      e.position.set(p[0], p[1], p[2]);
+      if (isNumber(r)) e.rotation = r;
+      e.snapSync = true;
     },
     // Only what directs the world takes a mob out of it, and that is the leader.
     retire(from, { id }) {
@@ -451,7 +480,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!isMine(e) || !(e.health > 0)) return;
       const { d, k, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
-      if (!near(by, e)) return;
+      // The leader's missions stagger a guardian from wherever the leader is.
+      if (by && !near(by, e)) return;
       const now = worldNow();
       if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w) e.windupUntil = 0;
@@ -487,20 +517,25 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     strike(from, { id, to, y, d, p }) {
       if (!isInt(id) || !isNumber(d) || !(d > 0) || !isPlace(p)) return;
       const type = typeof y === 'string' ? y.slice(0, 20) : 'melee';
-      if (host && named(id)?.owner !== from) return;
+      const r = named(id);
+      if (host && r?.owner !== from) return;
+      // Where it stands and how hard it hits are what is known of it here, whatever its browser says of this blow.
+      const at: Triple = r ? [r.x, r.y, r.z] : p;
+      const own = r?.m.f.damage;
+      const damage = Math.min(d, isNumber(own) ? own : 500);
       if (host && to !== 0) {
-        if (isInt(to) && friends().some((f) => f.id === to)) send(to, { t: 'strike', id, to, y: type, d, p });
+        if (isInt(to) && friends().some((f) => f.id === to)) send(to, { t: 'strike', id, to, y: type, d: damage, p: at });
         return;
       }
       if (!may(from)) return;
-      const e = named(id)?.entity;
+      const e = r?.entity;
       if (e && (e.staggerUntil || 0) > worldNow()) return; // the dodge that staggered it here was in time
       // The blow was thrown at where this player stood a moment ago: a step out of its reach since is a miss.
       const q = me();
-      if (type !== 'leap' && Math.hypot(q.x - p[0], q.z - p[2]) > 6) return;
+      if (Math.hypot(q.x - at[0], q.z - at[2]) > 6) return;
       const st = useGameStore.getState();
-      st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
-      st.playSpatialSound?.('attack', p, 1.1, 15);
+      st.damagePlayer?.(...damageArgsForAttack({ id, type, damage, position: at }));
+      st.playSpatialSound?.('attack', at, 1.1, 15);
     },
     arrow(from, { p, q }) {
       if (!isPlace(p) || !isPlace(q) || !may(from)) return;
@@ -550,6 +585,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
     return source === 'friend' ? whose(e, by) : source;
   };
+  net.moved = (e) => { const r = known.get(e.id); if (r) lead(r, true); };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
   net.taken = (e) => {
     if (e.remote) {
@@ -609,7 +645,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
-      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, moved: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,
