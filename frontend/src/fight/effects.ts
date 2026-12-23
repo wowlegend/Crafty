@@ -155,6 +155,18 @@ export class Effects {
     for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + R() * 0.5, v = size * (2 + R() * 1.6); this.puff(x + Math.cos(a) * 0.15, y + 0.06, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0.5 + R() * 0.5, Math.sin(a) * v, size * (0.32 + R() * 0.2), colour, 0.5, 0.75); }
   }
 
+  /** Something heavy met the ground at `at`, or the wall whose way out is `wall`: dust rolls out, and crumbs of it jump. */
+  thud(at: Vec3, weight: number, wall?: Vec3) {
+    const R = this.random, w = Math.min(3, weight), n = Math.round(5 + 5 * w);
+    if (wall) for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.5 * w, s = Math.cos(a) * v; this.puff(at.x, at.y, at.z, wall.x * (0.8 + R()) - wall.z * s, Math.sin(a) * v, wall.z * (0.8 + R()) + wall.x * s, 0.16 + 0.12 * w * R(), 0xb5a99a, 0.5, 0.7); }
+    else this.dust(at.x, at.y, at.z, 0.34 + 0.24 * w, n);
+    _c.setHex(wall ? 0x9a9088 : 0x8a744e);
+    for (let i = 0; i < 4 + 6 * w; i++) {
+      const a = R() * 6.283, v = (0.8 + R() * 1.6) * (0.7 + 0.35 * w), k = 0.7 + R() * 0.5;
+      this.bits.push({ x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: DISC, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
+    }
+  }
+
   /** A blow landed: what it shows. */
   landed(l: Landed) {
     const R = this.random, { at, dir, force } = l.blow, k = COLOURS[l.to.material];

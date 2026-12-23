@@ -132,8 +132,7 @@ const SCREENS = {
       const s = window.useGameStore.getState();
       // held: the game mirrors its own aim over the target several times a second
       window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
-        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
-        clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
+        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 }, powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
       import('/src/GameMethods.ts').then((g) => { g.GameMethods.mission.mended = () => [{ x: -16, z: -22 }]; }); // a mission's place, near enough for the map
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
@@ -205,7 +204,7 @@ const SCREENS = {
   'context-loss': async (page) => { await store(page, { ...CLOSED, isWebGLContextLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { isWebGLContextLost: false }); return true; },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
   // The ending as a player who finished everything reads it, once it has been told; `-opening` is a second in, `-ask` the
-  // question Play again asks, `-dragon` a world won before the giant was in the game.
+  // question Play again asks.
   ending: (page) => ending(page),
   'ending-opening': (page) => ending(page, { wait: 1700 }),
   'ending-ask': (page) => ending(page, { press: 'ending-again' }),
@@ -219,7 +218,6 @@ const SCREENS = {
     // Held as it stands: a slow machine's screenshot outlives the card.
     await page.evaluate(() => { document.querySelector('[data-grand]').getAnimations().forEach((a) => a.pause()); const s = window.useGameStore; s.setState({ missionCard: { ...s.getState().missionCard } }); });
   },
-  'ending-dragon': (page) => ending(page, { missions: { bell: { done: true } } }),
   // Friends who are not there: the session's own store, set by hand. The page as a player opens it and as a host has it.
   friends: async (page) => {
     await store(page, { ...CLOSED, showFriends: true });
@@ -257,8 +255,8 @@ const SCREENS = {
 };
 
 const TOLD = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'].map((id) => [id, { done: true }]));
-async function ending(page, { wait = 5200, press = '', missions = TOLD } = {}) {
-  await store(page, { ...CLOSED, endingPending: false, missions, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }], pup: missions.pup?.done ? { name: 'Comet', stage: 3, wins: 41 } : null });
+async function ending(page, { wait = 5200, press = '' } = {}) {
+  await store(page, { ...CLOSED, endingPending: false, missions: TOLD, nightCount: 23, level: 17, litShrines: ['1_1', '2_4', '-3_5'], squad: [{ type: 'frostkit' }], pup: { name: 'Comet', stage: 3, wins: 41 } });
   await page.waitForTimeout(900); // the quest log hears of the level and writes its own counts
   await page.evaluate(() => {
     const log = window.useGameStore.getState().questState ?? {};

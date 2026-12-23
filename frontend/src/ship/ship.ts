@@ -5,6 +5,7 @@
 // She is one of the world's things (.claude/rules/coop.md): where she was left is the store's `ship`, and who has her wheel is
 // `helm`. Her motion between two saves of that is here, a module record read every frame: worked out by the browser of
 // whoever steers her, and told to the others (crew.ts).
+import { reshaped } from '../powers/form.ts';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent, takePress } from '../input/inputState.js';
@@ -247,8 +248,8 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   settle();
   const s = useGameStore.getState();
-  const input = getInput() as Record<string, boolean>;
-  const live = isInputLive(s, input.active) as boolean;
+  const input = getInput();
+  const live = isInputLive(s, input.active);
   keepWheel();
 
   // A world saved at sea is loaded at sea: whoever stood on her then stands on her now. Her code comes after the world, so by
@@ -470,7 +471,7 @@ function use() {
     Object.assign(rider.at, OFF_WHEEL);
     return true;
   }
-  if (s.beastFormActive || s.beastCharging || s.isAlive === false) return false;
+  if (s.beastFormActive || s.beastCharging || s.isAlive === false || reshaped()) return false;
   if (rider.on) return atWheel(rider.at) && takeWheel();
   if (shown === 'bell' || shown === 'call') {
     const p = me();

@@ -241,6 +241,7 @@ def _flesh(S):
 TABLE = {
     'stone': (_stone, 0.006, (0.82, 0.96), 0.0, 0.16, (0.62, 0.62, 0.66)),
     'metal': (_metal, 0.002, (0.34, 0.62), 1.0, 0.10, (0.50, 0.42, 0.36)),
+    'steel': (_metal, 0.0016, (0.50, 0.74), 1.0, 0.08, (0.50, 0.46, 0.44)),  # worn plate: the sun lies on it broad and soft
     'coral': (_coral, 0.004, (0.70, 0.92), 0.0, 0.14, (0.62, 0.42, 0.48)),
     'moss': (_moss, 0.008, (0.90, 1.00), 0.0, 0.26, (0.40, 0.46, 0.34)),
     'fur': (_fur, 0.006, (0.70, 0.95), 0.0, 0.10, (0.58, 0.52, 0.58)),
@@ -288,7 +289,7 @@ def _fur_tint(S, t):
     return t * (1 + 0.20 * a + 0.18 * b)
 
 
-TINTS = {'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint}
+TINTS = {'husk': _husk_tint, 'scales': _scales_tint, 'sail': _sail_tint, 'hair': _hair_tint, 'fur': _fur_tint, 'stone': _stone_tint, 'coral': _coral_tint, 'metal': _metal_tint, 'steel': _metal_tint}
 
 
 def sample(name, S, eps):
@@ -308,7 +309,7 @@ def sample(name, S, eps):
     if shot:
         tint = tint * photo.tint(name, S)
     m = np.full(len(h), metal)
-    if name == 'metal':  # verdigris and grime lie in the hollows
+    if name in ('metal', 'steel'):  # verdigris and grime lie in the hollows
         m = metal * (1 - 0.7 * cav)
     rough = hi + (lo - hi) * np.clip(cav + 0.12 * big, 0, 1)
     if shot:

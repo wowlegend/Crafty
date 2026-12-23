@@ -6,8 +6,13 @@
 
 import type { Flat } from '../types/place.ts';
 
-/** The four ways the player may be pressing. */
-export interface MoveKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean }
+/** The four ways the player may be pressing; and where a stick is held, right and ahead, which says it more finely. */
+export interface MoveKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean; stick?: { x: number; y: number } | null }
+
+/** How far ahead and to the right they ask to go. Keys say it in eight ways, a stick in every way and at every pace. */
+export function asked({ moveF = false, moveB = false, moveL = false, moveR = false, stick = null }: MoveKeys): { f: number; s: number } {
+  return stick ? { f: stick.y, s: stick.x } : { f: (moveF ? 1 : 0) - (moveB ? 1 : 0), s: (moveR ? 1 : 0) - (moveL ? 1 : 0) };
+}
 
 // The dodge i-frame burst speed (world u/s): fast at the start, eased to slow by the end. Form-INVARIANT
 // by design (not scaled by the beast-form move multiplier) — a reliable defensive escape in every form.
@@ -29,10 +34,8 @@ export function planarBasis(camDirX: number, camDirZ: number) {
 // Dodge direction (UNIT vector {x,z}): combine the planar basis by the 4 move intents
 // (forward = moveF − moveB, side = moveR − moveL); with no directional input, dodge FORWARD.
 // Matches the Player loop's addScaledVector combine + the `lengthSq() < 0.001 -> copy(forward)` fallback.
-export function dodgeDirection(camDirX: number, camDirZ: number, { moveF = false, moveB = false, moveL = false, moveR = false }: MoveKeys = {}): Flat {
-  const b = planarBasis(camDirX, camDirZ);
-  const f = (moveF ? 1 : 0) - (moveB ? 1 : 0);
-  const s = (moveR ? 1 : 0) - (moveL ? 1 : 0);
+export function dodgeDirection(camDirX: number, camDirZ: number, keys: MoveKeys = {}): Flat {
+  const b = planarBasis(camDirX, camDirZ), { f, s } = asked(keys);
   const x = b.fwdX * f + b.sideX * s;
   const z = b.fwdZ * f + b.sideZ * s;
   const len2 = x * x + z * z;
