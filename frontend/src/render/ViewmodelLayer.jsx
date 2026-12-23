@@ -25,13 +25,14 @@ export function ViewmodelLayer({ children }) {
   // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
   const sky = useMemo(heldSky, []);
   useEffect(() => {
+    if (vm.rig.skyLit) return () => { sky.texture.dispose(); };
     vm.scene.environment = sky.texture;
     return () => { vm.scene.environment = null; sky.texture.dispose(); };
   }, [vm, sky]);
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/viewmodel.spec.js reads the live viewmodel in the page.
+    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/smoke.spec.js reads the live viewmodel in the page.
     registerTestHook('viewmodel', getViewmodel);
   }, []);
   useFrame((state, delta) => {
@@ -60,7 +61,8 @@ export function ViewmodelLayer({ children }) {
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
-    sky.paint(f, SKY_ROWS);
+    if (vm.rig.skyLit) vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
+    sky.paint(f, SKY_ROWS); // a friend's weapons and the fallback renderer mirror it
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);

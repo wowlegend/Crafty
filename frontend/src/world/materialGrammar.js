@@ -8,7 +8,7 @@
 //
 // Layer index == block code for ids 0..BLOCK_LAYER_COUNT - 1; the face variants sit above the id space, so a new
 // block id moves them up by one with no edit here.
-import { BLOCK_ID } from './blockIds.js';
+import { BLOCK_ID } from './blockIds.ts';
 
 export const FACE_ROLE = Object.freeze({ top: 0, side: 1, bottom: 2 });
 

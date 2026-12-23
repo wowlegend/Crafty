@@ -8,6 +8,7 @@ import { isTouchUIMode } from './input/touchDevice';
 import { requestGameLock } from './input/pointerLock.js';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { useHudMode } from './ui/hudLayout.js';
+import { bloodMoonUp } from './game/bloodMoon.ts';
 import { Vitals } from './ui/hud/Vitals.jsx';
 import { Belt } from './ui/hud/Belt.jsx';
 import { Way } from './ui/hud/Way.jsx';
@@ -77,10 +78,15 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
-// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds.
+// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds; and a run of the Ember Rift, while it lasts.
+// The light of a journey between two mended places is over everything the HUD shows.
 function MissionCardSlot() {
-  const Card = useGameStore((s) => (s.missionCard ? s.missionViews?.Card : null));
+  const Card = useGameStore((s) => (s.missionCard || s.riftPowers ? s.missionViews?.Card : null));
   return Card ? <Card /> : null;
+}
+function JourneySlot() {
+  const Light = useGameStore((s) => s.missionViews?.Journey);
+  return Light ? <Light /> : null;
 }
 
 // The ship's own lines (ship/ShipHud.tsx): how she sails. Boarding her and her wheel are ActPrompt's.
@@ -110,6 +116,12 @@ function FishingHudSlot({ live }) {
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
   return Card ? <Card /> : null;
+}
+
+// The blood moon's count (night/bloodViews.tsx), while one is up. A small screen's top is full: its player reads it at dawn.
+function BloodTallySlot({ mode }) {
+  const Tally = useGameStore((s) => (s.bloodViews && bloodMoonUp(s) ? s.bloodViews.Tally : null));
+  return Tally && (mode === 'keys' || mode === 'tall') ? <Tally /> : null;
 }
 
 /** The coins carried, once there are any. */
@@ -156,10 +168,12 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <Vitals gameSystems={gameSystems} />
             <Belt gameState={gameState} level={experienceSystem.playerLevel} xpProgress={experienceSystem.xpProgress} />
             <Purse />
+            <BloodTallySlot mode={mode} />
             <RadialMinimap />
             <ActPrompt />
             <SpineCardSlot />
             <MissionCardSlot />
+      <JourneySlot />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />

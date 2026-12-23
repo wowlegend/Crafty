@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { net, setNetRole } from '../../net/role.js';
+import { net, setNetRole } from '../../net/role.ts';
 import { MotionProvider } from '../MotionProvider.jsx';
 import { EndingScreen, STILL_MS, TELLING_MS } from './EndingScreen.tsx';
 import { showEnding } from './ending.ts';

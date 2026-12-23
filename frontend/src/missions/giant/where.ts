@@ -1,7 +1,7 @@
 // where.ts: the treasure island of this world's pirate sea (sea/seaLand.js), as the giant's place. The land there is level
 // sand and nothing else: the hill in its middle is the giant (plan.ts).
-import { landBeforeMissions } from '../../world/heightAt.js';
-import { pirateSea } from '../../sea/pirateSea.js';
+import { landBeforeMissions } from '../../world/heightAt.ts';
+import { pirateSea } from '../../sea/pirateSea.ts';
 import type { Flat } from '../../types/place.ts';
 
 type Noise2D = (x: number, y: number) => number;

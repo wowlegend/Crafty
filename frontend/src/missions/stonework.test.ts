@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { AIR, box, rasterize } from './blueprint.js';
+import { AIR, box, rasterize } from './blueprint.ts';
 import { stonework } from './stonework.ts';
 
 const white = () => [1, 1, 1] as const;
 const faces = (g: { getAttribute(n: string): { count: number } }) => g.getAttribute('position').count / 6;
-const BOUNDS = { x: [0, 2], h: [0, 2], z: [0, 2] };
+const BOUNDS = { x: [0, 2], h: [0, 2], z: [0, 2] } as const;
 
 test('a room under the ground is dressed inside only, and one over it on both sides', () => {
   const plan = rasterize([box(17, [0, 2], [0, 2], [0, 2]), box(AIR, [1, 1], [1, 1], [1, 1])], BOUNDS);

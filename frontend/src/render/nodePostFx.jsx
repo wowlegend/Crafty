@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
-  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
+  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
+  toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -18,35 +18,21 @@ import { BLOOM_THRESHOLD } from './hdrGain.js';
 import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.js';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
+import { gradeNode, toneCurveNode } from './toneCurve.ts';
+import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
 import { compileWorld, createWarmGate } from './warmWorld.js';
 import { stageDraws } from './stagedDraws.ts';
+import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
-// the same chain on three's node RenderPipeline, in its order: the hands drawn over the world, the colour grade, bloom
-// taken from the ungraded frame and added, SMAA, Neutral tone mapping, the vignette, then sRGB, with the sun's shafts
-// screened onto the frame before the grade once a tier has asked for them. Each grade is postprocessing 6.39's shader
-// written as nodes, term for term. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node
+// the same chain on three's node RenderPipeline, in its order: the hands drawn over the world, a light grade, bloom
+// taken from the ungraded frame and added, SMAA, the tone curve (render/toneCurve.ts), the vignette, then sRGB, with the
+// sun's shafts screened onto the frame before the grade once a tier has asked for them. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node
 // build stays out of the boot bundle.
-
-/** HueSaturationEffect at hue 0 (its hue matrix is then the identity): pulls each channel off the mean, clamped to 1. */
-export function hueSaturationNode(color, saturation) {
-  const average = color.r.add(color.g).add(color.b).div(3);
-  const diff = vec3(average).sub(color);
-  const k = select(saturation.greaterThan(0), float(1).sub(float(1).div(float(1.001).sub(saturation))), saturation.negate());
-  return min(color.add(diff.mul(k)), vec3(1));
-}
-
-/** BrightnessContrastEffect, on the sRGB-encoded colour: postprocessing 6.39.6 gives that effect an sRGB inputColorSpace,
- *  so its EffectPass encodes the linear frame before it and decodes it after (EffectPass's integrateEffect). Applied to
- *  the linear frame instead, its brightness lifts black to about 0.064 linear, and the ink outlines go grey. */
-export function brightnessContrastNode(color, brightness, contrast) {
-  const k = select(contrast.greaterThan(0), float(1).div(float(1).sub(contrast)), float(1).add(contrast));
-  return sRGBTransferEOTF(sRGBTransferOETF(color).add(vec3(brightness.sub(0.5))).mul(k).add(vec3(0.5)));
-}
 
 /** VignetteEffect's default technique. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
  *  defines smoothstep (edges rising): one minus the rising one. */
@@ -61,7 +47,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene, camera, viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
-    // How many times the hands have been drawn over the world: viewmodel.spec's count of the hands' draws per frame.
+    // How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all.
     this.handDraws = 0;
     // The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
     // ones (setTransparentMRT); null draws the whole world in one go.
@@ -129,6 +115,7 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
   this.scene.background = null;
   this.scene.backgroundNode = null;
+  const drawn = handOver(renderer, this.renderTarget);
   renderer.setRenderTarget(this.renderTarget);
   renderer.setMRT(this.transparentMRT);
   renderer.autoClear = false;
@@ -137,6 +124,7 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   try {
     renderer.render(this.scene, this.camera);
   } finally {
+    drawn();
     this.scene.background = was.background;
     this.scene.backgroundNode = was.backgroundNode;
     renderer.opaque = was.opaque;
@@ -181,7 +169,16 @@ export function transparentTargets() {
     normal: vec4(packNormalToRGB(normalViewGeometry), geo),
     velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
   });
-  for (const name of ['diffuseColor', 'normal']) targets.setBlendMode(name, new BlendMode(THREE.NormalBlending));
+  targets.setBlendMode('normal', new BlendMode(THREE.NormalBlending));
+  // The albedo's alpha is the ground's share of sky light, which the sea over it takes away: open water has no crevices.
+  const coverShare = new BlendMode(THREE.CustomBlending);
+  coverShare.blendSrc = THREE.SrcAlphaFactor;
+  coverShare.blendDst = THREE.OneMinusSrcAlphaFactor;
+  coverShare.blendEquation = THREE.AddEquation;
+  coverShare.blendSrcAlpha = THREE.ZeroFactor;
+  coverShare.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  coverShare.blendEquationAlpha = THREE.AddEquation;
+  targets.setBlendMode('diffuseColor', coverShare);
   const keepMotionMaxMask = new BlendMode(THREE.CustomBlending);
   keepMotionMaxMask.blendSrc = THREE.ZeroFactor;
   keepMotionMaxMask.blendDst = THREE.OneFactor;
@@ -355,10 +352,12 @@ export function driveAmbient(ambient, q, camera) {
 export function makeNodePostUniforms() {
   return {
     saturation: uniform(0.3).setName('saturation'),
-    brightness: uniform(0.09).setName('brightness'),
     contrast: uniform(0.06).setName('contrast'),
+    // How deep the ambient pass's occlusion goes, and how much of its bounce is laid on.
+    occlusion: uniform(1).setName('occlusion'),
+    bounce: uniform(1).setName('bounce'),
     vignetteOffset: uniform(0.45).setName('vignetteOffset'),
-    vignetteDarkness: uniform(0.35).setName('vignetteDarkness'),
+    vignetteDarkness: uniform(0.28).setName('vignetteDarkness'),
   };
 }
 
@@ -375,15 +374,18 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   let ambient = null;
   if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
-    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
+    world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
     // Eight bits a channel are enough for an albedo and a packed normal, and halve what the pass reads.
     world.getTexture('diffuseColor').type = THREE.UnsignedByteType;
     world.getTexture('normal').type = THREE.UnsignedByteType;
     const normal = world.getTextureNode('normal');
     const on = uniform(0).setName('ambientOn');
     const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
-    // three's SSGI example's composite: the frame darkened by the occlusion, plus the bounce tinted by the surface.
-    const lit = beauty.rgb.mul(pass.getAONode().r).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
+    // The occlusion takes light only from what the sky gave (render/skyLightNode.ts indirectShare, in the albedo's alpha):
+    // the sun is not dimmed by a crevice it shines straight into. The bounce is tinted by the surface it lands on.
+    const surface = world.getTextureNode('diffuseColor');
+    const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
+    const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
     ambient = { pass, on, frame: beauty };
   }
@@ -402,12 +404,12 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
-  const graded = brightnessContrastNode(hueSaturationNode(lit, u.saturation), u.brightness, u.contrast);
+  const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
-  const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, (resolved ? composed : smaa(composed)).rgb).rgb;
+  const mapped = toneCurveNode((resolved ? composed : smaa(composed)).rgb.mul(toneMappingExposure));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
 }
@@ -428,7 +430,6 @@ export function applyRenderScale(chain, scale) {
 export function driveNodePost(chain, grade, bloomIntensity) {
   const u = chain.uniforms;
   u.saturation.value = grade.saturation;
-  u.brightness.value = grade.brightness;
   u.contrast.value = grade.contrast;
   const s = chain.bloom.strength;
   s.value = bloomIntensity(s.value);
@@ -507,7 +508,7 @@ function NodePostChain({ sun, budgetDpr }) {
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only: the post-fx e2e's reads (tests/e2e/post-fx-once, light-pool, composer-dpr), from this chain.
+    // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
     registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
     registerTestHook('readComposerSize', () => readNodeComposerSize(chain, get().gl, window));
   }, [chain, get]);
@@ -519,7 +520,9 @@ function NodePostChain({ sun, budgetDpr }) {
     applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const q = TIERS[st.qualityTier] || TIERS.low;
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const tier = TIERS[st.qualityTier] || TIERS.low;
+    const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));

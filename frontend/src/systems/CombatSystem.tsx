@@ -23,9 +23,11 @@ import { glassDealt } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { nextSpawnId } from './_npcShared.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
+import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
+import { fightLine } from '../audio/fightLine.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { HITSTOP } from '../game/trauma.ts';
@@ -57,7 +59,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       // (S2-B3-M1: ally kills would farm pickups). CAP the COUNT so a high-XP kill is a tasteful few
       // motes, not a confetti storm — and scale each mote's value to totalXP/count so no XP is lost.
       const totalXP = isPlayerSource(source) ? killXP(entity.type, entity.elite) : 0; // attribution: a burn kill is YOUR kill
-      const count = totalXP > 0 ? Math.min(6, Math.max(1, Math.round(totalXP / 8))) : 0;
+      // A blood monster's coins spill too (night/bloodPay.ts, off the kill event), so its XP comes in fewer, larger motes.
+      const blood = isBloodRank(entity.elite);
+      const count = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
       for (let i = 0; i < count; i++) {
         const angle = DROP_POP() * Math.PI * 2;
@@ -90,7 +94,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
-      const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
+      const purse = isPlayerSource(source) && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
@@ -120,6 +124,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
       if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+      if (isPlayerSource(source)) entity.fought = true; // this player had a hand in it, whoever ends it (night/bloodPay.ts)
 
       if (isPlayerSource(source)) damage = Math.round(damage * glassDealt(useGameStore.getState()));
 
@@ -177,7 +182,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       }
 
       // Phase 11: Spatial Hit Sound
-      if (store.playSpatialSound) {
+      if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+        fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
+      } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
@@ -202,7 +209,8 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
         if (reels) {
           const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
           store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
-          store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
+          if (reels !== 'counter' && fightLine.hear) fightLine.hear.stagger(at);
+          else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
             setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);

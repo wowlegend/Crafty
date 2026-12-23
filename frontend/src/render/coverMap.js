@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+import { CHUNK_SIZE } from '../world/chunkLayout.js';
+
+// The loaded chunks' cover tiles (world/coverTile.js) side by side in a few textures a metre a texel, wrapped: world
+// column (x, z) is always texel (x mod SIZE, z mod SIZE), so a chunk is written once where it stands and the player
+// walking moves nothing. SIZE is wider than the loaded square of any tier. Every blade and every plant reads the ground
+// it stands on from here, so no draw carries heights or colours of its own.
+export const COVER_SIZE = 256;
+/** The textures' own grid of grass patches (render/grassPatch.js PATCH), each with the span of heights its grass stands at. */
+const SQUARE = 4;
+const SQUARES = COVER_SIZE / SQUARE;
+
+const texture = (data, format, type, { filter = THREE.LinearFilter, srgb = false } = {}) => {
+  const t = new THREE.DataTexture(data, COVER_SIZE, COVER_SIZE, format, type);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = filter;
+  t.generateMipmaps = false;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+};
+
+export function createCoverMap() {
+  const n = COVER_SIZE * COVER_SIZE;
+  const data = { height: new Float32Array(n), shape: new Uint8Array(n * 4), tip: new Uint8Array(n * 4), root: new Uint8Array(n * 4), mat: new Uint8Array(n * 4), wild: new Uint8Array(n * 4) };
+  const textures = {
+    // A height needs its centimetres at 200 m up, so it is a full float, which a GPU need not filter: the shader blends it.
+    height: texture(data.height, THREE.RedFormat, THREE.FloatType, { filter: THREE.NearestFilter }),
+    shape: texture(data.shape, THREE.RGBAFormat, THREE.UnsignedByteType),
+    tip: texture(data.tip, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
+    root: texture(data.root, THREE.RGBAFormat, THREE.UnsignedByteType, { srgb: true }),
+    mat: texture(data.mat, THREE.RGBAFormat, THREE.UnsignedByteType),
+    wild: texture(data.wild, THREE.RGBAFormat, THREE.UnsignedByteType),
+  };
+  const held = new Map();
+  const slots = new Map();
+  const low = new Float32Array(SQUARES * SQUARES).fill(Infinity), high = new Float32Array(SQUARES * SQUARES).fill(-Infinity);
+  let seen = -1;
+  const wrap = (v) => ((v % COVER_SIZE) + COVER_SIZE) % COVER_SIZE;
+
+  function write(cx, cz, tile) {
+    const x0 = wrap(cx * CHUNK_SIZE), z0 = wrap(cz * CHUNK_SIZE);
+    for (let z = 0; z < CHUNK_SIZE; z++) {
+      const at = (z0 + z) * COVER_SIZE + x0, from = z * CHUNK_SIZE;
+      data.height.set(tile.height.subarray(from, from + CHUNK_SIZE), at);
+      for (const k of ['shape', 'tip', 'root', 'mat', 'wild']) data[k].set(tile[k].subarray(from * 4, (from + CHUNK_SIZE) * 4), at * 4);
+    }
+    span(x0, z0, tile);
+  }
+  function span(x0, z0, tile) {
+    for (let qz = 0; qz < CHUNK_SIZE; qz += SQUARE) {
+      for (let qx = 0; qx < CHUNK_SIZE; qx += SQUARE) {
+        let lo = Infinity, hi = -Infinity;
+        for (let z = qz; tile && z < qz + SQUARE; z++) {
+          for (let x = qx; x < qx + SQUARE; x++) {
+            const i = z * CHUNK_SIZE + x;
+            if (tile.shape[i * 4 + 3] === 0) continue;
+            lo = Math.min(lo, tile.height[i]);
+            hi = Math.max(hi, tile.height[i]);
+          }
+        }
+        const s = ((z0 + qz) / SQUARE) * SQUARES + (x0 + qx) / SQUARE;
+        low[s] = lo;
+        high[s] = hi;
+      }
+    }
+  }
+  /** A chunk that left keeps its colours, so its neighbour's edge still blends into them, and loses its grass. */
+  function clear(cx, cz) {
+    const x0 = wrap(cx * CHUNK_SIZE), z0 = wrap(cz * CHUNK_SIZE);
+    for (let z = 0; z < CHUNK_SIZE; z++) {
+      for (let x = 0; x < CHUNK_SIZE; x++) data.shape[((z0 + z) * COVER_SIZE + x0 + x) * 4 + 3] = 0;
+    }
+    span(x0, z0, null);
+  }
+
+  return {
+    textures,
+    /** The chunks written, `cx_cz` to their tile. */
+    held,
+    /** The patch at world (x, z), a multiple of 4 each: its place in `low` and `high`, whose low is Infinity where no grass grows. */
+    square: (x, z) => (wrap(z) / SQUARE) * SQUARES + wrap(x) / SQUARE,
+    low,
+    high,
+    /** Bring the textures up to the loaded cover; true when anything changed. */
+    sync(loaded) {
+      if (loaded.version === seen) return false;
+      seen = loaded.version;
+      let changed = false;
+      for (const [key, { slot }] of held) {
+        if (loaded.chunks.has(key)) continue;
+        const [cx, cz] = key.split('_').map(Number);
+        // Its texels may already be another chunk's, a world's width away.
+        if (slots.get(slot) === key) clear(cx, cz);
+        held.delete(key);
+        changed = true;
+      }
+      for (const [key, cover] of loaded.chunks) {
+        if (!cover || held.get(key)?.cover === cover) continue;
+        const [cx, cz] = key.split('_').map(Number);
+        const slot = wrap(cx * CHUNK_SIZE) * COVER_SIZE + wrap(cz * CHUNK_SIZE);
+        slots.set(slot, key);
+        held.set(key, { cover, slot });
+        write(cx, cz, cover.tile);
+        changed = true;
+      }
+      if (changed) for (const t of Object.values(textures)) t.needsUpdate = true;
+      return changed;
+    },
+    dispose() { for (const t of Object.values(textures)) t.dispose(); },
+  };
+}
+
+/** THE map: the grass, everything that stands on the land, and any shader that wants the land's painted colours. */
+export const coverMap = createCoverMap();

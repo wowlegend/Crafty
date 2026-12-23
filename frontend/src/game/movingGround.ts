@@ -13,13 +13,13 @@
 //
 // A jump keeps the ride: the ground under a jump on a moving deck is the deck, so a jump straight up lands where it left.
 
-import type { Collider, RigidBody } from '@dimforge/rapier3d-compat';
+import type { Collider, RigidBody, World } from '@dimforge/rapier3d-compat';
 
 export interface V3 { x: number; y: number; z: number }
 interface Q4 extends V3 { w: number }
 interface Carrier { body: RigidBody; step: ((dt: number) => void) | null }
 /** One player's ride: what carries them, how long they have been off it, and the part of their pending move that was its. */
-export interface Ride { on: RigidBody | null; air: number; given: V3; yaw: number | null; world?: unknown }
+export interface Ride { on: RigidBody | null; air: number; given: V3; yaw: number | null; world?: World }
 
 /** How long off its deck a rider is still carried, seconds: longer than any jump. */
 const AIR_S = 1.5;

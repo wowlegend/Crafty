@@ -20,8 +20,8 @@ const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js'
 const { castBuildRay } = await import('../../src/world/buildRay.js');
 const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit.js');
 const { placeAtHit } = await import('../../src/world/placeAtHit.js');
-const { makeMissions } = await import('../../src/missions/missions.js');
-const { sitesHere } = await import('../../src/missions/ward.js');
+const { makeMissions } = await import('../../src/missions/missions.ts');
+const { sitesHere } = await import('../../src/missions/ward.ts');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 
 export const S = () => useGameStore.getState();

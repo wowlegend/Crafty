@@ -32,8 +32,8 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
-const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.js');
-const { missionRuns } = await import('../../src/missions/live.js');
+const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');
@@ -112,6 +112,7 @@ const DAYS_LATER = {
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 },
+  cratesOut: 2, bloodTally: { night: 8, felled: 9, coins: 60, crates: 1 },
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */
 const PLAYED = ['_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState', 'worldSeed', 'maxHealth', 'maxMana'];
@@ -251,12 +252,14 @@ describe.each(SAVES)('%s', (name, save) => {
 
   it('lets them strike, dig and build', () => {
     const { x, y, z } = p.body();
-    const ahead = { x, y: y - 0.9, z: z + 2 };
+    // Two metres off to some side: a wall of the village may stand on the others, and it is not theirs to dig.
+    const round = [[0, 2], [2, 0], [-2, 0], [0, -2]].map(([dx, dz]) => ({ x: x + dx, y: y - 0.9, z: z + dz }));
     const held = S().selectedBlock;
     const dug = () => [...S().worldBlocks.values()].filter((id) => id === 0).length;
     const left = () => S().inventory.blocks[held];
     let was = dug();
-    expect(p.press(ahead, 0)).toBe('mine');
+    const ahead = round.find((at) => p.press(at, 0) === 'mine');
+    expect(ahead, 'nothing to dig on any side').toBeDefined();
     expect(dug()).toBe(was + 1);
     was = left();
     expect(p.press(ahead, 2)).toBe('place');
@@ -288,7 +291,9 @@ describe.each(SAVES)('%s', (name, save) => {
     p.leave();
     p = null;
     expect(boot()).toEqual({ kind: 'world', id: save.id });
-    expect(kept()).toEqual({ ...left, questState: { ...left.questState, spine: DAYS_LATER.questSpine } });
+    // The crates that lay on the ground come home in the bag.
+    const inventory = { ...left.inventory, blocks: { ...left.inventory.blocks, 'Weapon Crate': (left.inventory.blocks['Weapon Crate'] ?? 0) + DAYS_LATER.cratesOut } };
+    expect(kept()).toEqual({ ...left, inventory, cratesOut: 0, questState: { ...left.questState, spine: DAYS_LATER.questSpine } });
     expect(S().resumeSpawn.y).toBeCloseTo(at.y, 1);
   });
 

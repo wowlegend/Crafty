@@ -8,6 +8,9 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
@@ -28,6 +31,7 @@ import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
+import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
@@ -92,6 +96,7 @@ const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
+/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
   if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
@@ -254,7 +259,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
-    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
+    fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
@@ -353,6 +358,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.ts). A save
+    // puts them in the bag, so closing the page on one loses nothing.
+    cratesOut: 0,
+    // What the player has won from the blood moon that is up (game/bloodTally.ts), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.tsx, night/spoilsViews.tsx), published by the night chunk.
+    bloodTally: NO_TALLY,
+    bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
     frostCharge: 0,
     setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
@@ -684,10 +696,14 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    coach: null, // the first fight's line (night/firstFight.ts)
     missionShot: null, // a filmed moment (missions/shot.ts)
-    callStone: null,
+    havens: [], // the places the missions have mended (missions/mend/mend.ts)
+    callStone: null, journey: null,
     dragonCalled: false,
     missionViews: null,
+    riftChoosing: false,
+    riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
     ship: null,
@@ -910,6 +926,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -1116,7 +1133,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // persisted). A re-fired dawn for an already-rewarded (or lower) night is a
         // no-op returning null; the caller renders a plain "you survived" toast then.
         if (nightNumber <= state.lastRewardedNight) return null;
-        const reward = dawnReward(nightNumber);
+        // A blood moon's coins are carried by its monsters (night/bloodPay.ts): the morning after one adds none.
+        const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
         state.grantXP(reward.xp, 'Survived the night');
         state.addCoins(reward.coins);
         state.addToInventory(reward.lootItem, 1);
@@ -1224,8 +1242,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        // A friendly battle costs nobody a real heart, nor does a filmed moment, and friends' world runs on behind the ending.
-        if (!state.isAlive || state.sparring || state.missionShot || state.endingPending) return;
+        // A friendly battle costs nobody a real heart, nor does a filmed moment or a journey, and friends' world runs on behind the ending.
+        if (!state.isAlive || state.sparring || state.missionShot || state.journey || state.endingPending) return;
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1260,7 +1278,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
@@ -1284,6 +1304,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }, 200);
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
+        // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+        if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
         set({ playerHealth: newHealth });
         emit(EVENTS.playerHurt, key, amount);
         
@@ -1398,6 +1420,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             const coins = prog?.coins ?? state.coins;
+            const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
             const nightCount = prog?.nightCount ?? state.nightCount;
             const lastRewardedNight = prog?.lastRewardedNight ?? state.lastRewardedNight;
@@ -1469,6 +1492,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 relicTiers,
                 crates,
                 weaponTemper,
+                cratesOut: 0,
+                bloodTally,
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
@@ -1489,8 +1514,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null, missionShot: null,
-                callStone: null,
+                missionCard: null, missionShot: null, coach: null, riftPowers: null, riftChoosing: false,
+                callStone: null, journey: null,
                 dragonCalled: boss.called === true,
                 chests,
                 maxHealth,

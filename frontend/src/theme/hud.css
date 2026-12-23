@@ -134,6 +134,7 @@
 .minimap-orbit { position: absolute; inset: -9px; }
 .minimap-orb { position: absolute; left: 50%; top: 2px; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: rgb(var(--ui-ink)); color: #FFDF94; box-shadow: 0 0 0 1.5px #FFDF94, 0 0 12px rgb(255 200 110 / 0.7); }
 [data-phase='night'] .minimap-orb { color: #C9DBFF; box-shadow: 0 0 0 1.5px #9DB8F2, 0 0 12px rgb(130 165 240 / 0.7); }
+[data-phase='blood'] .minimap-orb { color: #FF6A55; box-shadow: 0 0 0 1.5px #FF4A3A, 0 0 14px rgb(255 60 40 / 0.85); }
 [data-phase='dusk'] .minimap-orb { color: rgb(var(--ui-ember)); animation: dusk-orb 1.4s ease-in-out infinite; }
 @keyframes dusk-orb { 0%, 100% { box-shadow: 0 0 0 1.5px rgb(var(--ui-ember)), 0 0 8px rgb(var(--ui-ember) / 0.7); } 50% { box-shadow: 0 0 0 4px rgb(var(--ui-ember)), 0 0 22px rgb(var(--ui-ember)); } }
 .hud:not([data-hud='keys']) .minimap { bottom: auto; }
@@ -146,6 +147,10 @@
 .purse { position: absolute; top: var(--t); right: var(--r); display: flex; align-items: center; gap: 7px; font-size: 21px; line-height: 1; color: rgb(var(--ui-text)); }
 .purse-pop { display: inline-flex; animation: purse-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes purse-pop { 35% { transform: scale(1.45) translateY(-4px); } }
+.blood-tally { position: absolute; top: calc(var(--t) + 40px); right: calc(var(--r) + 5px); display: flex; flex-direction: column; gap: 5px; font-size: 16px; line-height: 1; color: rgb(var(--ui-text)); }
+.blood-tally > div { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.blood-tally > div[data-won='true'] { color: rgb(var(--ui-accent)); }
+.hud[data-hud='tall'] .blood-tally { top: calc(var(--t) + 54px); right: calc(var(--r) + 127px); }
 .hud[data-hud='tall'] .purse { top: calc(var(--t) + 14px); right: calc(var(--r) + 122px); }
 .hud[data-hud='phone'] .purse { top: calc(var(--t) + 14px); right: calc(var(--r) + 112px); font-size: 18px; }
 .hud[data-hud='short'] .purse { top: calc(var(--t) + 82px); right: calc(env(safe-area-inset-right) + 134px); font-size: 17px; }
@@ -231,6 +236,11 @@ button.act.cut { position: absolute; }
 .catch h3 { font: 700 34px/1.05 theme('fontFamily.display'); text-shadow: 0 0 26px currentColor; text-wrap: balance; } .catch small { font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
 .catch p { display: flex; gap: 20px; font-size: 19px; font-weight: 700; color: rgb(var(--ui-text)); } .catch p > span { display: inline-flex; align-items: center; gap: 6px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .catch { padding: 8px 20px 12px; gap: 5px; } .hud:is([data-hud='phone'], [data-hud='short']) .catch h3 { font-size: 26px; } .hud[data-hud='short'] .catch { top: 15%; }
+/* The way between two mended places (missions/hud.tsx Journey). */
+.journey { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; pointer-events: none; background: radial-gradient(circle at 50% 46%, #FFF6DC, #FFDC9A 42%, #C98A3C); animation: journey-in 400ms ease-in both; transition: opacity 650ms ease-out; }
+.journey[data-away] { opacity: 0; }
+.journey h3 { font: 700 40px/1.1 theme('fontFamily.display'); color: #4A2C10; text-align: center; padding: 0 24px; }
+@keyframes journey-in { from { opacity: 0; } }
 .earned { position: absolute; left: 50%; top: 25%; width: min(520px, 88vw); transform: translateX(-50%); padding: 22px 40px 26px; text-align: center; color: rgb(var(--ui-text)); background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.86), rgb(var(--ui-ink) / 0.6) 58%, transparent); animation: page-in 420ms ease-out; }
 .earned h3 { font: 700 34px/1.05 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 26px rgb(var(--ui-ember) / 0.9); text-wrap: balance; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
@@ -301,3 +311,7 @@ button.act.cut { position: absolute; }
 .objective > span { display: inline-block; }
 .objective > span::first-letter { text-transform: uppercase; }
 .belt-spell .spell-ring { background: radial-gradient(circle at 50% 120%, rgb(var(--spell) / 0.5), transparent 68%), rgb(var(--ui-ink) / 0.6); }
+
+/* The Ember Rift takes a fall (missions/rift/hud.tsx). */
+.rift-flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgb(255 226 170 / 0.95), rgb(255 106 30 / 0.85)); animation: rift-flash 900ms ease-out; }
+@keyframes rift-flash { from { opacity: 1; } to { opacity: 0; } }

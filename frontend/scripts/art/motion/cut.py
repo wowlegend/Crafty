@@ -1,0 +1,162 @@
+"""Cut a move out of a recording: which frame plays at which millisecond, what the root does and what the body does, and how the
+blade flies. A Cut is one line of moves/*.py."""
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from rig import Pose, rot
+from source import Source
+from wear import Wearer, between, grip_path
+
+
+def curve(keys, t):
+    """A smooth, never-backward line through (t, v) keys: a move hurries and lingers with no kink (Fritsch-Carlson)."""
+    x, y = np.array([k[0] for k in keys], float), np.array([k[1] for k in keys], float)
+    if len(x) == 1:
+        return np.full(np.shape(t), y[0])
+    h, d = np.diff(x), np.diff(y) / np.diff(x)
+    m = np.empty(len(x))
+    m[0], m[-1] = d[0], d[-1]
+    for i in range(1, len(x) - 1):
+        a, b = d[i - 1], d[i]
+        w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+        m[i] = 0 if a * b <= 0 else (w1 + w2) / (w1 / a + w2 / b)
+    t = np.clip(t, x[0], x[-1])
+    i = np.clip(np.searchsorted(x, t, 'right') - 1, 0, len(h) - 1)
+    u = (t - x[i]) / h[i]
+    return ((1 + 2 * u) * (1 - u) ** 2) * y[i] + u * (1 - u) ** 2 * h[i] * m[i] + u * u * (3 - 2 * u) * y[i + 1] + u * u * (u - 1) * h[i] * m[i + 1]
+
+
+@dataclass
+class Cut:
+    name: str
+    src: str
+    keys: list                      # (ms, frame of the recording)
+    loop: bool = False
+    mirror: bool = False
+    face: float = 0                 # degrees the recording is turned, so the blow goes straight ahead
+    second: tuple = None            # where the second fist holds the shaft (wear.py)
+    live: list = field(default_factory=list)
+    next: int = 0
+    out: int = 0
+    ahead: tuple = None             # (metres, from ms, to ms): ground the root gains beyond the recording's own (a lunge)
+    fps: int = 60
+    up: float = 1.0                 # share kept of how far the feet leave the ground (a leap is trimmed)
+    then: tuple = None              # (from ms, clip name): eases into another clip's first pose
+    lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
+    air: bool = False               # the hips' height is the game's to give: take it out
+    aside: bool = False             # keep the sideways travel in the root too
+    pole: bool = False              # the shaft lies through both hands (wear.py): a spear
+    stance: float = 1.0
+    reach: float = 1.0
+    hand: str = 'R'                 # the hand that strikes
+    note: str = ''
+
+
+def smooth(v, k):
+    if k < 2:
+        return v
+    w = np.hanning(k * 2 + 1)
+    w /= w.sum()
+    p = np.concatenate([np.repeat(v[:1], k, 0), v, np.repeat(v[-1:], k, 0)])
+    return np.stack([np.convolve(p[:, i], w, 'valid') for i in range(v.shape[1])], 1)
+
+
+class Made:
+    def __init__(self, cut, body, others=None):
+        self.cut, self.body = cut, body
+        s = Source(cut.src, mirror=cut.mirror)
+        if cut.face:
+            s.turned(cut.face)
+        w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
+        ms1 = cut.keys[-1][0]
+        self.fps = cut.fps
+        self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
+        self.ms = np.linspace(0, ms1, self.n)
+        fr = curve(cut.keys, self.ms)
+        hip = np.array([s.at(f).P('Hips') for f in fr])
+        k = w.legs
+        # The root: what the game moves. Ahead only; it never backs up for a sway of the hips.
+        z = hip[:, 2] - hip[0, 2]
+        if cut.loop:
+            root = np.zeros((self.n, 3))
+            root[:, [0, 2]] = (hip[-1] - hip[0])[[0, 2]] * np.linspace(0, 1, self.n)[:, None]
+            root[:, [0, 2]] += hip[:, [0, 2]].mean(0) - root[:, [0, 2]].mean(0)
+        else:
+            root = np.zeros((self.n, 3))
+            root[:, 2] = smooth(z[:, None], max(1, self.n // 14))[:, 0]
+            root[:, 2] -= root[0, 2]
+            if cut.aside:
+                root[:, 0] = smooth((hip[:, 0] - hip[0, 0])[:, None], max(1, self.n // 14))[:, 0]
+            root[:, [0, 2]] += hip[0, [0, 2]] * [1, 1]
+        if cut.air:
+            base = np.median(hip[:, 1])
+            root[:, 1] = hip[:, 1] - s.at(0).P('Hips')[1]
+        self.root = (root - root[0]) * k
+        rest_y = s.rest[s.ix['Hips']][1]
+        poses = []
+        for i, f in enumerate(fr):
+            fm = s.at(f)
+            if cut.up != 1:
+                low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
+                fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
+            lean = None
+            if cut.lean:
+                lean = {}
+                for j in {j for _, d in cut.lean for j in d}:
+                    lean[j] = [float(curve([(t, d.get(j, (0, 0, 0))[c]) for t, d in cut.lean], self.ms[i])) for c in range(3)]
+            poses.append(w.pose(fm, away=root[i], lean=lean))
+        if cut.then and others:
+            t0, name = cut.then
+            to = others[name].poses[0]
+            for i, p in enumerate(poses):
+                u = np.clip((self.ms[i] - t0) / (ms1 - t0), 0, 1)
+                if u > 0:
+                    u = u * u * (3 - 2 * u)
+                    held = w.held(p) * (1 - u) + w.held(to) * u
+                    mix(p, to, u)
+                    w.both(p, held)     # both hands stay on the shaft all the way
+        if cut.loop:
+            poses[-1] = poses[0]
+        self.poses = poses
+        self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
+        if cut.ahead:
+            m, a, b = cut.ahead
+            u = np.clip((self.ms - a) / (b - a), 0, 1)
+            self.root[:, 2] += m * u * u * (3 - 2 * u)
+
+    def path(self, side='R', blade=(0.12, 0.79)):
+        return np.array([np.r_[g, t] for g, t in (grip_path(self.body, p, side, blade) for p in self.poses)])
+
+    def steps(self):
+        """The root's way as few points: [ms, metres ahead]."""
+        z = self.root[:, 2]
+        keep, stack = {0, self.n - 1}, [(0, self.n - 1)]
+        while stack:
+            a, b = stack.pop()
+            if b - a < 2:
+                continue
+            line = z[a] + (z[b] - z[a]) * (np.arange(a, b + 1) - a) / (b - a)
+            e = np.abs(z[a:b + 1] - line)
+            i = int(e.argmax())
+            if e[i] > 0.02:
+                keep.add(a + i)
+                stack += [(a, a + i), (a + i, b)]
+        return [[int(round(self.ms[i])), round(float(z[i]), 3)] for i in sorted(keep)]
+
+
+def mix(p, q, u):
+    for j in range(len(p.R)):
+        p.R[j] = between(p.R[j], q.R[j], u)
+        p.T[j] = p.T[j] * (1 - u) + q.T[j] * u
+
+
+def slide(made):
+    """How fast the soles that are down slip over the ground, m/s: the root's way and the feet's together. Median and worst tenth."""
+    b, out = made.body, []
+    for f in ('foot_L', 'foot_R'):
+        at = np.array([p.world(f)[1] for p in made.poses]) + made.root
+        down = at[:, 1] < b.at(f)[1] + 0.025
+        v = np.linalg.norm(np.diff(at[:, [0, 2]], axis=0), axis=1) * made.fps
+        out += list(v[down[1:] & down[:-1]])
+    return (float(np.median(out)), float(np.percentile(out, 90))) if out else (0.0, 0.0)

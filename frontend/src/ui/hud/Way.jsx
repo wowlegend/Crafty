@@ -28,6 +28,11 @@ export const ObjectiveLine = React.memo(({ quests }) => {
   const Story = useGameStore((s) => (s.missionHere && s.missionViews?.open(s) ? s.missionViews.Objective : s.spineViews?.open(s.questSpine) ? s.spineViews.Objective : null));
   const road = useRoad();
   const lead = leadQuest(quests);
+  // A run of the Ember Rift says its own (missions/rift/hud.tsx).
+  const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
+  const coach = useGameStore((s) => s.coach);
+  if (Rift) return <Rift />;
+  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach, { key: 'R' })}</span></div>;
   if (!Story && !road && !lead) return null;
   return (
     <div data-testid="objective-line" className="objective halo">

@@ -1,10 +1,10 @@
 // newWorld.ts — a new saved world beside the one in play: its slot, its name and the seed of its land. The switch to it
 // saves the world in play and reloads into the new one (game/worldBoot.js), so nothing of the old one is carried or lost.
 import { useGameStore } from '../store/useGameStore';
-import { ROMAN } from './bossTier.js';
-import { buildSaveData, savePosition } from './saveSchema.js';
+import { ROMAN } from './bossTier.ts';
+import { buildSaveData, savePosition } from './saveSchema.ts';
 import { deleteWorld, listWorlds, mintWorldId, renameWorld, writeWorld } from './worldSaves.js';
-import { goToWorld } from './worldSwitch.js';
+import { goToWorld } from './worldSwitch.ts';
 
 const PLACEHOLDER = /^Save_/;
 /** `name`, or its next numeral when a world has it: Skyhold, Skyhold II, Skyhold III. */

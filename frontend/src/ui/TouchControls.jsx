@@ -120,6 +120,9 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     };
   }, [roarHold, actionClaim]);
   useEffect(() => { if (!wheelOpen) roarHold.close(); }, [wheelOpen, roarHold]);
+  // The first fight asks for the paw: it is there to be held (night/firstFight.ts).
+  const askedToRoar = useGameStore((s) => s.coach === 'coach.roar');
+  useEffect(() => { if (askedToRoar) setWheelOpen(true); }, [askedToRoar]);
   useEffect(() => () => dropHolds(roarHold, actionClaim), [roarHold, actionClaim]);
 
   useEffect(() => {
@@ -274,7 +277,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
         // dispatch on pointerup with no release at all, so the heavy could never be performed on touch.
         // Per finger (F6): only the claiming pointer presses and only it releases; refused while a panel is open (F3).
         // Each carries its event's own time (e.timeStamp): the game reads the hold on the finger, not on handlers a
-        // stall can hold apart — a tap whose lift was handled late threw the heavy (touch-hold.spec.js, the late lift).
+        // stall can hold apart — a tap whose lift was handled late threw the heavy.
         <button data-touch-btn aria-label={t('a11y.action')} data-testid="touch-action"
           onPointerDown={(e) => {
             if (panelOpen || !actionClaim.claim(e.pointerId)) return;

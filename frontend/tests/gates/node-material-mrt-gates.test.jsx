@@ -11,6 +11,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh } = await import('./_nodeBuild.js');
 const { buildNodePostChain, transparentTargets } = await import('../../src/render/nodePostFx.jsx');
+const { createCoverMap } = await import('../../src/render/coverMap.js');
 const { TREE_KINDS } = await import('../../src/world/treeKinds.js');
 const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 
@@ -29,6 +30,8 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.js', '../../src/render/outlineNode.jsx']);
 const cut = () => ({ tex: new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat), origin: new W.Vector2() });
 const ARGS = {
+  createGrassNodeMaterial: () => [createCoverMap().textures],
+  createCoverPropNodeMaterial: () => [createCoverMap().textures, { detail: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1), relief: new W.DataArrayTexture(new Uint8Array(4), 1, 1, 1) }],
   createFarLandNodeMaterial: () => [{ cut: cut() }],
   createFarTreeNodeMaterial: () => [{
     atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
@@ -60,7 +63,7 @@ describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
       'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
-      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createMeadowNodeMaterial',
+      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
     ]));
   });
 

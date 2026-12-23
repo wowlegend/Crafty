@@ -137,49 +137,31 @@ describe('landing', () => {
 });
 
 describe('a re-mesh that leaves out what an edit did not touch', () => {
-  const meadow = { count: 3 }, trees = new Float32Array(5), treeShape = { positions: new Float32Array(3) };
+  const cover = { count: 3 }, trees = new Float32Array(5), treeShape = { positions: new Float32Array(3) };
 
   it('takes it from the mesh that stands, or that waits to land, as the very same arrays', () => {
     const { s, log, answer } = rig();
     s.follow({ x: 0, z: 0, radius: 2 });
     const { cx, cz } = answer();
     const at = () => log.standing[`${cx}_${cz}`].meshData;
-    s.arrived({ cx, cz, positions: [1], meadow, trees, treeShape, kept: [] });
-    s.arrived({ cx, cz, positions: [2], meadow: { count: 2 }, kept: ['trees', 'treeShape'] });
-    expect([at().positions, at().meadow.count]).toEqual([[2], 2]);
+    s.arrived({ cx, cz, positions: [1], cover, trees, treeShape, kept: [] });
+    s.arrived({ cx, cz, positions: [2], cover: { count: 2 }, kept: ['trees', 'treeShape'] });
+    expect([at().positions, at().cover.count]).toEqual([[2], 2]);
     expect(at().trees).toBe(trees);
     expect(at().treeShape).toBe(treeShape);
     const next = answer({ hold: true });
-    s.arrived({ cx: next.cx, cz: next.cz, positions: [1], meadow, trees, treeShape, kept: [] }, { hold: true });
-    s.arrived({ cx: next.cx, cz: next.cz, positions: [3], kept: ['meadow', 'trees', 'treeShape'] }, { hold: true });
+    s.arrived({ cx: next.cx, cz: next.cz, positions: [1], cover, trees, treeShape, kept: [] }, { hold: true });
+    s.arrived({ cx: next.cx, cz: next.cz, positions: [3], kept: ['cover', 'trees', 'treeShape'] }, { hold: true });
     s.landAll();
     const landed = log.standing[`${next.cx}_${next.cz}`].meshData;
     expect(landed.positions).toEqual([3]);
-    expect(landed.meadow).toBe(meadow);
-  });
-
-  it('puts a regrown meadow into the mesh that stands, so nothing else of the chunk is built again', () => {
-    const { s, log, answer } = rig();
-    s.follow({ x: 0, z: 0, radius: 2 });
-    const { cx, cz } = answer();
-    s.arrived({ cx, cz, positions: [1], meadow, trees, treeShape, kept: [] });
-    const before = log.standing[`${cx}_${cz}`].meshData, publishes = log.publishes, grown = { count: 12 };
-    s.regrown({ cx, cz, meadow: grown });
-    expect(log.publishes).toBe(publishes + 1);
-    expect(log.standing[`${cx}_${cz}`].meshData).toBe(before);
-    expect(before.meadow).toBe(grown);
-    const next = answer({ hold: true });
-    s.regrown({ cx: next.cx, cz: next.cz, meadow: grown });
-    s.landAll();
-    expect(log.standing[`${next.cx}_${next.cz}`].meshData.meadow, 'a chunk waiting to land').toBe(grown);
-    s.regrown({ cx: 90, cz: 90, meadow: grown }); // dropped since: nothing to put it in
-    expect(log.standing['90_90']).toBeUndefined();
+    expect(landed.cover).toBe(cover);
   });
 
   it('is not drawn where no mesh of the chunk is held: the whole one is on its way', () => {
     const { s, log } = rig();
     s.follow({ x: 0, z: 0, radius: 2 });
-    s.arrived({ cx: 0, cz: 0, positions: [1], kept: ['meadow'] });
+    s.arrived({ cx: 0, cz: 0, positions: [1], kept: ['cover'] });
     expect(log.standing['0_0']).toBeUndefined();
   });
 });

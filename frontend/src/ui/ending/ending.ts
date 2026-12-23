@@ -2,10 +2,10 @@
 // ahead of. The store's `endingPending` says it is up, on this browser, for its own player; it covers the game
 // (ui/panelState.js) until Keep exploring.
 import { useGameStore } from '../../store/useGameStore';
-import { requestGameLock } from '../../input/pointerLock.js';
-import { leadsWorld } from '../../net/role.js';
+import { requestGameLock } from '../../input/pointerLock.ts';
+import { leadsWorld } from '../../net/role.ts';
 import { onceRetrying } from '../panels/lazyPanels.js';
-import { registerTestHook } from '../../devtest/testBridge.js';
+import { registerTestHook } from '../../devtest/testBridge.ts';
 
 /** The screen's chunk, fetched once, and again after a failure. */
 export const loadEnding = onceRetrying(() => import('./EndingScreen.tsx'));

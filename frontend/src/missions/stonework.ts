@@ -2,7 +2,7 @@
 // a centimetre proud of the voxels in photographed stone (render/surface.ts). The voxels under it stay what is walked on.
 import * as THREE from 'three';
 import { cornerAO } from '../world/vertexAO.js';
-import { AIR, UNTOUCHED, planCell } from './blueprint.js';
+import { AIR, UNTOUCHED, planCell } from './blueprint.ts';
 
 type Plan = Parameters<typeof planCell>[0];
 export interface Part { floor: THREE.BufferGeometry; wall: THREE.BufferGeometry }
@@ -61,3 +61,6 @@ export function* stoneworkSteps(plan: Plan, block: number, ground: number, shade
   };
   return { floor: geometry(parts.floor), wall: geometry(parts.wall) };
 }
+
+/** Stone that has stood out in the weather: no two stretches quite the same. */
+export const weathered = (tone: THREE.Color, { x, h, z }: Pick<Corner, 'x' | 'h' | 'z'>) => tone.multiplyScalar(0.98 + 0.045 * Math.sin(x * 1.31 + z * 0.77) + 0.045 * Math.sin(z * 1.93 - x * 0.41 + h));

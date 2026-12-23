@@ -20,17 +20,12 @@ import { OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { mobLook, applyMobLook } from './feedbackGrammar.js';
 import { mobTones, HOSTILE_EYE } from './mobTones.js';
-import { drawnFeatures } from '../night/eliteLook.js';
-import { featureColor } from '../game/mobFeatures.js';
+import { rankStature } from '../night/eliteLook.js';
+import { featureColor, mobFeatures } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
-import { creatureBody } from './creatureBodySlot.js';
 import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
-
-// How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
-const HOP_M = 0.07;
-const HOVER_M = 0.1;
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
 // (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
@@ -46,14 +41,8 @@ const MobModel = React.memo(({ entity }) => {
   const syncedOnce = useRef(false);
   const tossed = useRef(false);
   const modelRef = useRef();
-  const hopRef = useRef();
 
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
-  // A roster creature (game/creatures.js) draws its own body; everything around the body (the look, the flinch, the
-  // dissolve) is the mob's.
-  const creature = mobConfig.creature ? mobConfig : null;
-  // The body ships with the roster's chunk (render/creatureBodySlot.js), which is in before any creature exists.
-  const CreatureBody = creature ? creatureBody() : null;
   // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
   // every pre-M6 entity lacks these fields, so the fallback chain changes nothing for baselines.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
@@ -61,10 +50,9 @@ const MobModel = React.memo(({ entity }) => {
 
   // Mob-distinctness T3: per-type silhouette feature boxes (pure game/mobFeatures), derived from the
   // body dims. Empty for unfeatured types (pig, spider) -> zero render change for them.
-  // An elite's crest and a captain's banner join them (src/night/eliteLook.js); `entity.elite` is set at spawn.
   const features = useMemo(
-    () => drawnFeatures(entity.type, entity.elite, { bodyW, bodyH, bodyD, headW, headH, headD }),
-    [entity.type, entity.elite, bodyW, bodyH, bodyD, headW, headH, headD],
+    () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
+    [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
   );
 
   // Two more tones on parts the mob already has (render/mobTones.js): a lighter head, darker legs.
@@ -98,6 +86,8 @@ const MobModel = React.memo(({ entity }) => {
   const markBodyReady = useCallback(() => setBodyReady(true), []);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
+  const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
+  recorded.current = bodyReady && !!bodyModel?.motion;
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -198,7 +188,10 @@ const MobModel = React.memo(({ entity }) => {
       }
       if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
-      if (hitElapsed < 250) {
+      if (recorded.current) {
+        modelRef.current.scale.set(1, 1, 1);
+        modelRef.current.rotation.set(0, 0, 0);
+      } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
         const wave = Math.sin(t * Math.PI) * (authored.current ? 0.45 : 1);
@@ -254,12 +247,6 @@ const MobModel = React.memo(({ entity }) => {
     const time = isCaptureMode() ? 0 : wnow * 0.01; // the WORLD clock: legs hold through a hitstop
     const speed = velocity * 15;
     const swing = speed > 0.05 ? Math.sin(time) * 0.6 : 0;
-    if (hopRef.current) {
-      hopRef.current.position.y = (speed > 0.05 ? Math.abs(Math.sin(time)) * HOP_M : 0)
-        + (creature.float ? (1 + Math.sin(time * 0.25)) * HOVER_M : 0);
-      return;
-    }
-
     if ((entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider')) {
       if (legRefs.current[0]) legRefs.current[0].rotation.x = swing;
       if (legRefs.current[1]) legRefs.current[1].rotation.x = -swing;
@@ -296,9 +283,9 @@ const MobModel = React.memo(({ entity }) => {
   });
 
   const featureMesh = (f, i) => (
-    <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
+    <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
       <boxGeometry args={f.box} />
-      <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
+      <MobToonMaterial color={featureColor(f.tone, entity.color)} />
       {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
     </mesh>
   );
@@ -306,18 +293,14 @@ const MobModel = React.memo(({ entity }) => {
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
-      <group ref={modelRef}>
+      {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
+      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
-        {entity.missionBody ? null : creature ? (
-          <group ref={hopRef}>
-            {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
-          </group>
-        ) : (<>
+        {entity.missionBody ? null : (<>
         {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
+          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
-          {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
-          {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
@@ -396,6 +379,7 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
+      </group></group>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

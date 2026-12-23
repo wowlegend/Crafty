@@ -113,7 +113,7 @@ const ENTERS_MS = 2200;
 
 export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
-    const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
+    const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef();
     const headMatRef = useRef();
     // The box head's own material: the box and the authored body are both up while the body's shaders build.
@@ -191,7 +191,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         mesh.visible = true;
     };
 
-    // DEV: what the e2e reads of the fight (tests/e2e/dragon-fight.spec.js): the record, where the dragon is, the decal a
+    // DEV: what a spec reads of the fight (tests/e2e/coop.spec.js): the record, where the dragon is, the decal a
     // windup shows, the fireballs in flight and where the last ones burst. Registered while the dragon is mounted.
     const burstsRef = useRef({ count: 0, log: [] });
     useEffect(() => {
@@ -212,37 +212,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
             };
         });
-        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs, or a
-        // move named in `allow`, which keeps the cooldown it has.
-        registerTestHook('pinDragon', ({ pinned = true, calm = false, allow = [] } = {}) => {
-            bossCombat.pinned = pinned;
-            // `allow: ['swoop']` starts the sky's programme at its swoop.
-            if (calm) { bossCombat.nextAt = allow.length ? worldNow() + 1500 : Infinity; if (allow.includes('swoop')) bossCombat.step = 2; for (const k of Object.keys(DRAGON_MOVES)) if (!allow.includes(k)) bossCombat.cooldowns[k] = Infinity; }
-        });
-        // Stagger it for `ms` world ms from now, as a perfect dodge would, without the press: a case that reads what the
-        // stagger does to the flight needs it longer than a loaded runner's frame.
-        registerTestHook('plantDragonStagger', (ms) => {
-            bossCombat.staggerUntil = worldNow() + ms;
-            return bossCombat.staggerUntil - worldNow();
-        });
-        // Wind up `move` due `dueMs` world ms from now through the machine's own windUp (no cooldown charged), aimed at
-        // the player's feet or at `at` ([x, z] on the player's level): its until, its aim and its decal.
-        registerTestHook('plantDragonMove', (move, dueMs, { at } = {}) => {
-            const m = DRAGON_MOVES[move];
-            if (!m) throw new TypeError(`plantDragonMove: no move ${JSON.stringify(move)}`);
-            const c = camera.position;
-            const aim = { x: at ? at[0] : c.x, y: c.y - PLAYER_EYE_M, z: at ? at[1] : c.z };
-            const until = worldNow() + dueMs;
-            const ev = windUp(move, bossCombat, aim, until, worldNow());
-            showDecal(decalFor(ev, bossCombat.position), until, m.windupMs);
-            return until - worldNow();
-        });
-        return () => {
-            registerTestHook('readDragon', () => null);
-            registerTestHook('pinDragon', () => null);
-            registerTestHook('plantDragonStagger', () => null);
-            registerTestHook('plantDragonMove', () => null);
-        };
+        return () => registerTestHook('readDragon', () => null);
     }, []);
 
     // High-performance bullet references to bypass React overhead
@@ -355,6 +325,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const bx = pos[0], by = pos[1], bz = pos[2];
         rec.active = true;
         rec.health = bossHealth;
+        rec.maxHealth = fullHealth;
         rec.position.x = bx; rec.position.y = by; rec.position.z = bz;
 
         // A dragon the lookbook holds (render/lookbookSeam.js dragon()) stays where it was woken, facing the camera, and
@@ -487,7 +458,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 showDecal(decalFor(ev, rec.position), ev.until, ev.until - now);
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
-                s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
+                // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
+                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the

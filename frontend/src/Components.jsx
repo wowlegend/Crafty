@@ -38,7 +38,6 @@ import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { withBossTarget } from './game/bossCombat.js';
 import { HEARTH_BRAZIER } from './world/homeAnchor.js';
-import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
 import { landStrike, landNova, blowsOf } from './arms/strike.js';
@@ -102,9 +101,9 @@ import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { groundUnder, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
+import { routeMouseVerb } from './input/verbRouter.ts';
+import { aimContext, aimedMobs } from './input/aimContext.ts';
 import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.ts';
-import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
-import { aimContext } from './input/aimContext.js';
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { isInputLive } from './input/inputLive.js';
@@ -124,7 +123,7 @@ import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
-import { travelPlayer } from './travel/playerTravel.js';
+import { handsFull, travelPlayer } from './travel/playerTravel.ts';
 import { TravelSlot } from './travel/TravelSlot.jsx';
 import { FishingSlot } from './fishing/FishingSlot.jsx';
 
@@ -192,6 +191,7 @@ export const Player = ({ isWorldBuilt }) => {
   const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
+  /** @type {import('react').RefObject<import('./game/transformCam.ts').TransformCam>} */
   const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
   // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
   // every frame so the hot path allocates nothing.
@@ -245,7 +245,6 @@ export const Player = ({ isWorldBuilt }) => {
   useEffect(() => {
     if (rigidBodyRef.current) {
       rigidBodyRef.current.applyImpulse = (impulse) => {
-        if (import.meta.env.DEV) logImpulse(impulse);
         knockbackVelocity.current.x += impulse.x;
         velocityY.current += impulse.y;
         knockbackVelocity.current.z += impulse.z;
@@ -662,8 +661,8 @@ export const Player = ({ isWorldBuilt }) => {
     // and a tap on any other touch control swung, mined or placed. An echo is not input: installPrimaryMouse is the
     // echo-filtered mousedown / mouseup pair, and a mouseup takes its mousedown's verdict.
     const primaryMouse = installPrimaryMouse({ pressPrimary, releaseHeavySwing, now: () => performance.now() });
-    // dev bridge: the e2e F2 case reads what was dropped per event type, and the presses per source; talents.spec reads
-    // the verb its click's press was routed to
+    // What a spec reads of the primary: the compatibility events dropped by type, the presses by source, and the verb
+    // each source's last press was routed to.
     registerTestHook('readCompatMouse', () => ({ dropped: primaryMouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     document.addEventListener('pointerlockerror', handlePointerLockError);
@@ -1118,6 +1117,8 @@ export const Player = ({ isWorldBuilt }) => {
           spawnPosSet.current = true;
           return;
         }
+        returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // its ground never came: home, its whole wait again
+        return;
       }
       // The physics raycast over the four columns the spawn stands across, placed blocks and terrain alike: the
       // spawn-ground DECISION (bounded probe wait + y=60 fallback + the physicsY<=15 reject) lives in
@@ -1309,8 +1310,8 @@ export const Player = ({ isWorldBuilt }) => {
       }));
 
       // W3 M-HUD.7: mirror the looked-at mob/NPC for the HUD TargetFrame nameplate. Reuses the EXACT
-      // aim-cone seam performVerb uses for aimedMobDist (checkMobsInMeleeCone + AIM_CONE_RANGE/ARC off
-      // the true, unflattened look dir) and picks the NEAREST cone hit. JSON-safe + transient store
+      // aim performVerb uses for aimedMobDist (input/aimContext.ts aimedMobs, off
+      // the true, unflattened look dir) and picks the NEAREST. JSON-safe + transient store
       // write (Game-Loop-Isolation); null when nothing is aimed at. Same ~150ms throttle as the
       // cooldown mirror above (piggybacks _lastCdMirror).
       const _aimDir = new THREE.Vector3();
@@ -1318,16 +1319,13 @@ export const Player = ({ isWorldBuilt }) => {
       const _aimPos = swingOrigin(currentTrans, new THREE.Vector3()); // performVerb's aim apex
       let _aimed = null;
       let _aimedDist = Infinity;
-      if (GameMethods.checkMobsInMeleeCone) {
-        for (const m of GameMethods.checkMobsInMeleeCone(_aimPos, _aimDir, AIM_CONE_RANGE, AIM_CONE_ARC)) {
-          if (!m || m.health <= 0) continue;
-          const dx = m.position.x - _aimPos.x, dy = m.position.y - _aimPos.y, dz = m.position.z - _aimPos.z;
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (d < _aimedDist) { _aimedDist = d; _aimed = m; }
-        }
+      for (const m of aimedMobs(GameMethods, _aimPos, _aimDir)) {
+        if (!m || m.health <= 0) continue;
+        const d = _aimPos.distanceTo(m.position);
+        if (d < _aimedDist) { _aimedDist = d; _aimed = m; }
       }
       useGameStore.getState().setTargetEntity(_aimed
-        ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: !!_aimed.elite }
+        ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: _aimed.elite ?? null }
         : null);
       // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
       const _rs = useGameStore.getState();
@@ -1466,7 +1464,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = aboard?.steering ? null : travelPlayer(travelRef.current, {
+    const trip = aboard?.steering ? handsFull(travelRef.current, input) : travelPlayer(travelRef.current, {
       over: aboard?.over, dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });

@@ -14,7 +14,7 @@ import { render, cleanup } from '@testing-library/react';
  * stubbed to keep the children it is handed, and reads them: the viewmodel's own pass object is the first child, ahead
  * of every effect, with GodRays mounted and without.
  * BLIND SPOT: that the package turns that child into a pass, and that the live composer calls it every frame, is
- * tests/e2e/viewmodel.spec.js.
+ * tests/e2e/smoke.spec.js.
  */
 const h = vi.hoisted(() => ({ children: null }));
 vi.mock('@react-three/postprocessing', async (importOriginal) => ({

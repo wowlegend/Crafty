@@ -105,13 +105,12 @@ describe('press, hold, release', () => {
 });
 
 // THE HOLD IS THE FINGER'S, NOT THE HANDLER'S. A handler runs when the main thread is free, not when the finger moved:
-// a lift that came 40 ms after its press but was HANDLED 1787-2300 ms later read as a charged hold and threw a heavy
-// (tests/e2e/touch-hold.spec.js, the late lift with the stamp ignored — its mutants E14 / E15 / E17; found from
-// touch-hold CI run 40517958583, whose warm-up touch was handled 1029-7269 ms apart). A pointer event carries the time it happened (`timeStamp`, on performance.now()'s clock — measured, a 40 ms
+// a lift that came 40 ms after its press but was HANDLED 1787-2300 ms later read as a charged hold and threw a heavy.
+// A pointer event carries the time it happened (`timeStamp`, on performance.now()'s clock — measured, a 40 ms
 // press behind a 1.5 s stall: Chromium CDP touch 1506 ms handler / 71 ms timeStamp, WebKit mouse 1512 / 46; iOS Safari
 // unmeasured). A caller that has the stamp passes it; one that has none, or a stamp from another clock, keeps the
 // handler's time. BLIND SPOT: these drive the module; the overlay handing it the stamp is touch-hold-gates, and the
-// running game reading it (Components' seams) is tests/e2e/touch-hold.spec.js's late-lift and late-press phases.
+// game's half of that seam is primary-input-gates (the real installPrimaryInput).
 describe('the hold is read on the input\'s own time when the caller has it', () => {
   const READY = HEAVY_HOLD_MS + HEAVY_CHARGE_MS;
   it('a quick tap whose lift is HANDLED a second late is still a tap', () => {
@@ -149,8 +148,7 @@ describe('the hold is read on the input\'s own time when the caller has it', () 
 // and lifted soon after is a full charge on the finger, but its light swing (at the press) and the heavy (at the release)
 // land inside one cooldown on the handler clock, and the heavy was dropped silently. The heavy's own gate is the charge
 // — at least HEAVY_HOLD_MS + HEAVY_CHARGE_MS of hold, longer than the cooldown — so it is refused by neither rule.
-// BLIND SPOT: that Components' triggerMeleeAttack hands meleeRefusal the HEAVY flag is tests/e2e/touch-hold.spec.js's
-// "late press lifted quickly".
+// BLIND SPOT: that Components' triggerMeleeAttack hands meleeRefusal the HEAVY flag is checked by nothing.
 describe('meleeRefusal: the light swing\'s cooldown and the drawn-back arm refuse light swings, never a charged release', () => {
   const CD = 300;
   it('a light swing inside the cooldown is refused; at its edge and past it, it goes', () => {
