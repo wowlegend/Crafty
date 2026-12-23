@@ -477,6 +477,7 @@ export const Player = ({ isWorldBuilt }) => {
   useEffect(() => {
     // WRITER: the keyboard/mouse listeners are the INPUT SOURCE. They mirror movement keys into
     // the input-intent module so the verb loop reads intents, not raw keys. Bindings are UNCHANGED.
+    let vHeld = 0; // V is down, and not yet for long
     const handleKeyDown = (e) => {
       // WASD -> continuous movement intents (W=forward, S=back, A=left, D=right).
       if (e.code === 'KeyW') setIntent('moveF', true);
@@ -510,7 +511,12 @@ export const Player = ({ isWorldBuilt }) => {
       }
 
       // S2-B2-M1: grab -> the abstract 'grab' intent (VOIDHAND SM in useFrame). KeyV (KeyG = chest/trade).
-      if (e.code === 'KeyV') {
+      // In the new fight V changes the view; until the void hand has a key of its own, held it still grabs.
+      if (e.code === 'KeyV' && playerFight.able) {
+        if (e.repeat || !isInputLive(useGameStore.getState(), getInput().active)) return;
+        if (useGameStore.getState().unlockedTalents?.voidhand_grasp > 0) vHeld = setTimeout(() => { vHeld = 0; setIntent('grab', true); }, 200);
+        else otherView();
+      } else if (e.code === 'KeyV') {
         setIntent('grab', true);
         if (!e.repeat) denyAspectPress('grab', useGameStore.getState());
       }
@@ -538,7 +544,6 @@ export const Player = ({ isWorldBuilt }) => {
 
       // 2026-06-28 (Kevin): magic spells are the marquee feature -> the prime F key CASTS the
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
-      if ((e.code === 'KeyK' || e.code === 'KeyV' && !(useGameStore.getState().unlockedTalents?.voidhand_grasp > 0)) && !e.repeat && playerFight.ready && isInputLive(useGameStore.getState(), getInput().active)) otherView();
       if (e.code === 'KeyE' && isInputLive(useGameStore.getState(), getInput().active)) playerFight.guard(true);
       const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express && !e.repeat && GameMethods.ship?.verb()) return;
@@ -570,6 +575,7 @@ export const Player = ({ isWorldBuilt }) => {
       }
 
       if (e.code === 'KeyV') {
+        if (vHeld) { clearTimeout(vHeld); vHeld = 0; otherView(); }
         setIntent('grab', false);
       }
 

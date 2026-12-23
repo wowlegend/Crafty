@@ -6,7 +6,7 @@ import type { Meeting } from './contact.ts';
 import type { Answer, Blow, Move, Reaction, Vec3 } from './types.ts';
 
 /** A guard raised no longer ago than this turns the blow away. */
-export const PARRY_MS = 190;
+export const PARRY_MS = 240;
 /** A guard covers this much to each side, radians. */
 const GUARD_ARC = 1.25;
 /** How far a body goes for a blow of each force, metres, on top of the move's own push; and for how long it is out of the fight. */
