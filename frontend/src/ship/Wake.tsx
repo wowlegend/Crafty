@@ -12,6 +12,7 @@ import { halfBeam, STERN_Z } from './shipShape.js';
 import { headway } from './sail.ts';
 import { onShip, shipHull, splashes } from './ship.ts';
 import { gun } from './gun.ts';
+import { seen } from './shots.ts';
 
 const hash = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -79,6 +80,8 @@ const DROPS = 220;
 /** Over the drawn water by this much, m: the sea's sheet is a coarse one and cuts the corners off a small wave. */
 const LIFT = 0.1;
 
+/** Every ball there may be in the air: this player's own, and a friend's as it is only seen. */
+const BALLS = [...gun.balls, ...seen];
 const _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
 
 export function Wake() {
@@ -95,7 +98,7 @@ export function Wake() {
       d: Array.from({ length: DROPS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, life: 1, size: 0.2, kind: 0 })),
       // Where she has been: the middle of her wake, the way across it, when, and how hard she drove.
       past: [] as { x: number; z: number; nx: number; nz: number; at: number; k: number; u: number }[],
-      next: 0, owed: 0, run: 0,
+      next: 0, owed: 0, run: 0, recoil: 0,
     };
   }, []);
   useEffect(() => () => { for (const x of [made.foam, made.drop, made.trail, made.side, made.trailMat, made.sideMat, made.dropMat]) x.dispose(); }, [made]);
@@ -193,12 +196,14 @@ export function Wake() {
       else { burst(at.x, at.y + 0.3, at.z, 14, 5, 5, 0.9, 2); burst(at.x, at.y + 0.4, at.z, 22, 3.5, 4.5, 1.2, 1); }
     }
     gun.landed.length = 0;
-    if (gun.recoil === 1) {
+    const fired = gun.recoil > made.recoil;
+    made.recoil = gun.recoil;
+    if (fired) {
       onShip({ x: -Math.sin(gun.yaw) * 1.5, y: 3.35, z: -6.9 - Math.cos(gun.yaw) * 1.5 }, _p);
       const a = h.yaw + gun.yaw, dx = -Math.sin(a), dz = -Math.cos(a);
       for (let i = 0; i < 18; i++) { const k = 3 + Math.random() * 9; toss(_p.x, _p.y, _p.z, h.vx + dx * k + (Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, h.vz + dz * k + (Math.random() - 0.5) * 2.4, 0.5 + Math.random() * 0.7, 0.5 + Math.random() * 0.6, i < 5 ? 2 : 1); }
     }
-    for (const b of gun.balls) if (b.on && Math.random() < dt * 60) toss(b.at.x, b.at.y, b.at.z, 0, 0.3, 0, 0.5, 0.45, 1);
+    for (const b of BALLS) if (b.on && Math.random() < dt * 60) toss(b.at.x, b.at.y, b.at.z, 0, 0.3, 0, 0.5, 0.45, 1);
 
     const mesh = drops.current;
     if (mesh) {
@@ -239,7 +244,7 @@ export function Wake() {
 function Shots() {
   const balls = useRef<(THREE.Mesh | null)[]>([]), ring = useRef<THREE.Group>(null);
   useFrame(() => {
-    gun.balls.forEach((b, i) => { const m = balls.current[i]; if (m) { m.visible = b.on; m.position.copy(b.at); } });
+    BALLS.forEach((b, i) => { const m = balls.current[i]; if (m) { m.visible = b.on; m.position.copy(b.at); } });
     const g = ring.current;
     if (!g) return;
     g.visible = gun.aimed;
@@ -252,7 +257,7 @@ function Shots() {
   });
   return (
     <>
-      {gun.balls.map((_, i) => (
+      {BALLS.map((_, i) => (
         <mesh key={i} ref={(m) => { balls.current[i] = m; }} visible={false} castShadow>
           <sphereGeometry args={[0.26, 14, 10]} />
           <meshStandardMaterial color="#23262c" roughness={0.45} metalness={0.7} />
