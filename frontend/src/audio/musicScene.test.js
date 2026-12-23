@@ -8,6 +8,9 @@ describe('which music plays', () => {
     expect(musicScene({ fightSize: 1, missionHere: 'bell', isDay: true }).track).toBe('fight');
     expect(musicScene({ missionHere: 'bell', isDay: true }).track).toBe('temple');
     expect(musicScene({ missionHere: null, isDay: false }).track).toBe('night');
+    // At the wheel of the ship: the shanty was made for it, and no mission is called 'pirate'.
+    expect(musicScene({ missionHere: null, shipState: 'wheel', isDay: true }).track).toBe('pirate');
+    expect(musicScene({ missionHere: null, shipState: 'near', isDay: true }).track).toBe('day');
   });
 
   it('has a file for every scene', () => {
