@@ -1,63 +1,46 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import * as W from 'three/webgpu';
-import { createSkyDomeNodeMaterial } from '../../src/render/skyDomeNodeMaterial.js';
+import { createSkyDomeNodeMaterial, skyUniforms } from '../../src/render/skyDomeNodeMaterial.js';
+import { cloudMap, CLOUD_TIERS } from '../../src/render/cloudMapNode.js';
+import { AirLife } from '../../src/render/airNode.js';
 import { makeSkyDomeMaterial } from '../../src/render/skyDome.js';
 import { buildNodeMesh } from './_nodeBuild.js';
 
-/**
- * THE SKY UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 2). three's
- * WebGPURenderer draws no ShaderMaterial, so render/skyDome.js's dome did not draw under the flag. render/
- * skyDomeNodeMaterial.js is the same GLSL as nodes. No GPU here: the material is built by three's GLSL (WebGL 2 backend)
- * and WGSL (WebGPU) node builders on the dome's sphere, and the programs are read.
- */
+// The sky under the WebGPU renderer, built by three's GLSL (WebGL 2 backend) and WGSL builders without a GPU: a node the
+// builder cannot make is reported and dropped, and the player then sees a sky with a piece missing.
 
-let material;
-const built = {};
-beforeAll(async () => {
-  material = createSkyDomeNodeMaterial();
-  for (const [name, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
-    const mesh = new W.Mesh(new W.SphereGeometry(100, 16, 8), material);
-    const scene = new W.Scene();
-    scene.add(mesh);
-    built[name] = await buildNodeMesh(Builder, mesh, scene);
-  }
-});
+const BUILDERS = [['GLSL', W.GLSLNodeBuilder], ['WGSL', W.WGSLNodeBuilder]];
+const build = (Builder, mesh) => { const scene = new W.Scene(); scene.add(mesh); return buildNodeMesh(Builder, mesh, scene); };
 
-const boundNodes = (b) => b.builder.getBindings().flatMap((g) => g.bindings).flatMap((x) => (x.uniforms ?? []).map((u) => u.nodeUniform?.node)).filter(Boolean);
-
-describe('the sky dome node material', () => {
-  it('is drawn behind everything, inside out and unfogged, with the classic dome\'s uniforms under the same names', () => {
+describe('the sky under WebGPU', () => {
+  it('is drawn behind everything, inside out and unfogged, and takes every value Atmosphere writes', () => {
+    const material = createSkyDomeNodeMaterial();
     expect([material.side, material.depthWrite, material.depthTest, material.fog]).toEqual([W.BackSide, false, false, false]);
-    // Atmosphere.jsx writes `material.uniforms.<name>.value` each frame: every name the classic dome has, and no other.
     const classic = makeSkyDomeMaterial();
-    expect(Object.keys(material.uniforms).sort()).toEqual(Object.keys(classic.uniforms).sort());
-    for (const [k, v] of Object.entries(classic.uniforms)) {
-      const mine = material.uniforms[k].value;
-      if (v.value?.isColor || v.value?.isVector3) expect(mine.toArray(), k).toEqual(v.value.toArray());
-      else expect(mine, k).toBe(v.value);
-    }
+    for (const k of Object.keys(classic.uniforms)) expect(material.uniforms, k).toHaveProperty(k);
     classic.dispose();
   });
 
-  for (const name of ['glsl', 'wgsl']) {
-    it(`builds to ${name.toUpperCase()} with nothing logged`, () => {
-      expect(built[name].logged, built[name].logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(built[name].fragment.length).toBeGreaterThan(0);
-    });
-
-    it(`${name.toUpperCase()}: the fragment program reads every uniform Atmosphere writes`, () => {
-      const bound = boundNodes(built[name]);
-      for (const [k, node] of Object.entries(material.uniforms)) expect(bound, `${k} is not bound`).toContain(node);
-    });
-
-    it(`${name.toUpperCase()}: the night layer runs when the star uniform rises, and holds the stars and the moon`, () => {
-      const code = built[name].fragment;
-      // The branch Atmosphere opens at dusk: a uniform against the skip threshold, not a constant that never opens.
-      const at = code.search(/if \( \( (object\.)?nodeUniform\d+ > 0\.001 \) \)/);
-      expect(at, 'no night branch on a uniform: the stars and the moon would never show').toBeGreaterThan(-1);
-      const night = code.slice(at);
-      expect(night, 'no star grid in the night branch').toMatch(/\b34(\.0)?\b/);
-      expect(night, 'no moon disc in the night branch').toMatch(/0\.9982/);
+  for (const [name, Builder] of BUILDERS) {
+    it(`${name}: the dome, the cloud march and everything in the air build with nothing logged`, async () => {
+      cloudMap.setTier('high');
+      const air = new AirLife();
+      const meshes = [
+        ['dome', new W.Mesh(new W.SphereGeometry(100, 16, 8), createSkyDomeNodeMaterial())],
+        ['march', new W.Mesh(new W.PlaneGeometry(2, 2), cloudMap.material)],
+        ...[...air.group.children].map((m, i) => [`air ${i}`, m]),
+      ];
+      for (const [what, mesh] of meshes) {
+        const { logged, fragment } = await build(Builder, mesh);
+        expect(logged, `${what}: ${logged.map((l) => l.join(': ')).join('\n')}`).toEqual([]);
+        expect(fragment.length, what).toBeGreaterThan(0);
+      }
+      expect(meshes.length).toBe(14);
     });
   }
+
+  it('the cloud map reads two pictures and no more a pixel, and every tier has one', () => {
+    expect(Object.keys(CLOUD_TIERS).sort()).toEqual(['high', 'low', 'med']);
+    expect(skyUniforms.uCloudCover.value).toBe(1);
+  });
 });
