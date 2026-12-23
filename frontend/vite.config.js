@@ -75,7 +75,7 @@ export function bakeBlockTexels() {
 // ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
 const SCENE_MODULE = '/src/GameScene.jsx';
 const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
-const WEBGL_MODULE = '/src/render/postChain.jsx';
+const WEBGL_MODULE = '/src/render/postChain.tsx';
 export function preloadScene() {
     let base = '/';
     return {

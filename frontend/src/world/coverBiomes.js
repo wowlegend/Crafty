@@ -49,10 +49,10 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
  */
 const GRASS = {
   snow:    { tip: '#E2E4C6', ground: '#E4ECF6', height: 0.34, density: 0.26, clump: 1, dry: 0.75 },
-  taiga:   { tip: '#B2CC8A', ground: '#7F9D68', height: 0.42, density: 0.86, clump: 0.4, dry: 0.2 },
-  plains:  { tip: '#B2D678', ground: '#8BB354', height: 0.56, density: 1, clump: 0.25, dry: 0.12 },
-  forest:  { tip: '#9CC474', ground: '#6D9552', height: 0.4, density: 0.86, clump: 0.45, dry: 0 },
-  meadow:  { tip: '#ACDA80', ground: '#86B858', height: 0.6, density: 1, clump: 0.2, dry: 0.05 },
+  taiga:   { tip: '#A8C07C', ground: '#7F9D68', height: 0.5, density: 0.86, clump: 0.4, dry: 0.2 },
+  plains:  { tip: '#A6C866', ground: '#8BB354', height: 0.74, density: 1, clump: 0.25, dry: 0.12 },
+  forest:  { tip: '#92B766', ground: '#6D9552', height: 0.52, density: 0.86, clump: 0.45, dry: 0 },
+  meadow:  { tip: '#A2CB70', ground: '#86B858', height: 0.8, density: 1, clump: 0.2, dry: 0.05 },
   swamp:   { tip: '#B9BF80', ground: '#7C8354', height: 0.72, density: 0.6, clump: 0.7, dry: 0.3 },
   jungle:  { tip: '#9CCB78', ground: '#5F9A50', height: 0.66, density: 0.95, clump: 0.35, dry: 0 },
   savanna: { tip: '#F0DC9A', ground: '#CDB26A', height: 0.86, density: 0.94, clump: 0.4, dry: 0.85 },

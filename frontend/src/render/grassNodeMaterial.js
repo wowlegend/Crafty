@@ -1,6 +1,6 @@
 import {
   Fn, uniform, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, clamp, max, min, pow, sqrt,
-  smoothstep, positionGeometry, cross, If, Loop, int, varyingProperty,
+  smoothstep, positionGeometry, cross, normalLocal, If, Loop, int, varyingProperty,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.js';
@@ -13,14 +13,14 @@ import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMate
 // bent and coloured in the vertex stage from the ground's own textures, so the field costs the CPU a list of patches.
 
 /** A blade's half-width at its root, metres. */
-const HALF_WIDTH = 0.0118;
+const HALF_WIDTH = 0.0135;
 /** How the blades thin with distance (grassPatch.js bladeShare), and how each widens to cover for the rest. */
 const WIDEN = -0.58;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
 
 /** Ripe seed, linear. */
-const SEED = vec3(0.6, 0.54, 0.34);
+const SEED = vec3(0.62, 0.52, 0.31);
 /** Across the blade (-1 to 1), up it (0 to 1), and whether it is a stem. */
 const vBlade = varyingProperty('vec3', 'vBlade');
 
@@ -61,7 +61,7 @@ export function createGrassNodeMaterial(textures) {
     const field = sin(xz.x.mul(0.083).add(sin(xz.y.mul(0.061)).mul(2.1))).mul(sin(xz.y.mul(0.097).add(sin(xz.x.mul(0.047)).mul(1.7)))).toVar();
     const lot = fract(blade.mul(57.31).add(tuft.mul(3.1))).toVar();
     const lush = smoothstep(0.12, 0.34, shape.z).toVar();
-    const stem = lot.lessThan(smoothstep(-0.5, 0.9, field).mul(0.1).add(0.018).mul(lush)).toVar();
+    const stem = lot.lessThan(smoothstep(-0.5, 0.9, field).mul(0.17).add(0.035).mul(lush)).toVar();
     const broad = lot.greaterThan(0.9).and(stem.not()).toVar();
     // Afar, where a blade stands for many, a broad leaf would be a slab.
     const leafless = smoothstep(7, 18, d).toVar();
@@ -122,7 +122,7 @@ export function createGrassNodeMaterial(textures) {
     const { albedo, normal, world, fx } = coverVaryings;
     const gust = smoothstep(0.12, 0.55, wind.z).mul(t.mul(t));
     // Stretches of the meadow run yellower or bluer, tuft differs from tuft, and a blade in fifteen has gone to straw.
-    const warmth = vec3(0.86, 0.97, 0.74).add(vec3(0.26, 0.05, -0.16).mul(field.mul(0.55).add(tuft.sub(0.5).mul(0.9)))).mul(mix(0.8, 1.16, blade)).toVar();
+    const warmth = vec3(0.84, 0.88, 0.66).add(vec3(0.26, 0.05, -0.16).mul(field.mul(0.55).add(tuft.sub(0.5).mul(0.9)))).mul(mix(0.8, 1.16, blade)).toVar();
     const straw = select(fract(blade.mul(131.7)).lessThan(0.065), float(0.6), float(0)).mul(tip.w.oneMinus());
     const live2 = mix(tip.rgb.mul(warmth), vec3(0.6, 0.5, 0.22), straw).toVar();
     live2.assign(mix(live2, select(stem, mix(tip.rgb, SEED, smoothstep(0.45, 0.75, t)), tip.rgb.mul(vec3(0.62, 0.82, 0.7))), select(stem, float(0.9), select(broad, float(0.8), float(0)))));
@@ -134,6 +134,7 @@ export function createGrassNodeMaterial(textures) {
     const face = normalize(cross(vec3(wide.x, 0, wide.y), along.add(up.mul(rise))));
     const toEye = select(dot(face.xz, away).greaterThan(0), face.negate(), face);
     const round = normalize(toEye.add(vec3(wide.x, 0, wide.y).mul(side.mul(0.7))));
+    normalLocal.assign(up); // the hill's own plane, which the sun's shadow is measured against
     normal.assign(normalize(mix(up, round, float(1).sub(smoothstep(6, 34, d)).mul(0.24).mul(t.mul(0.7).add(0.3)))));
     vBlade.assign(vec3(side, t, select(stem, float(1), float(0))));
     world.assign(p);
@@ -147,10 +148,10 @@ export function createGrassNodeMaterial(textures) {
     const near = float(1).sub(smoothstep(3, 14, length(coverVaryings.world.sub(eye))));
     const across = vBlade.x.abs();
     const rib = mix(float(1.2), float(1), smoothstep(0.05, 0.22, across)).mul(sin(vBlade.x.mul(19)).mul(0.06).add(1)).mul(across.mul(0.16).oneMinus().add(0.05));
-    const grain = sin(vBlade.y.mul(230).add(vBlade.x.abs().mul(5))).mul(0.26).add(1);
+    const grain = sin(vBlade.y.mul(120).add(vBlade.x.abs().mul(4))).mul(0.24).mul(float(1).sub(smoothstep(0.8, 2.4, length(coverVaryings.world.sub(eye))))).add(1);
     return c.mul(mix(float(1), select(vBlade.z.greaterThan(0.5), mix(float(1), grain, smoothstep(0.6, 0.7, vBlade.y)), rib), near));
   };
   const material = new CoverNodeMaterial('grass', place, paint);
-  material.userData = { u, slots, eye };
+  material.userData = { u, slots, eye, leafy: true };
   return material;
 }
