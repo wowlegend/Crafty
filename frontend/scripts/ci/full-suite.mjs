@@ -46,8 +46,12 @@ export function seconds(reports) {
 /** What the last full suite cost. Every machine must read the same one, or their pieces differ: one that cannot is no machine. */
 function lastCost() {
   for (let left = 3; ; ) try {
-    const last = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure'].includes(r.conclusion) && r.id < Number(process.env.GITHUB_RUN_ID));
-    return last ? seconds(fullReports(last.id)) : new Map();
+    const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs.filter((r) => ['success', 'failure'].includes(r.conclusion) && r.id < Number(process.env.GITHUB_RUN_ID));
+    for (const run of runs) {
+      const took = seconds(fullReports(run.id));
+      if (took.size) return took; // one that tested nothing has no times
+    }
+    return new Map();
   } catch (e) {
     if (!--left) throw e;
   }
