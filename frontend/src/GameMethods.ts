@@ -61,6 +61,8 @@ interface Methods {
   castBuildRay(): BuildHit;
   /** The ground or a build along a ray, never the player: how far, or null. */
   castWorldRay(origin: Point, dir: Point, maxToi: number): { toi: number } | null;
+  /** How far from `a` a house, an arch or a tower stands on the way to `b`, or null: the land's own index does not know them. */
+  wallBetween(a: Point, b: Point): number | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.

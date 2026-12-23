@@ -5,7 +5,7 @@ import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { isTouchDevice } from '../../input/touchDevice';
-import { Drawn, Icon, Key } from '../primitives/index.ts';
+import { Button, Drawn, Icon, Key } from '../primitives/index.ts';
 import { MenuPage, Heading } from '../menu/MenuPage.jsx';
 import { ELEMENTS, ELEMENT_LOOK, FAMILIES, FAMILY_TONE, HEARTS, HEART_OF, HEART_TONE, PLACES, TIERS, TO_WAKE, familyGlyph, familyOf, heartGlyph, runeGlyph, runeId, worn,
   type ElementId, type Family, type HeartId, type Place, type PowersActs, type PowersView, type RuneId } from './roster.ts';
@@ -83,7 +83,8 @@ function HeartList({ view, wake, t }: { view: PowersView; wake: PowersActs['wake
     <>
       <Heading>{t('powers.heart')}</Heading>
       <p className="powers-say">{t('powers.heart.how')}</p>
-      {[...HEARTS].sort((a, b) => rank(a) - rank(b)).map((h) => {
+      {/* The dragon's and the giant's are not to be won yet, so they are shown to whoever has one and promised to nobody. */}
+      {HEARTS.filter((h) => wakes[h] || view.hearts.includes(h)).sort((a, b) => rank(a) - rank(b)).map((h) => {
         const f = wakes[h], open = view.hearts.includes(h), has = f ? Math.min(TO_WAKE, n[f]) : 0;
         const body = <><span className="rune-art"><Drawn glyph={heartGlyph(h)} size={44} /></span>
           <span className="rune-words"><b>{t(`heart.${h}`)}</b><span>{t(`heart.${h}.what`)}</span>
@@ -144,8 +145,9 @@ export function HeartPage({ view, acts, onClose }: { view: PowersView; acts: Pow
   );
 }
 
-/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. */
-export function RuneChoice({ offer, owned, onTake }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void }) {
+/** A level's gift, or a boss's: one of three. The choice is the button, so there is nothing to press after it. It covers the page and its close
+ *  button, so it has a way out of its own: the same three wait. */
+export function RuneChoice({ offer, owned, onTake, onLater }: { offer: readonly RuneId[]; owned: PowersView['owned']; onTake: (rune: RuneId) => void; onLater: () => void }) {
   const t: T = useT();
   const keys = !isTouchDevice();
   return (
@@ -165,6 +167,7 @@ export function RuneChoice({ offer, owned, onTake }: { offer: readonly RuneId[];
           </button>
         ))}
       </div>
+      <Button variant="ghost" className="choice-later" data-testid="choice-later" onClick={onLater}>{t('powers.later')}</Button>
     </div>
   );
 }
