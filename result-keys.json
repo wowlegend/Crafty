@@ -1,0 +1,41 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 1.9380999999999986,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 10 s for the Hearth to light when the husk falls | {\"at\":[8.7,56.4,-56.9],\"health\":\"0/190\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"rift\",\"goal\":\"mission.rift.go.beam\",\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"moss_brute 3.9 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 62.699999999999996,
+   "real": 10.065899999999994,
+   "did": {
+    "steps": 1900,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 3,
+    "falls": 1,
+    "metres": 104
+   },
+   "said": [
+    "47s fell: {\"at\":[8.7,56.4,-56.9],\"health\":\"0/190\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":\"rift\",\"goal\":\"mission.rift.go.beam\",\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"moss_brute 3.9 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  }
+ ]
+}

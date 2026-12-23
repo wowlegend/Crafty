@@ -1,0 +1,7 @@
+ok   title (1 s played in 2 s) {} {"steps":16}
+STOP first fight (63 s played in 10 s) {} {"steps":1900,"swings":20,"casts":8,"dodges":3,"falls":1,"metres":104}
+       47s fell: {"at":[8.7,56.4,-56.9],"health":"0/190","alive":false,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["moss_brute 3.9 m"],"panel":[]}
+::error title=The robot stopped at "first fight" (keys)::waited 10 s for the Hearth to light when the husk falls | {"at":[8.7,56.4,-56.9],"health":"0/190","alive":false,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":"mission.rift.go.beam","record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["moss_brute 3.9 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 5 legs, 1 min of play in 0.2 min; stopped at "first fight"
