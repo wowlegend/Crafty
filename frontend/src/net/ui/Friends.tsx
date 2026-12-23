@@ -26,6 +26,7 @@ import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, us
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
+import { groundAt } from '../../motion/ground.ts';
 import { FriendLife } from './friendLife.ts';
 import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
@@ -618,7 +619,7 @@ function Friend({ f }: { f: Known }) {
       }
       if (l.now) {
         hero.ready(m.cast);
-        l.now.step(f, m, feet, dt, now, dist < FEET_M ? useGameStore.getState().getMobFloor ?? undefined : undefined);
+        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);

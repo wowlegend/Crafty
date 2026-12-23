@@ -42,3 +42,5 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
   whipped round at up to 100 m/s. `livingBody.test.js` reads every pack for it.
 - The great sword, the hammer and the spear are carried in two hands all day (`moves/_two.py`); the axe is swung in one and stays so. The second fist slides
   along the shaft to where that arm reaches, so it never hovers beside it. Stops, turns and leaps are recorded with one hand: the two-handed rest is worn over them.
+- A blend turns each arm for itself, so between two blows a second fist left the shaft. A clip now says from when to when both fists hold (`both`), and the body puts
+  the left one back where the clip has it as the right one sees it (`clasp` in `life.ts`); out of that arm's reach both hands come in.

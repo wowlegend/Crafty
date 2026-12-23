@@ -197,7 +197,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'a11y.cast': '施法',
   'a11y.awaken': '觉醒',
   'a11y.jump': '跳跃',
-  'a11y.dodge': '闪避翻滚',
+  'a11y.dodge': '闪避翻滚', 'a11y.guard': '格挡',
   'combat.wallHit': '撞墙！',
   'combat.perfectDodge': '完美闪避！',
   'combat.counter': '反击！',

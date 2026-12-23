@@ -30,6 +30,7 @@
  * Exit 0 = every shot written; 3 = could not look, with the reason.
  */
 import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
+import { trackGpuStalls, gpuStalls } from '../perf/_gpuStalls.mjs';
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -212,7 +213,7 @@ async function main() {
       if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
     });
     await page.addInitScript(grabInit);
-    if (process.argv.includes('--memory')) await page.addInitScript(trackGpuMemory);
+    if (process.argv.includes('--memory')) { await page.addInitScript(trackGpuMemory); await page.addInitScript(trackGpuStalls); }
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
@@ -256,6 +257,8 @@ async function main() {
       say(`${s.name}.png`);
     }
     const end = await info(page);
+    const stalls = await page.evaluate(gpuStalls);
+    if (stalls) say(`longest on the card:\n  ${stalls.long.join('\n  ')}`);
     const held = await page.evaluate(gpuMemory, 24);
     if (held) say(`on the card: ${held.now} MB now, ${held.most} at the most${held.lost ? `; LOST ${held.lost}` : ''}\n  ${held.list.join('\n  ')}`);
     say(`drew with ${end.gl?.renderer ?? 'unknown'}, tier ${end.tier}, dpr ${end.gl?.dpr}`);

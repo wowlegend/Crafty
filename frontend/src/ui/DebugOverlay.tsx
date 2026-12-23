@@ -175,6 +175,7 @@ export function DebugOverlay({ isWorldBuilt }: { isWorldBuilt: boolean }) {
     <>
       {/* Floating Trigger Button */}
       <button
+        data-dev-only=""
         onClick={() => setIsOpen(!isOpen)}
         className="fixed bottom-4 left-4 z-50 p-3 rounded-full flex items-center justify-center pointer-events-auto transition-all shadow-lg backdrop-blur-md"
         style={{

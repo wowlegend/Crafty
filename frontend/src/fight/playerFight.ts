@@ -157,6 +157,8 @@ export class PlayerFight {
     // What comes next finds them open.
     this.open = { until: this.clock + 1.1, move: 'counter', who: f };
   }
+  /** A parry or a slipped blow has left someone open: the next light blow is the great answer to it. */
+  get opening() { return !!this.open && this.clock < this.open.until && !this.open.who.dead; }
   private open: { until: number; move: string; who: Fighter } | null = null;
 
   /** A blow reaches the player at last (store damagePlayer), from whomever. Says how much of it gets through, 0 to 1; null for what is no blow. */
@@ -282,7 +284,7 @@ export class PlayerFight {
   private swing(kit: Kit, act: Act) {
     const { me, clock } = this, n = lightsOf(kit.style);
     let name: string, who = this.best();
-    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = `light${n}`; this.step_ = n; } else if (this.open && clock < this.open.until && !this.open.who.dead) {
+    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (act === 'early') { name = `light${n}`; this.step_ = n; } else if (this.open && this.opening) {
       name = this.open.move; who = this.open.who; this.step_ = 0;
     } else {
       this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
