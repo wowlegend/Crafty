@@ -1,0 +1,7 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (39 s played in 13 s) {"weapon":"Reaver"} {"steps":1171,"swings":32,"casts":9,"dodges":6,"roars":1,"metres":201}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":67,"at":"12","left":16} {"steps":48,"metres":7}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":281,"metres":54}
+ok   watchtower (22 s played in 6 s) {"metres":180,"steps":522,"health":225} {"steps":681,"metres":215}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.5 min
