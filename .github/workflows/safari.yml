@@ -24,7 +24,6 @@ jobs:
   play:
     name: play in Safari
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]')
-    concurrency: { group: mac-measure, queue: max } # perf.yml's Mac, in turn
     runs-on: macos-26
     timeout-minutes: 25
     steps:
