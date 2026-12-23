@@ -255,11 +255,11 @@ export const Inventory = ({ onClose }) => {
     const slotsUsed = Object.values(gameState.inventory.blocks).filter(v => v > 0).length;
 
     return (
-        <Modal testId="inventory-modal" label={t('ui.inventory')} className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
+        <Modal testId="inventory-modal" label={t('ui.inventory')} className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[884px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
+                className="w-[884px] max-w-[95vw] max-h-full flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
@@ -478,11 +478,11 @@ export const MagicSystem = ({ onClose }) => {
     const state = useGameStore.getState();
 
     return (
-        <Modal testId="magic-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('panel.magicSpells')} onClose={onClose}>
+        <Modal testId="magic-panel" className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in" label={t('panel.magicSpells')} onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[440px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
+                className="w-[440px] max-w-[95vw] max-h-full flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
