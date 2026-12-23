@@ -153,7 +153,7 @@ export const CratePanel = React.memo(({ onClose }) => {
     setQuick(s.crates.opened >= SLOW_CRATES);
     const r = s.openCrate();
     if (!r) return;
-    sound('anvilHit', 0.5);
+    sound('crate', 0.9);
     setWon(r);
     setTurning(true);
   };

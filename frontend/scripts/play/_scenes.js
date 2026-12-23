@@ -6,6 +6,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { on, EVENTS } from '../../src/game/eventBus.js';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
@@ -14,6 +15,7 @@ import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
 
 const clock = window.__clock;
 const now = () => performance.now();
+const r2 = (x) => +x.toFixed(2);
 const r1 = (x) => +x.toFixed(1);
 const since = (t0) => r1((now() - t0) / 1000);
 /** How long a dead player looks at the death screen before pressing Respawn. */
@@ -204,4 +206,45 @@ async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = nul
   return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
 }
 
-export const SCENES = { duel, opening, night };
+/** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how
+ *  long it lasted, how much of it the dragon was in a sword's reach, and which moves it made. */
+async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', tier = 0, seconds = 240 }) {
+  await freshDuel(seed, stepMs);
+  outfit({ level, weapon });
+  const p = body();
+  useGameStore.setState((q) => ({ unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 }, ember: 100 })); // the Hearth's gift, long since had
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
+  await settle(100, stepMs);
+  window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
+  const phases = [];
+  const moves = {};
+  const hurtBy = {};
+  let last = null, hp = S().playerHealth;
+  const bot = makeBot({ skill, seed, tune });
+  const out = await run({
+    bot, seconds, stepMs, until: (w) => w.deaths > 0 || S().bossDefeated,
+    each: () => {
+      const max = window.__dragonMax ??= S().bossHealth;
+      const f = S().bossHealth / max;
+      const i = f > 0.6 ? 0 : f > 0.3 ? 1 : 2;
+      const ph = (phases[i] ??= { sec: 0, reach: 0, down: 0, strain: 0 });
+      ph.strain = Math.max(ph.strain, r2(bossCombat.strain));
+      ph.sec += stepMs / 1000;
+      const at = body();
+      if (bossCombat.hitPoints.some((h) => Math.hypot(h.x - at.x, h.y - at.y, h.z - at.z) < 4.2)) ph.reach += stepMs / 1000;
+      if (bossCombat.staggerUntil > worldNow()) ph.down += stepMs / 1000;
+      if (bossCombat.move && bossCombat.move !== last) moves[bossCombat.move] = (moves[bossCombat.move] || 0) + 1;
+      last = bossCombat.move;
+      if (S().playerHealth < hp - 0.5) { const by = S().lastDamageSource || 'hit'; hurtBy[by] = (hurtBy[by] || 0) + Math.round(hp - S().playerHealth); }
+      hp = S().playerHealth;
+    },
+  });
+  delete window.__dragonMax;
+  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
+  await settle(3500, stepMs);
+  useGameStore.setState({ victoryPending: false, gameWon: false });
+  return result;
+}
+
+export const SCENES = { duel, opening, night, dragon };

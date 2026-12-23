@@ -19,10 +19,12 @@ export const DRAGON_HIT_MS = DRAGON_CLIP_S.hit * 1000;
 // Which clips tell each move: the bites draw the head back and snap; the fireball and the lava are breathed; the roar
 // and the summon are roared.
 const TELL = Object.freeze({
-  bite: ['windup_bite', 'bite'], diveBite: ['windup_bite', 'bite'],
-  fireball: ['windup_breath', 'breath'], lava: ['windup_breath', 'breath'],
-  roar: ['roar', 'roar'], summon: ['roar', 'roar'],
+  bite: ['windup_bite', 'bite'], swoop: ['windup_bite', 'bite'], charge: ['windup_bite', 'bite'], diveBomb: ['windup_bite', 'bite'],
+  fireball: ['windup_breath', 'breath'], lava: ['windup_breath', 'breath'], breath: ['windup_breath', 'breath'],
+  roar: ['roar', 'roar'], summon: ['roar', 'roar'], barrage: ['roar', 'roar'], rage: ['roar', 'roar'],
 });
+/** Where in the breath clip the jaws are widest: held there for as long as it breathes. */
+const BREATH_HELD_S = 5 / 24;
 
 // The loop by the body's motion: smoothed over about a fifth of a second, and a new loop taken only once it has held
 // for LOOP_HOLD_S, so the gentle bob of the circling flight does not flicker the wings between two clips every frame.
@@ -116,6 +118,11 @@ export function dragonPose(rec, mem, now, x, y, z, dt, out, dyingAt = 0) {
     const ramp = windupRamp(now, until, DRAGON_MOVES[rec.move].windupMs);
     out.held = clip;
     out.t = ramp * (clip === 'roar' ? ROAR_PEAK_S : DRAGON_CLIP_S[clip]);
+    return out;
+  }
+  if (rec.strike === 'breath') {
+    out.held = 'breath';
+    out.t = BREATH_HELD_S;
     return out;
   }
   if (mem.released && TELL[mem.released]) {
