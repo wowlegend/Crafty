@@ -1,6 +1,7 @@
 // armsWorld.ts — what a weapon leaves in the world once it has been swung: a thrown axe, a wave of light off a great
 // sword, shards about to reach the next frozen monster, bolts, rings and ice. Plain records in module state, stepped on
 // world time by arms/ArmsVfx.jsx, which draws them; nothing here touches React or THREE.
+import { show as strikeSky } from '../powers/stage.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
@@ -44,11 +45,10 @@ const due: { at: number; id: EntityId; damage: number; type?: DamageKind; source
 
 type Ring = { r: number; color: string };
 type Way = { dx: number; dz: number };
-/** What each picture needs beside its place: `r` its reach, (dx, dz) its way, (tx, ty, tz) where a bolt ends, `wide` how
+/** What each picture needs beside its place: `r` its reach, (dx, dz) its way, `wide` how
  *  thick it is, `seed` what its lumps and kinks are drawn by. */
 interface Looks {
   burst: { seed: number };
-  bolt: { tx: number; ty: number; tz: number; seed: number; wide?: number };
   nova: { r: number };
   /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust). */
   quake: Ring & { seed: number; bare?: boolean };
@@ -61,6 +61,9 @@ export type PictureKind = keyof Looks;
 export type Picture = { [K in PictureKind]: Point & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
+
+/** Lightning from `from` to `to`: the powers' own (powers/PowersRig.tsx draws it), so that there is one kind in the world. */
+export const lightning = (from: Point, to: Point, size = 1, life = 280) => { strikeSky('bolt', 'storm', { x: from.x, y: from.y, z: from.z }, life, size, to); };
 
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */
