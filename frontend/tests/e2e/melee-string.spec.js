@@ -43,7 +43,7 @@ test.use({ lean: 'blind' });
 //   S5 src/Components.jsx          the takeBufferedSwing line removed                                  -> case 3
 //   S6 src/game/meleeString.js     endString(now) taken from the heavy's throw: gateSwing's            -> case 5
 //                                  `endString(now);` -> `if (form) endString(now);` (a form's swing keeps it)
-//   S7 src/Components.jsx          the router's meleeHit arc fixed at Math.PI / 2                      -> case 6
+//   S7 src/input/aimContext.js     the router's meleeHit arc fixed at Math.PI / 2                      -> case 6
 //   S0 src/game/meleeString.js     a comment edit (identity)                                           -> must SURVIVE
 // S6's anchor: in game/meleeString.js gateSwing one `endString(now);` ends the string for a heavy AND a beast form's
 // swing. Deleting the line would also take it from the form, so the mutant keeps it there and removes only the

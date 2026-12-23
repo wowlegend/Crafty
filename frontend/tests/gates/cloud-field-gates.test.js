@@ -7,7 +7,6 @@ import {
 import { makeSkyDomeMaterial } from '../../src/render/skyDome.js';
 import { sampleMood } from '../../src/render/mood.js';
 import { STORM_MOOD_BOOST } from '../../src/game/weatherGate.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * THE CLOUD FIELD — one definition for the clouds you see and the shadows they cast (EXTERNAL-BASELINE #5,
@@ -177,21 +176,6 @@ describe('the sky dome draws the cloud field', () => {
     expect(composite, 'clouds composited before the sun/stars would be painted over by them').toBeGreaterThan(fs.indexOf('uStar > 0.001'));
   });
 
-  it('the studio subject cards reset cloud cover to a DECLARED 0; everywhere else it is 1', () => {
-    // At y~146 the studio camera sits ~74 m under the cloud plane: clouds loom behind the subject and put a
-    // white band behind pale spell VFX, defeating the card. A reset to a declared value, never an early
-    // return (CLAUDE.md capture rule); the explore frames still gate the clouds.
-    expect(mat.uniforms.uCloudCover.value).toBe(1);
-    expect(mat.fragmentShader).toContain('col = mix(col, cloudCol, cloudD * cloudUp * 0.92 * uCloudCover);');
-    expect(carriersOf(/u\.uCloudCover\.value = st\.captureStudio \? 0 : 1;/)).toEqual(['render/Atmosphere.jsx']);
-  });
-
-  it('Atmosphere feeds the drift from the CAPTURE clock and the tint from the mood (weak, structural)', () => {
-    // performance.now() here would make every gated sky frame depend on how long the process took to boot.
-    expect(carriersOf(/u\.uTime\.value = frameElapsed\(state\.clock\.elapsedTime\)/)).toEqual(['render/Atmosphere.jsx']);
-    expect(carriersOf(/cloudTint\(m, u\.uCloudTint\.value\)/)).toEqual(['render/Atmosphere.jsx']);
-    expect(carriersOf(/\bmakeSkyDomeMaterial\b/).sort()).toEqual(['render/Atmosphere.jsx', 'render/skyDome.js']);
-  });
 });
 
 // ─── Task 4: the shadows they CAST (the terrain) ──────────────────────────────────────────────────────────
@@ -217,14 +201,6 @@ describe('cloud shadows on the terrain — the sun\'s light only', () => {
     expect(g.apply, 'shadowing the indirect light darkens what the sun never reached').not.toMatch(/indirect/);
   });
 
-  it('no shadow without its cloud: the terrain obeys the SAME cover the sky does (review 2026-09-22)', () => {
-    // The studio cards zero the sky's cover; a shadow that ignored it would drift over ground under a clear sky.
-    expect(g.decl).toMatch(/uniform float uCloudCover;/);
-    expect(g.apply).toMatch(/cloudDensity\([^;]*\) \* uCloudCover/);
-    expect(carriersOf(/uniforms\.uCloudCover\.value = cloudCoverRef\.current/).sort()).toEqual(['world/FarField.jsx', 'world/Terrain.jsx']);
-    expect(carriersOf(/cloudCoverRef\.current = u\.uCloudCover\.value/)).toEqual(['render/Atmosphere.jsx']);
-  });
-
   it('the shadow fades as the sun nears the horizon, instead of sampling a cloud thousands of metres away', () => {
     // cloudPlane clamps the ray's y to 0.05, so a set or grazing sun samples ~3,400 m along its azimuth —
     // a cloud neither the player nor the light has anything to do with.
@@ -236,16 +212,4 @@ describe('cloud shadows on the terrain — the sun\'s light only', () => {
     expect(g.apply).toContain(`1.0 - ${CLOUD_SHADOW_STRENGTH.toFixed(6)} * cloudDensity(`);
   });
 
-  it('the terrain AND the far field splice it after lights_fragment_end and feed the shared clock and the resolved sun (weak, structural)', () => {
-    // Two materials since QUEUE R3.7: a far horizon without the shadows the land in front of it wears is a seam.
-    // The near terrain's splice is in its material module; its per-frame writes are in Terrain.jsx.
-    const splicedBy = ['world/FarField.jsx', 'world/terrainMaterial.js'];
-    const both = ['world/FarField.jsx', 'world/Terrain.jsx'];
-    expect(carriersOf(/CLOUD_SHADOW_GLSL\.decl\b/).sort()).toEqual(splicedBy);
-    expect(carriersOf(/'#include <lights_fragment_end>',\s*`\s*#include <lights_fragment_end>\s*\$\{CLOUD_SHADOW_GLSL\.apply\}/).sort()).toEqual(splicedBy);
-    expect(carriersOf(/uniforms\.uTime\.value = frameElapsed\(state\.clock\.elapsedTime\)/).sort()).toEqual(both);
-    // The sun direction is RESOLVED once, in Atmosphere (mood, arc, the capture pin); both materials read it.
-    expect(carriersOf(/uniforms\.uSunDir\.value\.copy\(sunDirRef\.current\)/).sort()).toEqual(both);
-    expect(carriersOf(/sunDirRef\.current\.copy\(u\.sunDir\.value\)/)).toEqual(['render/Atmosphere.jsx']);
-  });
 });

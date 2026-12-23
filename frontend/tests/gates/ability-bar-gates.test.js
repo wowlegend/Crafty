@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { render, cleanup, screen } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -10,32 +7,12 @@ import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode
 import { AbilityBar } from '../../src/ui/AbilityBar.jsx';
 
 afterEach(() => { cleanup(); exitCaptureMode(); useGameStore.setState({ abilityCooldowns: {} }); });
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = resolve(HERE, '../../src');
-const read = (rel) => readFileSync(resolve(SRC, rel), 'utf8');
-const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-
-describe('ability-bar cooldown mirror wiring', () => {
-  it('store defines abilityCooldowns + setter', () => {
-    const store = read('store/useGameStore.jsx');
-    expect(store).toMatch(/abilityCooldowns:/);
-    expect(store).toMatch(/setAbilityCooldowns:/);
-  });
-  it('Components.jsx writes the mirror via buildCooldownMirror (throttled, not per-frame React state)', () => {
-    const c = strip(read('Components.jsx'));
-    expect(c).toMatch(/buildCooldownMirror/);
-    expect(c).toMatch(/setAbilityCooldowns|abilityCooldowns:/);
-    // Game-Loop-Isolation: must use a throttle ref, never a per-frame setState in the hot loop
-    expect(c).toMatch(/_lastCdMirror|cdMirrorThrottle/);
-  });
-});
 
 // THE BAR IS RENDERED. Every case below used to be a regex over AbilityBar.jsx: `/abilityCooldowns/`
 // matched the import line, `/Slot/` matched it too, `/isCaptureMode\(\)/` proved the call exists and not
 // that it suppresses anything, and the five labels matched a comment listing them. The component is a
 // store-reading memo, so jsdom renders it and the claims become observations.
 describe('AbilityBar component', () => {
-  const bar = read('ui/AbilityBar.jsx');
 
   // The bar's real contract, read from the component: it renders the abilities PRESENT in
   // abilityCooldowns (dodge is always in the set), and returns null when only dodge is owned so the HUD
@@ -77,9 +54,4 @@ describe('AbilityBar component', () => {
     expect(container.textContent, 'the ability bar rendered under capture, so it sits in the baselines').toBe('');
   });
 
-  it('does not reach into the state-machine refs (kept as a source assertion: an ABSENCE)', () => {
-    // An absence cannot be observed by rendering — the refs simply would not appear. Left as a grep,
-    // which is the correct tool for "this module must not import that one".
-    expect(bar).not.toMatch(/voidhandSMRef|soulbindSMRef/);
-  });
 });

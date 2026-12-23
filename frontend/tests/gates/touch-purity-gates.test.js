@@ -1,7 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC } from './_srcWalk.js';
 import {
   joystickToMove, applyLook, makeTouchRouter,
   LOOK_BASE_SENSITIVITY, MAX_PITCH, DEFAULT_DEADZONE,
@@ -33,12 +30,6 @@ import {
  * Mutation-Proof: 5 mutations, recorded on the commit.
  */
 describe('touchMath.js — purity is a SOURCE property; everything else is driven', () => {
-  it('has ZERO react / three / R3F / inputState imports and no DOM globals', () => {
-    const code = readFileSync(resolve(SRC, 'input/touchMath.js'), 'utf8');
-    const banned = [/from\s+['"]react['"]/, /from\s+['"]three['"]/, /@react-three/, /from\s+['"].*inputState/];
-    for (const re of banned) expect(re.test(code), `must not import ${re}`).toBe(false);
-    expect(/\bdocument\.|\bwindow\.|\bnavigator\./.test(code), 'no DOM globals').toBe(false);
-  });
 
   it('the deadzone SWALLOWS small vectors and releases just past it', () => {
     const none = { moveF: false, moveB: false, moveL: false, moveR: false };

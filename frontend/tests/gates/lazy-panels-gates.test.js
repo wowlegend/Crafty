@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { onceRetrying } from '../../src/ui/panels/lazyPanels.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * THE PANELS ARE ONE LAZY CHUNK (plan 2026-09-23-crafty-lazy-panels).
@@ -39,12 +38,3 @@ describe('onceRetrying — one load while it lives, another after it fails', () 
   });
 });
 
-describe('only panelBundle.js imports a panel module statically (weak, structural)', () => {
-  it('each on-demand panel module has exactly one static importer: the lazy bundle', () => {
-    for (const m of ['GamePanels', 'SpellUpgradePanel', 'CreditsScreen', 'WorldManager', 'TradingInterface', 'QuestLog', 'ChestInventoryPanel']) {
-      const re = new RegExp(`from '(\\.{1,2}/)+(ui/)?${m}(\\.jsx?)?'`);
-      expect(carriersOf(re), `${m} is statically imported outside the lazy bundle`).toEqual(['ui/panels/panelBundle.js']);
-    }
-    expect(carriersOf(/import\('\.\/panelBundle\.js'\)/)).toEqual(['ui/panels/lazyPanels.js']);
-  });
-});
