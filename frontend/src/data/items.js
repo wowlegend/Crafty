@@ -18,7 +18,7 @@ export const ITEMS = {
   diamond_gem:        { name: 'Diamond',             icon: 'diamond',    rarity: 'legendary' },
   golden_crown:       { name: 'Golden Crown',        icon: 'crown',      rarity: 'legendary' },
   star_fragment:      { name: 'Star Fragment',       icon: 'star',       rarity: 'legendary' },
-  sword:              { name: 'sword',               icon: 'sword',      rarity: 'common' },
+  sword:              { name: 'Sword',               icon: 'sword',      rarity: 'common' },
   wooden_shield:      { name: 'Wooden Shield',       icon: 'shield',     rarity: 'common' },
   stone_sword:        { name: 'Stone Sword',         icon: 'sword',      rarity: 'common' },
   leather_helmet:     { name: 'Leather Helmet',      icon: 'helmet',     rarity: 'common' },
@@ -92,12 +92,6 @@ export function getItemIcon(idOrName) {
   const id = NAME_TO_ID[clean];
   if (id) return ITEMS[id].icon;
   return null;
-}
-
-// Display name by stable id (falls back to the id itself).
-/** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function getItemName(id) {
-  return ITEMS[id]?.name ?? id;
 }
 
 /**

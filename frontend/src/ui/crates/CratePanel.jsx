@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button, Icon, Modal, Slot } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
+import { itemName } from '../../i18n/names.js';
 import { ItemIcon } from '../panels/itemUi';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { RARITY_FILL } from '../../theme/tokens.js';
@@ -139,7 +140,7 @@ function Reveal({ won }) {
       </div>
       <div className="relative min-w-0">
         <RarityMark rarity={weapon.rarity} />
-        <h3 className="font-display text-xxl leading-tight" style={{ color: fill.icon }}>{weapon.name}</h3>
+        <h3 className="font-display text-xxl leading-tight" style={{ color: fill.icon }}>{itemName(t, weapon.name)}</h3>
         <WeaponLines name={weapon.name} className="text-sm mt-1" />
         <p className="text-sm font-bold text-accent mt-2" data-testid="crate-note">{note}</p>
       </div>

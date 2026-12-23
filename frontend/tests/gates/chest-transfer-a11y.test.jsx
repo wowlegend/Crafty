@@ -13,19 +13,20 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); useGameStore.setState(INITIAL, true); });
 
-const tile = (item) => screen.getAllByRole('button').find((b) => b.getAttribute('aria-label')?.includes(` ${item} `));
+const NAME = { stone: 'Stone', coal: 'Coal Ore' }; // as the bag and the Forge name them
+const tile = (item) => screen.getAllByRole('button').find((b) => b.getAttribute('aria-label')?.includes(` ${NAME[item]} `));
 const says = (item) => tile(item)?.getAttribute('aria-label');
 const held = () => { const s = useGameStore.getState(); return { bag: s.inventory.blocks, chest: s.chests.get('0_0_0').inventory }; };
 
 describe('chest transfer tiles', () => {
   it('Enter and Space each move the one item the tile says, both ways, and the count it says follows', () => {
     expect(tile('stone').tabIndex, 'the tile is not reachable by Tab').toBe(0);
-    expect(says('stone')).toBe('Put one stone in the chest (5 in your backpack)');
+    expect(says('stone')).toBe('Put one Stone in the chest (5 in your backpack)');
     fireEvent.keyDown(tile('stone'), { key: 'Enter' });
     expect(held()).toMatchObject({ bag: { stone: 4 }, chest: { stone: 1, coal: 2 } });
-    expect(says('stone')).toBe('Put one stone in the chest (4 in your backpack)');
+    expect(says('stone')).toBe('Put one Stone in the chest (4 in your backpack)');
 
-    expect(says('coal')).toBe('Take one coal to your backpack (2 in the chest)');
+    expect(says('coal')).toBe('Take one Coal Ore to your backpack (2 in the chest)');
     fireEvent.keyDown(tile('coal'), { key: ' ' });
     expect(held()).toMatchObject({ bag: { stone: 4, coal: 1 }, chest: { stone: 1, coal: 1 } });
   });

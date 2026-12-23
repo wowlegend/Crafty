@@ -1,6 +1,9 @@
 // zhStrings.js — the zh-CN table: a chunk of its own, fetched when the locale flips to zh-CN (store setLocale, through
 // strings.js loadZhStrings), so an English player never downloads it. Its keys are en's (tests/i18n/i18n.test.js).
+import { ZH_NAMES } from './zhNames.js';
+
 export const ZH_STRINGS = {
+  ...ZH_NAMES,
   'ui.inventory': '背包',
   'ui.equip': '装备',
   'ui.unequip': '卸下',
@@ -153,7 +156,7 @@ export const ZH_STRINGS = {
   'merchant.sold': '卖出 1 个{item}，得 {price} 金币',
   'merchant.nothingToSell': '把夜里得到的皮革、丝线、骨头或宝石带来，商人会收购。',
   'forge.reforge': '把{blade}重铸成{give}',
-  'forge.forgeNew': '打造一把{give}',
+  'forge.forgeNew': '打造{give}',
   'forge.temper': '把你的{relic}淬炼到{tier}阶',
   'forge.temperEffect': '淬炼后：{effect}',
   'forge.make': '制作 {count} 个{give}',

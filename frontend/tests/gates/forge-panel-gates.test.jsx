@@ -81,7 +81,7 @@ describe('the Forge card', () => {
     useGameStore.setState({ coins: 12, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     expect(tid('forge-offer-weapon:Iron Sword').textContent, 'the Chinese weapon line does not read as the reforge it sells')
-      .toContain('把Stone Sword重铸成Iron Sword');
+      .toContain('把石剑重铸成铁剑');
   });
 
   it('a press on Buy with enough spends the shown price, puts the new blade in hand and sounds', () => {

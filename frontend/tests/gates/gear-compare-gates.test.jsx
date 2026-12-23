@@ -73,7 +73,7 @@ describe('gearStatRows — the comparison is over the UNION of both stat sets', 
 describe('the inspector RENDERS the loss, not just computes it', () => {
   /** Hover an inventory tile to open the inspector on it. */
   const hover = (item) => {
-    const tile = document.querySelector(`[title="${item}"]`);
+    const tile = document.querySelector(`[data-item="${item}"]`);
     expect(tile, `no inventory tile for "${item}"`).toBeTruthy();
     fireEvent.mouseEnter(tile);
   };

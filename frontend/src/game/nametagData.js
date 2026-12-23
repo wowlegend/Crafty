@@ -1,6 +1,6 @@
 import { MOB_TYPES } from './mobTypes.js';
 import { SNARE_HP_FRAC } from './soulbind.js';
-import { creatureName } from './creatureName.js';
+import { entityName } from './creatureName.js';
 
 // Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard
 // label model (text/color/health-bar). Hostiles show name+bar within ~30m; NPCs/passives show
@@ -16,7 +16,7 @@ export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC) {
   const isPassive = entity.passive ?? cfg.passive;
   const range = isPassive ? NPC_RANGE : HOSTILE_RANGE;
   const visible = dist <= range;
-  const baseName = entity.npcName || creatureName(entity.type);
+  const baseName = entityName(entity);
   // M-AMBIENT.2: hub NPCs carry an interactable glyph (?/!/+) — prepend it to the floating nametag so the
   // overhead label reads as a "talk to me" cue (e.g. "?  Bram the Trader"). Other entities have no glyph.
   const text = entity.glyph ? `${entity.glyph}  ${baseName}` : baseName;

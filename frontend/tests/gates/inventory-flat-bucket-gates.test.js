@@ -64,11 +64,11 @@ describe('M5 #15 — the bucket the invariant is ABOUT is really the one on scre
 
     // Each item is an ICON tile carrying `title={type}` — there is no text node to match, which is
     // itself worth pinning: a text-based assertion here passes vacuously the moment the label moves.
-    expect(container.querySelector('[title="stone"]'),
+    expect(container.querySelector('[data-item="stone"]'),
       'the panel does not render inventory.blocks — every assertion above guards a bucket nobody sees').toBeTruthy();
-    expect(container.querySelector('[title="hiddenThing"]'),
+    expect(container.querySelector('[data-item="hiddenThing"]'),
       'the magic bucket IS rendered after all, so this whole invariant is stale').toBeNull();
-    expect(container.querySelector('[title="axe"]'),
+    expect(container.querySelector('[data-item="axe"]'),
       'the tools bucket IS rendered after all, so this whole invariant is stale').toBeNull();
     // The quantity reaches the tile too, so "renders the bucket" is not just "renders a placeholder".
     expect(container.textContent, 'the stack count never made it to the tile').toContain('7');

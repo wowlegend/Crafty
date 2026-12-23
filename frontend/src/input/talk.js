@@ -10,6 +10,7 @@ import { isCalm } from '../game/vitality.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { playerPoint } from '../game/playerPoint.js';
+import { entityName } from '../game/creatureName.js';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.js';
 import { chunkOf } from '../world/chunkLayout.js';
@@ -101,7 +102,7 @@ export function talkToNearest(store) {
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });
-  const who = villager.npcName || 'The villager';
+  const who = entityName(villager);
   // The quest spine (night/questSpineRun.js) answers first when the story stands at this villager's beat: an offer, a
   // take or a hand-in is the whole Talk; an open beat shows its reminder and lets the villager's own action follow, except
   // Pike's, whose hint the reminder replaces.

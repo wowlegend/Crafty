@@ -3,6 +3,7 @@
 // sit at rest: on desktop the panels open by their keys (game/keyMap.js), on touch from the tray (ui/touchTray.js).
 import React from 'react';
 import { useT } from '../i18n/i18n.js';
+import { itemName } from '../i18n/names.js';
 import { m } from 'framer-motion';
 import { Slot, Button, Icon } from './primitives/index.js';
 import { isTouchUIMode } from '../input/touchDevice';
@@ -37,6 +38,7 @@ const XpEdge = ({ level, xpProgress }) => {
 };
 
 const MinecraftHotbar = React.memo(({ gameState, level, xpProgress }) => {
+  const t = useT();
   const mode = useHudMode();
   const compact = mode.compactHotbar;
   if (!gameState) return null;
@@ -63,7 +65,7 @@ const MinecraftHotbar = React.memo(({ gameState, level, xpProgress }) => {
               selected={isSelected}
               className={`${touch ? 'w-12' : 'w-10'} cursor-pointer`}
               {...onTap(() => gameState.setSelectedBlock(blockType))}
-              title={`${blockConfig.name} (${quantity})`}
+              title={`${itemName(t, blockType)} (${quantity})`}
               // stable seam for the input-driven E2E (X3)
               data-hotbar-block={blockType}
             >

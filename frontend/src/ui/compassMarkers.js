@@ -10,7 +10,7 @@ import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { t } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { creatureName } from '../game/creatureName.js';
+import { entityName } from '../game/creatureName.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { bearingTo, npcShortName } from './compassLayout.js';
 
@@ -92,7 +92,7 @@ export function markersNow(state, pp, props, cache) {
     if (e.type !== 'villager' || !(e.health > 0)) continue;
     const m = metres(e.position.x - pp.x, e.position.z - pp.z);
     if (m > NPC_RANGE_M) continue;
-    mark(cache, NPC_IDS[n], 'npc', 'compass.npc', m, e.npcName || creatureName(e.type)).bearing = bearingTo(e.position.x, e.position.z, pp.x, pp.z);
+    mark(cache, NPC_IDS[n], 'npc', 'compass.npc', m, entityName(e)).bearing = bearingTo(e.position.x, e.position.z, pp.x, pp.z);
     n += 1;
   }
   const opened = props.openedChestIds || EMPTY_SET;

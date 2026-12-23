@@ -5,7 +5,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { useGameSounds } from '../../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
-import { BLOCK_TYPES } from '../../world/Blocks';
+import { itemName } from '../../i18n/names.js';
 import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
 import { ItemIcon } from './itemUi';
@@ -15,8 +15,6 @@ import { relicEffectText, TIER_NUMERAL } from '../relicText.js';
 // Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): one card listing what she can make now, each
 // line with its price beside what the player holds. A purchase the player cannot pay for is still pressable, so the
 // press says what is short instead of a dead button; game/forge.js decides what is listed and what a purchase spends.
-
-const nameOf = (key) => BLOCK_TYPES[key]?.name || key;
 
 /**
  * How long a row's Buy rests, disabled where the player sees it, after a purchase on that row. A bought blade or
@@ -31,18 +29,18 @@ const BUY_REPEAT_MS = 500;
 const rowOf = (offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
 
 function offerTitle(t, offer) {
-  if (offer.line === 'armour') return t('forge.forgeNew', { give: offer.give });
+  if (offer.line === 'armour') return t('forge.forgeNew', { give: itemName(t, offer.give) });
   if (offer.line === 'weapon') {
-    return offer.price.blade ? t('forge.reforge', { blade: offer.price.blade, give: offer.give }) : t('forge.forgeNew', { give: offer.give });
+    return offer.price.blade ? t('forge.reforge', { blade: itemName(t, offer.price.blade), give: itemName(t, offer.give) }) : t('forge.forgeNew', { give: itemName(t, offer.give) });
   }
-  if (offer.line === 'relic') return t('forge.temper', { relic: offer.give, tier: TIER_NUMERAL[offer.tier] });
-  return t('forge.make', { count: offer.count, give: nameOf(offer.give) });
+  if (offer.line === 'relic') return t('forge.temper', { relic: itemName(t, offer.give), tier: TIER_NUMERAL[offer.tier] });
+  return t('forge.make', { count: offer.count, give: itemName(t, offer.give) });
 }
 
 /** One price part as the card shows it: what it takes, and what the player holds of it. */
 function priceParts(t, state, offer) {
   const held = (key) => Math.max(0, Math.floor(Number(state.inventory?.blocks?.[key])) || 0);
-  const parts = Object.entries(offer.price.blocks).map(([key, need]) => ({ key, need, have: held(key), label: nameOf(key) }));
+  const parts = Object.entries(offer.price.blocks).map(([key, need]) => ({ key, need, have: held(key), label: itemName(t, key) }));
   if (offer.price.coins > 0) {
     parts.push({ key: 'coins', need: offer.price.coins, have: Math.max(0, Math.floor(Number(state.coins)) || 0), label: t('forge.coins') });
   }
@@ -61,7 +59,7 @@ const OfferRow = ({ offer, state, onBuy, resting }) => {
   return (
     <Panel variant="inset" className="flex items-center justify-between gap-3 p-3" data-testid={`forge-offer-${offer.id}`}>
       <div className="flex items-center gap-3 min-w-0">
-        <ItemIcon itemName={offer.give} size={30} />
+        <div className="flex-none"><ItemIcon itemName={offer.give} size={30} /></div>
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-display tracking-wide text-text">{title}</span>
           {offer.line === 'relic' && (
@@ -99,7 +97,7 @@ const Note = ({ testId, children }) => (
   <Panel variant="inset" text="text-text-muted" className="p-3 text-xs" data-testid={testId}>{children}</Panel>
 );
 
-export const ForgePanel = React.memo(({ villager, onClose }) => {
+export const ForgePanel = React.memo(({ onClose }) => {
   const t = useT();
   const state = useGameStore(useShallow((s) => ({
     inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests,
@@ -133,15 +131,15 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
     if (r.ok) {
       rest(rowOf(offer));
       playCraft?.();
-      setMessage({ ok: true, text: t('forge.bought', { give: offer.line === 'goods' ? nameOf(offer.give) : offer.give }) });
+      setMessage({ ok: true, text: t('forge.bought', { give: itemName(t, offer.give) }) });
     } else if (r.reason === 'short') {
-      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : nameOf(s.key), have: s.have })).join(', ');
+      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(', ');
       setMessage({ ok: false, text: t('forge.short', { list }) });
     }
   };
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={villager?.npcName || t('forge.title')} onClose={onClose}>
+    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={t('forge.title')} onClose={onClose}>
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -179,16 +177,16 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
             <Section label={t('forge.weapon')}>
               {weapon
                 ? <OfferRow key={weapon.id} offer={weapon} state={state} onBuy={onBuy} resting={resting.has(rowOf(weapon))} />
-                : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1] })}</Note>}
+                : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: itemName(t, bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1]) })}</Note>}
             </Section>
             <Section label={t('forge.giants')}>
-              <GiantForge onForged={(give) => { playCraft?.(); setMessage({ ok: true, text: t('forge.bought', { give }) }); }} />
+              <GiantForge onForged={(give) => { playCraft?.(); setMessage({ ok: true, text: t('forge.bought', { give: itemName(t, give) }) }); }} />
             </Section>
             <Section label={t('forge.relic')}>
               {relic
                 ? <OfferRow key={relic.id} offer={relic} state={state} onBuy={onBuy} resting={resting.has(rowOf(relic))} />
                 : relicName && relicTier(state.relicTiers, relicName) >= RELIC_MAX_TIER
-                  ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: relicName })}</Note>
+                  ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: itemName(t, relicName) })}</Note>
                   : <Note testId="forge-relic-none">{t('forge.noRelic')}</Note>}
             </Section>
             <Section label={t('forge.armour')}>

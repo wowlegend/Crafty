@@ -2,6 +2,7 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { Panel, Button, Icon, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
+import { named } from '../i18n/names.js';
 import './panels/panelStrings.js';
 
 // The Journal's feats tab: the achievements and the run's stats. An on-demand panel, so it rides the lazy panel chunk
@@ -72,9 +73,9 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
                                                         : <Icon name="lock" size={28} className="text-text-muted" />}
                                                 </div>
                                                 <div className={`text-xs font-bold ${unlocked ? 'text-accent' : 'text-text-muted'}`}>
-                                                    {ach.title}
+                                                    {named(t, `feat.${ach.id}.title`, ach.title)}
                                                 </div>
-                                                <div className="text-text-muted text-xs mt-0.5">{ach.description}</div>
+                                                <div className="text-text-muted text-xs mt-0.5">{named(t, `feat.${ach.id}.desc`, ach.description)}</div>
                                             </Panel>
                                         );
                                     })}

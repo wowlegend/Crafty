@@ -67,7 +67,7 @@ describe('inventory consumable Use at the cap (jsdom) — refused and said, neve
     expect({ count: s.inventory.blocks[potion], value: s[field], said: said(), toasts },
       `a ${potion} at full was spent for nothing, or refused where the player cannot see it`)
       .toEqual({ count: 2, value: 100, said: 'Already full: keep it for later', toasts: 0 });
-    fireEvent.mouseEnter(document.querySelector('[title="stone"]'));
+    fireEvent.mouseEnter(document.querySelector('[data-item="stone"]'));
     expect(said(), 'the refusal of a potion stands under another item').toBe(null);
   });
 
@@ -94,7 +94,7 @@ describe('a tap on a bag tile acts on what the item is', () => {
   const tap = (name) => {
     const onClose = vi.fn();
     render(<Inventory onClose={onClose} />);
-    fireEvent.click(document.querySelector(`[title="${name}"]`));
+    fireEvent.click(document.querySelector(`[data-item="${name}"]`));
     return onClose;
   };
   it('a tap on a Health Potion drinks it, selects nothing and leaves the bag open', () => {
@@ -134,7 +134,7 @@ describe('a finger reads the card first, then acts from it', () => {
     fireEvent.mouseEnter(el);
     fireEvent.click(el);
   };
-  const tile = (name) => document.querySelector(`[title="${name}"]`);
+  const tile = (name) => document.querySelector(`[data-item="${name}"]`);
   const button = () => screen.queryByTestId('inventory-act');
   const press = (name) => { expect(button()?.textContent, `SETUP: the card does not offer ${name}`).toBe(name); tap(button()); };
   const s = () => useGameStore.getState();

@@ -2,7 +2,7 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useT } from '../i18n/i18n.js';
-import { creatureName } from '../game/creatureName.js';
+import { entityName } from '../game/creatureName.js';
 import { ON_WORLD_TEXT } from './onWorldText.js';
 
 // The aimed mob's or NPC's nameplate: its name and health over a 4 px health line, on the world as the level and the XP
@@ -18,7 +18,7 @@ export const TargetFrame = React.memo(() => {
   return (
     <div data-testid="target-frame" className="min-w-[180px] pointer-events-none">
       <div className="flex items-center justify-between gap-2 leading-none" style={ON_WORLD_TEXT}>
-        <span className="text-xs font-bold text-text">{target.name === target.type ? creatureName(target.type) : target.name}</span>
+        <span className="text-xs font-bold text-text">{entityName({ type: target.type, npcName: target.name === target.type ? null : target.name })}</span>
         <span className="text-[10px] font-bold text-text tabular-nums">{Math.max(0, Math.ceil(target.health))}/{target.maxHealth}</span>
       </div>
       <div className="relative mt-1 h-1 bg-track rounded-sm overflow-hidden">
