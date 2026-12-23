@@ -65,7 +65,7 @@ export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ah
 /** Metres back, right and over the eye's own height; how far round; degrees off the field of view; a nod down. */
 interface Stand { back: number; side: number; up: number; round: number; fov: number; nod: number }
 const WALK: Stand = { back: 2.9, side: 0.55, up: 0.16, round: 0, fov: -4, nod: 0.04 };
-const FIGHT: Stand = { back: 2.45, side: 0.92, up: -0.06, round: 0.42, fov: -17, nod: 0.05 };
+const FIGHT: Stand = { back: 2.6, side: 0.92, up: 0.1, round: 0.42, fov: -16, nod: 0.17 }; // both on their feet in the picture, and no more sky than fight
 const WORK: Stand = { back: 1.7, side: 0.62, up: 0.08, round: 0, fov: -8, nod: 0 };
 /** An upright phone sees a third of the width: hero and foe can't stand side by side there, so the eye goes up and back and the foe stands beyond the hero. */
 const TALL: Stand[] = [
@@ -209,7 +209,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.8 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }
 

@@ -59,11 +59,11 @@ export const CombatSystem = () => {
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
     };
 
-    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player') => {
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false) => {
       // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
-      if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source);
+      if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source, seeps);
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity) return null;
 
@@ -121,8 +121,12 @@ export const CombatSystem = () => {
       // Away from the body, where the mobs sense the player (systems/playerSensePoint.js), not from the camera:
       // the roar's reveal stands the camera 4.5 m behind the body, and a mob is knocked away from the blow.
       const { knockback, hitDir } = hitKnockback(entity.position, store.gameCamera ? playerSensePoint(store.gameCamera, _from) : null);
-      if (knockback && source !== 'player-blade') entity.knockback = knockback;
-      entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
+      // What seeps in pushes nobody, and neither flashes, sounds nor sparks as a blow does: a body that stands in fire would flicker white with
+      // every tick of it, and a cut among them would be one flash more.
+      if (!seeps) {
+        if (knockback && source !== 'player-blade') entity.knockback = knockback;
+        entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
+      }
 
       // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
       // source-of-truth (that's the real isCrit at player/swing.ts triggerMeleeAttack). Since M5 the
@@ -138,7 +142,7 @@ export const CombatSystem = () => {
       // Phase 11: Spatial Hit Sound
       // A blade sounds and sparks its own (fight/FightHero.tsx), and so does that of a friend who is near.
       const byBlade = source === 'player-blade' || source === 'friend' && type === 'physical' && showsBlow(entity.hitBy, entity.position);
-      if (byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+      if (seeps || byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
         fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
       } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
@@ -147,7 +151,7 @@ export const CombatSystem = () => {
       }
 
       // SOTA High-performance fully GPU-driven particle burst triggering
-      if (store.triggerGPUSparks && !(byBlade && type === 'physical')) {
+      if (store.triggerGPUSparks && !seeps && !(byBlade && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
         store.triggerGPUSparks(
@@ -179,8 +183,9 @@ export const CombatSystem = () => {
         entity.health = Math.max(1, entity.health - damage);
         net.hit?.(entity, damage, type, source);
       } else entity.health -= damage;
-      entity.lastHit = performance.now();
-      const cry = entity.dyingUntil || !isPlayersBlow(source) && entity.health > 0 ? null : painVoice(entity, entity.lastHit);
+      const wall = performance.now();
+      if (!seeps) entity.lastHit = wall;
+      const cry = entity.dyingUntil || !isPlayersBlow(source) && entity.health > 0 ? null : painVoice(entity, wall);
       if (cry) store.playSpatialSound?.(cry, [entity.position.x, entity.position.y + 1, entity.position.z]);
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
@@ -195,7 +200,7 @@ export const CombatSystem = () => {
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, world/bossSystem.js), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
     // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
-    const hitDragon = (damage: number, type: DamageKind, source: DamageSource) => {
+    const hitDragon = (damage: number, type: DamageKind, source: DamageSource, seeps: boolean) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
       const had = store.bossHealth, own = isPlayersBlow(source);
@@ -203,6 +208,7 @@ export const CombatSystem = () => {
       // As strong as the blow was: its hide takes most of it, and its bar says how much is left.
       if (useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
+      if (seeps) return bossCombat;
       const p = bossCombat.position;
       store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);
       if (store.triggerGPUSparks) {
