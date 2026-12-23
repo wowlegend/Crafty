@@ -32,7 +32,7 @@ export function show(kind: Picture['kind'], el: Tint, at: Point, life: number, r
 
 /** A spell on its way. */
 export interface Flight extends Point {
-  kind: 'ball' | 'spear' | 'star' | 'crescent';
+  kind: 'ball' | 'spear' | 'star' | 'crescent' | 'rock' | 'seed' | 'beast';
   el: Tint;
   vx: number; vy: number; vz: number;
   born: number;

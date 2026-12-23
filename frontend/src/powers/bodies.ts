@@ -20,7 +20,7 @@ const FLING_MPS = 26;
 /** On the caster's light blow: what one it meets takes, what each costs it, and where it ends. */
 const WORTH = { through: 1.5, bump: 0.5, land: 0.6, wall: 1.7 };
 
-interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number; high: number }
+interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; until: number; by: By; hit: Set<EntityId>; size: number; dragon: boolean; phase: number; high: number; inHand?: boolean }
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 
@@ -39,6 +39,23 @@ export function hang(e: Mob, ms: number, by: By, high = HANG_M) {
   e.toss = undefined;
   e.windupUntil = 0;
   loose.set(e, { e, vx: 0, vy: 2.5, vz: 0, flying: false, until: worldNow() + ms, by, hit: new Set([e.id]), size: 1, dragon: false, phase: Math.random() * 6, high });
+  return true;
+}
+
+/** The hand takes it: it goes where `heldAt` puts it until it is flung. */
+export function grip(e: Mob) {
+  if (loose.has(e)) loose.get(e)!.until = worldNow() + 60000;
+  else if (!hang(e, 60000, 'player')) return false;
+  loose.get(e)!.inHand = true;
+  e.liftedUntil = worldNow() + 60000;
+  return true;
+}
+export function heldAt(e: Mob, x: number, y: number, z: number, k: number) {
+  const l = loose.get(e);
+  if (!l?.inHand) return false;
+  e.position.x += (x - e.position.x) * k;
+  e.position.y += (y - e.position.y) * k;
+  e.position.z += (z - e.position.z) * k;
   return true;
 }
 
@@ -70,6 +87,8 @@ export function fling(e: Mob, way: Way, by: By, size: number) {
   if (!l) { if (!hang(e, 100, by)) return; l = loose.get(e)!; }
   const d = Math.hypot(way.x, way.z) || 1;
   l.flying = true;
+  l.inHand = false;
+  l.until = worldNow() + 1500;
   l.by = by;
   l.size = size;
   l.vx = (way.x / d) * FLING_MPS;
@@ -120,6 +139,7 @@ export function stepBodies(dt: number, w: World) {
     e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + 300);
     e.snapSync = true;
     const floor = groundAt(e.position.x, e.position.z, e.position.y + 0.3);
+    if (l.inHand) continue;
     if (!l.flying) {
       if (now >= l.until || !(e.liftedUntil! > now)) {
         l.vy -= FALL * dt;

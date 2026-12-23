@@ -1,0 +1,172 @@
+// steel.ts: the family of the blade: it flies on, it lifts, it keeps the spell, it grows, it goes through.
+import * as THREE from 'three';
+import type { Mob } from '../../ecs/entity.ts';
+import { GameMethods } from '../../GameMethods.ts';
+import { slashSweep } from '../../game/meleeString.js';
+import { bodyRadius } from '../../game/mobSlide.ts';
+import { worldNow } from '../../game/worldClock.ts';
+import { dash, hang } from '../bodies.ts';
+import { woken } from '../build.ts';
+import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
+import { breakIt, grow, lightUp, nearest, sound, woundDragon, world } from '../deeds.ts';
+import type { Cast, Element } from '../elements.ts';
+import { QUICK, eye, floorAt } from '../spells.ts';
+import { flights, later, lay, show } from '../stage.ts';
+import { S, me, shake, type Blow, type Deed } from './kit.ts';
+import type { Place } from '../runes.ts';
+
+// ---- up, and down again
+const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
+/** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
+export const air = { on: false, slam: false, from: 0 };
+/** How far the player's feet are off the ground. */
+export const high = () => { const b = me(); if (!b) return 0; const g = floorAt(b.x, b.z, b.y); return g === null ? 9 : b.y - 0.9 - g; };
+
+/** A crescent of light leaves the blade the way it cut. */
+export function crescent(b: Blow, r: number, worth: number, el: Element | null = bladeHolds()) {
+  const cut = slashSweep(b.step || 1, b.moves), v = 25;
+  const up = cut.cut === 'down' ? 1.25 : cut.cut === 'across' ? 0.12 : 0.55;
+  flights.push({
+    kind: 'crescent', el: el ?? 'steel', x: b.from.x + b.dir.x * 1.1, y: b.from.y - 0.25, z: b.from.z + b.dir.z * 1.1, vx: b.dir.x * v, vy: eye.dir.y * v * 0.7, vz: b.dir.z * v,
+    born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: up * -cut.dir,
+  });
+  sound('swing:heavy', b.from, 1.5, 24);
+}
+
+/** From the air to the ground: everything near is broken, and what hung comes down with you. */
+function slamDown() {
+  const b = me();
+  air.on = air.slam = false;
+  if (!b) return;
+  const at = { x: b.x, y: b.y - 0.85, z: b.z }, el = bladeHolds();
+  show('burst', 'dust', at, 420, SLAM_M * 0.8);
+  show('arrive', el ?? 'steel', at, 520, SLAM_M);
+  sound('slam', at, 0.85, 45);
+  shake(2.4, true);
+  let any = false;
+  for (const e of nearest(at, SLAM_M, undefined, 6)) {
+    const way = { x: e.position.x - at.x, z: e.position.z - at.z, y: -0.9 };
+    world.hurt(e, world.blow('player') * 2.1, { el, by: 'player', force: 5, from: at, toss: 1.4, stagger: 900 });
+    if (breakIt(e, way)) any = true;
+  }
+  if (woundDragon(at, SLAM_M, world.blow('player') * 2.4, el ?? 'steel')) any = true;
+  if (any) { feed(MANA.burst); if (!woken('blade')) emptyBlade(); }
+}
+
+// ---- in the blade
+const sheath: { el: Cast | null; left: number } = { el: null, left: 0 };
+
+// ---- the great blade
+export const great: { el: Cast | null; at: number; dir: THREE.Vector3; side: 1 | -1 } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1 };
+export const GREAT_MS = 340, GREAT_M = 8;
+/** One huge weapon of the element, all the way across. */
+export function swingGreat(el: Cast, n: number) {
+  const b = me();
+  if (!b) return;
+  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1 });
+  const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
+  sound('swing:heavy', b, 0.55, 40);
+  let met = 0;
+  for (const e of nearest(b, GREAT_M, undefined, 5)) {
+    const x = e.position.x - b.x, z = e.position.z - b.z, d = Math.hypot(x, z) || 1;
+    // It reaches each when the edge does.
+    const side = ((x * -d0.z + z * d0.x) / d) * great.side, ahead = (x * d0.x + z * d0.z) / d;
+    if (ahead < -0.25 && d > 1.6 + bodyRadius(e)) continue;
+    met += 1;
+    later(GREAT_MS * (0.25 + 0.25 * (1 - side)), () => {
+      breakIt(e, { x: x / d - side * d0.z * 0.6, z: z / d, y: 0.1 });
+      world.hurt(e, world.blow('player') * (1.7 + 0.4 * n), { el, by: 'player', force: 5, from: b, toss: 1.2, stagger: 900 });
+      lightUp(e, el);
+    });
+  }
+  later(GREAT_MS * 0.5, () => {
+    shake(met ? 1.9 : 0.8);
+    woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el);
+    if (el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
+  });
+}
+
+// ---- through them
+const cut = new Set<Mob>();
+
+export const steel: Record<Place, Deed> = {
+  /** Crescent: the string's last blow flies on. */
+  blow: { down(b, n) { if (b.finisher && !woken('blade')) crescent(b, 1.7 + 0.35 * n, 0.75 + 0.2 * n); } },
+  /** Riser: up they go and you with them; fight up there, and end it with a slam. */
+  heavy: {
+    down(b) {
+      if (air.on && !b.heavy) GameMethods.loft?.(3.1);
+      if (!b.heavy || high() <= 1.3) return false;
+      air.on = air.slam = true;
+      GameMethods.loft?.(SLAM);
+      sound('swing:heavy', b.from, 0.7, 24);
+      return true;
+    },
+    meets(e, _way, b, burst) {
+      if (!b.heavy || burst || high() > 1.3 || !hang(e, UP_MS, 'player', UP_M)) return;
+      e.liftedUntil = worldNow() + UP_MS;
+      e.thrownUp = true;
+      dash(e, 0, 11, 0);
+    },
+    done(b, landed) {
+      if (!b.heavy || !landed || high() > 1.3) return;
+      Object.assign(air, { on: true, slam: false, from: worldNow() });
+      GameMethods.loft?.(LEAP);
+    },
+    step() {
+      if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 250)) return;
+      if (air.slam) slamDown(); else air.on = false;
+    },
+    clear() { air.on = air.slam = false; },
+  },
+  /** Sheathe: the spell goes into the blade, and the next swings each let it go. */
+  spell: {
+    thrown(el, n) {
+      sheath.el = el;
+      sheath.left = 2 + n;
+      lightBlade(el, 9000);
+      show('motes', el, eye.hand, 420, 1);
+      sound('rune', eye.hand, 1.5, 14);
+      return true;
+    },
+    down() {
+      if (!sheath.el || sheath.left <= 0) return;
+      const el = sheath.el;
+      later(40, () => QUICK[el](0.8));
+      if (--sheath.left === 0) sheath.el = null;
+    },
+    clear() { sheath.el = null; sheath.left = 0; },
+  },
+  /** Great Blade: one huge weapon of it, swung. The storm's is swung where the bolt strikes. */
+  great: { replaces: (el) => el !== 'storm', sent: (el, _on, n) => swingGreat(el, n), clear() { great.el = null; } },
+  /** Through: you roll through them, and the blade cuts and keeps its element. */
+  dodge: {
+    rolls() { cut.clear(); sound('swing:heavy', eye.at, 1.8, 14); },
+    rolling(n) {
+      const b = me(), el = bladeHolds();
+      if (!b) return;
+      for (const e of nearest(b, 1.7, undefined, 2)) {
+        if (cut.has(e)) continue;
+        cut.add(e);
+        world.hurt(e, world.blow('player') * (0.55 + 0.2 * n), { el, by: 'player', force: 2, stagger: 400 });
+        show('burst', el ?? 'steel', { x: e.position.x, y: e.position.y + 0.4, z: e.position.z }, 240, 0.9);
+        grow(e);
+        if (el) { lightUp(e, el, 'player', 0.8); lightBlade(el); }
+        feed(MANA.swing);
+      }
+    },
+    clear() { cut.clear(); },
+  },
+  /** Return: what was parried goes back where it came from. */
+  guard: {
+    parried(by, n) {
+      const b = me(), el = bladeHolds();
+      if (!b || !by) return;
+      const x = by.position.x - b.x, z = by.position.z - b.z, d = Math.hypot(x, z) || 1;
+      flights.push({ kind: 'crescent', el: el ?? 'steel', x: b.x, y: b.y + 0.2, z: b.z, vx: (x / d) * 26, vy: 0, vz: (z / d) * 26, born: worldNow(), life: 750, r: 1.5 + 0.25 * n, hit: new Set(), worth: 1 + 0.4 * n, by: 'player', size: 1, tilt: 1.3 });
+      sound('swing:heavy', b, 1.7, 24);
+    },
+  },
+  /** Thirst: a kill heals. */
+  kill: { killed(_e, n) { S().healPlayer?.(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
+};

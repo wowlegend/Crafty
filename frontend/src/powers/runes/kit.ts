@@ -1,0 +1,65 @@
+// kit.ts: what every rune is written with: what a rune may answer, and the few things most of them do.
+import * as THREE from 'three';
+import type { Mob } from '../../ecs/entity.ts';
+import type { Point } from '../../types/place.ts';
+import { HITSTOP } from '../../game/trauma.js';
+import type { Moves } from '../../game/weapons.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { lightUp, nearest, woundDragon, world } from '../deeds.ts';
+import { floorAt, playerBody } from '../spells.ts';
+import type { Cast, Element } from '../elements.ts';
+import type { By, Way } from '../states.ts';
+
+/** One coming down of the blade: the heavy, or a step of the string. */
+export interface Blow { heavy: boolean; finisher: boolean; step: number; moves: Moves; from: Point; dir: THREE.Vector3 }
+
+/** What a rune answers; `n` is how great it is, 1 to 3. */
+export interface Deed {
+  /** The blade comes down, before anyone is met. True: the rune has taken the blow for its own. */
+  down?(b: Blow, n: number): boolean | void;
+  /** It meets one, before the wound; `burst` says whether the break burst anything out of it. */
+  meets?(e: Mob, way: Way, b: Blow, burst: boolean, n: number): void;
+  /** And after it. */
+  met?(e: Mob, way: Way, b: Blow, n: number): void;
+  /** The swing is over. */
+  done?(b: Blow, landed: boolean, n: number): void;
+  /** A quick spell leaves the hand: true when the rune throws it in its own way. */
+  thrown?(el: Cast, n: number): boolean;
+  /** Whether it takes the great spell of `el` for its own, and what it makes of it when it is let go at `on`. */
+  replaces?(el: Cast): boolean;
+  sent?(el: Cast, on: Mob | null, n: number): void;
+  /** A dodge begins, goes on, and ends. */
+  rolls?(n: number): void;
+  rolling?(n: number): void;
+  rolled?(n: number): void;
+  /** A blow was parried, or dodged at the last moment; by whom, when that is known. */
+  parried?(by: Mob | null, n: number): void;
+  /** One got through. */
+  hurt?(by: Mob | null, amount: number, n: number): void;
+  /** Something fell to the player's own hand. It still holds what it held. */
+  killed?(e: Mob, n: number): void;
+  step?(dt: number, n: number): void;
+  clear?(): void;
+}
+
+export const S = () => useGameStore.getState();
+export const me = () => playerBody()?.translation() ?? null;
+/** The ground under a place, a little over it, or the place itself. */
+export const onFloor = (p: Point): Point => ({ x: p.x, y: (floorAt(p.x, p.z, p.y + 0.6) ?? p.y) + 0.02, z: p.z });
+export const shake = (k: number, stop = false) => {
+  const s = S();
+  s.triggerCameraShake?.(k);
+  if (stop) s.triggerHitstop?.(HITSTOP.heavy * (s.juiceIntensity ?? 1));
+};
+export const flat = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Hurt and touch everyone within `r` of a place, thrown outward; how many there were. */
+export function wave(at: Point, r: number, worth: number, el: Element | null, o: { force?: number; toss?: number; stagger?: number; touch?: number; but?: Mob; by?: By; up?: number } = {}) {
+  const by = o.by ?? 'player', blow = world.blow(by), hit = nearest(at, r, o.but, o.up ?? 4);
+  for (const e of hit) {
+    if (worth) world.hurt(e, blow * worth, { el, by, force: o.force ?? 3, from: at, toss: o.toss, stagger: o.stagger ?? 500 });
+    if (el && (o.touch ?? 1) > 0) lightUp(e, el, by, o.touch ?? 1);
+  }
+  if (worth && woundDragon(at, r, blow * worth, el ?? 'steel')) return hit.length + 1;
+  return hit.length;
+}

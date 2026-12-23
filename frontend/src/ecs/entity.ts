@@ -72,6 +72,11 @@ interface Body extends Marks {
   chargedUntil?: number;
   wetUntil?: number;
   /** Off its feet, hanging in the air. */
+  /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
+  stillUntil?: number;
+  lureUntil?: number;
+  leaptAt?: number;
+  riseFor?: number;
   /** It was a blade that sent it up, and nothing of the void is in it. */
   thrownUp?: boolean;
   liftedUntil?: number;

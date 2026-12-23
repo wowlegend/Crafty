@@ -223,7 +223,7 @@ export function makeFx(looks: Looks) {
           spray(MOTE.glow, p, Math.round(8 * k), [0.5, 3 * k], [c.glow, c.deep], [0.5 * k, 1.1 * k], [0.25, 0.5], { drag: 3 });
         }
         break;
-      case 'flash': spray(MOTE.glow, p, 2, [0, 0.2], [c.core, c.glow], [p.r * 1.6, p.r * 2.6], [p.life / 1000, p.life / 600]); break;
+      case 'flash': spray(MOTE.glow, p, 2, [0, 0.2], [c.core, c.glow], [p.r * 1, p.r * 1.7], [p.life / 1000, p.life / 600]); break;
       case 'steam':
         for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * p.r; mote(MOTE.puff, p.x + Math.cos(a) * r, p.y + rand(0, 1.4), p.z + Math.sin(a) * r, Math.cos(a) * rand(0.2, 1.4), rand(0.4, 2), Math.sin(a) * rand(0.2, 1.4), STEAM, rand(1.4, 2.8), rand(1.3, 3.4), -0.35, 0.9, 0, Math.random() * 0.5); }
         break;
