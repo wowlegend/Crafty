@@ -9,10 +9,11 @@ const MAGIC = 0xc7;
 const HEAD = 28;
 const PLAYER = 28;
 const MOB = 18;
+const BOSS = 16;
 const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's origin
 const ANGLE = 65536 / (Math.PI * 2);
 /** Mobs a packet can carry beside `n` players. */
-export const mobRoom = (n) => Math.floor((MAX_BYTES - HEAD - n * PLAYER) / MOB);
+export const mobRoom = (n) => Math.floor((MAX_BYTES - HEAD - BOSS - n * PLAYER) / MOB);
 
 export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64 });
 export const M = Object.freeze({ aggro: 1, moving: 2, cover: 4 });
@@ -24,15 +25,17 @@ const byte = (v) => clamp(Math.round(v) || 0, 0, 255);
  * @param {{ seq: number, time: number, world: number, origin: {x: number, y: number, z: number}, players: object[], mobs: object[] }} s
  *   players: { id, x, y, z, yaw, pitch, flags, health (0..1), swings, step, casts, spell, hurts }: the three counters let a
  *   lost packet lose no swing; mobs: { id, x, y, z, rotation, health, flags, windup, stagger, struck } with the last three
- *   in ms: left of a windup, left of a stagger, since its last strike
+ *   in ms: left of a windup, left of a stagger, since its last strike; boss: the dragon while it fights, { x, y, z, yaw,
+ *   stagger, down }, the last two in ms left
  * @returns {ArrayBuffer}
  */
-export function encodeState({ seq, time, world = 0, origin, players, mobs }) {
-  const buf = new ArrayBuffer(HEAD + players.length * PLAYER + mobs.length * MOB);
+export function encodeState({ seq, time, world = 0, origin, players, mobs, boss = null }) {
+  const buf = new ArrayBuffer(HEAD + players.length * PLAYER + mobs.length * MOB + (boss ? BOSS : 0));
   const v = new DataView(buf);
   v.setUint8(0, MAGIC);
   v.setUint8(1, players.length);
   v.setUint8(2, mobs.length);
+  v.setUint8(3, boss ? 1 : 0);
   v.setUint16(4, seq & 0xffff);
   v.setUint32(8, time >>> 0);
   const ox = Math.round(origin.x), oy = Math.round(origin.y), oz = Math.round(origin.z);
@@ -70,6 +73,14 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs }) {
     v.setUint8(o + 16, byte(m.struck / 4));
     o += MOB;
   }
+  if (boss) {
+    v.setFloat32(o, boss.x);
+    v.setFloat32(o + 4, boss.y);
+    v.setFloat32(o + 8, boss.z);
+    v.setInt16(o + 12, wrap(boss.yaw) * ANGLE);
+    v.setUint8(o + 14, byte(boss.stagger / 16));
+    v.setUint8(o + 15, byte(boss.down / 16));
+  }
   return buf;
 }
 
@@ -87,10 +98,10 @@ const sane = (x, y, z) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Ma
 export function decodeState(buf) {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength < HEAD || buf.byteLength > MAX_BYTES) return null;
   const v = new DataView(buf);
-  const np = v.getUint8(1), nm = v.getUint8(2);
-  if (v.getUint8(0) !== MAGIC || buf.byteLength !== HEAD + np * PLAYER + nm * MOB) return null;
+  const np = v.getUint8(1), nm = v.getUint8(2), nb = v.getUint8(3) === 1 ? 1 : 0;
+  if (v.getUint8(0) !== MAGIC || buf.byteLength !== HEAD + np * PLAYER + nm * MOB + nb * BOSS) return null;
   const ox = v.getInt32(12), oy = v.getInt32(16), oz = v.getInt32(20);
-  const out = { seq: v.getUint16(4), time: v.getUint32(8), world: v.getUint32(24), players: [], mobs: [] };
+  const out = { seq: v.getUint16(4), time: v.getUint32(8), world: v.getUint32(24), players: [], mobs: [], boss: null };
   let o = HEAD;
   for (let i = 0; i < np; i++, o += PLAYER) {
     const p = {
@@ -112,6 +123,13 @@ export function decodeState(buf) {
     };
     if (!sane(m.x, m.y, m.z)) return null;
     out.mobs.push(m);
+  }
+  if (nb) {
+    out.boss = {
+      x: v.getFloat32(o), y: v.getFloat32(o + 4), z: v.getFloat32(o + 8), yaw: v.getInt16(o + 12) / ANGLE,
+      stagger: v.getUint8(o + 14) * 16, down: v.getUint8(o + 15) * 16,
+    };
+    if (!sane(out.boss.x, out.boss.y, out.boss.z)) return null;
   }
   return out;
 }

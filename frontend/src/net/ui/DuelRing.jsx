@@ -1,0 +1,58 @@
+// DuelRing.jsx — the ring of light a friendly battle is fought in, laid over the ground it rises from.
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useGameStore } from '../../store/useGameStore';
+import { surfaceBlockAt } from '../../world/climate.js';
+import { RING_M } from '../duel.js';
+
+const TURNS = 96;
+const WALL_M = 2.6;
+const EDGE = new THREE.Color('#FFB454');
+const TOP = new THREE.Color('#F2703A');
+
+/** A bright line on the ground and a wall of light that fades as it climbs, both walking the land's own height. */
+function build([cx, cy, cz]) {
+  const ground = useGameStore.getState().getMobGroundLevel;
+  const pos = [], col = [], index = [];
+  for (let i = 0; i <= TURNS; i++) {
+    const a = (i / TURNS) * Math.PI * 2;
+    const x = Math.cos(a), z = Math.sin(a);
+    let y = ground?.(cx + x * RING_M, cz + z * RING_M);
+    if (!Number.isFinite(y) || Math.abs(y - cy) > 9) y = surfaceBlockAt(cx + x * RING_M, cz + z * RING_M).surfaceY + 1; // a tree over the line
+    // inner edge, outer edge, then the wall's foot and top
+    for (const [r, up, c, alpha] of [[RING_M - 0.22, 0.1, EDGE, 0], [RING_M, 0.12, EDGE, 1], [RING_M, 0.12, TOP, 0.55], [RING_M, WALL_M, TOP, 0]]) {
+      pos.push(x * r, y + up, z * r);
+      col.push(c.r, c.g, c.b, alpha);
+    }
+    if (i === TURNS) break;
+    const b = i * 4, n = b + 4;
+    index.push(b, b + 1, n, n, b + 1, n + 1, b + 2, b + 3, n + 2, n + 2, b + 3, n + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  return g;
+}
+
+export function DuelRing() {
+  const at = useGameStore((s) => (s.duel?.at ? s.duel.at.join() : null));
+  const mesh = useRef();
+  const born = useRef({ at: null, t: 0 });
+  const geometry = useMemo(() => (at ? build(at.split(',').map(Number)) : null), [at]);
+  useFrame(({ clock }) => {
+    if (!mesh.current) return;
+    if (born.current.at !== at) born.current = { at, t: clock.elapsedTime };
+    const age = clock.elapsedTime - born.current.t;
+    mesh.current.material.opacity = Math.min(1, age / 0.6) * (0.8 + 0.2 * Math.sin(age * 3));
+  });
+  if (!geometry) return null;
+  const [x, , z] = at.split(',').map(Number);
+  return (
+    <mesh ref={mesh} geometry={geometry} position={[x, 0, z]} renderOrder={7} name="duel-ring">
+      <meshBasicMaterial vertexColors transparent depthWrite={false} toneMapped={false} fog={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+    </mesh>
+  );
+}
