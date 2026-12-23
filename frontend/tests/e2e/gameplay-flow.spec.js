@@ -1,5 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlay, store } from './_boot.js';
+// Reads the store and the DOM, never a pixel: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // Gameplay-LOGIC flows driven through the REAL booted game store (not a mocked unit). These close
 // the audit's biggest E2E gap: damage->death->respawn, XP->level, loot->equip, and the coin sink

@@ -42,8 +42,6 @@ const installFloorNode = (m) => m;
 vi.mock('./valueFloorNode.js', () => ({ installValueFloorNode: installFloorNode }));
 const NodeOutlinesStub = () => null;
 vi.mock('./outlineNode.jsx', () => ({ NodeOutlines: NodeOutlinesStub }));
-const CanvasTextStub = () => null;
-vi.mock('./canvasText.jsx', () => ({ CanvasTextComponent: CanvasTextStub }));
 const NodePostStub = () => null;
 vi.mock('./nodePostFx.jsx', () => ({ NodePostFX: NodePostStub }));
 const createHeightFogNodeStub = () => ({ name: 'height fog (node)' });
@@ -62,7 +60,6 @@ const { moteMaterialFactory, setMoteMaterialFactory } = await import('./moteMate
 const { impactMarkMaterialFactory, setImpactMarkMaterialFactory } = await import('./impactMarkMaterial.js');
 const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFloor.js');
 const { outlinesComponent, setOutlinesComponent } = await import('./Outlines.jsx');
-const { textComponent, setTextComponent } = await import('./Text.jsx');
 const { nodePostFx, setNodePostFx } = await import('./postFxSlot.jsx');
 const { heightFogNodeFactory, setHeightFogNodeFactory } = await import('./heightFog.js');
 
@@ -169,13 +166,6 @@ describe('the WebGPU renderer factory', () => {
     expect(outlinesComponent()).toBe(classic);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(outlinesComponent(), 'no mob, boss, prop or gauntlet would have its ink line: this renderer draws no ShaderMaterial').toBe(NodeOutlinesStub);
-  });
-
-  it('installs the canvas text before it returns', async () => {
-    const classic = () => null;
-    setTextComponent(classic);
-    await createWebGPURenderer({ canvas: {} }, {});
-    expect(textComponent(), 'every nametag would be a blank quad: troika draws through onBeforeCompile').toBe(CanvasTextStub);
   });
 
   it('installs the node post chain before it returns', async () => {

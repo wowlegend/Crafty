@@ -3,11 +3,16 @@ name: land
 # THE LANDING TRAIN (frontend/scripts/ci/train.mjs). A PR labelled `land` is merged onto main with every other one
 # waiting, checked once and landed. The label is put on by `node scripts/dev/land.mjs go`.
 #
-# pull_request_target, so main's copy of the train runs, never the PR's. The train merges only this repository's own
-# branches, and only someone who can write here can label one.
+# `pull_request`, not `pull_request_target`: GitHub blocks the latter by default in public repositories since 2026-12-02.
+# The run is a trigger only: it checks main out and runs main's copy of the train, which merges only this repository's
+# own branches. GitHub starts no pull_request run for a PR that conflicts with main; land.mjs go says so itself.
 on:
-  pull_request_target:
+  pull_request:
     types: [labeled]
+  # A label event runs the workflow as the PR's merge with main has it, which can be old; a finished CI run starts main's.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   schedule:
     - cron: '*/20 * * * *' # a label whose run GitHub dropped
   workflow_dispatch:
@@ -20,14 +25,14 @@ permissions:
   issues: write
   pull-requests: write
 
-concurrency:
-  group: land
-  cancel-in-progress: false
-
 jobs:
   train:
     name: train
-    if: github.event_name != 'pull_request_target' || github.event.label.name == 'land'
+    if: github.event_name != 'pull_request' || (github.event.label.name == 'land' && github.event.pull_request.head.repo.full_name == github.repository)
+    # On the job, so a label that is not `land` never takes the one waiting place.
+    concurrency:
+      group: land
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:

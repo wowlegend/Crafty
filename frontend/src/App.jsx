@@ -7,7 +7,6 @@ import { useSimpleExperience } from './SimpleExperienceSystem';
 import { GameSystemsProvider, useGameSystems } from './GameSystems';
 import { useGameStore } from './store/useGameStore';
 import { selectHudState } from './store/hudState.js';
-import { makeAttackSoundPlayer } from './game/attackSounds.js';
 import { isCaptureMode } from './devtest/captureMode';
 import { useQuestSystem, useTreasureChests } from './QuestSystem';
 import { useBossSystem } from './world/bossSystem';
@@ -103,7 +102,7 @@ function GameApp({ experienceSystem }) {
   const hudHidden = useGameStore(s => s.hudHidden);
   const showcaseView = useGameStore(s => s.showcaseView);
   const { musicEnabled, playBackgroundMusic, resumeAudio } = useSounds();
-  const { playAttack, playSwing, playHit, playDefeat } = useGameSounds();
+  const { playSwing, playHit, playDefeat } = useGameSounds();
 
   const [isWorldBuilt, setIsWorldBuilt] = useState(false);
 
@@ -253,10 +252,10 @@ function GameApp({ experienceSystem }) {
   }, []);
 
   useEffect(() => {
-    useGameStore.setState({ playAttackSounds: makeAttackSoundPlayer(playSwing, playAttack) });
+    useGameStore.setState({ playAttackSounds: playSwing });
     useGameStore.setState({ playHitSound: playHit });
     useGameStore.setState({ playDefeatSound: playDefeat });
-  }, [playAttack, playSwing, playHit, playDefeat]);
+  }, [playSwing, playHit, playDefeat]);
 
   useEffect(() => {
     const handleContextMenu = (e) => {

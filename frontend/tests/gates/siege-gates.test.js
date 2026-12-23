@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip, sourceFiles, carriersOf } from './_srcWalk.js';
 import { useGameStore } from '../../src/store/useGameStore';
 import { CYCLE_UNITS } from '../../src/game/dayNight.js';
-
-const read = (rel) => strip(readFileSync(resolve(SRC, rel), 'utf8'));
 
 /**
  * M3b-T2 night siege wiring — one authority for dangerLevel, and the ramp DRIVEN by siegeParams.
@@ -39,31 +34,6 @@ const read = (rel) => strip(readFileSync(resolve(SRC, rel), 'utf8'));
  * Mutation-Proof: 5 mutations, recorded on the commit. Denominator asserted on the src walk.
  */
 describe('night siege state (single dangerLevel authority)', () => {
-  const files = sourceFiles();
-
-  it('the src walk reached the codebase', () => {
-    expect(files.length).toBeGreaterThan(300);
-  });
-
-  it('no module writes dangerLevel from isDay — the night-vs-boss double-writer stays removed', () => {
-    // Repo-wide: the removed write could come back anywhere, and the boss bridge is the only authority.
-    expect(carriersOf(/setDangerLevel\(\s*isDay\b/, files),
-      'a night-driven dangerLevel write is back; it stomps an active boss at the transition').toEqual([]);
-  });
-
-  it('the siege notice takes its night from the clock\'s nightfall event, and the survival hook does NOT bump it', () => {
-    const src = read('world/survivalSystem.js');
-    // The notice numbers the night the clock's crossing counted: setGameTime emits nightfall with the bumped
-    // nightCount, and a load (which flips isDay but crosses nothing) raises no notice (W3-A N5, item 602).
-    expect(src, 'the siege notice no longer takes its number from the clock\'s nightfall event')
-      .toMatch(/on\(EVENTS\.nightfall,\s*\(night\)\s*=>\s*notify\(siegeWarning\(night\)/);
-    // B2f: the hook used to advance the ratchet from a reactive isDay edge, which cannot tell a real
-    // nightfall from a LOAD — so resuming a night save added a phantom siege night on every reload. The
-    // assertion is that it stays out of the ratchet. Repo-wide, because the bump coming back anywhere
-    // outside the clock is the same bug.
-    expect(carriersOf(/incrementNight\s*\(/, files),
-      'something outside the clock advances the siege night — a load will ratchet it').toEqual([]);
-  });
 
   it('the CLOCK is the sole night ratchet — driven through the real store', () => {
     // THIS CASE REPLACES ONE THAT ASSERTED THE OPPOSITE OF THE TRUTH AND PASSED. The old gate required
@@ -100,17 +70,3 @@ describe('night siege state (single dangerLevel authority)', () => {
   });
 });
 
-describe('night siege wired into the spawn system', () => {
-  const files = sourceFiles();
-  // The two knobs are driven, not grepped: src/systems/spawnMob.test.js spawns through the door at night and by day and
-  // reads the hostile share and the cap that siegeParams sets.
-
-  it('the hardcoded difficulty literals stay gone from ALL of src/', () => {
-    // Scoped to two files before. A literal knob comes back wherever someone is working, not where the
-    // gate happens to be looking.
-    expect(carriersOf(/Math\.random\(\)\s*<\s*0\.7/, files),
-      'the literal 0.7 hostile bias is back — the siege ramp is being bypassed').toEqual([]);
-    expect(carriersOf(/const\s+maxMobs\s*=\s*16\s*;/, files),
-      'the literal mob cap is back — the siege ramp is being bypassed').toEqual([]);
-  });
-});

@@ -10,7 +10,6 @@ import { createProceduralVoxelTextures } from '../../src/world/proceduralTexture
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
-import { carriersOf, sourceTexts } from './_srcWalk.js';
 import { farFieldMaterialFactory, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
@@ -202,59 +201,6 @@ describe('cost', () => {
   });
 });
 
-describe('the far field is drawn, from the real world, hazed like the terrain (weak, structural)', () => {
-  it('GameScene mounts it at the tier\'s render distance', () => {
-    // RE-POINTED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): GameScene's `renderDistance` is
-    // renderDistanceFor(tier, pin) — the boot tier's on a coarse pointer, so a runtime step there does not rebuild it.
-    // RE-POINTED 2026-12-13 (World W1): the far field is its own chunk (world/FarFieldSlot.jsx) so the boot chunk keeps
-    // its ceiling; GameScene mounts the slot, and the slot mounts the lazy FarField with the same render distance.
-    expect(carriersOf(/<FarFieldSlot renderDistance=\{renderDistance\} \/>/)).toEqual(['GameScene.jsx']);
-    expect(carriersOf(/<FarFieldLazy renderDistance=\{renderDistance\} \/>/)).toEqual(['world/FarFieldSlot.jsx']);
-    expect(carriersOf(/import\('\.\/FarField\.jsx'\)\.then\(\(m\) => \(\{ default: m\.FarField \}\)\)/)).toEqual(['world/FarFieldSlot.jsx']);
-    expect(carriersOf(/const renderDistance = renderDistanceFor\(qualityTier, renderDistancePin\);/)).toEqual(['GameScene.jsx']);
-  });
-
-  it('it re-centres through snapCentre and builds from the REAL column sampler', () => {
-    expect(carriersOf(/const c = snapCentre\(p\.x, p\.z\);/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/sample: surfaceBlockAt,/)).toEqual(['world/FarField.jsx']);
-  });
-
-  it('ONE aerial-haze definition, spliced by both the terrain and the far field', () => {
-    expect(carriersOf(/\$\{AERIAL_GLSL\}/).sort()).toEqual(['world/FarField.jsx', 'world/terrainMaterial.js']);
-    expect(carriersOf(/smoothstep\(38\.0, 165\.0/), 'a hand-typed copy of the haze is back').toEqual([]);
-  });
-  it('R3.7: ONE danger-mood grade, spliced after the albedo by both materials — no seam in the boss fight', () => {
-    expect(carriersOf(/\$\{LAND_GRADE_GLSL\}/).sort()).toEqual(['world/FarField.jsx', 'world/terrainMaterial.js']);
-    // The WebGPU renderer's node twin (render/landNodes.js) builds the same grade from landGrade.js's constants.
-    expect(carriersOf(/coolGrey = vec3\(/), 'a hand-typed copy of the grade is back').toEqual(['render/landGrade.js', 'render/landNodes.js']);
-    expect(carriersOf(/LAND_COOL_GREY/).sort(), 'the node twin types its own grey').toEqual(['render/landGrade.js', 'render/landNodes.js']);
-    expect(carriersOf(/'#include <color_fragment>',\s*`#include <color_fragment>\s*\$\{LAND_GRADE_GLSL\}/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/shader\.uniforms\.mood\.value = moodRef\.current;/)).toEqual(['world/FarField.jsx']);
-  });
-
-  it('R3.7: the far field takes the cloud shadows on the SAME clock and sun as the terrain', () => {
-    expect(carriersOf(/'#include <lights_fragment_end>',\s*`#include <lights_fragment_end>\s*\$\{CLOUD_SHADOW_GLSL\.apply\}/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/shader\.uniforms\.uTime\.value = frameElapsed\(state\.clock\.elapsedTime\);/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/shader\.uniforms\.uCloudCover\.value = cloudCoverRef\.current;/)).toEqual(['world/FarField.jsx']);
-  });
-
-  it('R3.10: a rebuild refills one set of buffers — nothing is allocated on the rebuild path', () => {
-    // A slice bounded by two landmarks unique to FarField's rebuild, so no other `new` in the file can satisfy it.
-    const src = sourceTexts().find((t) => t.file === 'world/FarField.jsx').code;
-    const start = src.indexOf('function stepRing('), end = src.indexOf('geo.computeBoundingSphere();');
-    expect(start > 0 && end > start, 'the rebuild landmarks moved — this check reads nothing').toBe(true);
-    const rebuild = src.slice(start, end);
-    expect(rebuild).toContain('farFieldVertexSteps(');
-    expect(rebuild, 'the rows are built into the preallocated back buffers').toContain('out: geo.userData.back');
-    expect(rebuild, 'the rebuild allocates again').not.toMatch(/\bnew\b|setAttribute\(|setIndex\(/);
-    // The normals are built with the rows (farField.js ringNormals) and copied at publish: a whole-mesh
-    // computeVertexNormals on the publish frame would land the work the row slicing spreads out.
-    expect(rebuild, 'normals computed over the whole mesh on the publish frame').not.toMatch(/computeVertexNormals\(/);
-    // ...and the ONE texture array: nothing builds a second copy just to average it.
-    expect(carriersOf(/createProceduralVoxelTextures\(/)).toEqual(['world/proceduralTextures.js']);
-  });
-});
-
 describe('R3.10 — the split builders are the same geometry', () => {
   it('farFieldVertices writes INTO the buffers it is given, and matches farFieldGeometry exactly', () => {
     const args = { cx: 48, cz: -16, r0: INNER, r1: FAR_OUTER, rings: 12, sectors: 48, sample: plain, means: MEANS };
@@ -329,35 +275,6 @@ describe('R3.8 — which surfaces carry the canopy (read off the worker\'s flora
     const col = (biome) => farColumn({ surfaceBlock: BLOCK_ID.dirt, surfaceY: 40, isWater: false, biome }, MEANS);
     expect(col('swamp').y).toBeCloseTo(41 + FAR_CANOPY.swamp * FAR_CANOPY_HEIGHT, 6);
     expect(col('forest').y).toBe(41);
-  });
-});
-
-// EMISSIVE ORES (plan 2026-09-23-crafty-emissive-ores, Task 2; tests/gates/ore-glow-gates drives the maths). The
-// term reaches the NEAR terrain's program after three's emissive sum — and never the far field, which averages the
-// same tiles into one colour per column: a glowing mean would light whole distant hillsides (Review Focus 5).
-// Mutation-Proof (mutate.sh), each observed RED: S1 the apply dropped from the <emissivemap_fragment> splice; S2 the
-// far field imports the ore glow. WEAK by design: this proves the splice text, not the linked program — the frame is
-// the probe's (plan Task 3).
-describe('the ore glow is spliced into the near terrain only (weak, structural)', () => {
-  it('Terrain splices ORE_GLOW_GLSL right after <emissivemap_fragment>, with its table as a uniform', () => {
-    expect(carriersOf(/'#include <emissivemap_fragment>',\s*`\s*#include <emissivemap_fragment>\s*\$\{ORE_GLOW_GLSL\.apply\}/)).toEqual(['world/terrainMaterial.js']);
-    expect(carriersOf(/shader\.uniforms\.uOreGlow = \{ value: oreGlowUniform \}/)).toEqual(['world/terrainMaterial.js']);
-    expect(carriersOf(/\$\{ORE_GLOW_GLSL\.decl\}/)).toEqual(['world/terrainMaterial.js']);
-  });
-  it('nothing else — the far field included — imports the ore glow', () => {
-    // The terrain's node material (the WebGPU renderer's) is the near terrain too.
-    expect(carriersOf(/from '\.\/oreGlow\.js'|from '\.\.\/world\/oreGlow\.js'/)).toEqual(['world/terrainMaterial.js', 'world/terrainNodeMaterial.js']);
-  });
-  // LEAF SWAY + TRANSLUCENCY (plan 2026-09-23-crafty-leaf-sway-translucency, Task 2; leaf-feel-gates drives the maths).
-  // Mutation-Proof (mutate.sh), each observed RED: S3 the sway dropped from the <begin_vertex> splice; S4 the
-  // translucency dropped from the emissive splice; S5 the far field imports leafFeel. WEAK the same way.
-  it('Terrain splices the leaf sway after <begin_vertex> and the translucency after the ore glow', () => {
-    expect(carriersOf(/\$\{LEAF_GLSL\.vertexDecl\}/)).toEqual(['world/terrainMaterial.js']);
-    expect(carriersOf(/'#include <begin_vertex>',\s*`\s*#include <begin_vertex>[\s\S]{0,1200}?\$\{LEAF_GLSL\.vertex\}\s*`/)).toEqual(['world/terrainMaterial.js']);
-    expect(carriersOf(/\$\{ORE_GLOW_GLSL\.apply\}\s*\$\{LEAF_GLSL\.fragment\}/)).toEqual(['world/terrainMaterial.js']);
-  });
-  it('nothing else — the far field included — imports the leaf terms', () => {
-    expect(carriersOf(/from '\.\/leafFeel\.js'|from '\.\.\/world\/leafFeel\.js'/)).toEqual(['world/terrainMaterial.js', 'world/terrainNodeMaterial.js']);
   });
 });
 

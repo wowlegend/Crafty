@@ -23,8 +23,6 @@ import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
 import { setOutlinesComponent } from './Outlines.jsx';
 import { NodeOutlines } from './outlineNode.jsx';
-import { setTextComponent } from './Text.jsx';
-import { CanvasTextComponent } from './canvasText.jsx';
 import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
@@ -54,7 +52,6 @@ export async function createWebGPURenderer(defaults, options) {
   setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
-  setTextComponent(CanvasTextComponent);
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);

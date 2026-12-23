@@ -50,8 +50,8 @@ if (import.meta.main) {
     try { date = JSON.parse(gh([`repos/${repo}/git/commits/${r.object.sha}`])).committer?.date ?? null; } catch { /* stays */ }
     return { ref: r.ref, date };
   });
-  const runs = JSON.parse(gh([`repos/${repo}/actions/workflows/look.yml/runs?branch=main&event=push&per_page=${KEEP_MAIN}`]));
-  const keep = (runs.workflow_runs || []).map((w) => w.head_sha);
+  const runs = JSON.parse(gh([`repos/${repo}/actions/workflows/look.yml/runs?branch=main&per_page=50`]));
+  const keep = (runs.workflow_runs || []).filter((w) => w.event !== 'pull_request').slice(0, KEEP_MAIN).map((w) => w.head_sha);
   const gone = lookRefsToPrune(sheets, keep, Date.now());
   console.log(`look-prune: ${sheets.length} sheets, ${keep.length} kept as main's last look pushes, ${gone.length} older than ${KEEP_DAYS} days${apply ? '' : ' (dry run)'}`);
   for (const ref of gone) {

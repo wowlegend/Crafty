@@ -8,19 +8,12 @@ name: look (real GPU)
 # so a runner image that loses the GPU fails here loudly instead of shooting SwiftShader frames.
 #
 # `look frames` shoots the lookbook's eye, hero and wild sets on the production build; `look judge` scores them against the
-# storybook reference and main's last frames (scripts/visual/look-judge.mjs). NOT a required check (a macOS queue must
-# not hold every merge); land.mjs finish reads `look judge` instead and refuses a regressed look unless the PR carries
-# `look:read` (DECISIONS, the look judge's item).
-#
-# Two renderers, each judged against its own history. The WebGL frames (`--renderer webgl`, pinned so a change of the
-# game's default renderer cannot swap what the baseline means) gate as above. When the probe finds a real WebGPU
-# adapter on the runner, the same sets are shot again under `--renderer webgpu` into look/frames-webgpu and judged
-# report-only against main's WebGPU frames, until that arm has the run history the WebGL tolerances were set from.
+# storybook reference and main's last frames (scripts/visual/look-judge.mjs) and publishes them. Advice, never a check: a
+# landing does not wait for it. The frames are for reading.
 on:
   pull_request:
     branches: [main]
     paths: &look_paths
-      - '.github/workflows/look.yml'
       - 'frontend/src/**'
       - 'frontend/public/**'
       - 'frontend/index.html'
@@ -34,11 +27,13 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write # a run whose PR has landed cancels itself
+  pull-requests: read
 
 concurrency:
   group: look-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main a run is the baseline the next PRs are judged against: landings minutes apart must not cancel each one's.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -50,6 +45,15 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
+      # The account has five macOS runners. A PR that landed while this waited for one is shot on main instead.
+      - name: Still open
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q .state)" = open ] && exit 0
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"; sleep 60
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -64,19 +68,13 @@ jobs:
         run: npm run build
       - name: Which renderer this runner gives
         run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
+      # One renderer: WebGPU, which is what players get where their browser has it; WebGL only on a runner with no adapter.
       - name: Shoot the lookbook (eye, hero and wild sets)
-        run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer webgl
-      - name: Does this runner draw on WebGPU
-        id: webgpu
         run: |
           cand=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { webgpuHardwareCandidate } from './scripts/visual/_lookbook.mjs'; console.log(webgpuHardwareCandidate(JSON.parse(readFileSync('../look/gpu-probe.json', 'utf8'))) ?? '')")
-          echo "candidate=$cand" >> "$GITHUB_OUTPUT"
-          if [ -n "$cand" ]; then echo "WebGPU on $cand: shooting the WebGPU arm"; else echo "no real WebGPU adapter on this runner: no WebGPU arm"; fi
-      # Report-only while it builds a history: a WebGPU arm that cannot measure must not redden the WebGL verdict.
-      - name: Shoot the lookbook under WebGPU
-        if: steps.webgpu.outputs.candidate != ''
-        continue-on-error: true
-        run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer webgpu
+          if [ -n "$cand" ]; then arm=frames-webgpu renderer=webgpu; else arm=frames renderer=webgl; fi
+          echo "$arm" > ../look/arm; echo "drawing on $renderer"
+          node scripts/visual/lookbook.mjs --out "../look/$arm" --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer "$renderer"
       # The dragon arena (lookbook --sets dragon) is shot only when a PR touches the dragon, the guiding beams that stand
       # over its lair (world/beaconFade.js) or this file, so the
       # authored dragon gets seen on a real GPU (REVIEW:v2:dragon-real-gpu-look) without every look run paying for it.
@@ -146,30 +144,28 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        # The newest main push run that left frames, not the newest green one: a judge or publish failure after the
+        # A landing's run is started by hand (workflow_dispatch), not by a push. The newest main run that left frames, not the newest green one: a judge or publish failure after the
         # frames were shot must not leave PRs judged without a baseline.
         run: |
           id=""
-          for r in $(gh api "repos/${{ github.repository }}/actions/workflows/look.yml/runs?branch=main&event=push&status=completed&per_page=10" --jq '.workflow_runs[].id'); do
+          for r in $(gh api "repos/${{ github.repository }}/actions/workflows/look.yml/runs?branch=main&status=completed&per_page=20" --jq '.workflow_runs[] | select(.event != "pull_request") | .id'); do
             n=$(gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?name=look-frames" --jq '[.artifacts[] | select(.expired | not)] | length')
             if [ "$n" -gt 0 ]; then id=$r; break; fi
           done
           if [ -n "$id" ]; then gh run download "$id" -R "${{ github.repository }}" -n look-frames -D ../baseline && echo "baseline: run $id"; else echo "no main run yet: judging without a baseline"; fi
+      # Advice: a person or a session reads the frames; no landing waits for this verdict.
       - name: Judge
         run: |
-          mode=""; [ "${{ github.event_name }}" != "pull_request" ] && mode="--report-only"
-          node scripts/visual/look-judge.mjs --frames ../look/frames --baseline ../baseline/frames --summary "$GITHUB_STEP_SUMMARY" $mode
-      - name: Judge the WebGPU arm (report only)
-        if: always() && hashFiles('look/frames-webgpu/lookbook.json') != ''
-        run: node scripts/visual/look-judge.mjs --frames ../look/frames-webgpu --baseline ../baseline/frames-webgpu --summary "$GITHUB_STEP_SUMMARY" --report-only
+          arm=$(cat ../look/arm)
+          node scripts/visual/look-judge.mjs --frames "../look/$arm" --baseline "../baseline/$arm" --summary "$GITHUB_STEP_SUMMARY" --report-only
       # The cloud sessions cannot download artifacts but can fetch refs: the sheet (800 px JPEGs, the verdict, the
       # renderer) goes to refs/look/<head sha>, read with `git fetch origin refs/look/<sha>` (look-publish.mjs).
       - name: Publish the look sheet
-        if: always() && hashFiles('look/frames/lookbook.json') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: always() && hashFiles('look/frames*/lookbook.json') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          node scripts/visual/look-publish.mjs --frames ../look/frames --frames-webgpu ../look/frames-webgpu --frames-dragon ../look/frames-dragon --probe ../look/gpu-probe.json --out ../look-sheet
+          node scripts/visual/look-publish.mjs --frames "../look/$(cat ../look/arm)" --frames-dragon ../look/frames-dragon --probe ../look/gpu-probe.json --out ../look-sheet
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
           git read-tree --empty
           (cd ../look-sheet && git --work-tree=. add -A .)

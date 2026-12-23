@@ -35,7 +35,7 @@ import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { bossCombat, withBossTarget, bossHitByCone, registerBossHeavy } from './game/bossCombat.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal, HEAVY_MULT, HEAVY_STAGGER_MS, HEAVY_SHOVE_MULT } from './game/heavyAttack.js';
-import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, peekStep, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS, FINISHER_ARC_RAD } from './game/meleeString.js';
+import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
 import { isNewHit } from './game/hurtFeel.js';
@@ -97,6 +97,8 @@ import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingO
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
 import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
+import { aimContext } from './input/aimContext.js';
+import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { isInputLive } from './input/inputLive.js';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
@@ -339,10 +341,8 @@ export const Player = ({ isWorldBuilt }) => {
     const shape = swingShape(step); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
-    // M6: every committed swing whooshes (playAttackSounds = swing + attack; was DEFINED-BUT-NEVER-CALLED,
-    // so connecting hits had impact but no whoosh + swings only sounded on a MISS). A hit adds the spatial
-    // 'hit' impact below; a miss is just the whoosh. Capture never runs the input path -> capture-inert.
-    store.playAttackSounds?.();
+    // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
+    store.playAttackSounds?.(!!heavy);
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
@@ -419,7 +419,7 @@ export const Player = ({ isWorldBuilt }) => {
             // sound at the boss (damageBoss plays no SFX of its own, unlike the spell
             // path) plus the same visceral crit camera-shake the mob path triggers.
             if (store.playSpatialSound) {
-              store.playSpatialSound('hit', bp, 1.1, 30);
+              store.playSpatialSound('hit:scale', bp, 1, 30);
             }
             // M6 #3: spark spray at the boss-hit point -- verb-consistency with the mob melee path (the
             // mob loop sparks via damageMob; the boss is a separate entity so a melee hit on it sparked
@@ -441,7 +441,6 @@ export const Player = ({ isWorldBuilt }) => {
         store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
         store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
       }
-      // (the swing whoosh now plays on EVERY swing via playAttackSounds above -- no miss-only sound)
     }
   }, [camera]);
 
@@ -615,58 +614,11 @@ export const Player = ({ isWorldBuilt }) => {
       if (!isInputLive(store, getInput().active)) return;
       if (!rigidBodyRef.current) return;
 
-      const lookDir = new THREE.Vector3();
-      camera.getWorldDirection(lookDir);
-      const aimDir = lookDir.clone();              // true aim (vertical kept) for the aim cone
-      lookDir.y = 0; lookDir.normalize();          // the flattened melee-arc dir (damage parity)
-      const playerPos = swingOrigin(rigidBodyRef.current.translation(), new THREE.Vector3()); // the swing's own apex
-
-      // meleeHit — the EXACT live-damage test (mobs + boss). The arc is the one this press would swing: the string's
-      // finisher sweeps 140 degrees (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
-      // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
-      const lightSwing = !store.voidhandHeld && !store.beastFormActive;
-      const meleeArc = lightSwing && peekStep(performance.now()) === 3 ? FINISHER_ARC_RAD : Math.PI / 2;
-      let meleeHit = false;
-      if (GameMethods.checkMobsInMeleeCone) {
-        meleeHit = GameMethods.checkMobsInMeleeCone(playerPos, lookDir, 4.5, meleeArc).length > 0;
-      }
-      if (!meleeHit && store.bossActive && store.getBossPosition) {
-        const bp = store.getBossPosition();
-        if (bp) {
-          meleeHit = bossCombat.active
-            ? bossHitByCone(bossCombat, playerPos, lookDir, 4.5, meleeArc)
-            : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, 4.5, meleeArc);
-        }
-      }
-
-      // aimedMobDist — nearest mob/boss in the narrow aim cone (pure math; mobs have no colliders)
-      let aimedMobDist = Infinity;
-      if (GameMethods.checkMobsInMeleeCone) {
-        for (const m of GameMethods.checkMobsInMeleeCone(playerPos, aimDir, AIM_CONE_RANGE, AIM_CONE_ARC)) {
-          const dx = m.position.x - playerPos.x, dy = m.position.y - playerPos.y, dz = m.position.z - playerPos.z;
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (d < aimedMobDist) aimedMobDist = d;
-        }
-      }
-      if (store.bossActive && store.getBossPosition) {
-        const bp = store.getBossPosition();
-        if (bp && isPointInCone(playerPos, aimDir, { x: bp[0], y: bp[1], z: bp[2] }, AIM_CONE_RANGE, AIM_CONE_ARC)) {
-          const dx = bp[0] - playerPos.x, dy = bp[1] - playerPos.y, dz = bp[2] - playerPos.z;
-          aimedMobDist = Math.min(aimedMobDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
-        }
-      }
-
-      const hit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
-
-      const verb = routeMouseVerb(button, {
-        held: store.voidhandHeld,
-        meleeHit,
-        aimedMobDist,
-        terrainDist: hit ? hit.toi : Infinity,
-        chestTargeted: !!(hit && hit.chestTargeted),
-        chestHasItems: !!(hit && hit.chestHasItems),
-        forcePlace: getInput().forcePlace,
+      // The ctx and the build ray's hit, built by the same function the crosshair's state is (input/aimContext.js).
+      const { ctx, hit } = aimContext({
+        camera, body: rigidBodyRef.current, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace,
       });
+      const verb = routeMouseVerb(button, ctx);
 
       if (verb === 'attack') {
         if (store.voidhandHeld) voidhandVerbRef.current.attack = true; // M3: HELD re-skin -> SM 'hurl'
@@ -1379,6 +1331,11 @@ export const Player = ({ isWorldBuilt }) => {
       useGameStore.getState().setTargetEntity(_aimed
         ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly }
         : null);
+      // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
+      const _rs = useGameStore.getState();
+      setReticle(isInputLive(_rs, getInput().active)
+        ? reticleState(aimContext({ camera, body: rigidBodyRef.current, store: _rs, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace }).ctx)
+        : 'none');
     }
 
     // Set up robust player physics exclusions to prevent self-collision
@@ -1618,13 +1575,12 @@ export const Player = ({ isWorldBuilt }) => {
         if (time - lastStepRef.current > stride) {
           lastStepRef.current = time;
           const t = footstepTypeAt(px, pz);
-          const rate = t === 'stone' ? 0.8 : t === 'snow' ? 1.25 : t === 'sand' ? 0.95 : 1.05;
-          sStore.playSpatialSound?.('footstep', [px, camera.position.y, pz], rate, 5);
+          sStore.playSpatialSound?.(`footstep:${t}`, [px, camera.position.y, pz], 1, 5);
         }
       }
       if (isGrounded && !prevGroundedRef.current) { // landing edge -> a firmer footstep
         const t = footstepTypeAt(px, pz);
-        sStore.playSpatialSound?.('footstep', [px, camera.position.y, pz], (t === 'stone' ? 0.7 : 0.85), 8);
+        sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
         addKick(kickRef.current, KICK_PROFILES.land); // game-feel: landing dip (vertical; capture-immune via the follow-cam early-return)
       }

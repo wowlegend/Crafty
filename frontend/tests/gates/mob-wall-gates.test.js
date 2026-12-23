@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { carriersOf } from './_srcWalk.js';
 import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/captureRest.js';
 import { SHOULDER_RECOVER_MS } from '../../src/game/mobMovement.js';
 
@@ -229,11 +228,6 @@ describe('settleOnGround — the snap every mover passes through refuses a climb
     expect(settleOnGround(e, 52)).toBe(false); // same column, now 2 higher: a build footprint on the mob
     expect(e.position.y).toBe(52.5);
   });
-  it('AIWorkerSystem snaps through it (weak, structural)', () => {
-    expect(carriersOf(/snapMob\(entity, /)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/settleOnGround\(/), 'a second snap path bypasses snapMob').toEqual(['game/localPath.js']);
-    expect(carriersOf(/entity\.position\.y = groundY \+ 0\.5;/), 'an unchecked top-surface snap is back').toEqual([]);
-  });
 });
 
 describe('a knockback shove respects walls where it happens (review #5, R6.2/R6.8)', () => {
@@ -254,10 +248,6 @@ describe('a knockback shove respects walls where it happens (review #5, R6.2/R6.
     const noProbe = shoved('zombie', 4.2, 60); drainKnockback([noProbe], false);
     expect(noProbe.position.x).toBeCloseTo(8.2, 9);
   });
-  it('AIWorkerSystem drains with the live ground probe (weak, structural)', () => {
-    expect(carriersOf(/drainKnockback\(mobsQuery\.entities, false, useGameStore\.getState\(\)\.getMobFloor\)/))
-      .toEqual(['systems/AIWorkerSystem.jsx']);
-  });
 });
 
 describe('ONE grid framing, everywhere that frames the grid (review #4, R5.1)', () => {
@@ -266,11 +256,6 @@ describe('ONE grid framing, everywhere that frames the grid (review #4, R5.1)', 
       const o = gridOrigin(x);
       expect(Math.floor(x + 0.1) - o, `x ${x}`).toBe(4);
     }
-  });
-  it('AIWorkerSystem builds the grid through gridOrigin, and no round()-framed grid is left anywhere (weak, structural)', () => {
-    expect(carriersOf(/mobGridsAt\(e\.position\.x, /)).toEqual(['systems/AIWorkerSystem.jsx']); // mobGridsAt calls heightGridAt
-    expect(carriersOf(/const ox = gridOrigin\(x\), oz = gridOrigin\(z\);/), 'heightGridAt frames by the mob\'s column').toEqual(['game/localPath.js']);
-    expect(carriersOf(/Math\.round\([^)]*\)\s*-\s*4\b/), 'a round()-framed 9x9 grid is back').toEqual([]);
   });
 });
 

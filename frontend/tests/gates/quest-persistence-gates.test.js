@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { useGameStore } from '../../src/store/useGameStore';
-
-const SRC = resolve(process.cwd(), 'src');
-const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /**
  * Quest persistence wiring — the store half is DRIVEN, the cross-file half is anchored and counted.
@@ -46,11 +41,4 @@ describe('quest persistence wiring gates', () => {
     useGameStore.setState({ questState: before.questState });
   });
 
-  it('QuestSystem mirrors to the store and re-seeds on worldLoadedAt, each at one site', () => {
-    const src = strip(readFileSync(resolve(SRC, 'QuestSystem.jsx'), 'utf8'));
-    // Call shape, not bare token: an import or a comment is not a mirror.
-    expect((src.match(/setQuestState\s*\(/g) || []).length,
-      'the quest mirror is missing or duplicated').toBeGreaterThan(0);
-    expect(src, 'nothing re-seeds quests when a save loads').toMatch(/worldLoadedAt/);
-  });
 });

@@ -362,6 +362,8 @@ export const STRINGS = {
     'credits.font_smiley': 'Smiley Sans / 得意黑',
     'credits.font_puhuiti': 'Alibaba PuHuiTi 3.0 / 阿里巴巴普惠体',
     'credits.license_free_commercial': 'Free Commercial',
+    'credits.sounds_heading': 'Sound effects',
+    'credits.sounds_note': 'Mixed from earshot by Leon Lin, made from public-domain recordings.',
     'credits.built_with': 'Built with React and Three.js.',
   },
   // zh-CN's lines are fetched on the flip to the locale (loadZhStrings, below), and a chunk merges its own into both.
