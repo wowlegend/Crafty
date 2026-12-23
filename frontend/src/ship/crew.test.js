@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+// Two whole copies of the game's own modules (two browsers) with one ship between them, over a link that is late, loses
+// packets and shuffles them: whoever steers her, both see one ship, and whoever stands on her is carried.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+let clock;
+const FRAME = 1000 / 60;
+
+async function browser() {
+  vi.resetModules();
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }] = await Promise.all([
+    import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'),
+  ]);
+  const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
+  camera.rotation.order = 'YXZ';
+  const at = { x: 0, y: 60, z: 0 };
+  const body = { translation: () => ({ ...at }), setTranslation: (p) => Object.assign(at, { x: p.x, y: p.y, z: p.z }) };
+  const physics = { propagateModifiedBodyPositionsToColliders() {} };
+  useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
+  GameMethods.ship = shipDoor;
+  inputs.setActive(true);
+  const b = { store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
+  b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
+  /** One frame as the game takes it: the session, the ship, the walk, the view. */
+  b.frame = (now, dt) => {
+    clockOf.tickWorldClock(now);
+    for (const k of ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge']) inputs.setIntent(k, !!b.keys[k]);
+    b.play?.tick(now);
+    shipDoor.begin({ camera, dt, world: physics, body, ready: true });
+    if (b.walk && shipDoor.footing()) b.off = shipDoor.move({ x: b.walk.x * dt, y: -0.01, z: b.walk.z * dt }, physics, body) ?? b.off;
+    setPlayerPoint(at);
+    shipDoor.film(camera, dt);
+  };
+  return b;
+}
+
+function wire({ late = 55, lose = 0.12 } = {}) {
+  const queue = [];
+  let n = 0;
+  const end = () => ({ rtt: late * 2, toldAt: -Infinity, onMessage: null, onFast: null, onClose: null, closed: false });
+  const a = end(), b = end();
+  const net = { a, b, dead: false, deliver() { for (let i = 0; i < queue.length;) { if (queue[i].at <= clock) queue.splice(i, 1)[0].run(); else i += 1; } } };
+  for (const [me, you] of [[a, b], [b, a]]) {
+    me.send = (msg) => { if (!me.closed && !net.dead) queue.push({ at: clock + late, run: () => you.onMessage?.(JSON.parse(JSON.stringify(msg))) }); };
+    me.sendFast = (buf) => { n += 1; if (net.dead || n % Math.round(1 / lose) === 0) return; queue.push({ at: clock + late + (n % 3) * 14, run: () => you.onFast?.(buf.slice(0)) }); };
+    me.close = () => { for (const e of [a, b]) if (!e.closed) { e.closed = true; e.onClose?.(); } };
+  }
+  return net;
+}
+
+describe('one ship, two browsers', () => {
+  let host, guest, net;
+  const step = (each) => { clock += FRAME; net.deliver(); for (const b of [host, guest]) b.frame(clock, FRAME / 1000); each?.(); };
+  const run = (secs, each) => { for (const until = clock + secs * 1000; clock < until;) step(each); };
+  const apart = () => { const a = host.ship.hull(), b = guest.ship.hull(); return Math.hypot(a.x - b.x, a.z - b.z); };
+  /** Beside her, near enough to climb aboard. */
+  const beside = (b) => { const h = b.ship.hull(); b.stand(h.x - 5 * Math.cos(h.yaw), h.y + 3, h.z + 5 * Math.sin(h.yaw)); };
+  /** Put her on open water, well off every shore. */
+  const outToSea = () => { const h = host.ship.hull(); host.ship.moor({ x: h.x - 60, z: h.z - 170, yaw: 0 }); };
+
+  beforeEach(async () => {
+    clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    host = await browser();
+    guest = await browser();
+    net = wire();
+    let hello = null;
+    host.start(true, { name: [1, 1], colour: 0 }).let(net.a, { name: [2, 2], colour: 1 }, (w) => { hello = w; });
+    guest.start(false, { name: [2, 2], colour: 1 }).enter(net.b, JSON.parse(JSON.stringify(hello)));
+    guest.play.here();
+    run(0.5);
+    outToSea();
+    run(0.6);
+  });
+  afterEach(() => { host.play.stop(); guest.play.stop(); vi.restoreAllMocks(); });
+
+  it('put somewhere else she is there on both screens at once', () => {
+    expect(apart()).toBeLessThan(0.5);
+  });
+
+  it('the leader sails with a friend aboard: they stand where they stood on her, and may walk about and step off with her way', () => {
+    beside(host); run(0.1);
+    expect(host.ship.use()).toBe(true);
+    run(0.3);
+    beside(guest); run(0.3);
+    expect(guest.store.getState().shipState, 'the wheel is the host\'s').toBe('join');
+    expect(guest.ship.use()).toBe(true);
+    run(0.4);
+    expect(guest.ship.aboard()).toBe(true);
+    expect(guest.ship.steering()).toBe(false);
+    const stood = { ...guest.ship.deckPlace() };
+    host.keys = { moveF: true };
+    run(3);
+    host.keys = { moveF: true, moveL: true };
+    let worst = 0, last = guest.ship.hull().z, lastX = guest.ship.hull().x, friend = 0;
+    run(3, () => {
+      const h = guest.ship.hull(), v = Math.hypot(h.x - lastX, h.z - last) * 60;
+      worst = Math.max(worst, Math.abs(v - 19)); last = h.z; lastX = h.x;
+      const f = host.play.friends[0];
+      friend = Math.max(friend, Math.hypot(f.deck.x - stood.x, f.deck.z - stood.z));
+    });
+    expect(guest.ship.headway()).toBeGreaterThan(14);
+    expect(worst, 'she goes evenly under a friend\'s feet, m/s').toBeLessThan(5);
+    expect(friend, 'and they stand still on her as the leader sees them').toBeLessThan(0.02);
+    expect(apart()).toBeLessThan(5);
+    const place = guest.ship.deckPlace();
+    expect(Math.hypot(place.x - stood.x, place.z - stood.z)).toBeLessThan(1e-6);
+    // Over the side at the gangway, with her speed.
+    const s = guest.ship.hull().yaw;
+    guest.walk = { x: -Math.sin(s) * 4, z: -Math.cos(s) * 4 };
+    run(0.8);
+    const walked = guest.ship.deckPlace();
+    expect(walked.z).toBeLessThan(stood.z - 1);
+  });
+
+  it('a friend takes the wheel and feels it at once; the leader and she agree, and she is the leader\'s again when they let go', () => {
+    beside(guest); run(0.3);
+    expect(guest.store.getState().shipState).toBe('board');
+    guest.ship.use();
+    expect(guest.ship.steering()).toBe(true);
+    guest.keys = { moveF: true };
+    const from = guest.ship.hull().z;
+    run(0.3);
+    expect(guest.ship.headway(), 'no wait for the leader').toBeGreaterThan(1.2);
+    expect(host.store.getState().helm).toBe(1);
+    beside(host); run(0.2);
+    expect(host.store.getState().shipState).toBe('join');
+    run(4);
+    expect(guest.ship.hull().z).toBeLessThan(from - 40);
+    expect(apart(), 'the leader sees her a moment behind').toBeLessThan(7);
+    expect(host.store.getState().ship.z, 'and keeps where she is').toBeLessThan(from - 10);
+    guest.keys = { moveF: true, jump: true };
+    let top = 0;
+    run(1.2, () => { top = Math.max(top, host.ship.hull().y); });
+    expect(top, 'her leap is seen').toBeGreaterThan(29);
+    guest.keys = {};
+    guest.ship.use();
+    expect(guest.ship.steering()).toBe(false);
+    let jump = 0, was = { ...guest.ship.hull() };
+    run(7, () => { const h = guest.ship.hull(); jump = Math.max(jump, Math.hypot(h.x - was.x, h.z - was.z)); was = { ...h }; });
+    expect(jump, 'handed back with no lurch').toBeLessThan(0.55);
+    expect(host.store.getState().helm).toBe(-1);
+    expect(apart()).toBeLessThan(0.3);
+  });
+
+  it('one helmsman at a time, first come', () => {
+    beside(host); beside(guest); run(0.4);
+    host.ship.use();
+    guest.ship.use();
+    expect(guest.ship.steering(), 'a friend who had not heard yet has it for a blink').toBe(true);
+    run(0.6);
+    expect([host.ship.steering(), guest.ship.steering()]).toEqual([true, false]);
+    expect(guest.ship.aboard(), 'and stays aboard').toBe(true);
+    host.ship.use();
+    run(0.5);
+    expect(guest.store.getState().helm).toBe(-1);
+  });
+
+  it.each([
+    ['falls', () => { guest.store.setState({ isAlive: false }); }],
+    ['goes home', () => { guest.play.stop('left'); net.a.close(); }],
+    ['is cut off', () => { net.dead = true; guest.play.away(true); }],
+  ])('a helmsman who %s leaves her free, and she comes to rest', (_, leave) => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    guest.keys = { moveF: true };
+    run(3);
+    expect(host.store.getState().helm).toBe(1);
+    leave();
+    run(8);
+    expect(host.store.getState().helm).toBe(-1);
+    expect(Math.abs(host.ship.headway())).toBeLessThan(0.5);
+    beside(host); run(0.3);
+    host.ship.use();
+    expect(host.ship.steering()).toBe(true);
+  });
+
+  it('a friend\'s shot is seen by both and breaks what it hits once, for the world', () => {
+    const blasts = { host: 0, guest: 0 };
+    host.onBlast(() => { blasts.host++; });
+    guest.onBlast(() => { blasts.guest++; });
+    beside(guest); run(0.3);
+    guest.ship.use();
+    run(0.6);
+    expect(guest.ship.verb()).toBe(true);
+    let flew = 0;
+    run(0.5, () => { if (host.gun.balls.some((b) => b.on)) flew++; });
+    expect(flew).toBeGreaterThan(5);
+    run(4);
+    expect(blasts).toEqual({ host: 1, guest: 0 });
+    // The leader's own: true for them, seen by the friend.
+    guest.ship.use(); run(0.4);
+    beside(host); run(0.2);
+    host.ship.use(); run(0.3);
+    host.ship.verb();
+    let seen = 0;
+    run(0.6, () => { if (guest.seen.some((b) => b.on)) seen++; });
+    expect(seen).toBeGreaterThan(5);
+    run(4);
+    expect(blasts).toEqual({ host: 2, guest: 0 });
+  });
+
+  it('called from a far beach she comes to swimming water beside it, for the leader and a friend', () => {
+    for (const b of [guest, host]) {
+      const isle = b === guest ? 'skull' : 'wreck';
+      const { shore } = b.isle(isle);
+      b.stand(shore.x, shore.y + 1, shore.z);
+      run(0.5);
+      expect(b.store.getState().shipState).toBe('call');
+      expect(b.ship.use()).toBe(true);
+      run(2);
+      const h = b.ship.hull();
+      expect(Math.hypot(h.x - shore.x, h.z - shore.z), isle).toBeLessThan(45);
+      expect(b.store.getState().shipState).not.toBe('call');
+      run(5);
+      expect(apart()).toBeLessThan(0.3);
+    }
+  });
+});

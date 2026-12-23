@@ -675,8 +675,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionCard: null,
     missionViews: null,
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
-    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    // chunk's and is not saved: who has her wheel, what the talk key would do about her here (ship/words.ts), and what draws
+    // her.
     ship: null,
+    helm: -1,
     shipState: null,
     shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
