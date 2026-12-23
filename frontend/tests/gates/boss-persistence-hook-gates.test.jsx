@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
+import { bossHide, bossCombat, FIGHT_M, resetBossCombat } from '../../src/game/bossCombat.js';
 import { setFriends } from '../../src/net/players.ts';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
@@ -12,6 +12,9 @@ import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';
 import { RETURN_NIGHTS } from '../../src/game/bossTier.js';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
