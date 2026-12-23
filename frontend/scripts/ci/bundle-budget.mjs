@@ -166,11 +166,11 @@ if (splitMissing.length) {
 // other chunk, the same one for every marker — the presence half proves the split happened rather than the panel
 // having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
 // back into the boot chunk; this is what sees that.
-const LAZY_PANEL_MARKERS = ['relic-slot', 'progression-panel']; // GamePanels, SpellUpgradePanel
+const LAZY_PANEL_MARKERS = ['inventory-modal', 'progression-panel']; // menu/GearPage, SpellUpgradePanel
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
 // A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
-// ("relic-sloth") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
-// as template literals, `relic-slot`.
+// ("inventory-modals") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
+// as template literals, `inventory-modal`.
 const quotedHoldersOf = (marker) => chunks.filter((c) => ['"', "'", '`'].some((q) => textOf(c).includes(`${q}${marker}${q}`)));
 const testidHoldersOf = (testid) => quotedHoldersOf(testid);
 const panelChunks = new Set();
@@ -368,7 +368,7 @@ if (n8aoHolders.length) {
 // (projection/node/create-projection-node.mjs, nowhere else), and `dragElastic`, a drag prop read by framer-motion's
 // gestures/drag (VisualElementDragControls.mjs and utils/constraints.mjs, nowhere else). Neither is in `domAnimation`'s
 // code, in this game's source or in any chunk of the lazy build; each came back in the chunk that held the mutant
-// (index for `motion` in ui/GameHud.jsx, the lazy panel chunk for `motion` in ui/panels/ForgePanel.jsx).
+// (index for `motion` in ui/hud/News.jsx, the lazy panel chunk for `motion` in ui/panels/ForgePanel.jsx).
 // The controls make the absence mean something: `animationState` (motion-dom's animation state, a field the animation
 // feature reads) and `whileHover` (the hover gesture's prop) are in `domAnimation`'s own code, so both must be found in
 // some chunk; a minifier that renames properties or changes how it quotes finds them nowhere, and fails here instead of

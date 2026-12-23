@@ -29,8 +29,8 @@ test.use({ lean: 'blind' });
 // model; Mara's has its body and its face paint skinned, and her head turns over drawn frames as the idle clip plays.
 // (1c) A Bonepicker (mob type skeleton) spawned near the player is drawn as its authored body with its glowing eyes.
 //
-// WHAT THIS DOES NOT CHECK: the touch tray's Talk button in a browser (tests/gates/forge-panel-gates.test.jsx drives
-// activateTrayRow against the real store), the relic line and the goods in a browser (the same gate, and
+// WHAT THIS DOES NOT CHECK: the prompt a finger taps to talk (tests/gates/forge-panel-gates.test.jsx drives
+// the talk behind it against the real store), the relic line and the goods in a browser (the same gate, and
 // tests/store/forge.test.js), a real iPad, or the e2e's browser mutants (CI runs this spec; no local browser run).
 //
 // Mutation-Proof: see the commit trailer.
@@ -314,7 +314,7 @@ test.describe('the Forge', () => {
     // The walk's hold has done its job (the player stood in reach for G); the card's steps run with the world going.
     const walkHold = await page.evaluate(() => window.__e2eWorldHold.release());
     expect(walkHold.lapsed, `SETUP: the walk's world hold ran out before G (${JSON.stringify(walkHold)})`).toBe(false);
-    await expect(page.getByTestId('forge-price-weapon:Iron Sword-coins')).toHaveText('30 coins (have 30)');
+    await expect(page.getByTestId('forge-price-weapon:Iron Sword-coins')).toHaveText('coins30 / 30');
 
     // 4. A REAL CLICK ON BUY: the Iron Sword in hand, the hand's base damage up, the price spent.
     const before = await read(page);
@@ -327,6 +327,7 @@ test.describe('the Forge', () => {
     await expect(page.getByTestId('forge-message')).toHaveText('Forged: Iron Sword');
 
     // 5. A PURCHASE THE PLAYER CANNOT PAY FOR SAYS WHAT IS SHORT AND CHANGES NOTHING.
+    // The look stays on the weapon line and shows its next blade; the Buy rests a moment after a purchase.
     await page.getByTestId('forge-buy-weapon:Diamond Sword').click();
     await expect(page.getByTestId('forge-message'), 'a purchase short of its price was not refused in words').toHaveText('Not enough: 4 Diamond Ore (have 0), 80 coins (have 0)');
     const refused = await read(page);

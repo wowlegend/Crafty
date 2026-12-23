@@ -204,8 +204,8 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
  * colours the page defines at that moment. The toast count is read on the held page, where the shot was.
  */
 // The HUD's surfaces the footprint is attributed to, in this order (a pixel goes to the first whose box holds it).
-const HUD_RECT_IDS = ['controls-card', 'controls-hint', 'notification-stack', 'target-frame', 'hotbar-xp-row', 'hotbar', 'quest-tracker',
-  'hud-compass', 'objective-tracker', 'stat-stack', 'radial-minimap', 'day-phase-dial', 'hud-settings', 'coin-readout'];
+const HUD_RECT_IDS = ['controls-card', 'notification-stack', 'target-frame', 'hotbar-xp-row', 'hotbar', 'spell-in-hand', 'hud-compass',
+  'objective-line', 'clue-line', 'stat-stack', 'radial-minimap', 'coin-readout', 'act-prompt'];
 // The eye set's player: ember banked and coins in the purse, as any player past the first day has.
 const RETURNING_PURSE = { ember: 40, coins: 120 };
 // The nameplate twin's target: a hostile at two thirds of its health (ui/TargetFrame.jsx draws its name, its numbers and
@@ -233,8 +233,7 @@ async function shootWithChrome(page, path, { plate = null } = {}) {
       const r = el?.getBoundingClientRect();
       return r && r.width > 0 ? { id, x: r.x, y: r.y, right: r.right, bottom: r.bottom } : null;
     }).filter(Boolean), HUD_RECT_IDS);
-    toasts = await page.evaluate(() => (document.querySelector('[data-testid="notification-stack"]')
-      || document.querySelector('.absolute.top-20.right-4.space-y-2'))?.children.length ?? 0);
+    toasts = await page.evaluate(() => (document.querySelector('[data-testid="notification-stack"]'))?.children.length ?? 0);
     target = await page.evaluate(() => !!document.querySelector('[data-testid="target-frame"]'));
     drawn = await page.evaluate(() => ({ ember: !!document.querySelector('[data-testid="ember-bar"]'),
       coins: !!document.querySelector('[data-testid="coin-readout"]') }));
