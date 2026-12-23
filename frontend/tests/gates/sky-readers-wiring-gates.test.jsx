@@ -32,7 +32,7 @@ import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
 const { Sun } = await import('../../src/render/Sun.jsx');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
+const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
 const { Atmosphere } = await import('../../src/render/Atmosphere.jsx');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { sampleMood, skyFrameRef, moodRef, MOOD_SCALARS, MOOD_GRADE } = await import('../../src/render/mood.js');

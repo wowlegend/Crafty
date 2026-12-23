@@ -218,6 +218,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // Device-gated render quality tier (spec §8). Default 'low' = conservative;
     // App.jsx selects up at startup via selectTier(readDeviceSignals()).
+    /** @type {import('../render/tierGovernor.ts').Tier} */
     qualityTier: 'low',
     setQualityTier: (tier) => set({ qualityTier: tier }),
     // The boot tier on a coarse pointer (phone, iPad), else null: a runtime tier step never moves the render distance
