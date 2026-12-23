@@ -58,7 +58,6 @@ try {
       const r = await p.page.evaluate((a) => window.__split.part(...a), [like, turns, has('--no-card') ? 0 : frames, Math.min(3, rounds)]);
       console.log(`PART ${name} ${part}: card ${f2(r.card)} script ${f2(r.script)}`);
     }
-    if (has('--bodies')) for (const px of [30, 60, 120, 230, 1e9, 30, 60, 120, 230, 1e9]) console.log(`BODIES ${name} near above ${px} px: card ${f2(await p.page.evaluate((a) => { window.__crowdNear = a[0]; return window.__split.card(a[1], 6); }, [px, frames]))}`);
     await p.page.evaluate(() => { window.__pp.go(); });
     await it.leave(p);
     await delay(500);

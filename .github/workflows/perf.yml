@@ -104,7 +104,7 @@ jobs:
           sleep 20
           for i in 1 2; do
             node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
-            node scripts/perf/split.mjs --scenes night,village --bodies --parts 'people=skinned;all=.'
+            node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
           done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).

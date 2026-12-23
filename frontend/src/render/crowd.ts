@@ -10,8 +10,8 @@ import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobToonNodeMaterial.ts';
 import { drawsPieces } from './quickDraws.ts';
 
-/** How tall in the picture, in its own pixels, a body has to stand to be drawn as it was sculpted. Under that the far copy has
- *  a face for every pixel or two of it, and more would be work nobody sees. */
+/** How wide the ball round it has to be in the picture, in its pixels, for a body to be drawn as it was sculpted and not from its
+ *  far copy: a grown man at some twenty metres on a small screen. */
 export const NEAR_PX = 60;
 
 /** What each mesh was seen by before the crowd took it in. */
@@ -111,7 +111,7 @@ export class Crowd {
       mine.sphere.copy(m.sphere).applyMatrix4(root.matrixWorld);
       const { center, radius } = mine.sphere, away = Math.hypot(center.x - e[12]!, center.y - e[13]!, center.z - e[14]!);
       // Its sphere is a generous one (CharacterBody): the body fills about half of it. It keeps the shape it has a little past the edge.
-      mine.near = away < radius || (radius * px) / away > ((globalThis as { __crowdNear?: number }).__crowdNear ?? NEAR_PX) * (mine.near ? 0.92 : 1.08);
+      mine.near = away < radius || (radius * px) / away > NEAR_PX * (mine.near ? 0.92 : 1.08);
       mine.kind.placed.push(mine);
       bodies += 1; bones += n;
     }
