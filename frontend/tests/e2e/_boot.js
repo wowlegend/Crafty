@@ -78,7 +78,7 @@ async function pinSuiteTier(page) {
  *  pointerlockchange to clobber it". Something does; see `startPlayActive`. */
 export async function startPlay(page) {
   await page
-    .waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 45000 })
+    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 45000 })
     .catch(() => {}); // store-driven specs still assert without it
   await pinSuiteTier(page);
   await page.evaluate(() => window.__craftyTest.call('forcePlay'));
@@ -132,7 +132,7 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
   // A failure here is a PRECONDITION, not the spec's subject: it says "SETUP:" so a mutation run
   // (scripts/dev/mutate-e2e.sh) reports COULD NOT CHECK instead of scoring a slow world as a caught mutant.
   await page
-    .waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: worldTimeout })
+    .waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: worldTimeout })
     .catch((e) => {
       throw new Error(`SETUP: the world never built (isSpawnChunkLoaded) within ${worldTimeout} ms — ${e.message}`);
     });

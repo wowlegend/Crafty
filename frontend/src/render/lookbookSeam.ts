@@ -484,7 +484,7 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
         gl: glInfo(),
         pose: copyPose(lookbookPose()),
         handPose: hand === null ? null : { ...hand },
-        worldBuilt: s.isSpawnChunkLoaded === true,
+        worldBuilt: s.isSpawnChunkLoaded && s.worldDrawn,
         // The chunks on screen, so a shot of a far place can wait for its ground.
         chunks: [...(s.getGeneratedChunks?.() ?? [])],
         body: t ? [t.x, t.y, t.z] : null,

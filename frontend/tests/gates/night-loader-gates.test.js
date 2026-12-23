@@ -21,15 +21,15 @@ describe('loadNightWhenBuilt', () => {
     loadNightWhenBuilt(store, load);
     store.setState({ other: 1 });
     expect(load.calls, 'the night was fetched before the world was built').toBe(0);
-    store.setState({ isSpawnChunkLoaded: true });
+    store.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     expect(load.calls, 'the world built and the night was not fetched').toBe(1);
     store.setState({ other: 2 });
-    store.setState({ isSpawnChunkLoaded: true, other: 3 });
+    store.setState({ isSpawnChunkLoaded: true, worldDrawn: true, other: 3 });
     expect(load.calls, 'the night was fetched again after the world was built').toBe(1);
   });
 
   it('fetches at once when the world is already built', () => {
-    const store = createStore(() => ({ isSpawnChunkLoaded: true }));
+    const store = createStore(() => ({ isSpawnChunkLoaded: true, worldDrawn: true }));
     const load = counting();
     loadNightWhenBuilt(store, load);
     expect(load.calls, 'a world already built did not fetch the night').toBe(1);
@@ -41,7 +41,7 @@ describe('loadNightWhenBuilt', () => {
     let calls = 0;
     const failing = () => { calls += 1; return Promise.reject(new Error('offline')); };
     loadNightWhenBuilt(store, failing);
-    store.setState({ isSpawnChunkLoaded: true });
+    store.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     await new Promise((r) => setTimeout(r, 0));
     expect(calls, 'SETUP: the failing fetch was not tried').toBe(1);
   });

@@ -15,7 +15,8 @@ const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => u
 const u = {
   clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
   // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
-  open: each(1, () => 1 - Math.min(1, Math.max(0, moodRef.current - 1))),
+  // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
+  open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),
   mist: each(0, () => air.mist),
   color: each(air.color, () => air.color),
   leeward: each(air.leeward, () => air.leeward),

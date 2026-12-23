@@ -121,7 +121,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
     const start = page.getByTestId('title-start');
     await expect(start, 'SETUP: the title shows no Start').toBeVisible({ timeout: 60000 });
     await start.tap({ timeout: 30000 });
-    await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
+    await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
     await page.waitForTimeout(2000); // past the auto-lock's moment, 100 ms after the spawn chunk (App.jsx)
     expect(await page.evaluate(() => window.__lockAsks), 'a finger on Start asked for the pointer lock').toEqual([]);
   });

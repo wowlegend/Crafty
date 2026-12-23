@@ -47,8 +47,16 @@ export function pupSite(noise2D: Noise2D): PupSite | null {
   return byNoise.get(noise2D) as PupSite | null;
 }
 
-/** Finds it a few milliseconds at a time, before anything asks. */
-export async function findPupSite(noise2D: Noise2D, sliceMs = 4): Promise<void> {
+export const pupSiteKnown = (noise2D: Noise2D) => byNoise.has(noise2D);
+
+const searches = new WeakMap<Noise2D, Promise<void>>();
+/** Finds it a few milliseconds at a time, before anything asks. Whoever asks for it meanwhile waits for the same search. */
+export function findPupSite(noise2D: Noise2D, sliceMs = 4): Promise<void> {
+  let on = searches.get(noise2D);
+  if (!on) searches.set(noise2D, on = searchSlowly(noise2D, sliceMs));
+  return on;
+}
+async function searchSlowly(noise2D: Noise2D, sliceMs: number) {
   if (byNoise.has(noise2D)) return;
   const search = siteSteps(noise2D);
   for (let until = performance.now() + sliceMs; !search.next().done;) {

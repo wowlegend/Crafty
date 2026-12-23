@@ -55,7 +55,7 @@ function menuProps(overrides = {}) {
   // caller overrides gameState — and it bit the touch-entry gate the moment one did, so it is fixed in
   // both rather than left as a trap for the next person who copies this helper.
   // App hands MenuSystem a slice of the store, and the overlay reads the store itself: the two hold the same state here.
-  useGameStore.setState({ isSpawnChunkLoaded: true, ...gameState });
+  useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true, ...gameState });
   return {
     showAchievements: false, setShowAchievements: NOOP,
     showPowers: false, setShowPowers: NOOP,
@@ -74,7 +74,7 @@ beforeEach(() => {
     showInventory: false, showForge: false, showBuildingTools: false,
     showSettings: false, showChestInterface: false, showTradingInterface: false,
     showWorldManager: false, showCredits: false, showQuestLog: false,
-    gameStarted: true, isAlive: true, isSpawnChunkLoaded: true,
+    gameStarted: true, isAlive: true, isSpawnChunkLoaded: true, worldDrawn: true,
   });
 });
 afterEach(() => { cleanup(); setActive(false); vi.restoreAllMocks(); });
@@ -122,7 +122,7 @@ describe('the resume overlay actually RENDERS and actually recovers', () => {
     useGameStore.setState({ isSpawnChunkLoaded: false });
     render(<MenuSystem {...props} />);
     expect(screen.queryByTestId('resume-overlay'), 'PAUSED over the waking world, with no canvas to lock').toBeNull();
-    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
     expect(screen.getByTestId('resume-overlay').textContent, 'the world is built and the lock was refused').toContain('The world is awake');
     expect(screen.getByTestId('resume-overlay').textContent).not.toMatch(/Paused|released the mouse/);
   });
