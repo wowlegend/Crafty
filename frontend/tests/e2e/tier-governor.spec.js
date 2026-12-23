@@ -9,7 +9,7 @@ import {
 //
 // tests/gates/tier-governor-gates drives the pure governor on a fake clock. What it cannot see: that GameScene routes
 // drei's PerformanceMonitor through it, that the store's tier then stops moving under an oscillating signal, and that
-// the monitor is not mounted while the title paces the canvas to 10 fps (where it used to read a slow GPU and decline).
+// the monitor is not mounted while the title paces the canvas to 30 fps (where it used to read a slow GPU and decline).
 //
 // THREE PHASES, each with its own presence control:
 //   A. a synthetic slow frame (injectFrameStall, a busy-wait in every frame) must make the REAL monitor decline through
@@ -119,7 +119,7 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   }
   expect(verdictB.late, `tier changes after 60 s of an oscillating signal: ${list}`).toEqual([]);
 
-  // C. The title paces the canvas to 10 fps; the governor must not read that as a slow GPU. From `med`, for phase A's reason.
+  // C. The title paces the canvas to 30 fps (its camera moves, so 10 would stutter); the governor must not read that as a slow GPU. From `med`, for phase A's reason.
   // THE ABSENCE NEEDS A DENOMINATOR (mutation 2026-10-28: with BOTH mount guards removed — `pace.governor` and
   // governorSamples — this phase's old flat 8 s stayed GREEN: on a software renderer 8 s is less than the two monitor
   // windows a decline takes, so it could not fail). It now waits for as many frames behind the title as phase A needed to
@@ -130,7 +130,7 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   // The pace is applied by a React render of the Canvas, which on CI's renderer can wait out a multi-second frame.
   await page.waitForFunction(() => window.__craftyTest.call('readFrameloop').fps === 10, null, { timeout: C_PACE_MS, polling: 250 }).catch(() => {});
   const titled = await page.evaluate(() => window.__craftyTest.call('readFrameloop'));
-  expect(titled.fps, `SETUP: the title did not pace the canvas down: ${JSON.stringify(titled)}`).toBe(10);
+  expect(titled.fps, `SETUP: the title did not pace the canvas down: ${JSON.stringify(titled)}`).toBe(30);
   const c0 = await gov(); // read once the title is up, so a play-pace decision just before it cannot be counted here
   const C_FRAMES = cFramesFor(drawn);
   const t0 = await at();
@@ -144,6 +144,6 @@ test('the governor settles under an oscillating signal and ignores the paced-dow
   const secsC = ((t1.t - t0.t) / 1000).toFixed(1);
   console.log(`tier-governor: phase C — ${drawnC} of ${C_FRAMES} frames in ${secsC} s behind the title, declines ${c0.declines} -> ${c1.declines}`); // the denominator
   const whereC = JSON.stringify({ c0, c1, drawnC, needed: C_FRAMES, secsC });
-  expect(c1.declines, `the governor declined behind the title (10 fps by design): ${whereC}`).toBe(c0.declines);
+  expect(c1.declines, `the governor declined behind the title (30 fps by design): ${whereC}`).toBe(c0.declines);
   expect(drawnC, `SETUP: only ${drawnC} frames drawn behind the title in ${secsC} s — fewer than a decline needs, so its absence says nothing: ${whereC}`).toBeGreaterThanOrEqual(C_FRAMES);
 });
