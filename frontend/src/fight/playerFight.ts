@@ -316,11 +316,11 @@ export class PlayerFight {
     if (weight !== 'light' || this.step_ === n) fightLine.hear?.effort(weight === 'light' ? 'light' : 'great');
   }
 
-  /** How far a swing leans up or down: to the middle of whom it is for, else a good part of where the eye looks. */
+  /** How far a swing leans up or down: to the middle of whom it is for, from where the lunge ends, else a good part of where the eye looks. */
   private tilt(at: Vec3, pitch: number) {
     const t = this.me.move?.live.length ? this.me.target : null;
     if (!t || t.dead) return Math.max(-0.6, Math.min(0.6, pitch * 0.7));
-    const mid = t.y + t.up + (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55 - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z));
+    const mid = t.y + t.up + (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55 - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z) - 0.8);
     return Math.max(-0.7, Math.min(0.5, Math.atan2(mid + 0.12, far)));
   }
 
