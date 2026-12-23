@@ -520,7 +520,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             if (footingChunks(at.x, at.z).every((key) => streamer.has(key))) st.setIsSpawnChunkLoaded(true);
         };
         worker.addEventListener('message', handleMessage);
-        return () => worker.removeEventListener('message', handleMessage);
+        worker.addEventListener('error', streamer.lost);
+        return () => { worker.removeEventListener('message', handleMessage); worker.removeEventListener('error', streamer.lost); };
     }, [placedCells, streamer]);
 
     useFrame(() => streamer.landFrame());

@@ -135,6 +135,8 @@ export function createChunkStreamer({ request, unload, publish }) {
       }
       ask();
     },
+    /** The worker threw on a request: it answers no more to it, so its place in the queue goes to the next chunk. */
+    lost() { waiting = Math.max(0, waiting - 1); ask(); },
     /** One frame of play: lands what this frame can carry. */
     landFrame() {
       if (landing.size === 0) return;

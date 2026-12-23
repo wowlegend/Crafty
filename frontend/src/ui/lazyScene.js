@@ -4,6 +4,9 @@
 // (vite.config.js preloadScene), so the world starts no later for it.
 import { lazy } from 'react';
 import { rendererChosen } from '../render/rendererBackend.js';
+import { useGameStore } from '../store/useGameStore';
+import { attemptBoot } from '../game/worldBoot.js';
+import { sessionStore } from '../game/worldSwitch.js';
 
 // Asked for as this module runs, not at the first render of <GameScene>: the title draws while it loads.
 const scene = Promise.all([import('../GameScene.jsx'), rendererChosen]).then(([m]) => ({ default: m.GameScene }));
@@ -12,4 +15,7 @@ scene.catch(() => {});
 
 /** The game's canvas and everything in it. It mounts once its code is here and the renderer is chosen
  *  (render/rendererBackend.js), since the Canvas builds its renderer once, at mount. */
-export const GameScene = lazy(() => scene);
+export const GameScene = lazy(() => scene.then((m) => {
+  attemptBoot(sessionStore(), useGameStore.getState()._bootAttempt);
+  return m;
+}));

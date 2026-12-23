@@ -136,6 +136,16 @@ describe('landing', () => {
   });
 });
 
+describe('a request the worker throws on', () => {
+  it('gives its place to the next chunk, so the world still fills round the hole', () => {
+    const { s, log, queue, fill } = rig();
+    s.follow({ x: 8, z: 8, radius: 2 });
+    for (let i = 0; i < IN_FLIGHT; i++) { queue.shift(); s.lost(); }
+    fill();
+    expect(keys(log.standing).length).toBe(25 - IN_FLIGHT);
+  });
+});
+
 describe('leaving', () => {
   it('keeps two rings past the square as the player walks', () => {
     const { s, log, fill } = rig();

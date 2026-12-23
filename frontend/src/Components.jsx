@@ -719,7 +719,9 @@ export const Player = ({ isWorldBuilt }) => {
     const handlePointerLockError = () => {
       setActive(false);
     };
-    handlePointerLockChange(); // sync initial active state on mount (single read above)
+    // A lock already held when the controller mounts counts. No lock says nothing: a finger takes none, and it may have
+    // pressed Start while the scene was still downloading (ui/lazyScene.js).
+    if (document.pointerLockElement) handlePointerLockChange();
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     // REVIEW F2 (input/compatMouse.js): a touch tap is followed by compatibility mousedown / mouseup events, which reached
