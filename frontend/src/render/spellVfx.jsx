@@ -99,7 +99,6 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
     <group>
       {/* The energy body: a solid core ringed in ink under one saturated glow (SpellProjectileCore). Tracks the head
           via groupRef. */}
-      {/* name: what the lookbook's frame() counts as a spell in view (render/lookbookSeam.js) */}
       <group ref={groupRef} name="spell">
         <SpellProjectileCore projectile={projectile} />
       </group>
@@ -694,4 +693,4 @@ EnhancedSpellProjectile.displayName = 'crafty:spell-vfx';
 
 export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc };
 // The ground's half of an impact (the mark, the ring, the debris), lazy with the rest of the spell look.
-export { ImpactPools, spawnImpact, impactPoolsLive, advanceImpactPools, STAGED_IMPACT_AGE_MS } from './ImpactPools.jsx';
+export { ImpactPools, spawnImpact, impactPoolsLive, advanceImpactPools } from './ImpactPools.jsx';

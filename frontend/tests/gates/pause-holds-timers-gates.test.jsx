@@ -264,7 +264,7 @@ describe('health on calm (W3-A V2): the 4 s after a hit', () => {
 });
 
 describe('the player stats provider', () => {
-  // The store holds no hunger (tests/store/hungerCut.test.js), so this reads what a starvation timer would spend:
+  // The store holds no hunger, so this reads what a starvation timer would spend:
   // health. Mana starts empty, so the provider's own regen interval, which sat beside the hunger one, shows the
   // provider's timers ran for the whole span.
   it('84 minutes of play cost no health', async () => {

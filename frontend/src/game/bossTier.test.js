@@ -6,7 +6,7 @@ import { CORE_MOVES } from './dragonMoves.js';
 // reads for its non-core moves (game/dragonMoves.js), so a later unit can add a move to a return and move 14 can take
 // one away (tricks.filter) without touching the machine. The core moves are not tricks and cannot be removed.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   N0 the returning tiers' tricks dropped (only tier 0 has a list) -> "every tier carries its tricks"
 //   N1 a core move put in the list -> "never a core move"
 //   N2 tier 0 hands out the one shared list -> "a fresh list each call"
