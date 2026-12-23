@@ -1,0 +1,233 @@
+       723 ms (program) :0:0 < (root) :0:0
+       514 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       194 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       122 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       52 ms (garbage collector) :0:0 < (root) :0:0
+       32 ms getShaderInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       31 ms t recordedVoices-C9v_63m-.js:1:4451 < (anonymous) recordedVoices-C9v_63m-.js:1:4989
+       24 ms normalizeSkinWeights three-DmUrVT9s.js:1:152156 < (anonymous) GLTFLoader-3AIXVpcT.js:1:36376
+       23 ms Fu GameScene-R1zc48RP.js:198:3204 < (anonymous) GameScene-R1zc48RP.js:198:3895
+       22 ms createObjectURL :0:0 < (anonymous) GLTFLoader-3AIXVpcT.js:1:31545
+       17 ms shaderSource :0:0 < Zm three-DmUrVT9s.js:4268:10292
+       15 ms getProgramParameter :0:0 < S three-DmUrVT9s.js:4312:292
+       15 ms wasm-function[122] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:655026 < wasm-function[1214] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:1392206
+       14 ms (anonymous) Meadow-DEiCJywB.js:50:1151 < Bn r3f-B-Xx1qWb.js:12:13368
+ok   title (0 s played in 3 s) {} {"steps":15}
+       1547 ms (program) :0:0 < (root) :0:0
+       420 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       292 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       283 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       188 ms d HUD-Dgy8sCo5.js:2:11785 < h hudTicker-DTIEPtQE.js:1:897
+       186 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       184 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       159 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       153 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       150 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       143 ms Bn r3f-B-Xx1qWb.js:12:13368 < Jn r3f-B-Xx1qWb.js:12:14459
+       130 ms (garbage collector) :0:0 < (root) :0:0
+       125 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       120 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+ok   first fight (29 s played in 11 s) {"weapon":"Emberbrand"} {"steps":887,"swings":24,"casts":8,"dodges":3,"roars":1,"metres":193}
+       240 ms (program) :0:0 < (root) :0:0
+       17 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       15 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       13 ms traverse three-DmUrVT9s.js:1:62533 < traverse three-DmUrVT9s.js:1:62533
+       13 ms d HUD-Dgy8sCo5.js:2:11785 < h hudTicker-DTIEPtQE.js:1:897
+       10 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       7 ms updateWorldMatrix three-DmUrVT9s.js:1:63486 < updateWorldMatrix three-DmUrVT9s.js:1:63486
+       7 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       6 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       6 ms setValue three-DmUrVT9s.js:4268:9926 < Et three-DmUrVT9s.js:4370:40887
+       6 ms St three-DmUrVT9s.js:4370:37925 < Et three-DmUrVT9s.js:4370:40887
+       6 ms a three-DmUrVT9s.js:4370:9454 < i three-DmUrVT9s.js:4370:8692
+       6 ms s three-DmUrVT9s.js:4037:11838 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       6 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+ok   first errand (1 s played in 0 s) {"level":3,"coins":70,"at":"11","left":16} {"steps":45,"metres":15}
+       499 ms (program) :0:0 < (root) :0:0
+       100 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       78 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       52 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       48 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       47 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       43 ms d HUD-Dgy8sCo5.js:2:11785 < h hudTicker-DTIEPtQE.js:1:897
+       38 ms multiplyMatrices three-DmUrVT9s.js:1:48932 < update three-DmUrVT9s.js:1:154588
+       36 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       35 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       33 ms traverse three-DmUrVT9s.js:1:62533 < traverse three-DmUrVT9s.js:1:62533
+       31 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       31 ms St three-DmUrVT9s.js:4370:37925 < Et three-DmUrVT9s.js:4370:40887
+       29 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Emberbrand"} {"steps":290,"metres":57}
+       555 ms (program) :0:0 < (root) :0:0
+       216 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       71 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       55 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       52 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       48 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       47 ms d HUD-Dgy8sCo5.js:2:11785 < h hudTicker-DTIEPtQE.js:1:897
+       46 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       41 ms traverse three-DmUrVT9s.js:1:62533 < traverse three-DmUrVT9s.js:1:62533
+       40 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       33 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       30 ms (garbage collector) :0:0 < (root) :0:0
+       29 ms bufferSubData :0:0 < r three-DmUrVT9s.js:5:153920
+       28 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+ok   watchtower (7 s played in 3 s) {"metres":28,"steps":61,"health":265} {"steps":203,"metres":60}
+  ... first night, 45 s: 9363 steps, {"at":[1.1,53,0.6],"health":"265/265","alive":true,"level":4,"coins":99,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       5208 ms (program) :0:0 < (root) :0:0
+       3329 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       3032 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       1929 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       1645 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       1592 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       1495 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       1183 ms updateWorldMatrix three-DmUrVT9s.js:1:63486 < updateWorldMatrix three-DmUrVT9s.js:1:63486
+       1136 ms traverse three-DmUrVT9s.js:1:62533 < traverse three-DmUrVT9s.js:1:62533
+       1106 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       1024 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       996 ms slerpFlat three-DmUrVT9s.js:1:11039 < interpolate_ three-DmUrVT9s.js:5:28628
+       942 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       939 ms multiplyMatrices three-DmUrVT9s.js:1:48932 < update three-DmUrVT9s.js:1:154588
+ok   first night (369 s played in 79 s) {"night":1,"level":5,"flameLow":1,"lit":true} {"steps":11191,"swings":14,"casts":17,"heavies":1,"jumps":4,"metres":414}
+       2630 ms (program) :0:0 < (root) :0:0
+       209 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       125 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       96 ms (idle) :0:0 < (root) :0:0
+       75 ms getProgramInfoLog :0:0 < S three-DmUrVT9s.js:4312:292
+       75 ms (garbage collector) :0:0 < (root) :0:0
+       35 ms createObjectURL :0:0 < (anonymous) GLTFLoader-3AIXVpcT.js:1:31545
+       32 ms Md useGameStore--YWexUxD.js:2:5266 < zf useGameStore--YWexUxD.js:2:13615
+       32 ms build GameScene-R1zc48RP.js:305:15358 < room GameScene-R1zc48RP.js:305:15789
+       31 ms bufferData :0:0 < n three-DmUrVT9s.js:5:153174
+       30 ms t recordedVoices-C9v_63m-.js:1:4451 < (anonymous) recordedVoices-C9v_63m-.js:1:4989
+       30 ms Ig GameScene-R1zc48RP.js:202:8255 < Hg GameScene-R1zc48RP.js:202:9810
+       29 ms setChunk GameScene-R1zc48RP.js:305:16002 < l GameScene-R1zc48RP.js:305:18348
+       29 ms Zc GameScene-R1zc48RP.js:118:6082 < fl GameScene-R1zc48RP.js:118:6988
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+       209 ms (program) :0:0 < (root) :0:0
+       64 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       35 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       21 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       18 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       16 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       14 ms Bn r3f-B-Xx1qWb.js:12:13368 < Jn r3f-B-Xx1qWb.js:12:14459
+       13 ms slerpFlat three-DmUrVT9s.js:1:11039 < interpolate_ three-DmUrVT9s.js:5:28628
+       13 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       12 ms multiplyMatrices three-DmUrVT9s.js:1:48932 < update three-DmUrVT9s.js:1:154588
+       12 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       12 ms interpolate_ three-DmUrVT9s.js:5:28628 < evaluate three-DmUrVT9s.js:5:20569
+       11 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+       11 ms setFromRotationMatrix three-DmUrVT9s.js:1:55326 < setFromQuaternion three-DmUrVT9s.js:1:56518
+ok   death (3 s played in 1 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       16s fell: {"at":[9,53,7.2],"health":"0/285","alive":false,"level":5,"coins":164,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       1498 ms (program) :0:0 < (root) :0:0
+       532 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       464 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       296 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       286 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       243 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       242 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       230 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       203 ms texSubImage2D :0:0 < De three-DmUrVT9s.js:4346:14068
+       195 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       166 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       164 ms bufferSubData :0:0 < r three-DmUrVT9s.js:5:153920
+       163 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       146 ms traverse three-DmUrVT9s.js:1:62533 < traverse three-DmUrVT9s.js:1:62533
+ok   shrine (68 s played in 14 s) {"metres":113,"level":6} {"steps":2066,"casts":3,"metres":267}
+       2285 ms (program) :0:0 < (root) :0:0
+       1207 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       790 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       733 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       637 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       626 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       573 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       467 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       443 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       429 ms compose three-DmUrVT9s.js:1:52359 < updateMatrix three-DmUrVT9s.js:1:62834
+       404 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       392 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       370 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < S three-DmUrVT9s.js:4346:5897
+       344 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+ok   bell (109 s played in 29 s) {"walked":144,"level":7,"picks":22,"falls":1} {"steps":3294,"swings":7,"casts":4,"heavies":1,"jumps":4,"metres":361}
+       123s walked 144 m to the bell
+       1231 ms (program) :0:0 < (root) :0:0
+       383 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       375 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       283 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       255 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       193 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       185 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       173 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       163 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       151 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       150 ms get offsetWidth :0:0 < d HUD-Dgy8sCo5.js:2:11785
+       141 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       134 ms compose three-DmUrVT9s.js:1:52359 < updateMatrix three-DmUrVT9s.js:1:62834
+       129 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+ok   mirror (41 s played in 11 s) {"walked":168,"level":7,"falls":1} {"steps":1249,"swings":5,"casts":2,"jumps":4,"metres":311}
+       251s walked 168 m to the mirror
+       2471 ms (program) :0:0 < (root) :0:0
+       1028 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       910 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       724 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       576 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       496 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       418 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       381 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       364 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       361 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       356 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       352 ms get offsetWidth :0:0 < d HUD-Dgy8sCo5.js:2:11785
+       336 ms postMessage :0:0 < (anonymous) :136:37
+       333 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+ok   pup (109 s played in 26 s) {"metres":375,"rode":318,"rodeFor":16} {"steps":3290,"swings":2,"casts":1,"roars":1,"jumps":19,"metres":950}
+       2986 ms (program) :0:0 < (root) :0:0
+       1227 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       999 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       840 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       710 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       672 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       602 ms compose three-DmUrVT9s.js:1:52359 < updateMatrix three-DmUrVT9s.js:1:62834
+       594 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       561 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       559 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       530 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       509 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       447 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+       436 ms multiplyMatrices three-DmUrVT9s.js:1:48932 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+ok   tower (110 s played in 34 s) {"walked":404,"level":9,"falls":1} {"steps":3347,"swings":12,"casts":2,"jumps":3,"metres":604}
+       446s walked 404 m to the tower
+  ... captain, 45 s: 21417 steps, {"at":[3.6,52.9,4.2],"health":"365/365","alive":true,"level":9,"coins":1265,"day":false,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       5202 ms (program) :0:0 < (root) :0:0
+       3095 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       2560 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       1713 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       1681 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       1636 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       1389 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       1309 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       1296 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       1256 ms compose three-DmUrVT9s.js:1:52359 < updateMatrix three-DmUrVT9s.js:1:62834
+       1216 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       1079 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < S three-DmUrVT9s.js:4346:5897
+       1055 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+       934 ms bufferSubData :0:0 < r three-DmUrVT9s.js:5:153920
+ok   captain (310 s played in 75 s) {"night":3,"level":9,"flameLow":1,"lit":true} {"steps":9404,"swings":8,"casts":14,"roars":1,"jumps":9,"metres":778}
+       3751 ms (program) :0:0 < (root) :0:0
+       1199 ms wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617 < wasm-function[58] rapier_wasm3d_bg-Dl0GQskJ.wasm:1:392617
+       1093 ms Et three-DmUrVT9s.js:4370:40887 < renderBufferDirect three-DmUrVT9s.js:4370:28896
+       848 ms bindVertexArray :0:0 < l three-DmUrVT9s.js:4037:12110
+       653 ms updateMatrixWorld three-DmUrVT9s.js:1:63113 < updateMatrixWorld three-DmUrVT9s.js:1:63113
+       649 ms ht three-DmUrVT9s.js:4370:34196 < ht three-DmUrVT9s.js:4370:34196
+       531 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < yt three-DmUrVT9s.js:4370:37356
+       504 ms m three-DmUrVT9s.js:4319:2261 < St three-DmUrVT9s.js:4370:37925
+       497 ms compose three-DmUrVT9s.js:1:52359 < updateMatrix three-DmUrVT9s.js:1:62834
+       470 ms S three-DmUrVT9s.js:4346:5897 < S three-DmUrVT9s.js:4346:5897
+       434 ms p three-DmUrVT9s.js:4037:12652 < s three-DmUrVT9s.js:4037:11838
+       391 ms d three-DmUrVT9s.js:4037:12196 < s three-DmUrVT9s.js:4037:11838
+       382 ms renderBufferDirect three-DmUrVT9s.js:4370:28896 < S three-DmUrVT9s.js:4346:5897
+       382 ms s three-DmUrVT9s.js:5:154575 < u three-DmUrVT9s.js:4222:2563
+ok   dragon (128 s played in 34 s) {"tries":1,"level":9,"weapon":"Emberbrand"} {"steps":3888,"swings":15,"casts":17,"dodges":1,"roars":1,"jumps":10,"metres":1186}
+
+robot (keys): 15 of 15 legs, 22 min of play in 5.5 min
