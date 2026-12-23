@@ -79,6 +79,7 @@ export class TreeNodeMaterial extends NodeMaterial {
   constructor(layers) {
     super();
     this.name = 'trees (node)';
+    this.userData.leafy = true; // render/sunShadowFilter.ts
     this.lights = true;
     this.fog = true;
     this.side = THREE.DoubleSide;

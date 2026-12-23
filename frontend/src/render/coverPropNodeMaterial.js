@@ -75,6 +75,6 @@ export function createCoverPropNodeMaterial(textures, leaves) {
 
   const material = new CoverNodeMaterial('cover props', place, paint);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
-  material.userData = { eye };
+  material.userData = { eye, leafy: true };
   return material;
 }
