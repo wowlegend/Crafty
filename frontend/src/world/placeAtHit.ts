@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_TYPES } from './Blocks.js';
-import { idForBlock } from './blockIds.ts';
+import { idForBlock, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.ts';
 import { GOODS } from '../game/forge.ts';
@@ -18,7 +18,9 @@ import type { EditCells } from './cellEdits.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 
-const LOOKS: Readonly<Record<string, { name: string; color: string } | undefined>> = BLOCK_TYPES;
+interface Look { name: string; color: string }
+/** Every block that can be mined and carried has one; a name that is no block's has none. */
+const LOOKS: Readonly<Record<BlockName, Look> & Partial<Record<string, Look>>> = BLOCK_TYPES;
 
 // The blocks only Mara's Forge makes: their refusal says where more come from.
 const FORGED: ReadonlySet<string> = new Set(GOODS.map((g) => g.give));
