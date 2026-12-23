@@ -39,7 +39,7 @@ import {
   lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
-import { simSeed } from '../game/simRandom.js';
+import { simSeed } from '../game/simRandom.ts';
 
 /** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */
 export const STAGE_MOMENTS = Object.freeze(['idle', 'windup', 'hit']);
