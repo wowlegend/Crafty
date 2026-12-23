@@ -1,0 +1,257 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 7,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.066,
+   "real": 0.38669999999998256,
+   "did": {
+    "steps": 2
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "game": 28.281,
+   "real": 13.5605,
+   "did": {
+    "steps": 857,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 147
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "the first errand paid nothing | {\"at\":[-6.1,52.9,8.9],\"health\":\"190/190\",\"alive\":true,\"level\":3,\"coins\":69,\"day\":true,\"night\":0,\"story\":{\"index\":1,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 2.31,
+   "real": 0.5923999999999942,
+   "did": {
+    "steps": 70,
+    "metres": 22
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": null
+   },
+   "game": 9.339,
+   "real": 2.0292999999999886,
+   "did": {
+    "steps": 283,
+    "metres": 56
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 84,
+    "steps": 176,
+    "health": 215
+   },
+   "game": 26.07,
+   "real": 5.4322000000000115,
+   "did": {
+    "steps": 790,
+    "jumps": 12,
+    "metres": 194
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 403.755,
+   "real": 53.86170000000001,
+   "did": {
+    "steps": 12235,
+    "swings": 20,
+    "casts": 22,
+    "dodges": 2,
+    "heavies": 1,
+    "jumps": 14,
+    "metres": 591
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.066,
+   "real": 7.234,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": false,
+   "error": "four mortal blows did not end the player | {\"at\":[8.9,52.9,7],\"health\":\"255/255\",\"alive\":true,\"level\":6,\"coins\":218,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 2.376,
+   "real": 0.7262000000000116,
+   "did": {
+    "steps": 72
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 115,
+    "level": 6
+   },
+   "game": 78.705,
+   "real": 12.628099999999977,
+   "did": {
+    "steps": 2385,
+    "swings": 5,
+    "casts": 7,
+    "dodges": 1,
+    "jumps": 11,
+    "metres": 209
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "walking to (8, 10, -20.5) of the bell (160, 65) took over 12 s | {\"at\":[160.6,40.3,69.5],\"health\":\"255/255\",\"alive\":true,\"level\":6,\"coins\":282,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 95.007,
+   "real": 19.668200000000013,
+   "did": {
+    "steps": 2879,
+    "swings": 8,
+    "casts": 6,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 14,
+    "metres": 358
+   },
+   "said": [
+    "100s walked 185 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": false,
+   "error": "walking to the mirror mission's place (228, -111), no nearer than 192.2 m for 100 s and 7 ways round | {\"at\":[160.5,41.9,76.5],\"health\":\"255/255\",\"alive\":true,\"level\":6,\"coins\":282,\"day\":false,\"night\":2,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 100.023,
+   "real": 15.487,
+   "did": {
+    "steps": 3031,
+    "jumps": 64,
+    "metres": 227
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": false,
+   "error": "walking to the den (262, 262), no nearer than 211.4 m for 100 s and 7 ways round | {\"at\":[160.5,41,76.6],\"health\":\"255/255\",\"alive\":true,\"level\":6,\"coins\":282,\"day\":false,\"night\":2,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 100.023,
+   "real": 13.948,
+   "did": {
+    "steps": 3031,
+    "jumps": 49,
+    "metres": 228
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": false,
+   "error": "walking to the tower mission's place (-161, 374), no nearer than 436.8 m for 100 s and 7 ways round | {\"at\":[158.5,39.9,69.5],\"health\":\"255/255\",\"alive\":true,\"level\":6,\"coins\":302,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 100.881,
+   "real": 13.633800000000047,
+   "did": {
+    "steps": 3057,
+    "jumps": 42,
+    "metres": 144
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "walking to the merchant (-9, -5) took over 90 s | {\"at\":[158.5,39.5,71.5],\"health\":\"275/275\",\"alive\":true,\"level\":7,\"coins\":332,\"day\":true,\"night\":3,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 553.509,
+   "real": 75.15420000000002,
+   "did": {
+    "steps": 16773,
+    "jumps": 158,
+    "metres": 223
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": false,
+   "error": "walking to the Blight Heart (725, 725), no nearer than 860.2 m for 100 s and 7 ways round | {\"at\":[158.5,41,76.5],\"health\":\"275/275\",\"alive\":true,\"level\":7,\"coins\":332,\"day\":true,\"night\":3,\"story\":{\"index\":3,\"accepted\":true,\"done\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.toll\",\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 100.782,
+   "real": 15.5755,
+   "did": {
+    "steps": 3054,
+    "jumps": 60,
+    "metres": 236
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  }
+ ]
+}
