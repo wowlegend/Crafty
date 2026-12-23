@@ -4,9 +4,15 @@
  * with a fake camera + spy setIntent (no DOM, no R3F). Game-Loop-Isolation preserved: callers
  * invoke these from raw touch listeners writing setIntent / camera mutation -- never React state.
  */
-import { joystickToMove, applyLook } from './touchMath.js';
+import { joystickToMove, applyLook, type makeTouchRouter } from './touchMath.ts';
+import type { setIntent } from './inputState.ts';
 
-export const MOVE_KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];
+type Router = ReturnType<typeof makeTouchRouter>;
+type Fingers = Iterable<Touch>;
+type SetIntent = typeof setIntent;
+interface Look { rotation: { x: number; y: number } }
+
+export const MOVE_KEYS = ['moveF', 'moveB', 'moveL', 'moveR'] as const;
 
 /**
  * Apply a touchmove event's changed touches: move-zone -> quantized boolean move intents;
@@ -15,7 +21,7 @@ export const MOVE_KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];
 // Max knob travel from the floating ring center (px) — the 64px knob in the 148px ring (~42px before it clips).
 export const NUB_MAX = 42;
 
-export function handleTouchMove(router, touchList, { camera, setIntent, sensitivity = 1 }) {
+export function handleTouchMove(router: Pick<Router, 'onMove'>, touchList: Fingers, { camera, setIntent, sensitivity = 1 }: { camera?: Look | null; setIntent: SetIntent; sensitivity?: number }): { x: number; y: number } | null {
   let nub = null; // {x,y} clamped knob offset for the move-zone touch (caller renders it; cosmetic only)
   for (const t of touchList) {
     const r = router.onMove(t);
@@ -36,7 +42,7 @@ export function handleTouchMove(router, touchList, { camera, setIntent, sensitiv
 }
 
 /** On touch end/cancel: if a released touch owned the MOVE zone, clear all four move intents. True when one did. */
-export function handleTouchEnd(router, touchList, { setIntent }) {
+export function handleTouchEnd(router: Pick<Router, 'onEnd'>, touchList: Fingers, { setIntent }: { setIntent: SetIntent }): boolean {
   let moved = false;
   for (const t of touchList) {
     const r = router.onEnd(t);

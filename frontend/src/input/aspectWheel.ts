@@ -17,13 +17,16 @@
  * Same purity contract as `touchMath.js` / `inputState.js` — no React, no DOM, no Three — so the ring's
  * geometry and its unlock-gating are unit-testable in node with zero GPU.
  */
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP, type AspectVerb } from '../game/keyMap.ts';
+import type { Ranks, TalentId } from '../game/talentTree.ts';
+import type { AbilityCooldown } from '../store/gameState.ts';
 
+export interface Aspect { readonly verb: AspectVerb; readonly talent: TalentId; readonly key: string; readonly aspect: string }
 /**
  * The four Aspect verbs, in KEY_MAP order. A row qualifies when it is in the Aspects group AND carries both
  * a `verb` (the intent it writes) and a `talent` (the unlock that gates it).
  */
-export const ASPECT_VERBS = KEY_MAP.filter((r) => r.group === 'Aspects' && r.verb && r.talent).map((r) => ({
+export const ASPECT_VERBS: readonly Aspect[] = KEY_MAP.filter((r): r is typeof r & { verb: AspectVerb; talent: TalentId } => r.group === 'Aspects' && !!r.verb && !!r.talent).map((r) => ({
   verb: r.verb,
   talent: r.talent,
   key: r.key,
@@ -44,10 +47,8 @@ export const TAP_HOLD_MS = 120;
 /**
  * Which Aspect verbs a player can actually use right now (rank > 0; a refunded talent sits at rank 0 and is LOCKED).
  * The ring draws every Aspect (see `aspectRing`); this is the live subset, e.g. for the cooldown aggregate.
- *
- * @param {Record<string, number>|undefined} unlockedTalents store map talentId -> rank
  */
-export function unlockedAspectVerbs(unlockedTalents) {
+export function unlockedAspectVerbs(unlockedTalents: Ranks | undefined): Aspect[] {
   const t = unlockedTalents || {};
   return ASPECT_VERBS.filter((a) => (t[a.talent] ?? 0) > 0);
 }
@@ -65,11 +66,8 @@ export function unlockedAspectVerbs(unlockedTalents) {
  * desktop's notice: the same trigger, the same purpose, delivered without naming a key the device lacks. The spell
  * picker took the ungated side earlier for the same reason (TouchControls.jsx: touch must not be stricter than the
  * keyboard). A locked sector writes NO intent.
- *
- * @param {Record<string, number>|undefined} unlockedTalents store map talentId -> rank
- * @returns {Array<{verb:string, talent:string, key:string, aspect:string, locked:boolean}>}
  */
-export function aspectRing(unlockedTalents) {
+export function aspectRing(unlockedTalents: Ranks | undefined): (Aspect & { locked: boolean })[] {
   const t = unlockedTalents || {};
   return ASPECT_VERBS.map((a) => ({ ...a, locked: !((t[a.talent] ?? 0) > 0) }));
 }
@@ -92,21 +90,19 @@ export function aspectRing(unlockedTalents) {
  * Extracted rather than inlined because the caller writes it into a conic-gradient inside a rAF, where it
  * is untestable — this is the arithmetic that decides whether a player sees a wedge, and it can be wrong
  * (a NaN wedge renders as a full black disc over the glyph).
- *
- * @param {{ready?:boolean, remaining?:number, duration?:number}|null|undefined} cd
- * @returns {number|null}
  */
-export function cooldownFraction(cd) {
+export function cooldownFraction(cd: AbilityCooldown | null | undefined): number | null {
   if (!cd || cd.ready || !(cd.duration > 0)) return null;
   const remaining = Number(cd.remaining);
   if (!Number.isFinite(remaining) || remaining <= 0) return null;
   return Math.min(1, Math.max(0, remaining / cd.duration));
 }
 
+type Cooldowns = Partial<Record<AspectVerb, AbilityCooldown | null>>;
 /** True when ANY of `verbs` is mid-cooldown — the ring is shut most of the time, so the closed toggle
  *  has to carry the signal or the feedback is invisible exactly when it is needed. */
-export function anyOnCooldown(abilityCooldowns, verbs) {
-  const cds = abilityCooldowns || {};
+export function anyOnCooldown(abilityCooldowns: Cooldowns | null | undefined, verbs: readonly Pick<Aspect, 'verb'>[] | null | undefined): boolean {
+  const cds: Cooldowns = abilityCooldowns || {};
   return (verbs || []).some((a) => cooldownFraction(cds[a.verb]) !== null);
 }
 
@@ -159,13 +155,13 @@ export const SPELL_SHORT_SHIFT = 90;
 /** PURE. Whether the stacked spell row (one row above the Aspect row, on the right edge) clears the top band in a viewport
  *  `viewportH` px tall. False below ~373 px. The safe-area top inset is not an input: a viewport that short is a landscape
  *  phone, whose top inset is 0; tests/gates/touch-layout-gates.test.jsx checks every viewport, insets included. */
-export function spellRowStacks(viewportH) {
+export function spellRowStacks(viewportH: number): boolean {
   return viewportH * (1 - FAN_ROW_ANCHOR_PCT / 100) - (SPELL_ROW_BOTTOM + TOUCH_BTN) >= TOP_BAND_PX;
 }
 
 /** PURE. The spell row's right anchor, px: the fans' own on the edge where the stack fits, else shifted inward past the
  *  Pause. Read through input/useSpellAnchor.js by both touch layers. */
-export function spellAnchorRight(viewportH) {
+export function spellAnchorRight(viewportH: number): number {
   return spellRowStacks(viewportH) ? FAN_ANCHOR_RIGHT : FAN_ANCHOR_RIGHT + SPELL_SHORT_SHIFT;
 }
 
@@ -180,7 +176,8 @@ export function spellAnchorRight(viewportH) {
  * own opener, so the opener could never close the ring: with every Aspect locked, every way out of an open ring opened
  * Talents. Beside it, the opener stays a real toggle.
  */
-export function fanLayout(count, step = FAN_STEP) {
+type Offset = { x: number; y: number };
+export function fanLayout(count: number, step = FAN_STEP): Offset[] {
   if (!(count > 0) || !(step > 0)) return [];
   return Array.from({ length: count }, (_, i) => ({ x: -(i + 1) * step, y: 0 }));
 }
@@ -196,7 +193,7 @@ export function fanLayout(count, step = FAN_STEP) {
  * `anchorRight` is the row's own right anchor: FAN_ANCHOR_RIGHT, except the spell row on a short viewport
  * (spellAnchorRight). Both layers pass the same value, read from input/useSpellAnchor.js.
  */
-export function fanItemStyle(row, q, anchorRight = FAN_ANCHOR_RIGHT) {
+export function fanItemStyle(row: number, q: Offset | null | undefined, anchorRight = FAN_ANCHOR_RIGHT) {
   const x = (q && q.x) || 0;
   const y = (q && q.y) || 0;
   return {
@@ -208,7 +205,7 @@ export function fanItemStyle(row, q, anchorRight = FAN_ANCHOR_RIGHT) {
 }
 
 /** The opener sits at the fan's origin; the items fan inward beside it, leaving it tappable to close the ring. */
-export function fanOpenerStyle(row, anchorRight = FAN_ANCHOR_RIGHT) {
+export function fanOpenerStyle(row: number, anchorRight = FAN_ANCHOR_RIGHT) {
   return fanItemStyle(row, { x: 0, y: 0 }, anchorRight);
 }
 
@@ -217,6 +214,6 @@ export function fanOpenerStyle(row, anchorRight = FAN_ANCHOR_RIGHT) {
  * the whole finding is about: the old ring put this at 0 for item 1, i.e. entirely off-screen.
  */
 /** @internal The layout geometry the aspect-wheel tests assert on. */
-export function fanItemInnerEdge(q, anchorRight = FAN_ANCHOR_RIGHT) {
+export function fanItemInnerEdge(q: Offset | null | undefined, anchorRight = FAN_ANCHOR_RIGHT): number {
   return anchorRight - ((q && q.x) || 0) + TOUCH_BTN;
 }

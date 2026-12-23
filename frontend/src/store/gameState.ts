@@ -19,6 +19,7 @@ import type { BuildMode } from '../game/buildFootprint.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
 import type { RelicName, RiftPowers } from '../game/relics.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
@@ -179,7 +180,7 @@ interface Filled {
   chests: Map<string, Chest>;
   /** The open chest's key in `chests`, 'x_y_z'. */
   activeChestCoords: string | null;
-  selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
+  selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
   /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
   treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
@@ -190,7 +191,7 @@ interface Filled {
   questSpine: QuestSpine | null;
   spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
-  spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
+  spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
   spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];

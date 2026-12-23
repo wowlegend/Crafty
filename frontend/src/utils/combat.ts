@@ -1,9 +1,12 @@
-import { simStream } from '../game/simRandom.js';
-import { getWeaponBaseDamage } from '../game/equipment.js';
+import { simStream } from '../game/simRandom.ts';
+import { getWeaponBaseDamage } from '../game/equipment.ts';
+import type { Stats } from '../game/gearCompare.ts';
+import type { SpellId } from '../game/spells.ts';
+import type { GameState } from '../store/gameState.ts';
 
 const CRIT = simStream('crit');
 
-export const solveMeleeDamage = (attackerStats, baseWeaponDmg = 5) => {
+export const solveMeleeDamage = (attackerStats: Stats, baseWeaponDmg = 5): { damage: number; isCrit: boolean } => {
     const strength = attackerStats.strength || 10;
     const agility = attackerStats.agility || 10;
     const baseDmg = baseWeaponDmg + (strength * 1.5);
@@ -18,15 +21,15 @@ export const solveMeleeDamage = (attackerStats, baseWeaponDmg = 5) => {
 };
 
 /** What a spell of base damage `base` hits for before a crit, at the caster's intellect. */
-export const spellHit = (stats, base) => Math.round(base * (1.0 + (stats.intellect || 10) * 0.02));
+export const spellHit = (stats: Stats, base: number): number => Math.round(base * (1.0 + (stats.intellect || 10) * 0.02));
 
 /** What the light blow of the player of store state `s` is worth now with no critical: what a power scales with. */
-export const playerBlow = (s) => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
+export const playerBlow = (s: Pick<GameState, 'equipment' | 'weaponTemper' | 'getEffectiveAttributes'>): number => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
 
 // `_spellType` is retained in the signature and deliberately unused: EnhancedMagicSystem.jsx:204 passes it
 // positionally, and its only reader was the element-colour ladder removed with the dead `color` field.
 // Dropping the parameter would silently change the arity of a call site that still supplies three args.
-export const solveSpellDamage = (attackerStats, baseSpellDmg = 20, _spellType = 'fireball') => {
+export const solveSpellDamage = (attackerStats: Stats, baseSpellDmg = 20, _spellType: SpellId = 'fireball'): { damage: number; isCrit: boolean } => {
     const agility = attackerStats.agility || 10;
     const finalDmg = spellHit(attackerStats, baseSpellDmg);
     const critChance = Math.min(0.50, 0.05 + (agility * 0.003));
@@ -44,7 +47,7 @@ export const solveSpellDamage = (attackerStats, baseSpellDmg = 20, _spellType = 
     };
 };
 
-export const mitigateDamage = (targetStats, incomingDmg) => {
+export const mitigateDamage = (targetStats: Stats, incomingDmg: number): number => {
     const armor = targetStats.armor || 0;
     const dr = armor / (armor + 100);
     const finalDmg = Math.max(1, Math.round(incomingDmg * (1.0 - dr)));
