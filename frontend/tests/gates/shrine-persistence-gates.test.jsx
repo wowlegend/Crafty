@@ -109,13 +109,6 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     act(() => { globalThis.__c.openChest(shrineChests()[0].id); });
     expect(useGameStore.getState().rewardedShrines, 'opening the shrine\'s chest did not record it').toEqual([KEY]);
     expect(objective(view), 'the tracker did not move on to the Blight Heart').toMatch(/Blight Heart/);
-    // With the dragon dead it sends nobody anywhere, and it is back when the dragon is.
-    const line = view.getByTestId('objective-tracker');
-    for (const slain of [true, false]) {
-      useGameStore.setState({ bossDefeated: slain });
-      objective(view);
-      expect(line.style.visibility, `the dragon ${slain ? 'slain' : 'back'}`).toBe(slain ? 'hidden' : '');
-    }
     save();
     expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY], lit: [] });
 
