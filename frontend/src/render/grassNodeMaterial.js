@@ -5,15 +5,15 @@ import {
 import * as THREE from 'three';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.js';
 import { GRASS_MAX } from '../world/coverTile.js';
-import { PATCH } from './grassPatch.js';
+import { PATCH, WAKE } from './grassPatch.js';
 import { windAt, windTime } from './windNode.js';
-import { coverReader, groundNormal, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.js';
+import { coverReader, groundNormal, landUnderGrass, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.js';
 
 // The grass (render/grassPatch.js lays its blades out, render/GroundCover.jsx draws them): every blade is placed, grown,
 // bent and coloured in the vertex stage from the ground's own textures, so the field costs the CPU a list of patches.
 
 /** A blade's half-width at its root, metres. */
-const HALF_WIDTH = 0.017;
+const HALF_WIDTH = 0.021;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
 
@@ -22,9 +22,9 @@ const hash2 = (p) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.
 /** `u`: { near, end, slots }: the density's full reach, where the grass ends, and the bodies pressing it. */
 export function createGrassNodeMaterial(textures) {
   const read = coverReader(textures);
-  const slots = Array.from({ length: BEND_SLOTS }, () => new THREE.Vector3(BEND_IDLE, BEND_IDLE, BEND_IDLE));
+  const slots = Array.from({ length: BEND_SLOTS + WAKE }, () => new THREE.Vector4(BEND_IDLE, BEND_IDLE, BEND_IDLE, 1));
   const u = { near: uniform(12), end: uniform(72) };
-  const bodies = uniformArray(slots, 'vec3');
+  const bodies = uniformArray(slots, 'vec4');
 
   const place = Fn(() => {
     const side = positionGeometry.x, t = positionGeometry.y, rank = positionGeometry.z;
@@ -41,6 +41,7 @@ export function createGrassNodeMaterial(textures) {
     const shape = read.shape(xz).toVar();
     const tip = read.tip(xz).toVar();
     const root = read.root(xz).toVar();
+    const land = landUnderGrass(root.rgb, tip.rgb, shape, d).toVar();
     // Tussocks: where the ground is dry or cold whole tufts are missing, and the ones that stand stand full.
     const stands = smoothstep(0, 0.16, shape.w.mul(1.15).sub(mix(blade, tuft, root.w)));
     const share = pow(clamp(u.near.div(max(d, 0.01)), 0, 1), 1.45).toVar();
@@ -60,13 +61,16 @@ export function createGrassNodeMaterial(textures) {
       .add(wind.xy.mul(wind.z.mul(0.85).add(0.04)))
       .add(vec2(wind.y.negate(), wind.x).mul(flutter.mul(0.14))).toVar();
     // Bodies press the grass down and away.
+    const ground = read.height(xz).toVar();
     const pressed = float(0).toVar();
     If(d.lessThan(26), () => {
-      Loop({ start: int(0), end: int(BEND_SLOTS), type: 'int', condition: '<' }, ({ i }) => {
+      Loop({ start: int(0), end: int(BEND_SLOTS + WAKE), type: 'int', condition: '<' }, ({ i }) => {
         const b = bodies.element(i);
         const off = xz.sub(b.xz);
         const near = length(off);
-        const push = clamp(float(PRESS_RADIUS).sub(near).div(PRESS_RADIUS), 0, 1).toVar();
+        // A body in the cave below or in the air above leaves the grass alone.
+        const level = float(1).sub(smoothstep(1.6, 3, b.y.sub(ground).abs()));
+        const push = clamp(float(PRESS_RADIUS).sub(near).div(PRESS_RADIUS), 0, 1).mul(level).mul(b.w).toVar();
         lean.addAssign(off.div(max(near, 0.05)).mul(push.mul(push).mul(2.6)));
         pressed.assign(max(pressed, push.mul(push)));
       });
@@ -80,7 +84,7 @@ export function createGrassNodeMaterial(textures) {
     const h = high.mul(float(1).sub(pressed.mul(0.45)));
     // A curve that leaves the ground upright and arrives at the lean.
     const bow = t.mul(t);
-    const centre = vec3(xz.x, read.height(xz).sub(0.05), xz.y)
+    const centre = vec3(xz.x, ground.sub(0.05), xz.y)
       .add(up.mul(h.mul(t).mul(mix(float(1), rise, t))))
       .add(along.mul(h.mul(bow)));
 
@@ -89,7 +93,7 @@ export function createGrassNodeMaterial(textures) {
     const own2 = vec2(lean2.y.negate(), lean2.x);
     const faced = select(dot(own2, across).lessThan(0), own2.negate(), own2);
     const wide = normalize(mix(faced, across, smoothstep(4, 22, d).mul(0.65).add(0.3))).toVar();
-    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.64)).mul(smoothstep(0, 0.25, grow)).mul(mix(0.55, 1.15, smoothstep(0.1, 0.8, high)));
+    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.64)).mul(smoothstep(0, 0.25, grow)).mul(mix(0.72, 1.12, smoothstep(0.1, 0.8, high)));
     const taper = pow(max(float(1).sub(t), 0), 0.62).mul(t.mul(0.5).add(0.85));
     const p = centre.add(vec3(wide.x, 0, wide.y).mul(side.mul(w).mul(taper)));
 
@@ -98,9 +102,9 @@ export function createGrassNodeMaterial(textures) {
     const gust = smoothstep(0.12, 0.55, wind.z).mul(t.mul(t));
     const warmth = mix(0.86, 1.12, tuft).mul(mix(0.92, 1.08, blade));
     const high2 = mix(tip.rgb.mul(warmth), tip.rgb.mul(1.22).add(vec3(0.05, 0.05, 0.02)), gust.mul(0.55));
-    const body = mix(root.rgb.mul(0.86), high2, smoothstep(0, 0.9, t));
+    const body = mix(land, high2, smoothstep(0, 0.8, t));
     // The last stretch turns to the ground's own colour, so the field ends without an edge.
-    albedo.assign(mix(body, mix(root.rgb, tip.rgb, 0.35), smoothstep(u.end.mul(0.55), u.end.mul(0.92), d).mul(0.85)));
+    albedo.assign(mix(body, land, smoothstep(u.end.mul(0.5), u.end.mul(0.95), d)));
     // Lit as the hillside it covers, with a little of the blade's own roundness near the eye.
     const face = normalize(cross(vec3(wide.x, 0, wide.y), along.add(up.mul(rise))));
     const toEye = select(dot(face.xz, away).greaterThan(0), face.negate(), face);

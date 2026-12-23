@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { collectBendSources } from '../game/grassBend.js';
+import { collectBendSources, BEND_SLOTS, INACTIVE } from '../game/grassBend.js';
 import { loadedCover } from '../world/loadedCover.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { coverMap } from './coverMap.js';
-import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH } from './grassPatch.js';
+import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH, WAKE } from './grassPatch.js';
 import { TIERS } from './quality.js';
 import { Meadow } from './Meadow.jsx';
 import { CoverProps } from './CoverProps.jsx';
@@ -61,14 +61,25 @@ function Grass({ map }) {
   const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array), [meshes]);
   useEffect(() => () => { for (const m of meshes) m.geometry.dispose(); }, [meshes]);
   useEffect(() => () => material.dispose(), [material]);
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
     map.sync(loadedCover);
     const { u, slots, eye } = material.userData;
     eye.value.copy(camera.position);
     u.near.value = row.near;
     u.end.value = row.end;
-    const bodies = collectBendSources(useGameStore.getState().playerPosition, mobsQuery);
-    for (let i = 0; i < slots.length; i++) slots[i].fromArray(bodies[i]);
+    const { playerPosition, playerRigidBodyRef } = useGameStore.getState();
+    // The body itself: the store's position is rounded to whole metres, and the grass would part in jumps.
+    const player = playerRigidBodyRef?.current?.translation() ?? playerPosition;
+    const bodies = collectBendSources(player, mobsQuery);
+    for (let i = 0; i < bodies.length; i++) slots[i].set(bodies[i][0], bodies[i][1], bodies[i][2], 1);
+    // The player's wake: the grass behind is still rising.
+    const lag = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
+    for (let i = 0; i < WAKE; i++) {
+      const w = slots[BEND_SLOTS + i], ahead = slots[i === 0 ? 0 : BEND_SLOTS + i - 1];
+      if (!(w.y < INACTIVE) || Math.hypot(w.x - ahead.x, w.z - ahead.z) > 6) w.copy(ahead);
+      else w.lerp(ahead, lag);
+      w.w = 0.7 - 0.22 * i;
+    }
     camera.updateMatrixWorld();
     _frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const { x, z } = camera.position;

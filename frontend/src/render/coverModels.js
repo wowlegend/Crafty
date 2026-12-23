@@ -543,8 +543,8 @@ function stone(m, detail, seed, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 1
     return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
   }, { tint, fx: (v, n) => [0, 0, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
 }
-const boulderA = () => both((m, near) => stone(m, near ? 3 : 1, 81, { size: [0.95, 0.86, 0.8], cuts: 17 }));
-const boulderB = () => both((m, near) => stone(m, near ? 3 : 1, 97, { size: [0.7, 1.12, 0.66], cuts: 14, depth: [0.5, 0.84], sink: 0.24 }));
+const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [0.95, 0.86, 0.8], cuts: 17 }));
+const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.7, 1.12, 0.66], cuts: 14, depth: [0.5, 0.84], sink: 0.24 }));
 const slab = () => both((m, near) => {
   stone(m, near ? 3 : 1, 113, { size: [1.15, 0.3, 0.8], cuts: 12, sink: 0.1, depth: [0.62, 0.9], strata: 1 });
   stone(m, near ? 2 : 1, 127, { at: [-0.25, 0.32, 0.08], size: [0.66, 0.22, 0.5], cuts: 11, sink: 0.12, strata: 1 });
@@ -684,7 +684,7 @@ const reeds = () => both((m, near) => {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
     stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
     const at = (t) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t) => (near && (t < 0.1 || t > 0.9) ? 0.012 : 0.03), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t) => (near && (t < 0.1 || t > 0.9) ? 0.01 : 0.022), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
   }
 });
 
