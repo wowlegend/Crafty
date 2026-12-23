@@ -2,8 +2,8 @@
 // pale shallows, the surf, the beds that show through) and whatever floats reads here. One texel to every few metres,
 // wrapped, so as the eye travels only the new edge is worked out: a tile or two a frame, the nearest first.
 import * as THREE from 'three';
-import { SEA_LEVEL } from './oceanProfile.js';
-import { climateNoise, surfaceBlockAt } from './climate.js';
+import { SEA_LEVEL } from './oceanProfile.ts';
+import { climateNoise, surfaceBlockAt } from './climate.ts';
 
 const TILES = 16, TILE = 16, N = TILES * TILE;
 /** Metres to a texel, and across the whole table: it reaches as far as the sheet does (render/Ocean.jsx REACH). */

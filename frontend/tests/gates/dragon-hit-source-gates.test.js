@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { setPlayerPoint, clearPlayerPoint } from '../../src/game/playerPoint.ts';
 import { launchFireball, stepFireball, fireballSource, lavaBurns } from '../../src/game/dragonMoves.js';
 
 // AUDIT:ultra-1101:5-render-2: the dragon's fireball and lava hits point the damage glow at where they came from,
@@ -34,5 +35,19 @@ describe('the dragon\'s ranged hits show where they came from', () => {
     expect(lavaBurns(zone, { x: 0, y: 50, z: 0 }), 'SETUP: the zone burns the player').toBe(true);
     useGameStore.getState().damagePlayer(4, 'Burning Lava AOE', [zone.x, zone.y, zone.z]);
     expect(angle()).toBeCloseTo(WEST, 5);
+  });
+});
+
+describe('a blow at arm\'s length', () => {
+  let initial;
+  beforeEach(() => { initial = useGameStore.getState(); });
+  afterEach(() => { clearPlayerPoint(); useGameStore.setState(initial, true); });
+
+  it('points at the monster from where the player stands, not from the store\'s place of a moment ago', () => {
+    // Running north past a monster: a fifth of a second ago the player was 2 m south of here, and it stands due east.
+    useGameStore.setState({ isAlive: true, _spawnTime: 0, damageLockouts: {}, lastHitDir: null, playerPosition: { x: 0, y: 50, z: 2 }, gameCamera: { rotation: { y: 0 }, position: { x: 0.4, y: 50, z: 0 } } });
+    setPlayerPoint({ x: 0.4, y: 49, z: 0 });
+    useGameStore.getState().damagePlayer(10, 'zombie', [1.9, 49, 0]);
+    expect(angle()).toBeCloseTo(EAST, 5);
   });
 });

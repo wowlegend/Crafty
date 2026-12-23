@@ -703,6 +703,17 @@ describe('one crowd of monsters', () => {
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);
   });
 
+  it('one the other\'s browser runs is slowed by a creature or a spell of yours that does not hurt it', async () => {
+    const { host, friend } = w;
+    const id = host.spawn('zombie', 10, 0);
+    await w.seconds(1);
+    Object.assign(friend.mob(id), { spellSlowMult: 0.6, spellSlowUntil: friend.page.window.performance.now() + 2000 });
+    await w.seconds(0.4);
+    expect(host.mob(id).spellSlowMult).toBe(0.6);
+    expect(host.mob(id).spellSlowUntil - host.page.window.performance.now()).toBeGreaterThan(1200);
+    expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
@@ -741,7 +752,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
 
   it('the dragon: its place, its health and what it winds up', async () => {
     const { host, friend } = w;
-    const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.js'), await friend.page.load('/src/net/dragonFeed.ts')];
+    const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.ts'), await friend.page.load('/src/net/dragonFeed.ts')];
     host.store.setState({ bossActive: true, bossHealth: 420 });
     Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900 });
     Object.assign(bossCombat.position, { x: 12.5, y: 33.25, z: -4 });

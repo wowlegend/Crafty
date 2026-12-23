@@ -69,7 +69,7 @@ function placeBy(s: PetGame, p: Feet, behind = 3) {
 /** The foe nearest it, of those near its player, that a bite can hurt. */
 function foe(p: Feet) {
   let best: Foe | null = null, bestD = Infinity;
-  for (const e of bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as Foe[]) {
+  for (const e of bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as readonly Foe[]) {
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
     if (Math.hypot(e.position.x - p.x, e.position.z - p.z) > FIGHT_M || Math.abs(e.position.y - p.y) > 6) continue;
     const d = Math.hypot(e.position.x - pet.x, e.position.z - pet.z) - (e.bodyRadius || 0);
@@ -157,7 +157,7 @@ function howl(s: PetGame, can: Howler, now: number) {
   pet.howlUntil = now + 900;
   s.playSpatialSound?.('stormHowl', [pet.x, pet.y + 1, pet.z], 1, 60);
   let hit = 0;
-  for (const e of [...bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as Foe[]]) {
+  for (const e of [...bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as readonly Foe[]]) {
     if (hit >= can.howlMost) break;
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
     if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach) continue;
