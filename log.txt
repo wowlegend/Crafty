@@ -1,0 +1,8 @@
+ok   title (1 s played in 13 s) {} {"steps":16}
+  no picture: page.screenshot: Timeout 20000ms exceeded.
+STOP first fight (3 s played in 155 s) {} {"steps":91,"swings":1,"casts":2,"metres":21}
+::error title=The robot stopped at "first fight" (keys)::this leg ran out of real time | {"at":[1.9,50,20.6],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 15.2 m"],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[1.9,49.9,21.1],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 14.8 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 5 legs, 0 min of play in 2.8 min; stopped at "first fight"
