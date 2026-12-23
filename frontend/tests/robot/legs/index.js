@@ -9,12 +9,15 @@ import { pup } from '../missions/pup.js';
 import { tower } from '../missions/tower.js';
 import { maps } from '../missions/maps.js';
 import { giant } from '../missions/giant.js';
+import { haul } from './haul.js';
+import { works } from './works.js';
 
 export const LEGS = [
   title,
   firstFight,
   firstErrand,
   mineAndForge,
+  works,
   glide,
   nightAtHearth('first night', 'dawn'),
   { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
@@ -30,3 +33,5 @@ export const LEGS = [
   maps,
   giant,
 ];
+/** Legs of their own, played when they are asked for by name. */
+export const ASKED = [haul];
