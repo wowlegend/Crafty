@@ -174,7 +174,10 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   const damage = artDamage(s.moves.art, e, base);
   echo(s, e.id, damage);
   const hostile = isHostile(e);
+  const way = { x: e.position.x - from.x, z: e.position.z - from.z };
+  GameMethods.powers?.meets(e, way);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType)) return;
+  GameMethods.powers?.met(e, way);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
@@ -236,6 +239,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   camera.getWorldDirection(_look);
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
+  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return;
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
@@ -299,6 +303,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
     });
   }
   if (!h && reachesMore(s, wallAt)) landed = true;
+  GameMethods.powers?.done(landed);
 
   if (!landed) return;
   if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);

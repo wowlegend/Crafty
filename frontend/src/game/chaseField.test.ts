@@ -213,6 +213,7 @@ describe('over the game\'s own ground', () => {
     const lost = [];
     for (let i = 0; i < 24; i++) {
       const px = (random() - 0.5) * 70, pz = (random() - 0.5) * 70, py = index.topAt(px, pz);
+      if (py === null) continue;
       field.update(px, py, pz, index.floorAt);
       for (let k = 0; k < 20; k++) {
         const x = px + (random() - 0.5) * 40, z = pz + (random() - 0.5) * 40;
