@@ -17,6 +17,7 @@ import { TIERS } from './quality.js';
 import { WIND_CALM, WIND_STORM, wind } from './wind.js';
 import { water } from './waterNodes.js';
 import { createWakes, WAKE_MAX } from './waterWakes.js';
+import { createSplash } from './waterSplash.js';
 import { createWaterMaterial } from './waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from './underwaterMaterial.js';
 
@@ -127,14 +128,21 @@ const _stirs = Array.from({ length: WAKE_MAX }, () => [0, 0, 0, 0]);
 const _was = new WeakMap();
 const PATCH = 24;
 
-function stir(n, key, x, y, z, delta, radius, eye) {
+function stir(n, key, x, y, z, delta, radius, eye, splash) {
   if (n >= WAKE_MAX || Math.abs(x - eye.x) > PATCH || Math.abs(z - eye.z) > PATCH || y > SEA_LEVEL + 0.35 || y < SEA_LEVEL - 2.2) return n;
   let p = _was.get(key);
-  if (!p) { p = { x, y, z }; _was.set(key, p); return n; }
+  if (!p) { p = { x, y, z, dry: 0 }; _was.set(key, p); return n; }
   const moved = Math.hypot(x - p.x, (y - p.y) * 1.5, z - p.z);
+  const fell = (p.y - y) / Math.max(delta, 1e-3);
   p.x = x; p.y = y; p.z = z;
   const speed = moved / Math.max(delta, 1e-3);
   if (speed < 0.15 || speed > 60) return n;
+  // Drops at a run, two or three times a second, and a crown of them on a fall. A swimmer below only rings the surface.
+  p.dry -= delta;
+  if (p.dry <= 0 && y > SEA_LEVEL - 1.5 && (speed > 2.6 || fell > 3)) {
+    splash.throwAt(x, z, fell > 3 ? Math.min(2, fell * 0.22) : Math.min(1, speed * 0.12));
+    p.dry = 0.32;
+  }
   const s = _stirs[n];
   s[0] = x; s[1] = z; s[2] = radius; s[3] = Math.min(1.6, speed * 0.28);
   return n + 1;
@@ -146,6 +154,7 @@ export function WaterSurface() {
   const sheet = useMemo(() => waterSheet(tier === 'low' ? 96 : 160), [tier]);
   const screen = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
   const wakes = useMemo(() => createWakes(), []);
+  const splash = useMemo(() => createSplash(), []);
   const top = useMemo(() => createWaterMaterial({ wakes, tier }), [wakes, tier]);
   const below = useMemo(() => createUndersideMaterial(), []);
   const depths = useMemo(() => createDepthsMaterial(), []);
@@ -156,12 +165,13 @@ export function WaterSurface() {
   useEffect(() => { maps.current = createMaps(); return () => { maps.current.dispose(); maps.current = null; }; }, []);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
-  useEffect(() => () => { screen.dispose(); wakes.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, below, depths]);
+  useEffect(() => () => { screen.dispose(); wakes.dispose(); splash.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, splash, below, depths]);
 
   useFrame((_, delta) => {
     const { x, y, z } = camera.position;
     maps.current?.follow(x, z);
     writeWaterLight(skyFrameRef.current);
+    water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
     const under = y < SEA_LEVEL - 0.05;
     for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]]) {
@@ -176,11 +186,12 @@ export function WaterSurface() {
     const body = useGameStore.getState().playerRigidBodyRef?.current;
     if (body) {
       const b = body.translation();
-      n = stir(n, player.current, b.x, b.y - 0.9, b.z, delta, 0.42, camera.position);
+      n = stir(n, player.current, b.x, b.y - 0.9, b.z, delta, 0.42, camera.position, splash);
     }
     for (const q of [mobsQuery, alliesQuery]) {
-      for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position);
+      for (const e of q) n = stir(n, e, e.position.x, e.position.y, e.position.z, delta, 0.5, camera.position, splash);
     }
+    splash.advance(delta);
     if (tier !== 'low') wakes.advance(gl, Math.min(delta, 0.1), x, z, _stirs, n);
   });
 
@@ -188,6 +199,7 @@ export function WaterSurface() {
     <>
       <mesh name="depths" ref={depthsRef} geometry={screen} material={depths} renderOrder={0.9} frustumCulled={false} visible={false} />
       <mesh name="water" ref={topRef} geometry={sheet} material={top} renderOrder={1} frustumCulled={false} />
+      <primitive object={splash.mesh} />
       <mesh name="water-underside" ref={belowRef} geometry={sheet} material={below} renderOrder={1} frustumCulled={false} visible={false} />
     </>
   );

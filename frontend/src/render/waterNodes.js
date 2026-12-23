@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, positionWorld,
+  Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, luminance, positionWorld,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -55,6 +55,7 @@ export const water = {
   skyMid: uniform(new THREE.Color()),
   skyHorizon: uniform(new THREE.Color()),
   glow: uniform(new THREE.Color(0, 0, 0)),
+  dither: uniform(0), // a new offset for the marches' noise each frame, which the temporal filter averages
   loaded: uniform(64), // metres round the eye in which the real bed is on screen
 };
 
@@ -171,6 +172,12 @@ export const rainRings = Fn(([p]) => {
   }
   return out;
 });
+
+/**
+ * A colour kept inside what the grade can take: its saturation step carries a channel that is almost absent below zero,
+ * and a deep water has almost no red.
+ */
+export const gradable = (c) => max(c, vec3(luminance(c).mul(0.16)));
 
 /** Clamp to the screen's own texels, so a bent read never leaves the picture. */
 export const onScreen = (uv) => clamp(uv, 0.002, 0.998);

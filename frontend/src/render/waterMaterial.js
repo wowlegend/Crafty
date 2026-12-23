@@ -3,11 +3,11 @@ import {
   Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
   smoothstep, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
-  getScreenPosition, screenUV, screenCoordinate, viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise,
+  getScreenPosition, screenUV, screenCoordinate, viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise, packNormalToRGB,
 } from 'three/tsl';
 import * as THREE from 'three';
 import {
-  water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen,
+  water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
 } from './waterNodes.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { FAR_WATER_Y } from '../world/farWater.js';
@@ -36,7 +36,7 @@ const depthAt = (uv) => perspectiveDepthToViewZ(viewportDepthTexture(uv).r, came
 const mirrored = (steps) => Fn(([from, dir, reach]) => {
   const hit = vec4(0).toVar();
   if (steps > 0) {
-    const jitter = interleavedGradientNoise(screenCoordinate.xy);
+    const jitter = fract(interleavedGradientNoise(screenCoordinate.xy).add(water.dither));
     const last = float(0).toVar();
     Loop({ start: int(0), end: int(steps), type: 'int', condition: '<' }, ({ i }) => {
       const k = float(i).add(jitter).add(0.35).div(steps).toVar();
@@ -70,6 +70,12 @@ const mirrored = (steps) => Fn(([from, dir, reach]) => {
     hit.assign(vec4(viewportSharedTexture(onScreen(uv), 0).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02))));
   });
   return hit;
+});
+
+/** What the ambient pass reads of the sheet: a flat face `up` (1) or down (-1), and no albedo, so it adds no bounce to a mirror. */
+export const sheetTargets = (up) => mrt({
+  diffuseColor: vec4(0, 0, 0, 1),
+  normal: vec4(packNormalToRGB(normalize(cameraViewMatrix.mul(vec4(0, up, 0, 0)).xyz)), 1),
 });
 
 /** The sheet's position and what its fragments need of the undisplaced point, shared by both faces. */
@@ -230,7 +236,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const rim = float(1).sub(smoothstep(0, rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).toVar();
     const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist)));
     // White horses in a blow, streaks and boils where a river hurries.
-    const caps = smoothstep(0.35, 1.0, sw.lift.add(a.b.sub(0.5).mul(1.2)).add(wind.mul(0.35))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.9);
+    const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
     const speed = length(flow);
     const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
@@ -248,14 +254,13 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
 
     // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
     const hazed = aerialNode(lit, dist, water.skyHorizon);
-    return vec4(mix(hazed, water.skyHorizon, smoothstep(900, 2700, dist)), 1);
+    return vec4(gradable(mix(hazed, water.skyHorizon, smoothstep(900, 2700, dist))), 1);
   });
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
   material.positionNode = position;
   material.colorNode = shade();
-  // The ambient pass has nothing to add to a mirror: no albedo, so no bounce.
-  material.mrtNode = mrt({ diffuseColor: vec4(0, 0, 0, 1) });
+  material.mrtNode = sheetTargets(1);
   material.userData.centre = centre;
   material.name = `water (${tier})`;
   return material;
