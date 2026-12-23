@@ -4,7 +4,7 @@
  * zombie). Caller passes entries as [key, weight] pairs + its own random (testable;
  * capture stays deterministic because spawning is capture-suppressed upstream).
  */
-export function weightedPick(entries, r) {
+export function weightedPick<K>(entries: readonly (readonly [key: K, weight: number])[], r: number): K | null {
   let total = 0;
   for (const [, w] of entries) total += w;
   if (total <= 0) return entries.length ? entries[0][0] : null;

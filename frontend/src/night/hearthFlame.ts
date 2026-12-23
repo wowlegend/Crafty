@@ -3,6 +3,8 @@
 // ground, lends no roar and draws no siege, and the dawn reads "survived", not "held". G or Talk at a doused brazier when
 // calm relights it (input/talk.js). Not saved: a reload restores it. The siege director ticks it at 1 Hz and writes the
 // store only when its quarter changes (the brazier's light and glow read that one field, world/Terrain.jsx).
+import type { StoreApi } from 'zustand';
+import type { GameState } from '../store/gameState.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 
 /** How near the brazier a marcher drains the flame, metres across the ground (siegeDirector.js ARRIVED_M matches it). */
@@ -22,19 +24,19 @@ export const DOUSED_NOTICE = 'notice.hearthDoused';
 export const RELIT_NOTICE = 'notice.hearthRelit';
 
 /** The flame after `dt` seconds with `marchersNear` marchers at the brazier, never below 0. Pure. */
-export function flameStep(flame, marchersNear, dt, drain = FLAME_DRAIN) {
+export function flameStep(flame: number, marchersNear: number, dt: number, drain = FLAME_DRAIN) {
   return Math.max(0, flame - drain * marchersNear * dt);
 }
 
 /** What the store shows of a flame: its quarter, rounded up, so the brazier dims only once a quarter is gone, and 0
  *  only when it is out. */
-export function flameShown(flame) {
+export function flameShown(flame: number) {
   return flame <= 0 ? 0 : Math.ceil(flame * 4) / 4;
 }
 
 /** Relight a doused Hearth: the flame back to full, its line and its voice. False, changing nothing, unless the Hearth is
  *  lit and its flame is out. */
-export function relightHearth(store) {
+export function relightHearth(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>): boolean {
   const s = store.getState();
   if (s.hearthLit !== true || s.hearthFlame > 0) return false;
   store.setState({ hearthFlame: 1 });
