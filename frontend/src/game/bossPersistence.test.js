@@ -5,7 +5,7 @@ import { BOSS_CONFIG } from './bossConfig.js';
 
 const MAX = BOSS_CONFIG.health;
 
-// Mutation-Proof (C3 tiers, via scripts/dev/mutate.sh against bossPersistence.js), each RED: P1 a won
+// Mutation-Proof (C3 tiers, against bossPersistence.js), each RED: P1 a won
 // pre-tier save re-arms; P2 a won save kept at tier 0; P3 plausible-wrong: max always the tier-0 health;
 // P4 tier not serialized; P5 a junk killNight trusted; P6 plausible-wrong: a junk killNight on a tiered save
 // falls back to night 0 (a slain dragon due at once) instead of tonight.

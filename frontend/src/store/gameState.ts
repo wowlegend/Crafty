@@ -179,8 +179,6 @@ interface Filled {
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
-  spawnDeterministicCast: Published<(options?: any) => void>;
-  endDeterministicCast: Published<() => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
