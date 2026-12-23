@@ -9,6 +9,7 @@
 //
 // PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.worker.js runs it.
 import { LAYER, rng } from './leafLayers.js';
+import { LEAFY, twigWords } from '../sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -34,22 +35,6 @@ export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.
 export const CARD = Object.freeze([[0, 0.2], [0.45, 0.5], [1, 0.32]]);
 /** Afar a card is a square of twigs. */
 const CARD_FAR = [[0, 0.5], [1, 0.5]];
-
-/** Twigs whose leaves can be drawn as leaves (render/sward/leafShaders.ts); the rest stay the pictures they are. */
-export const LEAFY = Object.freeze([LAYER.broad, LAYER.broad2, LAYER.birch, LAYER.maple, LAYER.maple2, LAYER.jungle, LAYER.acacia, LAYER.spray, LAYER.clump]);
-const half16 = new Float32Array(1), bits16 = new Uint32Array(half16.buffer);
-/** A number as a half: 0, or from 0.00006 up. */
-const half = (v) => { half16[0] = v; const b = bits16[0], e = ((b >>> 23) & 255) - 112; return e <= 0 ? 0 : ((b >>> 16) & 0x8000) | (e << 10) | ((b >>> 13) & 1023); };
-/** A direction in two numbers from -1 to 1: the octahedron unfolded. */
-const oct = (v) => { const l = Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) || 1, x = v[0] / l, y = v[1] / l; return v[2] >= 0 ? [x, y] : [(1 - Math.abs(y)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (y >= 0 ? 1 : -1)]; };
-const octed = (v) => { const [x, y] = oct(v); return ((Math.round(x * 32767) & 65535) | (Math.round(y * 32767) << 16)) >>> 0; };
-const four = (a, b, c, d) => { const q = (v) => Math.round(clamp01(v) * 255); return (q(a) | (q(b) << 8) | (q(c) << 16) | (q(d) << 24)) >>> 0; };
-/** A twig as leafShaders.ts reads it: nine words. */
-function twigWords(out, { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through }) {
-  half16[0] = at[0]; const x = bits16[0]; half16[0] = at[1]; const y = bits16[0]; half16[0] = at[2]; const z = bits16[0], [u, v] = oct(crown);
-  out.push(x, y, z, (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(Math.sqrt(Math.max(col[0], 0)), Math.sqrt(Math.max(col[1], 0)), Math.sqrt(Math.max(col[2], 0)), ao),
-    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, LEAFY.indexOf(layer) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
-}
 
 // THE ARRAYS. Every vertex: position (metres from the trunk's foot), normal, uv, `tint` its colour (square-rooted, so
 // eight bits hold the darks) with the sky it sees in alpha, `sway` how far wind moves it (the trunk's bend, its limb's

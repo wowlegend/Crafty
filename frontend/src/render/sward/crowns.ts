@@ -1,14 +1,17 @@
-// The trees near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
+// The trees and bushes near the eye whose leaves are drawn as leaves: render/TreeField.jsx tells their twigs and, each frame, which stand near; sward.ts draws them.
 import type { Tree } from '../trees/forest.ts';
-import { TREES, TREE_WORDS, TWIGS, TWIG_WORDS } from './leafShaders.ts';
+import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
+import { TWIG_WORDS } from './twigs.ts';
 
 /** Shapes whose twigs the card holds. */
-const ROOM = 40 * TWIGS;
+const ROOM = 160 * TWIGS;
 export const TWIG_ROOM = ROOM;
 const shapes = new Map<string, { start: number; count: number }>();
-const slots = new Map<Tree, number[]>(); // a great tree has more twigs than one place holds
+const slots = new Map<Leafy, number[]>();
 const free = Array.from({ length: TREES }, (_, i) => TREES - 1 - i);
-const data = new Float32Array(TREES * TREE_WORDS), whole = new Uint32Array(data.buffer);
+const data = new Float32Array(TREES * TREE_WORDS), whole = new Uint32Array(data.buffer), sent = new Uint32Array(whole.length);
+/** A bush, or anything else that grows leafy twigs and is no tree of the forest: as much of one as is needed here. */
+export type Leafy = Pick<Tree, 'shape' | 'data'>;
 
 /** `?grass=thick`: the meadow's own grass near the eye and leaves on the trees there (render/sward), until they are better than what they replace everywhere. */
 export const thickGrass = () => new URLSearchParams(globalThis.location?.search ?? '').get('grass') === 'thick' || (globalThis as { __thickGrass?: boolean }).__thickGrass === true;
@@ -28,9 +31,17 @@ export const crowns = {
     this.told += count; this.version += 1;
   },
   has: (shape: string) => shapes.has(shape),
-  begin() { this.count = 0; },
+  /** The bushes near the eye (render/CoverProps.jsx), all of a frame's until told otherwise. */
+  shrubs: [] as Leafy[],
+  begin() { this.count = 0; for (const s of this.shrubs) this.add(s, 1); },
+  /** How much of `data` the card has not seen: 0 while nothing near has come, gone or grown. */
+  fresh() {
+    const n = this.count * TREE_WORDS;
+    for (let i = 0; i < n; i++) if (whole[i] !== sent[i]) { sent.set(whole.subarray(0, n)); return n; }
+    return 0;
+  },
   /** This frame `share` of this tree is drawn from near. False when there is no room for it. */
-  add(tree: Tree, share: number) {
+  add(tree: Leafy, share: number) {
     const s = shapes.get(tree.shape);
     const parts = s ? Math.ceil(s.count / TWIGS) : 0;
     if (!s || this.count + parts > TREES) return false;
@@ -53,4 +64,4 @@ export const crowns = {
     seen.clear();
   },
 };
-const seen = new Set<Tree>();
+const seen = new Set<Leafy>();

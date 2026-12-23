@@ -1,15 +1,16 @@
+import { TWIG_WORDS } from './twigs.ts';
 import { FRAME, HASH, WIND, type Kind } from './swardShaders.ts';
 
-/** The trees whose own leaves are drawn at once, and the twigs one may have. */
-export const TREES = 96, TWIGS = 1024;
-/** Words a twig is kept in (trees/growTree.js), and a tree: its place, its turn and lean, its look, and where its twigs are. */
-export const TWIG_WORDS = 9, TREE_WORDS = 16;
+/** The trees whose own leaves are drawn at once, counted in parts of so many twigs. */
+export const TREES = 512, TWIGS = 256;
+/** Words a tree is kept in: its place, its turn and lean, its look, and where its twigs are. */
+export const TREE_WORDS = 16;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out. */
 export const LEAVES: Kind = { words: 3, most: 49152, room: 1 << 17, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]] };
 
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
-const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // trees/growTree.js LEAFY's order
+const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
   [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.068, 0.82, 96, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.072, 0.38, 96, 0.2, LONG], [0.17, 0.26, 96, 0.5, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
 ];
 const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;

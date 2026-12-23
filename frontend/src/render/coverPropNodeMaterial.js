@@ -16,13 +16,14 @@ export function createCoverPropNodeMaterial(textures, leaves) {
   const drape = uniform(0).onObjectUpdate(({ object }) => object.userData.drape);
   const share = uniform(1).onObjectUpdate(({ object }) => object.userData.share);
 
-  const place = Fn(() => {
+  /** `casting`: for the shadow. A bush whose leaves are drawn as leaves (render/sward) is told by a seed past 1, and stands here for its shadow alone. */
+  const placed = (casting) => Fn(() => {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
     const paint = attribute('color', 'vec4'), fx = attribute('aFx', 'vec4');
-    const seed = stand.w;
+    const seed = fract(stand.w).toVar();
     const d = length(at.xz.sub(eye.xz)).add(seed.mul(5)).toVar();
     const grow = float(1).sub(smoothstep(reach.mul(0.84), reach, d)).mul(select(seed.lessThanEqual(share), float(1), float(0)));
-    const size = at.w.mul(grow).toVar();
+    const size = (casting ? at.w.mul(grow) : at.w.mul(grow).mul(select(stand.w.greaterThan(1.5), 0, 1))).toVar();
 
     const up = vec3(stand.y, sqrt(max(float(1).sub(dot(stand.yz, stand.yz)), 0.05)), stand.z).toVar();
     const right = normalize(cross(up, vec3(sin(stand.x), 0, cos(stand.x)))).toVar();
@@ -36,7 +37,7 @@ export function createCoverPropNodeMaterial(textures, leaves) {
 
     const wind = windAt(at.xz).toVar();
     const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));
-    const sway = fx.x.mul(at.w).toVar();
+    const sway = fx.x.mul(size).toVar();
     p.xz.addAssign(wind.xy.mul(wind.z.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(wind.z).mul(0.22))).mul(sway));
     p.y.subAssign(sway.mul(wind.z).mul(wind.z).mul(0.18));
 
@@ -73,7 +74,8 @@ export function createCoverPropNodeMaterial(textures, leaves) {
     return c;
   });
 
-  const material = new CoverNodeMaterial('cover props', place, paint);
+  const material = new CoverNodeMaterial('cover props', placed(false), paint);
+  material.castShadowPositionNode = placed(true)();
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
   material.userData = { eye, leafy: true };
   return material;
