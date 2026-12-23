@@ -2,9 +2,9 @@
 // monsters, the dragon and the flame straight from them and acts through the inputs a person has (the camera's turn, the
 // key intents, the attack and cast presses). What makes it a person and not an aimbot is in SKILLS: how late it notices,
 // how fast it turns, how often it clicks and whether it dodges.
-import { mobsQuery } from '../../src/ecs/world.js';
+import { mobsQuery } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { getInput, setIntent, setActive } from '../../src/input/inputState.js';
+import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
 import { worldNow } from '../../src/game/worldClock.js';
 import { isHostile } from '../../src/combat/targeting.js';
 import { bossCombat } from '../../src/game/bossCombat.js';

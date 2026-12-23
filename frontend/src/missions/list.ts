@@ -18,9 +18,14 @@ import { makePup } from './pup/run.ts';
 import { PupScene } from './pup/scene.tsx';
 import { WORDS as pupWords } from './pup/words.ts';
 import { VOICES as pupVoices } from './pup/voices.ts';
+import { makeTower } from './tower/run.ts';
+import { TowerFar, TowerScene } from './tower/scene.tsx';
+import { WORDS as towerWords } from './tower/words.ts';
+import { VOICES as towerVoices } from './tower/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
   { id: 'mirror', make: makeMirror, Scene: MirrorScene, words: mirrorWords, voices: mirrorVoices },
   { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
+  { id: 'tower', make: makeTower as Mission['make'], Scene: TowerScene, Far: TowerFar, words: towerWords, voices: towerVoices },
 ];
