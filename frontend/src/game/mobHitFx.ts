@@ -34,9 +34,9 @@ export function deathBurst(mobType: string): { color: string; count: number; bur
 export function sparkFor(type: DamageKind, isCrit: boolean): { color: string; count: number } {
   const count = isCrit ? 60 : 25;
   switch (type) {
-    case 'fireball': return { color: '#ff5500', count };
-    case 'iceball': return { color: '#00d2ff', count };
-    case 'lightning': return { color: '#ffff00', count };
+    case 'fireball': return { color: '#FF7A24', count };
+    case 'iceball': return { color: '#7FD8FF', count };
+    case 'lightning': return { color: '#8FB0FF', count };
     case 'arcane': return { color: '#d900ff', count };
     case 'physical':
     default: return { color: isCrit ? '#ffcc00' : '#ff2200', count };

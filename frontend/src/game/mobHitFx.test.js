@@ -7,9 +7,9 @@ describe('sparkFor (the element -> spark table)', () => {
     expect(sparkFor('fireball', false).count).toBe(25);
   });
   it('maps each spell element to its color', () => {
-    expect(sparkFor('fireball', false).color).toBe('#ff5500');
-    expect(sparkFor('iceball', false).color).toBe('#00d2ff');
-    expect(sparkFor('lightning', false).color).toBe('#ffff00');
+    expect(sparkFor('fireball', false).color).toBe('#FF7A24');
+    expect(sparkFor('iceball', false).color).toBe('#7FD8FF');
+    expect(sparkFor('lightning', false).color).toBe('#8FB0FF');
     expect(sparkFor('arcane', false).color).toBe('#d900ff');
   });
   it('physical = glowing gold on crit, crimson otherwise', () => {

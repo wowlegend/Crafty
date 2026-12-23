@@ -5,13 +5,18 @@ import { CHUNK_SIZE, voxelIndex } from './chunkLayout.js';
 import { APRON, SPAN, groundHeight } from './smoothMesher.js';
 import { isGround } from './smoothChunk.js';
 import { BIOME_NAMES } from './biomeTable.js';
-import { climateFields } from './heightAt.js';
+import { climateFields, landBeforeMissions } from './heightAt.js';
+import { SEAL_M, sealDistance } from '../missions/sites.ts';
+import { pupSealDistance } from '../missions/pup/where.ts';
 import { outpostDistance } from './homeAnchor.js';
 import { SEA_LEVEL } from './oceanProfile.js';
 import { builtClear } from './coverClear.js';
 import { trodden as troddenLane } from './villageWays.js';
 import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.js';
+
+/** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
+const sealClear = (noise2D, x, z) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landBeforeMissions(noise2D)), pupSealDistance(noise2D, x + 0.5, z + 0.5)));
 
 export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
 /** The tallest grass a tile's byte can hold, metres. */
@@ -90,7 +95,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
       const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
-      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * (1 - trail);
+      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (1 - trail);
       groundMix(columns, x, z, mix4);
       // Snow thins into the grass over several metres where the climate turns, not where the grid does.
       const cold = 1 - smoothstep(0.24, 0.36, temperature);
