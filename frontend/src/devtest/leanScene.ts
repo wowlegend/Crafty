@@ -16,7 +16,7 @@ interface Drawer {
   render(scene: Object3D, camera: Camera): unknown;
 }
 
-/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarFieldView.jsx, render/LandmarkModels.jsx). */
+/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarFieldView.tsx, render/LandmarkModels.jsx). */
 export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
 
 /**
