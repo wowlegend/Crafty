@@ -16,12 +16,15 @@ import { makeKing } from './king.ts';
 import { makeOwl } from './owl.ts';
 import { airAt, makeSleeper } from './sleeper.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
+import { makeTales } from './tales.ts';
 
 /** How far off one is drawn; how near a player must be for the leader to watch it; and to be told of it and paid. */
 const SEEN_M = 240, WATCH_M = 60, HERE_M = 70;
 /** How far a player goes before the statues about them are looked for again. */
 const AGAIN_M = 24;
 const COINS = 60, XP = 80;
+/** How long after its prize a statue's other find is seen: the prize first, and what it said. */
+const TALE_AFTER_MS = 9500;
 
 export type Secrets = ReturnType<typeof makeSecrets>;
 export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>) {
@@ -46,7 +49,7 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
     night: () => { const s = getState(); return s.isDay === false || isDuskApproaching(s.gameTime, true); },
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared);
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), tales = makeTales({ getState, setState, now }, shared);
   const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head };
   const names = Object.keys(kinds) as LandmarkKind[], of = (s: Statue) => kinds[s.kind]!;
 
@@ -64,7 +67,7 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
   };
 
   return {
-    owl, king, head, found, since: shared.since, night: shared.night,
+    owl, king, head, tales, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)),
@@ -87,6 +90,7 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
         for (const d of ready) d.then();
       }
       for (const s of near) of(s).tick(s, away(p, s));
+      tales.tick();
       if (!leadsWorld()) return;
       const led = new Set<string>();
       for (const who of players()) {
@@ -106,16 +110,20 @@ export function makeSecrets({ getState, setState, now }: Pick<MissionDeps<GameSt
         moved[key] = now();
         const here = away(me(), s) < HERE_M, kind = of(s);
         kind.changed(s, n, here);
-        if (n >= OPEN && was < OPEN && (here || leadsWorld())) {
+        if (n < OPEN || was >= OPEN) continue;
+        tales.opened(key, here, (kind.prizeIn ?? 0) + TALE_AFTER_MS);
+        if (here || leadsWorld()) {
           if (kind.prizeIn) shared.later(kind.prizeIn, () => pay(kind.prize, n)); else pay(kind.prize, n);
         }
       }
+      tales.changed();
     },
     /** Another world was loaded: what it has already given is not given again. */
     reset() {
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
+      tales.reset();
     },
   };
 }
