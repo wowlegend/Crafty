@@ -146,7 +146,7 @@ async function main() {
       results.kept = data.progression;
     }
     const open = async (other = 0) => {
-      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
+      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().worldDrawn && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
       await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(o.blind); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000, blind: !theirs });
     };
     const shoot = async (name, wait = 60) => {
