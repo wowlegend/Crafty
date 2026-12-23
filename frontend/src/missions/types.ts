@@ -118,6 +118,8 @@ export interface MissionRun {
   changed?(): void;
   /** Another world was loaded. */
   reset?(): void;
+  /** The height of what it has laid on the land and a creature may walk on, Infinity for a wall, null for nothing there. */
+  stepsAt?(x: number, z: number, feet: number): number | null;
   /** Itself, where it is something that moves with players on its back. */
   deck?: Deck;
   /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
@@ -172,8 +174,9 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   mend: Mend;
   /** The great ring at the Hearth, and the ways between mended places. */
   ring: HomeRing;
-  /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
-  stepsAt(x: number, z: number): number | null;
+  /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
+   *  is too high to step up from `feet`, null off them. */
+  stepsAt(x: number, z: number, feet: number): number | null;
   deck(): Deck | null;
   mark(): CompassMark | null;
   road(): { id: MissionId; at: CompassMark | null } | null;

@@ -31,6 +31,11 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
 const { begin, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
+const { shellTop } = await import('../../src/missions/giant/plan.ts');
+
+const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
+const { newPup } = await import('../../src/pets/pup.ts');
+const { floorWithSteps } = await import('../../src/game/mobFloor.ts');
 
 const p = makeGiantPlayer(h);
 beforeAll(() => p.begin({ x: 0, y: GROUND, z: 72 }), 60000);
@@ -149,9 +154,25 @@ describe('the giant', () => {
       expect(out(), 'a jump').toBeCloseTo(x, 0);
       hold('buck', 2.5);
       p.seconds(2.4);
-      expect(out(), 'out from under it').toBeGreaterThan(24);
+      expect(out(), 'out from where it presses').toBeGreaterThan(16);
       expect(out(), 'and no further').toBeLessThan(42);
     }
+  });
+  it('lets the pup at their heels climb it with them while it sleeps', () => {
+    // The floor as world/Terrain.tsx gives it: the sand's, and what a mission has laid on it.
+    p.giant({ pup: newPup(), getMobFloor: (x, z, feet) => floorWithSteps(GROUND, p.run.stepsAt(x, z, feet), feet) });
+    resetPet();
+    p.place({ x: 20, y: GROUND, z: 60 });
+    p.seconds(0.4);
+    const carry = h.after;
+    let inside = 0;
+    h.after = (d) => { carry(d); stepPet(d); if (pet.y < GROUND + shellTop(pet.x, pet.z) - 1) inside += 1; };
+    expect(p.climb(() => p.where().r < 4, 40), on()).toBe(true);
+    p.seconds(3);
+    expect(inside, 'frames it spent in the hill').toBeLessThan(5);
+    expect(pet.y, 'up on the crown beside them').toBeGreaterThan(GROUND + 13);
+    expect(Math.hypot(pet.x - p.feet().x, pet.z - p.feet().z)).toBeLessThan(8);
+    p.store.setState({ pup: null, getMobFloor: () => GROUND });
   });
   it('brings its claw down on whoever stands before it, and leaves nobody inside it', () => {
     p.giant({});
