@@ -15,6 +15,7 @@ import { ALL_CRYSTALS } from './rules.ts';
 import { BARNACLES } from './plan.ts';
 import type { GiantRun } from './run.ts';
 import { GiantFx } from './fx.tsx';
+import { CELL, fightSheet, onCell } from './fxArt.ts';
 
 interface RunProps { run: GiantRun }
 /** How far off its body is fetched and drawn, metres: past it the island is a green hill the haze has already taken. */
@@ -91,7 +92,7 @@ function Body({ run }: RunProps) {
 function Treasure({ run }: RunProps) {
   const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);
   const open = useGameStore((s) => (s.missions?.giant as { open?: boolean } | undefined)?.open === true);
-  const taken = useRef(0);
+  const taken = useRef(0), stroke = useMemo(() => onCell(new THREE.PlaneGeometry(0.78, 4.3), CELL.paint), []);
   useFrame((_, delta) => {
     if (!group.current || !mark.current) return;
     const f = run.fight(), dt = worldDelta(delta), won = open || (f?.crystal ?? 0) > 3, c = won ? { x: 0, y: 14.72, z: 0 } : run.chestAt();
@@ -106,9 +107,9 @@ function Treasure({ run }: RunProps) {
     <>
       <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={false} glow="#FFD36B" /></group>
       <group ref={mark} position={[3.1, 16.25, 0]}>
-        {[0.78, -0.78].map((a) => (
-          <mesh key={a} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06, 0]} receiveShadow>
-            <planeGeometry args={[0.42, 3.4]} /><meshStandardMaterial color="#C8372B" roughness={0.9} transparent opacity={0.92} polygonOffset polygonOffsetFactor={-2} />
+        {[0.78, -0.72].map((a, i) => (
+          <mesh key={a} geometry={stroke} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06 + i * 0.012, 0]} receiveShadow>
+            <meshStandardMaterial map={fightSheet()} color="#D93421" roughness={0.85} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2 - i} />
           </mesh>
         ))}
       </group>
