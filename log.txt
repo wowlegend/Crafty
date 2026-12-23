@@ -1,0 +1,21 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   first fight (32 s played in 9 s) {"weapon":"Mason's Maul"} {"steps":972,"swings":25,"casts":13,"dodges":5,"roars":2,"jumps":1,"metres":190}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":73,"at":"11","left":17} {"steps":60,"metres":18}
+ok   mine and forge (9 s played in 2 s) {"stone":16,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":275,"metres":53}
+ok   watchtower (7 s played in 1 s) {"metres":28,"steps":61,"health":245} {"steps":214,"metres":62}
+ok   first night (215 s played in 34 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6528,"swings":68,"casts":20,"dodges":14,"roars":3,"jumps":8,"metres":410}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 0 s) {"fellAt":[7,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       16s fell: {"at":[7.4,52.8,8.4],"health":"0/285","alive":false,"level":6,"coins":253,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (265 s played in 29 s) {"metres":113,"level":8} {"steps":8045,"swings":43,"casts":25,"dodges":15,"roars":6,"metres":610}
+ok   bell (94 s played in 13 s) {"walked":142,"level":8,"picks":3,"falls":1} {"steps":2854,"swings":2,"casts":4,"jumps":8,"metres":316}
+       323s walked 142 m to the bell
+ok   mirror (59 s played in 9 s) {"walked":168,"level":9,"falls":1} {"steps":1790,"swings":5,"casts":2,"roars":1,"jumps":11,"metres":328}
+       433s walked 168 m to the mirror
+ok   pup (105 s played in 18 s) {"metres":420,"rode":275,"rodeFor":16} {"steps":3187,"swings":9,"casts":5,"dodges":4,"roars":2,"jumps":5,"metres":929}
+ok   tower (115 s played in 18 s) {"walked":402,"level":10,"falls":1} {"steps":3493,"swings":15,"casts":4,"dodges":2,"roars":1,"jumps":8,"metres":623}
+       641s walked 402 m to the tower
+ok   captain (48 s played in 8 s) {"night":3,"level":10,"flameLow":1,"lit":true} {"steps":1461,"swings":1,"casts":1,"jumps":4,"metres":450}
+ok   dragon (132 s played in 23 s) {"tries":1,"level":10,"weapon":"Mason's Maul"} {"steps":3993,"swings":48,"casts":8,"dodges":2,"heavies":1,"roars":1,"jumps":7,"metres":1261}
+
+robot (keys): 15 of 15 legs, 18 min of play in 3.0 min
