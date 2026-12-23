@@ -2,15 +2,14 @@
 paths:
   - "frontend/tests/**"
   - "frontend/scripts/**"
-  - "frontend/src/**/*.test.js"
-  - "frontend/src/**/*.test.jsx"
+  - "frontend/src/**/*.test.*"
 ---
 # Tests and probes
 
 **Test what the game does, never how its code reads.** A test that opens a source file and matches text breaks on every
-rewrite and has caught nothing a player saw. A rule about code belongs in `eslint.config.js`.
+rewrite and has caught nothing a player saw. A rule about code belongs in `oxlint.config.ts`.
 
-- **Logic** (`*.test.js`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
+- **Logic** (`*.test.ts`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
   module and step the real loop (`tests/gates/_r3f.jsx`, a stepped clock) rather than mocking it.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. `full.yml` runs them all on main on a real GPU. A
   landing waits for the groups named in `ci.yml`: add a spec there only if the game is not playable when it fails, it is

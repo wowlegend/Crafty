@@ -30,7 +30,7 @@ describe('opening and folding the kite', () => {
     for (let i = 0; i < 20; i++) stepTravel(down, f({}));
     expect(stepTravel(down, f({ grounded: true })).closed).toBe('landed');
     const wall = flying();
-    for (let i = 0; i < 10; i++) movedTravel(wall, 0.05, 1 / 60);
+    for (let i = 0; i < 10; i++) movedTravel(wall, { x: 0, y: 0, z: -0.01 }, { x: 0, y: 0, z: -0.3 }, 1 / 60);
     expect(stepTravel(wall, f({})).closed).toBe('wall');
     expect(travelPose.mode).toBe(null);
   });

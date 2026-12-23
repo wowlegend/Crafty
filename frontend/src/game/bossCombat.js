@@ -34,6 +34,7 @@ export function createBossCombat() {
     // Higher over its ground than a ground fighter reaches (render/BossEntity.jsx writes it every frame).
     airborne: false,
     position: point(),
+    yaw: 0,
     // Head, chest, hips: where the melee cone looks for it.
     hitPoints: [point(), point(), point()],
     move: null,
