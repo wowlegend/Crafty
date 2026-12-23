@@ -152,6 +152,6 @@ export function createGrassNodeMaterial(textures) {
     return c.mul(mix(float(1), select(vBlade.z.greaterThan(0.5), mix(float(1), grain, smoothstep(0.6, 0.7, vBlade.y)), rib), near));
   };
   const material = new CoverNodeMaterial('grass', place, paint);
-  material.userData = { u, slots, eye };
+  material.userData = { u, slots, eye, leafy: true };
   return material;
 }
