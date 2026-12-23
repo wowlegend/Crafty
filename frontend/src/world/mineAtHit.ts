@@ -2,7 +2,7 @@
 // hands the worker's posts in; the rest lives here so the unit suite drives the same function the verb router calls
 // (tests/gates/build-tools-table-gates.test.jsx, tests/gates/build-tools-worker-gates.test.js).
 import { useGameStore } from '../store/useGameStore.jsx';
-import { blockForId } from './blockIds.ts';
+import { blockForId, type BlockName } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.ts';
@@ -20,7 +20,7 @@ type PlayBreak = (at: Point, block: number) => void;
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.ts), with one
  *  inventory write per kind of block, not per block. */
 function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
-    const counts = new Map<string, number>();
+    const counts = new Map<BlockName, number>();
     for (const b of broken) {
         const blockName = blockForId(b.blockType);
         if (blockName) counts.set(blockName, (counts.get(blockName) || 0) + 1);

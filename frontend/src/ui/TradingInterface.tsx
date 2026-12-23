@@ -5,7 +5,7 @@ import type { GameState } from '../store/gameState.ts';
 import { useGameSounds } from '../SoundManager.jsx';
 import { Button, RarityPips, Slot, Coin } from './primitives/index.ts';
 import { useT } from '../i18n/i18n.ts';
-import { getItemRarity } from '../data/items.js';
+import { getItemRarity, type ItemName } from '../data/items.ts';
 import { consumeEffect } from '../game/consumables.ts';
 import { sellable } from '../game/merchant.ts';
 import { spares, CRATE_PRICE } from '../game/crates.ts';
@@ -17,7 +17,7 @@ import { entityName } from '../game/creatureName.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
 
 /** What the merchant sells. The coins come from surviving nights; what they buy is drunk from the bag. */
-const WARES = [{ item: 'Health Potion', cost: 12 }, { item: 'Mana Potion', cost: 10 }];
+const WARES: readonly { item: ItemName; cost: number }[] = [{ item: 'Health Potion', cost: 12 }, { item: 'Mana Potion', cost: 10 }];
 
 function Ware({ item, note, price, have, short = false, children, testId }: {
   item: string; note?: string | null; price: number; have: number; short?: boolean; children: ReactNode; testId: string;
@@ -49,7 +49,7 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
     playPickup();
     say(true, t('trade.bought', { item: itemName(t, item), price: cost }));
   };
-  const sell = (row: { item: string; price: number }, n: number) => {
+  const sell = (row: { item: ItemName; price: number }, n: number) => {
     let sold = 0;
     while (sold < n && s.sellToMerchant(row.item)) sold++;
     if (!sold) return;

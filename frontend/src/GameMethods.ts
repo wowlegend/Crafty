@@ -4,6 +4,7 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { ShipDoor } from './ship/ship.ts';
@@ -17,7 +18,7 @@ export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
 export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
-type Tint = string | number | Color;
+export type Tint = string | number | Color;
 
 interface Methods {
   // systems/CombatSystem.jsx
@@ -41,7 +42,7 @@ interface Methods {
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
-  spawnLootDrop(item: string, xp: number, pos: Triple | null): void;
+  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
   grantXP(amount: number, reason?: string): void;
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
@@ -80,7 +81,7 @@ interface Methods {
   /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
   blowLanded(mob: Mob): void;
   /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
-  riftLoot(item: string): void;
+  riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts
