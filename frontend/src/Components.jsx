@@ -33,6 +33,7 @@ import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
 import { isSwimming, isDiving, swimVelocity, openWaterVelocity, SWIM_SPEED } from './game/swim.js';
 import { openWaterFace, sayHowToSwim } from './world/openWater.ts';
+import { SEA_LEVEL } from './world/oceanProfile.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
@@ -162,6 +163,7 @@ export const Player = ({ isWorldBuilt }) => {
   const wetRef = useRef({ at: -9, stroke: 0 }); // when the body last swam, and its last stroke: the sounds of getting in and of swimming
   const haulRef = useRef(0);            // until when wet feet haul up a steep bank, performance.now()/1000 (game/grounding.js)
   const haulsRef = useRef(false);       // whether the controller is set to climb one
+  const underRef = useRef(false);       // whether the player's eye was last left under open water (store.submerged)
   const planarVelRef = useRef({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
   const lastGroundedAtRef = useRef(0);     // W4 coyote-time: performance.now()/1000 of the last grounded frame
   const lastJumpPressRef = useRef(null);   // W4 jump-buffer: performance.now()/1000 of the last jump-intent rising edge
@@ -260,7 +262,7 @@ export const Player = ({ isWorldBuilt }) => {
     return () => {
       clearPlayerPoint();
       resetTravel(travelRef.current);
-      useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
+      useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null, submerged: false });
     };
   }, []);
 
@@ -1097,11 +1099,13 @@ export const Player = ({ isWorldBuilt }) => {
     // Freeze player in sky until world is built to prevent falling through floor
     if (!isWorldBuiltRef.current) {
       resetTravel(travelRef.current);
+      underRef.current = false;
       rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     } else if (!spawnPosSet.current || useGameStore.getState().resumeSpawn) {
       resetTravel(travelRef.current); // a load in flight lands on its feet
+      underRef.current = false; // and one under water, or a rise from a death there, waits in the air
       const store = useGameStore.getState();
       // 0. a LOADED save (the World Manager's Load, or the context-loss reload) stands the player where they were saved,
       //    once that column's colliders exist (game/spawnPlacement.js resolveResumeSpawn); a load in play enters here too,
@@ -1388,20 +1392,22 @@ export const Player = ({ isWorldBuilt }) => {
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
     // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or else the sea's or a river's.
     // The body's own lower end is what the water holds, whatever shape it wears. Nobody dives in a mission's room: its doors
-    // open to the height the water is called to.
+    // open to the height the water is called to. A hull overhead (the ship's, a kinematic body) is no roof: the sea is under it.
     const roomFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
     const waterFace = roomFace ?? (aboard ? null : openWaterFace(currentTrans.x, currentTrans.y, currentTrans.z,
-      (up) => !!world.castRay(new rapier.Ray(currentTrans, UP), up, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, rigidBodyRef.current, filterPredicate)));
+      (up) => !!world.castRay(new rapier.Ray(currentTrans, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, rigidBodyRef.current, filterPredicate)));
     const swimCapsule = rigidBodyRef.current.collider(0);
     const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
-    const swimming = waterFace !== null && isSwimming(feetY, waterFace, isGrounded);
-    const diving = swimming && roomFace === null && isDiving(feetY, waterFace);
+    // A wave over ground that stands clear of the resting sea (a pier, the ice) washes past and lifts nobody off it.
+    const swimming = waterFace !== null && isSwimming(feetY, isGrounded && roomFace === null ? Math.min(waterFace, SEA_LEVEL) : waterFace, isGrounded);
+    const dives = roomFace === null && !mounted; // a rider looks down at the water all the time, and a mount keeps its head out
+    const diving = swimming && dives && isDiving(feetY, waterFace);
     if (swimming) {
       const wet = wetRef.current, play = useGameStore.getState().playSpatialSound;
       if (nowSec - wet.at > 1) { // a wave that sets the feet down for a moment is no second splash
         play?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
         wet.stroke = nowSec;
-        if (roomFace === null) sayHowToSwim();
+        if (dives && isLocked) sayHowToSwim();
       } else if (!diving && nowSec - wet.stroke > STROKE_S && Math.hypot(planarVelRef.current.x, planarVelRef.current.z) > 2) {
         play?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1.4, 0.35);
         wet.stroke = nowSec;
@@ -1484,8 +1490,8 @@ export const Player = ({ isWorldBuilt }) => {
     const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
     if (swimming) {
       const hop = isLocked && !dodge.isActive && !!input.jump;
-      velocityY.current = roomFace !== null ? swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt)
-        : openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt);
+      velocityY.current = dives ? openWaterVelocity(velocityY.current, feetY, waterFace, hop, isLocked && input.moveF ? camera.getWorldDirection(_look).y : 0, bodyDt)
+        : swimVelocity(velocityY.current, feetY, waterFace, hop, bodyDt);
       if (hop && !diving) { setIntent('jump', false); lastJumpPressRef.current = null; } // held under water, it is the way up
     } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
@@ -1562,10 +1568,10 @@ export const Player = ({ isWorldBuilt }) => {
     if (mounted && !dodge.isActive && !trip?.on) {
       camera.rotation.order = 'YXZ';
       const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, bodyDt);
-      const wade = swimming ? SWIM_SPEED : 1;
-      desiredVelX = v.x * wade;
-      desiredVelZ = v.z * wade;
-      planarVelRef.current = dodgeBurst(v.x, v.z);
+      const pace = swimming ? SWIM_SPEED : 1;
+      desiredVelX = v.x * pace;
+      desiredVelZ = v.z * pace;
+      planarVelRef.current = dodgeBurst(desiredVelX, desiredVelZ);
     }
     if (trip?.on) {
       // A dodge in the air slips the kite sideways, with the roll's own i-frames.
@@ -1657,7 +1663,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     const time = state.clock.elapsedTime;
     let bobOffset = 0;
-    if (isGrounded && horizontalSpeed > 1) {
+    const walks = isGrounded && !swimming; // a diver on the bed takes no steps
+    if (walks && horizontalSpeed > 1) {
       bobOffset = Math.sin(time * 15) * EYE_BOB_M * motion;
     }
 
@@ -1666,7 +1673,7 @@ export const Player = ({ isWorldBuilt }) => {
     {
       const sStore = useGameStore.getState();
       const px = camera.position.x, pz = camera.position.z;
-      if (isGrounded && horizontalSpeed > 1.2) {
+      if (walks && horizontalSpeed > 1.2) {
         const stride = Math.max(0.28, 0.42 - horizontalSpeed * 0.01); // faster -> quicker steps
         if (time - lastStepRef.current > stride) {
           lastStepRef.current = time;
@@ -1674,7 +1681,7 @@ export const Player = ({ isWorldBuilt }) => {
           sStore.playSpatialSound?.(`footstep:${t}`, [px, camera.position.y, pz], 1, 5);
         }
       }
-      if (isGrounded && !prevGroundedRef.current) { // landing edge -> a firmer footstep
+      if (walks && !prevGroundedRef.current) { // landing edge -> a firmer footstep
         const t = aboard ? 'wood' : footstepTypeAt(px, pz);
         sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
@@ -1798,9 +1805,7 @@ export const Player = ({ isWorldBuilt }) => {
       markFollowView(true);
     }
 
-    // Whether the eye is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) change with it.
-    const submerged = waterFace !== null && camera.position.y < waterFace;
-    if (submerged !== store.submerged) useGameStore.setState({ submerged });
+    underRef.current = waterFace !== null && camera.position.y < waterFace;
 
     // Defensive camera pitch clamp to prevent gimbal lock or out-of-bounds rotation
     camera.rotation.order = 'YXZ';
@@ -1840,7 +1845,11 @@ export const Player = ({ isWorldBuilt }) => {
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
     shotEnd(state.camera);
-    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
+    // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) go by
+    // it. The title's and a film's are not, wherever the player's own eye is.
+    const { submerged, missionShot, beastFormActive } = useGameStore.getState(), filmed = !!missionShot || titleViewOn();
+    if (submerged !== (underRef.current && !filmed)) useGameStore.setState({ submerged: !submerged });
+    if (handsRef.current) handsRef.current.visible = !beastFormActive && !filmed && !ship?.seenFromOutside();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.

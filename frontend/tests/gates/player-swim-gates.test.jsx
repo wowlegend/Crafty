@@ -46,7 +46,9 @@ const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
 const { SEA_LEVEL } = await import('../../src/world/oceanProfile.js');
 const { FLOAT_DEPTH } = await import('../../src/game/swim.js');
-const { sea, seaFaceAt } = await import('../../src/world/seaFace.ts');
+const { sea, seaFaceAt, rideSwell } = await import('../../src/world/seaFace.ts');
+const { freezeSea, stepIce, resetIce, ICE_TOP } = await import('../../src/arms/iceWalk.ts');
+const { mount, dismount } = await import('../../src/pets/ride.ts');
 const { surfaceBlockUnderfoot } = await import('../../src/world/climate.js');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { loadTerrainWorker, workerVerbIo } = await import('../_support/terrainWorker.js');
@@ -214,6 +216,90 @@ it('a sealed room on the bed stays dry', () => {
   run(2);
   expect(feet() - bed, 'it stands on the bed').toBeLessThan(1.6);
   expect(useGameStore.getState().submerged).toBe(false);
+});
+
+it('the sea is as wet under the ship as beside her', () => {
+  dropIn(SEA, { yaw: SEAWARD });
+  const keel = SEA.x - 14;
+  const hull = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(keel, SEA_LEVEL, SEA.z));
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(4.6, 1.2, 2.35), hull);
+  look(SEAWARD, 0.9);
+  setIntent('moveF', true);
+  run(1.2);
+  look(SEAWARD, 0.2);
+  let under = 0;
+  for (let i = 0; i < 180; i++) {
+    frame();
+    if (Math.abs(at().x - keel) > 4) continue;
+    under++;
+    expect(useGameStore.getState().submerged, `dry at ${JSON.stringify(at())}`).toBe(true);
+  }
+  expect(under, 'SETUP: the diver never went under her').toBeGreaterThan(20);
+});
+
+it('a rider who looks down is not taken under', () => {
+  dropIn(SEA, { yaw: SEAWARD });
+  mount('mother', SEAWARD);
+  look(SEAWARD, 0.7);
+  setIntent('moveF', true);
+  run(2);
+  dismount();
+  expect(depth()).toBeLessThan(FLOAT_DEPTH + 0.4);
+});
+
+it("a storm's waves wash over a pier and lift nobody off it", () => {
+  rideSwell(true);
+  waving = true;
+  sea.storm = 1;
+  const pier = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(5, 1, 5).setTranslation(SEA.x, SEA_LEVEL - 1, SEA.z), pier);
+  dropIn(SEA);
+  let wave = 0, high = 0;
+  for (let i = 0; i < 40 * 60; i++) { frame(); wave = Math.max(wave, depth()); high = Math.max(high, feet() - SEA_LEVEL); }
+  rideSwell(false);
+  sea.storm = 0;
+  expect(wave, 'SETUP: no wave would float a swimmer').toBeGreaterThan(1);
+  expect(high).toBeLessThan(0.1);
+});
+
+it('a sea frozen round a swimmer leaves them room, and they climb out onto the ice', () => {
+  const physics = { world: h.world, rapier: RAPIER };
+  dropIn(SEA);
+  freezeSea(SEA.x, SEA.z, 8);
+  const icy = (sec) => { for (let i = 0; i < sec * 60; i++) { frame(); stepIce(physics, { ...at(), y: feet() }, false); } };
+  icy(0.5);
+  setIntent('moveF', true);
+  icy(1.5);
+  setIntent('jump', true);
+  icy(0.3);
+  setIntent('moveF', false);
+  icy(0.5);
+  const over = feet() - ICE_TOP;
+  resetIce(physics);
+  expect(over, `at ${JSON.stringify(at())}`).toBeCloseTo(0.05, 1);
+});
+
+it('a save made on the sea bed rises to the air, and only the drawn view says it is under water', () => {
+  const bed = surfaceBlockUnderfoot(SEA.x, SEA.z).surfaceY + 1;
+  useGameStore.setState({ resumeSpawn: { x: SEA.x, y: bed + 0.95, z: SEA.z } });
+  render(<Player isWorldBuilt />);
+  setActive(true);
+  run(1);
+  const wet = () => useGameStore.getState().submerged;
+  expect(wet()).toBe(true);
+  useGameStore.setState({ missionShot: { id: 'x', at: t * 1000, cuts: [{ ms: 500, from: { x: 0, y: 60, z: 0 }, look: { x: 1, y: 60, z: 0 } }] } });
+  frame();
+  expect(wet(), 'a film over the land is drawn as from under the sea').toBe(false);
+  useGameStore.setState({ missionShot: null });
+  frame();
+  expect(wet()).toBe(true);
+  useGameStore.setState({ resumeSpawn: { x: SHALLOWS.x + 4000, y: 60, z: 0 } }); // a load whose ground has not come yet
+  frame();
+  expect(wet(), 'the wait for a loaded world is spent under water').toBe(false);
+  useGameStore.setState({ resumeSpawn: { x: SEA.x, y: bed + 0.95, z: SEA.z } });
+  run(9);
+  expect(depth()).toBeCloseTo(FLOAT_DEPTH, 1);
+  expect(wet()).toBe(false);
 });
 
 it('two quick presses at the water hop, and do not throw the kite open an arm over it', () => {

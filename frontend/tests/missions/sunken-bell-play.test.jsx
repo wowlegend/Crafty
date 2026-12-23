@@ -181,6 +181,7 @@ describe('the Sunken Bell, start to finish', () => {
     expect(jumped).toBe(true);
     expect(p.hurts.length).toBe(1);
     const it = warden.position;
+    goTo(-2.5, -20.5); // within a swing of it
     const told = [];
     p.store.setState({ addNotification: (key) => { told.push(key); } });
     const slips = () => told.filter((key) => key === 'mission.bell.said.crust').length;
