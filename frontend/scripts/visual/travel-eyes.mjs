@@ -71,7 +71,7 @@ async function main() {
     const ground = typeof y === 'number' ? y : y?.y ?? 50;
     await page.evaluate((s) => { window.__frameMs = s; }, 1000 / Number(arg('--fps', '20')));
     await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [[x, ground + up, z], heading]);
-    await frames(page, 2); // the frame that still stands on the old ground would spend the press on a jump
+    await frames(page, 6); // past the coyote time, in which a press is still the old ground's jump
     if (!process.argv.includes('--walk')) {
       await page.keyboard.down('Space');
       await frames(page, 2);

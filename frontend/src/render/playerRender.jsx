@@ -234,6 +234,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
 
   const swayRef = useRef();
   const leftHoldsRef = useRef(false);
+  const offItemRef = useRef(null);
   const sway = useMemo(() => makeSway(), []);
   // Each hand's own bones and clips (render/handModel.jsx), stepped below.
   const fingers = useRef({ right: null, left: null }).current;
@@ -422,7 +423,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         _elbow.set(ELBOW[0] * anchors.k.x, ELBOW[1] * anchors.k.y, ELBOW[2]).sub(hand.position).applyQuaternion(_qb.copy(hand.quaternion).invert());
         fingers.right.aim(_elbow, hold.aim);
       }
-      if (fingers.left) fingers.left.step(dtW, lineHand.k > 0 || travelPose.mode === 'glide' ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
+      const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
+      if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
+      if (fingers.left) fingers.left.step(dtW, onLine ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.
       if (slashRef.current) {
@@ -469,7 +472,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
             <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
           </mesh>
         )}
-        {holdsBlock && <HeldBlock blockId={selectedBlock} />}
+        <group ref={offItemRef}>{holdsBlock && <HeldBlock blockId={selectedBlock} />}</group>
       </group>
     </group>
   );
