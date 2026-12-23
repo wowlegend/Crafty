@@ -310,12 +310,6 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const l = kit.me();
       return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 26 ? 'mission.rift.go.beam' : null;
     },
-    mark() {
-      const r = record();
-      if (!site() || !r.heard || r.seen) return null;
-      const w = kit.world({ x: BEAM.x, h: 0, z: BEAM.z });
-      return { x: w.x, z: w.z, key: 'compass.rift', hideWithin: 6 };
-    },
     sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
     swing(at: Vector3, dir: Vector3) {
@@ -327,10 +321,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
     bellAhead: (at: Vector3, dir: Vector3) => upThere(at) && (!!aimedAt(at, dir) || !record().run),
     use() {
       if (!upThere(me())) return false;
-      const p = me(), o = offers.map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d)[0];
-      if (o && o.d < STONE_REACH_M + 1) { take(o.q); return true; }
+      const o = nearestStone();
+      if (o) { take(o); return true; }
       return !record().run && request('missions.rift.wake');
     },
+    offer: () => (!upThere(me()) ? null : nearestStone() ? 'act.riftPower' : record().run ? null : 'act.rift'),
     riseAt(fell: Xyz) {
       const y = site() && kit.near(fell, 45) ? footY() : null;
       if (y === null || localOf(fell).h < -8) return null;
@@ -404,6 +399,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
   };
 
+  /** The power's stone a press of Talk would take from here. */
+  function nearestStone(): Offer | null {
+    const p = me(), o = offers.map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d)[0];
+    return o && o.d < STONE_REACH_M + 1 ? o.q : null;
+  }
   /** The one in the middle of the player's view, whose words the screen repeats large. */
   function seenStone(): BoonId | null {
     const e = getState().gameCamera?.matrixWorld.elements;

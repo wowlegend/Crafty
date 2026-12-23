@@ -173,7 +173,8 @@ interface Filled {
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
-  missionCard: { id: string; at: number; vars?: Record<string, string | number> } | null;
+  missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
+  missionShot: import('../missions/shot.ts').MissionShot | null;
   riftPowers: RiftPowers | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;

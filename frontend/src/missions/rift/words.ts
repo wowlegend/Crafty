@@ -3,9 +3,10 @@ import type { Words } from '../types.ts';
 
 export const WORDS: Words = {
   en: {
-    'compass.rift': 'EMBER RIFT {m}m',
+    'act.rift': 'Call the first wave',
+    'act.riftPower': 'Take this power',
     'mission.rift.title': 'The Ember Rift',
-    'mission.rift.heard': 'An island of black rock burns in the sky. Follow EMBER RIFT on the compass.',
+    'mission.rift.heard': 'An island of black rock burns in the sky near home. Step into the light under it.',
     'mission.rift.go.beam': 'step into the light to rise to the island',
     'mission.rift.go.heart': 'touch the burning heart in the middle to call the first wave',
     'mission.rift.card.fell': 'You reached wave {wave}',
@@ -42,9 +43,10 @@ export const WORDS: Words = {
     'rift.boon.bloodthorn': 'Bloodthorn', 'rift.boon.bloodthorn.text': 'Your thorns give you back the health they take.',
   },
   'zh-CN': {
-    'compass.rift': '余烬裂隙 {m}米',
+    'act.rift': '召来第一波',
+    'act.riftPower': '取下这份力量',
     'mission.rift.title': '余烬裂隙',
-    'mission.rift.heard': '天上有一座燃烧的黑石岛。跟着罗盘上的“余烬裂隙”走。',
+    'mission.rift.heard': '家附近的天上有一座燃烧的黑石岛。走进岛下的光里。',
     'mission.rift.go.beam': '走进光柱，升到岛上去',
     'mission.rift.go.heart': '碰一碰正中间燃烧的心，召来第一波',
     'mission.rift.card.fell': '你打到了第 {wave} 波',

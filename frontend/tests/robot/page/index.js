@@ -43,6 +43,7 @@ window.__robot = {
   /** Stand here for `s` seconds, and answer what comes. */
   wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
+  pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
   keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
   at: () => see.body(),
