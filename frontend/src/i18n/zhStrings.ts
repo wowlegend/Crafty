@@ -263,7 +263,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'controls.roar': '狂野之心：咆哮', 'controls.grab': '虚空之手：抓取并投掷', 'controls.snare': '灵缚：束缚与融合',
   'controls.imbue': '元素使：为法术灌注',
   'controls.character': '角色：装备、法术、天赋', 'controls.journal': '日志：任务、成就', 'controls.build': '建造',
-  'controls.talk': '对话（玛拉：锻炉）/ 打开宝箱', 'controls.controls': '操作说明', 'controls.stats': '显示数据',
+  'controls.talk': '对话（玛拉：锻炉）/ 打开宝箱', 'controls.map': '藏宝图', 'controls.controls': '操作说明', 'controls.stats': '显示数据',
   'controls.pause': '设置 / 暂停',
   'controls.group.move': '移动', 'controls.group.combat': '战斗', 'controls.group.aspects': '化身之力', 'controls.group.panels': '面板',
   'controls.short.attack': '攻击', 'controls.short.use': '施法', 'controls.short.character': '角色',

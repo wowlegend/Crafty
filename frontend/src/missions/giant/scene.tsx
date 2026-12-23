@@ -1,5 +1,5 @@
 // scene.tsx — the giant as it is seen. GiantFar is its body, drawn wherever it can be seen from, on the pose the physics
-// holds; GiantScene, mounted on its island, is what stops and carries a player and everything the fight throws about.
+// holds, and near it what stops and carries a player; GiantScene is everything the fight throws about.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -21,6 +21,8 @@ import { CELL, fightSheet, onCell } from './fxArt.ts';
 interface RunProps { run: GiantRun }
 /** How far off its body is fetched and drawn, metres: the whole of the sea it lies in. */
 const SEEN_M = 900;
+/** How near it is solid. */
+const SOLID_M = 170;
 /** The camera takes up this much of the way to the player's body each frame (Components.jsx): what they ride does the same, or it trembles under them. */
 const FOLLOW = 0.85;
 const CROWN = [0, 1, 2, 3] as const;
@@ -28,7 +30,7 @@ const CROWN = [0, 1, 2, 3] as const;
 let body: Promise<GiantBody> | null = null;
 
 export function GiantFar({ run }: RunProps) {
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(false), [close, setClose] = useState(false);
   const wait = useRef(0);
   useFrame(({ camera }) => {
     if (wait.current-- > 0) return;
@@ -36,8 +38,18 @@ export function GiantFar({ run }: RunProps) {
     const s = run.site();
     const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
     if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) setNear(false);
+    if (d < SOLID_M) setClose(true); else if (d > SOLID_M + 40) setClose(false);
   });
-  return near ? <Body run={run} /> : null;
+  return near ? <><Body run={run} />{close && <Ground run={run} />}</> : null;
+}
+
+/** What stops and carries a player: up wherever they are near it, whichever mission has them (the map's X is on its crown). */
+function Ground({ run }: RunProps) {
+  const { world, rapier } = useRapier();
+  useEffect(() => run.attach(world as never, rapier as never), [run, world, rapier]);
+  // The player's loop moves what they stand on; where it returned early (dead, a panel up), this does.
+  useFrame((state, delta) => { stepCarriers(state.clock.elapsedTime, worldDelta(delta)); });
+  return null;
 }
 
 function Body({ run }: RunProps) {
@@ -116,8 +128,9 @@ function Treasure({ run }: RunProps) {
     const sink = f && !won ? Math.min(1, taken.current + dt * 0.55) : 0;
     taken.current = sink;
     group.current.position.set(c.x, c.y - sink * 2.2, c.z);
-    group.current.visible = sink < 1;
-    mark.current.visible = !f && !won;
+    const mapped = run.mapped(); // the map's own X is there (missions/maps/scene.tsx)
+    group.current.visible = sink < 1 && !mapped;
+    mark.current.visible = !f && !won && !mapped;
     if (out !== lifted) setLifted(out);
   });
   return (
@@ -135,12 +148,8 @@ function Treasure({ run }: RunProps) {
 }
 
 export function GiantScene({ run }: RunProps) {
-  const { world, rapier } = useRapier();
-  useEffect(() => run.attach(world as never, rapier as never), [run, world, rapier]);
   useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   const awake = useGameStore((s) => !!s.giantFight);
   useEffect(() => { if (awake && !run.record().done) preloadEnding(); }, [awake, run]);
-  // The player's loop moves what they stand on; where it returned early (dead, a panel up), this does.
-  useFrame((state, delta) => { stepCarriers(state.clock.elapsedTime, worldDelta(delta)); });
   return <GiantFx run={run} />;
 }

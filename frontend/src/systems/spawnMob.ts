@@ -26,7 +26,8 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { weightedPick } from '../game/spawnWeights.ts';
-import { onGiantsIsle, seaCalm } from '../sea/seaHere.js';
+import { seaCalm } from '../sea/seaCalm.ts';
+import { onGiantsIsle } from '../sea/seaHere.js';
 import { riftCalmHere } from '../missions/rift/here.ts';
 import { surfaceBlockAt } from '../world/climate.js';
 import { net } from '../net/role.ts';
@@ -122,7 +123,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   };
 
   /** Whether a natural source (ambient, boot) is kept from standing a hostile at (x, z): a lit light's ward, or the
-   *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaHere.js). The siege and the kindle are the night's
+   *  calm round the Hearth, held while it is cold and by day while it burns, or the pirate sea and its cove (sea/seaCalm.ts). The siege and the kindle are the night's
    *  own and are never kept out. */
   const wardedFromNature = (store: GameState, x: number, z: number, source: SpawnSource | null) => NATURAL.has(source)
     && (isWarded(x, z, litLights(store)) || seaCalm(x, z)

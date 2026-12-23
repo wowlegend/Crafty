@@ -675,8 +675,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     riftChoosing: false,
     riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
-    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    // chunk's and is not saved: who has her wheel, what the talk key would do about her here (ship/words.ts), and what draws
+    // her.
     ship: null,
+    helm: -1,
     shipState: null,
     shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
@@ -1081,6 +1083,9 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // The panel it is named in (ui/PupNamePanel.jsx).
     showPupName: false,
     setShowPupName: (show) => set({ showPupName: !!show }),
+    // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
+    showSeaMap: false,
+    setShowSeaMap: (show) => set({ showSeaMap: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
     // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
@@ -1606,6 +1611,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
         // A dead player is saved as Respawn would leave them (game/saveSchema.js asRespawned): a refresh on the death
         // screen is not a way back to life where they fell.
+        GameMethods.ship?.mark();
         const built = buildSaveData(get(), { position });
         const data = get().isAlive === false ? asRespawned(built) : built;
         const owned = get()._sessionWorldId;

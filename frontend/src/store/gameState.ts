@@ -242,7 +242,7 @@ interface Filled {
   journey: { to: Line; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;
@@ -260,7 +260,9 @@ interface Filled {
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;
-  shipState: 'wheel' | 'near' | 'board' | null;
+  /** Who has her wheel: a player's id (net/players.ts), -1 for nobody. */
+  helm: number;
+  shipState: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null;
   shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 
   // The night
@@ -435,6 +437,7 @@ interface Takes {
   setShowChestInterface: [show: boolean];
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
+  setShowSeaMap: [show: boolean];
   addControlsCardMs: [ms: number];
   saveActiveWorld: [at: Point];
   /** A save as it was stored, and the slot it is from. */

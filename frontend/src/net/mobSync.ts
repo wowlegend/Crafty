@@ -397,12 +397,14 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const hurt = r.at && m.health < r.health;
       const wound = r.windup > 0;
       const notices = r.at > 0 && !(r.flags & M.aggro) && !!(m.flags & M.aggro);
+      const calm = !(r.flags & M.aggro);
       Object.assign(r, m, { at: wall });
       const e = drawn(r);
       if (!e || e.dyingUntil) continue;
       e.position.set(m.x, m.y, m.z);
       e.rotation = m.rotation;
-      e.isAggro = !!(m.flags & M.aggro);
+      // Lured here and its browser not told yet (untold): it stays so till it is.
+      e.isAggro = !!(m.flags & M.aggro) || (!!e.isAggro && calm && now - (r.roused ?? -Infinity) > 500);
       e.isMoving = !!(m.flags & M.moving);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);

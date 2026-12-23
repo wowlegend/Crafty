@@ -28,3 +28,4 @@ export { ControlsPanel } from '../ControlsPanel.tsx';
 export { CratePanel } from '../crates/CratePanel.tsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
+export { SeaMapPanel } from '../SeaMapPanel.tsx';

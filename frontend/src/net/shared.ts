@@ -12,7 +12,7 @@ import type { GameState } from '../store/gameState.ts';
 
 export const SHARED_STATE = Object.freeze([
   'hearthLit', 'hearthFlame', 'siege', 'shrineHold', 'dawnRush', 'nightCount',
-  'reachedShrines', 'litShrines', 'gameWon', 'missions', 'ship',
+  'reachedShrines', 'litShrines', 'gameWon', 'missions', 'ship', 'helm',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled', 'dragonDying',
   'duel', 'giantFight',
 ] as const satisfies readonly (keyof GameState)[]);
