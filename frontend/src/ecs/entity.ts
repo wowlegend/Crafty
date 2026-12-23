@@ -34,8 +34,9 @@ interface Body extends Marks {
   lastHit: number;
   /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
   knockback: Triple | null;
-  /** The rest of a struck body's slide, in metres; and its hop, from `at`, now (game/mobSlide.ts). */
-  slide?: { x: number; z: number } | null;
+  /** The rest of a struck body's slide, in metres, `hard` where a wall would hurt it; its hop, from `at`; and when a wall last did (game/mobSlide.ts). */
+  slide?: { x: number; z: number; hard?: boolean } | null;
+  slammedAt?: number;
   toss?: { at: number; h: number; ms: number };
 
   // Which list it is on: one of these three, never two (ecs/world.ts)

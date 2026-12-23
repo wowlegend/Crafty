@@ -26,7 +26,7 @@ export const CLOUD_SOFTNESS = 0.08;
 /** Drift, world units per second (x, z). */
 export const CLOUD_WIND: readonly [x: number, z: number] = [3.0, 1.2];
 /** How much of the SUN's light a full cloud removes from the ground under it (0..1). Ambient is untouched. */
-export const CLOUD_SHADOW_STRENGTH = 0.35;
+export const CLOUD_SHADOW_STRENGTH = 0.6;
 
 /** The defaults, as one object — cloudGlsl takes it so a test can drive a value the constants do not hold. */
 export const CLOUD_PARAMS = {
