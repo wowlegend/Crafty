@@ -31,7 +31,7 @@ function castToi(world: RAPIER.World, ray: RAPIER.Ray, maxToi: number, solid: bo
 
 /**
  * (a, b) -> whether a fixed collider (terrain, a placed cell) lies on the segment from a to b ({x, y, z} each). An
- * enemy arrow is stopped by it (game/enemyProjectiles.js). `solid = true`, so a segment starting inside a placed cell's
+ * enemy arrow is stopped by it (game/enemyProjectiles.ts). `solid = true`, so a segment starting inside a placed cell's
  * cuboid is blocked at once; a trimesh is hollow, so one starting inside the ground is blocked where it leaves.
  *   unindexed  () => the colliders made since the last step (placedCells.unindexed), or undefined
  */

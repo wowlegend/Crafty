@@ -13,6 +13,8 @@ export const BLOCK_TYPES = Object.freeze({
     iron: Object.freeze({ color: '#D8AF93', name: 'Iron Ore', texture: 'iron' }),
     coal: Object.freeze({ color: '#2F2F2F', name: 'Coal Ore', texture: 'coal' }),
     sand: Object.freeze({ color: '#DBD3A0', name: 'Sand', texture: 'sand' }),
+    snow: Object.freeze({ color: '#ECEFFB', name: 'Snow', texture: 'snow' }),
+    cactus: Object.freeze({ color: '#4C803F', name: 'Cactus', texture: 'cactus' }),
     cobblestone: Object.freeze({ color: '#7F7F7F', name: 'Cobblestone', texture: 'cobblestone' }),
     flower_red: Object.freeze({ color: '#FF3333', name: 'Red Flower', texture: 'flower', transparent: true }),
     flower_yellow: Object.freeze({ color: '#FFD700', name: 'Yellow Flower', texture: 'flower', transparent: true }),
