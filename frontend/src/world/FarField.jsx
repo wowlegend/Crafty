@@ -26,7 +26,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { farSurfaceAt } from './climate.js';
-import { FarIsles } from '../sea/FarIsles.jsx';
+import { FarIsles } from '../sea/FarIsles.tsx';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import {
