@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { Panel } from '../ui/primitives/index.js';
+import { Icon, Panel } from '../ui/primitives/index.js';
+import { isTouchDevice } from '../input/touchDevice.js';
 import { missionRuns } from './live.js';
 
 const CARD_MS = 9000;
@@ -45,5 +46,24 @@ export function MissionObjective() {
       <span className="font-bold text-text">{t(`mission.${id}.title`)}</span>
       <span className="text-text-muted">{' \u00B7 '}{t(line)}</span>
     </span>
+  );
+}
+
+/** The way to the pirate's map on his sea (ui/SeaMapPanel.tsx): the key that opens it, or on touch a button that does. */
+export function SeaMapButton() {
+  const t = useT();
+  const open = () => useGameStore.getState().setShowSeaMap(true);
+  if (isTouchDevice()) {
+    return (
+      <button type="button" data-touch-btn data-testid="sea-map-open" onClick={open} aria-label={t('maps.chart.title')}
+        className="cut absolute left-3 top-[34%] z-30 flex items-center gap-2 bg-surface/85 text-accent font-display text-sm tracking-wide px-3 min-h-11 pointer-events-auto">
+        <Icon name="map" size={20} />{t('maps.chart.open')}
+      </button>
+    );
+  }
+  return (
+    <div data-testid="sea-map-open" className="absolute right-4 bottom-[212px] z-30 pointer-events-none font-display text-sm tracking-wide text-text" style={{ textShadow: '0 1px 5px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6)' }}>
+      <span className="text-accent">M</span>{' \u00B7 '}{t('maps.chart.open')}
+    </div>
   );
 }

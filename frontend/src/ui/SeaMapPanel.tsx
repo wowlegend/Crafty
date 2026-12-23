@@ -1,0 +1,82 @@
+import React, { useEffect, useRef } from 'react';
+import { Modal, Icon } from './primitives/index.js';
+import { useT } from '../i18n/i18n.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods';
+import { me } from '../net/players.js';
+import { sitesHere } from '../missions/ward.js';
+import { missionRuns } from '../missions/live.js';
+import { joined, sanitize } from '../missions/maps/rules.ts';
+import { SHEET, drawChart, drawSheet, survey, surveyOf, type Labels } from '../missions/maps/chart.ts';
+import type { MapsSite } from '../missions/maps/places.ts';
+
+// The treasure map of the Three Maps (missions/maps/chart.ts draws it): this world's own coast, on as many of the three torn pieces
+// as are won, with the ship and the player on it as they are now. M, Esc, a click beside it or its button folds it up. Its
+// words come with the missions.
+
+/** Seconds the three pieces take to come together, the first time the whole of it is shown. */
+const JOIN_S = 1.7;
+let joinedShown: unknown = null; // the world whose pieces this page has already seen come together
+
+export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => {
+  const t = useT() as (key: string, vars?: object) => string;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const raw = useGameStore((s) => s.missions?.maps);
+  const story = sanitize(raw);
+  const pieces = [story.m1, story.m2, story.m3].filter(Boolean).length;
+  const line = story.done ? t('maps.chart.done', { n: [0, 1, 2, 3, 4].filter((i) => story.hoards & (1 << i)).length })
+    : joined(story) ? t('maps.chart.whole') : pieces ? t('maps.chart.some', { n: pieces }) : t('maps.chart.none');
+
+  useEffect(() => {
+    const out = canvas.current, c = out?.getContext('2d');
+    const site = (sitesHere() as unknown as { maps?: MapsSite } | null)?.maps;
+    if (!out || !c || !site) return undefined;
+    const labels = Object.fromEntries(['cove', 'wreck', 'skull', 'reef', 'sleeper', 'you'].map((k) => [k, t(`maps.chart.${k === 'cove' ? 'home' : k}`)])) as unknown as Labels;
+    // Sharp on any screen, and no bigger than one needs.
+    const px = Math.min(1600, Math.round(out.clientWidth * Math.min(2, window.devicePixelRatio || 1)) || SHEET);
+    out.width = out.height = px;
+    const s = surveyOf(site);
+    survey(s);
+    const sheet = document.createElement('canvas');
+    sheet.width = sheet.height = px;
+    const k = sheet.getContext('2d')!;
+    k.scale(px / SHEET, px / SHEET);
+    drawSheet(k, s, labels);
+    useGameStore.getState().playSpatialSound?.('parchment', [me().x, me().y, me().z], 1, 10);
+    // The page's own clock: the world stands still behind a panel.
+    const from = performance.now(), whole = joined(story), coming = whole && !story.done && joinedShown !== site;
+    if (coming) joinedShown = site;
+    let frame = 0, snapped = !coming;
+    const draw = () => {
+      const at = (performance.now() - from) / 1000, u = Math.min(1, at / JOIN_S), apart = coming ? 120 * (1 - u) ** 3 : 0;
+      if (!snapped && u >= 1) { snapped = true; useGameStore.getState().playSpatialSound?.('mapPiece', [me().x, me().y, me().z], 1, 10); }
+      const h = GameMethods.ship?.hull();
+      c.setTransform(px / SHEET, 0, 0, px / SHEET, 0, 0);
+      drawChart(c, sheet, s, { story, labels, ship: h ? { x: h.x, z: h.z, yaw: h.yaw } : null, me: { x: me().x, z: me().z } }, apart, at);
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+    // The story as it was when the map was opened: nothing changes it while it is up but a friend, and then it is drawn anew.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw, t]);
+
+  return (
+    <Modal testId="sea-map-panel" label={t('maps.chart.title')} className="absolute inset-0 bg-ink/80 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
+      <div className="relative flex flex-col items-center gap-2 max-w-[94vw]">
+        <canvas ref={canvas} data-testid="sea-map" role="img" aria-label={line} onClick={onClose} className="block aspect-square cursor-pointer" style={{ width: 'min(94vw, calc(100dvh - 76px))', filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.65))' }} />
+        <button type="button" aria-label={t('ui.close')} onClick={onClose} data-testid="sea-map-close" className="absolute top-3 right-3 w-11 h-11 grid place-items-center rounded-full bg-ink/70 text-text">
+          <Icon name="close" size={20} className={undefined} />
+        </button>
+        <div className="flex flex-wrap items-baseline justify-center gap-x-4 text-center">
+          <span className="font-display text-base text-text" data-testid="sea-map-line">{line}</span>
+          <span className="text-xs text-text-muted">{t('maps.chart.key')}</span>
+        </div>
+      </div>
+    </Modal>
+  );
+});
+SeaMapPanel.displayName = 'SeaMapPanel';
+
+/** Whether this player has a map to open: the captain has given it, and the story is told here. */
+export const hasSeaMap = (s: { missions?: Record<string, unknown> }) => !!missionRuns().maps && sanitize(s.missions?.maps as never).met;

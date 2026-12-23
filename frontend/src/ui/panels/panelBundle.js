@@ -18,3 +18,4 @@ export { ControlsPanel } from '../ControlsPanel.jsx';
 export { CratePanel } from '../crates/CratePanel.jsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.jsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
+export { SeaMapPanel } from '../SeaMapPanel.tsx';

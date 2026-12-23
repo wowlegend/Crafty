@@ -320,6 +320,7 @@ interface Takes {
   setShowChestInterface: [show: boolean];
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
+  setShowSeaMap: [show: boolean];
   addControlsCardMs: [ms: number];
   saveActiveWorld: [at: Point | null];
 }

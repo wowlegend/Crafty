@@ -1071,6 +1071,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The panel it is named in (ui/PupNamePanel.jsx).
     showPupName: false,
     setShowPupName: (show) => set({ showPupName: !!show }),
+    // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
+    showSeaMap: false,
+    setShowSeaMap: (show) => set({ showSeaMap: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
     // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.

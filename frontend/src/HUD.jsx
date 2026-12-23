@@ -99,6 +99,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The pirate's map, on his sea and once he has given it (missions/hud.jsx).
+function SeaMapSlot() {
+  const Open = useGameStore((s) => (s.missionHere === 'maps' && s.missions?.maps?.met === true ? s.missionViews?.SeaMap : null));
+  return Open ? <Open /> : null;
+}
+
 // The ship's own lines (ship/ShipHud.tsx): her wheel, and how she sails.
 function ShipHudSlot() {
   const Hud = useGameStore((s) => (s.shipState ? s.shipViews?.Hud : null));
@@ -507,6 +513,7 @@ export function HUD({
       <SpineCardSlot />
       <MissionCardSlot />
       {isPointerLocked && gameSystems.isAlive && <ShipHudSlot />}
+      {isPointerLocked && gameSystems.isAlive && <SeaMapSlot />}
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <FishingHudSlot live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}

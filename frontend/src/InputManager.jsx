@@ -23,7 +23,7 @@ function isTextEntry(target) {
   return tag === 'INPUT' && !NON_TEXT_INPUTS.has(String(target.type || 'text').toLowerCase());
 }
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
-const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'Tab', 'KeyG', 'F3']);
+const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyM', 'Tab', 'KeyG', 'F3']);
 
 export function useInputManager(gameState, gameSystems) {
   const [showStats, setShowStats] = useState(false);
@@ -95,13 +95,15 @@ export function useInputManager(gameState, gameSystems) {
       if (live || anyPanelOpen) {
         // B opens Build and H the controls panel, or closes it when it is up. Tab opens Character (gear, spells, talents)
         // and J the Journal (quests, feats), each on its first tab, or closes the group when one of its tabs is up
-        // (ui/panelGroups.js). Each closes every other panel first, from the one list.
+        // (ui/panelGroups.js), and M the treasure map. Each closes every other panel first, from the one list.
         const group = event.code === 'Tab' ? 'character' : event.code === 'KeyJ' ? 'journal' : null;
-        if (group || event.code === 'KeyH' || event.code === 'KeyB') {
+        const map = event.code === 'KeyM' && state.missions?.maps?.met === true; // the pirate's, once there is one
+        if (group || map || event.code === 'KeyH' || event.code === 'KeyB') {
           event.preventDefault();
           event.stopImmediatePropagation();
           let target;
           if (group) target = toggleGroupTarget(group, state);
+          else if (map) target = state.showSeaMap ? null : 'showSeaMap';
           else if (event.code === 'KeyH') target = state.showControls ? null : 'showControls';
           else target = state.showBuildingTools ? null : 'showBuildingTools';
           applyPanelWrites(panelWrites(target), state);
