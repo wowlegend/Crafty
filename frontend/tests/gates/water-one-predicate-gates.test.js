@@ -108,7 +108,7 @@ describe.each(SEEDS)('seed %i: a player standing anywhere inside a shore column 
     send('init', { seed });
     seedClimate(seed);
     columns = [];
-    for (const [surfaceY, list] of pickEdgeColumns(CLASSES, SEA_LEVEL)) {
+    for (const [surfaceY, list] of pickEdgeColumns(CLASSES, SEA_LEVEL, { spacing: 50 })) {
       for (const [x, z] of list) {
         columns.push({ x, z, surfaceY, workerWater: workerVoxel(x, surfaceY + 1, z) === 9, at: positionsIn(x, z) });
       }

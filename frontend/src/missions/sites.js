@@ -57,7 +57,7 @@ const SECTORS = 16;
 const DRY_Y = 34;
 
 /** Open water an island keeps between its own shore and any other, metres. */
-const OFFSHORE_M = 60;
+const OFFSHORE_M = 8;
 
 /** How far from its site any of a plan's land reaches, metres. */
 const reachOf = (plan) => Math.max(Math.abs(plan.box.x0), plan.box.x1, Math.abs(plan.box.z0), plan.box.z1) + plan.blend;
@@ -98,7 +98,7 @@ export function findSite(plan, noise2D, landAt, others) {
       const turn = ((Math.round(Math.atan2(-x, -z) / (Math.PI / 2)) % 4) + 4) % 4;
       const site = { x, z, turn };
       let sum = 0, n = 0, lo = Infinity, hi = -Infinity;
-      // An island looks wider: the shore ramps down past where landAt first says sea.
+      // An island looks wider, so it has open water all round.
       const { box } = plan, blend = plan.blend + (plan.sea ? OFFSHORE_M : 0);
       for (let i = 0; i <= 4; i++) {
         for (let j = 0; j <= 4; j++) {
