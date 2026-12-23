@@ -1,4 +1,4 @@
-// voices.js: the kite's own sounds, synthesized (audio/synthVoices.js's way), added to the bank by the rig's chunk.
+// voices.js: the kite's and the hook's own sounds, synthesized (audio/synthVoices.js's way), added to the bank by the rig's chunk.
 import { limitPeak } from '../audio/headroom.js';
 
 function cloth(ctx, seconds, shape) {
@@ -33,4 +33,20 @@ export const TRAVEL_VOICES = {
     for (const [at, w] of [[0.03, 1], [0.1, 0.7], [0.18, 0.45]]) slaps += w * Math.exp(-Math.pow((t - at) / 0.016, 2));
     return { cut: 0.3 - 0.5 * t, loud: 0.8 * slaps, thump: 0 };
   }),
+  // The line running out: a whip of air, rising, with the reel's quick ticks under it.
+  hookThrow: (ctx) => cloth(ctx, 0.42, (t) => {
+    const whip = Math.exp(-Math.pow((t - 0.05) / 0.035, 2)), run = t > 0.05 ? Math.exp(-(t - 0.05) * 9) : 0;
+    const tick = Math.pow(Math.max(0, Math.sin(2 * Math.PI * (46 - 40 * t) * t)), 12);
+    return { cut: 0.25 + 0.6 * whip, loud: 0.9 * whip + run * (0.18 + 0.5 * tick), thump: 0 };
+  }),
+  // The claw taking hold: a hard knock into stone, a short ring of iron, the line drawn taut.
+  hookBite: (ctx) => cloth(ctx, 0.5, (t) => {
+    const knock = Math.exp(-t * 70), ring = Math.exp(-t * 14), taut = t > 0.05 ? Math.exp(-(t - 0.05) * 16) : 0;
+    const iron = 0.16 * ring * (Math.sin(2 * Math.PI * 1310 * t) + 0.6 * Math.sin(2 * Math.PI * 2087 * t) + 0.35 * Math.sin(2 * Math.PI * 3221 * t));
+    return { cut: 0.55, loud: 1.1 * knock, thump: 0.6 * Math.sin(2 * Math.PI * 105 * t) * Math.exp(-t * 26) + iron + 0.22 * taut * Math.sin(2 * Math.PI * (150 + 420 * t) * t) };
+  }),
+  // Nothing in reach: the reel clicks twice and stays shut.
+  hookMiss: (ctx) => cloth(ctx, 0.16, (t) => ({ cut: 0.6, loud: 0.7 * (Math.exp(-Math.pow((t - 0.012) / 0.005, 2)) + 0.6 * Math.exp(-Math.pow((t - 0.075) / 0.005, 2))), thump: 0 })),
+  // The line let go: a soft pluck and the air closing behind it.
+  hookLoose: (ctx) => cloth(ctx, 0.3, (t) => ({ cut: 0.22, loud: 0.45 * Math.exp(-Math.pow((t - 0.05) / 0.05, 2)), thump: 0.35 * Math.sin(2 * Math.PI * (260 - 300 * t) * t) * Math.exp(-t * 20) })),
 };
