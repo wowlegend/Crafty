@@ -27,6 +27,8 @@ export const TOUCH_STRINGS = {
     'notice.talentsRespec.other': 'Talents now change your Aspects: {n} talent points to spend in Talents',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the Cast button throws your active magic!',
     'villager.greet.talents': 'A storm is brewing. Every level earns a talent point: spend it in Talents!',
+    // A mission's own lines (missions/tower/words.ts).
+    'mission.giant.go.open': 'open the chest', 'mission.giant.go.again': 'open the chest to wake it for a rematch', 'mission.giant.go.treasure': 'take the treasure',
     // The missions' lines (missions/strings.ts, missions/tower/words.ts).
     'mission.open': 'open the chest: tap the prompt',
     'mission.tower.go.out': 'look up at the front door and tap the hook button to catch its edge',
@@ -61,6 +63,7 @@ export const TOUCH_STRINGS = {
     'notice.talentsRespec.other': '天赋现在会改变你的化身之力：有 {n} 个天赋点可在天赋页分配',
     'villager.greet.attack': '你好，旅行者！攻击按钮挥剑，“施法”按钮施放当前法术！',
     'villager.greet.talents': '风暴将至。每升一级获得一个天赋点：到天赋页分配吧！',
+    'mission.giant.go.open': '打开宝箱', 'mission.giant.go.again': '打开宝箱叫醒它，再战一场', 'mission.giant.go.treasure': '拿走宝藏',
     'mission.open': '打开宝箱：点提示',
     'mission.tower.go.out': '抬头看大门，点钩爪按钮勾住门边',
     'mission.tower.card.done.text': '点一下钩爪按钮，它会把你拉向墙壁、平台和任何咬得住的东西。大门开了，高高悬在山谷之上。',
