@@ -41,6 +41,7 @@ const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
+  tickWorldClock(performance.now());
   act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
   hook.rerender({ l: lvl });
   return hook;
@@ -118,6 +119,15 @@ describe('the kill', () => {
     expect(gone, 'the slain dragon was never taken away').toBe(true);
     expect(useGameStore.getState().victoryPending, 'the first kill raised no VICTORY').toBe(true);
     expect(dragonMounted(useGameStore.getState())).toBe(false);
+  });
+
+  it('a menu opened over its death holds the rest of it, and VICTORY', () => {
+    fightAndKill();
+    act(() => { vi.advanceTimersByTime(10000); }); // the world's clock stands still
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: true, victoryPending: false });
+    tickWorldClock(performance.now());
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, victoryPending: true });
   });
 
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {

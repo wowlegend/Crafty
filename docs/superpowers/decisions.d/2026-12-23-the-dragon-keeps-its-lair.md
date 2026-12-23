@@ -15,4 +15,5 @@ nothing had put a dragon in the world, only everything that says there is one.
 **Given up.** The dragon does not heal. It can be worn down over several visits, as it could before by whoever outran it.
 
 **It dies where it is seen.** VICTORY came up on the killing blow and paused the world under it, so nobody saw the first
-dragon fall. It waits for the end of the dragon's death now (`DYING_MS`, about two and a half seconds).
+dragon fall. It waits for the end of the dragon's death now (`DYING_MS`, 2.4 s on the world's clock, so a menu opened over it
+holds both), and the stone that calls the dragon back waits for the same.
