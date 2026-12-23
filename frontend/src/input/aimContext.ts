@@ -8,11 +8,31 @@ import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { swingOrigin } from '../combat/swingOrigin.js';
 import { isPointInCone } from '../combat/cone.js';
+import { canPlayerDamage } from '../combat/targeting.ts';
+import { mobsQuery } from '../ecs/world';
+import type { Mob } from '../ecs/entity.ts';
 import { peekStep, swingShape } from '../game/meleeString.js';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.js';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
 import { net } from '../net/role.ts';
 import { AIM_CONE_RANGE, AIM_CONE_ARC, type ClickAim } from './verbRouter.ts';
+
+const BAND_M = 2.2; // the melee cone (combat/cone.ts) leaves out whatever stands further over or under the swing than this
+const HALF_ARC_COS = Math.cos(AIM_CONE_ARC / 2);
+const _to = new THREE.Vector3();
+/** Whether the gaze is on `p`, which stands down a slope or up a wall from the player. */
+function offLevel(from: Point, dir: Point, p: Point) {
+  if (Math.abs(p.y - from.y) <= BAND_M) return false;
+  const far = _to.subVectors(p, from).length();
+  return far <= AIM_CONE_RANGE && _to.dot(dir) >= far * HALF_ARC_COS;
+}
+/** Whether the gaze is on `p`: on the plane for what is about level with the player, and in space for the rest. */
+const inGaze = (from: Point, dir: Point, p: Point) => isPointInCone(from, dir, p, AIM_CONE_RANGE, AIM_CONE_ARC) || offLevel(from, dir, p);
+
+/** The monsters the player looks at: for the click, the crosshair and the name over a monster (Components.jsx). */
+export function aimedMobs(methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone'>, from: Point, dir: Point): Mob[] {
+  return [...methods.checkMobsInMeleeCone?.(from, dir, AIM_CONE_RANGE, AIM_CONE_ARC) ?? [], ...mobsQuery.entities.filter((e) => canPlayerDamage(e) && offLevel(from, dir, e.position))];
+}
 
 interface Aim {
   camera: THREE.Camera;
@@ -55,16 +75,10 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
 
   // aimedMobDist — nearest mob/boss in the narrow aim cone (pure math; mobs have no colliders)
   let aimedMobDist = Infinity;
-  if (methods.checkMobsInMeleeCone) {
-    for (const m of methods.checkMobsInMeleeCone(playerPos, aimDir, AIM_CONE_RANGE, AIM_CONE_ARC)) {
-      const dx = m.position.x - playerPos.x, dy = m.position.y - playerPos.y, dz = m.position.z - playerPos.z;
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < aimedMobDist) aimedMobDist = d;
-    }
-  }
+  for (const m of aimedMobs(methods, playerPos, aimDir)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(m.position));
   if (store.bossActive && store.getBossPosition) {
     const bp = store.getBossPosition();
-    if (bp && isPointInCone(playerPos, aimDir, { x: bp[0], y: bp[1], z: bp[2] }, AIM_CONE_RANGE, AIM_CONE_ARC)) {
+    if (bp && inGaze(playerPos, aimDir, { x: bp[0], y: bp[1], z: bp[2] })) {
       const dx = bp[0] - playerPos.x, dy = bp[1] - playerPos.y, dz = bp[2] - playerPos.z;
       aimedMobDist = Math.min(aimedMobDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
     }
@@ -74,7 +88,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   // aimed at them digs the ground behind, and the spell places a block there.
   for (const p of net.rivals?.() ?? []) {
     meleeHit ||= isPointInCone(playerPos, lookDir, p, reach, meleeArc);
-    if (isPointInCone(playerPos, aimDir, p, AIM_CONE_RANGE, AIM_CONE_ARC)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(p));
+    if (inGaze(playerPos, aimDir, p)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(p));
   }
 
   const hit = methods.castBuildRay ? methods.castBuildRay() : null;

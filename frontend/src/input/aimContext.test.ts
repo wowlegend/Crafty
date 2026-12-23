@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { damageableInCone } from '../combat/targeting.ts';
+import { ecs, mobsQuery } from '../ecs/world';
 import { net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore';
 import type { Point } from '../types/place.ts';
@@ -8,15 +10,41 @@ import { aimContext } from './aimContext.ts';
 import { reticleState } from './reticle.ts';
 import { routeMouseVerb } from './verbRouter.ts';
 
-/** A player at the origin looking down -z and a little at the ground, which the build ray meets 5 m off. */
-const aim = () => {
+/** A player at the origin looking down -z and a little at the ground, which the build ray meets `toi` metres off. */
+const aim = (pitch = -0.2, toi = 5) => {
   const camera = new THREE.PerspectiveCamera();
-  camera.rotation.x = -0.2;
+  camera.rotation.x = pitch;
   camera.updateMatrixWorld();
-  const ground = { toi: 5 } as BuildHit;
-  return aimContext({ camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), methods: { castBuildRay: () => ground }, now: 0, forcePlace: false }).ctx;
+  const ground = { toi } as BuildHit;
+  return aimContext({
+    camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false,
+    methods: { castBuildRay: () => ground, checkMobsInMeleeCone: (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r ?? 4.5, a ?? 1.6) },
+  }).ctx;
 };
 const friendAt = (...at: Point[]) => { net.rivals = () => at; };
+
+describe('a click at a monster down a slope or up a wall', () => {
+  afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); });
+  const stand = (y: number, z: number, more = {}) => ecs.add({ id: 1, isMob: true, type: 'zombie', health: 100, maxHealth: 100, position: new THREE.Vector3(0, y, z), ...more });
+  const click = (pitch: number, toi: number) => { const ctx = aim(pitch, toi); return [routeMouseVerb(2, ctx), reticleState(ctx)]; };
+
+  it('casts at it, and puts no block on the ground behind', () => {
+    stand(37, -5); // 3.4 m under the swing, 6 m off
+    expect(click(-0.6, 7.5)).toEqual(['cast', 'strike']);
+    ecs.remove(mobsQuery.entities[0]);
+    stand(44, -5);
+    expect(click(0.62, 7.5)).toEqual(['cast', 'strike']);
+  });
+
+  it('is the ground\'s where the ground is nearer, where the player looks past it, and where nothing may hurt it', () => {
+    stand(37, -5);
+    expect(click(-0.6, 4)).toEqual(['place', 'mine']);
+    expect(click(0, 7.5)).toEqual(['place', 'mine']);
+    ecs.remove(mobsQuery.entities[0]);
+    stand(37, -5, { isNPC: true });
+    expect(click(-0.6, 7.5)).toEqual(['place', 'mine']);
+  });
+});
 
 describe('a click at a friend in a friendly battle', () => {
   afterEach(() => { net.rivals = null; });
