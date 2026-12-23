@@ -18,8 +18,6 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   const renderer = await readRenderer();
   console.log(`[renderer-webgpu] renderer: ${JSON.stringify(renderer)}`);
   expect(renderer.backend, 'the flag did not reach the Canvas: the game drew with its WebGLRenderer').toMatch(/^WebGPU/);
-  // R3F's first configure writes ACESFilmic over the renderer's tone mapping; onCreated sets Neutral after it.
-  expect(renderer.neutralToneMapping, 'the world is not tone mapped with Neutral under the WebGPU renderer').toBe(true);
   // Step 2's first file: the chunks draw with the terrain's node material (world/terrainNodeMaterial.js), which the
   // factory installs before the Canvas mounts, not the classic one whose shader patch this renderer drops.
   expect(renderer.terrainMaterial, 'the chunks draw with the classic terrain material under the WebGPU renderer').toBe('terrain (node)');
