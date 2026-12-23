@@ -6,7 +6,8 @@ import {
 } from '../../src/render/cloudField.js';
 import { makeSkyDomeMaterial } from '../../src/render/skyDome.js';
 import { sampleMood } from '../../src/render/mood.js';
-import { STORM_MOOD_BOOST } from '../../src/game/weatherGate.js';
+
+const STORM_MOOD_BOOST = 0.85; // the storm weight the reference tints were measured at
 
 /**
  * THE CLOUD FIELD — one definition for the clouds you see and the shadows they cast (EXTERNAL-BASELINE #5,
@@ -119,7 +120,7 @@ describe('cloudTint — the clouds take the mood, they are not painted white', (
   // A STORM DARKENS THE CLOUDS. The tint keys on the frame's `daylight`, which the storm overlay never touches, so
   // without its own storm term a daytime storm leaves the clouds sunlit white. The reference is MAIN'S OWN TINT, measured on main at
   // 17e06ecd by running its mood.js and cloudField.js (sampleMood(mood) then cloudTint): noon cloud luminance 0.4610 at
-  // mood 0.5, 0.2526 at the storm boost 0.85 (game/weatherGate.js STORM_MOOD_BOOST), 0.1744 at mood 1. Three points
+  // mood 0.5, 0.2526 at 0.85, 0.1744 at mood 1. Three points
   // along the storm's weight, so a wrong darkening CURVE with the right value at one point still fails (rule 3b).
   // Main's mood 0 was 0.7876 against this branch's 0.8059: the calm sky moved, so the band is +-15%, not exact.
   it('a storm darkens the clouds at noon, as main did: within 15% of main\'s tint at three storm weights', () => {

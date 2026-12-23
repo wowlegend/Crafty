@@ -52,6 +52,10 @@ export const STRINGS = {
     'notice.siege.intensifies': 'Night {n} — the siege intensifies. Hold until dawn!',
     'notice.siege.ferocious': 'Night {n} — a ferocious siege descends. Hold until dawn!',
     'notice.siege.relentless': 'Night {n} — a relentless siege howls. Hold until dawn!',
+    // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
+    'notice.tip.loop': 'Build by day, survive the night siege — defeat foes to unlock powerful Aspect abilities.',
+    'notice.tip.goal': "Your goal: journey to the frontier shrines, then shatter the Blight Heart at the world's edge — follow the compass.",
+    'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: a PERFECT dodge staggers it, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
@@ -168,9 +172,6 @@ export const STRINGS = {
     'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
     'panel.questLog': 'Quest Log',
     'panel.controls': 'Controls',
-    // A new player's first notices, and the head of the controls panel (game/onboardingTips.js).
-    'tip.loop': 'Build by day, survive the night siege — defeat foes to unlock powerful Aspect abilities.',
-    'tip.goal': "Your goal: journey to the frontier shrines, then shatter the Blight Heart at the world's edge — follow the compass.",
     'quest.none': 'No active quests. Speak to the warden at the gate.',
     // A hunt's objective and titles (game/questText.js): {mob} is the creature's name in the count's plural form.
     'quest.defeatType': 'Defeat {count} {mob}',

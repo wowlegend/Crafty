@@ -2,7 +2,7 @@ import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
 import { hasPower } from '../travel/powers.js';
-import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+import { ONBOARDING_TIPS } from '../game/onboardingTips.ts';
 import { isTouchUIMode } from '../input/touchDevice.js';
 import { useT } from '../i18n/i18n.js';
 
@@ -51,7 +51,7 @@ export const ControlsPanel = ({ onClose }) => {
         </div>
         <div className="px-5 py-4 overflow-y-auto flex flex-col gap-4">
           <div data-testid="how-to-play" className="flex flex-col gap-2 text-sm text-text">
-            {ONBOARDING_TIPS.map((tip) => <p key={tip.key}>{t(tip.key)}</p>)}
+            {ONBOARDING_TIPS.map((tip) => <p key={tip.text}>{t(tip.text)}</p>)}
             {isTouchUIMode() && TOUCH_HELP.map((key) => <p key={key}>{t(key)}</p>)}
           </div>
           {!isTouchUIMode() && <ControlsList size="lg" />}
