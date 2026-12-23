@@ -1,4 +1,4 @@
-// lookbookState.js — what the game reads of the lookbook probe's seam, and nothing else.
+// lookbookState.ts — what the game reads of the lookbook probe's seam, and nothing else.
 //
 // WHY THE SPLIT. The seam proper (render/lookbookSeam.js: the installer, its validators and the pure helpers behind the
 // probe's readings) is for the probe alone: it installs only for `?lookbook=1`, and a player never runs it. It is its
@@ -11,17 +11,20 @@
 // changes only when a script asks. Every value here is null, false or empty until the installed seam writes it, so a
 // page without `?lookbook=1` reads the ordinary game from this module for as long as it lives.
 
+import type { PerspectiveCamera } from 'three';
+import type { CameraPose, DragonHold, HandHold } from './lookbookSeam.ts';
+
 const LOOKBOOK_PARAM = 'lookbook';
 
-let _pose = null;
-let _handPose = null;
-const _subs = new Set();
+let _pose: CameraPose | null = null;
+let _handPose: HandHold | null = null;
+const _subs = new Set<() => void>();
 // The pose a dragon woken by the seam holds (lookbookSeam.js DRAGON_POSES), or null: a held dragon takes no flight step
 // and starts no attack, so a frame of the fight is the same frame on every run. Read per frame by render/BossEntity.jsx.
-let _dragonHold = null;
+let _dragonHold: DragonHold | null = null;
 
 /** PURE. True only for the exact `lookbook=1` parameter. */
-export function parseLookbookParam(search) {
+export function parseLookbookParam(search: unknown) {
   if (typeof search !== 'string') return false;
   return new URLSearchParams(search).get(LOOKBOOK_PARAM) === '1';
 }
@@ -58,13 +61,13 @@ export function lookbookHandPoseKind() {
 }
 
 /** For useSyncExternalStore: notified on every pose and clear. Returns an unsubscribe function. */
-export function subscribeLookbook(cb) {
+export function subscribeLookbook(cb: () => void) {
   _subs.add(cb);
-  return () => _subs.delete(cb);
+  return () => { _subs.delete(cb); };
 }
 
 /** Pin `camera` to `pose`: position, a level up vector, the look target, the fov, and a rebuilt projection. */
-export function applyLookbookPose(camera, pose) {
+export function applyLookbookPose(camera: PerspectiveCamera, pose: CameraPose) {
   camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
   camera.up.set(0, 1, 0);
   camera.lookAt(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
@@ -76,19 +79,19 @@ export function applyLookbookPose(camera, pose) {
 // before it writes: a refused value never reaches them.
 
 /** Hold `pose` ({ position, lookAt, fov, hands }, already validated) or, with null, hand the camera back; tell subscribers. */
-export function setLookbookPose(pose) {
+export function setLookbookPose(pose: CameraPose | null) {
   _pose = pose;
   for (const cb of _subs) cb();
 }
 
 /** Hold a validated hand pose or, with null, let the hand rig's clock drive again; tell subscribers. */
-export function setLookbookHandPose(handPose) {
+export function setLookbookHandPose(handPose: HandHold | null) {
   _handPose = handPose;
   for (const cb of _subs) cb();
 }
 
 /** Hold the dragon in a pose, or release it with null. No notification: the boss entity reads it per frame. */
-export function setLookbookDragonHold(pose) {
+export function setLookbookDragonHold(pose: DragonHold | null) {
   _dragonHold = pose;
 }
 

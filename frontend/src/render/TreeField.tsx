@@ -2,47 +2,55 @@
 // this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
 // their textures. This module is one lazy chunk, mounted once the world streams.
 import { useEffect, useMemo, useRef } from 'react';
+import type { Camera, Group, Mesh } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import TreeModelsWorker from './trees/treeModels.worker.js?worker';
-import { createForest, LEVEL_AT } from './trees/forest.js';
-import { treePainter } from './trees/treePainter.js';
-import { foliageLayers, foliageTextures } from './trees/foliage.ts';
-import { TREE_KIND } from '../world/treeKinds.js';
-import { loadedTrees } from '../world/loadedTrees.js';
-import { getClimateSeed } from '../world/climate.js';
-import { greatTreesAround } from './trees/greatTrees.js';
-import { useGameStore } from '../store/useGameStore';
-import { skyFrameRef } from './mood.js';
-import { markShadowCastersChanged } from './shadowSchedule.js';
-import { useWebGPUCanvas } from './webgpuCanvas.js';
-import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.js';
+import TreeModelsWorker from './trees/treeModels.worker.ts?worker';
+import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
+import { treePainter, type TreePainter } from './trees/treePainter.ts';
+import type { Grown } from './trees/treeGeometry.ts';
+import { foliageLayers, foliageTextures, type FoliageLayers } from './trees/foliage.ts';
+import { TREE_KIND } from '../world/treeKinds.ts';
+import { loadedTrees } from '../world/loadedTrees.ts';
+import { getClimateSeed } from '../world/climate.ts';
+import { greatTreesAround } from './trees/greatTrees.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { skyFrameRef } from './mood.ts';
+import { markShadowCastersChanged } from './shadowSchedule.ts';
+import { useWebGPUCanvas } from './webgpuCanvas.ts';
+import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.ts';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
 const GREAT_SIGHT = 1100;
 const GREAT_STEP = 48;
 
+/** What the stage asks for, and what it is told back: the leaf and bark layers, or a shape at its three levels. */
+export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind; variant: number };
+export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; grown: Grown[] };
+type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
+interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number }
+
 /** The forest, its shapes and its meshes, driven once a frame. `grow(message)` asks the worker; `told` hears it. */
-export function createTreeStage({ group, webgpu, grow }) {
+export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'add' | 'remove'>; webgpu: boolean; grow: (ask: TreeAsk) => void }) {
   const forest = createForest();
-  const shapes = new Map(); // shape -> its three grown levels, null while the worker grows it
-  const meshes = new Map(); // draw key -> mesh
-  let painter = null, looked = null;
+  const shapes = new Map<string, Grown[] | null>(); // shape -> its three grown levels, null while the worker grows it
+  const meshes = new Map<string, Mesh>(); // draw key -> mesh
+  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null;
   grow({ type: 'layers' });
 
-  function meshOf(d) {
+  function meshOf(d: Draw) {
     let mesh = meshes.get(d.key);
     if (mesh) return mesh;
     if (!shapes.has(d.shape)) {
       shapes.set(d.shape, null);
-      const [kind, variant] = d.shape.split('-');
+      const [kind, variant] = d.shape.split('-') as [TreeKind, string];
       grow({ type: 'shape', kind, variant: Number(variant) });
       // A bare tree that is to come into leaf (missions/mend) has its leaves grown before they are asked for.
       const next = kind === 'coralbare' ? `coral-${variant}` : '';
       if (next && !shapes.has(next)) { shapes.set(next, null); grow({ type: 'shape', kind: 'coral', variant: Number(variant) }); }
     }
-    const grown = shapes.get(d.shape);
+    const grown = shapes.get(d.shape)?.[d.level];
     if (!grown || !painter) return null;
-    mesh = painter.mesh(grown[d.level], d.shadow);
+    mesh = painter.mesh(grown, d.shadow);
     mesh.name = `trees-${d.key}`;
     mesh.frustumCulled = false; // the forest has already asked the view about every tree
     mesh.matrixAutoUpdate = false;
@@ -58,25 +66,25 @@ export function createTreeStage({ group, webgpu, grow }) {
     again() {
       for (const [shape, grown] of shapes) if (!grown) shapes.delete(shape); // each is asked for again as it is next drawn
     },
-    told(message) {
+    told(message: TreeNews) {
       if (message.type === 'layers') painter = treePainter(message.layers, webgpu, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
       else shapes.set(message.shape, message.grown);
     },
-    frame({ camera, loaded, tier, key, now, time }) {
+    frame({ camera, loaded, tier, key, now, time }: StageFrame) {
       const changed = forest.sync(loaded);
       const { x, z } = camera.position, seed = getClimateSeed();
       if (changed || !looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) {
         looked = { x, z, seed };
         forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT), TREE_KIND.great);
       }
-      const cast = forest.deal(camera, key, LEVEL_AT[tier] ?? LEVEL_AT.low, now);
+      const cast = forest.deal(camera, key, LEVEL_AT[tier], now);
       let grew = false;
       for (const d of forest.draws.values()) {
         if (d.shadow && painter?.casts === 'itself') continue;
         const had = meshes.has(d.key);
         if (d.count === 0 && !had) continue;
         const mesh = meshOf(d);
-        if (!mesh) continue;
+        if (!mesh || !painter) continue;
         grew ||= !had;
         painter.fill(mesh, d);
       }
@@ -94,22 +102,23 @@ export function createTreeStage({ group, webgpu, grow }) {
   };
 }
 
-export default function TreeField({ loaded = loadedTrees }) {
-  const group = useRef();
+export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded }) {
+  const group = useRef<Group>(null);
   const webgpu = useWebGPUCanvas();
   const invalidate = useThree((s) => s.invalidate);
-  const stage = useRef(null);
-  const worker = useMemo(() => ({ current: null }), []);
+  const stage = useRef<ReturnType<typeof createTreeStage>>(null);
+  const worker = useMemo<{ current: Worker | null }>(() => ({ current: null }), []);
   useEffect(() => {
     // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
     // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
     // error in one that has answered is one shape's, and costs that shape alone.
+    if (!group.current) return undefined;
     let lost = 0, timer = 0;
-    const hear = (data) => { if (stage.current !== s) return; s.told(data); invalidate(); };
+    const hear = (data: TreeNews) => { if (stage.current !== s) return; s.told(data); invalidate(); };
     const start = () => {
       let came = false;
       const w = (worker.current = new TreeModelsWorker());
-      w.onmessage = ({ data }) => { came = true; hear(data); };
+      w.onmessage = ({ data }: MessageEvent<TreeNews>) => { came = true; hear(data); };
       w.onerror = () => {
         if (came) return;
         w.terminate();
