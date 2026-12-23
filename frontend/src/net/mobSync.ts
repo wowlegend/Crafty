@@ -16,7 +16,7 @@ import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { damageArgsForAttack } from '../game/mobDamage.ts';
+import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
@@ -62,7 +62,7 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
 const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];
@@ -331,7 +331,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         if (r.health > 0) n.health = r.health;
         r.entity = n;
         ecs.add(n);
-      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null))) {
+      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null || e.mission != null))) {
         dropEntity(e);
         r.entity = null;
       }
@@ -502,13 +502,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q, d, id }) {
-      if (!isPlace(p) || !isPlace(q) || !may(from)) return;
-      // A friend's tab from before arrows said whose they are and how hard they hit sends neither.
-      const damage = isNumber(d) ? Math.min(Math.max(d, 0), 500) : 15, archer = isNumber(id) ? id : -1;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, d: damage, id: archer });
+    arrow(from, { p, q, i, d }) {
+      if (!isPlace(p) || !isPlace(q) || !isInt(i) || !isNumber(d) || !(d > 0) || !may(from)) return;
+      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, i, d });
       const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage, id: archer });
+      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: Math.min(d, 500), key: mobLockoutKey({ id: i }) });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
@@ -546,10 +544,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q, a) => {
-    const msg = { t: 'arrow', p, q, d: a.damage, id: a.id } as const;
-    if (host) for (const f of friends()) send(f.id, msg); else send(0, msg);
-  };
+  net.arrow = (p, q, i, d) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q, i, d }); else send(0, { t: 'arrow', p, q, i, d }); };
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });

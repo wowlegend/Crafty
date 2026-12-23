@@ -26,7 +26,7 @@
  * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
-import type { Mob } from '../ecs/entity.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
 import type { FloorAt } from '../game/mobFloor.ts';
@@ -106,7 +106,7 @@ export function damageableInCone(entities: readonly Mob[] | null | undefined, pl
  * (3x damage, 3x lifesteal, zero pierces). Absent/empty excludeIds -> unchanged single-hit behaviour.
  * With `floorAt` (the store's getMobFloor) one behind a wall is out of reach, however near.
  */
-export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<number> | null = null, floorAt: FloorAt | null = null): Mob | null {
+export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null, floorAt: FloorAt | null = null): Mob | null {
   let best: Mob | null = null;
   let bestDist = Infinity;
   for (const e of entities || []) {

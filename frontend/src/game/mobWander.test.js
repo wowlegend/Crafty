@@ -9,7 +9,7 @@ import { rollWander } from './mobWander.js';
 // the identical sequence: each mob drew ONE heading and ONE hop length and repeated them for its whole
 // life, and a mob whose second draw fell below 0.3 never moved at all.
 //
-// This was untestable until the logic came out of ai.worker.js, which assigns self.onmessage at module
+// This was untestable until the logic came out of ai.worker.ts, which assigns self.onmessage at module
 // scope so importing it under vitest throws. Every claim about it rested on reading it, and the claim was
 // wrong — which is the same reason the greedy mesher was extracted from terrain.worker.js.
 const SEED = 'capture-ai';

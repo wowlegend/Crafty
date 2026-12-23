@@ -12,6 +12,7 @@ import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.js';
 import { projectileGrounded } from '../game/projectilePhysics.js';
+import { skipWhileHidden } from '../render/matrixWalk.js';
 
 /**
  * HurlSystem — S2-B2-M3: consumes hurlChannel requests and runs the PURE flight/impact core.
@@ -33,6 +34,7 @@ const inGround = (p) => {
 
 export function HurlSystem() {
   const slotsRef = useRef(Array.from({ length: MAX_FLIGHTS }, () => null)); // each { h, color } or null
+  const groupRef = useRef(null);
   const meshesRef = useRef([]);
   const setMesh = useMemo(() => Array.from({ length: MAX_FLIGHTS }, (_, i) => (m) => { meshesRef.current[i] = m; }), []);
   // M7 impact flash: ONE always-mounted additive core, driven transiently (visible/scale/opacity
@@ -125,10 +127,11 @@ export function HurlSystem() {
         if (m) m.visible = false;
       }
     }
+    if (groupRef.current) groupRef.current.visible = fl.t > 0 || slots.some(Boolean);
   });
 
   return (
-    <group>
+    <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
       {/* the M7 impact core — always mounted, visibility/scale/opacity driven transiently */}
       <mesh ref={flashMeshRef} visible={false}>
         <sphereGeometry args={[0.55, 12, 12]} />
