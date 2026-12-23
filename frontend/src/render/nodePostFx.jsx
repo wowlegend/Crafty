@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
-  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
+  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, max, mix, clamp, step, select, nodeObject,
   toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
@@ -40,10 +40,13 @@ export function hueSaturationNode(color, saturation) {
 
 /** BrightnessContrastEffect, on the sRGB-encoded colour: postprocessing 6.39.6 gives that effect an sRGB inputColorSpace,
  *  so its EffectPass encodes the linear frame before it and decodes it after (EffectPass's integrateEffect). Applied to
- *  the linear frame instead, its brightness lifts black to about 0.064 linear, and the ink outlines go grey. */
+ *  the linear frame instead, its brightness lifts black to about 0.064 linear, and the ink outlines go grey. A dark grade
+ *  or a strong saturation takes a channel under 0, where both sRGB curves are not a number and the bloom added after them
+ *  is lost: black there is 0 (MoodGradeDriver.jsx does the same for the WebGL chain). */
 export function brightnessContrastNode(color, brightness, contrast) {
   const k = select(contrast.greaterThan(0), float(1).div(float(1).sub(contrast)), float(1).add(contrast));
-  return sRGBTransferEOTF(sRGBTransferOETF(color).add(vec3(brightness.sub(0.5))).mul(k).add(vec3(0.5)));
+  const encoded = sRGBTransferOETF(max(color, vec3(0)));
+  return sRGBTransferEOTF(max(encoded.add(vec3(brightness.sub(0.5))).mul(k).add(vec3(0.5)), vec3(0)));
 }
 
 /** VignetteEffect's default technique. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
