@@ -86,6 +86,10 @@ export function makeHeldSky() {
   return { texture, paint };
 }
 
+let shared = null;
+/** The one sky every held weapon mirrors, in the player's hands and in a friend's. ViewmodelLayer paints it. */
+export const heldSky = () => (shared ??= makeHeldSky());
+
 /** How bright a forged model's own light is, over the bloom's threshold. */
 export const HELD_GLOW = Object.freeze({ emissive: 1.25, glow: 2.4, veil: 0.9 });
 const ICE_GLOW = 0.3;
@@ -120,9 +124,10 @@ function iceMaterials(source) {
 /**
  * What to draw for a forged model (scripts/art/forge): a list of { key, node, geometry, material, order }, where `node` is
  * the name of the part the game may move by itself (a shard, a lid) or '', and `order` the renderOrder. The caller disposes
- * the materials; the geometry and the pictures stay with the file. `at` is each moving part's pivot.
+ * the materials; the geometry and the pictures stay with the file. `at` is each moving part's pivot. `sky` is what they mirror
+ * where the scene has nothing to.
  */
-export function heldParts(gltf, { floor = 0.2 } = {}) {
+export function heldParts(gltf, { floor = 0.2, sky = null } = {}) {
   const parts = [];
   const at = {};
   const own = gltf.scene.name;
@@ -138,6 +143,8 @@ export function heldParts(gltf, { floor = 0.2 } = {}) {
     else if (kind === 'ice') iceMaterials(o.material).forEach((m, i) => put(m, [1, 3, 4][i], `-${i}`));
     else put(paintMaterial(o.material, floor), 0);
   });
+  // A scene with no environment of its own, like the world's, hands the sky to each material.
+  if (sky) for (const { material } of parts) if (material.isMeshStandardMaterial) material.envMap = sky;
   const { light = null } = gltf.scene.userData;
   const drift = [...new Set(parts.map((p) => p.node))].filter((n) => /^shard-/.test(n));
   return { parts, at, light, drift, alive: !!light || drift.length > 0 };

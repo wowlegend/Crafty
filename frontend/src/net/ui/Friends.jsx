@@ -11,17 +11,18 @@
 //
 // React renders on a join or a leave (`version`) and never for a frame: every moving value is read off the friend's
 // record, which the session (net/) moves in place, inside one useFrame a friend.
-import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MobToonMaterial } from '../../render/MobToonMaterial.jsx';
 import { Outlines } from '../../render/Outlines.jsx';
 import { OUTLINE } from '../../render/characterStyle.js';
+import { HeldOutside } from '../../render/HeldOutside.tsx';
+import { heldBlade } from '../../render/heldItems.js';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { beastAvatarParts, formLift, FEET_OFFSET, BEAST_GLOW } from '../../render/beastAvatarParts.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
-import { getItemSlot } from '../../game/equipment.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
@@ -232,58 +233,25 @@ function paintFace(p, { skin, hair, blush }) {
   p.block(B.spine, [0.24, 1.4, 0.265], [0.12, 0.12, 0.06], GOLD, { round: 0.5, top: 1.25 });
 }
 
-/** A tapered four-sided blade along +Z: `wide` across, `thick` through, `length` to where it narrows to its point. */
-function blade(length, wide, thick) {
-  const g = new THREE.LatheGeometry([new THREE.Vector2(0.62, 0), new THREE.Vector2(0.7, 0.06), new THREE.Vector2(0.5, 0.86), new THREE.Vector2(0.001, 1)], 4);
-  g.scale(wide, length, thick);
-  return g.rotateX(PI / 2);
-}
-
-/** What the right hand can hold. The colours are the player's own swords' (render/playerRender.jsx); `arc` is the swing's. */
-const GEAR = {
-  'Stone Sword': { steel: '#8E8C88', guard: '#5C5A58', grip: '#7C4D28', arc: '#D8D4CC' },
-  'Iron Sword': { steel: '#E4EDF6', guard: '#8A9CB0', grip: '#4E2F1D', arc: '#A8DCFF' },
-  'Diamond Sword': { steel: '#5CF2FF', guard: '#FFCA2E', grip: '#4A1F63', arc: '#5CF2FF', glow: 0.35 },
-  sword: { steel: '#D2D6DC', guard: '#A8A8A8', grip: '#7C3F00', arc: '#E8F2FF' },
-};
-const WAND = { arc: '#D8C0FF' };
-const GEAR_KINDS = [...Object.keys(GEAR), 'wand'];
-// A weapon with no look of its own here is still a blade in the hand, never the wand of an empty one.
-const gearIndex = (weapon) => GEAR_KINDS.indexOf(typeof weapon === 'string' && Object.hasOwn(GEAR, weapon) ? weapon : getItemSlot(weapon) === 'weapon' ? 'sword' : 'wand');
-
-function paintGear(p, kind) {
-  const x = -0.5, y = 0.76;
-  const look = GEAR[kind];
-  if (!look) { // empty-handed, a player carries the wand
-    p.block(B.handR, [x, y, 0.14], [0.075, 0.075, 0.84], '#7A5230', { round: 0.45, top: 1.25 });
-    p.block(B.handR, [x, y, 0.55], [0.13, 0.13, 0.1], GOLD, { round: 0.4 });
-    p.block(B.handR, [x, y, 0.68], [0.19, 0.19, 0.19], MAGIC.arcane, { round: 0.36, rot: [0, 0, PI / 4], top: 1.7, foot: 1.1, tone: 0 });
-    return;
-  }
-  p.block(B.handR, [x, y, -0.06], [0.085, 0.085, 0.4], look.grip, { round: 0.4 });
-  p.block(B.handR, [x, y, -0.28], [0.13, 0.13, 0.11], look.guard, { round: 0.45, top: 1.3 });
-  p.block(B.handR, [x, y, 0.19], [0.1, 0.42, 0.09], look.guard, { round: 0.4, top: 1.25 });
-  p.add(blade(1.22, 0.075, 0.16), B.handR, [x, y, 0.2], look.steel, { top: 1.15, foot: 0.72, tone: 0.02 });
-}
+/** Where each fist holds what it holds, from its bone. The models are made for the player's own first-person hands, and a
+ *  storybook body carries them a little larger. */
+const RIGHT_FIST = [0, -0.02 * SCALE, 0.02], LEFT_FIST = [0, -0.34 * SCALE, 0.02];
+const HELD_SIZE = 1.2;
+/** The colour a swing leaves behind: the blade's own, or the wand's. */
+const swingLight = (weapon) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
 
 const paint = (fn, ...args) => { const p = new Painter(); fn(p, ...args); return p.build(); };
 
-// Geometry is kept for the page's life: a friend who drops and rejoins, and a second friend with the same sword, draw it
-// again at no cost. Eight colours by five faces bound it.
+// Geometry is kept for the page's life: a friend who drops and rejoins draws it again at no cost. Eight colours by five
+// faces bound it.
 const bodies = new Map();
 function bodyGeometry(colour, look) {
   const key = `${colour}|${look}`;
   if (!bodies.has(key)) bodies.set(key, { body: paint(paintBody, colour, FACES[look]), face: paint(paintFace, FACES[look]) });
   return bodies.get(key);
 }
-let gearSet = null;
-function gearGeometry() {
-  gearSet ??= {
-    gear: GEAR_KINDS.map((kind) => paint(paintGear, kind)),
-    held: paint((p) => p.block(B.foreL, [0.5, 0.74, 0.22], [0.3, 0.3, 0.3], '#8E6BD8', { round: 0.16, top: 1.3, foot: 0.8 })),
-  };
-  return gearSet;
-}
+let _offBlock = null;
+const offBlock = () => (_offBlock ??= paint((p) => p.block(B.foreL, [0.5, 0.74, 0.22], [0.3, 0.3, 0.3], '#8E6BD8', { round: 0.16, top: 1.3, foot: 0.8 })));
 
 const beasts = new Map();
 /** An element's beast form as one geometry, from the boxes the player's own form is drawn with. */
@@ -334,12 +302,11 @@ function Skinned({ geometry, bones, ink = 0, shadow = false, children, ...props 
 }
 
 /**
- * What a friend is made of, posed by `bones`: the body in `colour` with the face `look`, everything the right hand can
- * hold (all mounted and one shown, so a friend who swaps swords re-renders nothing), and the block in the off hand.
+ * What a friend is made of, posed by `bones`: the body in `colour` with the face `look`, the weapon that `weapon()` names
+ * in its fists, and the block in the off hand.
  */
-export const FriendBody = memo(function FriendBody({ colour, look, bones }) {
+export const FriendBody = memo(function FriendBody({ colour, look, bones, weapon }) {
   const { body, face } = bodyGeometry(colour, look);
-  const { gear, held } = gearGeometry();
   return (
     <>
       <primitive object={bones.root} />
@@ -349,12 +316,8 @@ export const FriendBody = memo(function FriendBody({ colour, look, bones }) {
       <Skinned geometry={face} bones={bones} name="friend-face">
         <MobToonMaterial color="#ffffff" vertexColors />
       </Skinned>
-      {gear.map((geometry, i) => (
-        <Skinned key={GEAR_KINDS[i]} geometry={geometry} bones={bones} ink={OUTLINE.prop.thickness} visible={false} name="friend-gear" userData={{ gear: i }}>
-          <MobToonMaterial color="#ffffff" vertexColors emissive={GEAR[GEAR_KINDS[i]]?.steel ?? '#000000'} emissiveIntensity={GEAR[GEAR_KINDS[i]]?.glow ?? 0} />
-        </Skinned>
-      ))}
-      <Skinned geometry={held} bones={bones} ink={OUTLINE.prop.thickness} visible={false} name="friend-held">
+      <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: bones.list[B.handR], position: RIGHT_FIST }} left={{ bone: bones.list[B.foreL], position: LEFT_FIST }} />
+      <Skinned geometry={offBlock()} bones={bones} ink={OUTLINE.prop.thickness} visible={false} name="friend-held">
         <MobToonMaterial color="#ffffff" vertexColors emissive={MAGIC.arcane} emissiveIntensity={0.35} />
       </Skinned>
     </>
@@ -832,18 +795,18 @@ function Friend({ f }) {
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
   const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '', spell: '' });
   const own = useMemo(() => new THREE.Color(colour), [colour]);
-  const drawn = useRef({ gear: [], lit: [], ink: [], inkPx: [], held: null });
+  const drawn = useRef({ lit: [], ink: [], inkPx: [], held: null });
+  const weapon = useCallback(() => f.weapon, [f]);
   const built = useShadersBuilt(body, bones, null, BONES);
 
   // What the frame turns on and off or tints, found once: the outlines have mounted by a parent's layout effect.
   useLayoutEffect(() => {
-    const d = { gear: [], lit: [], ink: [], inkPx: [], held: null };
+    const d = { lit: [], ink: [], inkPx: [], held: null };
     body.current.traverse((o) => {
       if (!o.isMesh) return;
       if (o.name === 'friend-held') d.held = o;
-      if (o.name === 'friend-gear') d.gear[o.userData.gear] = o;
       if (o.material.userData.rim) d.lit.push(o.material);
-      else { d.ink.push(o); d.inkPx.push(o.material.uniforms.thickness.value); }
+      else if (o.material.uniforms?.thickness) { d.ink.push(o); d.inkPx.push(o.material.uniforms.thickness.value); }
     });
     drawn.current = d;
   }, [colour, look]);
@@ -891,8 +854,6 @@ function Friend({ f }) {
       const { pose } = m, { list } = bones;
       for (let i = 0; i < list.length; i++) list[i].rotation.set(pose[i * 3], pose[i * 3 + 1], pose[i * 3 + 2]);
       list[0].position.set(m.hipX, m.hipY, m.hipZ);
-      const inHand = gearIndex(f.weapon);
-      for (let i = 0; i < d.gear.length; i++) if (d.gear[i]) d.gear[i].visible = i === inHand;
       if (d.held) d.held.visible = f.held === true;
       const light = 1 - 0.5 * m.away;
       for (let i = 0; i < d.lit.length; i++) {
@@ -910,8 +871,7 @@ function Friend({ f }) {
     const a = arc.current;
     a.visible = m.arc > 0.01 && !form;
     if (a.visible) {
-      const kind = GEAR_KINDS[gearIndex(f.weapon)];
-      a.material.color.set((GEAR[kind] ?? WAND).arc);
+      a.material.color.set(swingLight(f.weapon));
       a.material.opacity = 0.85 * m.arc;
       const k = m.arcSpin;
       // The crescent trails its leading end, which angle 0 (+X, the body's left) carries round with the hand.
@@ -1019,7 +979,7 @@ function Friend({ f }) {
     <group name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
-          <FriendBody colour={colour} look={look} bones={bones} />
+          <FriendBody colour={colour} look={look} bones={bones} weapon={weapon} />
         </group>
         <mesh ref={beast} visible={false} castShadow geometry={beastGeometry('fire').geometry}>
           <MobToonMaterial color="#ffffff" vertexColors />
