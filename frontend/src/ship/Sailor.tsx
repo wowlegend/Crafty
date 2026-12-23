@@ -1,9 +1,9 @@
 // Sailor.tsx: the player's own body at the wheel, for the view from behind the ship. It is the traveller their friends see
-// (net/ui/heroBody.tsx), in the cloth they fight in.
+// (render/heroBody.tsx), in the cloth they fight in.
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../net/ui/heroBody.tsx';
+import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../render/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { DECK, HELM } from './shipShape.js';

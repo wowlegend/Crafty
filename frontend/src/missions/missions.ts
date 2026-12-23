@@ -11,7 +11,7 @@ import { registerVoices } from '../audio/SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../store/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
