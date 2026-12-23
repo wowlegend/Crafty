@@ -9,6 +9,8 @@ import { registerVoices } from '../SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { emit, EVENTS } from '../game/eventBus.js';
 import { isCalm } from '../game/vitality.js';
+import { deeds } from '../game/playerDeeds.js';
+import { talkIsTaken } from '../input/talk.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
@@ -31,6 +33,7 @@ import { CatchCard, FishingPrompt, LineGauge } from './hud.jsx';
 const STRAY_M = 5; // walking this far from where the cast was made pulls the line in
 const CARD_MS = 5200;
 const LOOK_S = 0.25;
+const SUPPER = 0.15, SUPPER_XP = 2;
 const XP = Object.freeze({ common: 4, uncommon: 10, rare: 25, epic: 40, legendary: 90, mythic: 200 });
 
 /** The water under (x, z): { depth, fresh }, or null for land or land not here yet. */
@@ -42,7 +45,7 @@ function waterAt(x, z) {
 }
 
 let line = null; // the cast that is out
-let at = null; // where it was made from, and which way: { x, z, dx, dz }
+let at = null; // where it was made from, and which way: { x, y, z, dx, dz }
 let held = false, keyHeld = false, looked = 0;
 let spot = null;
 
@@ -68,7 +71,7 @@ const free = (s) => s.isAlive !== false && !s.beastFormActive && !s.beastChargin
 
 function look() {
   const s = state(), cam = s.gameCamera;
-  return cam && free(s) ? castSpot(cam.position, gaze(cam), waterAt, clear) : null;
+  return cam && free(s) && deeds.grounded ? castSpot(cam.position, gaze(cam), waterAt, clear) : null;
 }
 
 function throwLine(where) {
@@ -76,7 +79,7 @@ function throwLine(where) {
   const water = { depth: where.depth, fresh: where.fresh, night: !s.isDay, storm: (s.weatherMoodBoost ?? 0) > 0.2 };
   line = castLine(where.dist, takeBait(water, Math.random), Math.random);
   const dx = where.x - cam.position.x, dz = where.z - cam.position.z, d = Math.hypot(dx, dz) || 1;
-  at = { x: cam.position.x, z: cam.position.z, dx: dx / d, dz: dz / d };
+  at = { x: cam.position.x, y: cam.position.y, z: cam.position.z, dx: dx / d, dz: dz / d };
   fishPose.cast = line;
   fishPose.from = at;
   useGameStore.setState({ fishing: true, fishPrompt: false, fishCard: null });
@@ -95,20 +98,22 @@ function stop() {
 function pay(caught) {
   const s = state();
   const { book, first, record } = writeCatch(s.fishBook, caught);
-  const coins = caught.coins * (first ? 2 : 1);
+  // The find is what pays: the twentieth of a kind is supper, or a beach would out-earn the nights.
+  const news = first || record;
+  const coins = news ? caught.coins : Math.max(1, Math.round(caught.coins * SUPPER));
   useGameStore.setState({ fishBook: book, fishCard: { id: caught.id, rarity: caught.rarity, cm: caught.cm ?? 0, coins, first, record, flotsam: !!caught.flotsam } });
   s.addCoins?.(coins);
-  s.grantXP?.(XP[caught.rarity] ?? 4, 'Fishing');
+  s.grantXP?.(news ? XP[caught.rarity] ?? 4 : SUPPER_XP, 'Fishing');
   const p = s.gameCamera.position;
   say(['common', 'uncommon'].includes(caught.rarity) ? 'catchSmall' : 'catchGreat', [p.x, p.y, p.z], 1, 12);
   const shown = state().fishCard;
   setTimeout(() => { if (state().fishCard === shown) useGameStore.setState({ fishCard: null }); }, CARD_MS);
 }
 
-/** The rod's button. True when the press was fishing's. */
-function press() {
+/** The rod's button. True when the press was fishing's. `hold`: the button stays down until `release`. */
+function press(hold = true) {
   if (!line) return false;
-  held = true;
+  if (hold) held = true;
   const did = pressLine(line, Math.random);
   if (did === 'hooked') say('strike', floatPlace());
   if (did === 'in') { say('lineIn', floatPlace()); stop(); }
@@ -126,13 +131,14 @@ function step(dt) {
     looked -= dt;
     if (looked <= 0) {
       looked = LOOK_S;
-      spot = getInput().active && !s.fishCard ? look() : null;
+      spot = getInput().active && !s.fishCard && !talkIsTaken(s) ? look() : null;
       if (!!spot !== !!s.fishPrompt) useGameStore.setState({ fishPrompt: !!spot });
     }
     return;
   }
   const p = cam.position;
-  if (Math.hypot(p.x - at.x, p.z - at.z) > STRAY_M || !free(s)) { say('lineIn', floatPlace()); stop(); return; }
+  // A fish already out of the water is caught, whatever comes at its angler.
+  if (line.phase !== 'land' && (Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !free(s))) { say('lineIn', floatPlace()); stop(); return; }
   const what = stepLine(line, held || keyHeld, dt, Math.random);
   if (what && HEARD[what]) say(HEARD[what], floatPlace(), 1, 34);
   if (what && TOLD[what]) s.addNotification?.(TOLD[what], 'info');
@@ -144,11 +150,11 @@ export function installFishing() {
   mergeStrings(FISHING_STRINGS);
   registerVoices(FISHING_VOICES);
   GameMethods.fishing = {
-    press,
+    press: () => press(),
     release: () => { held = false; },
     /** The use key, or the prompt's button: the line's while it is out, and else a cast when water is in reach. */
     use: () => {
-      if (line) return press();
+      if (line) return press(false); // held down, the key itself is watched below
       const where = look();
       if (!where) return false;
       throwLine(where);

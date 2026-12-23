@@ -37,6 +37,7 @@ function floatGeometry() {
 }
 
 function flotsamGeometry(id) {
+  /** @type {[THREE.BufferGeometry, [number, number, number], string][]} */
   const parts = id === 'soggyboot'
     ? [[new THREE.CapsuleGeometry(0.13, 0.26, 4, 10), [0, 0.12, 0.12], '#6B4A2E'], [new THREE.CapsuleGeometry(0.11, 0.3, 4, 10).rotateX(Math.PI / 2), [0, -0.12, -0.06], '#5A3C24'], [new THREE.CylinderGeometry(0.155, 0.155, 0.06, 12), [0, 0.34, 0.12], '#8A6A44']]
     : [[new THREE.CapsuleGeometry(0.13, 0.24, 4, 12), [0, -0.06, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.045, 0.06, 0.2, 10), [0, 0.26, 0], '#3E8E6E'], [new THREE.CylinderGeometry(0.05, 0.045, 0.09, 8), [0, 0.38, 0], '#C99A5E']];

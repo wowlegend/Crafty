@@ -102,10 +102,10 @@ function TravelHint({ live }) {
 }
 
 // Fishing's words (fishing/hud.jsx): the offer to cast, the line's gauge, the catch.
-function FishingHudSlot() {
+function FishingHudSlot({ live }) {
   const views = useGameStore((s) => s.fishViews);
   const near = useGameStore((s) => s.fishPrompt), out = useGameStore((s) => s.fishing), caught = useGameStore((s) => !!s.fishCard);
-  if (!views) return null;
+  if (!views || !live) return null;
   return <PanelBoundary>{near && !out && <views.Prompt />}{out && <views.Gauge />}{caught && <views.Card />}</PanelBoundary>;
 }
 
@@ -474,7 +474,7 @@ export function HUD({
       <SpineCardSlot />
       <MissionCardSlot />
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
-      <FishingHudSlot />
+      <FishingHudSlot live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
