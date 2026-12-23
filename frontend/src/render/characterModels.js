@@ -36,6 +36,11 @@ export const MOB_MODEL_URLS = Object.freeze({
   cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
 });
 
+/** The body of each creature that can be befriended (game/creatureRoster.js), by its type. */
+export const CREATURE_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(
+  import.meta.glob('./models/creature-*.glb', { query: '?url', import: 'default', eager: true }),
+).map(([file, url]) => [file.slice('./models/creature-'.length, -'.glb'.length), url])));
+
 /** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
 export const WARDEN_MODEL_URL = siltwardenUrl;
 
@@ -60,7 +65,7 @@ export function characterModelUrl(entity) {
   if (entity.keeper) return GLOAM_MODEL_URL;
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
-  return MOB_MODEL_URLS[entity.type] || null;
+  return MOB_MODEL_URLS[entity.type] || CREATURE_MODEL_URLS[entity.type] || null;
 }
 
 const cache = new Map();
