@@ -76,6 +76,18 @@ describe('the Shadow Dragon model file', () => {
     }
   });
 
+  it('paints scales that reflect enough of the boss fight\'s dim light to be seen', () => {
+    // The fight's light is the obsidian state's dim red key and fill at every hour (render/mood.js). A typical scale
+    // that reflects 2% of it draws as a hole in the sky, whatever the rim adds at the edge; 4% and up reads as a dark
+    // violet body. The median vertex is the typical scale: the pale horns and belly plates do not lift it.
+    const body = skinned().find((m) => m.name === 'boss-dragon');
+    const col = body.geometry.getAttribute('color');
+    const lum = [];
+    for (let i = 0; i < col.count; i++) lum.push(0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i));
+    lum.sort((a, b) => a - b);
+    expect(lum[lum.length >> 1]).toBeGreaterThanOrEqual(0.04);
+  });
+
   it('carries every clip at its length, and each loop ends on the pose it starts on', () => {
     const byName = Object.fromEntries(gltf.animations.map((a) => [a.name, a]));
     expect(Object.keys(byName).sort()).toEqual(Object.keys(CLIPS).sort());
