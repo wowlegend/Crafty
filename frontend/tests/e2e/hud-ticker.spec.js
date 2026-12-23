@@ -25,7 +25,7 @@ test('the compass follows the camera under the cap and under Unlimited, and the 
     const orig = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (fn) => {
       const stack = new Error().stack || '';
-      const m = stack.split('\n').slice(2).map((l) => (l.match(/\/src\/([\w/.-]+?\.jsx?)/) || [])[1]).find(Boolean) || 'other';
+      const m = stack.split('\n').slice(2).map((l) => (l.match(/\/src\/([\w/.-]+?\.[jt]sx?)/) || [])[1]).find(Boolean) || 'other';
       return orig((t) => { counts[m] = (counts[m] || 0) + 1; fn(t); });
     };
   });
