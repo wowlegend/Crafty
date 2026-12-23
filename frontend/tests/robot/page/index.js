@@ -11,12 +11,12 @@ lendPointerLock();
 // would ever end. Without this door it plays them itself, frame by frame.
 delete Element.prototype.animate;
 
-// Nothing is drawn unless a picture is asked for, from the first frame on: a software renderer is minutes behind after a
-// few frames of the title, and every later call into it waits for them.
-let blind = true;
+// Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels. The
+// title is, since what the game paints once for good (the light on every material) is painted there.
+let blind = false;
 const mute = (gl, names) => { for (const name of names) { const real = gl[name]; gl[name] = function draw(...a) { if (!blind) real.apply(this, a); }; } };
 const GL = window.WebGL2RenderingContext.prototype;
-mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer', 'generateMipmap']);
+mute(GL, ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferiv', 'clearBufferuiv', 'blitFramebuffer']);
 // The land is one BatchedMesh (world/landMesh.js), and that is drawn through an extension.
 const getExtension = GL.getExtension;
 GL.getExtension = function ask(name) {
