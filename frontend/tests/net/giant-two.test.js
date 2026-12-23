@@ -38,7 +38,7 @@ describe('the giant with two in the world', () => {
     for (const undo of w.undo ?? []) undo();
     w.undo = [];
     for (const p of w.both) { p.resume(); p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true, pup: null }); p.go({ x: 0, z: 0 }); }
-    w.host.store.setState({ giantFight: null, missions: { giant: NEW }, gameTime: 100, isDay: true, nightCount: 4 });
+    w.host.store.setState({ gameWon: false, giantFight: null, missions: { giant: NEW }, gameTime: 100, isDay: true, nightCount: 4 });
     await w.seconds(1);
   });
 
@@ -61,6 +61,7 @@ describe('the giant with two in the world', () => {
       expect(record(friend)).toEqual(record(host));
       expect(paid.friend.length - before, `the treasure paid ${paid.friend}`).toBe(1);
       if (both) expect(paid.host).toEqual(paid.friend); else expect(paid.friend.length).toBeGreaterThan(3);
+      if (!both) expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
       expect(friend.bag().Diamond, 'the friend\'s share').toBeGreaterThan(0);
     });
   }

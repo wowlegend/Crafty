@@ -19,7 +19,8 @@ const runOf = (id: string) => missionRuns()[id] as MissionRun as never;
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
   const sun = useGameStore((s) => hasPower('sunstone', s));
-  const won = useGameStore((s) => s.gameWon);
+  // The dragon's own winners were promised their stones before the giant had come (missions/rematch.ts).
+  const won = useGameStore((s) => s.gameWon || (s.missions?.rematch as { told?: boolean } | undefined)?.told === true);
   const at = MISSIONS.find((m) => m.id === id);
   const site = at && missionRuns()[at.id]?.site();
   return (
