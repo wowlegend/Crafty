@@ -64,6 +64,8 @@ const ALLOWED = [
 ].map(([label, code]) => [label, fixture(code, PROBE), fixture(code, SPEC)]);
 
 const inJsdom = fixture('document.exitPointerLock = () => {};', 'tests/gates/x-gates.test.js');
+const waits = ['await vi.waitFor(() => x());', "await screen.findByRole('button');", "await screen.findAllByTestId('a');", 'await waitFor(() => x());'].map((code) => fixture(code, 'tests/gates/x-gates.test.js'));
+const waitsNot = fixture("await whenLoaded(() => screen.queryByRole('button'));\n[1].find((n) => n);", 'src/x.test.js');
 const rawGit = fixture("import { execFileSync } from 'node:child_process';\nexecFileSync('git', ['status']);\n", SPEC);
 
 describe('a no-op stub is banned in a harness that drives a real browser', () => {
@@ -79,6 +81,11 @@ describe('a no-op stub is banned in a harness that drives a real browser', () =>
 
   it('outside those harnesses the ban does not apply: a jsdom gate models what jsdom lacks', () => {
     expect(stubs(inJsdom)).toBe(0);
+  });
+
+  it('a logic test does not wait on the wall\'s clock, and a wait for the import itself is let be', () => {
+    for (const file of waits) expect(ours(file).filter((d) => /busy machine/.test(d.message)), file).toHaveLength(1);
+    expect(ours(waitsNot)).toEqual([]);
   });
 
   it('the e2e override still forbids raw git, which its own options would otherwise drop', () => {

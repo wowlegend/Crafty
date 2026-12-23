@@ -4,6 +4,7 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
 import { getInput, setActive } from '../../src/input/inputState.js';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 // ON TOUCH, A TAP ON A CONTROL REACHES THE CONTROL, WHILE THE WORLD STILL TAKES A TAP ON THE WORLD.
 //
@@ -53,12 +54,10 @@ describe('touch on the controls over the live game, through the real App', () =>
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
-    // The two chunks App asks for later, here first: a busy machine takes longer over them than a query waits.
-    await Promise.all([import('../../src/HUD.jsx'), import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels())]);
     localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
-    fireEvent.click(await screen.findByTestId('title-start'));
+    fireEvent.click(await whenLoaded(() => screen.queryByTestId('title-start')));
     const world = document.createElement('canvas');
     document.body.appendChild(world);
 
@@ -68,7 +67,7 @@ describe('touch on the controls over the live game, through the real App', () =>
     // PRESENCE: the router is live and owns a touch on the world.
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
-    const bag = await screen.findByTestId('touch-bag');
+    const bag = await whenLoaded(() => screen.queryByTestId('touch-bag'));
     // The bag acts on the lift and calls its click off itself (input/touchTap.ts), as Respawn and the lost-context panel do, so
     // what is read of each is what it did. jsdom lays nothing out: every box is the point 0,0.
     act(() => {
@@ -79,15 +78,14 @@ describe('touch on the controls over the live game, through the real App', () =>
     });
 
     await act(async () => { useGameStore.setState({ endingPending: true }); });
-    await act(async () => { await vi.dynamicImportSettled(); });
-    const keep = await screen.findByRole('button', { name: /keep exploring/i });
+    const keep = await whenLoaded(() => screen.queryByRole('button', { name: /keep exploring/i }));
     cancelled.keepExploring = tap(keep);
     await act(async () => { useGameStore.setState({ endingPending: false }); });
 
     // The lost-context panel is a covering surface (ui/panelState.js coveringSurfaceUp), so the router stands down for it
     // before it asks touchOwnership's selector, and the selector's `[aria-modal]` is its second guard.
     await act(async () => { useGameStore.setState({ isWebGLContextLost: true }); });
-    const lostPanel = await screen.findByTestId('context-loss-panel');
+    const lostPanel = await whenLoaded(() => screen.queryByTestId('context-loss-panel'));
     act(() => { tap(lostPanel.querySelector('p'), 0, 0); });
     cancelled.contextLossPanel = !reload.mock.calls.length;
     await act(async () => { useGameStore.setState({ isWebGLContextLost: false }); });
@@ -96,7 +94,7 @@ describe('touch on the controls over the live game, through the real App', () =>
     expect(useGameStore.getState().isAlive, 'SETUP: the lethal hit did not kill').toBe(false);
     // The Player, which drops input at a death, is in the stubbed scene; with it live the router is at its greediest.
     expect(live(), 'SETUP: play went dead at the death, so the router would not route the Respawn touch at all').toBe(true);
-    const respawn = await screen.findByTestId('death-respawn');
+    const respawn = await whenLoaded(() => screen.queryByTestId('death-respawn'));
     act(() => { tap(respawn, 0, 0); });
     cancelled.respawn = !useGameStore.getState().isAlive;
 

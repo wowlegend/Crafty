@@ -9,6 +9,7 @@ import { SoundProvider } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { MotionProvider } from './MotionProvider.jsx';
 import { endingChoice } from '../../tests/_support/ending.js';
+import { whenLoaded } from '../../tests/_support/whenLoaded.js';
 
 // Locks the menu-overlay / key-gate single-source-of-truth (the 2026-06-07 U-key bug: two hand-kept
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
@@ -187,7 +188,7 @@ async function closesItself(flag) {
     questSystem: QUEST_STUB,
     ...flags,
   })));
-  const controls = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 }).catch(() => []);
+  const controls = await whenLoaded(() => screen.queryAllByRole('button', { name: /^(close|×)$/i }));
   for (const c of controls) fireEvent.click(c);
   cleanup();
   const fell = flag in useGameStore.getState() && useGameStore.getState()[flag] === false;
