@@ -1,8 +1,6 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
-import { OUTLINE } from './characterStyle';
 import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles';
 import { computeSpellMotion } from '../game/spellMotion';
 import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry';
@@ -97,7 +95,7 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
 
   return (
     <group>
-      {/* The energy body: a solid core ringed in ink under one saturated glow (SpellProjectileCore). Tracks the head
+      {/* The energy body: a solid core under one saturated glow (SpellProjectileCore). Tracks the head
           via groupRef. */}
       <group ref={groupRef} name="spell">
         <SpellProjectileCore projectile={projectile} />
@@ -140,7 +138,7 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
 
 // SpellProjectileCore — the projectile's body, in two layers, `toneMapped={false}`:
 //   (1) a per-element silhouette (fiery sphere / ice crystal / electric bolt / arcane swirl), the solid core,
-//       emissive in the saturated element color and ringed in an ink line so it reads against bright ground,
+//       emissive in the saturated element color so it reads against bright ground,
 //   (2) a soft additive OUTER GLOW shell (the saturated element halo) that gives volume and bloom.
 // Per-element personality comes from ENERGY_PROFILE (hues, intensities, scales, turbulence).
 //
@@ -184,7 +182,7 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
   });
 
   // THE SOLID CORE (feedback-grammar plan M5): the silhouette is the spell's core, saturated, opaque and depth-written,
-  // so it reads against a noon sky and nothing paints it pale; the mobs' ink line rings it. One additive glow shell
+  // so it reads against a noon sky and nothing paints it pale. One additive glow shell
   // (below) is the spell's only additive layer beside its trail.
   const shapeMat = (
     <meshStandardMaterial
@@ -196,7 +194,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
       toneMapped={false}
     />
   );
-  const ink = <Outlines thickness={OUTLINE.prop.thickness} color={OUTLINE.color} />;
 
   // Per-element silhouette geometry for the colored shape layer (the recognizable form:
   // round roiling fireball / crystalline ice shard / jagged forking bolt / rotating sigil
@@ -223,7 +220,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
                 depthWrite
                 toneMapped
               />
-              {ink}
             </mesh>
             <mesh geometry={ICE_SHARDS} scale={1.08} renderOrder={1}>
               <meshBasicMaterial
@@ -241,7 +237,7 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
         // W2-T4: a jagged, FORKING bolt — a deterministic zig-zag of short tilted cylinder
         // segments (the crackle in flight) plus a couple of short fork branches near the
         // head, so the silhouette reads as a hot forked line, NOT a smooth cylinder.
-        // A THIN crackling wire: thin tapered solid (meshBasic, depth-written) segments in the ink outline, and
+        // A THIN crackling wire: thin tapered solid (meshBasic, depth-written) segments, and
         // forks, under no glow shell (glowShape 'none'). The strobe (motion 'strobe') snaps its scale on each flash.
         return (
           <group renderOrder={0}>
@@ -249,7 +245,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
               <mesh key={`seg-${i}`} position={[s.lateral * size, s.y * size * 1.7, 0]} rotation={[0, 0, s.tilt]}>
                 <cylinderGeometry args={[size * 0.045, size * 0.018, size * 0.78, 5]} />
                 <meshBasicMaterial color={profile.glowColor} toneMapped={false} />
-                {ink}
               </mesh>
             ))}
             {BOLT_FORKS.map((f, i) => (
@@ -269,7 +264,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
             <mesh>
               <torusGeometry args={[size * 0.42, size * 0.10, 8, 24]} />
               {shapeMat}
-              {ink}
             </mesh>
             {/* rune-glyph cross: a horizontal + a vertical slim bar inside the ring */}
             <mesh>
@@ -308,7 +302,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
         return (
           <mesh geometry={FIRE_TEARDROP} scale={size} renderOrder={0}>
             <meshBasicMaterial vertexColors toneMapped={false} />
-            {ink}
           </mesh>
         );
       case 'sphere':
@@ -318,7 +311,6 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
           <mesh renderOrder={0}>
             <icosahedronGeometry args={[size * 0.5, 1]} />
             {shapeMat}
-            {ink}
           </mesh>
         );
     }
@@ -326,7 +318,7 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
 
   return (
     <group>
-      {/* (1) per-element silhouette: the solid core, saturated and emissive, ringed in ink. The pulse and rotation
+      {/* (1) per-element silhouette: the solid core, saturated and emissive. The pulse and rotation
           animate the whole silhouette group (the multi-mesh bolt and sigil ride along). No additive white-hot sphere
           sits on it: one with depthTest off paints the core pale and shows through walls. */}
       <group ref={meshRef}>
