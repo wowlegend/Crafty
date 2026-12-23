@@ -2,7 +2,7 @@
 // (ui/panels/panelBundle.js), so the page that boots carries none of it. Items keep their English name as the save's key;
 // what a player reads is `item.<key>` (ui/menu/names.js).
 import { ITEMS } from '../data/items.js';
-import { BLOCK_TYPES } from '../world/Blocks.js';
+import { BLOCK_TYPES } from '../world/Blocks.ts';
 import { GIANT_PREFIX } from '../game/weapons.ts';
 
 const WEAPON_ZH = {
