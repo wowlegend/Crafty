@@ -60,15 +60,21 @@ export const works = {
     out.dug = dug;
 
     // ---- a wall, and its end ----
-    await p.walk({ x: pit.x - 5, z: pit.z - 4 }, { within: 1.2, limit: 30, what: 'beside the pit' }).catch(() => p.still());
-    const at = body(), base = { x: at.x + 2.3, y: at.feet, z: at.z }, placed = [];
     const solid = () => new Map([...S().worldBlocks].filter(([, block]) => block > 0));
-    for (const [dz, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) {
-      const was = solid();
-      await p.put({ x: base.x, y: base.y + dy, z: base.z + dz });
-      const cell = [...solid().keys()].find((k) => !was.has(k));
-      if (cell) placed.push(cell);
-      if (placed.length === 3) await p.picture('wall half built');
+    let placed = [];
+    // On a slope a block goes where its builder stands, and is refused: they step aside and build there.
+    for (const [x, z] of [[-5, -4], [-9, 2], [-3, -10]]) {
+      await p.walk({ x: pit.x + x, z: pit.z + z }, { within: 1.2, limit: 30, what: 'beside the pit' }).catch(() => p.still());
+      const at = body(), base = { x: at.x + 2.6, y: at.feet, z: at.z };
+      placed = [];
+      for (const [dz, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) {
+        const was = solid();
+        await p.put({ x: base.x, y: base.y + dy, z: base.z + dz });
+        const cell = [...solid().keys()].find((k) => !was.has(k));
+        if (cell) placed.push(cell);
+        if (placed.length === 3) await p.picture('wall half built');
+      }
+      if (placed.length > 2) break;
     }
     if (placed.length < 3) p.fail(`six blocks of ${S().selectedBlock} set in a row, and ${placed.length} stand`);
     await p.picture('wall built');
