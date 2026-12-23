@@ -73,7 +73,7 @@ function Body({ run }: RunProps) {
     for (const i of CROWN) {
       const next = i === broken, bare = next && !!f && f.crust <= 0;
       const pulse = 1 + 0.25 * Math.sin(t * (bare ? 6 : 2) + i);
-      giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) : 0.6);
+      giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) + (bare ? 2.4 * run.jolt() : 0) : 0.6);
     }
     for (let i = 0; i < BARNACLES.length; i++) giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut');
     giant.tier(f?.tier ?? r.beaten);

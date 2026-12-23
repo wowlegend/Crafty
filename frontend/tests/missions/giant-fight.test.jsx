@@ -57,8 +57,65 @@ describe('the giant', () => {
     expect(Math.hypot(f.x, f.z)).toBeGreaterThan(34);
     expect(p.hurts).toEqual([]);
   });
-  it('is beaten by someone who has learned it', () => {
+  it('is beaten by someone who has learned it, and lies down over its treasure', () => {
     const log = p.fight({});
     expect(log.ok, `${on()} ${JSON.stringify(log)}`).toBe(true);
+    expect(log.crystals.length + 1, 'the crystals broke one at a time').toBe(4);
+    p.seconds(10);
+    expect(p.S().giantFight, 'it never lay down').toBeNull();
+    expect(p.run.record()).toMatchObject({ open: true, beaten: 1, done: false });
+  }, 120000);
+  it('gives up its treasure once, and that wins the game', () => {
+    let won = 0;
+    p.run.onWin(() => { won += 1; });
+    expect(p.climb(() => p.where().r < 5, 60), on()).toBe(true);
+    p.seconds(0.3);
+    expect(p.run.offer()).toBe('act.chest');
+    expect(p.run.goal()).toBe('mission.giant.go.treasure');
+    expect(p.run.use()).toBe(true);
+    expect(p.run.record()).toMatchObject({ open: false, beaten: 1, done: true, broken: 0 });
+    p.seconds(4);
+    expect(won).toBe(1);
+    expect(p.run.use(), 'a second treasure').toBe(false);
+    // Out of its open crown and off, and up again from the sand: the chest lies in the top as before, and it sleeps on.
+    p.place({ x: 20, y: GROUND, z: 60 });
+    p.seconds(1.5);
+    expect(p.climb(() => p.where().r < 4, 60), on()).toBe(true);
+    expect(p.run.use()).toBe(true);
+    expect(p.S().giantFight, 'it woke again the same night').toBeNull();
+    expect(p.said.at(-1)).toBe('giant.again.asleep');
+    expect(won).toBe(1);
+  }, 60000);
+  it('is lost by someone who stands about on the sand', () => {
+    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 2 } } });
+    p.place({ x: 0, y: GROUND, z: 38 });
+    p.hurts.length = 0;
+    p.wake();
+    expect(p.S().giantFight.crystal, 'the two broken before are broken still').toBe(2);
+    let t = 0;
+    for (; t < 90 && p.hurts.reduce((n, [d]) => n + d, 0) < 100; t++) p.seconds(1);
+    expect(t, `after a minute and a half: ${JSON.stringify(p.hurts)}`).toBeLessThan(70);
+    expect(new Set(p.hurts.map(([, by]) => by)).size, 'one trick did it all').toBeGreaterThan(1);
+  }, 60000);
+  it('gets its breath back while whoever fought it is down, and keeps what they broke', () => {
+    const f = p.S().giantFight;
+    p.store.setState({ giantFight: { ...f, crust: 0, hp: f.hp / 2 } });
+    p.dead(true);
+    p.seconds(4);
+    expect(p.S().giantFight).toMatchObject({ hp: f.full, crystal: 2 });
+    p.dead(false);
+    p.seconds(1);
+  });
+  it('is stronger the next time, and a player who has learned it still wins', () => {
+    p.giant({ nightCount: 9, missions: { giant: { heard: true, seen: true, woke: true, done: true, beaten: 5, lastNight: 8 } } });
+    p.place({ x: 0, y: GROUND, z: 38 });
+    p.wake();
+    expect(p.S().giantFight.tier).toBe(5);
+    p.seconds(7.4);
+    const log = p.fight({ limit: 300 });
+    expect(log.ok, `${on()} ${JSON.stringify(log)}`).toBe(true);
+    expect(log.acts.storm, 'it never showed what it has learned').toBeGreaterThan(0);
+    p.seconds(10);
+    expect(p.run.record()).toMatchObject({ open: true, beaten: 6, done: true });
   }, 120000);
 });
