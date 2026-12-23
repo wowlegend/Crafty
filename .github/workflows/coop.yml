@@ -35,7 +35,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
-      matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
+      matrix: { include: [{ side: host, os: windows-2025 }, { side: join, os: ubuntu-24.04 }] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
