@@ -70,6 +70,17 @@ export async function draw({ w, h, shots, time, look, cols, eye, at, fov, t, ren
     if (gpu) { r.render(scene, cam); await new Promise((q) => requestAnimationFrame(q)); }
     r.render(scene, cam);
     g.drawImage(r.domElement, w * (i % cols), h * Math.floor(i / cols));
+    grade(g, w * (i % cols), h * Math.floor(i / cols), w, h, f.grade);
   }
   return out.toDataURL('image/png');
+}
+
+/** The world's own grade (render/nodePostFx.jsx), near enough: here it falls after the tone curve. */
+function grade(g, x, y, w, h, { saturation, brightness, contrast }) {
+  const im = g.getImageData(x, y, w, h), d = im.data, k = saturation > 0 ? 1 / (1.001 - saturation) - 1 : saturation, c = contrast > 0 ? 1 / (1 - contrast) : 1 + contrast;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    for (let j = 0; j < 3; j++) d[i + j] = ((d[i + j] + (d[i + j] - a) * k) / 255 + brightness - 0.5) * c * 255 + 127.5;
+  }
+  g.putImageData(im, x, y);
 }

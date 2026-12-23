@@ -16,10 +16,10 @@ function straightColour(geometry) {
   geometry.setAttribute('color', new THREE.BufferAttribute(out, 4, true));
 }
 
-/** What gold and wet wood mirror: a clear sky over the sea, 64 by 32, painted once. The world draws with no environment. */
+/** What gold and wet wood mirror: a clear sky over warm timber (a mirrored green sea turns gold to brass), 64 by 32, painted once. The world draws with no environment. */
 function skyMirror() {
   const W = 64, H = 32, data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat;
-  const low = [0.98, 0.93, 0.84], high = [0.26, 0.52, 0.95], sea = [0.1, 0.32, 0.36], ease = THREE.MathUtils.smoothstep;
+  const low = [1.0, 0.92, 0.8], high = [0.42, 0.58, 0.86], sea = [0.4, 0.31, 0.22], ease = THREE.MathUtils.smoothstep;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const up = Math.sin((y + 0.5) / H * Math.PI - Math.PI / 2), lon = (x + 0.5) / W * Math.PI * 2, o = (y * W + x) * 4;
     const k = ease(up, 0.0, 0.62), cloud = ease(Math.sin(lon * 3 + 1) + Math.sin(lon * 5 + up * 9), 0.6, 1.7) * ease(up, 0.02, 0.2) * ease(-up, -0.7, -0.4);
@@ -83,7 +83,7 @@ export async function loadShip(urls) {
   return { geometry, solid, lit, canvas, dispose };
 }
 
-const LINES = 5;
+const LINES = 5, HOOPS = 6;
 /** A thin line of the shared metre of rope from a to b, written straight into an instance's matrix. */
 function stretch(m, i, ax, ay, az, bx, by, bz, r) {
   const e = m.instanceMatrix.array, o = i * 16;
@@ -134,6 +134,14 @@ export function makeShip(assets) {
   group.add(lines);
   own.push(lines);
 
+  const hoops = new THREE.InstancedMesh(G.hoop.geometry, solid, HOOPS);
+  hoops.name = 'ship-hoops';
+  hoops.frustumCulled = false;
+  hoops.castShadow = hoops.receiveShadow = true;
+  for (let i = 0; i < HOOPS; i++) hoops.setMatrixAt(i, new THREE.Matrix4());
+  swing.add(hoops);
+  own.push(hoops);
+
   const cloths = ['main', 'jib', 'top', 'flag'].map((kind) => {
     const c = makeCloth(kind), g = new THREE.BufferGeometry();
     const position = new THREE.BufferAttribute(c.pos, 3).setUsage(THREE.DynamicDrawUsage), normal = new THREE.BufferAttribute(c.nrm, 3).setUsage(THREE.DynamicDrawUsage);
@@ -172,6 +180,10 @@ export function makeShip(assets) {
       moveCloth(c, set, fill, lee, t);
       position.needsUpdate = normal.needsUpdate = true;
     }
+    // The rings on the mast ride up and down with the edge of the sail they hold.
+    const low = RIG.boom.y + 0.16, lift = ga.y - 0.35 - low;
+    for (let i = 0; i < HOOPS; i++) hoops.instanceMatrix.array[i * 16 + 13] = low + Math.max(i * 0.045, lift * (i + 0.5) / HOOPS);
+    hoops.instanceMatrix.needsUpdate = true;
     // the lines between what moves and what does not
     const bs = Math.sin(a), bc = Math.cos(a), h = RIG.boom.sheet;
     stretch(lines, 0, ringX, ringY, ringZ, MAST.x + bs * h, RIG.boom.y - 0.26, MAST.z + bc * h, 0.026);
@@ -182,7 +194,7 @@ export function makeShip(assets) {
     lines.instanceMatrix.needsUpdate = true;
     // Lamps: low in daylight, warm and breathing at night.
     const n = look.night;
-    lit.emissiveIntensity = 0.55 + n * (1.5 + 0.14 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1));
+    lit.emissiveIntensity = 0.6 + n * (1.15 + 0.14 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1));
     solid.envMapIntensity = lit.envMapIntensity = MIRROR * (1 - 0.86 * n);
     canvas.emissiveIntensity = 0.16 * (1 - 0.85 * n);
   }
