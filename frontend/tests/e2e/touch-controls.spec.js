@@ -193,9 +193,23 @@ test('a finger starts the game without asking for the pointer, sees every contro
     }));
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-controls] all open: ${sweep.length} controls: ${sweep.map((r) => r.control).join(' ')}`);
-    // pause, bag, action, jump, dodge, power, awaken, bind.
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(8);
+    // pause, bag, action, power, use, jump, dodge, awaken, bind.
+    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything up: ${JSON.stringify(sweep)}`).toBe(9);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
+  });
+
+  await test.step('the hand puts the block in hand where the sight is', async () => {
+    const at = await aimAt(page, 'touch-use');
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      window.useGameStore.setState({ selectedBlock: 'dirt', inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, dirt: 5 } } });
+      window.__threeCamera.rotation.x = -0.75;
+    });
+    await expect(page.getByTestId('touch-use-glyph'), 'the hand is dark with the ground in reach').toHaveAttribute('data-lit', 'true', { timeout: 20000 });
+    const before = await page.evaluate(() => window.useGameStore.getState().worldBlocks.size);
+    await press(page, cdp, at, 60);
+    await expect.poll(() => page.evaluate(() => window.useGameStore.getState().worldBlocks.size), { timeout: 20000, message: 'a tap on the hand placed no block' }).toBe(before + 1);
+    await page.evaluate(() => { window.__threeCamera.rotation.x = 0; });
   });
 
   await test.step('a flick to the right throws storm, and a tap on the full fire wakes the Heart', async () => {

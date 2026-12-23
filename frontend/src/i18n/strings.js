@@ -218,7 +218,7 @@ export const STRINGS = {
     // Icon-only controls: the aria-label IS the only name a screen reader gets.
     'a11y.tapToPlay': 'Tap to play',
     'a11y.action': 'Action',
-    'a11y.cast': 'Cast',
+    'a11y.cast': 'Cast', 'a11y.place': 'Place a block or open a chest',
     'a11y.awaken': 'Awaken',
     'hud.runeWaiting': 'A rune to choose',
     'notice.element.frost': 'Frost is yours: press {key}. Hold it for a wall of ice',

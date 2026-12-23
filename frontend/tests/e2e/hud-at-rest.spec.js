@@ -10,7 +10,7 @@ test.use({ lean: 'blind' });
 // none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'clue-line', 'radial-minimap', 'coin-readout'];
-const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
+const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
