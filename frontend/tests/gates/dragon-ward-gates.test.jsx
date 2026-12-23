@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { bossHide } from '../../src/game/bossCombat.js';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.js';
 import { bossTierStats, wardedDamage, WARD_STRIPS } from '../../src/game/bossTier.js';
@@ -10,6 +10,9 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { Fight } from '../../src/HUD.jsx';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 /**
  * THE DRAGON ANSWERS THE LIGHT (W3-B relight, R4). Each lit shrine, up to three, weakens the Shadow Dragon: the player's

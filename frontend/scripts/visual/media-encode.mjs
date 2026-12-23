@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * media-encode.mjs: the README's own files (docs/media) from the films media.yml hands over and the lettering media-art.mjs photographs.
+ * media-encode.mjs: the README's own files (docs/media) from the films of media.mjs and the lettering media-art.mjs photographs.
  *
  *   node scripts/visual/media-encode.mjs --films dir [--art dir] [--only opening-day,family] [--out ../docs/media]
  *
@@ -31,10 +31,11 @@ const PICTURES = {
   'opening-day-tall': { film: 'home-day-tall', width: 800, crf: 36, ...lettered(0.8) },
   'opening-night-tall': { film: 'home-night-tall', width: 800, crf: 34, ...lettered(0.8) },
   mend: { film: 'mend', width: 1200, crf: 46, poster: 90 },
-  fight: { film: 'fight', width: 1200, crf: 46 },
-  family: { film: 'family', width: 1200, crf: 46 },
+  fight: { film: 'fight', width: 1080, crf: 48, poster: 48 },
+  family: { film: 'family', width: 1200, crf: 53 },
   'blood-moon': { film: 'blood-moon', width: 1200, crf: 44 },
   ship: { film: 'ship', width: 1200, crf: 46 },
+  heroes: { film: 'heroes', width: 1200, crf: 50 },
   giant: { film: 'giant', width: 1200, crf: 46, poster: 124 },
   // What a link to the game shows (index.html), and what one to this repository does (its Settings, Social preview: uploaded by hand).
   'link-card': { film: 'home-day', width: 1200, still: 'crop=1200:630:0:(ih-630)*.35', to: 'frontend/public/og-image.jpg', ...lettered(0.5) },
