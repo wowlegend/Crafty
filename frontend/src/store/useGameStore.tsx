@@ -9,6 +9,7 @@ import { mitigateDamage } from '../utils/combat.ts';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
 import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
 import { normalizeRelicTiers, glassTaken } from '../game/relics.ts';
+import { placesAt, placesOf } from '../game/soulbind.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
@@ -737,7 +738,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     forceBossSpawn: null,
 
     // Whether they can bind monsters: a gift of level 4 (arms/verbGifts.ts).
-    binds: false,
+    binds: 0,
     // The powers (powers/book.ts): the elements, the runes found and worn, the Heart, and the choices still to make.
     runeBook: newBook(),
     wearRune: (place, rune) => set((s) => ({ runeBook: wearRune(s.runeBook, place, rune) })),
@@ -852,9 +853,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
-    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
-    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
-    clue: null,
+    // The rounds beside the vitals for the powers earned (ui/hud/Vitals.tsx EarnedPowers).
     powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
@@ -1313,7 +1312,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
             const crates = liveCrates(prog ? prog.crates : state.crates);
             const weaponTemper = liveTempers(prog ? prog.weaponTemper : state.weaponTemper);
-            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was, with every place it
+            // had: a squad over its cap is let go for good (world/SquadAISystem.tsx).
             const had = prog && talentsOf(prog, owed);
             const runeBook = liveRunes(prog?.runeBook) ?? (had ? fromOld(level, had.talents, had.points) : state.runeBook);
             const coins = prog?.coins ?? state.coins;
@@ -1397,7 +1397,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 cratesOut: 0,
                 bloodTally,
                 frostCharge: 0,
-                binds: had ? had.talents.soulbind_snare > 0 : state.binds,
+                binds: had ? Math.max(placesOf(had.talents), placesAt(level)) : state.binds,
                 runeBook,
                 coins,
                 nightCount,

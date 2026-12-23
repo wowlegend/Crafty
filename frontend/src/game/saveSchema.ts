@@ -9,6 +9,7 @@ import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
+import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
@@ -445,9 +446,9 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       crates: state.crates,
       weaponTemper: state.weaponTemper,
       bloodTally: state.bloodTally,
-      // The binding, as the version before keeps it: a talent, with none left to spend.
+      // The binding and its places, as the version before keeps them: talents, with none left to spend.
       talentPoints: 0,
-      unlockedTalents: state.binds ? { soulbind_snare: 1 } : {},
+      unlockedTalents: asTalents(state.binds ?? 0),
       // The runes, the Heart and the choices still to make (powers/book.ts).
       runeBook: state.runeBook,
       coins: state.coins,

@@ -13,8 +13,9 @@ from sdf import Shell, noise
 VARIANTS = 4
 
 
-def strands(size=512, seed=3):
-    """(alpha, light) of VARIANTS tufts side by side, root at v = 0 and tip at v = 1: tapering hairs, thick at the root."""
+def strands(size=512, seed=3, hairs=30, wide=(0.022, 0.040), spread=0.74, blunt=0.0):
+    """(alpha, light) of VARIANTS tufts side by side, root at v = 0 and tip at v = 1: tapering hairs, thick at the root.
+    hairs, wide: finer hair is more of them, each a smaller share of the tuft. blunt: how far along they all still go."""
     rng = np.random.default_rng(seed)
     w = size // VARIANTS
     a, light = np.zeros((size, size), np.float32), np.full((size, size), 0.8, np.float32)
@@ -22,15 +23,14 @@ def strands(size=512, seed=3):
     x = (np.arange(w) + 0.5) / w
     for k in range(VARIANTS):
         A, L = a[:, k * w:(k + 1) * w], light[:, k * w:(k + 1) * w]
-        hairs = 30
         for h in range(hairs):
-            root = 0.5 + (h / (hairs - 1) - 0.5) * 0.74 + rng.normal(0, 0.02)
+            root = 0.5 + (h / (hairs - 1) - 0.5) * spread + rng.normal(0, 0.02)
             tip = 0.5 + (root - 0.5) * rng.uniform(0.15, 0.95) + rng.normal(0, 0.07)
-            reach = rng.uniform(0.55, 1.0) * (1 - 0.45 * abs(root - 0.5) * 2)
-            bend, wide = rng.normal(0, 0.05), rng.uniform(0.022, 0.040)
+            reach = max(blunt, rng.uniform(0.55, 1.0)) * (1 - 0.45 * abs(root - 0.5) * 2)
+            bend, thick = rng.normal(0, 0.05), rng.uniform(*wide)
             t = np.clip(y / reach, 0, 1)
             mid = root + (tip - root) * t ** 1.3 + bend * np.sin(np.pi * t)
-            half = np.where(y < reach, wide * (1 - t ** 1.6) + 0.004, 0)
+            half = np.where(y < reach, thick * (1 - t ** 1.6) + 0.004, 0)
             d = np.abs(x[None] - mid[:, None])
             on = np.clip((half[:, None] - d) * w * 0.9 + 0.5, 0, 1) * (y < reach)[:, None]
             hue = rng.uniform(0.72, 1.12) * (1 - 0.35 * (d / np.maximum(half[:, None], 1e-6)) ** 2)

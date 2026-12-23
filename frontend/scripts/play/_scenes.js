@@ -10,7 +10,7 @@ import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
-import { BIND_LEVEL } from '../../src/arms/verbGifts.ts';
+import { placesAt } from '../../src/game/soulbind.ts';
 import { CRATE } from '../../src/game/crates.ts';
 
 const clock = window.__clock;
@@ -94,12 +94,13 @@ async function freshDuel(seed, stepMs) {
   await settle(1300, stepMs);
 }
 
-function outfit({ level, weapon }) {
+async function outfit({ level, weapon, stepMs }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
-  if (level >= BIND_LEVEL) useGameStore.setState({ binds: true });
+  useGameStore.setState({ binds: placesAt(level) });
   // By level eight the forge and the crates have dressed them.
   if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
+  await settle(4 * stepMs, stepMs); // what they wear is in their health a frame later
   // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
   useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
 }
@@ -109,7 +110,7 @@ const SPELL_FOR = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', ar
 /** A group stands up round the player on open ground and is fought to the end. */
 async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60, form = null }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   useGameStore.setState({ ember: 80 }); // short of a beast, enough for the other powers
   if (form) useGameStore.setState({ activeSpell: SPELL_FOR[form], ember: 100 });
   const p = body();
@@ -188,14 +189,14 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
 }
 
 /** Night `n`, from just before the horn to dawn, by a player who holds the Hearth. */
-async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null }) {
+async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, weapon = null }) {
   setSimSeed(seed);
   clock.seed(seed);
   const waves = [];
   let broken = null;
   await loadNight();
   useGameStore.setState({ hearthLit: true, hearthFlame: 1, nightCount: n - 1 });
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   S().setGameTime(HALF_CYCLE_UNITS - 6);
   const t0 = now();
   const offs = [
@@ -213,15 +214,25 @@ async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = nul
       if (Math.floor(t / 10) >= health.length) health.push(+(S().playerHealth / S().maxHealth).toFixed(2));
     },
   });
+  // The nights after it, rested by day: what a player meets who comes back each evening.
+  const row = [`${n}: ${out.lowest}${out.deaths ? ` died ${out.deaths}` : ''}`];
+  for (let k = 1; k < nights; k++) {
+    await settle(3000, stepMs);
+    useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, hearthLit: true, hearthFlame: 1 }));
+    S().setGameTime((t) => (Math.floor(t / HALF_CYCLE_UNITS) + 1) * HALF_CYCLE_UNITS - 6); // the end of this same day: crossing a half turns it
+    fell = false;
+    const next = await run({ bot, seconds: 300, stepMs, until: () => { if (!S().isDay) fell = true; return fell && S().isDay; } });
+    row.push(`${n + k}: ${next.lowest}${next.deaths ? ` died ${next.deaths}` : ''}`);
+  }
   offs.forEach((f) => f?.());
-  return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
+  return { ...(nights > 1 ? { row } : null), night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
 }
 
 /** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how
  *  long it lasted, how much of it the dragon was in a sword's reach, and which moves it made. */
 async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', tier = 0, seconds = 240 }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   const p = body();
   useGameStore.setState({ ember: 100 });
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
@@ -262,7 +273,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
  *  the first power there is, anything else the golden one or one already begun. */
 async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
   await freshDuel(seed, stepMs);
-  outfit({ level, weapon });
+  await outfit({ level, weapon, stepMs });
   const { missionRuns } = await import('../../src/missions/live.ts');
   const { toWorld } = await import('../../src/missions/sites.ts');
   for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }

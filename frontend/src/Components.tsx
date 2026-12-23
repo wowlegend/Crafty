@@ -55,7 +55,7 @@ import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick 
 import { isNewHit } from './game/hurtFeel.ts';
 import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.ts';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.ts';
-import { makeSoulbindState, decideSoulbind, snareRest, BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.ts';
+import { makeSoulbindState, decideSoulbind, snareRest, BIND_LEVEL, SNARE_ARC, SNARE_HP_FRAC, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.ts';
 
 // Whether the ember bar holds `cost` now.
 const barPays = (cost: number) => canAfford(useGameStore.getState().ember, cost);
@@ -131,7 +131,6 @@ import { installPrimaryMouse } from './input/compatMouse.ts';
 import { installPrimaryInput } from './input/primaryInput.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { notifyDenied } from './ui/denyToast.ts';
-import { BIND_LEVEL } from './arms/verbGifts.ts';
 import { wornAdds } from './game/relics.ts';
 import { PLAYER_SPAWN } from './game/playerSpawn.ts';
 import { MOUNTS, rideEye, rideLoco, rideNow, rideSight, riding, rodeInto, stepRide } from './pets/ride.ts';
@@ -853,7 +852,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         active: inputLive,
         alive: stv.isAlive,
         now: verbNow,
-        canSnare: stv.binds && bound(alliesQuery.entities).length < BASE_SQUAD_CAP,
+        canSnare: bound(alliesQuery.entities).length < stv.binds,
         targetId: snareTargetId,
       });
       soulbindSMRef.current = ssm;

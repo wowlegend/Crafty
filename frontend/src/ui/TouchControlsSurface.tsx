@@ -47,7 +47,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  * listeners: the live layer (TouchControls.jsx) lays its hit-areas over these, from the same rectangles.
  */
 export default function TouchControlsSurface() {
-  const binds = useGameStore((s) => s.binds);
+  const binds = useGameStore((s) => s.binds > 0);
   const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.

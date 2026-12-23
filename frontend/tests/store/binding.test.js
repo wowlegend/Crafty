@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { buildSaveData, talentsOf } from '../../src/game/saveSchema.js';
-import { BIND_LEVEL, giveVerbs } from '../../src/arms/verbGifts.ts';
+import { giveVerbs } from '../../src/arms/verbGifts.ts';
+import { BIND_LEVEL } from '../../src/game/soulbind.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.js';
 
 const S = () => useGameStore.getState();
@@ -15,29 +16,33 @@ describe('binding a monster', () => {
     const stop = giveVerbs();
     try {
       emit(EVENTS.levelUp, BIND_LEVEL - 1);
-      expect(S().binds).toBe(false);
+      expect(S().binds).toBe(0);
       emit(EVENTS.levelUp, BIND_LEVEL + 3);
-      expect(S().binds).toBe(true);
+      expect(S().binds).toBe(2);
+      emit(EVENTS.levelUp, 8);
+      expect(S().binds).toBe(3);
+      emit(EVENTS.levelUp, 30);
+      expect(S().binds).toBe(4);
     } finally { stop(); }
   });
 
   it('is saved as the talent the version before reads, and comes back', () => {
     expect(onDisk().progression.unlockedTalents).toEqual({});
-    useGameStore.setState({ binds: true });
+    useGameStore.setState({ binds: 2 });
     const disk = onDisk();
     expect(disk.progression).toMatchObject({ talentPoints: 0, unlockedTalents: { soulbind_snare: 1 } });
     useGameStore.setState(useGameStore.getInitialState(), true);
     S().loadWorldData(disk);
-    expect(S().binds).toBe(true);
+    expect(S().binds).toBe(2);
   });
 
   it('stays with the world it was learned in, and with whoever plays on where a save says nothing of them', () => {
-    useGameStore.setState({ binds: true });
+    useGameStore.setState({ binds: 2 });
     const { progression: _, ...bare } = onDisk();
     S().loadWorldData(bare);
-    expect(S().binds).toBe(true);
+    expect(S().binds).toBe(2);
     S().startNewWorld('local_fresh');
-    expect(S().binds).toBe(false);
+    expect(S().binds).toBe(0);
   });
 });
 

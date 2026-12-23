@@ -6,7 +6,7 @@ import { installSquadPersistence, adoptCreature } from './squadPersistence.js';
 
 // A store with the fields installSquadPersistence reads, and zustand's subscribe(state, prev).
 function fakeStore(init) {
-  let state = { squad: [], playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
+  let state = { squad: [], binds: 2, playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
   const subs = new Set();
   return {
     getState: () => state,

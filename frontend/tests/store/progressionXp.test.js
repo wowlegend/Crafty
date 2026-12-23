@@ -63,7 +63,7 @@ describe('a save from before the powers', () => {
       world_data: { blocks: [] }, player_data: { inventory: { blocks: {} }, stats: {} }, game_state: {},
     });
     const s = useGameStore.getState();
-    expect(s.binds).toBe(false);
+    expect(s.binds).toBe(0);
     expect(s.runeBook.owed).toHaveLength(4);
     expect(s.runeBook.open).toEqual(['fire', 'frost', 'storm', 'void']);
   });

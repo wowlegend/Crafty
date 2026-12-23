@@ -146,8 +146,12 @@ test('a returning player continues from the title with what they had, and stands
   // of the boot's attempt at the world is recorded.
   await page.addInitScript(() => {
     window.__bodySamples = [];
+    // A wild monster near the save strikes whoever stands there, and a blow moves them a step: where the boot stood them is
+    // asked here, so no blow reaches them. On a slow machine a few seconds of play are enough for three.
+    const unhurt = () => {};
     const tick = () => {
       const s = window.useGameStore?.getState?.();
+      if (s && s.damagePlayer !== unhurt) window.useGameStore.setState({ damagePlayer: unhurt });
       const rb = s?.playerRigidBodyRef?.current;
       if (rb) {
         const t = rb.translation();

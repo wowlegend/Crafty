@@ -10,8 +10,15 @@ import type { EntityId } from '../ecs/entity.ts';
 export const SNARE_CHANNEL_SEC = 1.1;  // hold-to-bind window (Kevin-tunable)
 export const SNARE_COOLDOWN_SEC = 1.5; // after a completed bind (anti-spam; breaks are free)
 
-/** Bound creatures you may hold, read by both the snare gate (Components) and the cap's enforcement (SquadAISystem). */
-export const BASE_SQUAD_CAP = 2;
+/** The levels at which one more creature can follow: with the first of them comes the binding itself, and two places. */
+export const PLACES_AT = [4, 8, 12] as const;
+export const BIND_LEVEL = PLACES_AT[0];
+/** Bound creatures a player of `level` may hold; none is no binding yet. */
+export const placesAt = (level: number) => (level < BIND_LEVEL ? 0 : 1 + PLACES_AT.filter((at) => level >= at).length);
+/** What the talents of a save from before the powers held: the binding, and two that gave a place each. */
+export const placesOf = (talents: Readonly<Record<string, number>>) => (talents.soulbind_snare > 0 ? 2 + +(talents.soulbind_pack > 0) + +(talents.soulbind_bulwark > 0) : 0);
+/** And as those talents, for the version before to read. */
+export const asTalents = (places: number) => ({ ...(places > 0 && { soulbind_snare: 1 }), ...(places > 2 && { soulbind_pack: 1 }), ...(places > 3 && { soulbind_bulwark: 1 }) });
 
 /** The snare's aim cone with no relic, full arc. Snare Knot adds one more a tier. */
 export const SNARE_ARC = Math.PI / 8;
