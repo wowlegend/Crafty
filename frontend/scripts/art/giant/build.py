@@ -59,7 +59,7 @@ def main():
     props.paint_wood(ground)
     hill = scene.Hill(form, plan)
     sheet = leaf.sheet()
-    parts += scene.stand(hill, sheet, ground) + scene.vines(hill, sheet) + props.barnacles(ground) + props.petals(ground)
+    parts += scene.stand(hill, sheet, ground) + scene.vines(hill, sheet) + props.barnacles(ground, [form.foot(b['r'], b['a']) for b in plan['BARNACLES']]) + props.petals(ground)
     land.settle(grounds, hill.solids)
     gems, sizes = glow.crystals(chitin, plan)
     light = glow.paint_gem(chitin)
@@ -78,7 +78,7 @@ def main():
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')
     half = (int(1024 * q),) * 2
-    total = chitin.save(out, quality=(80, 78, 70), sizes={'orm': half}) + ground.save(out, quality=(72, 80, 70), sizes={'normal': half, 'orm': half})
+    total = chitin.save(out, quality=(80, 78, 70), sizes={'orm': half}) + ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
     kit.save_parts(parts, tmp, {})
     solids(hill.solids)
     subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)
