@@ -1,3 +1,4 @@
+import { offered } from './net/invited.js';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
@@ -20,7 +21,6 @@ import {
   ControlsPanel,
   FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
-import { COOP } from './net/coopFlag.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
 import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
@@ -32,7 +32,7 @@ import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
-const CoopPanel = COOP ? lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel }))) : null;
+const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
 export function MenuSystem({
   gameState,
@@ -253,6 +253,10 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowWorldManager(true);
               }}
+              onOpenFriends={offered && gameState.gameStarted ? () => {
+                gameState.setShowSettings(false);
+                gameState.setShowFriends(true);
+              } : null}
               onOpenCredits={() => {
                 gameState.setShowSettings(false);
                 gameState.setShowCredits(true);
@@ -273,7 +277,7 @@ export function MenuSystem({
             />
           </Suspense>
         )}
-        {CoopPanel && gameState.showFriends && (
+        {gameState.showFriends && (
           <Suspense key="CoopPanel" fallback={null}>
             <CoopPanel
               onClose={() => {

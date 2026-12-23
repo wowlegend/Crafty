@@ -1,5 +1,5 @@
 // CoopScene.jsx — the friends' part of the world: their bodies, the places they point out, and the session's own step
-// each frame. Mounted inside the canvas by GameScene behind `?coop` (net/coopFlag.js), its own chunk.
+// each frame. Mounted inside the canvas by GameScene with CoopLayer, its own chunk.
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
