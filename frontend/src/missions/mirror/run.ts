@@ -3,7 +3,7 @@
 // (missions/mirror/rules.ts moves it). Each browser traces the light its own player bends and asks for what it woke.
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
-import type { Flat, Point } from '../../types/place.ts';
+import type { Point } from '../../types/place.ts';
 import type { BuiltSite, Local, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { FRESH, objective, sanitize, step, type MirrorEvent, type MirrorStory } from './rules.ts';
 import {
