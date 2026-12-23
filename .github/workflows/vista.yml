@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [laptop, phone, tablet, shots]
+        what: [passes]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
