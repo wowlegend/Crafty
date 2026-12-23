@@ -1,9 +1,8 @@
 // The Shadow Dragon's loaded model as a drawable instance (render/DragonBody.jsx): its own bones, and its clips in two
-// layers. The loops (idle, walk, glide, flap, hover) play on the clock in one mixer, fading one into the next; a held
-// clip (a tell, a strike, the flinch, the stagger, the death) is scrubbed in a second mixer that runs after it and writes
-// only the bones that clip keys, so the dragon can bite with its neck while its wings keep gliding. A held clip that
-// ends is stopped, not weighted to 0: a three AnimationMixer blends a binding below full weight toward the bone's rest
-// value, which would undo the loop under it.
+// layers. The loops (idle, walk, glide, flap, hover) play on the clock in a mixer, fading one into the next; a held clip (a
+// tell, a strike, the flinch, the stagger, the death) is read at the fight's own time and laid over them on the bones it keys
+// alone, so the dragon can bite with its neck while its wings keep gliding. It takes those bones over a few frames and gives
+// them back the same way: a dragon that was gliding does not jump to where a windup starts.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -11,6 +10,9 @@ export const DRAGON_LOOPS = Object.freeze(['idle', 'walk', 'glide', 'flap', 'hov
 export const DRAGON_HELD = Object.freeze(['windup_bite', 'bite', 'windup_breath', 'breath', 'roar', 'hit', 'stagger', 'death']);
 // How fast one loop fades into the next, a second: about a third of a second.
 const FADE_RATE = 3;
+// How fast a held clip takes its bones, and lets them go, a second.
+const TAKE_RATE = 16;
+const GIVE_RATE = 7;
 
 // The exporter samples every bone into every clip, so a held clip as loaded also pins the bones it never moves (a
 // bite's wings) at rest. Each held clip is used without those tracks: a track that stays at its bone's rest value for
@@ -43,21 +45,20 @@ function heldClipsOf(gltf) {
   out = {};
   for (const name of DRAGON_HELD) {
     const c = gltf.animations.find((a) => a.name === name);
-    if (c) out[name] = new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !atRest(t)));
+    if (c) out[name] = { duration: c.duration, tracks: c.tracks.filter((t) => !atRest(t)) };
   }
   heldCache.set(gltf, out);
   return out;
 }
 
-/** One drawable copy of the dragon model: `meshes` lists each skinned mesh with its part (body, face, glow). */
+/** One drawable copy of the dragon model: `meshes` lists each skinned mesh with its part (body, glow). */
 export function makeDragonInstance(gltf) {
   const heldClips = heldClipsOf(gltf);
   const root = cloneSkinned(gltf.scene);
   const meshes = [];
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    const part = /-face$/.test(o.name) ? 'face' : /-glow$/.test(o.name) ? 'glow' : 'body';
-    meshes.push({ mesh: o, part });
+    meshes.push({ mesh: o, part: /-glow$/.test(o.name) ? 'glow' : 'body' });
   });
   const clip = (name) => {
     const c = gltf.animations.find((a) => a.name === name);
@@ -65,7 +66,6 @@ export function makeDragonInstance(gltf) {
     return c;
   };
   const loopMixer = new THREE.AnimationMixer(root);
-  const heldMixer = new THREE.AnimationMixer(root);
   const loops = {};
   const weights = {};
   for (const name of DRAGON_LOOPS) {
@@ -75,20 +75,29 @@ export function makeDragonInstance(gltf) {
     a.setEffectiveWeight(weights[name]);
     loops[name] = a;
   }
+  // The bones any held clip moves, each with what the loops last gave it and how far a held clip has it.
+  const kept = new Map();
   const held = {};
   for (const name of DRAGON_HELD) {
     if (!heldClips[name]) throw new Error(`dragon model has no ${name} clip`);
-    const a = heldMixer.clipAction(heldClips[name]);
-    a.clampWhenFinished = true;
-    a.setLoop(THREE.LoopOnce, 1);
-    held[name] = a;
+    held[name] = {
+      duration: heldClips[name].duration,
+      tracks: heldClips[name].tracks.map((t) => {
+        const dot = t.name.lastIndexOf('.');
+        const bone = root.getObjectByName(t.name.slice(0, dot)), what = t.name.slice(dot + 1);
+        const key = `${bone.uuid}.${what}`;
+        if (!kept.has(key)) kept.set(key, { value: bone[what], loop: bone[what].clone(), to: bone[what].clone(), turn: what === 'quaternion', weight: 0, on: false });
+        return { of: kept.get(key), at: t.createInterpolant() };
+      }),
+    };
   }
-  return { root, meshes, loopMixer, heldMixer, loops, weights, held, holding: null };
+  return { root, meshes, loopMixer, loops, weights, held, kept: [...kept.values()] };
 }
 
 /**
  * Advance an instance by `dt` world seconds to `pose` (render/dragonPose.js): the loops fade toward pose.loop, played at
- * pose.rate; then pose.held, if any, is set to pose.t seconds and written over them. Allocates nothing.
+ * pose.rate; then pose.held, if any, is read at pose.t seconds and laid over them. A step of no time takes
+ * its pose at once. Allocates nothing.
  */
 export function stepDragonBody(inst, dt, pose) {
   const k = Math.min(1, dt * FADE_RATE);
@@ -100,15 +109,22 @@ export function stepDragonBody(inst, dt, pose) {
     inst.loops[name].setEffectiveWeight(w);
     inst.loops[name].setEffectiveTimeScale(name === pose.loop ? pose.rate : 1);
   }
+  // The mixer writes a bone only when its loops move it, so what a held clip last left there goes first.
+  for (const k of inst.kept) { k.value.copy(k.loop); k.on = false; }
   inst.loopMixer.update(dt);
+  for (const k of inst.kept) k.loop.copy(k.value);
 
   const next = pose.held ? inst.held[pose.held] : null;
-  if (inst.holding && inst.holding !== next) inst.holding.stop();
   if (next) {
-    if (inst.holding !== next) { next.reset(); next.play(); next.paused = true; }
-    // Just short of the end, so a clip held at its length shows its last pose rather than wrapping to its first.
-    next.time = Math.min(Math.max(0, pose.t), next.getClip().duration * 0.999);
-    inst.heldMixer.update(0);
+    const t = Math.min(Math.max(0, pose.t), next.duration);
+    for (const { of, at } of next.tracks) { of.to.fromArray(at.evaluate(t)); of.on = true; }
   }
-  inst.holding = next;
+  for (const k of inst.kept) {
+    if (dt === 0) k.weight = k.on ? 1 : 0;
+    else k.weight += ((k.on ? 1 : 0) - k.weight) * Math.min(1, dt * (k.on ? TAKE_RATE : GIVE_RATE));
+    if (k.weight < 1e-3) { k.weight = 0; continue; }
+    if (k.weight > 0.999) k.value.copy(k.to);
+    else if (k.turn) k.value.slerp(k.to, k.weight);
+    else k.value.lerp(k.to, k.weight);
+  }
 }
