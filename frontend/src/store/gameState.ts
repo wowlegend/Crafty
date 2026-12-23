@@ -8,6 +8,7 @@ import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Crates } from '../game/crates.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { firstState } from './useGameStore.jsx';
@@ -114,6 +115,9 @@ interface Filled {
   // What they carry and have learnt
   equipment: Record<Slot, string | null>;
   relicTiers: Record<string, number>;
+  crates: Crates;
+  /** How far each giant weapon is tempered. */
+  weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
   unlockedTalents: Record<string, any>;
   activeBeastForm: Element | null;

@@ -4,7 +4,7 @@ import { installWorldHold } from './_worldHold.js';
 import { stageMeleeZombie } from './_meleeTarget.js';
 import { HUB_NPC_ANCHORS } from '../../src/world/hubLayout.js';
 import { TALK_RANGE } from '../../src/input/talk.js';
-import { getWeaponBaseDamage } from '../../src/game/equipment.js';
+import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
 import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).

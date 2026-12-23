@@ -1,13 +1,71 @@
-// weapons.js — every weapon a crate can hold, how each kind fights, and the giant two of the same are forged into.
+// weapons.ts — every weapon a crate can hold, how each kind fights, and the giant two of the same are forged into.
 //
 // A weapon is its STYLE (how it moves: reach, arc, pace, the held heavy), its RARITY (how hard it hits) and, from
 // uncommon up, an ART (the one thing only it does; combat/weaponArts.js). Its name is its inventory key and its equipment
 // value, like every other item. Pure: no store, React or THREE. The smith's own line (sword, Stone, Iron, Diamond) keeps
 // its numbers in game/equipment.js and swings as a plain sword.
-const deg = (d) => (d * Math.PI) / 180;
+const deg = (d: number) => (d * Math.PI) / 180;
 
 /** The crate's rarities, plainest first (the interface's RARITY_ORDER holds these and the smith's epic). */
-export const CRATE_RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'legendary', 'mythic']);
+export const CRATE_RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'legendary', 'mythic'] as const);
+export type Rarity = (typeof CRATE_RARITIES)[number];
+
+export type Style = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer';
+/** The one thing only this weapon does (arms/strike.ts). */
+export type Art = 'snare' | 'longreach' | 'sunder' | 'execute' | 'burn' | 'gust' | 'chill' | 'leech' | 'chain' | 'sunwave' | 'upheaval' | 'freeze';
+/** The hand's move for a swing (render/handPose.js). */
+export type Cut = 'across' | 'back' | 'down' | 'thrust' | 'slam';
+
+interface Blow { mult: number; staggerMs: number; shove: number; landMs: number }
+/**
+ * A full charge. Each kind has the measures it needs and no others: a line has no arc and a ring round a point ahead no
+ * reach, so whoever reads one asks its `kind` first.
+ */
+type Kind<K extends string, Measures> = K extends string ? { kind: K } & Measures : never;
+export type Heavy = Blow & (
+  | Kind<'cleave' | 'whirl', { reach: number; arcRad: number }>
+  | Kind<'flurry', { reach: number; arcRad: number; blows: number; everyMs: number }>
+  | Kind<'skewer' | 'throw', { reach: number; width: number }>
+  | Kind<'quake', { ahead: number; radius: number }>);
+/** A heavy as STYLES writes it: degrees, and the reach over the weapon's own (a throw's is its flight). */
+type HeavyRow = Heavy extends infer H ? H extends { arcRad: number } ? Omit<H, 'arcRad'> & { arc: number } : H : never;
+
+interface StyleRow {
+  reach: number; arc: number; cooldownMs: number; windowMs: number; recoveryMs: number; landMs: number;
+  hits: number[]; shove: number; finisherArc: number; finisherShove: number; swingS: number; finisherS: number; cuts: Cut[];
+  staggers?: number;
+  heavy: HeavyRow;
+}
+
+export interface Weapon {
+  name: string;
+  /** Its model, icon and lines. */
+  slug: string;
+  style: Style;
+  rarity: Rarity;
+  art: Art | null;
+  /** The colour a swing leaves. */
+  trail: string;
+  giant: boolean;
+  /** A giant: the weapon two of it were forged from. */
+  of?: string;
+  base: number;
+  stats: Readonly<{ strength: number; agility: number }>;
+  resale: number;
+}
+
+/** One step of the string, as it lands. */
+export interface Shape { arcRad: number; damageMult: number; shoveMult: number; finisher: boolean }
+/** One step of the string, as the hand draws it. */
+export interface Sweep { cut: Cut; dir: 1 | -1; durationS: number; widthMult: number }
+export interface Moves {
+  style: Style; name: string | null; art: Art | null; giant: boolean; rarity: Rarity | null; trail: string | null;
+  steps: number; reach: number; cooldownMs: number; windowMs: number; recoveryMs: number; landMs: number; staggerMs: number;
+  /** By step, from 1; [0] is the first again. */
+  shapes: readonly Shape[];
+  sweeps: readonly Sweep[];
+  heavy: Heavy;
+}
 
 /**
  * How each kind of weapon swings. Times are ms on the real clock, distances metres, arcs degrees across.
@@ -16,7 +74,7 @@ export const CRATE_RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'lege
  *   cuts     the hand's move for each step (render/handPose.js), and `swingS` how long it takes
  *   heavy    what a full charge throws (combat/weaponArts.js)
  */
-const STYLES = {
+const STYLES: Record<Style, StyleRow> = {
   sword: {
     reach: 4.5, arc: 90, cooldownMs: 300, windowMs: 650, recoveryMs: 500, landMs: 0, hits: [1, 1, 1.5], shove: 1,
     finisherArc: 140, finisherShove: 2, swingS: 0.2, finisherS: 0.28, cuts: ['across', 'back', 'down'],
@@ -50,7 +108,7 @@ const STYLES = {
 };
 
 // Per rarity: the blow before strength, what it adds to the player's stats, and what the merchant pays for a spare.
-const RARITY = {
+const RARITY: Record<Rarity, { base: number; stats: { strength: number; agility: number }; resale: number }> = {
   common: { base: 16, stats: { strength: 4, agility: 3 }, resale: 8 },
   uncommon: { base: 23, stats: { strength: 6, agility: 4 }, resale: 15 },
   rare: { base: 33, stats: { strength: 10, agility: 6 }, resale: 35 },
@@ -59,7 +117,7 @@ const RARITY = {
 };
 
 // name, slug (its model, icon and lines), style, rarity, art, the trail a swing leaves
-const ROWS = [
+const ROWS: [name: string, slug: string, style: Style, rarity: Rarity, art: Art | null, trail: string][] = [
   ['Militia Sword', 'militia-sword', 'sword', 'common', null, '#C9D3DC'],
   ['Twin Knives', 'twin-knives', 'knives', 'common', null, '#D9E2E8'],
   ['Hunting Spear', 'hunting-spear', 'spear', 'common', null, '#E8D9B4'],
@@ -89,7 +147,7 @@ export const GIANT_PREFIX = 'Giant ';
 export const TEMPER_MAX = 5;
 export const TEMPER_STEP = 0.06;
 
-const PLAIN = {};
+const PLAIN: Record<string, Weapon> = {};
 for (const [name, slug, style, rarity, art, trail] of ROWS) {
   const r = RARITY[rarity];
   PLAIN[name] = Object.freeze({ name, slug, style, rarity, art, trail, giant: false, base: r.base, stats: Object.freeze({ ...r.stats }), resale: r.resale });
@@ -99,7 +157,7 @@ for (const [name, slug, style, rarity, art, trail] of ROWS) {
 // far more.
 const GIANT = { reach: 1.1, arc: 25, slow: 1.3, dps: 1.12, mythicDps: 1.7, shove: 1.6 };
 
-const WEAPONS = { ...PLAIN };
+const WEAPONS: Record<string, Weapon> = { ...PLAIN };
 for (const w of Object.values(PLAIN)) {
   const name = GIANT_PREFIX + w.name;
   WEAPONS[name] = Object.freeze({ ...w, name, giant: true, of: w.name, resale: w.resale * 3 });
@@ -107,42 +165,44 @@ for (const w of Object.values(PLAIN)) {
 Object.freeze(WEAPONS);
 
 /** Every weapon by name, the giants included. */
-export const weaponByName = (name) => (Object.hasOwn(WEAPONS, name) ? WEAPONS[name] : null);
+export const weaponByName = (name: string | null | undefined): Weapon | null => (name && Object.hasOwn(WEAPONS, name) ? WEAPONS[name] : null);
 /** The weapons a crate can hold, in the order of their rarity. */
 export const CRATE_WEAPONS = Object.freeze(Object.values(PLAIN));
 export const ALL_WEAPONS = Object.freeze(Object.values(WEAPONS));
 /** The giant two of `name` are forged into, or null for what does not double. */
-export const giantOf = (name) => (PLAIN[name] ? GIANT_PREFIX + name : null);
+export const giantOf = (name: string) => (Object.hasOwn(PLAIN, name) ? GIANT_PREFIX + name : null);
 
 /** The blow of `name` before strength, with `temper` spares forged in; 0 for a name that is not one of these. */
-export function weaponBase(name, temper = 0) {
+export function weaponBase(name: string | null | undefined, temper = 0): number {
   const w = weaponByName(name);
   if (!w) return 0;
   const t = w.giant ? Math.min(TEMPER_MAX, Math.max(0, Math.floor(temper) || 0)) : 0;
   return Math.round(w.base * (1 + TEMPER_STEP * t));
 }
 
-const heavyOf = (h, reach, g) => Object.freeze({
-  ...h,
-  mult: h.mult * g.hit,
-  reach: h.kind === 'throw' ? h.reach * (g.on ? 1.2 : 1) : reach + (h.reach || 0),
-  arcRad: Math.min(2 * Math.PI, deg((h.arc || 0) + (g.on && h.arc ? GIANT.arc : 0))),
-  radius: (h.radius || 0) * (g.on ? 1.35 : 1),
-  width: (h.width || 0) * (g.on ? 1.4 : 1),
-  shove: h.shove * (g.on ? GIANT.shove : 1),
-  landMs: h.landMs * (g.on ? 1.2 : 1),
-});
+function heavyOf(h: HeavyRow, reach: number, { on, hit }: { on: boolean; hit: number }): Heavy {
+  const blow = { mult: h.mult * hit, staggerMs: h.staggerMs, shove: h.shove * (on ? GIANT.shove : 1), landMs: h.landMs * (on ? 1.2 : 1) };
+  switch (h.kind) {
+    case 'throw': return { ...h, ...blow, reach: h.reach * (on ? 1.2 : 1), width: h.width * (on ? 1.4 : 1) };
+    case 'skewer': return { ...h, ...blow, reach: reach + h.reach, width: h.width * (on ? 1.4 : 1) };
+    case 'quake': return { ...h, ...blow, radius: h.radius * (on ? 1.35 : 1) };
+    default: {
+      const { arc, ...rest } = h;
+      return { ...rest, ...blow, reach: reach + h.reach, arcRad: Math.min(2 * Math.PI, deg(arc + (on ? GIANT.arc : 0))) };
+    }
+  }
+}
 
 /** One weapon's moves, resolved: what the string (game/meleeString.js), the strike and the hand read. */
-function movesOf(styleKey, w) {
+function movesOf(styleKey: Style, w: Weapon | null): Moves {
   const s = STYLES[styleKey];
   const on = !!w?.giant;
   const slow = on ? GIANT.slow : 1;
   const hit = on ? slow * (w.rarity === 'mythic' ? GIANT.mythicDps : GIANT.dps) : 1;
   const reach = s.reach + (on ? GIANT.reach : 0) + (w?.art === 'longreach' ? 1.2 : 0);
   const steps = s.hits.length;
-  const shapes = [null];
-  const sweeps = [];
+  const shapes: Shape[] = [];
+  const sweeps: Sweep[] = [];
   for (let i = 1; i <= steps; i++) {
     const last = i === steps;
     shapes.push(Object.freeze({
@@ -154,17 +214,16 @@ function movesOf(styleKey, w) {
     const cut = s.cuts[i - 1];
     sweeps.push(Object.freeze({ cut, dir: cut === 'back' ? -1 : 1, durationS: (last ? s.finisherS : s.swingS) * (on ? 1.2 : 1), widthMult: last ? 1.5 : 1 }));
   }
-  shapes[0] = shapes[1];
   return Object.freeze({
     style: styleKey, name: w?.name || null, art: w?.art || null, giant: on, rarity: w?.rarity || null, trail: w?.trail || null,
     steps, reach, cooldownMs: s.cooldownMs * slow, windowMs: s.windowMs * slow, recoveryMs: s.recoveryMs * slow,
-    landMs: s.landMs * (on ? 1.2 : 1), staggerMs: s.staggers || 0, shapes: Object.freeze(shapes), sweeps: Object.freeze(sweeps),
-    heavy: heavyOf(s.heavy, reach, { on, hit }),
+    landMs: s.landMs * (on ? 1.2 : 1), staggerMs: s.staggers || 0, shapes: Object.freeze([shapes[0], ...shapes]), sweeps: Object.freeze(sweeps),
+    heavy: Object.freeze(heavyOf(s.heavy, reach, { on, hit })),
   });
 }
 
 /** How a plain sword, a bare hand or anything not listed here swings. */
 export const SWORD_MOVES = movesOf('sword', null);
-const MOVES = Object.fromEntries(Object.values(WEAPONS).map((w) => [w.name, movesOf(w.style, w)]));
+const MOVES: Record<string, Moves> = Object.fromEntries(Object.values(WEAPONS).map((w) => [w.name, movesOf(w.style, w)]));
 /** The moves of the weapon in hand. The same object for the same name, so callers may compare by identity. */
-export const weaponMoves = (name) => (Object.hasOwn(MOVES, name) ? MOVES[name] : SWORD_MOVES);
+export const weaponMoves = (name: string | null | undefined): Moves => (name && Object.hasOwn(MOVES, name) ? MOVES[name] : SWORD_MOVES);
