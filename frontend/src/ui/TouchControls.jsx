@@ -17,6 +17,8 @@ import { TRAY_PANELS, activateTrayRow } from './touchTray';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER } from './thumbCluster.js';
+import { useHookButton } from './useHookButton.js';
+import { GameMethods } from '../GameMethods.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -58,11 +60,13 @@ function capturePointer(e) {
 const releaseHandlers = (end) => ({ onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end, onPointerLeave: end });
 // A long press must not raise a platform menu over a hold control. Defensive: not verified on a device.
 const noMenu = (e) => e.preventDefault();
-// Ends both holds at once: the roar's intent drops and the touch heavy is CANCELLED, never thrown. For every way a held
+// Ends every hold at once: the hook's and the jump's intents drop, the roar's too, and the touch heavy is CANCELLED, never thrown. For every way a held
 // control loses its finger without a lift reaching it.
 function dropHolds(roarHold, actionClaim) {
   roarHold.drop();
   if (actionClaim.clear()) cancelHeavy();
+  GameMethods.fishing?.release();
+  for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
 // isWorldBuilt is App-LOCAL useState (App.jsx:105 -- verified NOT a store key) -> passed as a prop.
@@ -121,7 +125,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     };
   }, [roarHold, actionClaim]);
   useEffect(() => { if (!wheelOpen) roarHold.close(); }, [wheelOpen, roarHold]);
-  useEffect(() => () => roarHold.drop(), [roarHold]);
+  useEffect(() => () => dropHolds(roarHold, actionClaim), [roarHold, actionClaim]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -188,8 +192,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
       // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
       // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
-      // on the title screen's "Start Adventure", killing touch cold-start outright. Caught by touch-probe,
-      // not by review: the change that moved these listeners looked local.
+      // on the title screen's "Start Adventure", killing touch cold-start outright.
       if (touchFocusOpen() && [...e.changedTouches].some((t) => !ownsTouch(t.target))) e.preventDefault();
       // recenter the knob on release (imperative DOM write -> GLI-safe)
       const knob = rootRef.current && rootRef.current.querySelector('[data-touch-knob]');
@@ -235,6 +238,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
   // The spell row's right anchor: on the edge, or inward past the Pause where the viewport is too short for the stack
   // (review round 2 — aspectWheel.js TOP_BAND_PX). The glyph layer reads the same hook.
   const spellAnchor = useSpellAnchorRight();
+  const hookAt = useHookButton();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -294,9 +298,9 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       )}
       {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
-          onPointerDown={() => setIntent('jump', true)}
-          onPointerUp={() => setIntent('jump', false)}
-          onPointerLeave={() => setIntent('jump', false)}
+          onPointerDown={() => { setIntent('kite', true); setIntent('jump', true); }}
+          onPointerUp={() => { setIntent('kite', false); setIntent('jump', false); }}
+          onPointerLeave={() => { setIntent('kite', false); setIntent('jump', false); }}
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
@@ -312,6 +316,14 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
             setTimeout(() => setIntent('dodge', false), TAP_HOLD_MS);
           }}
           style={{ ...hit, ...THUMB_CLUSTER.dodge }} />
+      )}
+      {active && hookAt && (
+        // Held like Q: the press throws, and the lift lets go of the line when the thumb stayed past the bite.
+        <button data-touch-btn aria-label={t('a11y.hook')} data-testid="touch-hook"
+          onPointerDown={(e) => { capturePointer(e); setIntent('hook', true); }}
+          {...releaseHandlers(() => setIntent('hook', false))}
+          onContextMenu={noMenu}
+          style={{ ...hit, ...hookAt }} />
       )}
 
       {/* M3a panel-access tray: grid icon toggles the column; each opener toggles its panel or talks, and yields control

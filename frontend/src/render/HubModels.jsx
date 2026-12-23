@@ -12,11 +12,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
-import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.js';
+import { HUB_FIRE, HUB_BUILDINGS, WATCHTOWER } from '../world/hubLayout.js';
 import { loadPlace } from './placeModels.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { hearthGlowRef } from './hearthGlow.js';
 import { buildVillage, villageWalls } from './villageGeometry.js';
+import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.js';
+import { isCaptureMode } from '../devtest/captureMode';
+import { me } from '../net/players.js';
 import { markShadowWorldChanged } from './shadowSchedule.js';
 
 const FILES = import.meta.glob('./models/building-*.glb', { query: '?url', import: 'default', eager: true });
@@ -122,16 +125,28 @@ export default function HubModels({ load = loadVillageModels }) {
       if (!live) return;
       const v = buildVillage(models, ground, PAD_TOP);
       for (const g of [v.near, v.floor, v.far]) paint.prepare(g);
-      setVillage(v);
+      setVillage({ ...v, tower: models.watchtower?.solid });
       markShadowWorldChanged();
     });
     return () => { live = false; };
   }, [load, paint]);
   useEffect(() => {
     if (!village) return undefined;
-    const walls = villageWalls(ground, PAD_TOP).map((w) => world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q)));
+    const { tower } = village, at = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
+    // Each waits for a player it would close on.
+    let waiting = isCaptureMode() ? [] : villageWalls(ground, PAD_TOP).map((w) => ({ in: (p) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
+    if (tower && !isCaptureMode()) waiting.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0) });
+    const walls = [];
+    const close = () => {
+      const p = me();
+      waiting = waiting.filter((w) => w.in(p) || !walls.push(w.make()));
+      if (waiting.length === 0) clearInterval(timer);
+    };
+    const timer = setInterval(close, 250);
+    close();
     return () => {
-      for (const c of walls) if (c.isValid()) world.removeCollider(c, false);
+      clearInterval(timer);
+      for (const c of walls) if (world.getCollider(c.handle)) world.removeCollider(c, false);
       village.near.dispose(); village.floor.dispose(); village.far.dispose();
     };
   }, [village, world, rapier]);

@@ -2,6 +2,7 @@ import { isLandmarkChunk, landmarkTypeAt } from './landmarks.js';
 import { surfaceBlockAt, getClimateSeed } from './climate.js';
 import { LANDMARK_MIN_SURFACE_Y, LAIR_CLEAR_M } from './landmarkGrade.js';
 import { blightHeartSite } from './blightHeart.js';
+import { seaClearHere } from '../sea/seaClear.js';
 
 const CHUNK = 16;
 
@@ -27,7 +28,7 @@ export function landmarkAt(cx, cz) {
   if (site === undefined) {
     const worldX = cx * CHUNK + CHUNK / 2, worldZ = cz * CHUNK + CHUNK / 2;
     const { surfaceY, isWater } = surfaceBlockAt(worldX, worldZ);
-    site = isWater || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, worldX, worldZ, type: landmarkTypeAt(cx, cz), surfaceY };
+    site = isWater || surfaceY < LANDMARK_MIN_SURFACE_Y || seaClearHere(worldX, worldZ) ? null : { cx, cz, worldX, worldZ, type: landmarkTypeAt(cx, cz), surfaceY };
     siteCache.set(key, site);
   }
   return site;

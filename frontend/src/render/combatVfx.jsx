@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
 
-export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, isPerfect, type }) => {
+export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, isPerfect, isCounter, big, type }) => {
   const meshRef = useRef();
   const startTime = useRef(null);
 
@@ -19,13 +19,13 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     // Clear background
     ctx.clearRect(0, 0, 256, 128);
     
-    const isCrit = !isXP && !isAnvil && damage >= 40;
-    const fontSize = (isAnvil || isPerfect) ? 'bold 46px Outfit, Inter, Impact' : (isCrit ? 'bold 64px Outfit, Inter, Impact' : 'bold 50px Outfit, Inter, Impact');
+    const isCrit = !isXP && !isAnvil && !!big;
+    const fontSize = (isAnvil || isPerfect || isCounter) ? 'bold 46px Outfit, Inter, Impact' : (isCrit ? 'bold 64px Outfit, Inter, Impact' : 'bold 50px Outfit, Inter, Impact');
     ctx.font = fontSize;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     
-    const text = isPerfect ? t('combat.perfectDodge') : isAnvil ? 'WALL HIT!' : (isXP ? `+${damage} XP` : (isCrit ? `${damage}!` : `${damage}`));
+    const text = isPerfect ? t('combat.perfectDodge') : isCounter ? t('combat.counter') : isAnvil ? t('combat.wallHit') : (isXP ? t('notice.xp', { n: damage }) : type === 'coin' ? `+${damage}` : (isCrit ? `${damage}!` : `${damage}`));
     
     // Create gradient
     const gradient = ctx.createLinearGradient(0, 30, 0, 98);
@@ -33,6 +33,9 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
       // The perfect dodge (game/perfectDodge.js): ice-white to sky — a clean deflection, not a damage number.
       gradient.addColorStop(0, '#ffffff');
       gradient.addColorStop(1, '#5fd8ff');
+    } else if (isCounter) {
+      gradient.addColorStop(0, '#fff6d8');
+      gradient.addColorStop(1, '#ff9d2e');
     } else if (isAnvil) {
       // M7-T3: the base-as-anvil 3x moment — GOLD (the design-closure must READ)
       gradient.addColorStop(0, '#ffe9a3');
@@ -42,6 +45,10 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
       gradient.addColorStop(1, '#00ff88');
     } else {
       switch (type) {
+        case 'coin':
+          gradient.addColorStop(0, '#fff3c4');
+          gradient.addColorStop(1, '#ffc23d');
+          break;
         case 'fireball':
           gradient.addColorStop(0, '#ffaa00');
           gradient.addColorStop(1, '#ff3300');
@@ -83,7 +90,7 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     const tex = new THREE.CanvasTexture(canvas);
     tex.needsUpdate = true;
     return tex;
-  }, [damage, isXP, isAnvil, isPerfect, type]);
+  }, [damage, isXP, isAnvil, isPerfect, isCounter, big, type]);
 
   // the in-frame dispose only fires if the number lives >1s; a scene/HMR/StrictMode teardown
   // before then (or a texture swap on prop change) would otherwise leak the 256x128 CanvasTexture
@@ -100,13 +107,15 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     };
   }, []);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (meshRef.current) {
       if (startTime.current === null) startTime.current = Date.now();
       const elapsed = (Date.now() - startTime.current) / 1000;
       
       const t = elapsed;
-      const isCrit = !isXP && !isAnvil && damage >= 40;
+      const isCrit = !isXP && !isAnvil && !!big;
+      // Close up a number would fill the view: it is the same size to the eye from 7 m in.
+      const near = Math.max(0.3, Math.min(1, camera.position.distanceTo(meshRef.current.position) / 7));
 
       // Arc formula: y pop and deceleration under gravity, x/z horizontal drift
       let currentY = position[1] + 1.8 + (velocity.y * t - 0.5 * 12.0 * t * t);
@@ -121,8 +130,8 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
         
         // Pulsate scale dynamically using a cosine wave
         const pulse = 1.0 + Math.cos(t * 24) * 0.16 * Math.exp(-elapsed * 2.2);
-        meshRef.current.scale.set(scale[0] * pulse, scale[1] * pulse, scale[2]);
-      }
+        meshRef.current.scale.set(scale[0] * pulse * near, scale[1] * pulse * near, scale[2]);
+      } else meshRef.current.scale.set(scale[0] * near, scale[1] * near, scale[2]);
       
       meshRef.current.position.set(currentX, currentY, currentZ);
       meshRef.current.material.opacity = Math.max(0, 1 - elapsed);
@@ -134,7 +143,7 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     }
   });
 
-  const scale = (isAnvil || isPerfect) ? [3.0, 1.5, 1] : (isXP ? [1.8, 0.9, 1] : (damage >= 40 ? [2.8, 1.4, 1] : [2.2, 1.1, 1])); // larger scale for crits + the gold WALL HIT!
+  const scale = (isAnvil || isPerfect || isCounter) ? [2.6, 1.3, 1] : (isXP ? [1.4, 0.7, 1] : (big ? [2.2, 1.1, 1] : [1.6, 0.8, 1]));
 
   return (
     <sprite ref={meshRef} position={[position[0], position[1] + 1.8, position[2]]} scale={scale}>
@@ -143,9 +152,10 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
   );
 };
 
-export const ImpactShockwave = ({ position, id, onComplete, type }) => {
+export const ImpactShockwave = ({ position, id, onComplete, type, big }) => {
   const meshRef = useRef();
   const startTime = useRef(null);
+  const wide = big ? 2.5 : 1.2;
 
   const color = useMemo(() => {
     switch (type) {
@@ -165,12 +175,10 @@ export const ImpactShockwave = ({ position, id, onComplete, type }) => {
       const duration = 300; // 300ms
       const t = Math.min(1, elapsed / duration);
       
-      // Radius scale from 0.2 to 2.5
-      const scale = 0.2 + (2.5 - 0.2) * t;
+      const scale = 0.2 + (wide - 0.2) * t;
       meshRef.current.scale.set(scale, scale, 1);
       
-      // Opacity fade out from 0.8 to 0.0
-      meshRef.current.material.opacity = 0.8 * (1 - t);
+      meshRef.current.material.opacity = (big ? 0.8 : 0.45) * (1 - t);
 
       if (t >= 1) {
         onComplete(id);

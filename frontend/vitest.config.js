@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.{js,jsx}', 'src/**/*.test.{js,jsx}'],
+    include: ['tests/**/*.test.{js,jsx,ts,tsx}', 'src/**/*.test.{js,jsx,ts,tsx}'],
     // tests/e2e/** are Playwright specs (*.spec.js, import @playwright/test) — never run by vitest
     exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     testTimeout: 20000,
@@ -28,8 +28,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json'],
       reportsDirectory: 'coverage',
-      include: ['src/**/*.{js,jsx}'],
-      exclude: ['src/**/*.test.{js,jsx}', 'src/**/__mocks__/**'],
+      include: ['src/**/*.{js,jsx,ts,tsx}'],
+      exclude: ['src/**/*.test.*', 'src/**/*.d.ts', 'src/**/__mocks__/**'],
     },
   },
 });

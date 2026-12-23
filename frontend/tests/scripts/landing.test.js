@@ -1,16 +1,33 @@
 import { describe, it, expect } from 'vitest';
-import { afterRed } from '../../scripts/ci/train.mjs';
+import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
+import { deal, seconds } from '../../scripts/ci/shards.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { failedSpecs, landings, unplayable } from '../../scripts/ci/guard.mjs';
+import { broke, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
 
-describe('the train after a red round', () => {
-  it('stops a lone rider, stops the riders red on their own, and otherwise splits them', () => {
-    expect(afterRed([4], {})).toEqual({ stop: [4], next: [] });
-    expect(afterRed([4, 5, 6], { 4: 'success', 5: 'failure', 6: null })).toEqual({ stop: [5], next: [4, 6] });
-    expect(afterRed([4, 5, 6], { 4: 'success', 5: 'success', 6: 'success' })).toEqual({ stop: [], next: [4, 5] });
+describe('the train', () => {
+  const job = (name, conclusion) => ({ name, conclusion });
+  it('calls a car red at its first failed job, slow when only time limits were hit, and green only whole', () => {
+    expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');
+    expect(word({ status: 'in_progress' }, [job('logic', 'failure'), job('play', null)])).toBe('red');
+    expect(word({ status: 'completed', conclusion: 'cancelled' }, [job('play', 'cancelled'), job('ci ok', 'failure')])).toBe('slow');
+    expect(word({ status: 'in_progress' }, [job('play', null)])).toBe(null);
+    expect(word(undefined)).toBe(null);
+    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => job(`play ${i}`, 'success'));
+    expect(word({ status: 'in_progress' }, [...all, job('ci ok', null)])).toBe('green');
+    expect(word({ status: 'in_progress' }, [...all.slice(1), job('play 1', null)])).toBe(null);
+  });
+  it('moves main to the furthest green car, past a red one it holds', () => {
+    expect(reach([null, 'green', 'red'])).toBe(1);
+    expect(reach(['red', 'green', null])).toBe(1);
+    expect(reach(['red', null])).toBe(-1);
+  });
+  it('after a red head stops the PRs red on their own, or a lone one, and otherwise makes the cars smaller', () => {
+    expect(afterRed([4, 5, 6], [5])).toEqual({ stop: [5], seats: 0 });
+    expect(afterRed([4], [])).toEqual({ stop: [4], seats: 0 });
+    expect(afterRed([4, 5, 6], [])).toEqual({ stop: [], seats: 1 });
   });
 });
 
@@ -27,18 +44,53 @@ describe('the registry merge', () => {
   });
 });
 
+describe('the full suite\'s machines', () => {
+  it('deals the long files first onto the least loaded machine, every file once, the same way each time', () => {
+    const took = new Map([['a', 300], ['b', 100], ['c', 100], ['d', 90]]);
+    expect(deal(['d', 'c', 'b', 'a'], took, 2)).toEqual([['a'], ['b', 'c', 'd']]);
+    expect(deal(['a', 'b', 'new'], took, 2).flat().sort()).toEqual(['a', 'b', 'new']);
+    expect(deal(['a', 'b', 'c'], new Map(), 2)).toEqual([['a', 'c'], ['b']]);
+  });
+  it('counts a retried test once', () => {
+    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(4);
+  });
+});
+
 describe('the guard', () => {
   it('reads the failed specs and their errors out of a nested report', () => {
-    const report = { suites: [{ file: 'a.spec.js', specs: [], suites: [{ specs: [
+    const report = { suites: [{ file: 'a.spec.js', title: 'a.spec.js', specs: [], suites: [{ title: 'phone', specs: [
       { ok: true, title: 'fine' },
       { ok: false, title: 'bad', tests: [{ results: [{ errors: [{ message: 'pageerror: boom' }] }] }] },
     ] }] }] };
-    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n' }]);
+    expect(failedSpecs([report])).toEqual([{ file: 'a.spec.js', titles: ['bad'], errors: 'pageerror: boom\n', first: 'phone bad' }]);
+  });
+  it('counts a test the commit does not have as whole, and a run that died as broken', () => {
+    const ran = { suites: [{ file: 'a', specs: [{ ok: false }] }, { file: 'b', specs: [{ ok: true }] }] };
+    expect(broke(['a', 'b', 'c'], ran)).toEqual(['a']);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'Error: No tests found' }] })).toEqual([]);
+    expect(broke(['a'], { suites: [], errors: [{ message: 'the web server exited early' }] })).toEqual(['a']);
+  });
+  it('looks for a break since the newest run that saw the spec pass, and leaves one that failed there too', () => {
+    const ran = (o) => new Map(Object.entries(o));
+    const before = [{ sha: 'c', ran: ran({ a: false }) }, { sha: 'b', ran: ran({ a: true, x: true }) }];
+    expect(history('a', before)).toEqual({ old: true });
+    expect(history('x', before)).toEqual({ since: 'b' });
+    expect(history('new', before)).toEqual({ since: null });
+    expect(verdicts([{ suites: [{ file: 'a', specs: [{ ok: true }], suites: [{ specs: [{ ok: false }] }] }] }]).get('a')).toBe(false);
   });
   it('reverts for a game that cannot be played, never for a moved expectation', () => {
     expect(unplayable('pageerror: x is not defined')).toBe(true);
     expect(unplayable('SETUP: the world never built (isSpawnChunkLoaded) within 90000 ms')).toBe(true);
     expect(unplayable('expect(received).toBe(expected) // Expected: 9, Received: 8')).toBe(false);
+  });
+  it('takes a landing back only when its specs fail on it again, pass before it again, and still fail on main', () => {
+    const unit = { before: 'a', after: 'b' };
+    const on = (bad) => (sha, files) => (bad.includes(sha) ? files : []);
+    expect(spare(unit, ['x'], 'c', on(['b', 'c']))).toBe(null);
+    expect(spare(unit, ['x'], 'b', on(['b']))).toBe(null);
+    expect(spare(unit, ['x'], 'c', on(['b']))).toMatch(/past it/);
+    expect(spare(unit, ['x'], 'c', on(['c']))).toMatch(/unsteady/);
+    expect(spare(unit, ['x'], 'c', on(['a', 'b', 'c']))).toMatch(/unsteady/);
   });
   it('lists main\'s landings from the last good commit to the head, oldest first, and nothing when they do not meet', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];

@@ -12,10 +12,6 @@ import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { frameElapsed } from '../devtest/captureClock.js';
-import { Outlines } from '../render/Outlines.jsx';
-import { OUTLINE } from '../render/characterStyle';
-import { TIERS } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
@@ -23,8 +19,9 @@ import { PooledLight } from '../render/lightPool.jsx';
 import { blightHeartSite } from './blightHeart.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
-import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
+import { LookoutSlot } from '../travel/LookoutSlot.jsx';
+import { LAND_ONLY } from './structureColliders.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
@@ -32,17 +29,26 @@ import { mineTarget } from './buildTarget.js';
 import { readReticle } from '../input/reticle.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
-import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
-import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
+import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
+import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
+import { createGroundIndex } from './groundIndex.js';
 import { groundMode } from './groundMode.js';
+import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
+import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { loadedCover } from './loadedCover.js';
 
-// The authored trees load with their models and the glTF loader, after the world first draws.
+const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
+// The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
-// The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
-const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
-const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowDriver })));
+// What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
+const GroundCover = React.lazy(() => import('../render/GroundCover.jsx'));
 
+// How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
+const FOLLOW_MS = 100;
+const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
+
+/** @type {import('./landMessages.ts').LandWorker} */
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
@@ -55,7 +61,7 @@ const breakHeard = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 
-const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells }) => {
+const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells, ground }) => {
     // Rules-of-Hooks: do NOT early-return before the hooks below. An empty<->non-empty meshData
     // change (now reachable by mining ocean/water-adjacent columns, since Ocean owns the water
     // surface) would change the hook count and HARD-CRASH the render tree. Compute the flag, keep
@@ -88,7 +94,8 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
         opaqueGeom.setAttribute('color', new THREE.BufferAttribute(meshData.colors, 3));
         opaqueGeom.setAttribute('aAO', new THREE.BufferAttribute(meshData.ao, 1)); // S1 vertex AO
         opaqueGeom.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-        opaqueGeom.computeBoundingSphere();
+        const [x, y, z, r] = meshData.sphere; // the worker's (world/chunkPayload.js)
+        opaqueGeom.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
         return opaqueGeom;
     }, [meshData, empty]);
 
@@ -110,17 +117,30 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
     const trimeshRef = useRef(null);
     React.useEffect(() => {
         placedCells?.landed(cx, cz, meshData?.editSeq ?? 0, empty ? null : trimeshRef.current);
-    }, [placedCells, cx, cz, meshData, empty]);
-    React.useEffect(() => () => placedCells?.dropChunk(cx, cz), [placedCells, cx, cz]);
+        ground?.setChunk(cx, cz, meshData);
+    }, [placedCells, ground, cx, cz, meshData, empty]);
+    React.useEffect(() => () => {
+        placedCells?.dropChunk(cx, cz);
+        ground?.dropChunk(cx, cz);
+    }, [placedCells, ground, cx, cz]);
     // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
-    // the worker took their cells out of it, so the field and the mesh change in the same commit.
+    // the worker took their cells out of it, so the field and the mesh change in the same commit. An edit that touches no
+    // tree keeps the array (world/chunkStreamer.js keepUnchanged), and the field keeps its trees.
+    const trees = meshData?.trees;
     React.useLayoutEffect(() => {
-        const trees = meshData?.trees;
         if (!trees || trees.length === 0) return undefined;
         const key = `${cx}_${cz}`;
         loadedTrees.set(key, trees);
         return () => loadedTrees.delete(key);
-    }, [cx, cz, meshData]);
+    }, [cx, cz, trees]);
+    // And its ground cover, the same way.
+    const cover = meshData?.cover;
+    React.useLayoutEffect(() => {
+        if (!cover) return undefined;
+        const key = `${cx}_${cz}`;
+        loadedCover.set(key, cover);
+        return () => loadedCover.delete(key);
+    }, [cx, cz, cover]);
 
     if (empty) return null;
 
@@ -198,7 +218,7 @@ const TargetOutline = () => {
         // Every world query here passes EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris
         // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
-        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed());
+        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
         if (hit) {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
@@ -224,8 +244,6 @@ export const TreasureChestsRender = () => {
     // Fallback OUTSIDE the selector: inside it, `|| []` allocates a fresh array on every evaluation and
     // the reference-equality check can never hold. The key is declared in the store, so this is belt only.
     const chests = useGameStore(state => state.treasureChestsList) || [];
-    const qualityTier = useGameStore(state => state.qualityTier) || 'low';
-    const charOutline = (TIERS[qualityTier] || TIERS.low).charOutline;
     // A chest casts the sun's shadow and is none of the dynamic casters Atmosphere watches, so the shadow map renders on
     // demand (render/shadowSchedule.js) when one comes or goes, as it does for a chunk's mesh.
     const chestKey = chests.map((c) => c.id).join('|');
@@ -248,7 +266,6 @@ export const TreasureChestsRender = () => {
                             emissive="#b8860b" // Goldenrod pulse
                             emissiveIntensity={0.2}
                         />
-                        {charOutline && <Outlines thickness={OUTLINE.prop.thickness} color={OUTLINE.color} toneMapped={false} />}
                     </mesh>
                     {/* Locked clasp (silver latch) */}
                     <mesh position={[0, 0, 0.41]}>
@@ -277,6 +294,17 @@ export const TreasureChestsRender = () => {
 const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
+};
+// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
+// mission gave them, wherever they are.
+const MissionSlot = () => {
+    const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
+// The player's ship (ship/ShipScene.tsx), once her chunk has come.
+const ShipSlot = () => {
+    const Scene = useGameStore((s) => s.shipViews?.Scene ?? null);
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
 // where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
@@ -354,9 +382,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     const { rapier, world } = useRapier();
     const { playBlockPlace, playBlockBreak } = useGameSounds();
 
+    // Where every column's ground is, for whatever asks (world/groundIndex.js): the chunks and the placed cells below feed it.
+    const ground = React.useMemo(() => createGroundIndex(), []);
     // Each placed cell is solid from the click: a stand-in collider until its chunk's trimesh is indexed
     // (world/placedCellColliders.js). The Player loop reads the colliders its sweep cannot see yet through GameMethods.
-    const placedCells = React.useMemo(() => createPlacedCellColliders(world, rapier, nextEditSeq), [world, rapier]);
+    const placedCells = React.useMemo(() => createPlacedCellColliders(world, rapier, nextEditSeq, ground), [world, rapier, ground]);
     useEffect(() => {
         GameMethods.placedCells = placedCells;
         return () => {
@@ -364,6 +394,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             placedCells.clear();
         };
     }, [placedCells]);
+    // The batched cell edit, for what breaks the world's blocks from outside a build verb (missions/bell/run.js).
+    useEffect(() => {
+        GameMethods.editCells = cellEdits.request;
+        return () => { delete GameMethods.editCells; };
+    }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
     // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
     // delay from a click to the trimesh. Tree-shaken in production with the bridge.
@@ -390,7 +425,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
             // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
@@ -407,24 +442,20 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     }, []);
 
     const [chunks, setChunks] = useState({});
-    // B2d: the streamer's in-flight/dedup bookkeeping. This USED to be a `new Set()` local to the
-    // streaming effect — unreachable from the worker's message handler, which is exactly why the handler
-    // could not drain it on a world load, and why loading a save permanently destroyed the terrain.
-    // It is a ref so the two effects share ONE set: whoever wipes the chunks must also wipe the record
-    // of having asked for them, or the streamer can never ask again.
-    const requestedChunksRef = useRef(new Set());
+    // Which chunks are asked for, in what order, and when each lands (world/chunkStreamer.js). One for the world's life, so a
+    // wipe of the chunks is a wipe of the record of having asked for them.
+    const streamer = React.useMemo(() => createChunkStreamer({
+        request: (cx, cz) => worker.postMessage({ type: 'generate', payload: { cx, cz } }),
+        unload: (cx, cz) => worker.postMessage({ type: 'unload', payload: { cx, cz } }),
+        publish: setChunks,
+    }), []);
     // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
     // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
     // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
     useEffect(() => {
         if (!import.meta.env.DEV) return;
-        registerTestHook('readChunksInFlight', () => {
-            const loaded = loadedChunkSet();
-            let n = 0;
-            for (const key of requestedChunksRef.current) if (!loaded.has(key)) n++;
-            return n;
-        });
-    }, []);
+        registerTestHook('readChunksInFlight', () => streamer.pending());
+    }, [streamer]);
 
     // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
     // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
@@ -463,172 +494,78 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         };
     }, []);
 
-    // S2-A-M4a: the chunk load/cull radius now DERIVES from the quality tier's
-    // renderDistance lever (TIERS.low 2 / med 3 / high 4) instead of a hardcoded 4.
-    // Read transiently per chunk-load tick (the processChunks setTimeout loop, NOT a
-    // useFrame subscription -> Game-Loop-Isolation safe). high == 4 == the legacy
-    // constant, and capture forces high, so the forced-high baselines are unchanged.
-
     // Worker message listener
     useEffect(() => {
-        const handleMessage = (e) => {
+        const handleMessage = (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ e) => {
             const { type, payload } = e.data;
             if (type === 'chunk_mesh') {
-                const key = `${payload.cx}_${payload.cz}`;
-                setChunks(prev => ({
-                    ...prev,
-                    [key]: { cx: payload.cx, cz: payload.cz, meshData: payload }
-                }));
-                // Signal game ready if spawn chunk generates
-                if (payload.cx === 0 && payload.cz === 0) {
-                    useGameStore.getState().setIsSpawnChunkLoaded(true);
-                }
+                // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title
+                // (which draws 10 frames a second) and in a hidden tab (none) it lands as it comes.
+                const st = useGameStore.getState();
+                streamer.arrived(payload, { hold: st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible' });
+                markSpawnReady();
             } else if (type === 'load_modifications_done') {
                 // Wipe the live world so the worker can re-stream it with the save's block edits applied.
                 // The loaded-chunk registry empties itself as each ChunkMesh unmounts (its layout-effect cleanup),
                 // at the commit that removes it — clearing it here, BEFORE that commit, left the old chunks drawn
                 // with the far field no longer punched out beneath them (review #3, R4.3).
                 reloadWipeRef.current = true;
-                setChunks({});
+                streamer.wipe();
                 placedCells.clear();
-                // B2d: ...and wipe the record of having REQUESTED those chunks. Without this the
-                // streamer's guard (`!requestedChunks.has(key)`) still considers every chunk
-                // "already requested", so it never asks again — and the cull path that would have
-                // drained the set iterates the chunk list we just emptied. The world never came back:
-                // no meshes, no colliders, no ground, the player free-falling forever. Loading a save
-                // deleted the world it was supposed to restore.
-                requestedChunksRef.current.clear();
             }
         };
+        // The world is built once the ground a body will stand on is in: every chunk round the spawn's corner, or round
+        // the place a load stands the player (footingChunks), not the origin's chunk alone.
+        const markSpawnReady = () => {
+            const st = useGameStore.getState();
+            if (st.isSpawnChunkLoaded) return;
+            const at = st.resumeSpawn ?? SPAWN_CORNER;
+            if (footingChunks(at.x, at.z).every((key) => streamer.has(key))) st.setIsSpawnChunkLoaded(true);
+        };
         worker.addEventListener('message', handleMessage);
-        return () => worker.removeEventListener('message', handleMessage);
-    }, [placedCells]);
+        worker.addEventListener('error', streamer.lost);
+        return () => { worker.removeEventListener('message', handleMessage); worker.removeEventListener('error', streamer.lost); };
+    }, [placedCells, streamer]);
 
-    // Provide ground level approximation for NPCs via top-down physics raycast
+    useFrame(() => streamer.landFrame());
+
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
 
-        // Both probes also read the colliders made since the last world step, so a chunk re-meshed between steps still
-        // has ground (world/mobFloorProbe.js).
-        const unindexed = () => placedCells.unindexed();
-        useGameStore.getState().setGetMobGroundLevel(makeMobGroundProbe(rapier, world, unindexed, () => useGameStore.getState().playerRigidBodyRef?.current));
+        useGameStore.getState().setGetMobGroundLevel(ground.topAt);
 
-        // The mob FLOOR probe beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
+        // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
-        useGameStore.getState().setGetMobFloor(makeMobFloorProbe(rapier, world, unindexed));
-
-        // The `checkCollision` registration that stood here was DELETED 2026-08-11. It built a filtered
-        // downward Rapier ray and published it to the store, and NOTHING ever read it -- a wire to nowhere
-        // that the next author has to trace before they can rule it out. The live ground probe every
-        // system actually uses is getMobGroundLevel, registered directly above.
+        useGameStore.getState().setGetMobFloor(ground.floorAt);
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
         };
-    }, [rapier, world, placedCells]);
+    }, [ground]);
 
-    // Progressive chunk loading
+    // The streamer follows the eye, or a load's place until the player stands there (so a far save streams once, round the
+    // save, and never the origin first). The tier's radius is read here each tick, not subscribed (Game-Loop Isolation); on
+    // a coarse pointer it is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
     useEffect(() => {
-        let isProcessing = true;
-        const requestedChunks = requestedChunksRef.current;   // B2d: shared with the worker message handler
-
-        const processChunks = () => {
-            if (!isProcessing || !camera) return;
-
-            // Transient tier read (no reactive subscription): the active quality tier's
-            // renderDistance gates how many chunks load/cull around the player. Falls back
-            // to `low` if the tier key is somehow unknown.
-            // On a coarse pointer the radius is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
+        let timer = null;
+        const leadOut = { x: 0, z: 0 };
+        const tick = () => {
             const tier = useGameStore.getState().qualityTier;
-            const renderDistance = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
-
-            // chunkOf: the ONE chunk index the far-field mask also uses (review #4, R5.8).
-            const playerCx = chunkOf(camera.position.x);
-            const playerCz = chunkOf(camera.position.z);
-
-            setChunks(currentChunks => {
-                const newChunks = { ...currentChunks };
-                let requestsThisTick = 0;
-                let changed = false;
-
-                // Box generation around player
-                for (let nx = -renderDistance; nx <= renderDistance; nx++) {
-                    for (let nz = -renderDistance; nz <= renderDistance; nz++) {
-                        const cx = playerCx + nx;
-                        const cz = playerCz + nz;
-                        const key = `${cx}_${cz}`;
-                        
-                        if (!newChunks[key] && !requestedChunks.has(key)) {
-                            requestedChunks.add(key);
-                            worker.postMessage({ type: 'generate', payload: { cx, cz } });
-                            requestsThisTick++;
-                            if (requestsThisTick >= 2) break; // Throttle to prevent worker overload
-                        }
-                    }
-                    if (requestsThisTick >= 2) break;
-                }
-
-                // Cull chunks far outside render distance.
-                //
-                // The +2 band is deliberate hysteresis: without it, a player pacing back and forth across a
-                // single chunk boundary would unload and re-generate the same chunk repeatedly.
-                //
-                // But the band is anchored to the CURRENT renderDistance, and that is what broke on a tier
-                // DOWNGRADE. TIERS.renderDistance is 4/3/2, so at `low` this band retains a ±4 box — 81
-                // chunks — which is EXACTLY the high-tier load box. Stepping high->low therefore culled
-                // nothing at all: the streamer stopped asking for new chunks while every mesh and every
-                // Rapier collider already resident stayed resident. On precisely the machine the downgrade
-                // exists to protect, draw calls and physics bodies stayed at high-tier levels. Measured on a
-                // real transition before this fix: 81 chunks at high -> 72 at low, flat for 45s, against a
-                // low-tier box of 25. (tests/e2e/tier-downgrade-reclaim.spec.js)
-                const cullDist = renderDistance + 2;
-                const tierBox = (2 * renderDistance + 1) ** 2;
-
-                // RECLAIM (2026-08-02). A second, THROTTLED pass that only engages when the resident set is
-                // far larger than the tier actually wants — which in practice means "a downgrade just
-                // happened". It trims toward one ring of hysteresis instead of two.
-                //
-                // Deliberately NOT implemented by shrinking cullDist to +1: that would tighten the band
-                // during ordinary movement too and reintroduce the thrash the +2 exists to prevent. This
-                // engages only past a 1.5x overshoot, so normal play (resident ≈ box) never triggers it,
-                // and it is capped per tick so reclaiming ~50 chunks cannot stall a frame — the same
-                // reasoning as the 2-per-tick generate throttle above.
-                const RECLAIM_PER_TICK = 4;
-                const reclaimDist = renderDistance + 1;
-                const overshooting = Object.keys(newChunks).length > tierBox * 1.5;
-                let reclaimedThisTick = 0;
-
-                Object.keys(newChunks).forEach(key => {
-                    const c = newChunks[key];
-                    const dx = Math.abs(c.cx - playerCx);
-                    const dz = Math.abs(c.cz - playerCz);
-                    const beyondCull = dx > cullDist || dz > cullDist;
-                    const beyondReclaim =
-                        overshooting && reclaimedThisTick < RECLAIM_PER_TICK && (dx > reclaimDist || dz > reclaimDist);
-                    if (beyondCull || beyondReclaim) {
-                        if (!beyondCull) reclaimedThisTick++;
-                        worker.postMessage({ type: 'unload', payload: { cx: c.cx, cz: c.cz } });
-                        delete newChunks[key];
-                        requestedChunks.delete(key);
-                        changed = true;
-                    }
-                });
-
-                return changed ? newChunks : currentChunks;
-            });
-
-            if (isProcessing) {
-                setTimeout(processChunks, 150); // Check every 150ms
-            }
+            const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
+            const e = camera.matrixWorld.elements;
+            const l = Math.hypot(e[8], e[10]) || 1;
+            const at = useGameStore.getState().resumeSpawn ?? camera.position;
+            const lead = travelLead(radius, CHUNK_SIZE, leadOut);
+            streamer.follow({ x: at.x + lead.x, z: at.z + lead.z, hx: -e[8] / l, hz: -e[10] / l, radius });
+            streamer.cull();
+            if (document.visibilityState !== 'visible') streamer.landAll();
+            timer = setTimeout(tick, FOLLOW_MS);
         };
-
-        // Kick off loop
-        setTimeout(processChunks, 100);
-
-        return () => { isProcessing = false; };
-    }, [camera]);
+        tick();
+        return () => clearTimeout(timer);
+    }, [camera, streamer]);
 
     // #72 VERB ROUTER: Terrain no longer listens to the mouse (the double-fire defect — design:
     // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md). It OWNS the single 8m
@@ -705,15 +642,12 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                         onMount={handleMount}
                         onUnmount={handleUnmount}
                         placedCells={placedCells}
+                        ground={ground}
                     />
                 </React.Fragment>
             ))}
             <React.Suspense fallback={null}>
-                {renderChunks.filter((chunk) => chunk.meshData.meadow?.count > 0).map((chunk) => (
-                    <MeadowChunk key={`${chunk.cx}_${chunk.cz}`} cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
-                ))}
-                {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
-                <MeadowDriver />
+                <GroundCover />
             </React.Suspense>
             <React.Suspense fallback={null}>
                 <TreeField />
@@ -722,8 +656,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <BlockParticleSystem worker={worker} />
             <TreasureChestsRender />
             <HubRender />
-            <LandmarkField />
+            <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
+            <LookoutSlot />
             <HoldRingSlot />
+            <MissionSlot />
+            <ShipSlot />
             <FarBeacon />
         </group>
     );

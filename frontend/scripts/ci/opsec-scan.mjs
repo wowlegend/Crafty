@@ -76,7 +76,7 @@ export const RULES = [
   {
     id: 'secret',
     severity: 'BLOCK',
-    re: /(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/g,
+    re: /(\bsk-[A-Za-z0-9_-]{20,}|\bsk_[a-f0-9]{40,}|\bhf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/g,
     why: 'looks like a live credential — the one class where a public leak is unrecoverable',
     fix: 'remove it, ROTATE the credential (assume it is compromised the moment it is pushed), and keep it out of the tree entirely',
   },
@@ -112,7 +112,7 @@ export function scanText(text, file) {
     rule.re.lastIndex = 0;
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
-      const re = new RegExp(rule.re.source, 'g');
+      const re = new RegExp(rule.re.source, rule.re.flags);
       let m;
       while ((m = re.exec(lines[i])) !== null) {
         out.push({ file, line: i + 1, rule: rule.id, severity: rule.severity, match: m[0].slice(0, 60), why: rule.why, fix: rule.fix });
@@ -160,7 +160,7 @@ function gitFiles(all) {
   return execSync(cmd, { encoding: 'utf8', cwd: REPO }).split('\n').map((s) => s.trim()).filter(Boolean);
 }
 
-export const REPO = resolve(process.cwd().includes('/frontend') ? '..' : '.');
+export const REPO = resolve(/[\\/]frontend/.test(process.cwd()) ? '..' : '.');
 
 /** The verdict, separated from I/O so the selftest can drive it. `all`: the scan read every tracked file. */
 export function verdict(findings, scanned, { all = false } = {}) {

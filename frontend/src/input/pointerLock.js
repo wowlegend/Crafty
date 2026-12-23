@@ -3,7 +3,7 @@
 // iOS and iPadOS WebKit define no Pointer Lock API: document.exitPointerLock, document.pointerLockElement and
 // Element.requestPointerLock are undefined in every iOS browser (MDN browser-compat-data: safari_ios version_added false;
 // Chrome for Android has them from 144). A bare document.exitPointerLock() there throws a TypeError, and thrown from a
-// React effect it takes the whole app to the root error boundary. ESLint bans the bare calls everywhere else in src/.
+// React effect it takes the whole app to the root error boundary. The lint bans the bare calls everywhere else in src/.
 import { blockingSurfaceUp } from './inputLive.js';
 
 /**
@@ -22,13 +22,16 @@ export function releasePointerLock(doc = document) {
 // a touch press asks for nothing; a mouse, a pen (an iPad's trackpad is a mouse) or a key asks as before.
 let lastPressKind = null;
 
-/**
- * Record the latest press: its pointerType, or null for a key. App installs this on window, in the capture phase, for
- * pointerdown and keydown, so it runs before any handler that asks for the lock.
- * @param {PointerEvent | KeyboardEvent} e
- */
+/** Record the latest press: its pointerType, or null for a key. */
 export function notePress(e) {
-  lastPressKind = e && typeof e.pointerType === 'string' && e.pointerType ? e.pointerType : null;
+  lastPressKind = typeof e?.pointerType === 'string' && e.pointerType ? e.pointerType : null;
+}
+// Listening from the moment the code is here, in the capture phase, ahead of any handler that asks for the lock. From an
+// effect in App it began after the title was on screen, so a quick finger on Start was never recorded and got the lock.
+if (typeof window !== 'undefined') {
+  const opts = { capture: true, passive: true };
+  window.addEventListener('pointerdown', notePress, opts);
+  window.addEventListener('keydown', notePress, opts);
 }
 
 /**

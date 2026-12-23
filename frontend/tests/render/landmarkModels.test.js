@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { LANDMARK_DESIGNS } from '../../src/world/landmarkDesigns.js';
-import { loadPlace, placeLoader, colliderArrays } from '../../src/render/placeModels.js';
+import { loadPlace, placeLoader } from '../../src/render/placeModels.js';
 
 const read = (kind) => loadPlace(kind, () => {
   const b = readFileSync(resolve(process.cwd(), `src/render/models/landmark-${kind}.glb`));
@@ -32,8 +32,5 @@ describe.each(Object.entries(LANDMARK_DESIGNS))('%s', (kind, d) => {
         expect(hit ? hit.distance : 99, `a wall ${y} m up toward ${a * 30} degrees`).toBeGreaterThan(1.9);
       }
     }
-    const c = colliderArrays(solid);
-    expect(c.positions.every(Number.isFinite)).toBe(true);
-    expect(Math.max(...c.indices)).toBeLessThan(c.positions.length / 3);
   });
 });

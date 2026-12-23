@@ -3,9 +3,9 @@
 // sink into a wall. No JSX here, so the projection, the pass, the value floor and the anchors are node-testable
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RenderPass } from 'postprocessing';
-import { getToonGradient } from './characterStyle.js';
+import { REAL_RIM } from './characterStyle.js';
+import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
@@ -248,12 +248,13 @@ export function handNodeCount() {
 
 /** Where the fists rest in view space on a landscape window, authored for VIEWMODEL.fov. */
 export const HAND_ANCHORS = Object.freeze({
-  right: Object.freeze([0.44, -0.34, -0.9]),
-  left: Object.freeze([-0.44, -0.33, -0.88]),
+  right: Object.freeze([0.45, -0.36, -0.86]),
+  left: Object.freeze([-0.46, -0.36, -0.86]),
 });
 
 /** A fist's centre stays within this share of the visible half-width at its depth, so it is in frame at any aspect. */
-export const HAND_EDGE = 0.62;
+export const HAND_EDGE = 0.58;
+const FIST_HALF_M = 0.115;
 
 /** The fists' rest positions for a window of `aspect` (width / height): the authored anchors, pulled inward on a narrow
  *  window (an iPad in portrait) until each sits inside HAND_EDGE of the visible half-width. */
@@ -261,7 +262,8 @@ export function handAnchors(aspect, fov = VIEWMODEL.fov, out = { right: new THRE
   const t = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * aspect;
   for (const side of ['right', 'left']) {
     const [x, y, z] = HAND_ANCHORS[side];
-    const limit = HAND_EDGE * Math.abs(z) * t;
+    const half = Math.abs(z) * t;
+    const limit = Math.min(HAND_EDGE * half, half - FIST_HALF_M); // on a phone in portrait, room for the whole fist
     out[side].set(Math.sign(x) * Math.min(Math.abs(x), limit), y, z);
   }
   return out;
@@ -269,61 +271,23 @@ export function handAnchors(aspect, fov = VIEWMODEL.fov, out = { right: new THRE
 
 export { installValueFloor };
 
-/**
- * The ember gauntlets. plate: the game's ember gold (theme/tokens.js UI.ember, a shade deeper so a sunlit plate does
- * not bloom); leather: the glove under it; trim: the white-gold cuff; core: the ember set in the back of each hand, an
- * unlit HDR colour above Bloom's threshold (GameScene.jsx PostFX), which is what replaces the hand's point light.
- */
-export const GAUNTLET = Object.freeze({
-  plate: '#E8963A',
-  leather: '#7A4A2A',
-  trim: '#E8D9A8',
-  ink: '#1A1A1F',
-  core: '#FF9A2E',
-  coreGain: 3,
-});
+/** The ember stone set in the back of each gauntlet: unlit, over Bloom's threshold. */
+export const GAUNTLET = Object.freeze({ core: '#FF9A2E', coreGain: 3 });
 
-/**
- * One gauntlet's parts in the fist's frame, which the hand group places at its anchor: the leather forearm runs back
- * toward the camera (+z), an ember-gold plate on top carries the glowing core, a white-gold cuff at the wrist, the fist
- * with a knuckle plate. `mat` names a makeGauntletMaterials key; `outline` takes the ink outline. Each is a box of
- * `size` with its edges rounded by `round` (gauntletGeometry): a rounded glove reads authored, a sharp box reads
- * primitive (the storybook board, DECISIONS item 599), and the ink hull follows a rounded edge without corner cracks.
- */
-const part = (name, mat, pos, size, round, outline = true) => Object.freeze({ name, mat, pos: Object.freeze(pos), size: Object.freeze(size), round, outline });
-export const GAUNTLET_PARTS = Object.freeze([
-  part('forearm', 'leather', [0, -0.02, 0.3], [0.15, 0.15, 0.5], 0.06),
-  part('plate', 'plate', [0, 0.065, 0.32], [0.165, 0.05, 0.36], 0.022),
-  part('core', 'core', [0, 0.093, 0.3], [0.06, 0.012, 0.13], 0.005, false),
-  part('cuff', 'trim', [0, 0, 0.07], [0.19, 0.19, 0.05], 0.022),
-  part('fist', 'leather', [0, 0, -0.04], [0.17, 0.15, 0.15], 0.055),
-  part('knuckles', 'plate', [0, 0.085, -0.05], [0.175, 0.035, 0.11], 0.016),
-]);
+/** The closed hand's box in its own frame (scripts/art/sculpt/cast/_hand.py), which the gestures keep in frame. */
+export const FIST = Object.freeze({ pos: Object.freeze([-0.012, -0.003, -0.095]), size: Object.freeze([0.17, 0.15, 0.18]) });
 
-let _gauntletGeos = null;
-/** The parts' rounded boxes by name, made once and shared by both hands for the page's life. */
-export function gauntletGeometry() {
-  if (!_gauntletGeos) {
-    _gauntletGeos = Object.fromEntries(GAUNTLET_PARTS.map((p) => [p.name, new RoundedBoxGeometry(...p.size, 3, p.round)]));
-  }
-  return _gauntletGeos;
-}
+/** Each hand's rest rotation (Euler XYZ): the forearm runs back and down toward the camera, the right turned to show the
+ *  back of the glove and its stone, the left with its palm up for what it carries. */
+export const HAND_REST_ROT = Object.freeze({ right: Object.freeze([-0.1, 0.2, 0.2]), left: Object.freeze([0.32, -0.3, -0.15]) });
 
-/** Each hand's rest rotation (Euler XYZ): the forearm runs back and down toward the camera, the fist turned a little
- *  inward. */
-export const HAND_REST_ROT = Object.freeze({ right: Object.freeze([0.35, 0.12, 0]), left: Object.freeze([0.35, -0.12, 0]) });
-
-/** Fresh materials for one pair of gauntlets; the caller disposes them (the toon gradient is shared and stays). */
-export function makeGauntletMaterials() {
-  const toon = (hex) => installValueFloor(new THREE.MeshToonMaterial({ color: hex, gradientMap: getToonGradient() }));
-  const core = new THREE.MeshBasicMaterial({ color: new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGain) });
-  return { plate: toon(GAUNTLET.plate), leather: toon(GAUNTLET.leather), trim: toon(GAUNTLET.trim), core };
-}
+/** A fresh material for the ember stones of one pair of hands; the caller disposes it. */
+export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _emberCore });
 
 /**
  * The form's colour on the gauntlets (DECISIONS 2026-10-29 item 87). In first person the player's own beast draws
  * nothing but its shadow, so while a form is on the gauntlets carry the form's element glow
- * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their ink outlines, the
+ * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
  * rim that runs round every edge the player sees, and in the ember core at the core's gain, which the bloom carries. Not
  * on the plates: added to their ember gold, a cool glow reads salmon or pink, not the form. It eases toward the form with
  * time constant `tauS`, in and out. `colour` is each form's colour on the gauntlets: the beast's own glow, but for fire,
@@ -333,37 +297,39 @@ export function makeGauntletMaterials() {
  */
 export const FORM_TINT = Object.freeze({
   tauS: 0.12,
+  edge: 16, // how many times the plain edge light a form's own burns
   colour: Object.freeze({ ...Object.fromEntries(Object.entries(ELEMENT_COLOR).map(([el, c]) => [el, c.glow])), fire: '#D4142C' }),
 });
 
 const _emberCore = new THREE.Color(GAUNTLET.core).multiplyScalar(GAUNTLET.coreGain);
-const _ink = new THREE.Color(GAUNTLET.ink);
+const _edge = new THREE.Color(REAL_RIM.color);
 const _formGlow = Object.freeze(Object.fromEntries(Object.entries(FORM_TINT.colour).map(([el, hex]) => [el, new THREE.Color(hex)])));
 const _formCore = new THREE.Color();
+const _formEdge = new THREE.Color();
 
 /**
- * One frame of the form's colour on the gauntlet materials `mats` (makeGauntletMaterials) and their outline materials
- * `rims` (each with a `uniforms.color`, drei's Outlines): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
+ * One frame of the form's colour on the stones' material `core` (makeCoreMaterial) and the hands' edge lights
+ * `rims` (each a material's `userData.rim`, characterStyle.js installRim): `tint` ({ w, el }, the caller's) eases its weight `w` toward 1
  * while the form `el` is on and toward 0 when `el` is null, over `dtS` seconds, keeping the colour of the form that is
  * fading until it has faded. Writes in place; allocates nothing.
  */
-export function stepFormTint(tint, el, dtS, mats, rims) {
+export function stepFormTint(tint, el, dtS, core, rims) {
   const glow = el ? _formGlow[el] : null;
   if (glow) tint.el = el;
   const k = 1 - Math.exp(-(dtS > 0 ? dtS : 0) / FORM_TINT.tauS);
   tint.w += ((glow ? 1 : 0) - tint.w) * k;
   if (!glow && tint.w < 1e-3) { tint.w = 0; tint.el = null; }
   const shown = tint.el ? _formGlow[tint.el] : null;
-  if (shown) mats.core.color.copy(_emberCore).lerp(_formCore.copy(shown).multiplyScalar(GAUNTLET.coreGain), tint.w);
-  else mats.core.color.copy(_emberCore);
+  if (shown) core.color.copy(_emberCore).lerp(_formCore.copy(shown).multiplyScalar(GAUNTLET.coreGain), tint.w);
+  else core.color.copy(_emberCore);
   for (let i = 0; i < rims.length; i++) {
-    const c = rims[i].uniforms.color.value.copy(_ink);
-    if (shown) c.lerp(shown, tint.w);
+    const c = rims[i].uRimColor.value.copy(_edge);
+    if (shown) c.lerp(_formEdge.copy(shown).multiplyScalar(FORM_TINT.edge), tint.w);
   }
   return tint;
 }
 
-/** A toon material with the floor, for anything else the hands hold (the selected block). */
+/** A lit material with the floor, for anything else the hands hold (the selected block). */
 export function makeHeldMaterial(hex) {
-  return installValueFloor(new THREE.MeshToonMaterial({ color: hex, gradientMap: getToonGradient() }));
+  return installValueFloor(realMaterial(null, { color: hex, roughness: 0.9 }));
 }

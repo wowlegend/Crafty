@@ -1,25 +1,27 @@
 # Crafty: agent instructions
 
-Crafty is an action RPG in the browser, live at crafty-game.vercel.app. **First run `cd frontend && npm run orient`**: it
-prints main, what is live, the open PRs, what is waiting to land and whether main is healthy.
+Crafty is an action RPG in the browser, live at crafty-game.vercel.app. **First run `cd frontend && npm run orient`**: main, what is
+live, the open PRs, what is waiting to land and whether main is healthy.
 
 ## Standing principle (Kevin)
 
 **Nothing is locked.** The game, its architecture, its design, these rules and any past decision, Kevin's included, may
-be changed or deleted as you judge best (DECISIONS 2026-10-28 items 14 and 16; 2026-12-23: "you have full autonomy to
-enhance anything and everything including any of my past decisions . You can rewrite the entire game if you want"). Ask
-him nothing unless only he can answer. The aim is a SOTA game: visuals first, then gameplay, performance, sound. History
-and old plans are background, written by weaker models; use the best tools there are today.
+be changed or deleted as you judge best (2026-12-23: "you have full autonomy to enhance anything and everything including
+any of my past decisions . You can rewrite the entire game if you want"). Ask him nothing unless only he can answer.
+The aim is a SOTA game: visuals first, then gameplay, performance, sound. History and old plans are background, written
+by weaker models; use the best tools there are today.
 
 Judge work by what the player gets. Run it, look at it, play it. A test, a document or a rule that does not protect
 something a player would notice is a cost: delete it.
 
 ## Landing: a PR, then one command
 
-1. Branch, commit, push, open a PR. Its checks (`ci.yml`) take about five minutes: lint, the build, the shipped bundle
-   booting, the logic tests, and five groups of play specs.
-2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) merges every ready PR
-   onto main together, checks the result once and moves main, which deploys. No lock, no turn to wait for, no need to
+1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
+   bundle booting, and the logic tests. The car that lands it also boots, plays, saves and loads the game; every other play
+   spec runs on main, minutes after.
+2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
+   ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
+   moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
 3. Stopped means a conflict or a red check: merge `origin/main` into the branch, fix it, push, `go` again.
@@ -31,8 +33,14 @@ Land small and often: a PR that does one thing rides, bisects and reverts cleanl
 leave the game playable, behind a `?flag` until it is better than what it replaces; then delete what it replaced.
 A change that makes a spec wrong changes or deletes that spec in the same PR.
 
-**Looks:** `look.yml` shoots a visual PR on a real GPU and publishes the frames (`git fetch origin refs/look/<sha>`). It
-holds nothing. Read your frames, before or after landing, and fix what looks wrong.
+**See it first:** `npm run draw -- scene.tsx --finish` draws any piece of the game to a PNG in 5 to 15 seconds, on any machine,
+with no browser and no graphics card: a model, a mission's hall, the whole land at an hour of the day
+(`scripts/dev/draw.mjs` says how). Look at what you made there, many times, before you ask for the real card.
+
+**Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
+shot on a real GPU in about ten minutes, again at every push; main is shot once an hour. `git fetch origin refs/look/<sha>`
+has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
+read: these machines are few, and the full suite needs them.
 
 ## Bright lines
 
@@ -47,19 +55,32 @@ holds nothing. Read your frames, before or after landing, and fix what looks wro
 
 APP is `frontend/`: run npm from there. Source `frontend/src/`, tests `frontend/tests/` and `frontend/src/**/*.test.js`,
 browser specs `frontend/tests/e2e/`, tools `frontend/scripts/`. React 19, R3F, three.js, Vite, Rapier, zustand, miniplex;
-JavaScript, npm. `npm run dev` · `build` · `lint` · `test:unit` · `test:e2e`. The vite dev server carries the test bridge
-(`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/` and
-`git config core.hooksPath .githooks` (a commit lints and tests what it touches in seconds).
+npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`. The vite dev server and the e2e build (`vite build --mode e2e`, what the play specs run on) carry the test bridge
+(`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
+also turns on the commit hook (it lints, type-checks and tests what a commit touches, in seconds).
 
-`.claude/rules/*.md` load when you touch the paths they name (looks and the game loop, input and pointer lock, physics,
-the mesher, tests); read the one that applies before editing there.
+**A new file in `src/` is TypeScript** (`.ts`, or `.tsx` with markup): strict, imports written with the real extension, types
+for what crosses the file's edge and inference inside. Files move from JavaScript one at a time, and `./x.js` still finds
+an `x.ts`; do not move one another PR has open. `npm run types` (2 seconds, in the hook and in `lint`) fails only on what
+your branch adds, in either language.
+
+**Read the rule file before your first edit in its area.** Cloud sessions never load these by themselves:
+
+| Before you edit | Read `.claude/rules/` |
+|---|---|
+| anything in `frontend/src/` | `game-code.md`, and `coop.md` when it places, moves, times or rewards something in the world |
+| input, menus, panels, the HUD, pointer lock | `input-and-pointer-lock.md` |
+| the player's movement, a body, a `useFrame` that moves something | `physics.md` |
+| the ground, its mesh or its materials | `voxel-mesher.md` |
+| a test, a spec, a probe or a script | `gates-and-probes.md` |
+| `memory/registry.jsonl` | `registry.md` |
 
 ## Rules that keep biting
 
-- **Never bind React state** (`useState`, a zustand subscription) to `useFrame` or Rapier: read through refs,
-  `.getState()` or miniplex queries.
 - **Shipped is not reached.** A feature that compiles and passes its tests may never run. Prove it in the running game.
 - Game time is the game's clock, not the wall's: a slow machine draws one frame a second.
+- A rule that a machine can check goes in a type, or else in `frontend/oxlint.config.ts` with the fix in its message, not in
+  prose here.
 - No emoji in `frontend/src/` (write `\u{}` escapes). Comments say why, and only when the code cannot.
 - Anything you launch, you kill: browsers in a `finally`, the vite process group.
 - Say what you saw this turn about CI or the live site, never what you remember.
@@ -74,7 +95,9 @@ rest, the train and the guard catch what matters.
 
 - **Decisions:** `docs/superpowers/decisions.d/`, one short dated file per change that a later session would wonder about:
   what was decided and why. Nothing is numbered or folded. `docs/superpowers/DECISIONS.md` is the record up to 2026-12-23.
-- **Open work:** `memory/registry.jsonl`, one row per thing a player would notice. `npm run orient -- --registry area`
-  lists it. Rows about process, gates and documents may be closed on sight.
+- **Open work:** `memory/registry.jsonl`, one row per thing a player would notice. `npm run orient -- --registry` counts
+  it by area; add an area or a word to list rows. Fixed means the row is deleted.
 - **Kevin's page:** the Command Record (`docs/superpowers/command-record.html`), refreshed when he asks or a day's work ends.
-- `memory/ACTIVE_PLAN.md`, `STATUS.md` and the plans are history. A landing does not update them.
+- **These instructions** are reviewed twice a week by `.claude/skills/harness-review/SKILL.md`. Found one wrong? Fix it in
+  your PR.
+- Plans, specs and audits under `docs/` are history: background for a decision, never a description of today.

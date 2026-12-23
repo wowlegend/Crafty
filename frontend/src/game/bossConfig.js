@@ -5,7 +5,7 @@ export const BOSS_CONFIG = {
     icon: 'dragon',
     color: '#4B0082',
     secondaryColor: '#8B00FF',
-    health: 700, // Increased health for a more epic multi-phase encounter
+    health: 700, // in its own units: a blow is worth its damage over BOSS_HIDE (game/bossCombat.js)
     damage: 20,
     speed: 3.5,
     size: 3.2,
@@ -14,9 +14,9 @@ export const BOSS_CONFIG = {
     attackCooldown: 2000,
     xpReward: 600,
     phases: [
-        { hpPercent: 1.0, speed: 4.0, damage: 20, color: '#4B0082' }, // Phase 1: Aerial Strike
-        { hpPercent: 0.6, speed: 5.5, damage: 25, color: '#8B0000' }, // Phase 2: Grounded Rage
-        { hpPercent: 0.3, speed: 7.0, damage: 35, color: '#ff3300' }, // Phase 3: Enraged Inferno
+        { hpPercent: 1.0, speed: 4.4, damage: 18, color: '#4B0082' }, // from the sky, landing between
+        { hpPercent: 0.6, speed: 5.5, damage: 22, color: '#8B0000' }, // grounded, in chains
+        { hpPercent: 0.3, speed: 7.0, damage: 30, color: '#ff3300' }, // both, faster, with a rain of fire
     ],
 };
 

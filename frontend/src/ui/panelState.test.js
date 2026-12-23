@@ -34,15 +34,16 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     }
   });
 
-  it('is the COMPLETE set of 14 panels (catch a forgotten new panel)', () => {
+  it('is the COMPLETE set of 17 panels (catch a forgotten new panel)', () => {
     // W1: the auth panel was deleted (auth subsystem purge) -> the auth flag is gone.
     // M-NARRATIVE.3: showQuestLog added (the quest LOG panel, now the Journal's Quests tab).
     // 2026-10-27: showStats REMOVED — the F3 readout is not a panel (panelState.js header: it stranded a player on ESC).
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
+    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), and showPupName (the pup's name: PupNamePanel.jsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showSpellUpgrades', 'showAchievements', 'showFieldGuide',
+      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName',
     ]);
   });
 });
@@ -125,7 +126,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
   });
 });
 
-// Mutation-Proof (2026-10-27, the Show Stats stranding): via scripts/dev/mutate.sh on src/ui/panelState.js, one batch,
+// Mutation-Proof (2026-10-27, the Show Stats stranding): on src/ui/panelState.js, one batch,
 // receipts in the commit:
 //   A1 'showStats' re-added to PANEL_FLAGS                     -> RED expected: the close sweep, the INVARIANT, F3 + ESC
 //   A2 shouldOpenPauseOnUnlock ignores an open panel            -> RED expected ("an open panel was replaced")

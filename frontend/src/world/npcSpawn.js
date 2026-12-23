@@ -33,7 +33,7 @@ export function makeNpcEntity(npc, id, groundY) {
     color: npc.color,
     health: 200, maxHealth: 200,
     speed: 0, passive: true, damage: 0,
-    rotation: a.facing,
+    rotation: a.facing, facing: a.facing, // facing: the way it works at its post
     targetX: a.pos[0], targetZ: a.pos[1], // shape parity with spawnMob (unused while isStatic)
     homeX: a.pos[0], homeZ: a.pos[1], roam: a.roam,
     moveTimer: 0, isMoving: false, isAggro: false, lastAttackTime: 0, knockback: null, lastHit: 0,

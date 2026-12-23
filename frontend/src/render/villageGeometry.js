@@ -1,7 +1,7 @@
 // villageGeometry.js: the village (world/hubLayout.js) set out from its models as a few merged geometries, with the light
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
-import { HUB_BUILDINGS, HUB_FIRE } from '../world/hubLayout.js';
+import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, standsAt } from '../world/hubLayout.js';
 import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE } from '../world/hubDressing.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -19,9 +19,9 @@ export function villageThings(ground, top) {
   stand('plaza', HUB_FIRE.x, top, HUB_FIRE.z, 0);
   stand('hearth', HUB_FIRE.x, top + 0.02, HUB_FIRE.z, 0);
   for (const b of HUB_BUILDINGS) {
-    const x = b.pos[0] + 0.5, z = b.pos[1] + 0.5;
-    stand('terrace', x, top, z, 0);
-    stand(b.kind, x, top + 0.04, z, b.rot);
+    const { x, z } = standsAt(b);
+    stand('terrace', b.pos[0] + 0.5, top, b.pos[1] + 0.5, 0);
+    stand(b.kind, x, b.kind === 'watchtower' ? HUB_FOOT_Y : top + 0.04, z, b.rot);
   }
   for (const p of HUB_PROPS) {
     if (p.from) {
@@ -133,7 +133,7 @@ export function villageWalls(ground, top) {
   const q0 = new THREE.Quaternion(), s = new THREE.Vector3(), t = new THREE.Vector3();
   for (const { kind, matrix } of villageThings(ground, top)) {
     const boxes = HUB_WALLS[kind] || HUB_PROP_WALLS[kind];
-    if (!boxes) continue;
+    if (!boxes || kind === 'watchtower') continue; // the tower is climbed: its own shape is its walls (HubModels)
     matrix.decompose(t, q0, s);
     for (const b of boxes) out.push({ p: new THREE.Vector3(...b.at).applyMatrix4(matrix), q: q0.clone(), half: b.half });
   }

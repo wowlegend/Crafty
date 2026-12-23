@@ -1,40 +1,25 @@
-// Pure ambient-routine math for hub NPCs + the occasional wandering traveler. NO state/Three. A small
-// looping patrol around a home anchor by day; retreat-to-home at night (ties to the siege day/night
-// loop). Deterministic from (home, time) so it is unit-testable + the render layer just reads it in a
-// throttled tick (Game-Loop-Isolation). PATROL_R stays small so NPCs hover near their post (the ambient
-// tick re-raycasts ground Y each frame so they remain flush even at the patrol extremes). Cheap "max"-tier life.
-const PATROL_R = 2.0;
-const EMOTES = ['…', '*hums*', '*sweeps*', '*nods*', '*stretches*'];
+// The hub folk's day, pure from (home, time): most of each round a neighbour works at their post, then takes one lap round
+// it and comes back; at night they stay home. The render layer reads it in a throttled tick (Game-Loop Isolation).
+const PATROL_R = 1.7;      // the lap's radius: it passes through the post
+const ROUND_S = 58;        // one round: work, then the lap
+const LAP_S = 18;          // about 0.6 m/s
 
-// The night retreat is the `!isDay` branch below and has no helper of its own: a second expression of the one rule
-// is one that can drift.
-/** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function routinePosition(home, t, isDay) {
-  if (!isDay) return { x: home.x, z: home.z }; // retreat home at night
-  const a = (t * 0.25) % (Math.PI * 2);        // slow loop
-  return { x: home.x + Math.cos(a) * PATROL_R, z: home.z + Math.sin(a) * PATROL_R };
-}
-
-/**
- * ALLOCATION-FREE variant, for the per-frame ambient loop.
- *
- * routinePosition returns a fresh object and takes a fresh one for `home`, and the hub-NPC routine called
- * it once per NPC per RENDER frame -- two literals per NPC per frame for a value that never outlives the
- * lerp two lines later. The object-returning form stays for the callers that run once.
- *
- * @param {{x:number,z:number}} out
- * @param {number} [roam] how far from home the loop runs, metres: a post between walls has less room (world/hubLayout.js)
- */
+/** Where a neighbour of post (homeX, homeZ) means to stand at `t` seconds, into `out`. Allocates nothing. `roam` is the
+ *  lap's radius: a post between walls has less room (world/hubLayout.js). */
 export function routinePositionInto(out, homeX, homeZ, t, isDay, roam = PATROL_R) {
-  if (!isDay) { out.x = homeX; out.z = homeZ; return out; }
-  const a = (t * 0.25) % (Math.PI * 2);
-  out.x = homeX + Math.cos(a) * roam;
-  out.z = homeZ + Math.sin(a) * roam;
+  out.x = homeX;
+  out.z = homeZ;
+  if (!isDay) return out;
+  // Each starts their round at their own moment, so the four never set off together.
+  const own = (((homeX * 5.3 + homeZ * 9.0) % ROUND_S) + ROUND_S) % ROUND_S;
+  const at = (t + own) % ROUND_S;
+  if (at < ROUND_S - LAP_S) return out;
+  const u = (at - (ROUND_S - LAP_S)) / LAP_S;
+  const a = Math.PI * 2 * (u * u * (3 - 2 * u));
+  out.x = homeX + Math.sin(a) * roam;
+  out.z = homeZ + (1 - Math.cos(a)) * roam;
   return out;
 }
-
-/** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function nextEmote(seq) { return EMOTES[Math.floor(Math.abs(seq)) % EMOTES.length]; }
 
 /**
  * How far a hub NPC closes on its routine target this frame, 0..1. It used to be a fixed 0.04 PER FRAME — twice
@@ -45,4 +30,9 @@ export function nextEmote(seq) { return EMOTES[Math.floor(Math.abs(seq)) % EMOTE
 export const NPC_FOLLOW_RATE = -60 * Math.log(1 - 0.04);
 export function npcFollowT(delta) {
   return 1 - Math.exp(-NPC_FOLLOW_RATE * delta);
+}
+
+/** Turn `from` toward `to` (radians) by share `k`, the short way round. */
+export function turnToward(from, to, k) {
+  return from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 }

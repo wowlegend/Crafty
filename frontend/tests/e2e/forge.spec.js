@@ -4,7 +4,7 @@ import { installWorldHold } from './_worldHold.js';
 import { stageMeleeZombie } from './_meleeTarget.js';
 import { HUB_NPC_ANCHORS } from '../../src/world/hubLayout.js';
 import { TALK_RANGE } from '../../src/input/talk.js';
-import { getWeaponBaseDamage } from '../../src/game/equipment.js';
+import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
 import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
@@ -26,7 +26,7 @@ test.use({ lean: 'blind' });
 // (_worldHold.js) twice: from the frame the walk reaches Mara until the card is up, and from the zombie's staging until
 // the kill is read.
 // (1b) The four hub NPCs are drawn as their authored bodies (storybook-voxel V2, render/CharacterBody.jsx), each its own
-// model; Mara's has its body and its face paint skinned, and her head turns over drawn frames as the idle clip plays.
+// model; Mara's is one skinned mesh, and her head turns over drawn frames as the idle clip plays.
 // (1c) A Bonepicker (mob type skeleton) spawned near the player is drawn as its authored body with its glowing eyes.
 //
 // WHAT THIS DOES NOT CHECK: the touch tray's Talk button in a browser (tests/gates/forge-panel-gates.test.jsx drives
@@ -261,7 +261,7 @@ test.describe('the Forge', () => {
     console.log(`[forge] authored body ${JSON.stringify(body)}`);
     expect(body.models, `the hub NPCs are not each drawn as their own authored body: ${JSON.stringify(body)}`)
       .toEqual(['hub-guide', 'hub-healer', 'hub-merchant', 'hub-smith']);
-    expect(body.meshes, 'her body and face paint are not both drawn').toEqual(['hub-smith', 'hub-smith-face']);
+    expect(body.meshes, 'she is one mesh, her face and eyes in it').toEqual(['hub-smith']);
     expect(body.turned, `her head held still over 30 drawn frames: the idle clip is not playing (${JSON.stringify(body)})`).toBeGreaterThan(0.001);
 
     // 1c. A BONEPICKER IS DRAWN AS ITS AUTHORED BODY, eyes lit: one is spawned on the ground a few metres away.
@@ -288,7 +288,7 @@ test.describe('the Forge', () => {
     }, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
     console.log(`[forge] bonepicker ${JSON.stringify(bonepicker)}`);
     expect(bonepicker, 'a hostile Bonepicker is not drawn as its authored body with its body, face paint and glowing eyes')
-      .toEqual(['mob-bonepicker', 'mob-bonepicker-face', 'mob-bonepicker-glow']);
+      .toEqual(['mob-bonepicker']);
 
     // 2. WALK INTO REACH on a held W, steering at Mara where she stands (she walks a small circle by day).
     await page.evaluate(clearHostiles, 80);

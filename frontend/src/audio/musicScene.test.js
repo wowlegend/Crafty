@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicScene } from './musicScene.js';
+
+describe('which music plays', () => {
+  it('puts a boss over a fight, a fight over a place, a place over the hour', () => {
+    expect(musicScene({ bossActive: true, fightSize: 2, missionHere: 'bell', isDay: true }).track).toBe('boss');
+    expect(musicScene({ fightSize: 1, missionHere: 'bell', isDay: true }).track).toBe('fight');
+    expect(musicScene({ missionHere: 'bell', isDay: true }).track).toBe('temple');
+    expect(musicScene({ missionHere: null, isDay: false }).track).toBe('night');
+  });
+
+  it('has a file for every scene', () => {
+    for (const url of Object.values(MUSIC)) expect(existsSync(new URL(`../../public${url}`, import.meta.url)), url).toBe(true);
+  });
+
+  it('counts only what hunts the player, close by', () => {
+    const at = (x, over) => ({ health: 5, isAggro: true, position: { x, z: 0 }, ...over });
+    expect(countHunters([at(3), at(60), at(3, { isAggro: false }), at(3, { health: 0 }), at(3, { passive: true })], 0, 0)).toBe(1);
+  });
+
+  it('plays on between two kills and stops once the fight is over', () => {
+    const mem = { size: 0, at: -Infinity };
+    expect(fightSize(mem, 3, 1000)).toBe(3);
+    expect(fightSize(mem, 1, 2000)).toBe(3);
+    expect(fightSize(mem, 0, 2000 + FIGHT_LINGER_MS - 1)).toBe(3);
+    expect(fightSize(mem, 0, 2000 + FIGHT_LINGER_MS)).toBe(0);
+    expect(fightSize(mem, 1, 60000)).toBe(1);
+  });
+});

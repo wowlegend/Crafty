@@ -2,11 +2,12 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
 import { CanvasTextComponent as Text } from './canvasText.jsx';
-import { mobsQuery, alliesQuery } from '../ecs/world';
+import { mobsQuery, alliesQuery, companionsQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
 import { nametagY } from '../night/eliteLook.js';
 import { useEntities } from '../systems/_npcShared';
 import { useGameStore } from '../store/useGameStore';
+import { titleViewOn } from './titleView.js';
 import { isCaptureMode } from '../devtest/captureMode';
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
@@ -31,6 +32,7 @@ function Tag({ entity }) {
   useFrame(() => {
     const g = groupRef.current;
     if (!g) return;
+    if (titleViewOn() || isCaptureMode()) { g.visible = false; return; } // the title and a captured frame name no one
     const st = useGameStore.getState();
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }
@@ -74,11 +76,8 @@ function Tag({ entity }) {
 }
 
 export const Nametags = React.memo(function NametagsRender() {
-  // Hooks must run unconditionally (Rules of Hooks) — subscribe first, then capture-suppress the
-  // OUTPUT so the deterministic visual baselines never see the overlay.
   const mobs = useEntities(mobsQuery);
-  const allies = useEntities(alliesQuery);
-  if (isCaptureMode()) return null;
+  const allies = [...useEntities(alliesQuery), ...useEntities(companionsQuery)];
   return (
     <group>
       {mobs.map((e) => (e && e.id != null ? <Tag key={'mob-' + e.id} entity={e} /> : null))}

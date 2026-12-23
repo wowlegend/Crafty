@@ -1,0 +1,171 @@
+// _bot.js: a player, in the page. Served by the dev server, so its imports are the game's own live modules: it reads the
+// monsters, the dragon and the flame straight from them and acts through the inputs a person has (the camera's turn, the
+// key intents, the attack and cast presses). What makes it a person and not an aimbot is in SKILLS: how late it notices,
+// how fast it turns, how often it clicks and whether it dodges.
+import { mobsQuery } from '../../src/ecs/world.ts';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
+import { worldNow } from '../../src/game/worldClock.js';
+import { isHostile } from '../../src/combat/targeting.js';
+import { bossCombat } from '../../src/game/bossCombat.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+
+/** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;
+ *  `clickMs` between presses; `dodge` the share of windups it answers; `heavy` the share of openings it charges for;
+ *  `stand` how close it fights, metres: a new player runs right up, a skilled one swings from outside a husk's 2.5 m. */
+export const SKILLS = {
+  new: { reactMs: 420, aimDeg: 14, turn: 220, clickMs: 420, dodge: 0.1, heavy: 0, cast: 0.15, stand: 1.9, roam: 0.35 },
+  steady: { reactMs: 290, aimDeg: 7, turn: 420, clickMs: 300, dodge: 0.5, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6 },
+  skilled: { reactMs: 210, aimDeg: 3, turn: 700, clickMs: 220, dodge: 0.85, heavy: 0.35, cast: 0.4, stand: 3.2, roam: 0.9 },
+};
+
+const S = () => useGameStore.getState();
+const body = () => S().playerRigidBodyRef?.current?.translation?.() ?? { x: 0, y: 0, z: 0 };
+const DEG = Math.PI / 180;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function rngFrom(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, tune = null } = {}) {
+  const k = { ...SKILLS[skill], ...tune };
+  const rng = rngFrom(seed);
+  // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
+  // told of it does; otherwise it keeps it for two or more.
+  const mind = { sight: 40, eager: false };
+  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
+  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0 };
+
+  let from = null, fromAt = 0, pushed = false, sideUntil = 0, sideWay = 'moveL', stuck = 0;
+  // Walking and getting nowhere: jump, then go round, further each time it fails. What anyone does at a ledge or a wall.
+  const unstick = (nowMs, p) => {
+    setIntent('jump', false);
+    const pushing = !!getInput().moveF;
+    if (pushing && !pushed) { from = { x: p.x, z: p.z }; fromAt = nowMs; }
+    pushed = pushing;
+    if (nowMs < sideUntil) { setIntent(sideWay, true); setIntent('jump', true); }
+    if (!pushing || nowMs - fromAt < 450) return;
+    if (Math.hypot(p.x - from.x, p.z - from.z) >= 2.5) stuck = 0;
+    else if (nowMs >= sideUntil && Math.hypot(p.x - from.x, p.z - from.z) < 0.5) {
+      stuck += 1; m.jumps += 1;
+      setIntent('jump', true);
+      if (stuck > 1) { sideUntil = nowMs + 350 * stuck; if (stuck % 3 === 2) sideWay = rng() < 0.5 ? 'moveL' : 'moveR'; }
+    }
+    from = { x: p.x, z: p.z }; fromAt = nowMs;
+  };
+  const release = () => { for (const i of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'roar', 'jump']) setIntent(i, false); };
+  const targets = () => {
+    const p = body();
+    const out = [];
+    for (const e of mobsQuery.entities) {
+      if (!isHostile(e) || e.isAlly) continue;
+      const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
+      if (d < mind.sight && Math.abs(e.position.y - p.y) < 4) out.push({ e, d, pos: e.position });
+    }
+    if (bossCombat.active && bossCombat.health > 0) {
+      // Its nearest part, head to hips: what a player walks up to and strikes at.
+      const b = [bossCombat.position, ...bossCombat.hitPoints].sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
+      out.push({ e: bossCombat, d: Math.hypot(b.x - p.x, b.z - p.z), pos: b, boss: true, up: b.y - p.y });
+    }
+    return out;
+  };
+  const lookAt = (x, z, y, dt) => {
+    const cam = S().gameCamera;
+    const p = body();
+    const want = Math.atan2(-(x - p.x), -(z - p.z)) + aimErr * DEG;
+    cam.rotation.order = 'YXZ';
+    const gap = wrap(want - cam.rotation.y);
+    const step = k.turn * DEG * dt;
+    cam.rotation.y += Math.max(-step, Math.min(step, gap));
+    const d = Math.hypot(x - p.x, z - p.z);
+    const pitch = Math.atan2(y - (p.y + 0.67), Math.max(0.5, d));
+    cam.rotation.x += Math.max(-step, Math.min(step, pitch - cam.rotation.x));
+    return Math.abs(gap);
+  };
+
+  /** Walk to within `stop` metres of (x, z); true once there. For the steps between fights, after a tick that found none. */
+  function walk(x, z, dt, stop = 2) {
+    const p = body();
+    if (Math.hypot(x - p.x, z - p.z) <= stop) return true;
+    if (lookAt(x, z, p.y + 0.6, dt) < 0.5) setIntent('moveF', true);
+    unstick(performance.now(), p);
+    return false;
+  }
+
+  function tick(nowMs, dt) {
+    const doing = act(nowMs, dt);
+    if (doing !== 'dead' && doing !== 'idle') unstick(nowMs, body());
+    return doing;
+  }
+
+  function act(nowMs, dt) {
+    const s = S();
+    if (!getInput().active) setActive(true);
+    if (!s.isAlive) { release(); return 'dead'; }
+    const p = body();
+    if (nowMs > nextErr) { aimErr = (rng() * 2 - 1) * k.aimDeg; nextErr = nowMs + 500; }
+    setIntent('dodge', false);
+    const list = targets().filter((t) => !home || Math.hypot(t.pos.x - home.x, t.pos.z - home.z) < leash);
+    // A windup seen: answer it after the reaction time, if this is one it answers.
+    const wnow = worldNow();
+    for (const t of list) {
+      const w = t.e.windupUntil || 0;
+      if (w > wnow && t.d < 7 && seen.get(t.e.id) !== w) {
+        seen.set(t.e.id, w);
+        if (rng() < k.dodge) { dodgeAt = nowMs + k.reactMs * (0.8 + rng() * 0.4); dodgeSide = rng() < 0.5 ? 'moveL' : 'moveR'; }
+      }
+    }
+    for (const i of ['moveF', 'moveB', 'moveL', 'moveR']) setIntent(i, false);
+    if (dodgeAt && nowMs >= dodgeAt) {
+      dodgeAt = 0;
+      if (held) { s.releasePrimary?.('mouse'); held = false; }
+      setIntent(dodgeSide, true); setIntent('dodge', true); m.dodges += 1;
+      return 'dodge';
+    }
+    const near = list.filter((t) => t.d < 9).length;
+    if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil + 4000) {
+      roarUntil = nowMs + 1100; m.roars += 1;
+    }
+    setIntent('roar', nowMs < roarUntil);
+    if (!list.length) {
+      if (home) {
+        const d = Math.hypot(home.x - p.x, home.z - p.z);
+        if (d > 3.5) { const gap = lookAt(home.x, home.z, p.y + 0.6, dt); if (gap < 0.5) setIntent('moveF', true); return 'home'; }
+      }
+      return 'idle';
+    }
+    // The nearest, with one already winding up beside us taken first.
+    list.sort((a, b) => (a.d - (a.e.windupUntil > wnow ? 1.5 : 0)) - (b.d - (b.e.windupUntil > wnow ? 1.5 : 0)));
+    const t = list[0];
+    const gap = lookAt(t.pos.x, t.pos.z, t.pos.y + 0.6, dt);
+    const stand = t.boss ? (t.up > 5 ? 8 : 2.6) : k.stand;
+    if (nowMs > nextStrafe) { strafe = rng() < 0.5 ? 'moveL' : 'moveR'; nextStrafe = nowMs + 700 + rng() * 900; if (rng() > k.roam) strafe = null; }
+    if (t.d > stand) { if (gap < 0.6) setIntent('moveF', true); } else if (t.d < 1.3) setIntent('moveB', true);
+    if (t.d < 6 && strafe) setIntent(strafe, true);
+    // A beast form's own power: held a moment and let go, whenever something is near enough to be worth it.
+    if (s.beastFormActive && k.power !== 0 && !held && t.d < 9 && gap < 0.6 && nowMs > nextPower) { nextPower = nowMs + 2900; s.pressPrimary?.(0, 'mouse'); held = true; holdUntil = nowMs + 760; m.powers += 1; }
+    if (held && s.beastFormActive) {
+      if (nowMs >= holdUntil) { s.releasePrimary?.('mouse'); held = false; nextClick = nowMs + 200; }
+      return 'charge';
+    }
+    if (held) {
+      if (nowMs >= holdUntil && t.d < 4.3 && gap < 0.6) { s.releasePrimary?.('mouse'); held = false; m.heavies += 1; nextClick = nowMs + 260; }
+      return 'charge';
+    }
+    if (nowMs >= nextClick && gap < 0.7) {
+      if (t.d < 4.4 && !(t.up > 4)) {
+        s.pressPrimary?.(0, 'mouse'); m.swings += 1;
+        nextClick = nowMs + k.clickMs * (0.85 + rng() * 0.3);
+        if (rng() < k.heavy * 0.3 && !s.beastFormActive) { held = true; holdUntil = nowMs + 760; } else s.releasePrimary?.('mouse');
+      } else if (t.d < 20 && nowMs > nextCast && rng() < k.cast) {
+        s.performVerb?.(2); m.casts += 1; nextCast = nowMs + 700; nextClick = nowMs + 350;
+      } else nextClick = nowMs + 120;
+    }
+    return 'fight';
+  }
+  return { tick, walk, mind, m, release, targets };
+}
+
+export { mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile };

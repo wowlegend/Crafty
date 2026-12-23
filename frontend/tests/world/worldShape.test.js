@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { createNoise2D } from 'simplex-noise';
 import {
   computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP, wildness, wildRelief,
-  HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_SITE,
+  HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_SITE, landBeforeMissions,
 } from '../../src/world/heightAt.js';
+import { missionSites } from '../../src/missions/sites.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { OCEAN_CONTINENT_THRESHOLD, oceanBlend, SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { HEARTH_Y } from '../../src/world/homeAnchor.js';
@@ -18,12 +19,16 @@ import { HEARTH_Y } from '../../src/world/homeAnchor.js';
 const lcg = (s) => () => (s = Math.imul(1664525, s) + 1013904223 | 0) / 4294967296 + 0.5;
 const noise = createNoise2D(lcg(12345));
 
+const shrine = missionSites(noise, landBeforeMissions(noise)).mirror;
 const calm = [];
 const wild = [];
 const STEP = 16, R = 1600;
 for (let x = -R; x <= R; x += STEP) for (let z = -R; z <= R; z += STEP) {
   const c = computeHeight(noise, x, z);
   c.x = x; c.z = z;
+  // The Mirror Shrine's mountain is raised on purpose, one landmark 290 m or more from the Hearth, and its slopes are
+  // walked in tests/missions/mirror-shrine-play.test.jsx: this sweep is of the land no mission shaped.
+  if (Math.hypot(x - shrine.x, z - shrine.z) < 130) continue;
   (wildness(x, z) === 0 ? calm : wild).push(c);
 }
 const reliefOf = (c) => c.baseHeight - (40 + c.n * 18);

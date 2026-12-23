@@ -34,6 +34,8 @@ export const MATERIAL_TONES = Object.freeze({
   glass: tones([206, 226, 240], [228, 244, 254], [244, 250, 255]), // pane, sheen, frame
   // The frame is grey (c, c, c + 3, as stone is written), so the glow's chroma mask lights the panes and never the iron.
   lantern: tones([74, 74, 77], [226, 124, 40], [255, 238, 186]), // iron, amber pane, flame
+  tidestone: tones([98, 134, 130], [150, 184, 172], [204, 224, 204]), // joint and moss, carved stone, worn edge
+  crackstone: tones([136, 58, 66], [190, 96, 92], [244, 170, 138]), // crevice, coral crust, bright tips
 });
 
 /**
@@ -280,6 +282,30 @@ function painters() {
     const pane = mix(deep, lin(MATERIAL_TONES.lantern[1]), smoothstep(0, 9, edge) * (0.7 + 0.3 * smoothstep(1.2, 0, d - 0.6)));
     const lit = mix(pane, lin(MATERIAL_TONES.lantern[2]), smooth(clamp01(1.15 - d + ripple)));
     return mullion < 1 ? iron : mullion < 2 ? mix(iron, lit, 0.5) : lit;
+  };
+  // Tidestone: two courses of long carved blocks, their joints broken course to course, each block worn pale at its upper
+  // edge and stained by the water toward its foot.
+  const COURSE = SIZE / 2;
+  const slab = (x, y) => {
+    const row = Math.floor(y / COURSE), u = mod(x + row * (SIZE / 2) + 10, SIZE), v = mod(y, COURSE);
+    return { row, u, v, edge: Math.min(u, SIZE - 1 - u, v, COURSE - 1 - v) };
+  };
+  const slabHeight = (x, y) => smoothstep(0, 4.5, slab(x, y).edge) + 0.18 * fbm(x, y, 8, 2, 1911);
+  p[BLOCK_ID.tidestone] = (x, y) => {
+    const { row, v, edge } = slab(x, y);
+    if (edge < 1) return ramp('tidestone', 0.05 + 0.1 * fbm(x, y, 4, 2, 1903));
+    const stain = smoothstep(14, 0, v) * contrast(fbm(x, y, 16, 3, 1905), 1.6) * 0.4;
+    const tone = 0.52 + 0.1 * row + 0.22 * smoothstep(COURSE - 8, COURSE - 2, v) + (fbm(x, y, 16, 3, 1907) - 0.5) * 0.4 - stain;
+    return scale(ramp('tidestone', clamp01(tone)), Math.max(0.74, relief(slabHeight, x, y, 3.2)));
+  };
+  // The crust: rounded knuckles of coral crowded together over dark crevices, each with a bright tip. One colour in every
+  // mission for "a pick will not do it; the bell will".
+  const knuckle = (x, y) => Math.sqrt(smoothstep(0.6, 6, cells(x, y, 5, 1921, 0.95).edge));
+  p[BLOCK_ID.crackstone] = (x, y) => {
+    const c = cells(x, y, 5, 1921, 0.95);
+    if (c.edge < 0.9) return ramp('crackstone', 0.04);
+    const tone = 0.34 + 0.3 * hash(c.id, 3, 1923) + 0.42 * smoothstep(4, 0, Math.hypot(c.ox + 1.5, c.oy - 1.5)) + (fbm(x, y, 4, 2, 1925) - 0.5) * 0.25;
+    return scale(ramp('crackstone', clamp01(tone)), Math.max(0.7, relief(knuckle, x, y, 5)));
   };
   return p;
 }

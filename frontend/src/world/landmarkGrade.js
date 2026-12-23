@@ -3,7 +3,7 @@
 // hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
 import { isLandmarkChunk } from './landmarks.js';
-import { oceanGroundY, oceanBlend, isSeaColumn } from './oceanProfile.js';
+import { oceanGroundY, baseForGround, isSeaColumn } from './oceanProfile.js';
 
 const CHUNK = 16;
 /** Chunks on a side of the square that has one great landmark (768 m). */
@@ -21,20 +21,23 @@ const worlds = new WeakMap();
 
 /**
  * The baseHeight of `column` ({ baseHeight, continent, n, river }) at (x, z), eased toward each landmark's own ground near it.
- * `raw(x, z)` answers a column without this easing; `lair` is the Blight Heart's { x, z }.
+ * `ask` is what the land answers without this easing: `raw(x, z)` a column, `sea(x, z)` whether the pirate sea keeps a
+ * place clear, `held(x, z)` how firmly a mission's ground holds one, 0 to 1; `lair` is the Blight Heart's { x, z }.
  */
-export function landmarkGrade(noise2D, column, x, z, raw, lair) {
+export function landmarkGrade(noise2D, column, x, z, ask, lair) {
   let w = worlds.get(noise2D);
   if (!w) { w = { chunks: new Map(), cells: new Map(), lairY: null }; worlds.set(noise2D, w); }
   const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
   const key = cx * 1048576 + cz;
   let near = w.chunks.get(key);
   if (near === undefined) {
-    near = sitesNear(w, cx, cz, raw, lair);
+    near = sitesNear(w, cx, cz, ask, lair);
     if (w.chunks.size > 60000) w.chunks.clear();
     w.chunks.set(key, near);
   }
   if (near === null) return column.baseHeight;
+  const free = 1 - ask.held(x, z);
+  if (free <= 0) return column.baseHeight;
   const land = groundOf(column);
   // A river keeps its bed and its banks: the levelling fades out over the last metres to its water.
   const { river } = column;
@@ -45,9 +48,9 @@ export function landmarkGrade(noise2D, column, x, z, raw, lair) {
   for (const s of near) {
     const d = Math.hypot(x - s.x, z - s.z);
     const t = Math.min(1, Math.max(0, (s.pad.flat + s.pad.blend - d) / s.pad.blend));
-    const k = t * t * (3 - 2 * t) * dry;
+    const k = t * t * (3 - 2 * t) * dry * free;
     if (k <= 0) continue;
-    const own = Math.max(0, 1 - d / 4);
+    const own = Math.max(0, 1 - d / 4) * free;
     const share = Math.max(own, k * (1 - best));
     out += (s.y - out) * share;
     best = Math.max(best, k);
@@ -55,31 +58,31 @@ export function landmarkGrade(noise2D, column, x, z, raw, lair) {
   if (best === 0) return column.baseHeight;
   // Along the shore the seabed is blended into a column after this (world/oceanProfile.js oceanGroundY), so what is
   // answered there is the height that blends to the ground wanted.
-  const t = oceanBlend(column.continent);
-  return t < 0.9 ? column.baseHeight + (out - land) / (1 - t) : column.baseHeight;
+  return baseForGround(out, column.n, column.continent) ?? column.baseHeight;
 }
 
 /** The ground a column ends at: its height, or on the shore its height blended with the seabed's. */
 const groundOf = ({ baseHeight, continent, n }) => oceanGroundY(baseHeight, n, continent);
 
-function siteAt(cx, cz, raw, lair) {
+function siteAt(cx, cz, ask, lair) {
   if (!isLandmarkChunk(cx, cz)) return null;
   const x = cx * CHUNK + CHUNK / 2, z = cz * CHUNK + CHUNK / 2;
   if (Math.hypot(x - lair.x, z - lair.z) < LAIR_CLEAR_M) return null;
-  const y = groundOf(raw(x, z));
+  if (ask.sea(x, z)) return null;
+  const y = groundOf(ask.raw(x, z));
   const surfaceY = Math.floor(y);
   return isSeaColumn(surfaceY) || surfaceY < LANDMARK_MIN_SURFACE_Y ? null : { cx, cz, x, z, y, surfaceY };
 }
 
 /** The great landmark of a cell, as world/landmarkField.js greatLandmarkOf finds it. */
-function greatOf(w, gx, gz, raw, lair) {
+function greatOf(w, gx, gz, ask, lair) {
   const key = gx * 1048576 + gz;
   let best = w.cells.get(key);
   if (best !== undefined) return best;
   best = null;
   for (let cz = gz * GREAT_CELL; cz < (gz + 1) * GREAT_CELL; cz++) {
     for (let cx = gx * GREAT_CELL; cx < (gx + 1) * GREAT_CELL; cx++) {
-      const s = siteAt(cx, cz, raw, lair);
+      const s = siteAt(cx, cz, ask, lair);
       if (s && (!best || s.surfaceY > best.surfaceY)) best = s;
     }
   }
@@ -87,13 +90,13 @@ function greatOf(w, gx, gz, raw, lair) {
   return best;
 }
 
-function sitesNear(w, cx, cz, raw, lair) {
+function sitesNear(w, cx, cz, ask, lair) {
   const out = [];
   for (let dz = -REACH_CHUNKS; dz <= REACH_CHUNKS; dz++) {
     for (let dx = -REACH_CHUNKS; dx <= REACH_CHUNKS; dx++) {
-      const s = siteAt(cx + dx, cz + dz, raw, lair);
+      const s = siteAt(cx + dx, cz + dz, ask, lair);
       if (!s) continue;
-      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), raw, lair);
+      const g = greatOf(w, Math.floor(s.cx / GREAT_CELL), Math.floor(s.cz / GREAT_CELL), ask, lair);
       const great = !!g && g.cx === s.cx && g.cz === s.cz;
       if (!great && (Math.abs(dx) > 2 || Math.abs(dz) > 2)) continue;
       out.push({ x: s.x, z: s.z, y: s.y, pad: great ? LANDMARK_PAD.great : LANDMARK_PAD.small, size: great ? 1 : 2 });
@@ -101,7 +104,7 @@ function sitesNear(w, cx, cz, raw, lair) {
   }
   const mx = cx * CHUNK + CHUNK / 2, mz = cz * CHUNK + CHUNK / 2;
   if (Math.hypot(lair.x - mx, lair.z - mz) < LANDMARK_PAD.lair.flat + LANDMARK_PAD.lair.blend + CHUNK) {
-    w.lairY ??= groundOf(raw(lair.x, lair.z));
+    w.lairY ??= groundOf(ask.raw(lair.x, lair.z));
     out.push({ x: lair.x, z: lair.z, y: w.lairY, pad: LANDMARK_PAD.lair, size: 0 });
   }
   out.sort((a, b) => a.size - b.size);

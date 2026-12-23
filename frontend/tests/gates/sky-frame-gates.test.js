@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  moodTarget, sampleMood, skyFrameRef, publishSkyFrame, CAPTURE_SOLAR, captureCycle, liveCycle, MOOD_SCALARS, MOOD_GRADE,
+  moodTarget, sampleMood, makeSkyFrame, CAPTURE_SOLAR, captureCycle, liveCycle, MOOD_SCALARS, MOOD_GRADE,
 } from '../../src/render/mood.js';
 import { sampleScript, makeScriptFrame } from '../../src/render/colourScript.js';
 import { resolveKeyLight, makeKeyLight, moonArcDirection, MOON_NOON } from '../../src/render/keyLight.js';
 import { sunArcDirection } from '../../src/render/sunArc.js';
-import { STORM_MOOD_BOOST } from '../../src/game/weatherGate.js';
+import { WEATHER } from '../../src/game/weather.js';
 import { aoFloorColor } from '../../src/world/biomeTable.js';
 import { PALETTE } from '../../src/theme/tokens.js';
 import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
@@ -16,7 +16,7 @@ import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
  *
  * sampleMood(mood, cycle) is the colour script at the clock's fraction, under the danger overlays: mood 0..1 is the
  * storm (fog thickens, sky greys, key dims, stars hide), mood 1..2 blends to the obsidian boss state, which replaces
- * the colours at any hour. Night is the CLOCK's, not a danger level. publishSkyFrame copies the frame once per frame
+ * the colours at any hour. Night is the CLOCK's, not a danger level. Atmosphere resolves it once per frame
  * into skyFrameRef, which every other reader reads. Capture renders noon for a day state and midnight for a night one.
  *
  * The expected values here are built INDEPENDENTLY of mood.js: the script and the key light are sampled directly and
@@ -24,7 +24,7 @@ import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
  * read from the palette tokens. A sampleMood that drifted from the script would disagree with them.
  *
  * DENOMINATORS: five fractions for the script case (each compares 36 colour channels and 14 scalars); six junk
- * gameTimes; the copy case compares every field of the frame (asserted count).
+ * gameTimes.
  *
  * BLIND SPOT: nothing here wires. Whether Atmosphere publishes the frame, and whether the readers read it, is the
  * sky-readers gate's and the e2e's.
@@ -115,23 +115,11 @@ describe('the sky frame: the script under the danger overlays', () => {
     expect(m.sunColor.getHex()).toBe(sampleScript(0.52).sun.color.getHex());
   });
 
-  it('publishSkyFrame copies, never aliases', () => {
-    const src = sampleMood(0, 0.75);
-    publishSkyFrame(src);
-    const held = skyFrameRef.current.fog.getHex(), heldKey = [...skyFrameRef.current.keyDir];
-    let n = 0;
-    for (const [k, v] of Object.entries(src)) {
-      const d = skyFrameRef.current[k];
-      if (v instanceof THREE.Color) { expect(d.getHex(), k).toBe(v.getHex()); expect(d).not.toBe(v); }
-      else if (Array.isArray(v)) { expect(d, k).toEqual(v); expect(d).not.toBe(v); }
-      else if (v && typeof v === 'object') { expect(d, k).toEqual(v); expect(d).not.toBe(v); }
-      else expect(d, k).toBe(v);
-      n++;
-    }
-    expect(n).toBe(Object.keys(skyFrameRef.current).length); // every field the published frame has
-    sampleMood(0, 0.25); // overwrite the scratch
-    expect(skyFrameRef.current.fog.getHex()).toBe(held);
-    expect(skyFrameRef.current.keyDir).toEqual(heldKey);
+  it('the frame every reader holds is its own: another sample, at another hour, leaves it alone', () => {
+    const night = sampleMood(0, 0.75, makeSkyFrame());
+    const held = structuredClone({ ...colours(night), ...scalars(night), key: night.keyDir, sun: night.sunDir, moon: night.moonDir });
+    sampleMood(1.5, 0.25);
+    expect({ ...colours(night), ...scalars(night), key: night.keyDir, sun: night.sunDir, moon: night.moonDir }).toEqual(held);
   });
 
   // THE FRAME'S THREE DIRECTIONS: a frame that copies the wrong body's direction still renders a plausible sky, so each
@@ -159,7 +147,7 @@ describe('the sky frame: the script under the danger overlays', () => {
   });
 
   // THE STORM OVERLAY'S TWO OTHER TERMS, against design anchors rather than the constants (a check that reads the
-  // constant passes whatever it is set to): at the live storm boost (game/weatherGate.js) a storm takes between a quarter and a half
+  // constant passes whatever it is set to): at the live storm boost (game/weather.js) a storm takes between a quarter and a half
   // off the key light, and washes the sky toward grey (OKLab chroma down by 20-50%) without darkening it (the grey is
   // the colour's own luminance, Rec. 709, so the luminance holds within 1%). Noon and midnight, so both keys are seen.
   it('a storm dims the key and greys the sky toward its own luminance, at noon and at midnight', () => {
@@ -168,7 +156,7 @@ describe('the sky frame: the script under the danger overlays', () => {
     for (const f of [0.25, 0.75]) {
       const calm = sampleMood(0, f);
       const key0 = calm.keyIntensity, sky0 = calm.skyMid.clone(), top0 = calm.skyTop.clone();
-      const storm = sampleMood(STORM_MOOD_BOOST, f);
+      const storm = sampleMood(WEATHER.storm.storm, f);
       const keyRatio = storm.keyIntensity / key0;
       expect(keyRatio, `f ${f}: the storm left the key at ${(keyRatio * 100).toFixed(0)}%`).toBeLessThanOrEqual(0.75);
       expect(keyRatio, `f ${f}: the storm took the key to ${(keyRatio * 100).toFixed(0)}%`).toBeGreaterThanOrEqual(0.5);

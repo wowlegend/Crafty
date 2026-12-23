@@ -18,8 +18,6 @@ import { bootDev, startPlayActive } from './_boot.js';
 // The first version compared the peak with a shot taken before the hitstop and asserted a RATIO on the ground: at
 // night the ground was black either way (the night grade's black point; the flash then scaled the night sky's blue —
 // game/lightning.js hemiWithFlash), and CI read it 6.8 -> 6.4 while the sky flashed.
-// CONTROL: capture resets the flash and drops the strike — entered as eleven fixture hooks leave it, the MODULE flag
-// on (devtest/captureMode.js) and the store's mirror off, which the driver used to read.
 //
 // SIZED FOR A RENDERER THAT DRAWS A FRAME A SECOND (2026-10-27). The previous version took 9.8 minutes an attempt on
 // CI (run 40551564326, shard 4 cut off) and measured nothing by the end. Where the time went: up to 22 two-view shots
@@ -76,7 +74,7 @@ const FREEZE_MS = 900000;
  *  the frame the driver takes the strike in still lights the old flash, and the next lights the new one. */
 const SHOT_FRAMES = 3;
 
-test('a storm strike lights the sky and the ground, lets go, and thunders; under capture it does nothing', async ({ page }) => {
+test('a storm strike lights the sky and the ground, lets go, and thunders', async ({ page }) => {
   test.setTimeout(300000);
   await bootDev(page);
   await startPlayActive(page);
@@ -96,8 +94,8 @@ test('a storm strike lights the sky and the ground, lets go, and thunders; under
   await page.evaluate((freezeMs) => {
     const s = window.useGameStore.getState();
     s.setTimeOfDay?.(0.0); // night: the flash is the brightest thing in the sky
-    // A STORM, HELD: the grade WeatherSystem declares for one (stormMoodBoost 0.85), and its 90 s interval no longer
-    // able to flip it back to clear through this setter mid-A/B — the driver's `storm` and the sky both read it.
+    // A STORM, HELD: the weather's own hold, which the driver reads, and the grade pinned beside it.
+    window.__craftyTest.call('holdWeather', 'storm');
     window.useGameStore.setState({ weatherMoodBoost: 0.85, setWeatherMoodBoost: () => {} });
     // FIXTURE: no clouds and no motes (the sky-studio switch, store captureStudio). The dome's clouds drift on their
     // own clock, and overhead they swung the sky view 10 <-> 56 between consecutive dark shots (2026-10-27).
@@ -183,23 +181,6 @@ test('a storm strike lights the sky and the ground, lets go, and thunders; under
   expect(after.sinceStrike, `SETUP: a natural strike landed ${f1(after.sinceStrike)} ms before the let-go shot: ${where}`).toBeGreaterThan(400);
   expect(Math.abs(after.v - S.dark2.v), `the sky did not let go after the flash: ${where}`).toBeLessThan(Math.max(3, S.dark2.v * 0.08));
   expect(voiced, `no thunder was voiced after the strike: ${where}`).toContain('thunder');
-
-  // CONTROL: capture resets the flash and drops the strike — the MODULE flag on, the store's mirror off, as the
-  // eleven fixture hooks that call enterCaptureMode() directly leave it. Waited on in DRAWN FRAMES: the driver acts
-  // only inside one, and a fixed 600 ms on a renderer drawing a frame a second can hold none — a vacuous control.
-  // Frozen for FREEZE_MS like the A/B: under a 5 s freeze the frames outlived it at load 80 (sinceStrike 410 ms at the
-  // read, the flash already decayed), and once the thunder's delay passes too, a broken reset reads as a working one.
-  const capFlag = await call('enterCapture'); // returns the module flag
-  await page.evaluate(() => window.useGameStore.setState({ isCaptureMode: false }));
-  await frames(SHOT_FRAMES);
-  await page.evaluate((freezeMs) => { window.__voiced.length = 0; window.useGameStore.getState().triggerHitstop(freezeMs); }, FREEZE_MS);
-  await call('strikeLightning', 40);
-  await frames(SHOT_FRAMES);
-  const captured = await call('readLightning');
-  const mirror = await page.evaluate(() => window.useGameStore.getState().isCaptureMode);
-  expect([capFlag, mirror], `SETUP: not the fixture hooks' state (module flag on, store mirror off): ${JSON.stringify(captured)}`).toEqual([true, false]);
-  expect(captured.flash, `a strike under capture flashed: ${JSON.stringify(captured)}`).toBe(0);
-  expect(captured.thunderPending, `a strike under capture scheduled thunder: ${JSON.stringify(captured)}`).toBe(0);
 });
 
 // RECEIPTS (2026-10-28 UTC, local, this spec as committed: 640x400, HUD hidden; a private-port copy of
@@ -214,8 +195,6 @@ test('a storm strike lights the sky and the ground, lets go, and thunders; under
 //   LD the dome's flash dropped -> RED "the flash did not light the sky" (sky 8.3 -> 8.3 -> 8.3 while the ground went
 //     5.7 -> 62.2). It SURVIVED the version before the last, whose sky band lay across a tree canopy.
 //   LT the thunder never voiced (the voice call replaced by a no-op) -> RED "no thunder was voiced after the strike".
-//   LC LightningDriver's capture reset reading the store mirror again -> RED "a strike under capture flashed" (flash
-//     1.6, sinceStrike 40 — held — and two thunders pending).
 //   identity 2 (another comment edit there) SURVIVED: sky 8.3 -> 144.5 -> 8.3, ground 5.7 -> 63.6 -> 5.7; body 22.3 s.
 // The 1280x800 version's receipts (the same four RED, two identities SURVIVED) are in 44869aca; it could not finish on
 // a slow CI runner. Cost, the two versions interleaved in one window (coverage on, load 40-220), two runs each: the

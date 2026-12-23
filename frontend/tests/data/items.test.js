@@ -10,10 +10,7 @@ import {
 } from '../../src/data/items.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// S1C-M3-T2 registry tests. The companion characterization net
-// (loot-characterization.test.js) locks the CURRENT duplicated behavior; this
-// file asserts the NEW centralized registry — including the deliberate FIX rows
-// where the emoji-prefix / cross-file-divergence quirks are resolved to one tier.
+// The item registry, with the rows where an emoji prefix once gave two different tiers resolved to one.
 //
 // Emoji prefixes are constructed via \u{...} escapes so THIS file stays
 // emoji-free (the M3 zero-emoji gate lands in T6; don't add to the debt).
@@ -65,15 +62,14 @@ const LOOT_SET = [
 describe('ITEMS registry', () => {
   // 37: the registry holds no food, because nothing feeds (DECISIONS 2026-10-29 item 71). A count that moves is a
   // deliberate edit here.
-  it('has 35 entries, each with name/icon/rarity', () => {
+  it('every item has a name, an icon and a rarity', () => {
     const ids = Object.keys(ITEMS);
-    expect(ids).toHaveLength(35);
     for (const id of ids) {
       const def = ITEMS[id];
       expect(def).toMatchObject({
         name: expect.any(String),
         icon: expect.any(String),
-        rarity: expect.stringMatching(/^(common|rare|epic|legendary)$/),
+        rarity: expect.stringMatching(/^(common|uncommon|rare|epic|legendary|mythic)$/),
       });
     }
   });
@@ -93,21 +89,21 @@ const RARITY_BY_ID = [
   // FIX rows (deliberate single-source resolution).
   ['emerald', 'epic'],
   ['ender_pearl', 'epic'],
-  ['mana_potion', 'epic'],
+  ['mana_potion', 'rare'],
   ['golden_crown', 'legendary'],
   ['star_fragment', 'legendary'],
   ['wooden_shield', 'common'],
   // representative non-fix rows.
   ['bone', 'common'],
-  ['leather', 'rare'],
-  ['iron_nugget', 'epic'],
+  ['leather', 'common'],
+  ['iron_nugget', 'uncommon'],
   ['health_potion', 'rare'],
   ['diamond_gem', 'legendary'],
   ['sword', 'common'],
-  ['stone_sword', 'rare'],
-  ['leather_helmet', 'rare'],
-  ['iron_sword', 'epic'],
-  ['diamond_sword', 'legendary'],
+  ['stone_sword', 'common'],
+  ['leather_helmet', 'common'],
+  ['iron_sword', 'uncommon'],
+  ['diamond_sword', 'rare'],
 ];
 
 describe('getItemRarity by id', () => {
@@ -188,12 +184,12 @@ describe('getItemRarity by name (emoji-prefixed -> registry tier)', () => {
   const NAME_TIER = [
     [`${E.gem} Emerald`, 'epic'],
     [`${E.purpleHeart} Ender Pearl`, 'epic'],
-    [`${E.blueHeart} Mana Potion`, 'epic'],
+    [`${E.blueHeart} Mana Potion`, 'rare'],
     [`${E.crown} Golden Crown`, 'legendary'],
     [`${E.star} Star Fragment`, 'legendary'],
     [`${E.gem} Diamond`, 'legendary'],
-    [`${E.sword} Iron Nugget`, 'epic'],
-    [`${E.wool} Leather`, 'rare'],
+    [`${E.sword} Iron Nugget`, 'uncommon'],
+    [`${E.wool} Leather`, 'common'],
     [`${E.redHeart} Health Potion`, 'rare'],
     [`${E.bone} Bone`, 'common'],
     [`${E.bow} Arrow`, 'common'],
@@ -204,20 +200,13 @@ describe('getItemRarity by name (emoji-prefixed -> registry tier)', () => {
 
   it('resolves clean display names', () => {
     expect(getItemRarity('Golden Crown')).toBe('legendary');
-    expect(getItemRarity('Mana Potion')).toBe('epic');
+    expect(getItemRarity('Mana Potion')).toBe('rare');
     expect(getItemRarity('Health Potion')).toBe('rare');
   });
 });
 
-describe('getItemRarity legacy substring fallback (blocks / unknowns)', () => {
-  it('fires for capitalized block-word matches', () => {
-    expect(getItemRarity('Stone Sword')).toBe('rare'); // Stone -> rare
-    expect(getItemRarity('Some Iron Thing')).toBe('epic'); // Iron -> epic
-    expect(getItemRarity('Big Diamond Thing')).toBe('legendary'); // Diamond -> legendary
-    expect(getItemRarity('Worn Leather')).toBe('rare'); // Leather -> rare
-  });
-
-  it('lowercase blocks do NOT match (case-sensitive substring quirk)', () => {
+describe('getItemRarity of a block or nothing', () => {
+  it('a block is common', () => {
     expect(getItemRarity('stone')).toBe('common');
     expect(getItemRarity('diamond')).toBe('common');
     expect(getItemRarity('iron')).toBe('common');

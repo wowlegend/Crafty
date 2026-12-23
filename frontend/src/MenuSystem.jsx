@@ -1,11 +1,12 @@
-import React, { lazy, Suspense, useEffect } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
 // moment instead of unmounting its siblings, and AnimatePresence still sees one keyed child per panel.
 import {
   Inventory,
   ForgePanel,
+  CratePanel,
   BuildingTools,
   SettingsPanel,
   MagicSystem,
@@ -17,7 +18,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel,
+  FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
@@ -28,26 +29,11 @@ import { isTouchDevice } from './input/touchDevice';
 import { requestGameLock } from './input/pointerLock.js';
 import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
-import { goToWorld } from './game/worldSwitch.js';
-import { lastPlayedText } from './ui/lastPlayed.js';
+import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
-/** The title's line under Continue: the world's name, its level, and when it was last saved in play. */
-function continueCaption(world, t, locale) {
-  const parts = [world.name, t('menu.level', { n: world.level })];
-  const when = lastPlayedText(world.savedAt, Date.now(), locale);
-  if (when) parts.push(t('menu.lastPlayed', { when }));
-  return parts.filter(Boolean).join(' · ');
-}
+const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
-// The full-bleed live 3D Hearth diorama VISTA — the title screen's hero face (W2). It REPLACES
-// the old fixed-size 2D-canvas TitleMascot lockup (which double-stacked a second hero over the
-// vista). Lazy + Suspense-wrapped so the three/R3F chunk never blocks the menu's first paint; the
-// diorama camera + motes FREEZE in capture mode (isCaptureMode), so the `menu` frame stays
-// deterministic for the visual gate.
-const TitleDiorama = lazy(() =>
-  import('./render/TitleDiorama').then((m) => ({ default: m.TitleDiorama }))
-);
-
+/** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function MenuSystem({
   gameState,
   showAchievements,
@@ -61,9 +47,6 @@ export function MenuSystem({
   questSystem
 }) {
   const t = useT();
-  const continueWorld = useGameStore((s) => s.continueWorld);
-  const bootHeld = useGameStore((s) => s.bootHeld);
-  const locale = useGameStore((s) => s.locale);
   // The title/pause menu shows on pointer-unlock, but opening ANY panel exits pointer-lock, so it must be
   // suppressed whenever a panel is open. The whole gate lives in panelState.js (shouldShowTitleMenu) so the
   // old hardcoded `!showInventory && ...` list can't silently omit panels (it omitted 8 -> menu-over-panel).
@@ -74,9 +57,11 @@ export function MenuSystem({
   // that path and the player was left with no input and no UI. Derived from state, so no close path —
   // present or future — can strand a player again. Capture-suppressed: the visual gate must never see it.
   // Published for the game canvas, which paces itself down while this opaque layer covers it (render/canvasPace.js).
+  // atTitle holds through a panel opened from the title: the world goes on being filmed behind it (render/titleView.js).
+  const atTitle = !isPointerLocked && !gameState.gameStarted;
   useEffect(() => {
-    useGameStore.setState({ titleCovering: titleMenuVisible });
-  }, [titleMenuVisible]);
+    useGameStore.setState({ titleCovering: titleMenuVisible, atTitle });
+  }, [titleMenuVisible, atTitle]);
   // And whether a panel's full-screen scrim covers it (the same canvas pacing, plan 2026-10-27-crafty-steady-cool item g).
   // Published here, where every panel flag arrives (two of them as props from App). Every panel draws
   // a full-screen scrim (panelState.js says what a panel is); Show Stats is not one, so F3 does not pace the game it is
@@ -91,7 +76,7 @@ export function MenuSystem({
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
   // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
   // menu hides ONLY when active -- so without a direct bridge, tapping "Start Adventure" did nothing and
-  // touch was stuck on the title screen (confirmed by scripts/visual/touch-probe.mjs). On touch we set the
+  // touch was stuck on the title screen. On touch we set the
   // active gate ourselves (single-active-authority still holds -- touch owns setActive on this path).
   // A close control calls this after its own flag write, so the lock request reads the store, not the render's gameState:
   // it is refused while any surface remains (input/pointerLock.js), and the render's copy still shows the panel closing.
@@ -102,6 +87,9 @@ export function MenuSystem({
     // re-latches via Components' pointer-lock writer -- idempotent).
     useGameStore.getState().markGameStarted();
   };
+  // Closing a panel goes back to where it was opened from: the game, or the title before a game has begun.
+  const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
+  const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
 
   // A tab in the Character or Journal strip opens its panel and closes the group's others (ui/panelGroups.js).
   const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };
@@ -117,7 +105,7 @@ export function MenuSystem({
             <ControlsPanel
               onClose={() => {
                 gameState.setShowControls(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -132,7 +120,7 @@ export function MenuSystem({
               stats={questSystem.stats}
               onClose={() => {
                 setShowAchievements(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -145,7 +133,7 @@ export function MenuSystem({
             <SpellUpgradePanel
               onClose={() => {
                 setShowSpellUpgrades(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -160,7 +148,7 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowChestInterface(false);
                 gameState.setActiveChestCoords(null);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -174,7 +162,7 @@ export function MenuSystem({
               gameState={gameState}
               onClose={() => {
                 gameState.setShowInventory(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -184,7 +172,17 @@ export function MenuSystem({
             <FieldGuidePanel
               onClose={() => {
                 gameState.setShowFieldGuide(false);
-                enterPlay();
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showPupName && (
+          <Suspense key="PupNamePanel" fallback={null}>
+            <PupNamePanel
+              onClose={() => {
+                gameState.setShowPupName(false);
+                leavePanel();
               }}
             />
           </Suspense>
@@ -195,7 +193,7 @@ export function MenuSystem({
               quests={questSystem.quests}
               onClose={() => {
                 gameState.setShowQuestLog(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -207,7 +205,17 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowForge(false);
                 gameState.setSelectedVillager(null);
-                enterPlay();
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showCrates && (
+          <Suspense key="CratePanel" fallback={null}>
+            <CratePanel
+              onClose={() => {
+                gameState.setShowCrates(false);
+                leavePanel();
               }}
             />
           </Suspense>
@@ -217,7 +225,7 @@ export function MenuSystem({
             <MagicSystem
               onClose={() => {
                 gameState.setShowMagic(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -228,7 +236,7 @@ export function MenuSystem({
               gameState={gameState}
               onClose={() => {
                 gameState.setShowBuildingTools(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -239,12 +247,16 @@ export function MenuSystem({
               gameState={gameState}
               onClose={() => {
                 gameState.setShowSettings(false);
-                enterPlay();
+                leavePanel();
               }}
               onOpenWorldManager={() => {
                 gameState.setShowSettings(false);
                 gameState.setShowWorldManager(true);
               }}
+              onOpenFriends={gameState.gameStarted ? () => {
+                gameState.setShowSettings(false);
+                gameState.setShowFriends(true);
+              } : null}
               onOpenCredits={() => {
                 gameState.setShowSettings(false);
                 gameState.setShowCredits(true);
@@ -265,12 +277,22 @@ export function MenuSystem({
             />
           </Suspense>
         )}
+        {gameState.showFriends && (
+          <Suspense key="CoopPanel" fallback={null}>
+            <CoopPanel
+              onClose={() => {
+                gameState.setShowFriends(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
         {gameState.showCredits && (
           <Suspense key="CreditsScreen" fallback={null}>
             <CreditsScreen
               onClose={() => {
                 gameState.setShowCredits(false);
-                enterPlay();
+                leavePanel();
               }}
             />
           </Suspense>
@@ -300,112 +322,7 @@ export function MenuSystem({
       </AnimatePresence>
 
       <AnimatePresence>
-        {titleMenuVisible && (
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 flex flex-col items-center justify-end pb-16 pointer-events-auto bg-panel overflow-hidden"
-              style={{ zIndex: 9999 }}
-            >
-              {/* Full-bleed live 3D Hearth VISTA — the Crafty Hero IS the subject of the vista
-                  (replaces the flat purple gradient + 2D confetti AND the old front-layer 2D-canvas
-                  mascot lockup, which double-stacked a second hero over this one). Camera + motes
-                  freeze in capture mode so the `menu` frame is byte-stable. Suspense fallback =
-                  empty (the bg-panel surface shows through) so first paint is never broken while
-                  the three/R3F chunk loads. */}
-              <Suspense fallback={null}>
-                <TitleDiorama />
-              </Suspense>
-
-              {/* Bottom scrim so the wordmark + CTA + controls stay legible against the vista. */}
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0) 28%, rgba(0,0,0,0.42) 55%, rgba(0,0,0,0.86) 100%)' }}
-              />
-
-              <div className="text-center max-w-xl mx-4 relative z-10 flex flex-col items-center">
-                <m.h1
-                  className="text-8xl mb-1 font-display text-accent"
-                  style={{ textShadow: '0 4px 20px rgba(0,0,0,0.7)' }}
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: "spring", duration: 0.8, delay: 0.2 }}
-                >
-                  Crafty
-                </m.h1>
-
-                {/* The tagline sits over the hero's blue robe, where the middle words were
-                    near-invisible (low contrast). Two fixes: (1) it now uses the LIGHT `text` token
-                    (#ECECEF) — the old `text-inverse` (#231708) is the near-black "text on gold
-                    fills" token and was the real culprit (dark text on a busy mid-tone robe); (2) it
-                    is given its OWN focused legibility scrim — a soft dark pill behind the text only —
-                    so the near-white text stays fully legible against the robe (and against the
-                    drifting hero in non-capture mode), mirroring the page's bottom-scrim pattern. */}
-                <m.p
-                  data-testid="title-tagline"
-                  className="text-xl mb-8 tracking-wider whitespace-nowrap text-text rounded-full px-6 py-1.5"
-                  style={{
-                    textShadow: '0 2px 12px rgba(0,0,0,0.95)',
-                    background: 'radial-gradient(ellipse 70% 135% at center, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.78) 50%, rgba(0,0,0,0.30) 82%, rgba(0,0,0,0) 100%)',
-                  }}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6, duration: 0.8 }}
-                >
-                  {t('menu.tagline')}
-                </m.p>
-
-                <m.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.9, duration: 0.5 }}
-                  className="flex flex-col items-center gap-3"
-                >
-                  {continueWorld ? (
-                    <>
-                      {/* The boot loaded this world (game/worldBoot.js): Continue enters it, no reload needed. */}
-                      <Button variant="primary" size="lg" onClick={enterPlay} data-testid="title-continue">
-                        <Icon name="sword" size={22} className="flex-none" /> {t('menu.continue')}
-                      </Button>
-                      <p
-                        data-testid="title-continue-meta"
-                        className="text-sm text-text/85 rounded-full px-4 py-0.5"
-                        style={{ textShadow: '0 1px 8px rgba(0,0,0,0.9)' }}
-                      >
-                        {continueCaption(continueWorld, t, locale)}
-                      </p>
-                      <Button variant="secondary" size="md" onClick={() => goToWorld({ fresh: true })} data-testid="title-new-world">
-                        <Icon name="sparkles" size={18} className="flex-none" /> {t('menu.newWorld')}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button variant="primary" size="lg" onClick={enterPlay} data-testid="title-start">
-                        <Icon name="sword" size={22} className="flex-none" /> {t('menu.start')}
-                      </Button>
-                      {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
-                      {bootHeld && (
-                        <p
-                          data-testid="title-held"
-                          className="max-w-md text-center text-sm text-text/85 rounded-2xl px-4 py-1"
-                          style={{ textShadow: '0 1px 8px rgba(0,0,0,0.9)' }}
-                        >
-                          {t(bootHeld.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: bootHeld.name })}
-                        </p>
-                      )}
-                      {bootHeld && bootHeld.reason === 'stopped' && (
-                        <Button variant="secondary" size="md" onClick={() => goToWorld({ world: bootHeld.id })} data-testid="title-held-retry">
-                          {t('menu.openAnyway')}
-                        </Button>
-                      )}
-                    </>
-                  )}
-                </m.div>
-
-              </div>
-            </m.div>
-          )}
+        {titleMenuVisible && <TitleScreen key="title" onPlay={enterPlay} onOpen={openFromTitle} />}
       </AnimatePresence>
 
       {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: this is the surface a
@@ -419,8 +336,8 @@ export function MenuSystem({
           aria-label={t('ui.paused')}
           data-testid="resume-overlay"
           onClick={enterPlay}
-          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur,
-          // and static-gates.test.js refuses a blurred backdrop on shipped in-game UI. Same tokens the panels use.
+          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur.
+          // Same tokens the panels use.
           className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer"
         >
           {/* `text-text` (#ECECEF), NOT `text-text-inverse` — the inverse token is '#231708', documented in

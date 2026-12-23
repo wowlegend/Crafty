@@ -7,6 +7,7 @@
 // Within a column the clumps follow a two-dimensional golden-ratio sequence (R2) from a hashed start, so any first k of
 // them are spread over the square metre rather than piled in one corner.
 import { hash01 } from '../game/grassVariation.js';
+import { CHUNK_SIZE } from './chunkLayout.js';
 
 /** Clumps per grass column (a square metre) at full density. A tier draws this many layers or fewer. */
 export const MEADOW_LAYERS = 12;
@@ -61,10 +62,11 @@ export function meadowClumps({ grass, size, originX, originZ, groundAt, biomeIds
       // A clump whose ground is unknown (beside an edit: a hollow or a hump the blend does not know) keeps its slot, so
       // every layer stays one clump a grass column, and never grows: its layer is past any tier's.
       const ok = Number.isFinite(y);
-      origins.set([wx + u, ok ? y : 0, wz + v, ok ? k : HIDDEN_LAYER], at * ORIGIN_STRIDE);
+      const o = at * ORIGIN_STRIDE, t = at * TINT_STRIDE;
+      origins[o] = wx + u; origins[o + 1] = ok ? y : 0; origins[o + 2] = wz + v; origins[o + 3] = ok ? k : HIDDEN_LAYER;
       const value = (hash01(wx, wz, 50 + 2 * k) * 2 - 1) * TINT_VALUE;
       const hue = (hash01(wx, wz, 51 + 2 * k) * 2 - 1) * TINT_HUE;
-      tints.set([mr * (1 + value + hue), mg * (1 + value), mb * (1 + value - hue)], at * TINT_STRIDE);
+      tints[t] = mr * (1 + value + hue); tints[t + 1] = mg * (1 + value); tints[t + 2] = mb * (1 + value - hue);
     }
   }
   return { origins, tints, count: n * layers, columns: n, layers };
@@ -72,68 +74,15 @@ export function meadowClumps({ grass, size, originX, originZ, groundAt, biomeIds
 
 const fract = (v) => v - Math.floor(v);
 
-/**
- * The smooth ground's height at chunk-local (lx, lz): surface nets puts it at the four nearest column centres' heights
- * blended by distance, to within a few centimetres on generated ground. `heightOf(x, z)` is a column's ground height
- * (x and z may be one apron column outside the chunk); it returns NaN for an edited column, which leaves the clump out.
- */
-export function blendedGround(heightOf, lx, lz) {
-  const fx = lx - 0.5, fz = lz - 0.5;
-  const x0 = Math.floor(fx), z0 = Math.floor(fz);
-  const u = fx - x0, v = fz - z0;
-  return (1 - v) * ((1 - u) * heightOf(x0, z0) + u * heightOf(x0 + 1, z0)) + v * ((1 - u) * heightOf(x0, z0 + 1) + u * heightOf(x0 + 1, z0 + 1));
-}
-
-/**
- * The highest smooth-ground triangle over chunk-local (lx, lz) in a chunk's mesh, or NaN where none lies over it: where
- * a clump stands exactly, hollows and humps included. `smooth(t)` says whether the triangle starting at index t is the
- * smooth ground's. A chunk asks this about three thousand times inside the worker's build, so each triangle's
- * barycentric form is solved once and triangles are bucketed by the half-metre cells their footprint touches: a lookup
- * tests a handful of rows of six numbers (a one-metre bucket scanned about fifty triangles a lookup).
- */
-const SUB = 2;
-export function meshGround({ positions: p, indices: ix }, smooth, size) {
-  const n = size * SUB, kept = [];
-  for (let t = 0; t < ix.length; t += 3) {
-    if (!smooth(t)) continue;
-    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
-    const d = (p[b + 2] - p[c + 2]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
-    if (Math.abs(d) >= 1e-12) kept.push(t);
-  }
-  // Per kept triangle: l1 = A1 x + B1 z + C1, l2 = A2 x + B2 z + C2, y = Y0 + l1 (ya - Y0) + l2 (yb - Y0) with Y0 = yc.
-  const tri = new Float64Array(kept.length * 9);
-  const spans = new Int32Array(kept.length * 4);
-  const counts = new Int32Array(n * n + 1);
-  for (let k = 0; k < kept.length; k++) {
-    const t = kept[k], a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
-    const ax = p[a], az = p[a + 2], bx = p[b], bz = p[b + 2], qx = p[c], qz = p[c + 2];
-    const d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
-    const A1 = (bz - qz) / d, B1 = (qx - bx) / d, A2 = (qz - az) / d, B2 = (ax - qx) / d;
-    const o = k * 9;
-    tri[o] = A1; tri[o + 1] = B1; tri[o + 2] = -A1 * qx - B1 * qz;
-    tri[o + 3] = A2; tri[o + 4] = B2; tri[o + 5] = -A2 * qx - B2 * qz;
-    tri[o + 6] = p[a + 1] - p[c + 1]; tri[o + 7] = p[b + 1] - p[c + 1]; tri[o + 8] = p[c + 1];
-    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, qx) * SUB)), x1 = Math.min(n - 1, Math.floor(Math.max(ax, bx, qx) * SUB));
-    const z0 = Math.max(0, Math.floor(Math.min(az, bz, qz) * SUB)), z1 = Math.min(n - 1, Math.floor(Math.max(az, bz, qz) * SUB));
-    spans[k * 4] = x0; spans[k * 4 + 1] = x1; spans[k * 4 + 2] = z0; spans[k * 4 + 3] = z1;
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) counts[x + z * n + 1]++;
-  }
-  for (let i = 1; i < counts.length; i++) counts[i] += counts[i - 1];
-  const fill = counts.slice(0, n * n), cells = new Int32Array(counts[n * n]);
-  for (let k = 0; k < kept.length; k++) {
-    for (let z = spans[k * 4 + 2]; z <= spans[k * 4 + 3]; z++) for (let x = spans[k * 4]; x <= spans[k * 4 + 1]; x++) cells[fill[x + z * n]++] = k;
-  }
-  return (x, z) => {
-    const sx = Math.floor(x * SUB), sz = Math.floor(z * SUB);
-    if (sx < 0 || sz < 0 || sx >= n || sz >= n) return NaN;
-    let best = -Infinity;
-    for (let i = counts[sx + sz * n], end = counts[sx + sz * n + 1]; i < end; i++) {
-      const o = cells[i] * 9;
-      const l1 = tri[o] * x + tri[o + 1] * z + tri[o + 2], l2 = tri[o + 3] * x + tri[o + 4] * z + tri[o + 5];
-      if (l1 < -1e-9 || l2 < -1e-9 || 1 - l1 - l2 < -1e-9) continue;
-      const y = tri[o + 8] + l1 * tri[o + 6] + l2 * tri[o + 7];
-      if (y > best) best = y;
-    }
-    return best === -Infinity ? NaN : best;
+/** The fallback's clumps on a chunk's cover tile (world/coverTile.js): on every column where its grass is dense enough. */
+export function tileClumps(cx, cz, tile, layers = 4) {
+  const size = CHUNK_SIZE, last = size - 1;
+  const grass = new Uint8Array(size * size);
+  for (let i = 0; i < grass.length; i++) grass[i] = tile.shape[i * 4 + 3] > 110 ? 1 : 0;
+  const at = (x, z) => tile.height[Math.min(last, Math.max(0, z)) * size + Math.min(last, Math.max(0, x))];
+  const groundAt = (lx, lz) => {
+    const x0 = Math.floor(lx - 0.5), z0 = Math.floor(lz - 0.5), u = lx - 0.5 - x0, v = lz - 0.5 - z0;
+    return (1 - v) * ((1 - u) * at(x0, z0) + u * at(x0 + 1, z0)) + v * ((1 - u) * at(x0, z0 + 1) + u * at(x0 + 1, z0 + 1));
   };
+  return meadowClumps({ grass, size, originX: cx * size, originZ: cz * size, groundAt, layers });
 }

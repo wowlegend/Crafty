@@ -33,7 +33,15 @@ export function isSeaColumn(surfaceY) {
 // the new coast in the same slice. OCEAN_FULL_SPAN (the shore->deep RAMP width) is unchanged — it's a
 // separate concern from WHERE the shore sits; the ramp now runs continent [-0.50, -0.35].
 export const OCEAN_CONTINENT_THRESHOLD = -0.35;
-export const OCEAN_FULL_SPAN = 0.15; // continent in [thr - SPAN, thr] = shore -> full-ocean (ramp width)
+export const OCEAN_FULL_SPAN = 0.3; // continent in [thr - SPAN, thr] = shore -> full-ocean (ramp width)
+// THE SHELF. A straight ramp from a hill to the deep crossed the waterline at 45 degrees: no beach to stand on and no
+// shallows to see into. The land comes down to a beach, the beach runs on under the water as a shelf a wader can cross,
+// and only then does the bed fall away.
+/** Where on the ramp (0 land, 1 deep) the beach begins and the shelf ends. */
+export const SHELF = Object.freeze([0.25, 0.62]);
+/** The beach's top over the water and the shelf's edge under it, metres. */
+export const SHELF_RISE = 2.2;
+export const SHELF_DROP = 2.8;
 
 export function oceanBlend(continent) {
   return Math.min(1, Math.max(0, (OCEAN_CONTINENT_THRESHOLD - continent) / OCEAN_FULL_SPAN));
@@ -52,9 +60,29 @@ export function oceanGroundY(baseHeight, n, continent) {
   // Clamp n to [0,1] for the seabed: the worldgen `n` overshoots to ~[-0.1,1.1] (the +noise*0.1
   // octave), which would otherwise push the deepest seabed to y5 (depth 23). Clamping keeps the
   // divable depth STRICTLY 18-22 (seabed ∈ [6,10]) — a predictable, bounded basin.
-  const seabed = DEEP_FLOOR + Math.min(1, Math.max(0, n)) * 4;
-  return baseHeight * (1 - t) + seabed * t;
+  const swell = Math.min(1, Math.max(0, n));
+  const seabed = DEEP_FLOOR + swell * 4;
+  // The shelf rolls a little with the land's own noise, so the waterline wanders and bars and pools form. A river's bed
+  // comes in lower than the beach and keeps its level.
+  const roll = (swell - 0.5) * 1.6;
+  const top = Math.min(baseHeight, SEA_LEVEL + SHELF_RISE + roll), edge = Math.min(baseHeight, SEA_LEVEL - SHELF_DROP + roll);
+  const [a, b] = SHELF;
+  if (t < a) return baseHeight + (top - baseHeight) * ease(t / a);
+  if (t < b) return top + (edge - top) * ((t - a) / (b - a));
+  return edge + (seabed - edge) * ease((t - b) / (1 - b));
 }
+
+/** The baseHeight whose oceanGroundY is `ground`, or null out where the shelf has taken the land over. */
+export function baseForGround(ground, n, continent) {
+  const t = oceanBlend(continent);
+  if (t === 0) return ground;
+  const e = ease(t / SHELF[0]);
+  if (t >= SHELF[0] || e > 0.97) return null;
+  const top = SEA_LEVEL + SHELF_RISE + (Math.min(1, Math.max(0, n)) - 0.5) * 1.6;
+  return ground <= top ? ground : (ground - top * e) / (1 - e);
+}
+
+const ease = (s) => s * s * (3 - 2 * s);
 
 // --- W2 stylized-toon ocean SURFACE (summed Gerstner) ---
 // World-space (x,z) in, height around SEA_LEVEL out. 4 summed Gerstner components with world-space
@@ -165,6 +193,10 @@ export function gerstnerNormal(x, z, time) {
   return [nx / len, ny / len, nz / len];
 }
 
+/** How a wave fades with the width of the sheet's cells against its own length: whole at a fifth of it, gone at two fifths. */
+export const CELL_KEEP = 2;
+export const CELL_LOSE = 5;
+
 /**
  * THE SAME WAVES, ON THE GPU. GLSL for `void gerstnerWave(vec2 p, float t, out vec3 disp, out vec3 nrm)`:
  * `p` is world (x, z), `disp` is (horizontal x shift, height above SEA_LEVEL, horizontal z shift) and `nrm`
@@ -172,13 +204,13 @@ export function gerstnerNormal(x, z, time) {
  *
  * Generated from the wave table with every constant substituted BY VALUE and the waves unrolled, so the
  * shader cannot drift from the functions above by a retuned row, and ocean-gpu-waves-gates can INTERPRET the
- * text against them. Scalar locals only, for that reason. Ocean.jsx displaces the plane with it, which
+ * text against them. Scalar locals only, for that reason. With `cell` the function takes the width of the sheet's cells there. Ocean.jsx displaces the plane with it, which
  * removed a ~9,400-vertex CPU loop that ran every frame.
  */
-export function gerstnerGlsl(waves = WAVES, q = STEEPNESS) {
+export function gerstnerGlsl(waves = WAVES, q = STEEPNESS, { cell = false } = {}) {
   const f = (n) => Number(n).toFixed(9);
   const lines = [
-    'void gerstnerWave(vec2 p, float t, out vec3 disp, out vec3 nrm) {',
+    `void gerstnerWave(vec2 p, float t, ${cell ? 'float cell, ' : ''}out vec3 disp, out vec3 nrm) {`,
     '  float dx = 0.0; float dz = 0.0; float h = 0.0;',
     '  float nx = 0.0; float nz = 0.0; float ny = 1.0;',
   ];
@@ -186,8 +218,10 @@ export function gerstnerGlsl(waves = WAVES, q = STEEPNESS) {
     const [wx, wz] = _norm(dirX, dirZ);
     const k = (Math.PI * 2) / wl;
     const wa = k * amp;
+    // A sheet drawn in cells too wide for a wave leaves it out, so the far water rests instead of flickering.
+    const a = cell ? ` * clamp(${f(CELL_KEEP)} - cell * ${f(CELL_LOSE / wl)}, 0.0, 1.0)` : '';
     lines.push(
-      `  float ph${i} = ${f(k)} * (${f(wx)} * p.x + ${f(wz)} * p.y) + t * ${f(spd * k)}; float c${i} = cos(ph${i}); float s${i} = sin(ph${i});`,
+      `  float ph${i} = ${f(k)} * (${f(wx)} * p.x + ${f(wz)} * p.y) + t * ${f(spd * k)}; float c${i} = cos(ph${i})${a}; float s${i} = sin(ph${i})${a};`,
       `  dx += ${f(q * amp * wx)} * c${i}; dz += ${f(q * amp * wz)} * c${i}; h += ${f(amp)} * s${i};`,
       `  nx -= ${f(wx * wa)} * c${i}; nz -= ${f(wz * wa)} * c${i}; ny -= ${f(q * wa)} * s${i};`,
     );

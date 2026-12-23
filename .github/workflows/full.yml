@@ -1,7 +1,7 @@
 name: full suite
 
-# THE WHOLE BROWSER SUITE, AFTER A CHANGE IS LIVE. ci.yml holds a landing for about five minutes on the specs that decide
-# whether the game can be played; this runs everything on main, on the macOS runners' real GPU (Apple M1, ANGLE Metal),
+# THE WHOLE BROWSER SUITE, AFTER A CHANGE IS LIVE. ci.yml holds a landing for about two minutes, on whether
+# the game boots, plays and saves; this runs everything on main, on the macOS runners' real GPU (Apple M1, ANGLE Metal),
 # where a test takes a third of its time on a software renderer. One run at a time with one waiting, so landings that
 # arrive together share a run. A failure goes to the guard (scripts/ci/guard.mjs): it compares with the last good
 # commit, finds the landing that did it, reverts it when the game cannot be played, and otherwise names it.
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the last run's times
 
 concurrency:
   group: full-suite
@@ -34,17 +35,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3] # of the account's five Macs; look.yml has the other two
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: &node
+        with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium webkit
-      - run: npx playwright test --shard=${{ matrix.shard }}/3 --grep-invert="@local-only" --retries=1 --global-timeout=1500000
+      - run: npx playwright test $(node scripts/ci/shards.mjs ${{ matrix.shard }} 3) --grep-invert="@local-only" --retries=1 --global-timeout=1500000
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -74,32 +77,17 @@ jobs:
           git push --quiet --force origin "$GITHUB_SHA:refs/full/green"
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context='full suite' -f description='every spec passed'
 
-  guard:
-    name: what broke, and undo it
+  # In a workflow of its own: finding a landing can take an hour, and the next full suite must not wait for it.
+  judge:
+    name: call the guard
     needs: play
     # always(), not failure(): a shard stopped at its time limit counts as cancelled, which is neither.
     if: always() && needs.play.result != 'success' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
-    timeout-minutes: 120
-    permissions:
-      contents: write # the revert, and refs/full/green
-      statuses: write
-      actions: write # starts ci.yml on the revert
-      issues: write # the broke-main label
-      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { actions: write }
+    defaults: { run: { working-directory: . } }
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with: *node
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: results-*
-          path: guard-results
-      - run: |
-          git config user.name 'crafty guard'
-          git config user.email 'actions@users.noreply.github.com'
-          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results" 3
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/guard.yml/dispatches" -f ref=main -f "inputs[run]=$GITHUB_RUN_ID" -f "inputs[sha]=$GITHUB_SHA"

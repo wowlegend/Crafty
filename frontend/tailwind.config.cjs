@@ -8,16 +8,6 @@ const c = (v) => `rgb(var(${v}) / <alpha-value>)`;
 
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}', './index.html'],
-  // PrimitivesShowcase builds spell color classes via `text-spell-${s}` interpolation,
-  // which the JIT scanner can't see (it reads raw source text, not runtime values).
-  // Safelist the full set so the utilities are always emitted.
-  safelist: [
-    'text-spell-fire',
-    'text-spell-ice',
-    'text-spell-lightning',
-    'text-spell-arcane',
-    'text-spell-nature',
-  ],
   theme: {
     extend: {
       colors: {
@@ -36,6 +26,9 @@ module.exports = {
         accent: c('--ui-accent'),
         'accent-raise': c('--ui-accent-raise'),
         'accent-deep': c('--ui-accent-deep'),
+        line: c('--ui-line'),
+        'line-raise': c('--ui-line-raise'),
+        magic: c('--ui-magic'),
         danger: c('--ui-danger'),
         success: c('--ui-success'),
         warn: c('--ui-warn'),
@@ -44,9 +37,11 @@ module.exports = {
         resonance: c('--ui-resonance'),
         rarity: {
           common: c('--ui-rarity-common'),
+          uncommon: c('--ui-rarity-uncommon'),
           rare: c('--ui-rarity-rare'),
           epic: c('--ui-rarity-epic'),
           legendary: c('--ui-rarity-legendary'),
+          mythic: c('--ui-rarity-mythic'),
         },
         spell: {
           fire: c('--ui-spell-fire'),
@@ -65,20 +60,18 @@ module.exports = {
       borderRadius: { sm: 'var(--ui-radius-sm)', md: 'var(--ui-radius-md)', lg: 'var(--ui-radius-lg)' },
       borderWidth: { chrome: 'var(--ui-border-chrome)' },
       fontFamily: {
-        display: ['Lilita One', 'system-ui', 'sans-serif'],
-        body: ['Space Grotesk', 'system-ui', 'sans-serif'],
-        'display-cjk': ['Smiley Sans', '得意黑', 'Lilita One', 'sans-serif'],
-        'body-cjk': ['Alibaba PuHuiTi 3.0', '阿里巴巴普惠体', 'Space Grotesk', 'sans-serif'],
+        display: ['Grenze', 'XiaoWei Core', 'XiaoWei Rest', 'Songti SC', 'serif'],
+        body: ['Alegreya Sans', 'PuHuiTi Core', 'PuHuiTi Rest', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
       },
       fontSize: {
-        xs: ['12px', { lineHeight: '1.2' }],
-        sm: ['14px', { lineHeight: '1.2' }],
-        base: ['16px', { lineHeight: '1.2' }],
-        md: ['18px', { lineHeight: '1.2' }],
-        lg: ['22px', { lineHeight: '1.2' }],
-        xl: ['28px', { lineHeight: '1.05' }],
-        xxl: ['36px', { lineHeight: '1.05' }],
-        display: ['48px', { lineHeight: '1.05' }],
+        xs: ['13px', { lineHeight: '1.25' }],
+        sm: ['15px', { lineHeight: '1.25' }],
+        base: ['17px', { lineHeight: '1.25' }],
+        md: ['19px', { lineHeight: '1.25' }],
+        lg: ['23px', { lineHeight: '1.25' }],
+        xl: ['30px', { lineHeight: '1.02' }],
+        xxl: ['38px', { lineHeight: '1.02' }],
+        display: ['52px', { lineHeight: '1.02' }],
       },
       boxShadow: {
         'elev-sm': 'var(--ui-elev-sm)',

@@ -39,9 +39,7 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
-vi.mock('../../src/render/TitleDiorama.jsx', () => ({ TitleDiorama: () => null }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
@@ -137,7 +135,7 @@ describe('a refresh continues the world the tab was playing', () => {
     expect(!!minted && p.empty(minted), 'SETUP: the new world is not an empty placeholder on disk').toBe(true);
     for (let i = 0; i < 4; i++) await put(`local_other_tab_${i}`); // four newer empty worlds, from other tabs
     leave();
-    expect(note(), 'the refresh left no note naming the world the tab was playing').toEqual({ world: minted });
+    expect(note(), 'the refresh left no note naming the world the tab was playing').toEqual({ world: minted, left: true });
     p = await pageLoad();
     // PRESENCE: the boot's prune ran over this disk (the oldest of the four newer empty worlds is one past the three kept).
     expect(p.listed('local_other_tab_0'), 'SETUP: the boot pruned nothing').toBe(false);

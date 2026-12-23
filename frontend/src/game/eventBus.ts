@@ -1,0 +1,102 @@
+/**
+ * The game's event bus: the system that knows a moment emits it, and whatever reacts (quests, the ember accrual, the
+ * sound layer) subscribes. Emitters never call a reactor directly, so a reactor that is not mounted costs nothing and
+ * a second one needs no change at the emitter.
+ *
+ * The names are a closed set, each with what it carries (`Events`): a name or a payload that is not there does not compile, and
+ * from JavaScript a mistyped name throws where it is written instead of becoming a moment nobody hears. Each name's
+ * subscribers live in an array replaced on every subscribe and unsubscribe, so an emit walks a snapshot without copying it: a
+ * subscriber added or removed during a dispatch takes effect from the next one, and an emit allocates nothing. One throwing
+ * subscriber never stops the rest, and is reported (isolatedEffects.js).
+ */
+import type { DamageSource } from '../GameMethods.ts';
+import type { Mob } from '../ecs/entity.ts';
+import type { Triple } from '../types/place.ts';
+import { reportIsolatedFailure } from './isolatedEffects.js';
+
+export interface Events {
+  /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */
+  mobKill: [type: string, at: Triple, source: DamageSource, mob?: Mob | null];
+  levelUp: [level: number];
+  /** An achievement unlocked or a quest completed. */
+  reward: [];
+  /** The win screen appeared. */
+  victory: [];
+  /** The clock crossed into night `night` (store setGameTime; never a load). */
+  nightfall: [night: number, gameTime: number];
+  /** The clock crossed into the day after night `night` (setGameTime; never a load). */
+  dawn: [night: number, gameTime: number];
+  /** A mob's attack windup began (systems/AIWorkerSystem.jsx). */
+  windupStart: [type: string, at: Triple, mob: Mob];
+  /** The siege director placed a wave of the mobs `ids`. */
+  siegeWave: [night: number, wave: number, ids: number[]];
+  /** The captain fell and the siege broke. */
+  siegeBroken: [night: number, captainId: number];
+  /** The cold Hearth took fire (night/kindle.js). */
+  kindle: [];
+  /** The dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
+  dragonSlain: [tier: number];
+  /** The player rose after a death at the light at (x, z) (Components.jsx's respawn, game/spawnPlacement.js respawnAnchor); a
+   *  rise at the origin spawn sends none. */
+  risen: [kind: string, x: number, z: number];
+  /** A Forge purchase went through (store buyForgeOffer). */
+  forgeBought: [];
+  /** The player's verb went out: one of game/feats.js VERBS, or what they travel with. */
+  verbUsed: [verb: string];
+  /** Everfrost let its frost go (arms/strike.js). */
+  frostNova: [x: number, z: number, radius: number, giant: boolean];
+  /** A blow of `amount` reached the player; `from` names who struck (`mob:<id>`, game/mobDamage.js). */
+  playerHurt: [from: string, amount: number];
+  /** A weapon crate was opened (store openCrate). */
+  crateOpened: [weapon: string, rarity: string];
+}
+export type EventName = keyof Events;
+
+export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
+  mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', kindle: 'kindle', dragonSlain: 'dragonSlain',
+  risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
+});
+
+type Subscriber = (...payload: any[]) => void;
+const EMPTY: readonly Subscriber[] = Object.freeze([]);
+const subscribers = new Map<string, readonly Subscriber[]>(Object.values(EVENTS).map((name) => [name, EMPTY]));
+
+function listFor(name: string) {
+  const list = subscribers.get(name);
+  if (!list) throw new Error(`eventBus: "${name}" is not an event (EVENTS names them all)`);
+  return list;
+}
+
+/** Subscribe `cb` to `name`; returns the unsubscribe. */
+export function on<K extends EventName>(name: K, cb: (...payload: Events[K]) => void): () => void {
+  subscribers.set(name, [...listFor(name), cb]);
+  return () => {
+    const list = listFor(name);
+    if (list.includes(cb)) subscribers.set(name, list.filter((s) => s !== cb));
+  };
+}
+
+/** Deliver `name` to every subscriber, in subscription order. */
+export function emit<K extends EventName>(name: K, ...payload: Events[K]): void;
+export function emit(name: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown): void {
+  const list = listFor(name);
+  for (let i = 0; i < list.length; i++) {
+    try {
+      list[i](a, b, c, d);
+    } catch (error) {
+      // one reactor failing must not silence the others, and must not go unseen either
+      reportIsolatedFailure(`the ${name} event`, error);
+    }
+  }
+}
+
+/** How many subscribers `name` has. @internal */
+export function subscriberCount(name: EventName) {
+  return listFor(name).length;
+}
+
+/** Drop every subscriber of every event. @internal */
+export function _resetBus() {
+  for (const name of subscribers.keys()) subscribers.set(name, EMPTY);
+}

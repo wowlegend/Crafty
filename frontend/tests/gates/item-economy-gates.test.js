@@ -6,6 +6,9 @@ import { getItemSlot } from '../../src/game/equipment.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers } from '../../src/game/forge.js';
 import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
+import { CRATE } from '../../src/game/crates.js';
+import { ALL_WEAPONS } from '../../src/game/weapons.js';
+import { ALL_RELICS } from '../../src/game/relics.js';
 import { BOSS_LOOT } from '../../src/game/bossConfig.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
@@ -37,6 +40,9 @@ function sources() {
   for (const pieces of Object.values(ARMOUR_LINES)) for (const piece of pieces) add(piece, 'forge:armour');
   for (const g of GOODS) add(g.give, 'forge:goods');
   for (const potion of ['Health Potion', 'Mana Potion']) add(potion, 'merchant');
+  add(CRATE, 'merchant');
+  for (const r of Object.keys(ALL_RELICS)) add(r, 'any hostile'); // arms/relicPowers.js pickRelic
+  for (const w of ALL_WEAPONS) add(w.name, w.giant ? 'forge:giant' : 'crate');
   return out;
 }
 
@@ -48,7 +54,7 @@ function forgeMaterials() {
 }
 
 describe('every item has a source and a use', () => {
-  it('every registered item comes from loot, a quest, the starting bags, the Forge or the merchant', () => {
+  it('every registered item comes from loot, a quest, the starting bags, the Forge, a crate or the merchant', () => {
     const given = sources();
     const registered = Object.values(ITEMS).map((d) => d.name);
     expect(registered.filter((n) => getItemSlot(n)).length, 'the registry read no equippable item').toBeGreaterThan(15);

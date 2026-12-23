@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { getToonGradient, installRim, TOON, OUTLINE, RIM } from '../../src/render/characterStyle.js';
 
 describe('characterStyle', () => {
-  it('toon gradient is a 2-band NearestFilter DataTexture (singleton)', () => {
+  it('the toon ramp has a shade side, a lit side and one short soft turn between them', () => {
     const g = getToonGradient();
-    expect(g).toBeInstanceOf(THREE.DataTexture);
-    expect(g.magFilter).toBe(THREE.NearestFilter);
-    expect(g.minFilter).toBe(THREE.NearestFilter);
-    expect(g.image.width).toBe(2);   // exactly 2 bands
-    expect(g.image.height).toBe(1);
-    const data = g.image.data;
-    expect(data[0]).toBe(Math.round(TOON.shadow * 255));
-    expect(data[4]).toBe(Math.round(TOON.lit * 255));
-    expect(getToonGradient()).toBe(g); // memoized — same instance
+    expect(getToonGradient()).toBe(g); // memoized: every toon material shares it
+    expect(g.magFilter).toBe(THREE.LinearFilter);
+    const row = Array.from({ length: g.image.width }, (_, i) => g.image.data[i * 4] / 255);
+    expect(row[0]).toBeCloseTo(TOON.shadow, 2);
+    expect(row.at(-1)).toBeCloseTo(TOON.lit, 2);
+    for (let i = 1; i < row.length; i++) expect(row[i]).toBeGreaterThanOrEqual(row[i - 1]);
+    const turning = row.filter((v) => v > TOON.shadow + 0.01 && v < TOON.lit - 0.01).length / row.length;
+    expect(turning, 'the turn is a gradient, not a band').toBeLessThan(0.25);
+    expect(turning, 'the turn is a hard step again: it cuts sculpted faces into islands').toBeGreaterThan(0.08);
   });
 
   it('installRim wires fresnel uniforms + a stable program cache key', () => {

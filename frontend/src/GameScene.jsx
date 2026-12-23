@@ -5,7 +5,6 @@ import { useGameStore } from './store/useGameStore';
 import { Preload, PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
 import { SpatialAudioController } from './render/SpatialAudioController';
-import { WeatherSystem } from './render/WeatherSystem';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
@@ -26,24 +25,22 @@ import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
+import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
-import { isPerfProbe } from './devtest/perfProbe';
-import { PROBE_DPR } from './devtest/perfScenarios';
 import { e2eDpr } from './devtest/e2eDpr.js';
-import { PerfProbeSystem } from './devtest/PerfProbeSystem';
-import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
-import { FrameStats } from './ui/panels/lazyPanels.js';
+import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
+import { WEBGPU } from './render/rendererBackend.js';
+import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { NodePostFxSlot } from './render/postFxSlot.jsx';
-import { paceFor } from './render/canvasPace.js';
+import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
+import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
 import { SUN_SHAFTS } from './render/sunShafts.js';
@@ -56,8 +53,14 @@ import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralT
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
+import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-// particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
+import { inSession } from './net/role.js';
+
+// Rain and the element zones wait for the world, as the arms' pictures do.
+const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -80,7 +83,7 @@ import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 // was a dead no-op — the rendered base must be set HERE. Raised 0.8->0.95 to make the
 // intended glowier base real (matches the <Bloom intensity={0.95}> prop below).
 // BLOOM_BASE/PEAK moved with BloomSpikeDriver -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
-// per-frame scratch (_audioDir/_rayStart/_weatherDummy) hoisted -> src/render/_sceneScratch.js (v6 de-monolith A2.0).
+// per-frame scratch (_audioDir/_weatherDummy) hoisted -> src/render/_sceneScratch.js (v6 de-monolith A2.0).
 // BloomSpikeDriver extracted -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
 
 // S1-D-M3: THE MAGIC-HOUR COLOUR SCRIPT driver. Replaces the old STATIC global grade
@@ -97,7 +100,6 @@ import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 // Step 2: Spatial Audio Controller — bridges SoundProvider buffers to THREE.PositionalAudio with custom cavern reverb
 // SpatialAudioController extracted -> src/render/SpatialAudioController.jsx (v6 de-monolith A2.6).
 
-// Weather materials + WeatherSystem extracted -> src/render/WeatherSystem.jsx (v6 de-monolith A2.5).
 
 // Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
 // pointer-lock controls). Suppressed in capture mode (the harness pins the camera). Renders nothing.
@@ -196,6 +198,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Studio-card captures (character/boss/spell-cast close-ups) suppress the explore-scene
   // motes so the warm cloud doesn't drift across the framed hero. Always false in gameplay
   // (a mount toggle that flips only during capture setup, never in the hot loop).
+  const withFriends = useGameStore((s) => s.withFriends);
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -204,16 +207,17 @@ export const GameScene = React.memo(function GameSceneRender({
   const frameCap = useGameStore((s) => s.frameCap);
   // Written only by MenuSystem (its titleMenuVisible): the opaque title screen covers this canvas.
   const titleCovering = useGameStore((s) => s.titleCovering);
+  const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
   // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, panelCovering, unfocused: !focused, harness: isCaptureMode || isPerfProbe() });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
-  const capActive = frameCap > 0 && !isCaptureMode && !isPerfProbe();
+  const capActive = frameCap > 0 && !isCaptureMode;
   const q = TIERS[qualityTier] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
   // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
@@ -244,6 +248,7 @@ export const GameScene = React.memo(function GameSceneRender({
     registerTestHook('governorSignal', (kind) => governorStep(kind));
     registerTestHook('readGovernor', () => ({ ...governor.current, blockedUntil: { ...governor.current.blockedUntil } }));
   }, [governorStep]);
+  useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
   const withGodRays = useLatch(q.godRays);
   const [sunMesh, setSunMesh] = useState(null);
@@ -301,8 +306,8 @@ export const GameScene = React.memo(function GameSceneRender({
         top: extent,
         bottom: -extent,
         near: 0.1,
-        // The light rides SUN_OFFSET above the player, so `far` only has to span that offset plus the
-        // depth of the world below — not a fixed world distance.
+        // The light stands 140 m up the sun's direction from the player, so `far` only has to span that and the depth of the
+        // world below, not a fixed world distance.
         far: 400,
       },
     };
@@ -320,7 +325,7 @@ export const GameScene = React.memo(function GameSceneRender({
         // ratio, recomputed on resize. Capture keeps the legacy [1, 2] range its baselines were shot under.
         // e2eDpr (devtest/e2eDpr.js): the e2e suite's pixel-ratio cap, a no-op outside it. It wraps the whole expression,
         // so every leg is capped and the cap applies after the budget.
-        dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
+        dpr={e2eDpr(isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
         // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
@@ -401,10 +406,9 @@ export const GameScene = React.memo(function GameSceneRender({
           fitFilteringToRenderer(sharedVoxelTextures(), trackedRenderer()); // a software rasteriser drops anisotropy
         }}
       >
-        <CaptureClockTicker />
         <WorldClockTicker />
-        {/* render/canvasPace.js `governor`: never under the capture harness or the perf probe, and never behind the
-            title, whose 10 fps pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
+        {/* render/canvasPace.js `governor`: never under the capture harness, and never behind the title,
+            whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
           // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
           // `low` under any transient FPS dip and never recovered. onIncline mirrors it:
@@ -446,7 +450,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): every decision now goes through governorStep, i.e.
           // render/tierGovernor.js — a decline blocks re-inclining to that tier for 60 s and the second decline
           // settles the tier for the session. And the monitor is mounted only while the canvas runs at its PLAY pace:
-          // it counts rendered frames, so behind the title (paced to 10 fps) it read a slow GPU and declined; an unmount
+          // it counts rendered frames, so behind the title it read a slow GPU and declined; an unmount
           // also discards the samples taken while paced, so play resumes with a fresh window.
           governorSamples(pace, frameCap) && (
             <PerformanceMonitor
@@ -488,7 +492,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <WeatherSystem />
+        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -505,9 +509,8 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <ElementZoneRenderSystem />
+          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
-            {import.meta.env.DEV && <PerfProbeSystem />}
             <SpatialAudioController />
             <MinecraftWorld />
 
@@ -517,8 +520,11 @@ export const GameScene = React.memo(function GameSceneRender({
             <BootSettle />
 
             <EnhancedMagicSystem />
+            <ArmsSlot />
 
             <NPCSystem />
+
+            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
 
             <Nametags />
 
@@ -560,7 +566,7 @@ export const GameScene = React.memo(function GameSceneRender({
               between a texture and its clones. Confirmed for r172 at pmndrs/postprocessing#750.
               This prop stays on its own merits: a redundant buffer is still redundant.
 
-              To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
+              To revert: delete the prop. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
           {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}

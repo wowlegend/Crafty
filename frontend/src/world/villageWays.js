@@ -2,7 +2,7 @@
 // siege, night/siegeRun.js). A mob steers on a grid 9 m across (game/localPath.js), which cannot see round a house, so
 // a marcher sent straight at the fire from behind the lodge would press on its back wall all night. Pure: laid once from
 // world/hubDressing.js's own walls, on a grid of one-metre cells, and never saved.
-import { HUB_BUILDINGS, HUB_FIRE } from './hubLayout.js';
+import { HUB_BUILDINGS, HUB_FIRE, standsAt } from './hubLayout.js';
 import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS } from './hubDressing.js';
 
 /** Metres from the fire the ways run: past the ring the siege stands up on. */
@@ -28,20 +28,23 @@ export function villageFootprints(tall = STEP) {
       out.push({ kind, x: x + b.at[0] * c + b.at[2] * s, z: z - b.at[0] * s + b.at[2] * c, c, s, hx: b.half[0], hz: b.half[2] });
     }
   };
-  for (const b of HUB_BUILDINGS) add(b.kind, b.pos[0] + 0.5, b.pos[1] + 0.5, b.rot);
+  for (const b of HUB_BUILDINGS) { const { x, z } = standsAt(b); add(b.kind, x, z, b.rot); }
   for (const p of HUB_PROPS) if (p.at) add(p.kind, p.at[0], p.at[1], p.yaw || 0);
   return out;
 }
 
 let bare = null;
-/** Is (x, z) under something built or laid in the village (a wall, a porch, a garden, a stepping stone), or on the trodden
- *  way between the stones? No grass grows there (world/terrain.worker.js). */
-export function villageBare(x, z) {
-  if (Math.abs(x) > WAYS_REACH_M || Math.abs(z) > WAYS_REACH_M) return false;
+/** How far (x, z) is from what is built or laid in the village (a wall, a porch, a garden, a stepping stone, the trodden way
+ *  between them): 0 on it, where nothing grows (world/coverClear.js), to 1 where the grass is back to its height. */
+export function villageClear(x, z) {
+  if (Math.abs(x) > WAYS_REACH_M || Math.abs(z) > WAYS_REACH_M) return 1;
   if (!bare) {
     bare = { boxes: villageFootprints(-1), stones: HUB_PROPS.filter((p) => p.kind.startsWith('step')).map((p) => p.at) };
   }
-  return bare.stones.some(([a, b]) => Math.hypot(x - a, z - b) < 0.95) || bare.boxes.some((f) => footprintDistance(f, x, z) < 0.35);
+  let d = 2;
+  for (const [a, b] of bare.stones) d = Math.min(d, Math.hypot(x - a, z - b) - 0.6);
+  for (const f of bare.boxes) d = Math.min(d, footprintDistance(f, x, z) - 0.2);
+  return Math.max(0, Math.min(1, d / 1.4));
 }
 
 /** Metres from (x, z) to a footprint, 0 inside it. */

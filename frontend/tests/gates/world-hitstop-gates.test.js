@@ -9,7 +9,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
  * `hitstopUntil` had one reader — the player's movement — so the mob you hit, and everything else, kept
  * moving through the freeze. Now there is one writer (the store's `triggerHitstop`, which caps a burst) and
  * the world's frame-rate consumers read one scale (`worldTimeScale`) — since R2.6 through ONE function,
- * `game/worldClock.worldDelta`, which a census (world-delta-census-gates) requires of every delta-taking useFrame.
+ * `game/worldClock.worldDelta`, which a lint rule (oxlint.config.ts) requires of every delta-taking useFrame.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
  *   M1 hitstop.js: the scale is always 1                                     -> scale RED

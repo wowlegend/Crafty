@@ -1,0 +1,141 @@
+import type { ComponentType } from 'react';
+import type { Vector3 } from 'three';
+import type { Mob } from '../ecs/entity.ts';
+import type { Flat, Point } from '../types/place.ts';
+import type { castBuildRay } from '../world/buildRay.js';
+import type { Sunstone } from './sunstone.ts';
+
+/** Where a mission built into the land may stand, in its own local frame (missions/sites.js): metres throughout. */
+export interface SitePlan {
+  id: string;
+  /** Its number in the story: which bearing a world tries first. Never changed once a player has the mission. */
+  salt: number;
+  /** Distances from the Hearth to try, nearest first. */
+  rings: readonly number[];
+  /** The land laid flat. */
+  box: Readonly<{ x0: number; x1: number; z0: number; z1: number }>;
+  /** How far past the box the ground eases back to the land's own. */
+  blend: number;
+  /** An island: deep water before it rises, and minY and maxY go unread. */
+  sea?: boolean;
+  /** How high its flat stands over the land round it, or over the sea. */
+  rise: number;
+  /** A bowl sunk in its middle: exact to `flat`, back at the land by `rim`. */
+  bowl?: Readonly<{ depth: number; flat: number; rim: number }>;
+  /** Circles, and a margin round the box, where no tree stands. */
+  clear: ReadonlyArray<Readonly<{ x: number; z: number; r: number }>>;
+  bare: number;
+  /** How far the rooms' floor lies under the flat. */
+  depth: number;
+  /** The heights the flat may have on land. */
+  minY?: number;
+  maxY?: number;
+}
+
+export type Words = Record<'en' | 'zh-CN', Record<string, string>>;
+export type Voices = Record<string, (ctx: BaseAudioContext) => AudioBuffer | null>;
+
+/** Where the player rises after a fall inside it. */
+export interface Rise extends Point { kind: string }
+/** Its needle on the compass; `key` is a line of the interface's (i18n) or of its own words. */
+export interface CompassMark extends Flat { key: string; hideWithin?: number }
+
+/** A mission's run: what missions.js asks of it. Only what it needs, past the first three. */
+export interface MissionRun {
+  id: string;
+  /** The middle of its ground, or null in a world without it. */
+  middle(): Flat | null;
+  /** Four times a second, near or far. */
+  tick(): void;
+  /** How near its middle the player wakes it, when not the usual distance. */
+  wake?: number;
+  /** Whether it has the player wherever they go: a ride home, a giant that walks. */
+  holds?(): boolean;
+  /** The player left its ground. */
+  away?(): void;
+  /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
+  sheds?(x: number, y: number, z: number): boolean;
+  /** The next step's line, or null when there is none. */
+  goal?(): string | null;
+  /** The height of its water's face over a point, or null where it holds none. */
+  waterFace?(x: number, y: number, z: number): number | null;
+  /** A spell reached `p`. True when something of the mission stopped it. */
+  struckBySpell?(p: Point): boolean;
+  /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
+  bellAhead?(at: Point, dir: Point): unknown;
+  /** The player swung. True when the blow landed on the mission. */
+  swing?(at: Point, dir: Point, heavy?: boolean): boolean;
+  /** A blow met a guardian nothing gets through yet. */
+  clang?(mob: Mob, source?: string): void;
+  /** Talk, or the action key. True when it did something. */
+  use?(): boolean;
+  riseAt?(fell: Point): Rise | null;
+  mark?(): CompassMark | null;
+  killed?(mob: Mob): void;
+  /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
+  flash?(on: (p: Point, more?: number) => boolean): void;
+  /** It fell on this creature: true when it is the mission's own, and answered here. */
+  flashed?(mob: Mob): boolean;
+  /** Its record in the store changed, here or in a friend's browser. */
+  changed?(): void;
+  /** Another world was loaded. */
+  reset?(): void;
+}
+
+/** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
+export type Ward = 'stone' | 'crack' | 'soft';
+/** What the build ray found (world/buildRay.js), or null for nothing in reach. */
+export type BuildHit = ReturnType<typeof castBuildRay>;
+type PlacedBlocks = ReadonlyMap<string, number>;
+
+/** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
+  ward(x: number, y: number, z: number): Ward | null;
+  /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
+  swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
+  sheds(x: number, y: number, z: number): boolean;
+  /** The sunstone's flash, for the scene that draws it. */
+  flashFx: Sunstone['fx'];
+  /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
+  aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
+  /** The packed sand that falls with `cell`, itself first. */
+  softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];
+}
+
+/** What the game gives a mission to run on (missions.js installMissions); `Game` is the part of the store it reads. */
+export interface MissionDeps<Game> {
+  getState(): Game;
+  setState(patch: object): void;
+  /** The world clock, in milliseconds. */
+  now(): number;
+  [more: string]: unknown;
+}
+
+/** What missions/kit.js missionKit answers: a mission's `Story` record and its `Site`, and what it may ask of the game. */
+export interface MissionKit<Story, Site> {
+  site(): Site | null;
+  record(): Story;
+  local(x: number, y: number, z: number): { x: number; h: number; z: number };
+  here(): boolean;
+  hearOfIt(ms?: number): void;
+  /** False when the story does not move for it. */
+  ask(event: string, arg?: unknown): boolean;
+  changed(): void;
+  reset(): void;
+  pay(reward: { xp?: number; coins?: number; item?: string }): void;
+  card(name: string): void;
+  say(key: string): void;
+  mine(): object[];
+  sweep(which: (mob: object) => boolean): void;
+  place(type: string, p: { x: number; z: number; h?: number }, tag: object): unknown;
+}
+
+export interface Mission {
+  id: string;
+  make(deps: unknown): MissionRun;
+  Scene: ComponentType<{ run: never }>;
+  /** What is drawn wherever the player is: a landmark seen from far off. */
+  Far?: ComponentType<{ run: never }>;
+  words?: Words;
+  voices?: Voices;
+}

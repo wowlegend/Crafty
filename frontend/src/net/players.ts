@@ -1,0 +1,68 @@
+// players.js — everyone in this world, for code that asks where "the player" is.
+//
+// A trigger, a target or a spawn that reads one position belongs to one browser. Read these instead: alone they hold the
+// player at this browser, with friends they hold them all, whichever browser asks.
+import { playerPoint } from '../game/playerPoint.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { Point } from '../types/place.ts';
+import type { PlayerId } from './messages.ts';
+
+/** Someone in this world, at eye height. Read one, never keep it: it moves. */
+export interface Player extends Point {
+  id: PlayerId;
+  /** The one at this browser. */
+  self: boolean;
+  alive: boolean;
+  /** Their page is out of sight, so it runs nothing. */
+  away?: boolean;
+  dodging?: boolean;
+}
+
+/** The id of the player at this browser: 0 for whoever leads the world. */
+let selfId = 0;
+const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
+const alone = [self];
+let friends: Player[] = [];
+let all = alone;
+
+function readSelf() {
+  const s = useGameStore.getState();
+  const p = playerPoint(s.gameCamera?.position ?? s.playerPosition);
+  self.id = selfId;
+  self.x = p.x;
+  self.y = p.y;
+  self.z = p.z;
+  self.alive = s.isAlive !== false;
+  return self;
+}
+
+/** The player at this browser. */
+export const me = () => readSelf();
+
+/** Every player in this world, this browser's first. */
+export function players(): readonly Player[] {
+  readSelf();
+  return all;
+}
+
+/** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
+export function nearestPlayer(x: number, z: number): { player: Player | null; dist: number } {
+  let player: Player | null = null;
+  let dist = Infinity;
+  for (const p of players()) {
+    if (!p.alive) continue;
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < dist) { dist = d; player = p; }
+  }
+  return { player, dist };
+}
+
+/** Whether any living player stands within `r` metres of (x, z). */
+export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlayer(x, z).dist <= r;
+
+/** The session's friends, records it moves in place, and this browser's own id among them. */
+export function setFriends(list: Player[], id: PlayerId = 0) {
+  friends = list;
+  selfId = id;
+  all = friends.length ? [self, ...friends] : alone;
+}

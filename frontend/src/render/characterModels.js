@@ -1,9 +1,8 @@
-// Authored character bodies (storybook-voxel V2): rigged, animated glTF models built in the repo by
-// scripts/art/build-character.py (Blender 5.3 as a Python module), drawn by render/CharacterBody.jsx in place of the box
-// body: the four hub NPCs, and the Bonepicker, the Husk, the Ember Husk, the Moss Brute, the Duskhound, the Ox and the Boar among the mobs. Each file is imported as a URL, so the build hashes it under
-// assets/ and the offline copy precaches it. A character with no model, or whose model failed to load, keeps the box.
-// This module is all of it that loads at boot: which character draws which model, and the shared load. The body, its
-// animation and three's GLTFLoader are one lazy chunk (render/CharacterBody.jsx), fetched with the first model.
+// The cast (scripts/art/sculpt): sculpted, rigged, animated glTF models built in the repo, drawn by render/CharacterBody.jsx
+// in place of the box body: the hub's neighbours, the settlers and the mobs in the table below. Each file is imported as a
+// URL, so the build hashes it under assets/ and the offline copy precaches it. A character with no model, or whose model
+// failed to load, keeps the box. This module is all of it that loads at boot: which character draws which model, and the
+// shared load. The body, its animation and three's GLTFLoader are one lazy chunk, fetched with the first model.
 import smithUrl from './models/hub-smith.glb?url';
 import merchantUrl from './models/hub-merchant.glb?url';
 import guideUrl from './models/hub-guide.glb?url';
@@ -15,6 +14,16 @@ import boarUrl from './models/mob-boar.glb?url';
 import duskhoundUrl from './models/mob-duskhound.glb?url';
 import huskUrl from './models/mob-husk.glb?url';
 import mossbruteUrl from './models/mob-mossbrute.glb?url';
+import gloamUrl from './models/boss-gloam.glb?url';
+import siltwardenUrl from './models/mob-siltwarden.glb?url';
+import skitterlingUrl from './models/mob-skitterling.glb?url';
+import spiderUrl from './models/mob-spider.glb?url';
+import stormPupUrl from './models/pet-storm-pup.glb?url';
+import stormYouthUrl from './models/pet-storm-youth.glb?url';
+import stormGrownUrl from './models/pet-storm-grown.glb?url';
+import stormMotherUrl from './models/pet-storm-mother.glb?url';
+import settlerAUrl from './models/mob-settler-a.glb?url';
+import settlerBUrl from './models/mob-settler-b.glb?url';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
 export const HUB_NPC_MODEL_URLS = Object.freeze({
@@ -24,18 +33,33 @@ export const HUB_NPC_MODEL_URLS = Object.freeze({
 /** The model of each mob type (game/mobTypes.js MOB_TYPES) that has one. */
 export const MOB_MODEL_URLS = Object.freeze({
   skeleton: bonepickerUrl, zombie: huskUrl, emberhusk: emberhuskUrl, moss_brute: mossbruteUrl, duskhound: duskhoundUrl,
-  cow: oxUrl, pig: boarUrl,
+  cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
 });
 
+/** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
+export const WARDEN_MODEL_URL = siltwardenUrl;
+
+/** The Mirror Shrine's keeper (missions/mirror/run.js), a duskhound by its rules; the mission loads it as its court opens. */
+export const GLOAM_MODEL_URL = gloamUrl;
+
+/** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
+export const STORM_MODEL_URLS = Object.freeze({ pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl });
+
+/** The settlers met in the wild, each one or the other for life by its id. */
+export const SETTLER_MODEL_URLS = Object.freeze([settlerAUrl, settlerBUrl]);
+
 /**
- * The model URL for a mob entity, or null for the box: a hub NPC by its role, a wild mob by its type. A bound ally keeps
- * the box, whose colour carries the bind's jade re-tint (Components.jsx); so does a hybrid, whose body size and gait are
- * its own (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
+ * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
+ * what it was (CharacterBody washes it in the bind's jade). A hybrid keeps the box: its body size and gait are its own
+ * (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
  */
 export function characterModelUrl(entity) {
   if (!entity) return null;
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role] || null;
-  if (entity.isAlly || entity.bodySize) return null;
+  if (entity.warden) return WARDEN_MODEL_URL;
+  if (entity.keeper) return GLOAM_MODEL_URL;
+  if (entity.bodySize) return null;
+  if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || null;
 }
 

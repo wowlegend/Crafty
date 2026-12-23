@@ -28,7 +28,7 @@ permissions:
 jobs:
   train:
     name: train
-    if: github.event_name != 'pull_request' || (github.event.label.name == 'land' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || (startsWith(github.event.label.name, 'land') && github.event.label.name != 'land:stopped' && github.event.pull_request.head.repo.full_name == github.repository)
     # On the job, so a label that is not `land` never takes the one waiting place.
     concurrency:
       group: land

@@ -13,7 +13,10 @@ import { useGameStore } from '../store/useGameStore';
 import { getClimateSeed } from '../world/climate.js';
 import { landmarksInSight } from '../world/landmarkField.js';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
-import { loadPlace, colliderArrays } from './placeModels.js';
+import { loadPlace } from './placeModels.js';
+import { modelCollider, inStone } from '../world/structureColliders.js';
+import { isCaptureMode } from '../devtest/captureMode';
+import { me } from '../net/players.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { markShadowWorldChanged } from './shadowSchedule.js';
 
@@ -38,7 +41,7 @@ function createLibrary(prepare, onLoad) {
         (file ? loadPlace(file) : Promise.reject(new Error('no model file')))
           .then((parts) => {
             prepare(parts.near); prepare(parts.far);
-            k.parts = { ...parts, collider: colliderArrays(parts.solid) };
+            k.parts = parts;
             onLoad();
           })
           .catch((err) => console.warn(`[landmarks] ${kind} did not load`, err));
@@ -83,7 +86,6 @@ function writeStar(stars, n, m, at) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const star = new THREE.Vector3();
-const turn = new THREE.Quaternion();
 
 export default function LandmarkModels() {
   const group = useRef(null);
@@ -97,7 +99,7 @@ export default function LandmarkModels() {
     return s;
   }, []);
   useEffect(() => () => {
-    for (const c of state.walls.values()) if (c.isValid()) world.removeCollider(c, false);
+    for (const c of state.walls.values()) if (world.getCollider(c.handle)) world.removeCollider(c, false);
     state.walls.clear();
     state.library.dispose();
     state.solid.dispose();
@@ -147,11 +149,13 @@ export default function LandmarkModels() {
       const near = dist < SOLID_M + design.reach;
       const wall = state.walls.get(m.key);
       if (near && !wall) {
-        turn.setFromAxisAngle(UP, m.yaw);
-        state.walls.set(m.key, world.createCollider(rapier.ColliderDesc.trimesh(parts.collider.positions, parts.collider.indices)
-          .setTranslation(m.x, m.y, m.z).setRotation(turn)));
+        const at = [m.x, m.y, m.z];
+        // A save, or a friend's call, can stand a player inside the stone: it closes once they are out.
+        if (isCaptureMode()) continue;
+        if (inStone(parts.solid, at, m.yaw, me())) state.stale = true;
+        else state.walls.set(m.key, modelCollider(world, rapier, parts.solid, at, m.yaw));
       } else if (!near && wall) {
-        if (wall.isValid()) world.removeCollider(wall, false);
+        if (world.getCollider(wall.handle)) world.removeCollider(wall, false);
         state.walls.delete(m.key);
       }
     }
@@ -160,7 +164,7 @@ export default function LandmarkModels() {
       g.remove(mesh);
       state.drawn.delete(k);
       const wall = state.walls.get(k);
-      if (wall?.isValid()) world.removeCollider(wall, false);
+      if (wall && world.getCollider(wall.handle)) world.removeCollider(wall, false);
       state.walls.delete(k);
     }
     if (state.stars) {
