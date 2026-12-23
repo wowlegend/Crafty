@@ -13,3 +13,5 @@ screen with fingers. What was wrong and what was chosen:
   a cliff.
 - **The build ray meets nothing on a thing that moves** (a ship's deck, the giant's shell). It framed a block there, and one
   could be set, which hung in the air when the deck moved on.
+- **The treasure is filmed from in front as it rises, and it is a cut jewel** (`missions/giant/treasure.tsx`). From behind
+  whoever took it, it rose between them and the camera, and its two cones had been built the wrong way round.
