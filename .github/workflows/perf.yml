@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [parts]
+        what: [lost]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,17 +99,18 @@ jobs:
           done
           node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --parts --passes --label head-sharp
           node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --passes --label was-sharp --build build-was
-      - name: The pictures at the sharpest, twice, and what the browser says of its graphics process
+      - name: The first pictures at the sharpest, over and over, main's and this commit's
         if: matrix.what == 'lost'
         shell: bash --noprofile --norc {0}
         run: |
           npm run build || exit 1
-          for i in 1 2; do
-            DEBUG=pw:browser node scripts/visual/lookbook.mjs --out ../look/$i --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgpu > look$i.log 2>&1
-            grep -v 'pw:browser' look$i.log | tail -60
-            grep -iE 'gpu|metal|exit_code|crash|out of memory|watchdog|dawn' look$i.log | grep -v '<launching>' | cut -c1-400 | sort | uniq -c | sort -rn | head -40
-          done
-          ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*GPU* 2>/dev/null | head -2); do head -c 6000 "$f"; done
+          git worktree add -q ../../was origin/main
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir --logLevel error) || exit 1
+          for i in 1 2 3 4; do for b in was head; do
+            echo "=== $b $i"
+            dir=build; [ $b = was ] && dir=build-was
+            node scripts/visual/lookbook.mjs --build-dir $dir --out ../look/$b$i --targets chromium-1280x800 --sets eye --tier high --renderer webgpu 2>&1 | grep -vE '^ +(new-headless|headless)' | tail -58
+          done; done
       - name: Build this commit and the base
         if: matrix.what == 'numbers'
         run: |
