@@ -33,7 +33,7 @@ export function shadowWorldEpoch() {
 }
 
 let casterEpoch = 0;
-/** The trees drawn changed with the view (render/TreeField.jsx draws only those near it): a caster came or went, so the
+/** The trees that cast changed with the view (render/trees/forest.js draws only those near it): a caster came or went, so the
  *  shadow renders as it does for a moving caster, at most SHADOW_MAX_HZ. */
 export function markShadowCastersChanged() {
   casterEpoch += 1;

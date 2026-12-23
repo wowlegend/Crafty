@@ -1,0 +1,193 @@
+// Where trees stand and which. A wood is not scattered evenly: it thickens to a closed heart, opens in clearings, and
+// thins at its edge into young trees; a birch grove or a stand of maples keeps to its own; plains hold lone trees and
+// the odd copse. All of it is read from the world's seeded noise and its column hash, so a seed grows one forest, in
+// any chunk order.
+// PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.js) and the climate.
+import { computeHeight } from './heightAt.js';
+import { columnSurface, aboveTreeLine } from './columnSurface.js';
+import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.js';
+import { hearthDistance } from './homeAnchor.js';
+import { treelessAt } from './treeless.js';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+
+const GRASS = 1, DIRT = 2, SAND = 4, SNOW = 5;
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/** No flora grows denser: the cheap first cut of the column hash. */
+export const DENSEST = 0.075;
+/** Trees keep this far apart, metres, trunk to trunk. */
+const ROOM = { great: 18, jungle: 4, acacia: 7, willow: 5 };
+const ROOM_MOST = 3;
+/** Rise over the four metres round a trunk that nothing grows on. */
+const STEEP = 3.4;
+
+/** How wooded the land is here, about -1 to 1: broad woods, their hearts and clearings. */
+export function woodland(noise2D, x, z) {
+  return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
+}
+
+// By flora (world/biomeTable.js): how likely a column is to root a tree at woodland `w`, and which tree from roll `r`
+// with `g` the slow noise that keeps a grove to one kind.
+const pick = (r, ...table) => { for (let i = 0; i < table.length; i += 2) if (r < table[i]) return table[i + 1]; return table.at(-1); };
+const edge = (w, lo, hi) => w > lo && w < hi;
+const WOODS = {
+  forest: {
+    density: (w) => 0.003 + 0.07 * smooth(-0.34, 0.12, w),
+    kind: (r, w, g) => {
+      if (edge(w, -0.36, -0.06) && r < 0.6) return 'sapling';
+      if (g > 0.3) return pick(r, 0.82, 'birch', 0.9, 'sapling', 0.95, 'oak', 1, 'snag');
+      if (g < -0.42) return pick(r, 0.68, 'maple', 0.86, 'oak', 1, 'sapling');
+      return pick(r, 0.68, 'oak', 0.8, 'birch', 0.86, 'maple', 0.975, 'sapling', 1, 'snag');
+    },
+  },
+  plains_tree: {
+    density: (w) => 0.0022 + 0.04 * smooth(0.36, 0.66, w),
+    kind: (r, w, g) => (edge(w, 0.36, 0.5) && r < 0.5 ? 'sapling' : g > 0.35 ? pick(r, 0.75, 'birch', 1, 'oak') : g < -0.4 ? pick(r, 0.7, 'maple', 1, 'oak') : pick(r, 0.72, 'oak', 0.82, 'maple', 0.93, 'birch', 1, 'sapling')),
+  },
+  flowers: {
+    density: (w) => 0.002 + 0.03 * smooth(0.3, 0.62, w),
+    kind: (r, w, g) => (g > 0 ? pick(r, 0.7, 'birch', 0.85, 'sapling', 1, 'oak') : pick(r, 0.5, 'maple', 0.7, 'sapling', 0.85, 'birch', 1, 'oak')),
+  },
+  pine: {
+    density: (w) => 0.005 + 0.062 * smooth(-0.4, 0.15, w),
+    kind: (r, w, g) => pick(r, 0.84, 'pine', g > 0.25 ? 0.95 : 0.88, 'birch', 0.96, 'sapling', 1, 'snag'),
+  },
+  jungle: {
+    density: (w) => 0.012 + 0.063 * smooth(-0.5, 0, w),
+    kind: (r, w) => (edge(w, -0.5, -0.2) && r < 0.4 ? 'palm' : pick(r, 0.56, 'jungle', 0.72, 'palm', 0.86, 'oak', 1, 'sapling')),
+  },
+  savanna: { density: (w) => 0.003 + 0.009 * smooth(-0.1, 0.5, w), kind: (r) => pick(r, 0.9, 'acacia', 0.97, 'sapling', 1, 'snag') },
+  swamp: { density: (w) => 0.008 + 0.028 * smooth(-0.4, 0.3, w), kind: (r) => pick(r, 0.7, 'willow', 0.86, 'snag', 1, 'sapling') },
+  snow: { density: (w) => 0.003 + 0.045 * smooth(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
+  shore: { density: (w) => 0.003 + 0.022 * smooth(-0.1, 0.4, w), kind: () => 'palm' },
+};
+const WARM = new Set(['jungle', 'savanna', 'cactus', 'plains_tree', 'flowers']);
+
+/** Which wood a column belongs to, from the block on its top, its flora and its height, or null for bare ground. */
+function woodOf(block, flora, surfaceY) {
+  if (block === GRASS) return WOODS[flora] ?? null;
+  if (block === SNOW) return WOODS.snow;
+  if (block === DIRT && flora === 'swamp') return WOODS.swamp;
+  // Palms lean over a warm beach, just above the tide.
+  if (block === SAND && surfaceY > SEA_LEVEL && surfaceY < BEACH_BAND_TOP + 2 && WARM.has(flora)) return WOODS.shore;
+  return null;
+}
+
+/** How far the ground climbs over the four metres round (x, z). */
+export function groundRise(noise2D, x, z) {
+  const h = (dx, dz) => computeHeight(noise2D, x + dx, z + dz).baseHeight;
+  return Math.max(Math.abs(h(2, 0) - h(-2, 0)), Math.abs(h(0, 2) - h(0, -2)));
+}
+
+// THE GREAT TREES: one in some of the world's 288 m squares, thirty metres high, seen across a valley. The worker roots
+// one in its chunk; the view draws every one near enough to see, loaded or not (render/trees/forest.js).
+export const GREAT_CELL = 288;
+const GREAT_SHARE = 0.6;
+const GREAT_FLORA = new Set(['forest', 'plains_tree', 'flowers', 'jungle']);
+
+/** The chunk-centred column of a point if a great tree can stand on it: open, level, grown-over ground. */
+function greatSite(noise2D, wx, wz) {
+  // Mid-chunk, so the whole trunk stands in one.
+  const x = chunkOf(wx) * CHUNK_SIZE + 8, z = chunkOf(wz) * CHUNK_SIZE + 8;
+  const s = columnSurface(noise2D, x, z);
+  if (s.surfaceBlock !== GRASS || !GREAT_FLORA.has(s.biome.flora) || s.surfaceY > 80 || s.surfaceY < BEACH_BAND_TOP + 3) return null;
+  if (groundRise(noise2D, x, z) > 1.6 || groundRise(noise2D, x + 5, z) > 2.4 || groundRise(noise2D, x, z + 5) > 2.4) return null;
+  return { x, z };
+}
+
+/** The great tree of square (gx, gz): its column { x, z }, or null where that square has none. */
+export function greatTree(noise2D, hash, gx, gz) {
+  if (hash(gx, gz, 90) > GREAT_SHARE) return null;
+  for (let i = 0; i < 6; i++) {
+    const at = (g, salt) => g * GREAT_CELL + 24 + hash(gx, gz, salt + i * 2) * (GREAT_CELL - 48);
+    const t = greatSite(noise2D, at(gx, 91), at(gz, 92));
+    if (t && Math.hypot(t.x, t.z) > HOME_GREAT[1] + 60) return t;
+  }
+  return null;
+}
+
+/** How near and how far from the Hearth its own great tree stands: every world has one in sight of home. */
+const HOME_GREAT = [90, 210];
+const homes = new WeakMap(); // by noise2D, one a world: every chunk asks
+function homeGreatTree(noise2D, hash) {
+  if (!homes.has(noise2D)) {
+    let t = null;
+    for (let i = 0; i < 60 && !t; i++) {
+      const a = hash(i, 7, 93) * Math.PI * 2, d = HOME_GREAT[0] + (HOME_GREAT[1] - HOME_GREAT[0]) * hash(i, 7, 94);
+      t = greatSite(noise2D, Math.cos(a) * d, Math.sin(a) * d);
+      if (t && hearthDistance(t.x, t.z) < 70) t = null;
+    }
+    homes.set(noise2D, t);
+  }
+  return homes.get(noise2D);
+}
+
+/** Every great tree within `reach` metres of (x, z). */
+export function greatTreesNear(noise2D, hash, x, z, reach) {
+  const near = (t) => t && Math.hypot(t.x - x, t.z - z) <= reach;
+  const home = homeGreatTree(noise2D, hash);
+  const out = near(home) ? [home] : [];
+  for (let gz = Math.floor((z - reach) / GREAT_CELL); gz <= Math.floor((z + reach) / GREAT_CELL); gz++) {
+    for (let gx = Math.floor((x - reach) / GREAT_CELL); gx <= Math.floor((x + reach) / GREAT_CELL); gx++) {
+      const t = greatTree(noise2D, hash, gx, gz);
+      if (near(t)) out.push(t);
+    }
+  }
+  return out;
+}
+
+/**
+ * The trees of one chunk, as { kind, x, z, seed } at world columns. `surfaceAt(x, z)` answers a column's top as the
+ * worker has it built: { y, block }, y below the sea for water.
+ */
+export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }) {
+  const out = [];
+  const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+  const greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40);
+  for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !treelessAt(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: hash(g.x, g.z, 6) });
+  for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+    const h = hash(x, z, 1);
+    if (h >= DENSEST) continue;
+    const { y, block } = surfaceAt(x, z);
+    if (y <= SEA_LEVEL || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
+    const s = columnSurface(noise2D, x, z);
+    if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.js)
+    const wood = woodOf(block, s.biome.flora, y);
+    if (!wood) continue;
+    const w = woodland(noise2D, x, z);
+    if (h >= wood.density(w)) continue;
+    const kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
+    const room = ROOM[kind] ?? ROOM_MOST;
+    if (crowded(hash, x, z, h, room)) continue;
+    if (groundRise(noise2D, x, z) > STEEP || treelessAt(noise2D, x, z)) continue;
+    out.push({ kind, x, z, seed: hash(x, z, 6) });
+  }
+  return out;
+}
+
+function crowded(hash, x, z, h, room) {
+  for (let dz = -room; dz <= room; dz++) for (let dx = -room; dx <= room; dx++) {
+    if ((dx || dz) && dx * dx + dz * dz <= room * room && hash(x + dx, z + dz, 1) < h) return true;
+  }
+  return false;
+}
+
+// THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
+// drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
+const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], great: [15, 1] };
+const HEAD = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], great: [0, 0] };
+
+/** The cells of a tree of `kind`, offsets from the cell its trunk stands on: { trunk, leaves } of [dx, dy, dz]. */
+export function treeCells(kind, roll) {
+  const [least, span] = TRUNK[kind], height = least + Math.floor(roll * span);
+  const [r, layers] = HEAD[kind];
+  const trunk = [], leaves = [], girth = kind === 'great' ? 2 : 0;
+  for (let dy = 1; dy <= height; dy++) for (let dz = -girth; dz <= girth; dz++) for (let dx = -girth; dx <= girth; dx++) trunk.push([dx, dy, dz]);
+  for (let l = 0; l < layers; l++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.abs(dx) + Math.abs(dz) <= r + (r === 1 ? 1 : 0) - (l === layers - 1 && r > 1 ? 1 : 0)) leaves.push([dx, height + l + (r ? 0 : 1), dz]);
+  }
+  return { trunk, leaves };
+}
