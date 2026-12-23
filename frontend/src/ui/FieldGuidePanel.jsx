@@ -6,10 +6,10 @@ import { CREATURE_DEFS } from '../game/creatureRoster.ts';
 import { CREATURES } from '../game/creatures.ts';
 import { creaturePortrait } from '../game/creatureShape.ts';
 import { guideState, starterOffered } from '../game/fieldGuide.ts';
-import { lineKey } from '../i18n/creatureStrings.js';
-import { loadCreatures } from '../creatures/creatureLoader.js';
+import { lineKey } from '../i18n/creatureStrings.ts';
+import { loadCreatures } from '../creatures/creatureLoader.ts';
 import { FishPage } from '../fishing/FishPage.jsx';
-import { adoptCreature } from '../world/squadPersistence.js';
+import { adoptCreature } from '../world/squadPersistence.ts';
 
 // The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
 // with no name; a seen one has its name, portrait and story; a bound one is marked so. An on-demand panel, so it rides

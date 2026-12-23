@@ -1,10 +1,11 @@
-// creatureStrings.js — the creature roster's words (names, the Field Guide, the evolution notice), in each locale. English
+// creatureStrings.ts — the creature roster's words (names, the Field Guide, the evolution notice), in each locale. English
 // comes from the roster itself (game/creatureRoster.js), so a name or blurb is written once; the zh-CN table is by hand.
 // The creature chunk merges them (creatures/creatureChunk.js), so the boot bundle carries none of them; only the Journal's
 // tab label, which shows before the chunk is in, lives in i18n/strings.js.
-import { CREATURE_DEFS } from '../game/creatureRoster.ts';
+import type { CreatureId } from '../game/creatureIds.ts';
+import { CREATURE_DEFS, type CreatureDef } from '../game/creatureRoster.ts';
 
-const LINE_KEY = (line) => line.toLowerCase().replace(/ line$/, '');
+const LINE_KEY = (line: CreatureDef['line']) => line.toLowerCase().replace(/ line$/, '');
 
 const EN = {
   // A creature's name is its mob noun, the word on its nametag, as i18n/strings.js derives the others' from MOB_TYPES.
@@ -55,7 +56,7 @@ const ZH = {
     runekit: '符文兔', jackalumen: '灵辉兔', astralope: '星角羚',
     coffret: '小匣怪', lockjaw: '锁颚箱', vaultmaw: '金库巨口',
     ashwhale: '烬鲸', aurorel: '极光麋', thunderstilt: '雷鹭', orrery: '星轨仪',
-  }).flatMap(([id, n]) => [[`mob.${id}.one`, n], [`mob.${id}.other`, n]])),
+  } satisfies Record<CreatureId, string>).flatMap(([id, n]) => [[`mob.${id}.one`, n], [`mob.${id}.other`, n]])),
   'creature.scorchnewt.blurb': '一只小蝾螈，石质的背脊仍带着孵化地熔岩的余光。它爱在暖石上打盹，受惊时会吱吱地迸出火星。',
   'creature.slagrunner.blurb': '奔跑时背甲裂开，喷出闪烁的热浪。黄昏时它们成群掠过冷却的熔岩流。',
   'creature.calderox.blurb': '一座会走路的熔炉。冲锋时背上的两个排气口轰鸣不止，脚印能闷燃一个小时。',
@@ -150,10 +151,10 @@ const ZH = {
   'element.lightning': '雷',
   'element.arcane': '奥术',
   'notice.creatureEvolved': '{from}进化成了{to}！',
-};
+} satisfies Record<`creature.${CreatureId}.${'blurb' | 'skill'}`, string> & Record<string, string>;
 
 /** The roster's lines, en and zh-CN together, for night/nightStrings.js mergeStrings. */
-export const CREATURE_STRINGS = Object.freeze({ en: EN, 'zh-CN': ZH });
+export const CREATURE_STRINGS = { en: EN, 'zh-CN': ZH };
 
 /** The i18n key of a creature line's name. */
-export const lineKey = (line) => `creature.line.${LINE_KEY(line)}`;
+export const lineKey = (line: CreatureDef['line']) => `creature.line.${LINE_KEY(line)}`;

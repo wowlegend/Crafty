@@ -25,7 +25,7 @@ import { featureColor } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
-import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
+import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.ts';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.

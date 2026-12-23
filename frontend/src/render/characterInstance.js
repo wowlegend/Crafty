@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
-import { makeSprings, stepSprings } from './springBones.js';
+import { makeSprings, stepSprings } from './springBones.ts';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
 // and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.

@@ -91,6 +91,7 @@ const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
+/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
   if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {

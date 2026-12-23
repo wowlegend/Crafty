@@ -5,7 +5,7 @@ import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). A touch device loads

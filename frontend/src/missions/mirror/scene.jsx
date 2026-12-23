@@ -8,7 +8,7 @@ import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
+import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.ts';
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.jsx';
 import { siteYaw } from '../sites.ts';

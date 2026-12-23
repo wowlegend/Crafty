@@ -1,27 +1,31 @@
-// creatureSkillRunner.js — the squad creatures' skills in play: game/creatureSkills.js decides, this does it, on the
+// creatureSkillRunner.ts — the squad creatures' skills in play: game/creatureSkills.js decides, this does it, on the
 // squad's own tick (world/SquadAISystem.jsx calls the store's creatureSkillStep, which the creature chunk sets). Every
 // hit goes through damageMob as the squad's ('ally'), so an evolution counts it and the player's hit feel does not fire.
-import { mobsQuery, alliesQuery } from '../ecs/world';
-import { GameMethods } from '../GameMethods';
-import { lootDropsQuery } from '../ecs/world.ts';
-import { worldNow } from '../game/worldClock.js';
-import { groundForMover } from '../game/mobFloor.js';
+import type { StoreApi } from 'zustand';
+import type { EntityId } from '../ecs/entity.ts';
+import type { Element, GameState } from '../store/gameState.ts';
+import { mobsQuery, alliesQuery, lootDropsQuery } from '../ecs/world.ts';
+import { GameMethods, type DamageKind } from '../GameMethods.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { groundForMover } from '../game/mobFloor.ts';
 import { CREATURES } from '../game/creatures.ts';
-import { creatureSkillCasts } from '../game/creatureSkills.ts';
-import { ELEMENT_SPARK } from '../world/creatureEvolution.js';
+import { creatureSkillCasts, type Effect } from '../game/creatureSkills.ts';
+import { ELEMENT_SPARK } from '../world/creatureEvolution.ts';
 
 // The damage type a creature's element deals (game/mobHitFx.js sparkFor colours its sparks by it).
-const HIT_TYPE = Object.freeze({ fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' });
+const HIT_TYPE: Readonly<Record<Element, DamageKind>> = { fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' };
+type Of<Kind extends Effect['type']> = Extract<Effect, { type: Kind }>;
 const BURN_TICK_MS = 1000;
 
 /**
  * The runner for one session: its burns (the squad's own, so their ticks are the squad's) live in it. `store` is the
  * game store. Returns the step to call on each squad tick.
  */
-export function makeCreatureSkillRunner(store) {
-  const burns = new Map(); // foe id -> { dps, left, next }
+export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getState'>) {
+  /** By foe: what a tick takes, how many are left, and when the next falls due, world. */
+  const burns = new Map<EntityId, { dps: number; left: number; next: number }>();
 
-  const tickBurns = (now) => {
+  const tickBurns = (now: number) => {
     for (const [id, b] of burns) {
       if (now < b.next) continue;
       b.next += BURN_TICK_MS;
@@ -31,14 +35,14 @@ export function makeCreatureSkillRunner(store) {
     }
   };
 
-  const hitFoe = (e, element, now) => {
+  const hitFoe = (e: Of<'hit'>, element: Element, now: number) => {
     const foe = mobsQuery.entities.find((m) => m.id === e.id);
     if (e.damage > 0) GameMethods.damageMob?.(e.id, e.damage, HIT_TYPE[element], 'ally');
     if (e.burn) burns.set(e.id, { dps: e.burn[1], left: e.burn[0], next: now + BURN_TICK_MS });
     if (!foe) return;
     foe.isAggro = true;
     // A stronger slow already holding the foe (a spell's, or another creature's) is left as it is.
-    if (e.slow && !(foe.spellSlowUntil > performance.now() && (foe.spellSlowMult ?? 1) < e.slow[0])) {
+    if (e.slow && !((foe.spellSlowUntil ?? 0) > performance.now() && (foe.spellSlowMult ?? 1) < e.slow[0])) {
       foe.spellSlowMult = e.slow[0];
       foe.spellSlowUntil = performance.now() + e.slow[1] * 1000;
     }
@@ -48,7 +52,7 @@ export function makeCreatureSkillRunner(store) {
     }
   };
 
-  const heal = (e, s) => {
+  const heal = (e: Of<'heal'>, s: GameState) => {
     if (e.heal > 0 && s.playerHealth < s.maxHealth) s.healPlayer?.(e.heal);
     if (e.allyHeal > 0) {
       for (const a of alliesQuery.entities) {
@@ -57,7 +61,7 @@ export function makeCreatureSkillRunner(store) {
     }
   };
 
-  const setDown = (s, x, z, fromY) => {
+  const setDown = (s: GameState, x: number, z: number, fromY: number) => {
     const gy = groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, fromY, true);
     return gy !== null && Number.isFinite(gy) ? gy : null;
   };
@@ -73,7 +77,7 @@ export function makeCreatureSkillRunner(store) {
     });
     for (const { ally, type, effects, readyAt } of casts) {
       ally.skillReadyAt = readyAt;
-      const element = CREATURES[type]?.element;
+      const { element } = CREATURES[type];
       for (const e of effects) {
         if (e.type === 'hit') hitFoe(e, element, now);
         else if (e.type === 'heal') heal(e, s);
@@ -88,7 +92,7 @@ export function makeCreatureSkillRunner(store) {
           e.drop.position.x = e.x;
           e.drop.position.z = e.z;
           e.drop.position.y = (gy ?? p.y - 1.5) + 0.6;
-          e.drop.velocity?.set?.(0, 0, 0);
+          e.drop.velocity.set(0, 0, 0);
           s.triggerGPUSparks?.({ x: e.x, y: e.drop.position.y, z: e.z }, ELEMENT_SPARK[element], 12, element);
         }
       }

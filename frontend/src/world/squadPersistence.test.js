@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { ecs, alliesQuery } from '../ecs/world';
 import { registerCreatureTypes } from '../game/creatures.ts';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { installSquadPersistence, adoptCreature } from './squadPersistence.js';
+import { installSquadPersistence, adoptCreature } from './squadPersistence.ts';
 
 // A store with the fields installSquadPersistence reads, and zustand's subscribe(state, prev).
 function fakeStore(init) {
