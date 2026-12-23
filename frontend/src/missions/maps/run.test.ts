@@ -3,6 +3,8 @@ import { makeMaps, REWARD } from './run.ts';
 import { FRESH, type MapsStory } from './rules.ts';
 import { mapsSite } from './where.ts';
 import type { MissionDeps } from '../types.ts';
+import { helm, setHelm, NOBODY } from '../../ship/crew.ts';
+import { shipDoor } from '../../ship/ship.ts';
 import { placesOf, type Flat } from './places.ts';
 import { setFriends } from '../../net/players.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.js';
@@ -16,7 +18,7 @@ const s = {
   grantXP: (n: number) => { s.xp += n; }, addCoins: (n: number) => { s.coins += n; }, setShowSeaMap: (v: boolean) => { s.showSeaMap = v; },
 };
 const run = makeMaps({
-  getState: () => s, setState: (patch: object) => { Object.assign(s, patch); }, sites: () => ({ maps: site }), mobs: () => mobs, remove: () => {}, now: () => clock, methods: {},
+  getState: () => s, setState: (patch: object) => { Object.assign(s, patch); }, sites: () => ({ maps: site }), mobs: () => mobs, remove: () => {}, now: () => clock, methods: { ship: shipDoor },
 } as unknown as MissionDeps<never>);
 const load = (record: Partial<MapsStory>, here: boolean) => {
   Object.assign(s, { missions: { maps: { ...FRESH, heard: true, seen: true, ...record } }, missionHere: here ? 'maps' : null, xp: 0, coins: 0, showSeaMap: false });
@@ -24,7 +26,7 @@ const load = (record: Partial<MapsStory>, here: boolean) => {
 };
 const stand = (p: Flat & { y?: number }) => setPlayerPoint({ x: p.x, y: (p.y ?? 28) + 0.9, z: p.z });
 const seconds = (n: number) => { for (let i = 0; i < n * 4; i++) { clock += 250; run.tick(); } };
-afterEach(() => { clearPlayerPoint(); setFriends([]); mobs = []; });
+afterEach(() => { clearPlayerPoint(); setFriends([]); setHelm(NOBODY); mobs = []; });
 
 describe('what a friend wins while the host is somewhere else', () => {
   it('is paid to the host too, for it is won once: each piece of the map, each secret chest', () => {
@@ -66,4 +68,16 @@ describe('the map that comes up by itself when a piece is won', () => {
     seconds(1);
     expect(s.showSeaMap).toBe(true);
   });
+});
+
+it('whistled for from the foggy island the ship stays at its beach; steered in, she is turned about', () => {
+  const { land } = w.isle('sleeper'), hull = shipDoor.hull();
+  load({}, true);
+  stand(land.shore);
+  shipDoor.moor(land);
+  const fog = () => { for (let i = 0; i < 60; i++) { clock += 16; run.frame(1 / 60); } return Math.hypot(hull.vx, hull.vz); };
+  expect(fog()).toBe(0);
+  setHelm(0);
+  expect(helm(), 'SETUP: somebody has the wheel').toBe(0);
+  expect(fog()).toBeGreaterThan(3);
 });

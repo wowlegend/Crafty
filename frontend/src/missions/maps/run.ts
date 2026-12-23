@@ -222,7 +222,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
   /** Until the map is whole the fog takes the wheel, kindly, and puts her head back to the open sea. */
   const fog = (dt: number) => {
     const door = ship(), s = at().isle('sleeper');
-    if (!door || joined(record())) return;
+    // Whoever is on the island already has her come to its beach, and there she may lie: only one who steers her is turned about.
+    if (!door || joined(record()) || helm() === NOBODY) return;
     const h = door.hull() as Hull, dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d > FOG_M) return;
     const nx = dx / d, nz = dz / d, into = h.vx * nx + h.vz * nz, deep = Math.min(1, (FOG_M - d) / 16);
