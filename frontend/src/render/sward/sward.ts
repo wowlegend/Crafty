@@ -60,7 +60,7 @@ export class Sward {
     const layout = (...bindGroupLayouts: GPUBindGroupLayout[]) => device.createPipelineLayout({ bindGroupLayouts }), bind = (l: GPUBindGroupLayout, ...r: (GPUBuffer | null)[]) => device.createBindGroup({ layout: l, entries: r.flatMap((q, binding) => (q ? [{ binding, resource: { buffer: q } }] : [])) });
     /** All that one kind of piece is chosen, remembered and drawn with. */
     const field = (name: string, kind: Kind, table: GPUBuffer, code: (lod: number) => string) => {
-      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 64), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT | SRC), go: buffer(`${name} bunches`, 16, S | INDIRECT) };
+      const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 64), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT | SRC), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
       const expand = shader(expandShader(kind)), step = (entryPoint: string, ...l: GPUBindGroupLayout[]) => device.createComputePipeline({ layout: layout(...l), compute: { module: expand, entryPoint } });
       const draws = lods.map(([rows, across], lod) => {
         const module = shader(code(lod)), tip = rows * across, one: number[] = []; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, c = a + across; one.push(a, a + 1, c + 1, a, c + 1, c); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; one.push(a, a + 1, tip); }
@@ -104,7 +104,7 @@ export class Sward {
     if (before && this.ready) { if (this.marks?.key !== before) this.marks = { key: before, group: device.createBindGroup({ layout: kit.layouts.marks, entries: [this.ids.createView(), depth.createView(), before.createView({ aspect: 'depth-only' })].map((resource, binding) => ({ binding, resource })) }) }; for (let i = 0; i < times.mark; i++) run(kit.mark, Math.ceil(w / 32), Math.ceil(h / 16), 1, kit.seen[this.book], this.marks.group); }
     for (let i = 0; i < times.choose; i++) {
       if (i === 0) run(kit.choose, SIDE / 8, SIDE / 8, 1, this.maps.group); if (i === 0 && crowns.count) run(kit.chooseTwigs, TWIGS / 64, crowns.count, 1, kit.near);
-      for (const f of fields) { run(f.count, 1, 1, 1, f.counting); work.setPipeline(f.expand); work.setBindGroup(0, f.pieces[this.book]); work.setBindGroup(1, last); work.dispatchWorkgroupsIndirect(f.b.go, 0); run(f.finish, 1, 1, 1, f.finishing); }
+      for (const f of fields) { run(f.count, 1, 1, 1, f.counting); work.setPipeline(f.expand); work.setBindGroup(0, f.pieces[this.book]); work.setBindGroup(1, last); work.dispatchWorkgroupsIndirect(f.b.go, 0); work.setPipeline(f.finish); work.setBindGroup(0, f.finishing); work.dispatchWorkgroupsIndirect(f.b.go, 16); }
     }
     work.end();
     const kinds = Object.entries(times).flatMap(([k, n]) => k in DRAWS ? Array<keyof typeof DRAWS>(n - 1).fill(k as keyof typeof DRAWS) : []); kinds.push('draw');

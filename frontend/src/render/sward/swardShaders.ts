@@ -109,20 +109,21 @@ fn open(p: vec3f) -> bool {
   let front = F.lens.y / (textureLoad(before, vec2u(at * vec2f(textureDimensions(before))), 0) + F.lens.x); return c.w < front + .07 + front * .012;
 }
 const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r, a)}u`).join(', ')});
-@compute @workgroup_size(1) fn count() { go[0] = min(near.n, ${MOST - 1}u); go[1] = 1u; go[2] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
-@compute @workgroup_size(${WORDS}) fn expand(@builtin(workgroup_id) g: vec3u, @builtin(local_invocation_index) w: u32) {
-  let me = near.at[g.x]; let k = me.own * ${WORDS}u + w; let first = w * 32u; let most = u32(ceil(me.many)); if (first >= most) { return; } let frame = u32(F.grid.z);
+/** Every card takes its threads by the thirty-two at least: a word of bits to each of 64, and the notes at the end the same way. */
+@compute @workgroup_size(1) fn count() { let n = min(near.n, ${MOST - 1}u); go[0] = (n * ${WORDS}u + 63u) / 64u; go[1] = 1u; go[2] = 1u; go[4] = max((n + 63u) / 64u, 1u); go[5] = 1u; go[6] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
+@compute @workgroup_size(64) fn expand(@builtin(global_invocation_id) id: vec3u) {
+  let g = id.x / ${WORDS}u; let w = id.x % ${WORDS}u; if (g >= min(near.n, ${MOST - 1}u)) { return; } let me = near.at[g]; let k = me.own * ${WORDS}u + w; let first = w * 32u; let most = u32(ceil(me.many)); if (first >= most) { return; } let frame = u32(F.grid.z);
   var mask = select((1u << ((most - first) & 31u)) - 1u, 0xffffffffu, most - first >= 32u); let known = frame - last[me.own] < 16u;
   if (known && F.grid.w == 0) {
     // of those in turn only the ones with nothing before them: most hide behind others and would be drawn for nothing
     let shown = mask & (atomicLoad(&bitsNow[k]) | bitsPast[k]); var turn = mask & ~shown & (0x01010101u << ((frame + me.own + w * 3u) & 7u)); mask = shown;
-    for (; turn != 0u; turn &= turn - 1u) { let bit = firstTrailingBit(turn); if (F.lens.z == 0.) { mask |= 1u << bit; continue; } let s = spots(g.x, first + bit); if (open(s[0]) || open(s[1])) { mask |= 1u << bit; } }
+    for (; turn != 0u; turn &= turn - 1u) { let bit = firstTrailingBit(turn); if (F.lens.z == 0.) { mask |= 1u << bit; continue; } let s = spots(g, first + bit); if (open(s[0]) || open(s[1])) { mask |= 1u << bit; } }
   }
   let n = countOneBits(mask); if (n == 0u) { return; } var at = atomicAdd(&counts[me.lod], n); let lane = me.lod * ${ROOM}u;
-  for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g.x << ${shift}u) | (first + firstTrailingBit(mask)); } at++; }
+  for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g << ${shift}u) | (first + firstTrailingBit(mask)); } at++; }
 }
-@compute @workgroup_size(1) fn finish() {
-  for (var i = 0u; i < min(near.n, ${MOST - 1}u); i++) { last[near.at[i].own] = u32(F.grid.z); }
+@compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x < min(near.n, ${MOST - 1}u)) { last[near.at[id.x].own] = u32(F.grid.z); } if (id.x != 0u) { return; }
   for (var i = 0u; i < ${LODS.length}u; i++) { let n = min(atomicLoad(&counts[i]), ${ROOM}u); let o = i * 5u; args[o] = ${GROUP}u * TRIS[i] * 3u; args[o + 1u] = (n + ${GROUP - 1}u) / ${GROUP}u; args[o + 2u] = 0u; args[o + 3u] = 0u; args[o + 4u] = 0u; }
 }
 `;
