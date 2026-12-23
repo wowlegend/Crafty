@@ -17,8 +17,7 @@
  * VERIFICATION HONESTY. The unit tests below drive `ownsTouch` against fake nodes, which proves the
  * predicate and NOT the wiring: jsdom's `document.elementFromPoint` always returns null (it has no layout),
  * so a jsdom test of the real routing would pass while asserting nothing — the vacuity trap this repo has
- * paid for repeatedly. The lived check is `scripts/visual/touch-probe.mjs`, which taps the real hotbar in a
- * real browser and reads the resulting `selectedBlock` from the store.
+ * paid for repeatedly. The lived checks are the touch specs in tests/e2e, which tap the real controls in a browser.
  *
  * Pure: no React, no store, no Three. Takes a node, returns a boolean.
  */

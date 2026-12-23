@@ -483,3 +483,7 @@ def turn(A, B, t):
     K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]])
     a *= t
     return A @ (np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K)
+
+
+# What each colour is made of (matter.py).
+MATTER = {SKIN: 'skin', SKIN2: 'skin', BLUSH: 'skin', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', SHIRT: 'cloth', SHIRT2: 'cloth', TEAL: 'cloth', TEAL2: 'cloth', APRON: 'leather', APRON2: 'leather', GLOVE: 'leather', GLOVE2: 'leather', TROUSER: 'cloth', BOOT: 'leather', IRON: 'metal', IRON2: 'metal', WOOD: 'bark', BRASS: 'metal', '*': 'smooth'}
