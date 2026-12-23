@@ -143,12 +143,15 @@ export function talkToNearest(store) {
 const CHEST_RANGE = 4.5;
 
 /** What the talk verb would do from here, in talkToNearest's own order, without doing it: { act: 'kindle' | 'talk' | 'chest' |
- *  'hold' | 'fish' | 'ship' | 'stone', who, line, vars }, or null when a press would do nothing. */
+ *  'hold' | 'fish' | 'ship' | 'stone' | a mission's own, who, line, vars }, or null when a press would do nothing. */
 export function actNear(store) {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   const out = store.hearthLit === false || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
+  // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
+  const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
+  if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState) return { act: 'ship', line: `ship.word.${store.shipState}` };
   const v = nearestVillager(store.gameCamera.position.x, store.gameCamera.position.z);

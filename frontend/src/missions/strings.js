@@ -3,6 +3,8 @@
 export const MISSION_STRINGS = {
   en: {
     'mission.open': 'open the chest: Talk (G)',
+    'mission.new': 'A new adventure',
+    'compass.next': 'THIS WAY {m}m',
     'rematch.bell': 'The Silt Warden',
     'rematch.mirror': 'The Gloam',
     'rematch.ask': 'Fight {boss} again, at strength {n}',
@@ -11,6 +13,8 @@ export const MISSION_STRINGS = {
   },
   'zh-CN': {
     'mission.open': '打开宝箱：对话（G）',
+    'mission.new': '新的冒险',
+    'compass.next': '往这边 {m}米',
     'rematch.bell': '淤泥守卫',
     'rematch.mirror': '幽影',
     'rematch.ask': '再战{boss}，强度 {n}',

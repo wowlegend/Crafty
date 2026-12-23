@@ -683,6 +683,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
     callStone: null,
     dragonCalled: false,
     missionViews: null,
@@ -1223,7 +1224,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1485,7 +1486,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null,
+                missionCard: null, missionShot: null,
                 callStone: null,
                 dragonCalled: boss.called === true,
                 chests,
