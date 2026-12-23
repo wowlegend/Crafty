@@ -9,6 +9,7 @@ import { climateFields } from './heightAt.js';
 import { outpostDistance } from './homeAnchor.js';
 import { SEA_LEVEL } from './oceanProfile.js';
 import { landmarkClear } from './coverClear.js';
+import { trodden } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.js';
 
 export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
@@ -87,7 +88,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
-      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * landmarkClear(wx + 0.5, wz + 0.5);
+      const trail = trodden(wx + 0.5, wz + 0.5);
+      const clear = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * landmarkClear(wx + 0.5, wz + 0.5) * (1 - trail);
       groundMix(columns, x, z, mix4);
       // Snow thins into the grass over several metres where the climate turns, not where the grid does.
       const cold = 1 - smoothstep(0.24, 0.36, temperature);
@@ -98,7 +100,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
       wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa]);
       wild[o + 2] = byte(shares[I.mesa]);
-      wild[o + 3] = byte(1 - smoothstep(0.2, 2.6, outpostDistance(wx + 0.5, wz + 0.5)));
+      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.2, 2.6, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
       site.clear[i] = clear;
