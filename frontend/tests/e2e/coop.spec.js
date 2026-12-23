@@ -175,10 +175,11 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await cast(host, 0);
     await expect.poll(async () => (await shown(guest)).flights, { timeout: 15000 }).toBeGreaterThan(0);
     await cast(host, 1, 1100);
-    await expect.poll(async () => (await hook(guest, 'readStage')).spikes.length, { timeout: 15000 }).toBeGreaterThan(3);
-    const walls = [(await hook(host, 'readStage', true)).spikes, (await hook(guest, 'readStage')).spikes];
-    console.log('[coop] the ice wall, on the host\'s page and on the friend\'s:', walls.map((w) => w.length));
-    for (const a of walls[0]) expect(Math.min(...walls[1].map((b) => Math.hypot(a.x - b.x, a.z - b.z)), 9), 'an ice spike the friend sees elsewhere, or not at all').toBeLessThan(0.3);
+    // It rises spike by spike, and the friend has each a moment later.
+    await expect.poll(async () => {
+      const mine = (await hook(host, 'readStage', true)).spikes, theirs = (await hook(guest, 'readStage')).spikes;
+      return mine.length > 3 ? Math.max(...mine.map((a) => Math.min(9, ...theirs.map((b) => Math.hypot(a.x - b.x, a.z - b.z))))) : 9;
+    }, { timeout: 8000, intervals: [100], message: 'metres off the friend sees an ice spike' }).toBeLessThan(0.3);
     await mid('p1-friend-sees-ice-wall', 500);
     for (const [n, name] of [[0, 'p2-friend-sees-great-fire'], [2, 'p3-friend-sees-great-storm'], [3, 'p4-friend-sees-great-void']]) {
       await host.waitForTimeout(900);
