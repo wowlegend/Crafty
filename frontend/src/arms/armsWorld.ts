@@ -29,6 +29,8 @@ export interface Flight extends Point {
   width: number;
   spin: number;
   giant: boolean;
+  /** It is back in the hand. */
+  home?(): void;
   /** The weapon to draw, of an axe. */
   weapon?: string | null;
   /** `mob` is null for the dragon. */
@@ -100,6 +102,13 @@ export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
   flights.push({ gone: 0, back: false, hit: new Set(), spin: 0, ...f });
 }
 
+/** The player's axe is out of the hand. */
+export const axeAway = () => flights.some((f) => f.kind === 'axe');
+/** The hand wants its axe: it comes home at once, and fast. */
+export function callAxe() {
+  for (const f of flights) if (f.kind === 'axe') { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }
+}
+
 /** The shards of a monster that broke at `at` ({ x, y, z }): everything near takes some, and the frozen break in turn. */
 export function throwShards(at: Point, maxHealth: number) {
   const now = worldNow();
@@ -134,7 +143,7 @@ function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['ge
   if (f.back) {
     const tx = player.x - f.x, ty = player.y + 0.2 - f.y, tz = player.z - f.z;
     const d = Math.hypot(tx, ty, tz);
-    if (d <= step + 0.8) return true;
+    if (d <= step + 0.8) { f.home?.(); return true; }
     f.dx = tx / d;
     f.dz = tz / d;
     f.y += (ty / d) * step;
