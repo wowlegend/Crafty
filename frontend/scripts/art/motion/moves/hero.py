@@ -1,7 +1,7 @@
 """What the hero does whatever it holds: guards, parries, dodges, is hit, falls, dies. A weapon's own pack is laid over this one."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero', 'arm-militia-sword', (0.12, 0.79)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero', 'arm-militia-sword', (0.12, 0.79)
 TWO = (-0.11, 0.34)
 CUTS = [
     Cut('ready', 'Sword_And_Shield_Idle_4', [(0, 0), (2533, 76)], loop=True, fps=30),

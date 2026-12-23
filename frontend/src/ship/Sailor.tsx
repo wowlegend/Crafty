@@ -1,5 +1,5 @@
 // Sailor.tsx: the player's own body at the wheel, for the view from behind the ship. It is the traveller their friends see
-// (net/ui/heroBody.tsx), in the teal of the sleeves they see on their own arms.
+// (net/ui/heroBody.tsx), in the red cloak they fight in.
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { DECK, HELM } from './shipShape.js';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
-const COLOUR = '#2F93A8';
+const COLOUR = '#A63A3E';
 
 export default function Sailor() {
   const gltf = useHero(0);

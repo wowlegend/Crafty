@@ -5,6 +5,7 @@ from scipy.spatial.transform import Rotation
 
 from rig import Pose, frame, rot
 
+FIST = 1.3      # how far a finger's joint is bent round a shaft, radians
 SPINE = [('hips', 'Hips'), ('spine', 'Spine1'), ('chest', 'Spine2'), ('neck', 'Neck'), ('head', 'Head')]
 
 
@@ -50,6 +51,10 @@ class Wearer:
             self.align['arm' + s] = turn(body.at('fore' + s) - body.at('arm' + s), r[S + 'ForeArm'] - r[S + 'Arm'])
             self.align['fore' + s] = turn(body.at('hand' + s) - body.at('fore' + s), r[S + 'Hand'] - r[S + 'ForeArm'])
             self.align['hand' + s] = turn(body.at('hand' + s) - body.at('fore' + s), r[S + 'HandMiddle1'] - r[S + 'Hand'])
+            if body.has('fing0' + s) and s[1] in body.fists:
+                # A hand made at ease is turned a little about itself too: its palm goes down and its thumb ahead, as in the recording's rest.
+                d, m = body.at('fing0' + s) - body.at('hand' + s), r[S + 'HandMiddle1'] - r[S + 'Hand']
+                self.align['hand' + s] = frame(m, np.array([0, 0, 1.0])) @ frame(d, body.fists[s[1]][0]).T
         # Where a shaft lies in each fist, as a turn of the hand: the model says, or it is square to the forearm at the thumb.
         self.shaft = {}
         for s in 'LR':
@@ -62,6 +67,18 @@ class Wearer:
                 self.shaft[s] = a / np.linalg.norm(a)
         self.edge = {s: body.fists[s][1] if s in body.fists else None for s in 'LR'}
         self.grip = {s: body.at('grip_' + s) - body.at('hand_' + s) if body.has('grip_' + s) else np.zeros(3) for s in 'LR'}
+        # The way each hand's fingers close: about the shaft they would close on.
+        self.spine = SPINE if not body.has('spine2') else SPINE[:2] + [('spine2', 'Spine1')] + SPINE[2:]
+        self.curls = {}
+        for s, sg in (('L', 1), ('R', -1)):
+            if body.has('fing0_' + s) and s in self.shaft:
+                d = body.at('fing0_' + s) - body.at('hand_' + s)
+                d = d / np.linalg.norm(d)
+                up = self.shaft[s] - d * (d @ self.shaft[s])
+                up = up / np.linalg.norm(up)
+                palm = np.cross(up, d) * sg
+                thumb = np.cross(up * 0.6 + d * 0.8, palm)
+                self.curls[s] = up * sg, thumb / np.linalg.norm(thumb)
         self.holds = []     # how much of the second fist was on the shaft, pose by pose
 
     def pose(self, f, away=(0, 0, 0), lean=None):
@@ -71,14 +88,14 @@ class Wearer:
         off = (hip - np.asarray(away, float) - r['Hips']) * self.legs
         p.move('hips', *off)
         W = {}
-        for ours, theirs in SPINE:
+        for ours, theirs in self.spine:
             W[ours] = f.R(theirs)
-        # Two joints of ours carry what three of theirs do.
-        W['spine'] = blend(f.R('Spine'), f.R('Spine1'), 0.6)
+        # Two joints of ours carry what three of theirs do; a longer back has one for each.
+        W['spine'] = f.R('Spine') if b.has('spine2') else blend(f.R('Spine'), f.R('Spine1'), 0.6)
         for k, turns in (lean or {}).items():
             if k in W:
                 W[k] = rot(*turns) @ W[k]
-        for ours, _ in SPINE:
+        for ours, _ in self.spine:
             i = b.i(ours)
             par = p.world(b.names[b.parent[i]])[0]
             p.R[i] = par.T @ W[ours]
@@ -86,9 +103,12 @@ class Wearer:
         srcC = f.R('Spine2')
         hand_w = {}
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
-            # The shoulder blade's own travel goes into the hand: our bodies have none.
-            sh_rest = r[S + 'Arm'] - r['Spine2']
-            sh = f.P('Spine2') + srcC @ sh_rest
+            if b.has('fing0' + s) and S + 'Shoulder' in f.src.ix:     # a person's shoulders roll, reach and shrug
+                p.R[b.i('clav' + s)] = srcC.T @ f.R(S + 'Shoulder')
+                sh = f.P(S + 'Arm')
+            else:
+                # The shoulder blade's own travel goes into the hand: this body has none.
+                sh = f.P('Spine2') + srcC @ (r[S + 'Arm'] - r['Spine2'])
             want = p.world('arm' + s)[1] + CR @ (srcC.T @ (f.P(S + 'Hand') - sh)) * self.arms * self.reach
             hand_w[s] = f.R(S + 'Hand') @ self.align['hand' + s]
             el, wr, top = f.P(S + 'ForeArm'), f.P(S + 'Hand'), f.P(S + 'Arm')
@@ -100,6 +120,7 @@ class Wearer:
             hold = 1 - np.clip((gap - self.second[1]) / 0.10, 0, 1) if len(self.second) > 1 else 1.0
             self.holds.append(float(hold))
             self.both(p, hold)
+        self.fingers(f, p)
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
             foot = f.R(S + 'Foot')
             want = b.at('foot' + s) + (f.P(S + 'Foot') - np.asarray(away, float) - r[S + 'Foot']) * self.legs
@@ -116,6 +137,24 @@ class Wearer:
             else:       # a joint no recording has: a jaw
                 p.rot(k, *lean[k])
         return p
+
+    def fingers(self, f, p):
+        """The left hand does with its fingers what the recording's did, and is shut while it is on the shaft; the right one always holds something."""
+        for s, (axis, over) in self.curls.items():
+            one = two = FIST
+            if s == 'L':
+                H, M, tip = (f'LeftHand{n}' for n in ('', 'Middle1', 'Middle2'))
+                one = two = 0.45
+                if tip in f.src.ix:
+                    along = self.r[tip] - self.r[M]
+                    along /= np.linalg.norm(along)
+                    bent = lambda a, b: np.arctan2(-(v := f.R(a).T @ f.R(b) @ along)[1], v @ along)
+                    one, two = bent(H, M) - 0.2, bent(M, tip) + 0.05
+                shut = self.holds[-1] if self.second is not None and self.holds else 0
+                one, two = (np.clip(x, -0.25, 1.5) * (1 - shut) + FIST * shut for x in (one, two))
+            for joint, about, turned in (('fing0_', axis, one), ('fing1_', axis, two), ('thumb_', over, 0.1 + 0.35 * max(0, one))):
+                if self.b.has(joint + s):
+                    p.R[self.b.i(joint + s)] = Rotation.from_rotvec(about * turned).as_matrix()
 
     def both(self, p, hold=1.0):
         """Close the left fist on the shaft the right one holds, or as much as `hold` of it."""

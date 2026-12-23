@@ -16,7 +16,7 @@ const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
 const { SHIN_M } = await import('./heroBody.tsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
-const ANKLE_M = 0.096; // the ankle over its sole
+const ANKLE_M = 0.067; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
   beast: null, held: false, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,

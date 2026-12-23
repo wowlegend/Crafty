@@ -40,6 +40,7 @@ const OFF_M = 0.18;       // a body whose soles are this far off the ground unde
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
 const _w = new Float32Array(4), _r = new Float32Array(4), _b = new Float32Array(3);
 const _hq = new Float32Array(4), _root = new Float32Array(3), _pl = new Float32Array(3), _pr = new Float32Array(3), _ql = new Float32Array(4), _qr = new Float32Array(4), _v = new Float32Array(3), _rel = new Float32Array(3), _qh = new Float32Array(4);
+const _sl = new Float32Array(3), _sr = new Float32Array(3), _cl = new Float32Array(4), _cr = new Float32Array(4);
 const LEVEL = new Float32Array([0, 0, 0, 1]);
 
 interface Leg {
@@ -57,7 +58,7 @@ interface Leg {
 }
 
 /** An arm on the chest: where its joints' turns are, and the way from each to the next. */
-interface Arm { arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array; /** How far the hand gets. */ long: number }
+interface Arm { /** The collarbone's joint, or none: then the arm hangs on the chest itself. */ clav: number; toArm: Float32Array; arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array; /** How far the hand gets. */ long: number }
 
 export class LivingBody extends BodyMotion {
   /** Where it faces: the turn to give its root. */
@@ -102,7 +103,7 @@ export class LivingBody extends BodyMotion {
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
     const arm = (s: string): Arm => {
       const toFore = off(`fore_${s}`), toHand = off(`hand_${s}`);
-      return { arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: off(`arm_${s}`), toFore, toHand, long: (Math.hypot(...toFore) + Math.hypot(...toHand)) * 0.99 };
+      return { clav: ix(`clav_${s}`) * 4, toArm: off(`arm_${s}`), arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: ix(`clav_${s}`) >= 0 ? off(`clav_${s}`) : off(`arm_${s}`).map((v, i) => v + off(`clav_${s}`)[i]), toFore, toHand, long: (Math.hypot(...toFore) + Math.hypot(...toHand)) * 0.99 };
     };
     const l = arm('L'), r = arm('R');
     this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
@@ -380,11 +381,12 @@ export class LivingBody extends BodyMotion {
     hand(q, R, _pr, _w); hand(q, L, _pl, _ql);
     // Out of the left arm's reach, both hands come in by what is missing.
     _v.set(_pr); carry(_v, _w, _rel);
-    const x = L.at[0] - _v[0], y = L.at[1] - _v[1], z = L.at[2] - _v[2], far = Math.hypot(x, y, z), over = (far - L.long) / far * k;
+    shoulder(q, L, _sl, _cl); shoulder(q, R, _sr, _cr);
+    const x = _sl[0] - _v[0], y = _sl[1] - _v[1], z = _sl[2] - _v[2], far = Math.hypot(x, y, z), over = (far - L.long) / far * k;
     if (over > 0) {
       _pr[0] += x * over; _pr[1] += y * over; _pr[2] += z * over;
       _qh.set(_w);
-      limb(q, R.arm, R.fore, R.hand, LEVEL, R.at, R.toFore, R.toHand, _pr, _qh);
+      limb(q, R.arm, R.fore, R.hand, _cr, _sr, R.toFore, R.toHand, _pr, _qh);
       hand(q, R, _pr, _w);
     }
     carry(_pr, _w, _rel);
@@ -395,7 +397,7 @@ export class LivingBody extends BodyMotion {
     n = 1 / Math.sqrt(n || 1);
     for (let i = 0; i < 4; i++) _ql[i] *= n;
     for (let i = 0; i < 3; i++) _pl[i] += (_pr[i] - _pl[i]) * k;
-    limb(q, L.arm, L.fore, L.hand, LEVEL, L.at, L.toFore, L.toHand, _pl, _ql);
+    limb(q, L.arm, L.fore, L.hand, _cl, _sl, L.toFore, L.toHand, _pl, _ql);
   }
 }
 
@@ -405,10 +407,16 @@ const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));
 
+/** Where an arm hangs, and how what it hangs from is turned, in the chest's space. */
+function shoulder(q: Float32Array, a: Arm, p: Float32Array, turn: Float32Array): void {
+  p.set(a.at); turn.set(LEVEL);
+  if (a.clav >= 0) { copy(turn, q, a.clav); carry(p, turn, a.toArm); }
+}
+
 /** Where an arm's hand is and how it is turned, in the chest's space. */
 function hand(q: Float32Array, a: Arm, p: Float32Array, turn: Float32Array): void {
-  p.set(a.at);
-  copy(turn, q, a.arm); carry(p, turn, a.toFore);
+  shoulder(q, a, p, turn);
+  times(turn, q, a.arm); carry(p, turn, a.toFore);
   times(turn, q, a.fore); carry(p, turn, a.toHand);
   times(turn, q, a.hand);
 }

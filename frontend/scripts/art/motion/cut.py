@@ -69,6 +69,22 @@ def smooth(v, k):
     return np.stack([np.convolve(p[:, i], w, 'valid') for i in range(v.shape[1])], 1)
 
 
+def unspin(body, poses, wide=5):
+    """An arm that turned half round about itself between two frames, on its way into the next clip, takes ten of them for it."""
+    for s in ('_L', '_R'):
+        js = [body.i(n + s) for n in ('arm', 'fore', 'hand')]
+        i = 1
+        while i < len(poses):
+            if (np.trace(poses[i].R[js[0]] @ poses[i - 1].R[js[0]].T) - 1) / 2 < np.cos(1.6):
+                a, b = max(0, i - wide), min(len(poses) - 1, i + wide)
+                ends = [(poses[a].R[j].copy(), poses[b].R[j].copy()) for j in js]
+                for k in range(a + 1, b):
+                    for j, (A, B) in zip(js, ends):
+                        poses[k].R[j] = between(A, B, (k - a) / (b - a))
+                i = b
+            i += 1
+
+
 class Made:
     def __init__(self, cut, body, others=None):
         self.cut, self.body = cut, body
@@ -134,6 +150,7 @@ class Made:
                     held = w.held(p) * (1 - u) + w.held(to) * u
                     mix(p, to, u)
                     w.both(p, held)     # both hands stay on the shaft all the way
+            unspin(body, poses)
         if cut.loop:
             if cut.gait:
                 k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])
