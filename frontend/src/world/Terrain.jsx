@@ -27,7 +27,6 @@ import { blightHeartSite } from './blightHeart.js';
 import { getClimateSeed } from './climate.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
-import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
@@ -41,8 +40,10 @@ import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { createLand } from './land.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
+import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
+const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
@@ -553,7 +554,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreasureChestsRender />
             <HomeAnchorRender />
             <HubRender />
-            <LandmarkField />
+            <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
             <HoldRingSlot />
             <MissionSlot />
             <FarBeacon />
