@@ -17,6 +17,7 @@ import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const FOLK = ['wave', 'work'];
+const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
 // Each sculpted model: where its kind stands (a hub neighbour at its ground + 0.5, a mob 0.6), how tall it is and what it does.
 const CAST = [
   { name: 'hub-smith', foot: -0.5, tall: [2.0, 2.6], clips: ['idle', 'walk', ...FOLK] },
@@ -35,6 +36,10 @@ const CAST = [
   { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
   { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
   { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-grown', foot: 0, tall: [2.5, 3.4], clips: HOUND, glow: true, coat: true },
+  { name: 'pet-storm-mother', foot: 0, tall: [4.0, 5.6], clips: HOUND, glow: true, coat: true },
 ];
 
 const parsed = new Map();
@@ -66,7 +71,7 @@ function heights(meshes, every = 3) {
 }
 const drawn = (inst) => inst.meshes.map(({ mesh }) => mesh);
 
-describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, legs }) => {
+describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, legs }) => {
   it('is one skinned body in baked maps inside its budget, with the clips its kind needs', async () => {
     const at = new URL(`../../src/render/models/${name}.glb`, import.meta.url);
     expect(statSync(at).size).toBeLessThan(guardian ? 3_200_000 : 1_400_000);
@@ -79,7 +84,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, legs })
     expect(!!body.emissiveTexture || !glow).toBe(true);
     for (const m of meshes) {
       const { near, far } = m.geometry.userData.ranges;
-      expect(near[1] / 3).toBeLessThan(guardian ? 30_000 : 26_000);
+      expect(near[1] / 3).toBeLessThan(coat ? 32_000 : guardian ? 30_000 : 26_000);
       expect(far[1] / 3, 'what a shadow and a far body cost').toBeLessThan(4500);
       expect(m.geometry.getAttribute('uv')).toBeTruthy();
       drawAs(m.geometry, 'far');
