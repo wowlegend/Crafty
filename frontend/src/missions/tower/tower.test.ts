@@ -3,6 +3,7 @@ import { FRESH, objective, sanitize, step, stoneHome } from './rules.ts';
 import { COPIES, RAIL, ROOMS, copyAt, otherCopy, roomAt, stoneAt, stoneIn, toCopy, toOwn } from './plan.ts';
 import { ROLL_MS, rollLeft } from './turn.ts';
 import { RISE_Z, makeTower } from './run.ts';
+import { rematches } from '../live.ts';
 import { packMob, unpackMob } from '../../net/mobSync.ts';
 import { mobEntity } from '../../game/mobTypes.js';
 import { useGameStore } from '../../store/useGameStore';
@@ -87,6 +88,25 @@ describe('the tower with friends in it', () => {
     inHall({ library: true });
     expect(run.record().works).toBe(true);
     expect(run.keeper()).toBeTruthy();
+  });
+
+  it('called back after the win, the Slabback stands up stronger each time, and its fall is counted and not told as the story', () => {
+    inHall({ works: true, keeper: true, done: true });
+    expect(run.keeper()).toBe(null);
+    const stone = run.rematch.at()!, floor = run.rematch.at()!.y;
+    expect(Math.hypot(stone.x - 500, stone.z)).toBeLessThan(ROOMS.hall.a);
+    run.rematch.start(1);
+    const first = run.keeper()!;
+    expect([first.missionAsleep, run.rematch.live()]).toEqual([undefined, true]);
+    expect(Math.abs(first.position.y - 0.5 - floor)).toBeLessThan(0.3);
+    const before = first.maxHealth;
+    mobs.length = 0;
+    run.rematch.start(3);
+    expect(run.keeper()!.maxHealth).toBeGreaterThan(before);
+    let fell = '';
+    rematches.beaten = (id) => { fell = id; };
+    run.killed(run.keeper()!);
+    expect(fell).toBe('tower');
   });
 
   it('whoever falls in the tower rises before its door, with none of it over their head', () => {
