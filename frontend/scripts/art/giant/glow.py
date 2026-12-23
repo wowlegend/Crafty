@@ -85,19 +85,24 @@ def stumps(shafts, seed):
 
 def gather(name, mesh, bone, shafts, place, puff=0.0):
     V, N, U, T, b = [], [], [], [], 0
+    C = []
+    rng = np.random.default_rng(len(shafts))
     for lo, hi, tip in shafts:
         v, n, u, t = faces(lo, hi, tip)
+        # Each flat face takes the light its own way, as cut glass does.
+        f = np.unique(np.round(n, 3), axis=0, return_inverse=True)[1].ravel()
+        C.append(rng.uniform(0.62, 1.38, f.max() + 1)[f])
         V.append(v + n * puff); N.append(n); U.append(u); T.append(t + b)
         b += len(v)
     u = np.concatenate(U)
-    return Part(name, mesh, bone, np.concatenate(V), np.concatenate(N), place(u[:, 0], u[:, 1]), np.concatenate(T))
+    return Part(name, mesh, bone, np.concatenate(V), np.concatenate(N), place(u[:, 0], u[:, 1]), np.concatenate(T), np.repeat(np.concatenate(C)[:, None], 3, 1))
 
 
-LIGHT_W, LIGHT_H = 512, 256
+LIGHT_W, LIGHT_H = 1024, 512
 
 
 def light_uv(key, u, v):
-    x, y, w, h = {'gem': (2, 2, 188, 252), 'crack': (194, 2, 188, 252), 'iris': (386, 2, 124, 124), 'maw': (386, 130, 124, 124)}[key]
+    x, y, w, h = {'gem': (4, 4, 376, 504), 'crack': (388, 4, 376, 504), 'iris': (772, 4, 248, 248), 'maw': (772, 260, 248, 248)}[key]
     return np.stack(np.broadcast_arrays((x + np.asarray(u) * (w - 1) + 0.5) / LIGHT_W, (y + np.asarray(v) * (h - 1) + 0.5) / LIGHT_H), -1)
 
 
@@ -123,10 +128,10 @@ def paint_gem(atlas):
     n[..., 2] = 1
     n[..., 0] = 0.10 * streak
     atlas.paste('gem', col.astype(np.float32), unit(n), np.stack([np.ones((h, w)), np.clip(0.10 + 0.10 * np.abs(cloud), 0.08, 1), np.zeros((h, w))], -1).astype(np.float32))
-    v, streak, crack, plane, rim, cloud = fields(188, 252)
-    e = 0.34 + 0.50 * np.exp(-((v - 0.72) / 0.30) ** 2) + 0.20 * streak + 0.24 * (plane - 0.5) + 0.55 * crack + 0.42 * rim + 0.22 * cloud - 0.22 * step(0.85, 1.0, v)
+    v, streak, crack, plane, rim, cloud = fields(376, 504)
+    e = 0.20 + 0.42 * np.exp(-((v - 0.78) / 0.28) ** 2) + 0.24 * streak + 0.34 * (plane - 0.5) + 0.50 * crack + 0.40 * rim + 0.30 * cloud
     e = np.clip(e, 0.03, 1.4)
-    return ramp(np.clip(e, 0, 1), [(0.0, '#02262f'), (0.3, '#0a7f88'), (0.6, '#22d6cf'), (0.85, '#96fff0'), (1.0, '#f2fffc')])
+    return ramp(np.clip(e, 0, 1), [(0.0, '#01161c'), (0.3, '#0a5a66'), (0.55, '#17a9ab'), (0.8, '#6cf0e0'), (1.0, '#e8fffa')])
 
 
 def eyes(atlas, parts):
@@ -156,11 +161,12 @@ def eyes(atlas, parts):
 
 def light_sheet(gem, crack, folder):
     a = np.zeros((LIGHT_H, LIGHT_W, 3), np.float32)
-    a[2:254, 2:190] = gem
-    c = np.asarray(Image.fromarray((np.clip(crack, 0, 1) * 255).astype(np.uint8)).resize((188, 252), Image.LANCZOS)).astype(np.float32) / 255
-    halo = np.clip(ndi.gaussian_filter(c, 5) * 1.3, 0, 1)
-    a[2:254, 194:382] = np.clip(c[..., None] * lin('#d9fff8') + halo[..., None] * lin('#1fb7b0') * 0.55, 0, 1)
-    n = 124
+    a[4:508, 4:380] = gem
+    c = np.asarray(Image.fromarray((np.clip(crack, 0, 1) * 255).astype(np.uint8)).resize((376, 504), Image.LANCZOS)).astype(np.float32) / 255
+    c = ndi.gaussian_filter(c, 0.8)
+    halo = np.clip(ndi.gaussian_filter(c, 6) * 1.6, 0, 1) ** 1.3
+    a[4:508, 388:764] = np.clip(c[..., None] * lin('#c9fff6') + halo[..., None] * lin('#1fb7b0') * 0.5, 0, 1)
+    n = 248
     y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
     r, th = np.hypot(x, y), np.arctan2(y, x)
     P = np.stack([np.cos(th) * 3, np.sin(th) * 3, r * 0.7], -1)
@@ -168,8 +174,8 @@ def light_sheet(gem, crack, folder):
     slit = np.hypot(x / (0.17 * np.clip(1 - 0.9 * y ** 2, 0.05, 1)), y / 0.86)
     e = 0.62 + 0.42 * fib + 0.35 * np.exp(-((r - 0.42) / 0.16) ** 2)
     e = e * step(1.0, 0.90, r) * step(1.0, 1.18, slit) * (0.55 + 0.45 * step(1.0, 0.72, r))
-    a[2:126, 386:510] = ramp(np.clip(e, 0, 1), [(0, '#000000'), (0.25, '#5a1c02'), (0.55, '#e07a08'), (0.8, '#ffc02e'), (1, '#fff3b8')])
-    a[130:254, 386:510] = ramp(np.clip((1 - r) * 1.2 + 0.25 * fib, 0, 1), [(0, '#000000'), (0.4, '#3a0a16'), (0.8, '#c23d4e'), (1, '#ffb0a0')]) * step(1, 0.85, r)[..., None]
+    a[4:252, 772:1020] = ramp(np.clip(e, 0, 1), [(0, '#000000'), (0.25, '#5a1c02'), (0.55, '#e07a08'), (0.8, '#ffc02e'), (1, '#fff3b8')])
+    a[260:508, 772:1020] = ramp(np.clip((1 - r) * 1.2 + 0.25 * fib, 0, 1), [(0, '#000000'), (0.4, '#3a0a16'), (0.8, '#c23d4e'), (1, '#ffb0a0')]) * step(1, 0.85, r)[..., None]
     path = os.path.join(folder, 'light.color.webp')
     Image.fromarray((srgb(a) * 255 + 0.5).astype(np.uint8)).save(path, quality=84, method=6)
     print(f'  light.color.webp {os.path.getsize(path) // 1024} KB')
@@ -183,9 +189,9 @@ def crystals(atlas, plan):
     for i, (h, r) in enumerate(gems):
         s = cluster(500 + i, h, r, 5 if i == 3 else 4)
         parts.append(gather(f'gem{i}', 'chitin', f'crystal{i}_bare', s, place))
-        parts.append(gather(f'gemlight{i}', 'light', f'crystal{i}_bare', s, lambda u, v: light_uv('gem', u, v), 0.012))
+        parts.append(gather(f'gemlight{i}', 'light', f'crystal{i}_bare', s, lambda u, v: light_uv('gem', u, v)))
         parts.append(gather(f'stump{i}', 'chitin', f'crystal{i}_broken', stumps(s, 600 + i), lambda u, v: atlas.uv('gem', (0.55 + 0.4 * v) * 999, u * 999, 1000, 1000)))
-        parts[-1].c = np.full((len(parts[-1].v), 3), 0.62) * np.array([0.9, 0.95, 1.0])
+        parts[-1].c = parts[-1].c * np.array([0.56, 0.60, 0.62])
     return parts, gems
 
 
@@ -195,3 +201,32 @@ def maw():
     v = np.concatenate([[[0, 0.62, 0]], np.stack([np.sin(a) * 0.36, 0 * a + 0.74, np.cos(a) * 0.36], -1)])
     uv = np.concatenate([[light_uv('maw', 0.5, 0.5)], light_uv('maw', 0.5 + 0.48 * np.sin(a), 0.5 + 0.48 * np.cos(a))])
     return Part('maw', 'light', 'barnacle_open', v, np.tile([[0, 1.0, 0]], (13, 1)), uv, np.array([[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]))
+
+
+def druse(atlas, petals, radius):
+    """Young crystals inside the crown: on each petal's underside, and round the hollow's edge. Shut, they stand in the dark."""
+    place = lambda u, v: atlas.uv('gem', v * 999, u * 999, 1000, 1000)
+    rng = np.random.default_rng(77)
+    parts = []
+
+    def shard(p, d, h, r):
+        lo, hi, tip = shaft(rng, h, r, 5)
+        d = unit(np.asarray(d, float))
+        x = unit(np.cross(d, [0.3, 0.2, 1.0]))
+        R = np.stack([x, d, np.cross(x, d)], -1)
+        return tuple(q @ R.T + p for q in (lo, hi, tip))
+    for k in range(petals):
+        m = (k + 0.5) / petals * 2 * np.pi
+        s = []
+        for i in range(5):
+            r, a = rng.uniform(0.9, 2.3), m + rng.uniform(-0.30, 0.30)
+            y = 16.40 - 0.42 - 0.28 * np.sin(r / radius * np.pi)
+            s.append(shard([np.sin(a) * r, y + 0.05, np.cos(a) * r], [np.sin(a) * rng.uniform(-0.6, 0.3), -1, np.cos(a) * rng.uniform(-0.6, 0.3)], rng.uniform(0.28, 0.62), rng.uniform(0.08, 0.15)))
+        parts.append(gather(f'druse{k}', 'chitin', f'petal{k}', s, place))
+    s = []
+    for i in range(15):
+        a = (i + rng.uniform(-0.3, 0.3)) / 15 * 2 * np.pi
+        s.append(shard([np.sin(a) * 2.05, 14.85, np.cos(a) * 2.05], [np.sin(a) * -0.35, 1, np.cos(a) * -0.35], rng.uniform(0.35, 0.85), rng.uniform(0.10, 0.19)))
+    parts.append(gather('druse', 'chitin', 'body', s, place))
+    parts.append(gather('druselight', 'light', 'hollow', s, lambda u, v: light_uv('gem', u, v)))
+    return parts
