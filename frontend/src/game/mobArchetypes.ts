@@ -1,5 +1,5 @@
 /**
- * mobArchetypes.js — per-type combat behaviour, so ten silhouettes stop playing identically (STATUS §E3).
+ * mobArchetypes.ts — per-type combat behaviour, so ten silhouettes stop playing identically (STATUS §E3).
  *
  * THE GAP. `ai.worker.js` branches on `type === 'skeleton'` (archery) and `type === 'spider'` (leap); every
  * other hostile falls through to one beeline-and-bonk arm. Of the seven hostiles in `MOB_TYPES`, **five**
@@ -34,8 +34,21 @@
  * Pure: no worker globals, no store, no Three.
  */
 
+import type { Movement } from './mobMovement.ts';
+
+export interface Archetype {
+  /** It turns on a player this near. */
+  readonly aggroRange: number;
+  /** And lets them go past aggroRange times this. */
+  readonly leashMult: number;
+  readonly meleeRange: number;
+  readonly attackCooldown: number;
+  readonly verticalReach: number;
+  readonly movement: Movement;
+}
+
 /** Exactly the constants `ai.worker.js` used before this table existed. Changing one re-tunes every mob. */
-export const DEFAULT_ARCHETYPE = Object.freeze({
+export const DEFAULT_ARCHETYPE: Archetype = Object.freeze({
   aggroRange: 20,
   leashMult: 1.5, // de-aggro past aggroRange * leashMult
   meleeRange: 2.5,
@@ -47,7 +60,7 @@ export const DEFAULT_ARCHETYPE = Object.freeze({
   movement: 'beeline',
 });
 
-export const ARCHETYPES = Object.freeze({
+export const ARCHETYPES: Readonly<Record<string, Partial<Archetype>>> = Object.freeze({
   // Relentless siege engine: it will not lose you, it reaches further, and it swings slowly enough to read.
   moss_brute: Object.freeze({ leashMult: 4.0, meleeRange: 3.2, attackCooldown: 2400, verticalReach: 3.2, movement: 'shoulder' }),
   // Swarmer: gets in your face fast, chips, and gives up if you actually break away.
@@ -60,7 +73,7 @@ export const ARCHETYPES = Object.freeze({
  * The behaviour profile for a mob type. Unknown or absent types fall back to the defaults, so a new entry
  * in MOB_TYPES is never left without a profile — it simply plays as the baseline until someone designs it.
  */
-export function archetypeFor(type) {
+export function archetypeFor(type: string): Archetype {
   return { ...DEFAULT_ARCHETYPE, ...(ARCHETYPES[type] ?? {}) };
 }
 
@@ -76,16 +89,15 @@ export const MARCHER_SENSE_M = 2.5;
 /**
  * Whether a mob is a siege marcher still bound for the brazier: tagged by the siege, with an anchor, and unhurt. A
  * marcher the player has struck turns on them with its full sense, so defending the Hearth means going after each one.
- * @param {{ siege?: boolean, marchX?: number | null, health?: number, maxHealth?: number }} mob the worker's payload
  */
-export function marching({ siege, marchX, health, maxHealth }) {
+export function marching({ siege, marchX, health = 0, maxHealth = 0 }: { siege?: boolean; marchX?: number | null; health?: number; maxHealth?: number }) {
   return !!siege && marchX != null && !(health < maxHealth);
 }
 
 /** The aggro range and leash for a mob of `archetype` (archetypeFor), a siege marcher when `marching`, one routed from
  *  a light the player rose at when `routed` (night/siegeRun.js rout): a routed mob senses nothing and drops a chase at
  *  once. Pure. */
-export function senseFor(archetype, marching, routed = false) {
+export function senseFor(archetype: Archetype, marching: boolean, routed = false): Pick<Archetype, 'aggroRange' | 'leashMult'> {
   if (routed) return { aggroRange: 0, leashMult: 0 };
   if (!marching) return { aggroRange: archetype.aggroRange, leashMult: archetype.leashMult };
   return { aggroRange: Math.min(archetype.aggroRange, MARCHER_SENSE_M), leashMult: archetype.leashMult };

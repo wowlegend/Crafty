@@ -1,4 +1,5 @@
-import { makeSeededRandom } from '../devtest/captureMode.js';
+import type { EntityId } from '../ecs/entity.ts';
+import { makeSeededRandom } from './seededRandom.js';
 
 /**
  * mobWander.js — the idle wander re-roll, as a pure function.
@@ -19,17 +20,18 @@ import { makeSeededRandom } from '../devtest/captureMode.js';
  * needs. Reproducible ACROSS RUNS, varying WITHIN one.
  */
 
-/**
- * @param {object} m
- * @param {string|number} m.id           the mob's stable id
- * @param {number} m.x                   current world x
- * @param {number} m.z                   current world z
- * @param {number} [m.wanderRoll]        how many times this mob has re-rolled (round-trips via the payload)
- * @param {string|number|null} [m.wanderSeed]  the run's seed (game/simRandom.js); null uses `rng`
- * @param {() => number} [m.rng]         injectable for tests; defaults to Math.random
- * @returns {{moveTimer:number, isMoving:boolean, targetX:number, targetZ:number, wanderRoll:number}}
- */
-export function rollWander({ id, x, z, wanderRoll = 0, wanderSeed = null, rng = Math.random }) {
+interface Stroller {
+  id: EntityId;
+  x: number;
+  z: number;
+  /** How many times it has re-rolled; it goes to the worker and comes back. */
+  wanderRoll?: number;
+  /** The run's seed (game/simRandom.js); without one it draws from `rng`. */
+  wanderSeed?: string | number | null;
+  rng?: () => number;
+}
+
+export function rollWander({ id, x, z, wanderRoll = 0, wanderSeed = null, rng = Math.random }: Stroller) {
   const roll = wanderRoll + 1;
   // PER-MOB stream, not a single shared one: mobs are processed in an order that can change between runs,
   // and a shared sequence would desync the moment it did. Keying by id makes each mob's draw independent

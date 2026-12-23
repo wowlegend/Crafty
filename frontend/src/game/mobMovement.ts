@@ -1,4 +1,4 @@
-// mobMovement.js — C5/Q25: HOW a mob approaches, as data, not as a fifth `else if`.
+// mobMovement.ts — C5/Q25: HOW a mob approaches, as data, not as a fifth `else if`.
 //
 // THE GAP THIS CLOSES. `mobArchetypes.js` moved the per-type NUMBERS into a table — aggro radius, leash,
 // melee reach, cooldown, vertical reach — and its own docblock names the next slice honestly: "a brute
@@ -17,6 +17,14 @@
 // AI runs in a worker, and capture determinism forbids a per-frame random. The flank SIDE is derived by
 // hashing the mob id, so a given mob always flanks the same way — deterministic, and it also means a pack
 // splits instead of all four hounds choosing the same flank and re-forming a beeline.
+
+import type { EntityId } from '../ecs/entity.ts';
+
+/** How a kind approaches: straight at the player, in from the side, or in a run it commits to. */
+export type Movement = 'beeline' | 'flank' | 'shoulder';
+/** The run a brute has committed to: where it goes, when it began, and when it may again. */
+export interface Charge { readonly x: number; readonly z: number; readonly at: number; readonly readyAt: number }
+export interface Goal { targetX: number; targetZ: number; phase: 'walk' | 'brace' | 'charge' | 'recover'; charge: Charge }
 
 /** Lateral offset, in blocks, at the widest point of a flank. */
 export const FLANK_WIDTH = 6;
@@ -56,16 +64,16 @@ export const SHOULDER_ARRIVE = 1.0;
  * ONE reader. This was a literal ternary inside ai.worker.js, so the combat stance, which derives its retreat
  * cap from it (game/combatStance.js), would have held a second copy free to drift from the first.
  */
-export function chaseSpeedMult(type, isAggro) {
+export function chaseSpeedMult(type: string, isAggro: boolean) {
   if (!isAggro) return 1.0;
   return type === 'spider' ? 2.0 : 1.5;
 }
 
 /** A mob with no charge in progress and no recovery pending. */
-export const IDLE_CHARGE = Object.freeze({ x: 0, z: 0, at: 0, readyAt: 0 });
+export const IDLE_CHARGE: Charge = Object.freeze({ x: 0, z: 0, at: 0, readyAt: 0 });
 
 /** Deterministic +1 / -1 from a mob id. No RNG: the worker and the capture gate both forbid one. */
-export function flankSide(id) {
+export function flankSide(id: EntityId | null | undefined) {
   const s = String(id ?? '');
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -78,16 +86,9 @@ export function flankSide(id) {
  * Returns a goal position, never a velocity — the worker owns pathing and speed. Every kind returns the
  * same shape: `phase` is 'walk' | 'brace' | 'charge' | 'recover', and `charge` is the state to carry to the
  * next tick (IDLE_CHARGE, unchanged, for every kind that does not charge).
- *
- * @param {string} kind  'beeline' | 'flank' | 'shoulder' (anything else -> beeline)
- * @param {{x:number,z:number,playerX:number,playerZ:number,id?:string,now?:number,
- *          charge?:{x:number,z:number,at:number,readyAt:number}}} ctx
- * @returns {{targetX:number, targetZ:number, phase:string, charge:{x:number,z:number,at:number,readyAt:number}}}
  */
-export function movementGoal(kind, ctx) {
-  const { x, z, playerX, playerZ, id, now = 0 } = ctx || {};
-  const charge = ctx?.charge || IDLE_CHARGE;
-  const beeline = { targetX: playerX, targetZ: playerZ, phase: 'walk', charge };
+export function movementGoal(kind: Movement, { x, z, playerX, playerZ, id, now = 0, charge = IDLE_CHARGE }: { x: number; z: number; playerX: number; playerZ: number; id?: EntityId; now?: number; charge?: Charge }): Goal {
+  const beeline: Goal = { targetX: playerX, targetZ: playerZ, phase: 'walk', charge };
 
   if (kind === 'shoulder') return shoulderGoal(x, z, playerX, playerZ, now, charge);
 
@@ -125,8 +126,8 @@ export function movementGoal(kind, ctx) {
  * worth something: sidestep the charge, punish the recovery. The brace before it moves is the tell.
  * State lives in `charge` ({x, z, at, readyAt}), round-tripped through game/mobStateSync.js.
  */
-function shoulderGoal(x, z, playerX, playerZ, now, charge) {
-  const stay = (phase, next) => ({ targetX: x, targetZ: z, phase, charge: next });
+function shoulderGoal(x: number, z: number, playerX: number, playerZ: number, now: number, charge: Charge): Goal {
+  const stay = (phase: Goal['phase'], next: Charge): Goal => ({ targetX: x, targetZ: z, phase, charge: next });
   const release = () => stay('recover', { x: 0, z: 0, at: 0, readyAt: now + SHOULDER_RECOVER_MS });
 
   if (charge.at > 0) {
@@ -142,7 +143,7 @@ function shoulderGoal(x, z, playerX, playerZ, now, charge) {
   const dx = playerX - x;
   const dz = playerZ - z;
   const dist = Math.hypot(dx, dz);
-  const walk = { targetX: playerX, targetZ: playerZ, phase: 'walk', charge };
+  const walk: Goal = { targetX: playerX, targetZ: playerZ, phase: 'walk', charge };
   if (!Number.isFinite(dist) || dist < 1e-6 || dist > SHOULDER_CHARGE_DIST) return walk;
 
   // Commit: aim OVERSHOOT past where the player stands NOW, and hold that point.
@@ -164,6 +165,6 @@ export const MOB_STANDOFF_M = 1.2;
 
 /** True when a mob chasing on foot should stand rather than step: it is within MOB_STANDOFF_M of the player across the
  *  ground and not mid-charge (a shoulder charge runs through the player's point by design). Pure. */
-export function holdsStandoff(dxToPlayer, dzToPlayer, charging) {
+export function holdsStandoff(dxToPlayer: number, dzToPlayer: number, charging: boolean) {
   return !charging && Math.hypot(dxToPlayer, dzToPlayer) < MOB_STANDOFF_M;
 }

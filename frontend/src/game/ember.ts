@@ -5,7 +5,7 @@
  * dawn empties it (the store's setGameTime). Building is capped per day because, with placement
  * costed, a place-and-break loop costs nothing but clicks. Kills are not capped: each one is a fight with a live mob.
  */
-import { bankForKill } from './mobBank.js';
+import { bankForKill } from './mobBank.ts';
 import { isPlainObject } from './saveSchema.ts';
 import { KEY_MAP } from './keyMap.js';
 

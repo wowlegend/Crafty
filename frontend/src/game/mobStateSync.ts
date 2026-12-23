@@ -1,4 +1,4 @@
-// mobStateSync.js — the ONE definition of what crosses the main-thread <-> AI-worker boundary per mob.
+// mobStateSync.ts — the ONE definition of what crosses the main-thread <-> AI-worker boundary per mob.
 //
 // WHY THIS EXISTS. The worker is stateless between ticks: every tick, AIWorkerSystem sends each mob's state,
 // the worker returns an update, and AIWorkerSystem stores it on the entity to send next tick. Any field the
@@ -10,23 +10,44 @@
 // R1.2) needs four fields of state held across ticks, which would have died the same way. The payload
 // and the merge were two hand-typed lists in AIWorkerSystem.jsx; now they read one.
 //
-// Gated by tests/gates/mob-charge-loop-gates.test.js, which drives the REAL worker across ticks through
-// these two functions and asserts every field in MOB_STATE_FIELDS is both sent and returned.
+import type { Mob } from '../ecs/entity.ts';
+import type { Triple } from '../types/place.ts';
+import type { Heights } from './localPath.ts';
+import type { Attack } from './mobDamage.ts';
+import type { Prey } from './mobPrey.ts';
 
 /** Worker-owned per-mob state: returned by every tick, stored on the entity, and sent back next tick. */
-export const MOB_STATE_FIELDS = Object.freeze([
+export const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'isCoverSeeking', // output only (the worker recomputes it); sent anyway, harmlessly, to keep ONE list
   'chargeX', 'chargeZ', 'chargeAt', 'chargeReadyAt', // the latched shoulder charge (game/mobMovement.js)
   'prey', // the id of the player it goes for (game/mobPrey.js)
-]);
+] as const satisfies readonly (keyof Mob)[];
+type Kept = (typeof MOB_STATE_FIELDS)[number];
+
+/** One tick's word on a mob: where it is now, and every field it is sent back with. */
+export type MobUpdate = { id: number; x: number; z: number; rotation: number; isAggro: boolean } & { [K in Kept]: NonNullable<Mob[K]> };
+/** A blow a mob landed this tick, on the player `prey`. */
+export interface MobAttack extends Attack { position: [x: number, y: number, z: number]; prey: number }
+
+export interface MindTick {
+  type: 'TICK';
+  playerPos: Triple;
+  players?: Prey[];
+  /** The world clock. */
+  now: number;
+  delta: number;
+  mobs: MobPayload[];
+  wanderSeed?: string | number | null;
+}
+export interface MindReply { type: 'TICK_RESULT'; updates: MobUpdate[]; attacks: MobAttack[] }
 
 /**
  * What AIWorkerSystem sends the worker for one mob. `speed`, `heightGrid` and `sightGrid` are computed by the caller
  * (zone and spell slows; the terrain samples, game/localPath.js mobGridsAt) because they depend on main-thread state
  * this module must not import.
  */
-export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
+export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }: { speed: number; heightGrid: Heights | null; sightGrid?: Heights | null }) {
   return {
     id: e.id,
     passive: e.passive,
@@ -63,18 +84,19 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
     maxHealth: e.maxHealth,
     heightGrid,
     sightGrid,
-  };
+  } satisfies { [K in Kept]: NonNullable<Mob[K]> } & Record<string, unknown>;
 }
+export type MobPayload = ReturnType<typeof buildMobPayload>;
 
 /**
  * Store one worker update on its entity: the moved position and heading, the aggro flag, and every
  * worker-owned state field. Side effects that depend on the OLD value (the aggro growl edge) and on
  * main-thread services (ground snapping) stay with the caller, which runs them around this.
  */
-export function applyMobUpdate(entity, u) {
+export function applyMobUpdate(entity: Mob, u: MobUpdate) {
   entity.position.x = u.x;
   entity.position.z = u.z;
   entity.rotation = u.rotation;
   entity.isAggro = u.isAggro;
-  for (const f of MOB_STATE_FIELDS) entity[f] = u[f];
+  for (const f of MOB_STATE_FIELDS) (entity as Record<Kept, unknown>)[f] = u[f];
 }

@@ -20,7 +20,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { frameStep } from './frameStep.js';
 import { slowMoScale, slowMoLost } from './slowMo.js';
-import { inSession } from '../net/role.js';
+import { inSession } from '../net/role.ts';
 
 let scale = 1;
 let worldMs: number | null = null;

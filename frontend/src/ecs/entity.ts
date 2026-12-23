@@ -66,7 +66,20 @@ interface Body extends Marks {
   spellSlowUntil?: number;
   zoneSlowMult?: number;
   isCoverSeeking?: boolean;
+  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
+  chargeX?: number;
+  chargeZ?: number;
+  chargeAt?: number;
   chargeReadyAt?: number;
+  /** The player it goes for (game/mobPrey.ts). */
+  prey?: number;
+  /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */
+  pressed?: number;
+  pressedAt?: number;
+  firmUntil?: number;
+  /** Where it last stood on ground it could reach (game/localPath.ts). */
+  footX?: number;
+  footZ?: number;
   wanderRoll?: number;
 
   // The night: where the siege sends it, and what the Hearth's light does to it

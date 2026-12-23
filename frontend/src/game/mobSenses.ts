@@ -1,5 +1,5 @@
 /**
- * mobSenses.js — how far away a mob thinks you are, and whether it can actually reach you (A-bis B4).
+ * mobSenses.ts — how far away a mob thinks you are, and whether it can actually reach you (A-bis B4).
  *
  * THE BUG. `workers/ai.worker.js` computed one number, `distToPlayer2D = sqrt(dx*dx + dz*dz)`, and used it
  * for aggro, de-aggro, archery, the leap and the melee strike. Line 119 destructured the player position as
@@ -29,7 +29,8 @@
  * Pure: no worker globals, no store, no Three. Every function takes deltas or a point and returns a number, a bool or
  * the point.
  */
-import { steadyEye } from '../combat/swingOrigin.js';
+import type { Point } from '../types/place.ts';
+import { steadyEye } from '../combat/swingOrigin.ts';
 
 /** How far above or below itself a mob can land a melee blow or a leap, in blocks. Taste call — see above. */
 export const VERTICAL_REACH = 2.5;
@@ -38,12 +39,12 @@ export const VERTICAL_REACH = 2.5;
 export const LEAP_RANGE = 6;
 
 /** Straight-line distance, all three axes. The honest "how far away is the player" number. */
-export function dist3D(dx, dy, dz) {
+export function dist3D(dx: number, dy: number, dz: number) {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /** Ground-plane distance. Still what movement and steering want. */
-export function dist2D(dx, dz) {
+export function dist2D(dx: number, dz: number) {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
@@ -51,7 +52,7 @@ export function dist2D(dx, dz) {
  * Can this mob SEE you from here? 3D, so height is real cover. Used for aggro, the de-aggro leash and
  * archery range.
  */
-export function withinSense(dx, dy, dz, range) {
+export function withinSense(dx: number, dy: number, dz: number, range: number) {
   return dist3D(dx, dy, dz) <= range;
 }
 
@@ -62,7 +63,7 @@ export function withinSense(dx, dy, dz, range) {
  * through 200 blocks of rock); 3D-only would let a mob standing directly beneath a 2-block overhang be
  * counted as adjacent when it has no way to swing upward that far.
  */
-export function canReach(dx, dy, dz, range, verticalReach = VERTICAL_REACH) {
+export function canReach(dx: number, dy: number, dz: number, range: number, verticalReach = VERTICAL_REACH) {
   return dist2D(dx, dz) <= range && Math.abs(dy) <= verticalReach;
 }
 
@@ -78,6 +79,6 @@ export function canReach(dx, dy, dz, range, verticalReach = VERTICAL_REACH) {
  *
  * `body` is any {x, y, z} (the rigid body's translation); the point is written into `out`, which is returned.
  */
-export function mobSensePoint(body, out) {
+export function mobSensePoint<P extends Point>(body: Point, out: P): P {
   return steadyEye(body, out);
 }

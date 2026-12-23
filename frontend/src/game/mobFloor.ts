@@ -1,4 +1,4 @@
-// mobFloor.js — the floor a mob stands on, which is NOT the top of its column (QUEUE R7.1).
+// mobFloor.ts — the floor a mob stands on, which is NOT the top of its column (QUEUE R7.1).
 //
 // The store's getMobGroundLevel answers the first surface down from the sky: the TOP of the column. Under
 // a roof, a bridge, an overhang or a tree canopy (leaves are solid in the collider) that is the wrong floor. The
@@ -18,6 +18,12 @@
 // Pure: columnFaces reduces a column's crossings to its faces; floorInColumn picks the floor from them. world/groundIndex.js
 // finds the crossings in the chunks' meshes; Terrain.jsx registers the result as the store's getMobFloor.
 
+/** The floor under a mover whose feet are at `feet`: Infinity for a wall, null with no ground there yet (the store's getMobFloor). */
+export type FloorAt = (x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null;
+/** The first surface down from the sky (the store's getMobGroundLevel). */
+export type TopAt = (x: number, z: number) => number | null;
+type Maybe<F> = F | null | undefined;
+
 /** A gap lower than this cannot be stood in: a mob is ~2 blocks tall, and 1.5 still lets it through a 2-high door. */
 export const MOB_CLEARANCE = 1.5;
 /** How far above its feet a mob looks for a floor to climb to: the 9x9 grid's half-width, plus slack for stairs. */
@@ -34,12 +40,8 @@ const SAME_PLANE = 1e-4;
  *  - else the LOWEST roomy top above the feet within FLOOR_REACH (a step, a stair, a block built under it);
  *  - else Infinity: the column is a wall to this mob. The caller's step rule refuses it like any tall wall.
  * null when the column has no faces (nothing loaded there).
- * @param {number[]} faces
- * @param {number} feet
- * @param {number} [clearance]  the gap height the mover needs
- * @returns {number|null}
  */
-export function floorInColumn(faces, feet, clearance = MOB_CLEARANCE, reach = FLOOR_REACH) {
+export function floorInColumn(faces: readonly number[], feet: number, clearance = MOB_CLEARANCE, reach = FLOOR_REACH): number | null {
   if (faces.length === 0) return null;
   const p = feet + FEET_EPS;
   let above = Infinity;
@@ -64,7 +66,7 @@ export function floorInColumn(faces, feet, clearance = MOB_CLEARANCE, reach = FL
  * gives the same answer from them as from the whole column. (The faces of a column cut between two of them keep this:
  * what is above the cut does not hang on what is below it.)
  */
-export function reachesFloor(faces, feet) {
+export function reachesFloor(faces: readonly number[], feet: number) {
   return faces.length > 0 && faces[(faces.length - 1) & ~1] <= feet + FEET_EPS;
 }
 
@@ -72,12 +74,9 @@ export function reachesFloor(faces, feet) {
  * The faces of one column, descending and alternating top, bottom, top, ..., from its `count` crossings, the highest first:
  * `ys[i]` its height, `entering[i]` whether the line goes from air into solid there. A crossing that does not change the
  * side the walk is on is no face. Two on one plane, back to back, are one solid resting on another: the walk stays in it.
- * @param {number[]} ys
- * @param {boolean[]} entering
- * @param {number[]} out  overwritten with the faces
- * @returns {number[]} out
+ * `out` is overwritten with the faces and returned.
  */
-export function columnFaces(ys, entering, count, out) {
+export function columnFaces(ys: ArrayLike<number>, entering: ArrayLike<boolean | number>, count: number, out: number[]): number[] {
   let n = 0;
   for (let i = 0; i < count;) {
     const inAir = n % 2 === 0;
@@ -96,7 +95,7 @@ export function columnFaces(ys, entering, count, out) {
  * than FLOOR_REACH — so a caller's "y <= floor + r" reads it as a hit and an orb buried in a wall surfaces on it.
  * Falls back to the column top when no floor probe is registered.
  */
-export function floorUnderPoint(getFloor, getTop, x, z, y) {
+export function floorUnderPoint(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x: number, z: number, y: number): number | null {
   if (!getFloor) return getTop ? getTop(x, z) : null;
   const floor = getFloor(x, z, y - FEET_EPS, 0);
   return floor === Infinity && getTop ? getTop(x, z) : floor;
@@ -111,7 +110,7 @@ export const SPAWN_SOLID_DEPTH = 4;
  * FLOOR_REACH made the refusal hold only while SPAWN_SOLID_DEPTH < FLOOR_REACH, and past it every canopy read as
  * ground (review #7, R8.10). An answer of Infinity (nothing in reach) refuses: the safe direction.
  */
-function groundTop(getFloor, getTop, x, z) {
+function groundTop(getFloor: FloorAt, getTop: TopAt, x: number, z: number) {
   const top = getTop(x, z);
   if (top === null || !Number.isFinite(top)) return null;
   const under = getFloor(x, z, top - SPAWN_SOLID_DEPTH - FEET_EPS, 0, SPAWN_SOLID_DEPTH + 1);
@@ -127,7 +126,7 @@ const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  * TOP: its trunk column is one solid run from the ground to the canopy top, which a depth probe reads as ground,
  * but its neighbours are canopy. null = spawn elsewhere. (A canopy thicker than the depth reads as ground.)
  */
-export function spawnGroundAt(getFloor, getTop, x, z) {
+export function spawnGroundAt(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x: number, z: number): number | null {
   if (!getTop) return null;
   if (!getFloor) { const t = getTop(x, z); return t === null || !Number.isFinite(t) ? null : t; }
   const top = groundTop(getFloor, getTop, x, z);
@@ -140,7 +139,7 @@ export function spawnGroundAt(getFloor, getTop, x, z) {
  * The ground a mover snaps to: its floor; for a climber facing a wall, the column top (a spider goes up it).
  * Falls back to the top-down probe when no floor probe is registered.
  */
-export function groundForMover(getFloor, getTop, x, z, feet, climber = false) {
+export function groundForMover(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, x: number, z: number, feet: number, climber = false): number | null {
   if (!getFloor) return getTop ? getTop(x, z) : null;
   const floor = getFloor(x, z, feet);
   if (floor === Infinity && climber && getTop) return getTop(x, z);
