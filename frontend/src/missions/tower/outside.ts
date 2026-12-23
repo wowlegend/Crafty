@@ -4,6 +4,7 @@
 // The walls stand clear of the stone cells of plan.ts, whose stair-stepped corners reach further out than their flats:
 // hence the two distances, f to the four flats and d to the four slants.
 import * as THREE from 'three';
+import { clay, shaped, type Clay } from './clay.ts';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surface, plain } from './surfaces.ts';
 import {
@@ -472,16 +473,17 @@ function dress(name: Stuff): THREE.Material {
   }
 }
 
-/** The whole outside, one mesh a material. */
-export function buildOutside(): THREE.Group {
+/** The whole outside's shapes, one a material. */
+export function outsideClay(): Record<string, Clay> {
   begin();
   stonework(); emblem(); roof(); entry(); porch(); hill(); garden();
+  return Object.fromEntries([...finish()].map(([name, b]) => [name, clay({ position: [b.pos, 3], normal: [b.nor, 3], uv: [b.uv, 2], color: [b.col, 3] })]));
+}
+export function buildOutside(made: Record<string, Clay> = outsideClay()): THREE.Group {
   const group = new THREE.Group();
   group.name = 'tower-outside';
-  for (const [name, b] of finish()) {
-    const g = new THREE.BufferGeometry();
-    for (const [key, list, size] of [['position', b.pos, 3], ['normal', b.nor, 3], ['uv', b.uv, 2], ['color', b.col, 3]] as const) g.setAttribute(key, new THREE.Float32BufferAttribute(list, size));
-    const mesh = new THREE.Mesh(g, dress(name));
+  for (const [name, c] of Object.entries(made) as [Stuff, Clay][]) {
+    const mesh = new THREE.Mesh(shaped(c), dress(name));
     const lit = name !== 'glow' && name !== 'spill';
     mesh.name = `tower-outside-${name}`; mesh.castShadow = lit; mesh.receiveShadow = lit;
     if (name === 'spill') mesh.renderOrder = 4;
