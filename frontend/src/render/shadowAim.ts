@@ -37,13 +37,11 @@ export type ShadowAim = ReturnType<typeof makeShadowAim>;
 
 /**
  * Aim the map for this frame. `pos` is the player's place, `keyDir` the light's direction, `extent` half the map's width
- * in metres and `texels` its width in texels. `exact` turns the map to the light at once and counts the grid from the
- * world's origin, so that a captured frame owes nothing to the frames before it.
+ * in metres and `texels` its width in texels.
  */
-export function aimShadow(aim: ShadowAim, pos: Point | null | undefined, keyDir: Readonly<Dir>, extent: number, texels: number, exact = false) {
+export function aimShadow(aim: ShadowAim, pos: Point | null | undefined, keyDir: Readonly<Dir>, extent: number, texels: number) {
   _key.fromArray(keyDir).normalize();
-  if (exact) aim.centre.set(0, 0, 0);
-  if (exact || !aim.held || aim.dir.dot(_key) <= COS_STEP) {
+  if (!aim.held || aim.dir.dot(_key) <= COS_STEP) {
     aim.held = true;
     aim.dir.copy(_key);
     _axes.lookAt(_key, ORIGIN, Object3D.DEFAULT_UP); // as three turns the shadow's camera

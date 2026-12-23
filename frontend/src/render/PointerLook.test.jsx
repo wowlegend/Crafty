@@ -12,8 +12,6 @@ import { render } from '@testing-library/react';
  *
  * The grep could not see any of these, and each is a live failure mode:
  *   - the handler reading a value CAPTURED AT MOUNT instead of the live one (the text is identical)
- *   - capture mode failing to disable it — a pointer-lock listener mutating the camera mid-capture is
- *     exactly the class of nondeterminism the 31-frame oracle cannot tolerate, and NO gate asserted it
  *   - the effect returning without its cleanup, leaking a document listener per mount
  *
  * `applyMouseLook` / `attachPointerLook` math and lock-gating are already driven in
@@ -26,8 +24,7 @@ import { render } from '@testing-library/react';
  *
  *   M1  delete the attachPointerLook(...) call        -> 5 of 6 RED
  *   M2  getSensitivity: () => 1                        -> 3 RED (live-value, after-mount, unmount)
- *   M4  drop the `isCaptureMode ||` guard              -> 2 RED (capture-mode, unmount)
- *   M5  drop the returned cleanup                      -> 3 RED (live-value, capture-mode, unmount)
+ *   M5  drop the returned cleanup                      -> 2 RED (live-value, unmount)
  *
  * Subject restored from a cp backup and diffed byte-identical after each. Two vacuous passes were found in
  * THIS file by that matrix and fixed before it was committed: the after-mount case read `0 ≈ 0*2` and held
@@ -51,11 +48,11 @@ const setLock = (el) => Object.defineProperty(document, 'pointerLockElement', { 
 const move = (mx) => document.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: mx, movementY: 0 }));
 
 /** Fresh camera + known store state per case, so no case inherits another's rotation (R12). */
-function setup({ sensitivity = 1, capture = false, locked = true } = {}) {
+function setup({ sensitivity = 1, locked = true } = {}) {
   camera.rotation.x = 0;
   camera.rotation.y = 0;
   camera.rotation.order = 'XYZ';
-  useGameStore.setState({ lookSensitivity: sensitivity, isCaptureMode: capture });
+  useGameStore.setState({ lookSensitivity: sensitivity });
   setLock(locked ? document.body : null);
   return render(<PointerLook />);
 }
@@ -63,7 +60,7 @@ function setup({ sensitivity = 1, capture = false, locked = true } = {}) {
 afterEach(() => {
   if (lockDesc) Object.defineProperty(document, 'pointerLockElement', lockDesc);
   else delete document.pointerLockElement;
-  useGameStore.setState({ lookSensitivity: 1, isCaptureMode: false });
+  useGameStore.setState({ lookSensitivity: 1 });
 });
 
 describe('PointerLook — the store setting reaches the look handler', () => {
@@ -101,20 +98,6 @@ describe('PointerLook — the store setting reaches the look handler', () => {
     move(50);
     expect(Math.abs(camera.rotation.y)).toBeCloseTo(before * 2, 6);
     unmount();
-  });
-
-  it('does NOT attach in capture mode (a live look handler would make the visual oracle nondeterministic)', () => {
-    // PRESENCE FIRST. `rotation.y === 0` is also what a dead instrument reads, so the same harness must be
-    // shown seeing the positive case in this run before its zero is allowed to mean anything.
-    const live = setup({ capture: false });
-    move(100);
-    expect(camera.rotation.y).not.toBe(0);
-    live.unmount();
-
-    const captured = setup({ capture: true });
-    move(100);
-    expect(camera.rotation.y).toBe(0);
-    captured.unmount();
   });
 
   it('unmount detaches the document listener (no rotation after unmount, even while locked)', () => {

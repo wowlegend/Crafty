@@ -26,7 +26,7 @@ describe('mobFeatures (mob-distinctness T1)', () => {
     }
   });
 
-  it('unfeatured types return an empty list (plain box-mob, capture-safe)', () => {
+  it('unfeatured types return an empty list (plain box-mob)', () => {
     for (const t of ['pig', 'spider', 'unknown_xyz']) {
       expect(mobFeatures(t, DIMS)).toEqual([]);
     }

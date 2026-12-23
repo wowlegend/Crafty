@@ -19,8 +19,8 @@ import { bossEmissiveIntensity, BOSS_EMISSIVE, BOSS_FLASH_EMISSIVE } from '../..
  *
  * BLIND SPOT, stated (R7), and it is the whole visual claim: these are NUMBERS and a source assertion.
  * Nothing here renders the boss. Whether obsidian now reads as heated stone rather than plastic is a
- * judgement about pixels that no test in this repo can make — the boss is R3F, jsdom cannot render it,
- * and the capture corpus has no boss state. This gate proves the RULE is applied and the ordering holds;
+ * judgement about pixels that no test in this repo can make — the boss is R3F, and jsdom cannot render it.
+ * This gate proves the RULE is applied and the ordering holds;
  * Kevin's eye is the judge of whether the ordering is right.
  *
  * Mutation-Proof: 4 mutations, recorded on the commit.

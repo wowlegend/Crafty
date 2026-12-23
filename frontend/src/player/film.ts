@@ -3,7 +3,6 @@
 import type { PerspectiveCamera } from 'three';
 import type { RootState } from '@react-three/fiber';
 import { GameMethods } from '../GameMethods.ts';
-import { getCaptureOpts, isCaptureMode } from '../devtest/captureMode.ts';
 import { fightLook, seeFight, skipFight, unseeFight } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { clearPlayerPoint } from '../game/playerPoint.ts';
@@ -18,21 +17,11 @@ import { sweepCamera, waterAt } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
 /**
- * The camera pinned for a picture, and the player not stepped: the visual harness's capture, and the lookbook probe's pose
+ * The camera pinned for a picture, and the player not stepped: the lookbook probe's pose
  * (render/lookbookState.ts), which is null unless a script on a ?lookbook=1 page set one. The world is not paused under the lookbook, so
  * whatever follows the player reads the posed camera meanwhile.
  */
 export function posed({ camera }: Self): boolean {
-  if (isCaptureMode()) {
-    const { position, lookAt } = getCaptureOpts().camera;
-    clearPlayerPoint();
-    camera.position.set(position[0], position[1], position[2]);
-    camera.up.set(0, 1, 0);
-    camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
-    camera.fov = 75;
-    camera.updateProjectionMatrix();
-    return true;
-  }
   const pose = lookbookPose();
   if (!pose) return false;
   clearPlayerPoint();
@@ -47,13 +36,13 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
   titleViewBegin(eye);
   shotBegin(eye);
   // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
-  const ship = isCaptureMode() ? null : GameMethods.ship;
+  const { ship } = GameMethods;
   ship?.begin({ camera: p.camera, dt: worldDelta(frameDelta), world, body: p.body.current, ready: p.worldBuilt && p.spawn.placed.current });
   const stepped = step(p, f, state, frameDelta);
   ship?.film(eye, real);
   titleViewEnd(eye, p.body.current?.translation(), real);
   shotEnd(eye);
-  const away = isCaptureMode() || !!lookbookPose() || titleViewOn() || !!useGameStore.getState().missionShot || !!ship?.seenFromOutside();
+  const away = !!lookbookPose() || titleViewOn() || !!useGameStore.getState().missionShot || !!ship?.seenFromOutside();
   eyeIs(eye);
   if (playerFight.able) {
     const body = p.body.current;

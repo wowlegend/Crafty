@@ -5,7 +5,7 @@
 // worker RETURNS but the main thread does not SEND BACK dies between ticks, silently.
 //
 // That had already happened before this file: `wanderRoll` was returned by the worker and stored on the
-// entity, but the payload builder never sent it, so under a capture seed every re-roll was roll #1 — one
+// entity, but the payload builder never sent it, so under a seed every re-roll was roll #1 — one
 // heading forever, the very defect mobWander.js was written to remove. And the shoulder charge (QUEUE
 // R1.2) needs four fields of state held across ticks, which would have died the same way. The payload
 // and the merge were two hand-typed lists in AIWorkerSystem.jsx; now they read one.

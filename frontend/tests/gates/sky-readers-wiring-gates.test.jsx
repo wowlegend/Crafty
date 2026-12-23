@@ -19,15 +19,13 @@ import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
  *   MoodGradeDriver    the live HueSaturation and BrightnessContrast effects take the frame's grade, all three values,
  *                      at two grades that differ from noon's in every component (midnight's, the boss's).
  *   Atmosphere         the dome's painted moon (uMoonDir) rides the frame's moonDir, read where the moon is far from its
- *                      own noon (the uniform's initial value); and under capture the frame is noon or midnight by
- *                      isDay.
+ *                      own noon (the uniform's initial value).
  *
  * Expected values come from the pure functions the frame must agree with (sunArcDirection, moonArcDirection,
  * sampleScript), never from the frame the reader read.
  *
  * BLIND SPOT: nothing is drawn. The dome shader's horizon mask on the painted moon is GLSL, so it is read
- * on a real renderer by the e2e (tests/e2e/light-script.spec.js, the dome sampler). Whether the App's exitCapture hook
- * still calls setCaptureMode(false) is not driven here (App.jsx cannot be mounted in a unit test).
+ * on a real renderer by the e2e (tests/e2e/light-script.spec.js, the dome sampler).
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
@@ -40,7 +38,6 @@ const { sunArcDirection } = await import('../../src/render/sunArc.js');
 const { moonArcDirection, MOON_NOON } = await import('../../src/render/keyLight.js');
 const { sampleScript } = await import('../../src/render/colourScript.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { CYCLE_UNITS } = await import('../../src/game/dayNight.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { setHeightFogNodeFactory } = await import('../../src/render/heightFog.js');
@@ -56,7 +53,6 @@ let r = null;
 afterEach(async () => {
   if (r) await r.unmount();
   r = null;
-  exitCaptureMode();
   sampleMood(0, undefined, skyFrameRef.current); // leave the module's frame as the module loaded it (the noon frame)
 });
 
@@ -119,7 +115,7 @@ describe('MoodGradeDriver writes the frame\'s grade onto the live effects', () =
   });
 });
 
-describe('Atmosphere: the dome\'s moon and capture\'s fraction by isDay', () => {
+describe('Atmosphere: the dome\'s moon and the height fog', () => {
   const shadowConfig = { mapSize: [TIERS.low.shadowMapSize, TIERS.low.shadowMapSize], extent: 40, camera: { left: -40, right: 40, top: 40, bottom: -40, near: 0.1, far: 400 } };
   const dome = (scene) => {
     let mat = null;
@@ -127,9 +123,8 @@ describe('Atmosphere: the dome\'s moon and capture\'s fraction by isDay', () => 
     return mat;
   };
   const live = (over) => {
-    exitCaptureMode();
     moodRef.current = 0;
-    useGameStore.setState({ weatherMoodBoost: 0, dangerLevel: 0, playerPosition: { x: 0, y: 60, z: 0 }, captureStudio: false, ...over });
+    useGameStore.setState({ weatherMoodBoost: 0, dangerLevel: 0, playerPosition: { x: 0, y: 60, z: 0 }, ...over });
   };
 
   it('the painted moon rides the frame\'s moonDir (f 0.62: far from the moon\'s own noon)', async () => {
@@ -145,20 +140,6 @@ describe('Atmosphere: the dome\'s moon and capture\'s fraction by isDay', () => 
     expect(angleDeg(MOON_NOON, want)).toBeGreaterThan(10);
     expect(angleDeg(mat.uniforms.uMoonDir.value.toArray(), want), 'the dome\'s moon is not on the moon\'s arc').toBeLessThan(1e-4);
     expect(angleDeg(skyFrameRef.current.moonDir, want), 'the published frame\'s moonDir is not the moon\'s arc').toBeLessThan(1e-4);
-  });
-
-  it('under capture the frame is noon for a day state and midnight for a night state, whatever the clock', async () => {
-    // The clock sits at 0.3, away from both declared fractions, so a capture that read the clock fails both reads.
-    live({ gameTime: 0.3 * CYCLE_UNITS, isDay: false });
-    enterCaptureMode();
-    r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
-    await r.step(1);
-    const clock = sunArcDirection(NOON_SUN, 0.3), noon = sunArcDirection(NOON_SUN, 0.25), midnight = sunArcDirection(NOON_SUN, 0.75);
-    expect(angleDeg(clock, noon), 'SETUP: the clock is indistinguishable from noon').toBeGreaterThan(10);
-    expect(angleDeg(skyFrameRef.current.sunDir, midnight), 'capture is not midnight for a night state').toBeLessThan(1e-4);
-    useGameStore.setState({ isDay: true });
-    await r.step(1);
-    expect(angleDeg(skyFrameRef.current.sunDir, noon), 'capture is not noon for a day state').toBeLessThan(1e-4);
   });
 
   it('sets the installed height fog node beside the scene fog it makes, and none when no node is installed', async () => {

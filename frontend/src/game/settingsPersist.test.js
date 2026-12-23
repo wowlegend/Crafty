@@ -109,16 +109,9 @@ describe('saveSettings', () => {
 });
 
 describe('initSettingsPersistence guards', () => {
-  it('is a safe no-op under capture (never touches the store)', () => {
-    const store = { setState: vi.fn(), getState: () => ({}), subscribe: vi.fn() };
-    initSettingsPersistence(store, () => true);
-    expect(store.setState).not.toHaveBeenCalled();
-    expect(store.subscribe).not.toHaveBeenCalled();
-  });
-
   it('is a safe no-op when localStorage is absent (node env)', () => {
     const store = { setState: vi.fn(), getState: () => ({}), subscribe: vi.fn() };
-    initSettingsPersistence(store); // no isCapture; node test env has no localStorage
+    initSettingsPersistence(store); // node test env has no localStorage
     expect(store.setState).not.toHaveBeenCalled();
   });
 });
@@ -139,7 +132,7 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
   it('HYDRATES the store from stored prefs on boot (sanitized)', () => {
     const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ sfxVolume: 0.4, masterMuted: true, bogus: 9 }) });
     const store = fakeStore();
-    initSettingsPersistence(store, () => false, storage);
+    initSettingsPersistence(store, storage);
     expect(store.getState().sfxVolume).toBe(0.4);       // MUTATION-PROOF: drop store.setState(loaded) -> RED
     expect(store.getState().masterMuted).toBe(true);
     expect('bogus' in store.getState()).toBe(false);    // unknown key never hydrated
@@ -148,7 +141,7 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
   it('PERSISTS a watched-dial change to storage (sanitized)', () => {
     const storage = fakeStorage();
     const store = fakeStore();
-    initSettingsPersistence(store, () => false, storage);
+    initSettingsPersistence(store, storage);
     store._change({ sfxVolume: 0.25 });
     expect(JSON.parse(storage.getItem(SETTINGS_KEY)).sfxVolume).toBe(0.25); // MUTATION-PROOF: drop saveSettings -> RED
   });
@@ -156,7 +149,7 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
   it('does NOT persist when no watched dial changed (the sameSettings guard, no redundant writes)', () => {
     const storage = fakeStorage();
     const store = fakeStore();
-    initSettingsPersistence(store, () => false, storage);
+    initSettingsPersistence(store, storage);
     store._change({ unrelated: 42 }); // not one of the 5 dials
     expect(storage.getItem(SETTINGS_KEY)).toBeNull();
   });
@@ -164,17 +157,10 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
   it('the returned cleanup unsubscribes (no persist after cleanup)', () => {
     const storage = fakeStorage();
     const store = fakeStore();
-    const cleanup = initSettingsPersistence(store, () => false, storage);
+    const cleanup = initSettingsPersistence(store, storage);
     cleanup();
     store._change({ sfxVolume: 0.9 });
     expect(storage.getItem(SETTINGS_KEY)).toBeNull();
-  });
-
-  it('under capture: injected storage is NEVER read (no hydrate) even when seeded', () => {
-    const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ sfxVolume: 0.4 }) });
-    const store = fakeStore();
-    initSettingsPersistence(store, () => true, storage);
-    expect(store.getState().sfxVolume).toBe(1); // defaults, not hydrated
   });
 });
 
@@ -193,7 +179,7 @@ describe('the language persists', () => {
     const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ locale: 'zh-CN' }) });
     const setLocale = vi.fn();
     const store = fakeStore({ locale: 'en', setLocale });
-    initSettingsPersistence(store, () => false, storage);
+    initSettingsPersistence(store, storage);
     expect(setLocale, 'the saved locale was not restored through setLocale').toHaveBeenCalledWith('zh-CN');
     expect(store.getState().locale, 'the locale was written raw, past the lazy line fetch').toBe('en');
 

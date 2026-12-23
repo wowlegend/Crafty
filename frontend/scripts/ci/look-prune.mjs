@@ -2,7 +2,7 @@
 /**
  * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml's judge job) and First Night takes
  * (refs/first-night/<sha>-take-<n>), two-player pictures (refs/coop/<sha>, coop.yml) and the robot player's
- * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>) and
+ * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>), the phone's (refs/phone/<sha>) and
  * the ones played by hand (refs/by-hand/<pr>) that nothing reads any more.
  *
  * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never
@@ -45,7 +45,7 @@ function gh(args) {
 if (import.meta.main) {
   const apply = process.argv.includes('--apply');
   const repo = process.env.GITHUB_REPOSITORY || 'wowlegend/crafty';
-  const refs = ['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand'].flatMap((ns) => JSON.parse(gh([`repos/${repo}/git/matching-refs/${ns}`]))
+  const refs = ['look', 'first-night', 'coop', 'robot', 'specs', 'pictures', 'by-hand', 'phone'].flatMap((ns) => JSON.parse(gh([`repos/${repo}/git/matching-refs/${ns}`]))
     .filter((r) => r.ref.startsWith(`refs/${ns}/`)));
   const sheets = refs.map((r) => {
     let date = null;

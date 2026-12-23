@@ -3,7 +3,7 @@ import { oreCodeFor } from './oreGen';
 
 // S6 Slice 2: deterministic depth-banded ore generation. oreCodeFor returns the worker block code for a
 // deep-solid voxel: 3 (plain stone) or an ore code 10(coal)/11(iron)/12(gold)/13(diamond). Pure +
-// position-deterministic (same coords -> same code, so chunks regenerate identically + it's capture-safe),
+// position-deterministic (same coords -> same code, so chunks regenerate identically),
 // banded by depth = surfaceY - worldY: coal shallow+common -> diamond deepest+rarest.
 describe('oreCodeFor — depth-banded deterministic ore placement', () => {
   it('is deterministic (same coords -> same code)', () => {

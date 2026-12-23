@@ -234,11 +234,11 @@ export function forgetLoad(store: GameStore) {
 /**
  * Save the world in play to its slot, at once: App's autosave, and the first step of every switch. Nothing before Start:
  * the title shows a world nobody has played since it loaded, and a save there minted a slot for an empty world or moved
- * a world's last played. Nothing under the visual-capture harness either. Returns whether it saved.
+ * a world's last played. Returns whether it saved.
  */
 export function saveWorldInPlay(getState: () => GameState): boolean {
   const st = getState();
-  if (st.isCaptureMode || !st.gameStarted) return false;
+  if (!st.gameStarted) return false;
   return st.saveActiveWorld(savePosition(st));
 }
 
@@ -277,8 +277,8 @@ export function leaveTabNote(state: GameState, session: Pick<Storage, 'getItem' 
  */
 export function switchWorld(note: BootNote | ((state: GameState) => BootNote), { getState, storage, reload, orPlainVisit = false }: { getState: () => GameState; storage: Pick<Storage, 'setItem'> | null; reload: () => void; orPlainVisit?: boolean }): BootNote & { refused?: Line } {
   const saved = saveWorldInPlay(getState);
-  const { gameStarted, isCaptureMode, _slotDeleted, slotConflict } = getState();
-  if (!saved && gameStarted && !isCaptureMode && !_slotDeleted && !orPlainVisit) return { refused: slotConflict ? 'save.otherTab' : 'save.failed' };
+  const { gameStarted, _slotDeleted, slotConflict } = getState();
+  if (!saved && gameStarted && !_slotDeleted && !orPlainVisit) return { refused: slotConflict ? 'save.otherTab' : 'save.failed' };
   const left = typeof note === 'function' ? note(getState()) : note;
   if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return { refused: 'save.switchRefused' };
   reload();
