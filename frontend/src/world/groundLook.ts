@@ -95,7 +95,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8C6C4A'), dirt: c3('#9A6B42'), path: c3('#B08058'), moss: c3('#7C9A3C'), sand: c3('#E8D4A2'), redSand: c3('#D08F5C'),
+  litter: c3('#8C6C4A'), dirt: c3('#9A6B42'), path: c3('#B08058'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D08F5C'),
   snow: c3('#F4F7FC'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
   grey: [c3('#A0968A'), c3('#CFC5B4')], rust: [c3('#B0683D'), c3('#E8BE86')],
 };
@@ -123,7 +123,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // A border wanders, and breaks into patches, only where there is one.
   const ragged = (w: N) => clamp(w.add(wander.mul(w).mul(float(1).sub(w)).mul(2.6)), 0, 1);
   const slope = float(1).sub(n.y).toVar();
-  const snow = ragged(mat.x).toVar(), sand = ragged(mat.y).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
+  // Feet wear a trail through snow and sand too, less.
+  const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
+  const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
   const arid = wild.y;
 
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
@@ -132,17 +134,16 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
 
   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
-  const worn = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4))));
   const thin = smoothstep(0.09, 0.22, slope.add(wander.mul(0.07))).mul(0.85);
-  const leaves = wild.x.mul(smoothstep(0.42, 0.62, broad.r.mul(0.5).add(small.a.mul(0.5)).add(float(1).sub(turf.w).mul(0.08))));
-  const kept = grown.mul(float(1).sub(worn));
+  const leaves = wild.x.mul(smoothstep(0.5, 0.68, broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
+  const kept = grown.mul(float(1).sub(trail));
   const mossy = float(1).sub(arid).mul(smoothstep(0.08, 0.2, slope)).mul(0.55).add(wild.x.mul(0.12));
   const ripples = smoothstep(0.42, 0.6, broad.r.add(small.a.sub(0.5).mul(0.3)));
   const w: N[] = [];
   w[LAYER.turf] = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves));
   w[LAYER.litter] = kept.mul(float(1).sub(thin)).mul(leaves);
   w[LAYER.dirt] = soil.add(kept.mul(thin).mul(float(1).sub(mossy)));
-  w[LAYER.path] = grown.mul(worn);
+  w[LAYER.path] = grown.mul(trail);
   w[LAYER.moss] = kept.mul(thin).mul(mossy);
   w[LAYER.sand] = sand.mul(ripples);
   w[LAYER.dune] = sand.mul(float(1).sub(ripples));
@@ -225,7 +226,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   });
 
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
-  albedo.mulAssign(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)));
+  albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
   // WET ground is darker and shines; standing water gathers in the low places of the level.
   const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
