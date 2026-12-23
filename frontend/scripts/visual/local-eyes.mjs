@@ -16,7 +16,8 @@
  * Needs a build: `npx vite build --outDir <dir>`.
  * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 800x500] [--frames 3]
  *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02] [--seed N] [--query "&x=1"]
- *   a shot is a lookbook place (scripts/visual/_lookbook.mjs) or eye:<bearing>, at a dawn-origin time of day
+ *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), eye:<bearing>, or mob:<type>[/<moment>], a monster held three
+ *   metres off at a moment of the seam's stage() (idle, windup, hit), at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
  */
@@ -35,6 +36,9 @@ const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';
 const CACHE = join(homedir(), '.cache', 'crafty-eyes', CHROMIUM_NPM);
 const WORLD_TIMEOUT_MS = 90000;
+// The open side of the Hearth, and a mob turned to show its flank and its face.
+const MOB_HEADING = 60;
+const MOB_TURN = 40;
 
 /** The browser's path, fetched and unpacked on the first call. */
 export function localChromium(dir = CACHE) {
@@ -80,8 +84,12 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       if (!Number.isFinite(heading)) throw new RangeError(`local-eyes: "${raw}" needs a bearing in degrees`);
       return { name, heading, cycle };
     }
+    if (what.startsWith('mob:')) {
+      const [type, moment = 'idle'] = what.slice(4).split('/');
+      return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
+    }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
 }
@@ -128,8 +136,10 @@ async function main() {
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
-      await frames(page, 2);
+      if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
+      await frames(page, s.mob ? 6 : 2);
       await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
+      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);
