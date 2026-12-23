@@ -339,11 +339,11 @@ export const useGameStore = create((set, get) => ({
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
-    // The player's own crates lying in the world, dropped and not yet picked up (systems/_npcShared.js dropCrate). A save
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.js). A save
     // puts them in the bag, so closing the page on one loses nothing.
     cratesOut: 0,
-    // What the player has won from the blood moon that is up (game/bloodTally.js), and its count on the HUD
-    // (night/bloodViews.jsx), published by the night chunk when it installs.
+    // What the player has won from the blood moon that is up (game/bloodTally.js), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.jsx, night/spoilsViews.jsx), published by the night chunk.
     bloodTally: NO_TALLY,
     bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.

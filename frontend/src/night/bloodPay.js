@@ -15,12 +15,12 @@ import { tallied } from '../game/bloodTally.js';
  * @param {object} deps
  * @param {() => object} deps.getState the store's
  * @param {(patch: object) => void} deps.setState
- * @param {(coins: number, at: number[]) => void} deps.spill coins on the ground (systems/_npcShared.js spillCoins)
+ * @param {(coins: number, at: number[]) => void} deps.spill coins on the ground (night/spoils.js)
  * @param {(at: number[], away: ?object) => void} deps.dropCrate
  * @param {(coins: number, at: number[]) => void} [deps.showCoins] the number over the monster
  * @param {(voice: string, at: number[]) => void} [deps.play]
  */
-export function makeBloodPay({ getState, setState, spill, dropCrate, showCoins, play }) {
+function makeBloodPay({ getState, setState, spill, dropCrate, showCoins, play }) {
   const met = new Set();
   const say = (key, type, opts) => getState().addNotification?.(key, type, opts);
   return {

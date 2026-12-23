@@ -29,7 +29,7 @@ export const dawnLine = ({ hearthLit, hearthFlame }) => (hearthLit === true && h
 
 /** The night's last word: that a blood moon rises tonight, else Mara's lantern. After a blood moon there is none, so the
  *  count of what the player won stands last (world/dawnSurvival.js). */
-export function lastWord(state) {
+function lastWord(state) {
   if (bloodTonight(state)) return 'notice.blood.morning';
   return isBloodNight(state.worldSeed ?? 0, state.nightCount) ? null : 'notice.lanternHint';
 }

@@ -11,7 +11,7 @@ import { floorUnderPoint } from '../game/mobFloor.js';
 
 // XPOrbSystem -- XP-orb magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js).
 // Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.6); behavior unchanged. The shared
-// xpOrbsQuery comes from ./_npcShared (A1.5). A coin (spillCoins) is an orb that pays the purse.
+// xpOrbsQuery comes from ./_npcShared (A1.5). A coin (night/spoils.js) is an orb that pays the purse.
 export const XPOrbSystem = () => {
   const { camera } = useThree();
   const { playPickup, playCoin } = useGameSounds();
