@@ -7,7 +7,7 @@ import type { Stamp } from './clock.ts';
  * to where it is from here and now: how far off it was is known, and so is how it was moving by itself. This says, for each place in the new
  * frame, how far to the side in the last picture to look; the finish looks there.
  */
-export type Taken = { eye: number[]; x: number[]; y: number[]; f: number[]; now: M4; was: M4; time: number; before: number };
+export type Taken = { eye: number[]; x: number[]; y: number[]; f: number[]; now: M4; was: M4; time: number; before: number; onward: number };
 
 const CODE = /* wgsl */ `
 struct Two { at: vec4f, far: vec4f, right: vec4f, up: vec4f };       // a point of the picture z metres off is at + z (far + x right + y up), seen from another place

@@ -76,7 +76,7 @@ const FRAG = /* wgsl */ `
 
 const entry = (point: string) => TILE + /* wgsl */ `
 @group(1) @binding(9) var<storage, read> tiles: array<Tile>;
-@vertex fn tile(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V { let p = ${point}; let t = tiles[(state[p.i] >> 1u) - 1u]; let c = t.vp * vec4f(p.P, 1.); return V(vec4f(c.xy * t.rect.xy + t.rect.zw * c.w, c.zw), p.P, p.n, p.col, p.m, p.own, vec3f(0., 0., 1.), vec3f(0., 0., 1.)); }
+@vertex fn tile(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V { let p = ${point}; let t = tiles[((state[p.i] & 0x7fffffffu) >> 1u) - 1u]; let c = t.vp * vec4f(p.P, 1.); return V(vec4f(c.xy * t.rect.xy + t.rect.zw * c.w, c.zw), p.P, p.n, p.col, p.m, p.own, vec3f(0., 0., 1.), vec3f(0., 0., 1.)); }
 /** What grows on the ground bends over with its height; a tree sways as a whole. */
 fn sway(p: Pt, t: f32) -> vec3f { if (p.up < 0.) { return swayTree(p.P, -p.up, t); } let h = max(p.up, 0.); let g = gust(p.P, t) * h * min(h, 1.2) * 1.5; return vec3f(g.x, -.5 * dot(g.xz, g.xz) / max(h, .05), g.z); }
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {

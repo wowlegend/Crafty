@@ -9,8 +9,7 @@ import type { Stamp } from './clock.ts';
  */
 const CODE = FRAME + /* wgsl */ `
 @group(1) @binding(0) var now: texture_2d<f32>;
-@group(1) @binding(1) var depth: texture_depth_2d;
-@group(1) @binding(6) var went: texture_2d<f32>;
+@group(1) @binding(1) var flow: texture_2d<f32>;      // how far each point has come, and how far off it is
 @group(1) @binding(7) var deepWas: texture_2d<f32>;
 @group(1) @binding(2) var past: texture_2d<f32>;
 struct Mode { still: f32, first: f32, keep: f32, spread: f32, jitter: vec2f, pad: vec2f };
@@ -32,12 +31,12 @@ fn before(uv: vec2f) -> vec4f {
 /** At the frame's own size: how the light runs round each point, and where the nearest thing there was a frame ago. */
 struct Round { @location(0) mean: vec4f, @location(1) dev: vec4f, @location(2) deep: vec4f };   // deep: how far off the nearest and the furthest point round here are, and whether this place was hidden a frame ago
 @fragment fn around(i: V) -> Round {
-  let at = vec2i(i.p.xy); let small = vec2f(textureDimensions(now)); let most = vec2i(small) - 1; var mean = vec3f(0.); var sq = vec3f(0.); var z = 0.; var far = 1.; var zt = at;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = clamp(at + vec2i(x, y), vec2i(0), most); let s = ycc(squeeze(max(textureLoad(now, q, 0).rgb, vec3f(0.)))); mean += s; sq += s * s; let d = textureLoad(depth, q, 0); far = min(far, d); if (d > z) { z = d; zt = q; } } }
-  mean /= 9.; let ndc = (vec2f(zt) + .5) / small * vec2f(2., -2.) + vec2f(-1., 1.); let w = F.invViewProj * vec4f(ndc, max(z, 1e-7), 1.); let P = vec4f(w.xyz / w.w, 1.); let a = F.stillViewProj * P; let b = F.prevViewProj * P; var go = select((b.xy / b.w - a.xy / a.w) * vec2f(.5, -.5), vec2f(9.), b.w <= 0.); if (z > 0.) { go = textureLoad(went, zt, 0).xy; }   // the sky has no surface to say where it was
+  let at = vec2i(i.p.xy); let small = vec2f(textureDimensions(now)); let most = vec2i(small) - 1; var mean = vec3f(0.); var sq = vec3f(0.); var near = 1e6; var far = 0.; var go = vec2f(0.);
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = clamp(at + vec2i(x, y), vec2i(0), most); let s = ycc(squeeze(max(textureLoad(now, q, 0).rgb, vec3f(0.)))); mean += s; sq += s * s; let f = textureLoad(flow, q, 0); far = max(far, f.z); if (f.z < near) { near = f.z; go = f.xy; } } }
+  mean /= 9.;
   // it was hidden if everything round the place it came from was nearer than it, or further, than it was itself
-  let came = i.p.xy + go * small; let was = textureLoad(deepWas, clamp(vec2i(came), vec2i(0), most), 0); let own = .05 / max(z, 1e-6); let then = own + select(0., b.w - a.w, z > 0.); let hidden = select(0., 1., then < was.x * .95 - .05 || then > was.y * 1.05 + .05);
-  return Round(vec4f(mean, go.x), vec4f(sqrt(max(sq / 9. - mean * mean, vec3f(0.))), go.y), vec4f(own, .05 / max(far, 1e-6), hidden, 0.));
+  let came = i.p.xy + go * small; let was = textureLoad(deepWas, clamp(vec2i(came), vec2i(0), most), 0); let then = near + select(M.pad.y, 0., near > 4e4); let hidden = select(0., 1., then < was.x * .95 - .05 || then > was.y * 1.05 + .05);
+  return Round(vec4f(mean, go.x), vec4f(sqrt(max(sq / 9. - mean * mean, vec3f(0.))), go.y), vec4f(near, far, hidden, 0.));
 }
 @group(1) @binding(4) var roundMean: texture_2d<f32>;
 @group(1) @binding(5) var roundDev: texture_2d<f32>;
@@ -63,8 +62,8 @@ struct Round { @location(0) mean: vec4f, @location(1) dev: vec4f, @location(2) d
 export class Steady {
   private device: GPUDevice; private pipes: Record<string, GPURenderPipeline> = {}; private uni: GPUBuffer; private both: GPUTexture[] = []; private round: GPUTexture[] = []; private turn = 0; private flip = 0; private frame: GPUBindGroup; private count = 0; private wasStill = false; private layouts: GPUBindGroupLayout[];
   constructor(device: GPUDevice, frame: GPUBuffer) {
-    this.device = device; this.uni = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); const FR = GPUShaderStage.FRAGMENT, module = device.createShaderModule({ code: CODE }), tex = (binding: number, sampleType: GPUTextureSampleType = 'float'): GPUBindGroupLayoutEntry => ({ binding, visibility: FR, texture: { sampleType } }), uni: GPUBindGroupLayoutEntry = { binding: 3, visibility: FR, buffer: {} };
-    const f = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: FR, buffer: {} }, { binding: 2, visibility: FR, sampler: {} }] }); this.layouts = [[tex(0), tex(1, 'depth'), tex(6), tex(7)], [tex(0), tex(2), uni, tex(4), tex(5), tex(8)], [tex(0), tex(2), uni]].map((entries) => device.createBindGroupLayout({ entries }));
+    this.device = device; this.uni = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); const FR = GPUShaderStage.FRAGMENT, module = device.createShaderModule({ code: CODE }), tex = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: FR, texture: {} }), uni: GPUBindGroupLayoutEntry = { binding: 3, visibility: FR, buffer: {} };
+    const f = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: FR, buffer: {} }, { binding: 2, visibility: FR, sampler: {} }] }); this.layouts = [[tex(0), tex(1), tex(7), uni], [tex(0), tex(2), uni, tex(4), tex(5), tex(8)], [tex(0), tex(2), uni]].map((entries) => device.createBindGroupLayout({ entries }));
     this.frame = device.createBindGroup({ layout: f, entries: [{ binding: 0, resource: { buffer: frame } }, { binding: 2, resource: device.createSampler({ minFilter: 'linear', magFilter: 'linear' }) }] });
     ['around', 'moving', 'still'].forEach((entryPoint, i) => { this.pipes[entryPoint] = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [f, this.layouts[i]] }), vertex: { module }, fragment: { module, entryPoint, targets: i ? [{ format: HDR }] : [{ format: HDR }, { format: HDR }, { format: HDR }] } }); });
   }
@@ -76,15 +75,15 @@ export class Steady {
   clear() { this.count = 0; this.wasStill = false; }
   /** How many frames are in the picture. */
   get depthOf() { return this.count; }
-  run(enc: GPUCommandEncoder, now: GPUTexture, depth: GPUTexture, went: GPUTexture, w: number, h: number, jitter: [number, number], still: boolean, stamp: Stamp = () => undefined, keep = 12): GPUTexture {
+  run(enc: GPUCommandEncoder, now: GPUTexture, flow: GPUTexture, onward: number, w: number, h: number, jitter: [number, number], still: boolean, stamp: Stamp = () => undefined, keep = 12): GPUTexture {
     const U = GPUTextureUsage, make = (label: string, x: number, y: number) => this.device.createTexture({ label, size: [x, y], format: HDR, usage: U.RENDER_ATTACHMENT | U.TEXTURE_BINDING | U.COPY_SRC });
     if (this.both[0]?.width !== w || this.both[0]?.height !== h) { for (const t of this.both) t.destroy(); this.both = [0, 1].map((i) => make(`steady${i}`, w, h)); this.count = 0; } if (this.round[0]?.width !== now.width || this.round[0]?.height !== now.height) { for (const t of this.round) t.destroy(); this.round = [0, 1, 2, 3].map((i) => make(`round${i}`, now.width, now.height)); }
     // a move that ends goes on from what is there, which counts for the few frames it is worth
     this.count = still && this.wasStill ? this.count + 1 : Math.min(this.count, still ? 8 : 60) + 1; this.wasStill = still;
-    const from = this.both[this.turn], to = this.both[this.turn = 1 - this.turn]; this.device.queue.writeBuffer(this.uni, 0, new Float32Array([still ? 1 : 0, this.count < 2 ? 1 : 0, keep, 0.42, jitter[0], -jitter[1], this.brisk, 0]));
+    const from = this.both[this.turn], to = this.both[this.turn = 1 - this.turn]; this.device.queue.writeBuffer(this.uni, 0, new Float32Array([still ? 1 : 0, this.count < 2 ? 1 : 0, keep, 0.42, jitter[0], -jitter[1], this.brisk, onward]));
     const pass = (name: string, layout: number, into: GPUTexture[], e: [number, GPUBindingResource][]) => { const p = enc.beginRenderPass({ colorAttachments: into.map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), timestampWrites: stamp('steady') }); p.setPipeline(this.pipes[name]); p.setBindGroup(0, this.frame); p.setBindGroup(1, this.device.createBindGroup({ layout: this.layouts[layout], entries: e.map(([binding, resource]) => ({ binding, resource })) })); p.draw(3); p.end(); };
     if (still) pass('still', 2, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }]]);
-    else { const deep = this.round[2 + (this.flip = 1 - this.flip)]; pass('around', 0, [this.round[0], this.round[1], deep], [[0, now.createView()], [1, depth.createView()], [6, went.createView()], [7, this.round[3 - this.flip].createView()]]); pass('moving', 1, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }], [4, this.round[0].createView()], [5, this.round[1].createView()], [8, deep.createView()]]); }
+    else { const deep = this.round[2 + (this.flip = 1 - this.flip)]; pass('around', 0, [this.round[0], this.round[1], deep], [[0, now.createView()], [1, flow.createView()], [7, this.round[3 - this.flip].createView()], [3, { buffer: this.uni }]]); pass('moving', 1, [to], [[0, now.createView()], [2, from.createView()], [3, { buffer: this.uni }], [4, this.round[0].createView()], [5, this.round[1].createView()], [8, deep.createView()]]); }
     return to;
   }
   destroy() { for (const t of [...this.both, ...this.round]) t.destroy(); this.uni.destroy(); }

@@ -5,6 +5,7 @@ import { Cull, PARTS, type Look, type Seen } from './cull.ts';
 import { Air as AirLight } from './air.ts';
 import { hang } from './pictures.ts';
 import type { Stamp } from './clock.ts';
+import { Ring, type Far } from './ring.ts';
 import type { Taken } from './warp.ts';
 import { StandIns } from './standins.ts';
 
@@ -63,11 +64,12 @@ export class Vista {
   private bufs: Record<string, GPUBuffer> = {}; private texs: Record<string, GPUTexture> = {}; private groups: Record<string, GPUBindGroup> = {}; private layouts: Record<string, GPUBindGroupLayout> = {};
   private shadow: GPUTexture; private depthViews: GPUBuffer; private cull!: Cull; private main!: Seen; private freshSeen!: Seen; standIns: StandIns; private slices: Slice[] = []; private plantGroups = new Map<Seen, Record<string, GPUBindGroup>>();
   private topo: { points: number; tris: number; elements: number; blade: boolean; index: GPUBuffer; pipes: Record<string, GPURenderPipeline> }[] = [];
-  private meshPipes: Record<string, GPURenderPipeline> = {}; private lightPipe!: GPURenderPipeline; private kept: GPUTexture[] = []; private keptGroup!: GPUBindGroup; private keptDepth?: GPUTextureView;
+  private meshPipes: Record<string, GPURenderPipeline> = {}; private lightPipe!: GPURenderPipeline; private kept: GPUTexture[] = []; private keptGroup!: GPUBindGroup; private keptDepth?: GPUTextureView; private keptRing?: GPUTexture;
   private strands: { name: string; k: number; n: number; tiers: number[]; long: number; r: number; centre: V3; pipe: GPURenderPipeline; depth: GPURenderPipeline; bends: { segs: number; index: GPUBuffer }[]; group: GPUBindGroup; uni: GPUBuffer; data: Float32Array }[] = [];
-  private things: { part: Part; key: string; lods: Part['chunks'][number]['lods']; first: number; n: number; centre: V3; radius: number; metres: number[] }[] = [];
+  ring!: Ring; private ringLook!: Look; private ringFrame!: GPUBuffer; private ringSeen!: Seen; private ringData = new Float32Array(256); private ringKept: GPUTexture[] = []; private slicePipe!: GPURenderPipeline; private lastEye: V3 = [0, 0, 0];
+  private things: { items: Far[]; part: Part; key: string; lods: Part['chunks'][number]['lods']; first: number; n: number; centre: V3; radius: number; metres: number[] }[] = [];
   /** Plain settings a page may change. */
-  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, hairPx: 5, airSteps: 1, standIns: true, wind: 1 };
+  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, hairPx: 5, airSteps: 1, standIns: true, ring: true, wind: 1 };
   /** From where the picture being drawn was taken, and the one before it. */
   taken!: Taken;
   /** The time of the frame before. */
@@ -120,7 +122,10 @@ export class Vista {
     group('lit', 'lit', [[0, { buffer: this.frame }], [1, wrap], [2, clamp], [3, T.sky.createView()], [4, this.shadow.createView({ dimension: '2d-array' })], [5, cmp], ...this.air.views.map((r, i): [number, GPUBindingResource] => [10 + i, r])]);
     group('things0', 'things0', [[0, { buffer: this.frame }], [1, wrap], [2, clamp], [6, T.surf.createView({ dimension: '2d-array' })], [7, T.soil_near.createView()], [8, T.soil_normal.createView()], [9, T.soil_far.createView()]]); group('frame', 'frame', [[0, { buffer: this.frame }]]); group('view', 'view', [[0, { buffer: this.depthViews, size: 64 }]]);
     this.standIns = new StandIns(device, bounds, own, KEPT, { lit: this.layouts.lit, kept: this.layouts.kept, frame: this.layouts.frame }); this.buildPlants(Uint32Array.from(pairs)); this.buildMeshes(); this.buildStrands();
-    const light = device.createShaderModule({ code: lightShader }); this.lightPipe = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [this.layouts.lit, this.layouts.kept] }), vertex: { module: light }, fragment: { module: light, targets: [{ format: HDR }] } });
+    this.ring = new Ring(device); this.ring.items = [...this.standIns.items, ...this.things.flatMap((t) => t.items)]; this.ringFrame = device.createBuffer({ size: 1024, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); group('ringFrame', 'frame', [[0, { buffer: this.ringFrame }]]);
+    group('ringThings', 'things0', [[0, { buffer: this.ringFrame }], [1, wrap], [2, clamp], [6, T.surf.createView({ dimension: '2d-array' })], [7, T.soil_near.createView()], [8, T.soil_normal.createView()], [9, T.soil_far.createView()]]); group('ringLit', 'lit', [[0, { buffer: this.ringFrame }], [1, wrap], [2, clamp], [3, T.sky.createView()], [4, this.shadow.createView({ dimension: '2d-array' })], [5, cmp], ...this.air.views.map((r, i): [number, GPUBindingResource] => [10 + i, r])]);
+    layout('last', [{ binding: 0, visibility: FR, texture: tex2d }, { binding: 1, visibility: FR, texture: raw }, { binding: 2, visibility: FR, texture: tex2d }, { binding: 3, visibility: FR, texture: { sampleType: 'depth' } }, { binding: 4, visibility: FR, buffer: {} }, ...[5, 6, 7].map((binding) => ({ binding, visibility: FR, texture: raw }))]);
+    const light = device.createShaderModule({ code: lightShader }), lamp = (last: string, entryPoint: string, targets: GPUTextureFormat[]) => device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [this.layouts.lit, this.layouts[last]] }), vertex: { module: light }, fragment: { module: light, entryPoint, targets: targets.map((format) => ({ format })) } }); this.lightPipe = lamp('last', 'fs', [HDR, HDR]); this.slicePipe = lamp('kept', 'slice', [this.ring.light.format, 'r16float']);
   }
 
   private pipe(module: GPUShaderModule, layouts: string[], fs: boolean, constants?: Record<string, number>, buffers?: GPUVertexBufferLayout[], vs = fs ? 'vs' : 'depth'): GPURenderPipeline {
@@ -142,10 +147,10 @@ export class Vista {
     for (const [rows, across, wide] of [[5, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]]) {
       const t: number[][] = [], tip = rows * across; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, b = a + across; t.push([a, a + 1, b + 1], [a, b + 1, b]); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; t.push([a, a + 1, tip]); } add(tip + 1, t, 800, true, bladeShader(rows, across, wide));
     }
-    this.cull = new Cull(device, { instances: this.bufs.instances, clusters: this.bufs.clusters, kinds: this.bufs.kinds, state: this.standIns.state }, pairs, this.topo, shapes, firstBlade); this.main = this.cull.make(); this.freshSeen = this.cull.make();
+    this.cull = new Cull(device, { instances: this.bufs.instances, clusters: this.bufs.clusters, kinds: this.bufs.kinds, state: this.standIns.state }, pairs, this.topo, shapes, firstBlade); this.main = this.cull.make(); this.freshSeen = this.cull.make(); this.ringSeen = this.cull.make();
     const bins = new Uint32Array(this.cull.count * 64); for (let i = 0; i < this.cull.count; i++) bins[i * 64] = i; this.bufs.bins = device.createBuffer({ size: bins.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(this.bufs.bins, 0, bins);
     this.slices = SIZE.map(() => ({ matrix: new Float32Array(16), deep: 1, seen: this.cull.make() }));
-    for (const s of [this.main, this.freshSeen, ...this.slices.map((q) => q.seen)]) this.plantGroups.set(s, Object.fromEntries(['cards', 'blades'].map((list) => [list, device.createBindGroup({ layout: this.layouts.plants, entries: [s.seen, this.bufs.instances, this.bufs.clusters, this.bufs.assets, this.bufs[list], this.bufs.shapes, s.offsets].map((buffer, binding): GPUBindGroupEntry => ({ binding, resource: { buffer } })).concat([{ binding: 7, resource: { buffer: this.bufs.bins, size: 16 } }, { binding: 8, resource: { buffer: this.standIns.state } }, { binding: 9, resource: { buffer: this.standIns.tiles } }]) })])));
+    for (const s of [this.main, this.freshSeen, this.ringSeen, ...this.slices.map((q) => q.seen)]) this.plantGroups.set(s, Object.fromEntries(['cards', 'blades'].map((list) => [list, device.createBindGroup({ layout: this.layouts.plants, entries: [s.seen, this.bufs.instances, this.bufs.clusters, this.bufs.assets, this.bufs[list], this.bufs.shapes, s.offsets].map((buffer, binding): GPUBindGroupEntry => ({ binding, resource: { buffer } })).concat([{ binding: 7, resource: { buffer: this.bufs.bins, size: 16 } }, { binding: 8, resource: { buffer: this.standIns.state } }, { binding: 9, resource: { buffer: this.standIns.tiles } }]) })])));
   }
 
   private buildMeshes() {
@@ -154,7 +159,7 @@ export class Vista {
     const all: number[] = [];
     for (const part of pack.parts) {
       const at = part.mesh.startsWith('wood_') ? places.get(part.mesh.slice(5)) : places.get(part.mesh); if (!at) continue;
-      const key = `${part.mesh}:${part.kind}`; for (const { lo, hi, lods } of part.chunks) { const c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; this.things.push({ part, key, lods, first: all.length / 16, n: at.length, centre: c, radius: Math.hypot(...sub(hi, c)), metres: at.flat() }); }
+      const key = `${part.mesh}:${part.kind}`; for (const { lo, hi, lods } of part.chunks) { const c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; const radius = Math.hypot(...sub(hi, c)), items = at.map((m): Far => { const s = Math.hypot(m[0], m[4], m[8]), y = m[4] * c[0] + m[5] * c[1] + m[6] * c[2] + m[7]; return { centre: [m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + m[3], y, m[8] * c[0] + m[9] * c[1] + m[10] * c[2] + m[11]], reach: radius * s, high: part.kind === 'soil' ? 1e9 : y + (hi[1] - lo[1]) / 2 * s, far: false, mask: 0, need: 0, always: part.kind === 'range' }; }); this.things.push({ items, part, key, lods, first: all.length / 16, n: at.length, centre: c, radius, metres: at.flat() }); }
       for (const m of at) all.push(...m, ...part.lo, part.mesh.startsWith('wood_') ? -part.ext : part.ext);   // what is negative sways as a tree
       const points = device.createBuffer({ size: part.points.byteLength, usage: V }), idx = device.createBuffer({ size: part.index.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(points, 0, part.points as Uint8Array<ArrayBuffer>); device.queue.writeBuffer(idx, 0, part.index as Uint32Array<ArrayBuffer>); this.bufs[key] = points; this.bufs[`${key}:idx`] = idx;
@@ -185,11 +190,12 @@ export class Vista {
   private drawPlants(pass: GPURenderPassEncoder, from: Seen, which: 'kept' | 'tile' | 'depth') {
     const groups = this.plantGroups.get(from)!; this.topo.forEach((t, i) => { pass.setPipeline(t.pipes[which]); pass.setIndexBuffer(t.index, 'uint32'); for (let p = 0; p < PARTS.length; p++) { const b = i * PARTS.length + p; pass.setBindGroup(1, t.blade ? groups.blades : groups.cards, [b * 256]); pass.drawIndexedIndirect(from.args, b * 20); } });
   }
-  private drawThings(pass: GPURenderPassEncoder, look: Look, which: 'kept' | 'depth') {
+  private drawThings(pass: GPURenderPassEncoder, look: Look, which: 'kept' | 'depth', slice = -1) {
     pass.setBindGroup(1, this.groups.things); let tris = 0, bound = ''; const wrong = which === 'kept' ? this.set.meshPx : this.set.meshPx * 2;
     for (const t of this.things) {
       if (which === 'depth' && (t.part.kind === 'range' || t.part.kind === 'soil')) continue; const { key } = t;
       for (let i = 0; i < t.n; i++) {
+        const item = t.items[i]; if (which === 'kept' && this.set.ring && (slice < 0 ? this.ring.has(item) : !(item.need & (1 << slice)))) continue;
         const m = t.metres, o = i * 12, [cx, cy, cz] = t.centre, x = m[o] * cx + m[o + 1] * cy + m[o + 2] * cz + m[o + 3], y = m[o + 4] * cx + m[o + 5] * cy + m[o + 6] * cz + m[o + 7], z = m[o + 8] * cx + m[o + 9] * cy + m[o + 10] * cz + m[o + 11], scale = Math.hypot(m[o], m[o + 4], m[o + 8]), r = t.radius * scale; let out = false;
         for (const p of look.planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) { out = true; break; }
         if (out) continue; const d = look.ortho ? 1 : Math.max(Math.hypot(x - look.eye[0], y - look.eye[1], z - look.eye[2]) - r, 0.1), px = look.pxPerMetre / d; if (r * px < 1.5) continue;
@@ -199,7 +205,7 @@ export class Vista {
         pass.drawIndexed(lod.n, 1, lod.first, 0, t.first + i); tris += lod.n / 3;
       }
     }
-    if (which === 'kept') this.stats.meshTris = tris;
+    if (which === 'kept' && slice < 0) this.stats.meshTris = tris; if (slice >= 0) this.stats.ringTris = tris;
   }
   /** Far off, a share of the hairs stands for all of them, each as much wider. */
   private hairs(look: Look, s: Vista['strands'][number]): number { const d = look.ortho ? 1 : Math.max(Math.hypot(...sub(s.centre, look.eye as V3)) - 0.8, 0.3); const want = 2 * s.r * look.pxPerMetre / d / (look.ortho ? 2 : 1.1) * s.n; return (s.tiers.find((n) => n >= want) ?? s.n) / s.n; }
@@ -214,19 +220,32 @@ export class Vista {
   /** How far each point has come across the picture since the frame before. */
   get went(): GPUTexture { return this.kept[3]; }
 
+  /** One slice of the ring: what is far off that way, drawn, lit, and filed with how far off it is. */
+  private drawSlice(enc: GPUCommandEncoder, slice: number, stamp: Stamp) {
+    const { device, ring } = this, { w, h } = ring, U = GPUTextureUsage; if (this.ringKept[0]?.width !== w || this.ringKept[0].height !== h) {
+      for (const t of this.ringKept) t.destroy(); this.ringKept = [...KEPT, DEPTH, ring.light.format, 'r16float' as const].map((format, i) => device.createTexture({ size: [w, h], format, usage: U.RENDER_ATTACHMENT | (i > KEPT.length ? U.COPY_SRC : U.TEXTURE_BINDING) }));
+      this.groups.ringKept = device.createBindGroup({ layout: this.layouts.kept, entries: [0, 1, 2, KEPT.length].map((k, binding) => ({ binding, resource: this.ringKept[k].createView() })) });
+    }
+    const [light, off] = this.ringKept.slice(KEPT.length + 1), store = (t: GPUTexture) => ({ view: t.createView(), loadOp: 'clear' as const, storeOp: 'store' as const }), look = this.ringLook; if (!this.skip.has('plants')) this.cull.run(enc, look, this.ringSeen, stamp);
+    const p = enc.beginRenderPass({ timestampWrites: stamp('ring'), colorAttachments: this.ringKept.slice(0, KEPT.length).map(store), depthStencilAttachment: { view: this.ringKept[KEPT.length].createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
+    p.setBindGroup(0, this.groups.ringThings); if (!this.skip.has('things')) this.drawThings(p, look, 'kept', slice); p.setBindGroup(0, this.groups.ringFrame); if (!this.skip.has('plants')) this.drawPlants(p, this.ringSeen, 'kept'); p.end();
+    const l = enc.beginRenderPass({ timestampWrites: stamp('ring'), colorAttachments: [light, off].map(store) }); l.setPipeline(this.slicePipe); l.setBindGroup(0, this.groups.ringLit); l.setBindGroup(1, this.groups.ringKept); l.draw(3); l.end();
+    enc.copyTextureToTexture({ texture: light }, { texture: ring.light, origin: ring.place(slice) }, [w, h]); enc.copyTextureToTexture({ texture: off }, { texture: ring.off, origin: ring.place(slice) }, [w, h]);
+  }
+
   /** What turns a place in the world into one in the picture, seen from there. */
   seen(view: View, aspect: number): M4 { return mul(perspective(view.fov, aspect, 0.05), viewMatrix([...view.eye], norm(sub(view.eye, view.at)))); }
 
   /** Draws one view's light into colour, and how far it is into depth, in one go. */
-  render(enc: GPUCommandEncoder, view: View, colour: GPUTextureView, depth: GPUTextureView, width: number, height: number, stamp: Stamp = () => undefined) { for (const step of this.steps(view, colour, depth, width, height, true)) step(enc, stamp); }
+  render(enc: GPUCommandEncoder, view: View, colour: GPUTextureView, flow: GPUTextureView, depth: GPUTextureView, width: number, height: number, stamp: Stamp = () => undefined) { for (const step of this.steps(view, colour, flow, depth, width, height, true)) step(enc, stamp); }
   /** The same as steps, which may be spread over several frames: light and shadow, stand-ins and what is solid, leaves and grass, the light on it all. */
-  steps(view: View, colour: GPUTextureView, depth: GPUTextureView, width: number, height: number, whole = false): ((enc: GPUCommandEncoder, stamp: Stamp) => void)[] {
+  steps(view: View, colour: GPUTextureView, flow: GPUTextureView, depth: GPUTextureView, width: number, height: number, whole = false): ((enc: GPUCommandEncoder, stamp: Stamp) => void)[] {
     const { device, pack: { plants, sh }, skip } = this, env = plants.env as Record<string, number & number[]>, d = this.frameData, back = norm(sub(view.eye, view.at)), P = perspective(view.fov, width / height, 0.05), eye = [...view.eye] as V3;
     let V = viewMatrix(eye, back);
     if (view.lens && view.focus) { const x: V3 = [V[0], V[4], V[8]], y: V3 = [V[1], V[5], V[9]]; for (let k = 0; k < 3; k++) eye[k] += x[k] * view.lens[0] + y[k] * view.lens[1]; V = viewMatrix(eye, back); P[8] -= view.lens[0] / view.focus * P[0]; P[9] -= view.lens[1] / view.focus * P[5]; }
     const still = mul(P, V); if (view.jitter) { P[8] += view.jitter[0] * 2 / width; P[9] += view.jitter[1] * 2 / height; }
     const VP = mul(P, V), sun = norm([plants.sun.dir[0], plants.sun.dir[2], -plants.sun.dir[1]]), row = (M: M4, r: number, k: number): number[] => { const p = [k * M[r] + M[3], k * M[4 + r] + M[7], k * M[8 + r] + M[11], k * M[12 + r] + M[15]], l = Math.hypot(p[0], p[1], p[2]); return p.map((q) => q / l); }, planes = (M: M4) => [row(M, 0, 1), row(M, 0, -1), row(M, 1, 1), row(M, 1, -1)];
-    d.set(VP, 0); d.set(invert(VP), 16); d.set(this.prevViewProj, 32); this.taken = { eye, x: [V[0], V[4], V[8]].map((q) => q / P[0]), y: [V[1], V[5], V[9]].map((q) => q / P[5]), f: [-back[0], -back[1], -back[2]], now: still, was: this.prevViewProj, time: this.time, before: this.before }; this.prevViewProj = still; d.set(still, 200); d.set([...eye, this.time], 48); d.set([...sun, Math.tan(plants.sun.angle * Math.PI / 360)], 52); d.set([...plants.sun.colour.map((c) => c * plants.sun.energy), 1], 56); d.set([width, height, 1 / width, 1 / height], 60);
+    d.set(VP, 0); d.set(invert(VP), 16); d.set(this.prevViewProj, 32); this.taken = { eye, x: [V[0], V[4], V[8]].map((q) => q / P[0]), y: [V[1], V[5], V[9]].map((q) => q / P[5]), f: [-back[0], -back[1], -back[2]], now: still, was: this.prevViewProj, time: this.time, before: this.before, onward: -dot(back, sub(eye, this.lastEye)) }; this.prevViewProj = still; d.set(still, 200); d.set([...eye, this.time], 48); d.set([...sun, Math.tan(plants.sun.angle * Math.PI / 360)], 52); d.set([...plants.sun.colour.map((c) => c * plants.sun.energy), 1], 56); d.set([width, height, 1 / width, 1 / height], 60);
     d.set([env.clear, env.fog, env.fogtop, env.fogmax], 64); d.set([...env.haze, 1], 68); d.set([...env.haze_near, 1], 72); d.set([...env.hazesun, 1], 76); sh.forEach((s, i) => d.set([...s, 0], 80 + i * 4));
     // The sun's four slices, each a square round a point ahead of the eye. A slice is drawn again only when the eye has gone an eighth of its width, one of the far ones a frame.
     const fwd: V3 = [-back[0], -back[1], -back[2]], sv = viewMatrix([0, 0, 0], sun, Math.abs(sun[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0]), stale: number[] = [];
@@ -238,10 +257,20 @@ export class Vista {
     });
     this.slices.forEach((q, i) => { d.set(q.matrix, 120 + i * 16); d[184 + i] = SIZE[i]; d[188 + i] = q.deep; }); d.set([0.84, 0.54, this.set.wind, this.before], 192); this.before = this.time; d.set([this.frameNo % 64, 2 * Math.tan(view.fov / 2) / height, 0, 0], 196); device.queue.writeBuffer(this.frame, 0, d);
     const look: Look = { planes: planes(VP), eye, pxPerMetre: height / (2 * Math.tan(view.fov / 2)), ortho: false, minPx: this.set.minPx, bladePx: this.set.bladePx, far: 1e9 }; for (const s of this.strands) { s.data[16] = 1 / this.hairs(look, s); device.queue.writeBuffer(s.uni, 0, s.data as Float32Array<ArrayBuffer>); }
-    const si = this.standIns, made = this.set.standIns && !skip.has('plants') ? si.plan(look) : (this.set.standIns || si.clear(), false); this.stats.slices = stale.length; Object.assign(this.stats, si.stats); this.frameNo++;
-    if (this.kept[0]?.width !== width || this.kept[0].height !== height || this.keptDepth !== depth) {
-      if (this.kept[0]?.width !== width || this.kept[0].height !== height) { for (const t of this.kept) t.destroy(); this.kept = KEPT.map((format) => device.createTexture({ size: [width, height], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })); } this.keptDepth = depth;
-      this.keptGroup = device.createBindGroup({ layout: this.layouts.kept, entries: [...this.kept.slice(0, 3).map((t) => t.createView()), depth].map((resource, binding) => ({ binding, resource })) });
+    const si = this.standIns, { ring } = this; let slice = -1; if ([4, 16, 64].includes(this.air.done)) { si.changed(); ring.changed(); }
+    if (this.set.ring) {
+      slice = ring.plan(eye, look.pxPerMetre, Math.atan2(-back[0], back[2]), 2 * Math.atan(Math.tan(view.fov / 2) * width / height));
+      if (slice >= 0) {
+        const q = ring.take(slice, eye), e = this.ringData, V2 = new Float32Array([q.x[0], q.y[0], q.back[0], 0, q.x[1], q.y[1], q.back[1], 0, q.x[2], q.y[2], q.back[2], 0, -dot(q.x, eye), -dot(q.y, eye), -dot(q.back, eye), 1]), P2 = new Float32Array([2 / (q.r - q.l), 0, 0, 0, 0, 2 / (q.t - q.b), 0, 0, (q.r + q.l) / (q.r - q.l), (q.t + q.b) / (q.t - q.b), 0, -1, 0, 0, 0.05, 0]), M = mul(P2, V2);
+        e.set(d); e.set(M, 0); e.set(invert(M), 16); e.set(M, 32); e.set(M, 200); e.set([ring.w, ring.h, 1 / ring.w, 1 / ring.h], 60); e[194] = 0; device.queue.writeBuffer(this.ringFrame, 0, e); this.ringLook = { ...look, planes: planes(M), slice: true };
+      }
+      ring.write(this.lastEye);
+    } else ring.clear();
+    this.lastEye = [...eye];
+    const made = this.set.standIns && !skip.has('plants') ? si.plan(look, this.set.ring ? ring : undefined, slice) : (this.set.standIns || si.clear(), false); this.stats.slices = stale.length; Object.assign(this.stats, si.stats, ring.stats); this.frameNo++;
+    if (this.kept[0]?.width !== width || this.kept[0].height !== height || this.keptDepth !== depth || this.keptRing !== ring.light) {
+      if (this.kept[0]?.width !== width || this.kept[0].height !== height) { for (const t of this.kept) t.destroy(); this.kept = KEPT.map((format) => device.createTexture({ size: [width, height], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })); } this.keptDepth = depth; this.keptRing = ring.light;
+      this.keptGroup = device.createBindGroup({ layout: this.layouts.last, entries: [...this.kept.slice(0, 3).map((t) => t.createView()), depth, { buffer: ring.box }, ring.light.createView(), ring.off.createView(), this.kept[3].createView()].map((resource, binding) => ({ binding, resource })) });
     }
     const kept = this.kept, open = (enc: GPUCommandEncoder, stamp: Stamp, how: GPULoadOp) => { const p = enc.beginRenderPass({ timestampWrites: stamp('things'), colorAttachments: kept.map((t) => ({ view: t.createView(), loadOp: how, storeOp: 'store' })), depthStencilAttachment: { view: depth, depthClearValue: 0, depthLoadOp: how, depthStoreOp: 'store' } }); return p; };
     const solid = (pass: GPURenderPassEncoder) => { if (!skip.has('things')) { pass.setBindGroup(0, this.groups.things0); this.drawThings(pass, look, 'kept'); } pass.setBindGroup(0, this.groups.frame); if (!skip.has('strands')) this.drawStrands(pass, look, 'pipe'); }, leafy = (pass: GPURenderPassEncoder) => { pass.setBindGroup(0, this.groups.frame); if (!skip.has('plants')) { this.drawPlants(pass, this.main, 'kept'); if (this.set.standIns) si.show(pass); } };
@@ -257,9 +286,10 @@ export class Vista {
         this.cull.run(enc, { ...look, fresh: true, pxPerMetre: look.pxPerMetre * si.set.fine }, this.freshSeen, stamp); const p = enc.beginRenderPass({ timestampWrites: stamp('stand-ins'), colorAttachments: si.gbuffer.map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), depthStencilAttachment: { view: si.depth.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
         p.setBindGroup(0, this.groups.frame); this.drawPlants(p, this.freshSeen, 'tile'); p.end(); si.light(enc, this.groups.lit);
       }
+      if (slice >= 0) this.drawSlice(enc, slice, stamp);
       if (!skip.has('plants')) this.cull.run(enc, look, this.main, stamp); const p = open(enc, stamp, 'clear'); solid(p); if (whole) leafy(p); p.end();
     }, (enc, stamp) => { if (whole) return; const p = open(enc, stamp, 'load'); leafy(p); p.end(); }, (enc, stamp) => {
-      if (skip.has('light')) return; const lit = enc.beginRenderPass({ timestampWrites: stamp('light'), colorAttachments: [{ view: colour, loadOp: 'clear', storeOp: 'store' }] }); lit.setPipeline(this.lightPipe); lit.setBindGroup(0, this.groups.lit); lit.setBindGroup(1, this.keptGroup); lit.draw(3); lit.end();
+      if (skip.has('light')) return; const lit = enc.beginRenderPass({ timestampWrites: stamp('light'), colorAttachments: [colour, flow].map((view) => ({ view, loadOp: 'clear', storeOp: 'store' })) }); lit.setPipeline(this.lightPipe); lit.setBindGroup(0, this.groups.lit); lit.setBindGroup(1, this.keptGroup); lit.draw(3); lit.end();
     }];
   }
 }
