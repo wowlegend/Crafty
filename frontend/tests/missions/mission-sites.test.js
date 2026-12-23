@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { computeHeight, landBeforeMissions } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
-import { missionSites, missionPlan, toLocal, toWorld } from '../../src/missions/sites.js';
+import { findSite, missionSites, missionPlan, shape, toLocal, toWorld } from '../../src/missions/sites.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
@@ -40,6 +40,19 @@ describe('mission sites in any world', () => {
     expect(where.size).toBeGreaterThan(12);
     const again = (n) => missionSites(n, landBeforeMissions(n)).bell;
     expect(again(makeWorldNoise(7).noise2D)).toEqual(again(makeWorldNoise(7).noise2D));
+  });
+
+  it('an island finds deep water in any world, rises dry out of it and is sea again past its shore', () => {
+    const isle = { id: 'isle', salt: 9, sea: true, rings: Array.from({ length: 25 }, (_, i) => 360 + i * 60), box: { x0: -30, x1: 30, z0: -30, z1: 30 }, rise: 6, blend: 40, clear: [], bare: -Infinity, depth: 0 };
+    for (const seed of seeds) {
+      const { noise2D } = makeWorldNoise(seed), landAt = landBeforeMissions(noise2D);
+      const site = findSite(isle, noise2D, landAt, Object.values(missionSites(noise2D, landAt)));
+      expect(site.afloat, `seed ${seed}`).toBe(true);
+      const bed = (x, z) => columnSurface(noise2D, x, z).groundY;
+      expect(shape(isle, site, bed(site.x, site.z), site.x, site.z), `seed ${seed}`).toBeCloseTo(SEA_LEVEL + 6.5, 1);
+      expect(shape(isle, site, bed(site.x + 72, site.z), site.x + 72, site.z)).toBe(null);
+      expect(bed(site.x + 72, site.z), `seed ${seed}: past its shore`).toBeLessThan(SEA_LEVEL - 1);
+    }
   });
 
   it('the local frame turns back on itself for every quarter turn', () => {
