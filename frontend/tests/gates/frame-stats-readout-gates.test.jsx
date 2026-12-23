@@ -134,6 +134,6 @@ describe('FrameStats, mounted', () => {
     expect(readout().textContent.split('\n')[2], 'a lost context reads "unknown"').toBe('GPU unknown');
     lost = false;
     frames(1300);
-    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the context answers').toBe(`GPU ${GPU}`);
+    expect(readout().textContent.split('\n')[2], 'the stuck "unknown" must be re-read once the context answers').toBe(`GPU WebGL (${GPU})`);
   });
 });

@@ -119,7 +119,7 @@ export default function MusicPlayer() {
 
   useEffect(() => {
     const tracks = tracksRef.current;
-    if (isCaptureMode() || !tracks) return;
+    if (isCaptureMode() || !tracks || !audioContext) return;
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
     const key = !musicEnabled || masterMuted ? null : track;
     wantRef.current = key;
