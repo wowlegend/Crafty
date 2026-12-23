@@ -32,7 +32,7 @@ function Tag({ entity }) {
   const bgRef = useRef();
   const barRef = useRef();
   const barMatRef = useRef();
-  // [rank, height]: the tag's height over the mob (eliteLook.js nametagY), worked out again only if its rank changes.
+  // [rank, body, height]: the tag's height over the mob (eliteLook.js nametagY), worked out again only if one of them changes.
   const lift = useRef(null);
   // [locale, rank, name]: worked out again only if one of them changes.
   const said = useRef(null);
@@ -51,8 +51,8 @@ function Tag({ entity }) {
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
-    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity) * (entity.missionSize || 1)];
-    g.position.set(entity.position.x, entity.position.y + lift.current[1], entity.position.z);
+    if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
+    g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = tag.text; textRef.current.color = tag.color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) must NOT render the

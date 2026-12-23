@@ -23,8 +23,10 @@ import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode
  * of an activation event counts as the gesture.
  *
  * The context half: once the platform stops the context (an app switch, a call, Siri), the next tap, the page coming
- * back, or the game's own entry paths bring it back to a running clock, with music on or off; a healthy context on a
- * returning tab is left alone.
+ * back, or the game's own entry paths bring it back to a running clock, with music on or off.
+ *
+ * The hidden half: while nobody sees the page its context is stopped and every track paused, a sound asked for meanwhile
+ * is dropped, and all of it goes on when the page is shown.
  *
  * The music half: a track is playing after the Start tap, the music slider sets its level, every track is paused
  * within 1 s of Mute All and comes back on unmute, and a dusk crossfade starts the night track from a timer. While no
@@ -111,20 +113,18 @@ describe('the audio context comes back after the platform stops it', () => {
     expect(ctx.state, `pageshow (a back-forward cache restore) left the context ${ctx.state}`).toBe('running');
   });
 
-  it('a running context whose clock stopped is restarted on return, and a healthy one is left alone', async () => {
+  it('a context that says it runs while its clock stands still is restarted after a return', async () => {
     const ctx = await enterRunning();
-    const suspendsBefore = ctx.calls.filter((c) => c === 'suspend').length;
-    act(() => { ios.setVisible(false); });
-    act(() => { ios.setVisible(true); });
-    await advance(FROZEN_CLOCK_MS + 100);
-    expect(ctx.calls.filter((c) => c === 'suspend').length, 'a healthy context was restarted on a tab return').toBe(suspendsBefore);
     ctx.freeze();
     expect(await clockMoves(ctx), 'SETUP: freeze() did not stop the clock').toBe(false);
-    act(() => { ios.setVisible(false); });
-    act(() => { ios.setVisible(true); });
+    act(() => ios.pageshow());
     await advance(FROZEN_CLOCK_MS + 100);
     expect(ctx.state).toBe('running');
     expect(await clockMoves(ctx), 'a context reporting running with a stopped clock was not restarted on return').toBe(true);
+    const stops = ctx.calls.filter((c) => c === 'suspend').length;
+    act(() => ios.pageshow());
+    await advance(FROZEN_CLOCK_MS + 100);
+    expect(ctx.calls.filter((c) => c === 'suspend').length, 'a healthy context was restarted').toBe(stops);
   });
 
   it('with music off, a tap still recovers the context, so sound effects do not depend on music', async () => {
@@ -240,38 +240,15 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     const { tracks, day } = await startedAt(1);
     expect(ios.audible(day), `SETUP: ${state(tracks)}`).toBeGreaterThan(0);
     // Chromium under load: a 600 ms timer set by Mute All fired after ~5 s while frames kept coming (a 10x CPU throttle,
-    // music-bus.spec.js). Every timer set from here on runs 5 s late; frames still run on time. The fade's own timer is
-    // told from any other by its delay: the length of the day track's ramp to 0, read from the audio graph.
+    // music-bus.spec.js). Every timer set from here on runs 5 s late; frames still run on time.
     const onTime = globalThis.setTimeout;
-    const delays = [];
-    globalThis.setTimeout = (fn, ms, ...args) => { delays.push(ms ?? 0); return onTime(fn, (ms ?? 0) + 5000, ...args); };
+    globalThis.setTimeout = (fn, ms, ...args) => onTime(fn, (ms ?? 0) + 5000, ...args);
     try {
-      const mutedAt = ios.ctx.currentTime;
       act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(true)));
-      const fadeMs = (day.routedBy.outputs[0].gain.ramps.at(-1).at - mutedAt) * 1000;
-      expect(delays.some((ms) => Math.abs(ms - fadeMs) < 1), `SETUP: no timer of the fade's ${fadeMs} ms was held back, so this case tests no late fade timer: ${JSON.stringify(delays)}`)
-        .toBe(true);
       await advance(1000);
-      expect(playing(tracks), `1 s after Mute All, its timer held back: ${state(tracks)}`).toEqual([]);
+      expect(playing(tracks), `1 s after Mute All, with every timer held back: ${state(tracks)}`).toEqual([]);
     } finally {
       globalThis.setTimeout = onTime;
-    }
-  });
-
-  // The other half of "whichever comes first": a hidden tab runs no frames, so the fade's timer is what pauses the tracks.
-  it('in a hidden tab, which runs no frames, Mute All still pauses every track within 1 s, by its timer', async () => {
-    const { tracks, day } = await startedAt(1);
-    expect(ios.audible(day), `SETUP: ${state(tracks)}`).toBeGreaterThan(0);
-    const onFrame = globalThis.requestAnimationFrame;
-    let asked = 0;
-    globalThis.requestAnimationFrame = () => { asked += 1; return 0; }; // asked for, never run
-    try {
-      act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(true)));
-      expect(asked, 'SETUP: Mute All asked for no frame, so a hidden tab holds back nothing here').toBeGreaterThan(0);
-      await advance(1000);
-      expect(playing(tracks), `1 s after Mute All in a tab that runs no frames: ${state(tracks)}`).toEqual([]);
-    } finally {
-      globalThis.requestAnimationFrame = onFrame;
     }
   });
 
@@ -322,6 +299,127 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     act(() => ios.tap(document.body));
     await advance(2000);
     expect(playing(tracks), `music on again, then a tap: ${state(tracks)}`).toEqual(['day.mp3']);
+  });
+});
+
+describe('the recorded sounds', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('a download that fails is tried again until it comes, and then no more', async () => {
+    const { default: manifest } = await import('../../src/audio/sfxManifest.json');
+    ios = installIosDocument({ device: 'iphone' });
+    const asked = vi.fn(async () => (asked.mock.calls.length < 3 ? { ok: false } : { ok: true, arrayBuffer: async () => new ArrayBuffer(manifest.bytes) }));
+    vi.stubGlobal('fetch', asked);
+    render(createElement(SoundProvider, null, createElement(Probe)));
+    ios.ctx.decodeAudioData = async () => ios.ctx.createBuffer(1, 1, 44100);
+    ios.gesture(() => api.resumeAudio());
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    expect(api.sounds['hurt:pig']?.takes, 'SETUP: a failed download filled the bank').toBeUndefined();
+    await vi.waitFor(() => expect(api.sounds['hurt:pig']?.takes, 'one failed download leaves the creatures dumb all session').toBeTruthy(), { timeout: 60000, interval: 500 });
+    expect(asked).toHaveBeenCalledTimes(3);
+    await advance(120000);
+    ios.gesture(() => api.resumeAudio());
+    await advance(1000);
+    expect(asked, 'the bank came, and is asked for again').toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('a page nobody sees makes no sound', () => {
+  async function inPlay() {
+    const tracks = bootGame('iphone');
+    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
+    await advance(2000);
+    expect(playing(tracks), `SETUP: ${state(tracks)}`).toEqual(['day.mp3']);
+    return tracks;
+  }
+  const leave = () => act(() => ios.setVisible(false));
+  const comeBack = () => act(() => ios.setVisible(true));
+
+  it('another tab, another app or a locked phone stops the music and everything else, and coming back brings both on', async () => {
+    const tracks = await inPlay();
+    leave();
+    expect(playing(tracks), 'a track plays on in a hidden page').toEqual([]);
+    expect(ios.ctx.state, 'the wind, the storm and every effect play on in a hidden page').toBe('suspended');
+    expect(await clockMoves(ios.ctx)).toBe(false);
+    comeBack();
+    expect(playing(tracks), state(tracks)).toEqual(['day.mp3']);
+    expect(await clockMoves(ios.ctx), 'the page came back without its sound').toBe(true);
+    expect(ios.audible(track(tracks, 'day.mp3')), state(tracks)).toBeGreaterThan(0);
+  });
+
+  it('a call that came while the page was hidden does not keep it silent', async () => {
+    const tracks = await inPlay();
+    leave();
+    ios.ctx.interrupt();
+    comeBack();
+    expect(await clockMoves(ios.ctx), 'the context stayed interrupted').toBe(true);
+    expect(playing(tracks)).toEqual(['day.mp3']);
+  });
+
+  it('what changed meanwhile is what plays: one track, the hour\'s own; none when it was muted', async () => {
+    const tracks = await inPlay();
+    leave();
+    act(() => useGameStore.setState({ isDay: false }));
+    act(() => ios.gesture(() => api.resumeAudio())); // the world finished building behind another tab
+    await advance(1000);
+    expect(playing(tracks), 'dusk started a track in a hidden page').toEqual([]);
+    expect(ios.ctx.state, 'the game woke its sound in a hidden page').toBe('suspended');
+    comeBack();
+    await advance(1000);
+    expect(playing(tracks), state(tracks)).toEqual(['night.ogg']);
+    leave();
+    act(() => useGameStore.getState().setMasterMuted(true));
+    comeBack();
+    await advance(1000);
+    expect(playing(tracks), state(tracks)).toEqual([]);
+  });
+
+  it('a heartbeat that ticked on in a hidden page is not saved up and struck all at once on the return', async () => {
+    await inPlay();
+    await vi.waitFor(() => expect(api.sounds.heartbeat, 'SETUP: the synth voices are not in').toBeTruthy());
+    const made = vi.spyOn(ios.ctx, 'createBufferSource');
+    api.playSound('heartbeat');
+    expect(made, 'SETUP: the heartbeat makes no source even in view').toHaveBeenCalledTimes(1);
+    leave();
+    for (let i = 0; i < 60; i++) api.playSound('heartbeat');
+    ios.ctx.slow = 60_000; // iOS may leave it stopped until the next tap
+    comeBack();
+    for (let i = 0; i < 60; i++) { api.playSound('heartbeat'); await advance(500); }
+    expect(made).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page left again before its sound had come back stays silent; shown while it still wakes, it has the hour\'s music', async () => {
+    const tracks = await inPlay();
+    leave();
+    ios.ctx.slow = 200;
+    comeBack();
+    await advance(50);
+    leave();
+    await advance(1000);
+    expect(ios.ctx.state, 'the wind blows on in a page nobody sees').toBe('suspended');
+    comeBack();
+    act(() => useGameStore.setState({ isDay: false }));
+    await advance(1500);
+    expect(await clockMoves(ios.ctx)).toBe(true);
+    expect(playing(tracks), state(tracks)).toEqual(['night.ogg']);
+  });
+});
+
+describe('the soundtrack on a bad line', () => {
+  it('a track whose download broke off plays again once the line is back', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const tracks = bootGame('iphone');
+    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
+    await advance(2000);
+    const day = track(tracks, 'day.mp3');
+    expect(ios.audible(day), `SETUP: ${state(tracks)}`).toBeGreaterThan(0);
+    act(() => day.breakOff());
+    await advance(1000);
+    expect(ios.audible(day), 'SETUP: the broken track still sounds').toBe(0);
+    await advance(20000);
+    expect(ios.audible(day), `the music is gone until a reload: ${state(tracks)}`).toBeGreaterThan(0);
+    expect(playing(tracks)).toEqual(['day.mp3']);
+    vi.restoreAllMocks();
   });
 });
 

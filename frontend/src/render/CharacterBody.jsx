@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Outlines } from './Outlines.jsx';
@@ -15,7 +15,7 @@ import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { recordingOf } from '../motion/recordings.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
-import { RankWear, rankWear } from './RankWear.tsx';
+import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.js';
@@ -123,6 +123,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
   const me = useRef({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0 }).current;

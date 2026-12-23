@@ -5,7 +5,6 @@ import { useGameStore } from '../store/useGameStore';
 import { playerPoint } from '../game/playerPoint.ts';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { sweepExpiredCorpses } from './corpseSweep.ts';
-import { countLiveHostiles } from './hostileCount.ts';
 import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { HEARTH_Y } from '../world/homeAnchor.js';
@@ -200,9 +199,8 @@ export const SpawnerSystem = () => {
       // The creatures the player has come near enough to see go into the Field Guide (game/fieldGuide.js).
       const seen = sightings(store.fieldGuide, mobsQuery.entities, playerX, playerZ);
       if (seen.length) store.noteCreatures(seen, []);
-      // Written only when it changes: the music subscribes to it, and an unchanged write would re-render that provider.
-      const hostiles = countLiveHostiles(mobsQuery.entities);
-      if (store.activeHostilesCount !== hostiles) store.setActiveHostilesCount(hostiles);
+      // Written only when it changes: the music subscribes to it. A load ends the fight of the world before.
+      fightMem.size = store.fightSize;
       const fight = fightSize(fightMem, countHunters(mobsQuery.entities, playerX, playerZ), worldNow());
       if (store.fightSize !== fight) useGameStore.setState({ fightSize: fight });
     }

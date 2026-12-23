@@ -61,7 +61,7 @@ The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.
 
 SOUND EFFECTS
 
-The recorded sound effects, frontend/public/sfx/bank.bin, are mixed from the sounds of earshot 1.0.0
+The recorded sound effects, frontend/src/audio/bank.bin, are mixed from the sounds of earshot 1.0.0
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.
