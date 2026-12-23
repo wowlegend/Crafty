@@ -1,29 +1,33 @@
 #!/bin/sh
-# Seconds, or it gets skipped: lint what is staged, and run the tests that sit beside it or import it by name. A module half
-# the suite imports is left to CI (.github/workflows/ci.yml), which runs every test in minutes on its own machines.
+# Seconds, or it gets skipped: lint what is staged, ask TypeScript what the branch has added (npm run types), and run the
+# tests that sit beside a staged file or import it by name. A module half the suite imports is left to CI
+# (.github/workflows/ci.yml), which runs every test in minutes on its own machines.
 set -u
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
 if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
 # A merge's files were tested where they came from.
 [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && MERGING=1 || MERGING=
-FILES=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR | grep -E '\.(js|jsx|mjs)$')
+FILES=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR | grep -E '\.(jsx?|tsx?|mjs)$')
 [ -z "$FILES" ] && exit 0
 cd "$ROOT/frontend" || exit 1
 # A hook's GIT_DIR must not reach a test that makes a throwaway repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
-npx eslint --no-warn-ignored $FILES || exit 1
+# A checkout from before main brought these has them in package.json only.
+[ -x node_modules/.bin/oxlint ] && [ -x node_modules/.bin/tsc ] || npm install --no-audit --no-fund >/dev/null || exit 1
+npx oxlint $FILES || exit 1
 [ -n "$MERGING" ] && exit 0
+if printf '%s\n' "$FILES" | grep -q '^src/'; then node scripts/dev/types.mjs || exit 1; fi
 TESTS=$(for f in $FILES; do
   case $f in
-    *.test.js | *.test.jsx) echo "$f" ;;
-    *) b=$(basename "$f" | sed 's/\.[a-z]*$//'); git grep -lE "/$b(\.jsx?|\.mjs)?['\"]" -- '*.test.js' '*.test.jsx' ;;
+    *.test.[jt]s | *.test.[jt]sx) echo "$f" ;;
+    *) b=$(basename "$f" | sed 's/\.[a-z]*$//'); git grep -lE "/$b(\.[jt]sx?|\.mjs)?['\"]" -- '*.test.js' '*.test.jsx' '*.test.ts' '*.test.tsx' ;;
   esac
 done | sort -u)
 N=$(printf '%s\n' "$TESTS" | grep -c .)
 [ "$N" -eq 0 ] && exit 0
 if [ "$N" -gt 40 ]; then
-  TESTS=$(printf '%s\n' $FILES | grep '\.test\.jsx\?$')
+  TESTS=$(printf '%s\n' $FILES | grep '\.test\.[jt]sx\?$')
   echo "pre-commit: $N tests import these files; CI runs them. Here: ${TESTS:-none}"
   [ -z "$TESTS" ] && exit 0
 fi

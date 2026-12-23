@@ -32,7 +32,7 @@ export function registerVoices(voices) {
   for (const [name, make] of Object.entries(voices)) {
     if (name in VOICES || name in addedVoices) continue;
     addedVoices[name] = make;
-    if (liveBank) liveBank.sounds[name] = make(liveBank.ctx);
+    if (liveBank && !liveBank.sounds[name]?.takes) liveBank.sounds[name] = make(liveBank.ctx); // a recorded take stays
     added.push(name);
   }
   return added;
