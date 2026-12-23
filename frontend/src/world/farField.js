@@ -113,13 +113,14 @@ export function snapCentre(x, z, step = FAR_RECENTRE) {
  * terrain shader decodes it, then averaged — the colour a tile converges to at distance.
  */
 export function layerMeanLinear(texture) {
+  const linear = Float64Array.from({ length: 256 }, (_, v) => Math.pow(v / 255, 2.2));
   const { width, height, depth, data } = texture.image;
   const n = width * height, per = n * 4, out = [];
   for (let l = 0; l < depth; l++) {
     let r = 0, g = 0, b = 0;
     for (let i = 0; i < n; i++) {
       const o = l * per + i * 4;
-      r += Math.pow(data[o] / 255, 2.2); g += Math.pow(data[o + 1] / 255, 2.2); b += Math.pow(data[o + 2] / 255, 2.2);
+      r += linear[data[o]]; g += linear[data[o + 1]]; b += linear[data[o + 2]];
     }
     out.push([r / n, g / n, b / n]);
   }

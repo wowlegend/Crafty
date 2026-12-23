@@ -17,7 +17,7 @@ import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
-import { openTalents } from './ui/touchTray';
+import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
@@ -129,7 +129,9 @@ function GameApp({ experienceSystem }) {
         // Dev capture mode: keep the menu overlay visible by NOT auto-locking the pointer;
         // the harness drives the menu->explore transition explicitly via the `start` hook.
         if (state.isCaptureMode) return;
-        requestGameLock(state);
+        // On the title nobody has asked to play: a click there a moment before would have it granted, and the game would
+        // start by itself.
+        if (state.gameStarted) requestGameLock(state);
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
@@ -273,13 +275,14 @@ function GameApp({ experienceSystem }) {
     // and reading the live dial back in instead would have latched at 0 forever, because the ON
     // transition had already destroyed it. The store keeps the CHOICE in its own field now.
     const apply = () => useGameStore.getState().applyReducedMotion(mq.matches);
-    if (mq.matches) apply(); // only force on mount when the OS asks for reduced motion
+    // On mount only when the OS asks for it and the player has not said otherwise in Settings (restored above).
+    if (mq.matches && useGameStore.getState().reducedMotionChoice === null) apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, []);
 
   return (
-    <div
+    <div data-app
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
@@ -326,7 +329,7 @@ function GameApp({ experienceSystem }) {
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
           opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
       <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
-        onOpenTalents={() => openTalents(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
+        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid

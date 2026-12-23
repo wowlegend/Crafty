@@ -8,6 +8,9 @@
 /** A firefly's colour: a warm yellow-green, readable on the night key's blue-violet. */
 export const FIREFLY_COLOR = '#C8F07A';
 
+/** What they are on a blood moon's night: embers off a fire nobody lit (linear light over 1, so they still glow small). */
+export const EMBER_MOTE = Object.freeze({ color: '#FF2E12', gain: 1.8, scale: 0.62 });
+
 /** Opacity at full presence. */
 export const FIREFLY_OPACITY = 0.6;
 
@@ -39,6 +42,7 @@ export function moteNearFadeGlsl(d = 'd') {
 
 /** Whether a program three built from the motes' node material fades a mote over MOTE_NEAR. three's node builders write
  *  the two edges as float literals in a smoothstep, in GLSL and in WGSL alike, at whatever precision they print. */
+/** @internal Read by mote-node-material-gates. */
 export function nodeProgramFadesNear(source) {
   const num = (n) => String(n).replace('.', '\\.');
   return new RegExp(`smoothstep\\s*\\(\\s*${num(MOTE_NEAR[0])}\\d*\\s*,\\s*${num(MOTE_NEAR[1])}\\d*`).test(String(source ?? ''));

@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { getInput } from '../../src/input/inputState.js';
+import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
+import { getInput, setActive } from '../../src/input/inputState.js';
 
 // ON TOUCH, A TAP ON A CONTROL REACHES THE CONTROL, WHILE THE WORLD STILL TAKES A TAP ON THE WORLD.
 //
@@ -15,16 +16,16 @@ import { getInput } from '../../src/input/inputState.js';
 //
 // The real App on a touch device, with only the two 3D scenes stubbed. Each control gets a one-finger touchstart and
 // touchend dispatched on it, as p15d of the 2026-10-30 audit did; the reading is whether the game cancelled them. jsdom
-// synthesizes no click, so this does not show a click arriving: the e2e taps (tests/e2e/touch-controls.spec.js, the gear;
-// tests/e2e/death-pointer-lock.spec.js, Respawn) do that in Chromium. The control case is a touch on the world, which the
+// synthesizes no click, so this does not show a click arriving: the e2e taps (tests/e2e/panel-fit.spec.js, the gear;
+// tests/e2e/gameplay-flow.spec.js, Respawn) do that in Chromium. The control case is a touch on the world, which the
 // router must still own and cancel.
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
-function tap(el) {
-  const touch = { identifier: 7, target: el, clientX: 400, clientY: 300, pageX: 400, pageY: 300 };
+function tap(el, x = 400, y = 300) {
+  const touch = { identifier: 7, target: el, clientX: x, clientY: y, pageX: x, pageY: y };
   const mk = (type) => {
     const ev = new Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(ev, 'changedTouches', { value: [touch] });
@@ -45,7 +46,7 @@ function tap(el) {
 afterEach(() => { cleanup(); });
 
 describe('touch on the controls over the live game, through the real App', () => {
-  it('the gear, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
+  it('the bag, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
     Element.prototype.setPointerCapture = function () {};
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
@@ -63,10 +64,18 @@ describe('touch on the controls over the live game, through the real App', () =>
     // PRESENCE: the router is live and owns a touch on the world.
     expect(tap(world), 'a touch on the world was not taken by the move/look router: the instrument cannot see a cancel').toBe(true);
 
-    const gear = await screen.findByTestId('hud-settings');
-    cancelled.gear = tap(gear.querySelector('svg') || gear);
+    const bag = await screen.findByTestId('touch-bag');
+    // The bag acts on the lift and calls its click off itself (input/touchTap.ts), so what is read is the menu opening.
+    // jsdom lays nothing out: every box is the point 0,0.
+    act(() => {
+      tap(bag, 0, 0);
+      cancelled.bag = !useGameStore.getState().showInventory;
+      useGameStore.setState({ showInventory: false }); // before it draws: the panel's chunk is not this gate's subject
+      setActive(true);
+    });
 
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
     await act(async () => { useGameStore.setState({ victoryPending: false }); });
@@ -85,7 +94,7 @@ describe('touch on the controls over the live game, through the real App', () =>
 
     expect(Object.keys(cancelled).length, 'controls checked').toBe(4);
     expect(cancelled, 'controls whose touch the game cancelled, so a finger cannot press them').toEqual({
-      gear: false, keepExploring: false, contextLossPanel: false, respawn: false,
+      bag: false, keepExploring: false, contextLossPanel: false, respawn: false,
     });
     expect(tap(world), 'after the controls, a touch on the world is still the router\'s').toBe(true);
     world.remove();
