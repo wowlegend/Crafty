@@ -101,9 +101,8 @@ const SpatialAudioController = () => {
           sound.setFilter(filterNode);
 
           const soundSource = new THREE.Object3D();
-          if (Array.isArray(position)) soundSource.position.set(...position);
-          else if (position instanceof THREE.Vector3) soundSource.position.copy(position);
-          else if (position && position.x !== undefined) soundSource.position.set(position.x, position.y, position.z);
+          if ('x' in position) soundSource.position.copy(position);
+          else soundSource.position.fromArray(position);
 
           soundSource.add(sound);
           scene.add(soundSource);

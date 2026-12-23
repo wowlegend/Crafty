@@ -128,7 +128,8 @@ const writtenSince = (disk, known) => {
 // The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
 const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
-export const useGameStore = create((set, get) => ({
+/** The store's fields and what may be done to them, as a page starts with them (types: store/gameState.ts). */
+export const firstState = (/** @type {import('./gameState.ts').GameStore['setState']} */ set, /** @type {() => import('./gameState.ts').GameState} */ get) => ({
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
@@ -1509,4 +1510,7 @@ export const useGameStore = create((set, get) => ({
         }
         return ok;
     }
-}));
+});
+
+/** @type {import('./gameState.ts').GameStore} */
+export const useGameStore = create(firstState);
