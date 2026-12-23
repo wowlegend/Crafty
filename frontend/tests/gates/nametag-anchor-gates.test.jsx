@@ -91,7 +91,7 @@ describe('the mounted nametag stands at nametagY', () => {
     await h.unmount();
   });
 
-  it('a rank set after the tag first drew moves the tag on the next frame', async () => {
+  it('a rank set, or a sculpted body drawn, after the tag first drew moves the tag on the next frame', async () => {
     useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
     const e = addMob('zombie', 0);
     const h = await mountR3F(<Nametags />);
@@ -103,6 +103,9 @@ describe('the mounted nametag stands at nametagY', () => {
     const crested = tagOf(h, e)[0].position.y - e.position.y;
     expect(crested, 'the zombie, an ember elite now').toBeCloseTo(nametagY(e), 6);
     expect(crested, 'the crest raised the tag').toBeGreaterThan(plain);
+    e.bodyTop = 1.6;
+    await h.step(1);
+    expect(tagOf(h, e)[0].position.y - e.position.y, 'the tag hangs where the box\'s head was').toBeCloseTo(1.86, 6);
     await h.unmount();
   });
 });

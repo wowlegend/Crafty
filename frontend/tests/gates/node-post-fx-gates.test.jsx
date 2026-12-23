@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
-import { mrt, output as colourOutput, velocity } from 'three/tsl';
+import { mrt, output as colourOutput, velocity, uniform, vec3, vec4 } from 'three/tsl';
+import { HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -21,7 +22,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  buildNodePostChain, disposeChain, brightnessContrastNode, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
   DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
@@ -31,8 +32,10 @@ const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
-const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
-const { skyFrameRef } = await import('../../src/render/mood');
+const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
+const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
+const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
+const { EffectComposerContext } = await import('@react-three/postprocessing');
 
 /**
  * THE POST CHAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
@@ -74,27 +77,46 @@ const nodesOf = (root, test) => {
 
 describe('the composed frame (before SMAA)', () => {
   for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades as postprocessing 6.39 does`, () => {
+    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades by the hour`, () => {
       const b = built[`${lang}-composed`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       const textures = boundTextures(b, 'fragment');
       expect(textures, 'the composed frame reads the world pass and the bloom, and nothing else').toHaveLength(2);
       expect(textures).toContain(chain.world.renderTarget.texture);
-      const f = b.fragment;
-      // HueSaturationEffect at hue 0: each channel pulled off the mean by 1 - 1/(1.001 - s) (or -s), clamped to 1.
-      expect(f).toMatch(branches(U('saturation'), `1\\.0 - \\(\\s*1\\.0 / \\(\\s*1\\.001 - ${U('saturation')}\\s*\\)\\s*\\)`, `- ${U('saturation')}`));
-      expect(f).toMatch(new RegExp(`min\\(\\s*\\(\\s*(\\w+)\\.xyz \\+ \\(\\s*\\(\\s*${V3('\\(\\s*\\(\\s*\\(\\s*\\1\\.xyz\\.x \\+ \\1\\.xyz\\.y\\s*\\) \\+ \\1\\.xyz\\.z\\s*\\) / 3\\.0\\s*\\)')} - \\1\\.xyz\\s*\\) \\* ${V3('\\w+')}\\s*\\)\\s*\\),\\s*${ALL('1\\.0')}\\s*\\)`));
-      // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5, on the
-      // sRGB-encoded colour (its inputColorSpace, so its EffectPass encodes before it and decodes after); then Bloom's
-      // composite adds the bloom to the linear result.
-      expect(f).toMatch(branches(U('contrast'), `1\\.0 / \\(\\s*1\\.0 - ${U('contrast')}\\s*\\)`, `1\\.0 \\+ ${U('contrast')}`));
-      const fnNamed = (body) => f.match(new RegExp(`(\\w+) \\(\\s*(?:vec3 color|color : vec3<f32>)\\s*\\)[^{]*\\{\\s*return ${body}`))?.[1];
-      const encode = fnNamed(`mix\\(\\s*\\(\\s*\\(\\s*pow\\(\\s*color,\\s*${V3('0\\.41666')}\\s*\\) \\* ${V3('1\\.055')}`);
-      const decode = fnNamed(`mix\\(\\s*pow\\(\\s*\\(\\s*\\(\\s*color \\* ${V3('0\\.9478672986')}\\s*\\) \\+ ${V3('0\\.0521327014')}`);
-      expect([encode, decode], 'the sRGB encode and decode are both in the program').toEqual([expect.any(String), expect.any(String)]);
-      expect(f).toMatch(new RegExp(`${decode}\\(\\s*\\(\\s*\\(\\s*\\(\\s*${encode}\\(\\s*min\\([^;]*\\) \\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\)\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
+      // The grade is the hour's: its saturation and contrast are read live.
+      expect(b.fragment).toMatch(new RegExp(U('saturation')));
+      expect(b.fragment).toMatch(new RegExp(U('contrast')));
     });
   }
+
+  // The glow of a fire is added to the graded frame, so a dark pixel the grade makes not-a-number stays black inside it.
+  it('gives the bloom a number to add to, however dark the grade and the pixel, under WebGL', async () => {
+    const grade = MOOD_GRADE.obsidian;
+    // Each channel is graded alone here, so the programs run as arithmetic on plain numbers.
+    const glsl = {
+      vec3: Number, vec4: (v) => v, pow: Math.pow, max: Math.max, min: Math.min,
+      mix: (a, b, t) => a * (1 - t) + b * t, lessThanEqual: (a, b) => a <= b,
+    };
+    const run = (body, scope) => new Function(...Object.keys(scope), body)(...Object.values(scope));
+
+    // What postprocessing's EffectPass does with the live effect: encode, its mainImage, decode (integrateEffect).
+    const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
+    const composer = { passes: [{ effects: [hue, bc] }] };
+    const r = await mountR3F(<EffectComposerContext.Provider value={{ composer }}><MoodGradeDriver /></EffectComposerContext.Provider>);
+    await r.step(2);
+    await r.unmount();
+    const encode = (c) => glsl.mix(c ** 0.41666 * 1.055 - 0.055, c * 12.92, c <= 0.0031308);
+    const decode = (c) => glsl.mix((c * 0.9478672986 + 0.0521327014) ** 2.4, c * 0.0773993808, c <= 0.04045);
+    const effect = bc.getFragmentShader().replace(/uniform float \w+;/g, '').replace(/void mainImage\([^)]*\)\{/, '').replace(/\}\s*$/, '')
+      .replace('vec3 color', 'let color').replace(/\.(rgb|a)\b/g, '');
+    const webgl = (grey, g) => decode(run(`let outputColor;${effect};return outputColor;`, { ...glsl, inputColor: encode(grey), ...g }));
+
+    for (const [name, graded] of Object.entries({ webgl })) {
+      const bright = [0.05, 0.2, 0.6].map((c) => graded(c, grade));
+      expect(bright.every((v, i) => v > 0 && (i === 0 || v > bright[i - 1])), `SETUP: ${name} does not grade a lit pixel: ${bright}`).toBe(true);
+      for (let c = 0; c <= 0.02; c += 0.001) expect(graded(c, grade), `${name}: a pixel of ${c.toFixed(3)}`).toBeGreaterThanOrEqual(0);
+    }
+  });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
     const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'BloomNode');
@@ -109,22 +131,20 @@ describe('the composed frame (before SMAA)', () => {
 
 describe('the output (after SMAA)', () => {
   for (const lang of ['glsl', 'wgsl']) {
-    it(`${lang}: builds with nothing logged, tone maps the anti-aliased frame with Neutral, then vignettes, then sRGB`, () => {
+    it(`${lang}: builds with nothing logged, bends the anti-aliased frame's light to the screen's, then vignettes`, () => {
       const b = built[`${lang}-output`];
       expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
       expect(boundTextures(b, 'fragment'), 'the output reads only the anti-aliased frame').toEqual([aa.getTextureNode().value]);
-      // VignetteEffect, default technique: color *= smoothstep(0.8, offset * 0.799, d * (darkness + offset)), written
-      // with its edges rising, on the tone-mapped colour.
-      expect(b.fragment).toMatch(new RegExp(`\\w+\\(\\s*\\w+\\.xyz,[^;]*\\)\\.xyz \\* ${V3(`\\(\\s*1\\.0 - smoothstep\\(\\s*\\(\\s*${U('vignetteOffset')} \\* 0\\.799\\s*\\),\\s*0\\.8,\\s*\\(\\s*distance\\(\\s*\\w+,\\s*vec2(?:<f32>)?\\(\\s*0\\.5,\\s*0\\.5\\s*\\)\\s*\\) \\* \\(\\s*${U('vignetteDarkness')} \\+ ${U('vignetteOffset')}\\s*\\)\\s*\\)\\s*\\)\\s*\\)`)}`));
+      expect(b.fragment).toMatch(new RegExp(U('vignetteDarkness')));
     });
   }
 
-  it('is SMAA over the composed frame, Neutral tone mapping, and the output transform to sRGB with no second tone map', () => {
+  it('is SMAA over the composed frame, one tone curve, and the output transform to sRGB with no second tone map', () => {
     const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
     expect(nodesOf(aa.textureNode, () => true)).toContain(chain.composed);
     const maps = nodesOf(chain.output, (n) => n.isToneMappingNode || n.constructor.name === 'ToneMappingNode');
-    expect(maps.map((n) => n.getToneMapping())).toEqual([W.NeutralToneMapping]);
+    expect(maps.map((n) => n.getToneMapping())).toEqual([]);
     const [out] = nodesOf(chain.output, (n) => n.isRenderOutputNode || n.constructor.name === 'RenderOutputNode');
     expect([out.getToneMapping(), out.outputColorSpace]).toEqual([W.NoToneMapping, W.SRGBColorSpace]);
   });
@@ -156,7 +176,7 @@ describe('the temporal chain', () => {
 
   it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
     // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
-    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode'));
+    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.isTAAUNode));
     expect(more).toEqual([]);
     expect(aa).toBe(temporalChain.temporal);
     expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
@@ -179,9 +199,10 @@ describe('the temporal chain', () => {
     const t = world.transparentMRT;
     expect(Object.keys(t.outputNodes).sort(), 'a target beyond the world pass\'s own: WebGPU guarantees 32 bytes a pixel').toEqual(Object.keys(world.getMRT().outputNodes).sort());
     expect(t.getBlendMode('output').blending, 'the colour no longer blends as the material says').toBe(W.MaterialBlending);
-    for (const name of ['diffuseColor', 'normal']) {
-      expect(t.getBlendMode(name).blending, `${name} is overwritten by an overlay`).toBe(W.NormalBlending);
-    }
+    expect(t.getBlendMode('normal').blending, 'the normal is overwritten by an overlay').toBe(W.NormalBlending);
+    // The albedo's alpha is the ground's share of sky light: an overlay leaves it, the sea takes it away.
+    const a = t.getBlendMode('diffuseColor');
+    expect([a.blendSrc, a.blendDst, a.blendSrcAlpha, a.blendDstAlpha]).toEqual([W.SrcAlphaFactor, W.OneMinusSrcAlphaFactor, W.ZeroFactor, W.OneMinusSrcAlphaFactor]);
     // Velocity: the ground's motion kept in the colour, the overlay's mask max-blended into the alpha.
     const v = t.getBlendMode('velocity');
     expect([v.blending, v.blendSrc, v.blendDst, v.blendEquation], 'an overlay overwrites the ground\'s motion').toEqual([W.CustomBlending, W.ZeroFactor, W.OneFactor, W.AddEquation]);
@@ -205,7 +226,7 @@ describe('the temporal chain', () => {
   // Upscaling: the world, its ambient-lit frame and the ambient pass are drawn at the render scale, and TAAU rebuilds the
   // frame at the canvas's size, so the jitter it lays on the camera is one INPUT pixel of the scaled frame.
   it('draws the world, the frame TAAU reads and the ambient pass at the render scale, and back to 1', () => {
-    const [aa] = nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode');
+    const [aa] = nodesOf(temporalChain.output, (n) => n.isTAAUNode);
     const input = aa.beautyNode;
     expect(input.isRTTNode, 'TAAU sizes its jitter from a render target: the ambient-lit frame needs one of its own').toBe(true);
     try {
@@ -232,7 +253,7 @@ describe('the temporal chain', () => {
   it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
     expect(chain.temporal).toBeNull();
     expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
-    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TAAUNode')).toEqual([]);
+    expect(nodesOf(chain.output, (n) => n.isTAAUNode)).toEqual([]);
     expect(chain.world.getMRT()).toBeNull();
   });
 });
@@ -424,7 +445,7 @@ describe('the drivers', () => {
     const seen = [];
     driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
     const u = c.uniforms;
-    expect([u.saturation.value, u.brightness.value, u.contrast.value]).toEqual([0.12, -0.03, 0.2]);
+    expect([u.saturation.value, u.contrast.value]).toEqual([0.12, 0.2]);
     expect([seen, c.bloom.strength.value]).toEqual([[BLOOM_BASE], 2.4]);
     driveNodePost(c, { saturation: 0, brightness: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
     expect(seen).toEqual([BLOOM_BASE, 2.4]);
@@ -487,7 +508,7 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
-      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TAAUNode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
+      expect(nodesOf(p.outputNode, (n) => n.isTAAUNode), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();
@@ -502,6 +523,40 @@ describe('the component', () => {
     }
     await h.unmount();
     expect(p.disposed).toBe(true);
+  });
+
+  // Until the chain is up, and while it waits for a shader behind the title, nothing may draw in its place.
+  it('is the only thing that draws', async () => {
+    pipelines.length = 0;
+    const h = await mountR3F(<ChainDrawsAlone />);
+    const own = vi.spyOn(h.three().gl, 'render');
+    await h.step(3);
+    expect(own.mock.calls.length, 'the scene went to the canvas with no chain').toBe(0);
+    h.render(<><ChainDrawsAlone /><NodePostFX withGodRays sunMesh={null} /></>);
+    await h.step(2);
+    expect([pipelines.length, own.mock.calls.length], 'the sun is not up yet').toEqual([0, 0]);
+    const sun = new W.Mesh(new W.SphereGeometry(1), new W.MeshBasicNodeMaterial());
+    h.render(<><ChainDrawsAlone /><NodePostFX withGodRays sunMesh={sun} /></>);
+    await h.step(3);
+    expect(pipelines[0].renders.length).toBeGreaterThan(0);
+    expect([pipelines.length, own.mock.calls.length]).toEqual([1, 0]);
+    await h.unmount();
+  });
+
+  it('writes the world\'s albedo and normal only once a tier shows the ambient light', async () => {
+    pipelines.length = 0;
+    const h = await mountR3F(<ChainDrawsAlone />);
+    Object.assign(h.three().gl, { backend: { isWebGPUBackend: true }, hasFeature: () => true });
+    const targets = async (props) => {
+      h.render(<NodePostFX {...props} />);
+      await h.step();
+      const [world] = nodesOf(pipelines.at(-1).outputNode, (n) => n instanceof WorldAndHandsPassNode);
+      return world.renderTarget.textures.map((t) => t.name).sort();
+    };
+    expect(await targets({ withAmbient: false })).toEqual(['output', 'velocity']);
+    expect(await targets({ withAmbient: true })).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
+    expect(pipelines.map((p) => p.disposed)).toEqual([true, false]);
+    await h.unmount();
   });
 });
 
@@ -541,6 +596,22 @@ describe('the e2e read', () => {
     };
     try { pass.updateBefore({ renderer }); } catch { /* the stub renderer cannot draw; the sizing comes first */ }
     expect([pass.renderTarget.width, pass.renderTarget.height]).toEqual([600, 450]);
+  });
+
+  it('a chain that is replaced leaves nothing it drew into on the GPU', () => {
+    const sun = new W.Mesh(new W.SphereGeometry(1), new W.MeshBasicNodeMaterial());
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), sun, { temporal: true });
+    const freed = [], held = {
+      world: c.world.renderTarget, history: c.temporal._historyRenderTarget, resolve: c.temporal._resolveRenderTarget,
+      'ambient light': c.ambient.pass._ssgiRenderTarget, 'lit frame': c.ambient.input.renderTarget,
+      bloom: c.bloom._renderTargetBright, sun: c.shafts.sunPass.renderTarget, light: c.shafts.light.renderTarget, rays: c.shafts.rays.renderTarget,
+    };
+    for (const [name, target] of Object.entries(held)) target.addEventListener('dispose', () => freed.push(name));
+    for (const [name, own] of [['the sun\'s shape', sun.geometry], ['the sun\'s material', sun.material]]) own.addEventListener('dispose', () => freed.push(name));
+    const pipeline = { disposed: 0, dispose() { this.disposed++; } };
+    disposeChain({ ...c, pipeline });
+    expect(freed.sort()).toEqual(Object.keys(held).sort());
+    expect(pipeline.disposed).toBe(1);
   });
 
   it('a mounted chain counts its build and answers readPostFx and readComposerSize', async () => {

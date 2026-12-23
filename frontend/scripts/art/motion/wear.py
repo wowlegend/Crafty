@@ -78,8 +78,6 @@ class Wearer:
         for k, turns in (lean or {}).items():
             if k in W:
                 W[k] = rot(*turns) @ W[k]
-            else:       # a joint no recording has: a jaw
-                p.rot(k, *turns)
         for ours, _ in SPINE:
             i = b.i(ours)
             par = p.world(b.names[b.parent[i]])[0]
@@ -111,6 +109,12 @@ class Wearer:
             ahead = f.R(S + 'UpLeg') @ np.array([0, 0, 1.0])
             pole = knee / max(np.linalg.norm(knee), 0.04) + ahead * 0.35
             p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995)
+        for k in sorted((k for k in lean or {} if k not in W), key=b.names.index):
+            if k.startswith(('arm', 'fore', 'hand')):   # laid on the arm once the recording's hand has been reached
+                up = p.world(b.names[b.parent[b.i(k)]])[0]
+                p.R[b.i(k)] = up.T @ rot(*lean[k]) @ up @ p.R[b.i(k)]
+            else:       # a joint no recording has: a jaw
+                p.rot(k, *lean[k])
         return p
 
     def both(self, p, hold=1.0):
@@ -164,6 +168,9 @@ class Wearer:
 def grip_path(body, pose, side='R', blade=(0.12, 0.79), scale=1.15):
     """(grip, tip) of what a fist holds, in body space: a weapon's own length, as render/HeldOutside.tsx draws it. A body that
     holds nothing strikes with its hand: from the wrist to the ends of its claws, `blade` metres on."""
+    if side == 'J':
+        R, at = pose.world('head')
+        return at, at + R @ (body.at('jaw') - body.at('head') + [0, 0, blade if isinstance(blade, float) else 0.25])
     R, at = pose.world('hand_' + side)
     if side not in body.fists:
         d = body.at('hand_' + side) - body.at('fore_' + side)

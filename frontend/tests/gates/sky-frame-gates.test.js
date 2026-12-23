@@ -7,7 +7,7 @@ import { sampleScript, makeScriptFrame } from '../../src/render/colourScript.js'
 import { resolveKeyLight, makeKeyLight, moonArcDirection, MOON_NOON } from '../../src/render/keyLight.js';
 import { sunArcDirection } from '../../src/render/sunArc.js';
 import { WEATHER } from '../../src/game/weather.js';
-import { aoFloorColor } from '../../src/world/biomeTable.js';
+
 import { PALETTE } from '../../src/theme/tokens.js';
 import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
 
@@ -30,8 +30,8 @@ import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';
  * sky-readers gate's and the e2e's.
  */
 const COLOURS = ['ambient', 'fog', 'skyTop', 'skyMid', 'skyHorizon', 'hemiSky', 'hemiGround', 'keyColor', 'sunColor', 'glowColor',
-  'fill', 'aoFloor'];
-const SCALARS = ['ambientIntensity', 'hemiIntensity', 'keyIntensity', 'fogDensity', 'fillIntensity', 'stars', 'motes', 'daylight',
+  'aoFloor'];
+const SCALARS = ['ambientIntensity', 'hemiIntensity', 'keyIntensity', 'fogDensity', 'stars', 'motes', 'daylight',
   'glowStrength', 'exposure'];
 const colours = (m, names = COLOURS) => Object.fromEntries(names.flatMap((n) => [[`${n}.r`, m[n].r], [`${n}.g`, m[n].g], [`${n}.b`, m[n].b]]));
 const scalars = (m) => ({ ...Object.fromEntries(SCALARS.map((n) => [n, m[n]])), sat: m.grade.saturation, bright: m.grade.brightness, contrast: m.grade.contrast, keyIsMoon: m.keyIsMoon ? 1 : 0 });
@@ -45,21 +45,12 @@ function scriptFrame(f) {
   return {
     ambient: sc.ambient.color, fog: sc.fog.color, skyTop: dome(sc.sky.top), skyMid: dome(sc.sky.mid), skyHorizon: dome(sc.sky.horizon),
     hemiSky: sc.hemi.sky, hemiGround: sc.hemi.ground, keyColor: k.keyColor, sunColor: sc.sun.color, glowColor: sc.glow.color,
-    fill: new THREE.Color('#FF3B5C'), aoFloor: sc.aoFloor,
+    aoFloor: sc.aoFloor,
     ambientIntensity: sc.ambient.intensity * e, hemiIntensity: sc.hemi.intensity * e, keyIntensity: k.keyIntensity * e,
-    fogDensity: sc.fog.density, fillIntensity: 0, stars: sc.stars, motes: sc.motes, daylight: sc.daylight, glowStrength: sc.glow.strength,
+    fogDensity: sc.fog.density, stars: sc.stars, motes: sc.motes, daylight: sc.daylight, glowStrength: sc.glow.strength,
     exposure: e, grade: sc.grade, keyIsMoon: k.keyIsMoon,
   };
 }
-// The boss state, from the tokens: the obsidian palette, its scalars and grade, the magic-red fill.
-const OB = PALETTE.obsidian, obAo = aoFloorColor([new THREE.Color(OB.skyMid).r, new THREE.Color(OB.skyMid).g, new THREE.Color(OB.skyMid).b]);
-const OBSIDIAN = colours({
-  ambient: new THREE.Color(OB.skyMid), fog: new THREE.Color(OB.fog), skyTop: new THREE.Color(OB.skyTop), skyMid: new THREE.Color(OB.skyMid),
-  skyHorizon: new THREE.Color(OB.skyHorizon), hemiSky: new THREE.Color(OB.skyMid), hemiGround: new THREE.Color(OB.fog),
-  keyColor: new THREE.Color(OB.sun), sunColor: new THREE.Color(OB.sun), glowColor: new THREE.Color(OB.sun),
-  fill: new THREE.Color('#FF3B5C'), aoFloor: new THREE.Color(obAo[0], obAo[1], obAo[2]),
-});
-
 describe('the sky frame: the script under the danger overlays', () => {
   it('night is no longer danger', () => {
     expect(moodTarget({ isDay: false })).toBe(0);
@@ -80,9 +71,15 @@ describe('the sky frame: the script under the danger overlays', () => {
     expect(n).toBe(5);
   });
 
-  it('boss-any-hour: mood 2 colours are obsidian at noon and at midnight', () => {
-    expect(colours(sampleMood(2, 0.25))).toEqual(close(OBSIDIAN));
-    expect(colours(sampleMood(2, 0.75))).toEqual(close(OBSIDIAN));
+  it('boss-any-hour: mood 2 is one light, the lair own, at noon and at midnight', () => {
+    const noon = colours(sampleMood(2, 0.25));
+    expect(colours(sampleMood(2, 0.75))).toEqual(close(noon));
+    expect(noon['fog.r']).toBeCloseTo(new THREE.Color(PALETTE.obsidian.fog).r, 6);
+    // Dread is contrast and colour, not murk: violet from above, ember from below, and a key that still draws the dragon.
+    const m = sampleMood(2, 0.75);
+    expect(m.hemiSky.b).toBeGreaterThan(m.hemiSky.g * 1.5);
+    expect(m.hemiGround.r).toBeGreaterThan(m.hemiGround.b * 2);
+    expect(m.keyIntensity).toBeGreaterThan(1.5);
     const g = sampleMood(2, 0.75).grade, og = MOOD_GRADE.obsidian;
     expect({ s: g.saturation, b: g.brightness, c: g.contrast }).toEqual(close({ s: og.saturation, b: og.brightness, c: og.contrast }));
   });

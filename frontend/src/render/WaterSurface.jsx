@@ -6,7 +6,7 @@ import { realDelta } from '../game/worldClock.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import WaterMapWorker from '../world/waterMap.worker.js?worker';
+import WaterMapWorker from '../world/waterMap.worker.ts?worker';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
 import { getClimateSeed } from '../world/climate.js';
@@ -183,7 +183,8 @@ export function WaterSurface() {
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
-    const under = y < SEA_LEVEL - 0.05;
+    // As the body and the sound have it (Components.jsx): a cave, a room on the sea bed and a storm's trough are dry.
+    const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     for (const [ref, on] of /** @type {const} */ ([[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]])) {
       const m = ref.current;
       if (!m) continue;

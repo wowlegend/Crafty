@@ -6,19 +6,16 @@
 // A site has its own frame: local (x, z) with +z facing the Hearth, turned by quarter turns so its stone stays on the
 // grid. `y` is the height of the land laid flat round it, and `floor` the height its rooms' own h = 0 stands at.
 
-import { isLandmarkChunk } from '../world/landmarks.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { isLandmarkChunk } from '../world/landmarks.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BELL_SITE } from './bell/site.ts';
 import { MIRROR_SITE } from './mirror/site.ts';
 import { TOWER_SITE } from './tower/site.ts';
-import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
+import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import type { BuiltSite, SitePlan } from './types.ts';
 import type { Flat } from '../types/place.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
 
-/** A world's own noise (world/worldNoise.js), which is what tells one world from another. */
-export type Noise = (x: number, z: number) => number;
-/** The land's height at a column before any mission shapes it. */
-export type LandAt = (x: number, z: number) => number;
 /** Where a site's frame stands and how it is turned. */
 type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
 /** Something a site keeps clear of; `apart` when not the usual distance. */
@@ -34,6 +31,10 @@ let seaOf: ((noise2D: Noise, landAt: LandAt) => Neighbour) | null = null;
 /** world/heightAt.js says where the sea lies: { x, z, apart }, `apart` how far from its middle a later site stands. */
 export const keepOffSea = (find: NonNullable<typeof seaOf>) => { seaOf = find; };
 
+/** The name a save records once the chests a mission's land buried have given their things back (missions.js clearGround); a
+ *  new world has them all from the start. */
+export const missionChests = (id: string) => `chests.missions.${id}`;
+export const MISSION_CHESTS = Object.freeze(MISSION_SITES.map((p) => missionChests(p.id)));
 
 /** How far a great stone's level round of bare earth reaches from its middle, and where the land is its own again. */
 export const SEAL_M = 5, SEAL_EASE_M = 9;
@@ -226,17 +227,26 @@ function siteAt(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   return null;
 }
 
+/** How firmly a mission's own ground holds a column against anything else that would shape it: 1 on its flat, 0 past its reach. */
+export function missionHold(noise2D: Noise, wx: number, wz: number, landAt: LandAt): number {
+  const on = siteAt(noise2D, wx, wz, landAt);
+  if (!on || on.plan.sea) return 0;
+  return 1 - smooth01(boxDistance(on.plan.box, on.p.x, on.p.z) / on.plan.blend);
+}
+
 /** Whether a column lies in a mission's bowl: sand there. */
 export function inMissionBowl(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   const on = siteAt(noise2D, wx, wz, landAt);
   return !!on?.plan.bowl && Math.hypot(on.p.x, on.p.z) < on.plan.bowl.rim;
 }
 
-/** Whether a column lies under a mission's great stone: bare earth there. */
-export function underSeal(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
+/** Metres from a column to the middle of the great stone of the mission it lies on, or Infinity. */
+export function sealDistance(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
   const on = siteAt(noise2D, wx, wz, landAt), at = on?.plan.seal;
-  return !!at && Math.hypot(on.p.x - at.x, on.p.z - at.z) < SEAL_M;
+  return at ? Math.hypot(on.p.x - at.x, on.p.z - at.z) : Infinity;
 }
+/** Whether a column lies under one: bare earth there. */
+export const underSeal = (noise2D: Noise, wx: number, wz: number, landAt: LandAt) => sealDistance(noise2D, wx, wz, landAt) < SEAL_M;
 
 /** Whether a mission keeps a column clear of trees: its bowl and what it leads out by. */
 export function missionTreeless(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {

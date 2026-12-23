@@ -37,11 +37,17 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
   });
 
-  it('are staged once on a renderer, however often the post chain is built', () => {
-    const world = {}, three = fake(1);
+  it('are staged once on a renderer, however often the post chain is built, and the world does not go out while one takes over', () => {
+    const world = {}, three = fake(BUILD_MS * 2), land = ['hill', 'trees', 'sky'].map(thing);
     const next = stageDraws(three.renderer, [world], three.now), wrapped = three.renderer._renderObjectDirect;
+    three.frame(world, land);
+    next();
+    three.renderer._currentRenderContext = {}; // the new chain's own targets
     expect(stageDraws(three.renderer, [world], three.now)).toBe(next);
     expect(three.renderer._renderObjectDirect).toBe(wrapped);
+    expect(three.frame(world, [...land, thing('new light')])).toEqual(['hill', 'trees', 'sky', 'new light']);
+    next();
+    expect(three.frame(world, [...land, thing('site')])).toEqual(['hill', 'trees', 'sky']);
   });
 
   it('leaves the full-screen passes and other scenes alone', () => {

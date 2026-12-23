@@ -6,6 +6,7 @@ import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { makeSprings, stepSprings } from './springBones.js';
 import { makeRecorded, stepRecorded } from './recorded.ts';
+import { canCrawl, makeCrawling, stepCrawling } from './crawling.ts';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
 // and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.
@@ -50,7 +51,7 @@ export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS, cli
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
     out.clip = 'windup';
-    out.t = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
+    out.t = windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS);
     return out;
   }
   const sinceStrike = entity.lastAttackTime ? wnow - entity.lastAttackTime : Infinity;
@@ -161,6 +162,7 @@ export function makeCharacterInstance(gltf, motion = null) {
   const ms = (a) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion) : null,
+    crawling: canCrawl(root) ? makeCrawling(root) : null,
     root, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
@@ -224,6 +226,14 @@ export function stepRecordedCharacter(inst, entity, dt, mps, now, wnow) {
   for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
   const dead = stepRecorded(inst.recorded, entity, dt, mps, now, wnow);
   inst.takenWeight = toward(inst.takenWeight, inst.recorded.body.clip ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
+  return dead;
+}
+
+/** The same frame for what goes on six legs or eight (render/crawling.ts). `floorAt` finds its feet the ground. */
+export function stepCrawlingCharacter(inst, entity, dt, now, wnow, floorAt) {
+  for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
+  const dead = stepCrawling(inst.crawling, entity, dt, now, wnow, floorAt);
+  inst.takenWeight = toward(inst.takenWeight, inst.crawling.busy ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
   return dead;
 }
 

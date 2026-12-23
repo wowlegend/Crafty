@@ -96,7 +96,8 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
   function begin(site: ShrineSite & { y?: number | null }) {
     const s = getState();
     const p = near(site);
-    const verdict = canStartHold(s, site, p.x, p.z);
+    // Its holder's life is what counts: the leader may lie dead while a friend stands here.
+    const verdict = canStartHold({ ...s, isAlive: p.alive }, site, p.x, p.z);
     // Only the dragon's refusal is said: the rest are a press at the wrong moment.
     if (!verdict.ok) {
       if (verdict.reason === 'dragon') notify(HOLD_NOTICE.dragon, 'warning');
