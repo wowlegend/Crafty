@@ -4,6 +4,7 @@
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
+import type { Runs } from '../fight/playerFight.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -271,12 +272,14 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
   let landed = false;
 
   if (h?.kind === 'throw') {
+    aim(h.reach);
     const reach = wallAt(_flat, h.reach);
     // The blow is over where the axe turns back; what it does to each it meets goes on until it is in the hand.
     s.power = power;
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
       onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }); else hitDragon(s, useGameStore.getState(), damage, !f.back); },
+      home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
       onTurn: () => GameMethods.powers?.done(landed, power),
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);
@@ -288,15 +291,13 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
   let from = _from;
   if (h?.kind === 'skewer') {
     found = inReach({ kind: 'line', reach: h.reach, width: h.width });
-    show('thrust', 240, { x: _from.x, y: _from.y - 0.1, z: _from.z, dx: _flat.x, dz: _flat.z, r: h.reach, color: trailOf(s) });
+    if (!noMonsters) show('thrust', 240, { x: _from.x, y: _from.y - 0.1, z: _from.z, dx: _flat.x, dz: _flat.z, r: h.reach, color: trailOf(s) });
   } else if (h?.kind === 'quake') {
     _at.copy(_flat).multiplyScalar(h.ahead).add(_from);
-    const radius = h.radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
+    const radius = quakeOf(s, h.radius);
     found = inReach({ kind: 'ring', x: _at.x, z: _at.z, radius });
     from = _at;
-    show('quake', 700, { x: _at.x, y: _from.y - 1.2, z: _at.z, r: radius, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
-    store.playSpatialSound?.('slam', [_at.x, _at.y, _at.z], 1.3, 40);
-    store.triggerCameraShake?.(1.7);
+    if (!noMonsters) { showQuake(s, _at.x, _from.y - 1.2, _at.z, radius); store.triggerCameraShake?.(1.7); }
   } else {
     found = inReach({ kind: 'cone', reach: h ? h.reach : s.moves.reach, arcRad: h ? h.arcRad : s.shape.arcRad });
     if (h?.kind === 'whirl') show('whirl', 420, { x: _from.x, y: _from.y - 0.35, z: _from.z, r: h.reach, color: trailOf(s) });
@@ -349,6 +350,37 @@ export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noM
   return 'met';
 }
 
+/** Turns `_flat` a little, to whoever stands nearest the way it goes. */
+function aim(reach: number) {
+  let least = 0.24, to: Mob | null = null;
+  for (const e of mobsQuery.entities as Iterable<Mob>) {
+    const dx = e.position.x - _from.x, dz = e.position.z - _from.z, d = Math.hypot(dx, dz);
+    if (!isHostile(e) || !(e.health > 0) || d < 0.5 || d > reach) continue;
+    const off = Math.acos(Math.min(1, (dx * _flat.x + dz * _flat.z) / d));
+    if (off < least) { least = off; to = e; }
+  }
+  if (to) _flat.set(to.position.x - _from.x, 0, to.position.z - _from.z).normalize();
+}
+
+const quakeOf = (s: Strike, radius: number) => radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
+function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
+  show('quake', 700, { x, y, z, r, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
+  useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
+}
+
+/** The blade of a great blow is at the end of its way, at `at` going `way`: a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
+export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }): Runs | null {
+  const h = s.heavy;
+  if (h?.kind === 'skewer') {
+    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: h.reach - 1.4, color: trailOf(s) });
+    return { ring: false, far: h.reach - 1, wide: h.width, share: 0.8, toss: 0 };
+  }
+  if (h?.kind !== 'quake') return null;
+  const far = quakeOf(s, h.radius), floor = useGameStore.getState().getMobFloor?.(at.x, at.z, at.y + 0.6) ?? at.y;
+  showQuake(s, at.x, Math.max(floor, at.y - 1.5), at.z, far);
+  return { ring: true, far, wide: 0, share: 0.7, toss: s.moves.art === 'upheaval' ? 2.6 : 1.1 };
+}
+
 /** The player's own blade met `e` (fight/playerFight.ts): `base` of damage and the weapon's art. Says whether it could be hurt. */
 export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: { x: number; z: number }): boolean {
   const damage = artDamage(s.moves.art, e, base), hostile = isHostile(e), store = useGameStore.getState();
@@ -374,12 +406,10 @@ export function bladeOnDragon(s: Strike, base: number, great: boolean): boolean 
 
 /**
  * Once a swing of the player's own blade, as its edge goes live: the dragon, a bell, a friend, and the arts that reach past the blade.
- * 'taken' where nothing is left for the blade: a power took the blow, or it is none a blade could land, a thrown axe or a hammer's
- * quake, and has landed whole here.
+ * 'taken' where nothing is left for the blade: a power took the blow, or the axe has left the hand.
  */
 export function bladeSwings(s: Strike, stance: Stance): Landing {
-  const kind = s.heavy?.kind;
-  if (kind === 'throw' || kind === 'quake' || kind === 'skewer') { landStrike(s, stance); return 'taken'; }
+  if (s.heavy?.kind === 'throw') { landStrike(s, stance); return 'taken'; }
   return landStrike(s, stance, true);
 }
 

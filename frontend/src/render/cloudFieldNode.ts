@@ -5,6 +5,7 @@ import {
 import * as THREE from 'three';
 import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/webgpu';
 import type { Float, PerChannel, Vec2, Vec3 } from '../types/nodes.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 
 // The field of clouds: where they stand and how tall (a tiling map of heaped blobs), and the billows that roughen them (a
@@ -123,6 +124,7 @@ function once(size: number, type: THREE.TextureDataType, make: () => Node) {
   });
   target.texture.colorSpace = THREE.NoColorSpace;
   let drawn = false;
+  onGraphicsBack(() => { drawn = false; });
   return {
     target,
     draw(renderer: WebGPURenderer) {

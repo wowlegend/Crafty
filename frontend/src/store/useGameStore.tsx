@@ -254,6 +254,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
 
     isWebGLContextLost: false,
+    graphicsReturning: false,
+    setGraphicsReturning: (returning) => set({ graphicsReturning: returning }),
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)

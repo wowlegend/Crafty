@@ -168,6 +168,24 @@ export function villageWalls(ground: Ground, top: number) {
   return out;
 }
 
+/** From here up a house is roof and beams, metres over its foot: over any head that walks in it. */
+const EAVES_M = 2.2;
+/** The village's roofs, in the world, as one shape: what a camera behind the hero must not go through, and what a glider lands on. */
+export function villageRoofs(models: Models, ground: Ground, top: number): THREE.BufferGeometry | null {
+  const at: number[] = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const { kind, matrix } of villageThings(ground, top)) {
+    const far = kind in HUB_WALLS && kind !== 'watchtower' ? models[kind]?.far : null, p = far?.getAttribute('position');
+    if (!far || !p) continue;
+    const n = far.index?.count ?? p.count;
+    for (let i = 0; i + 2 < n; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, far.index ? far.index.getX(i + k) : i + k);
+      if (Math.min(v[0].y, v[1].y, v[2].y) < EAVES_M) continue;
+      for (const q of v) { q.applyMatrix4(matrix); at.push(q.x, q.y, q.z); }
+    }
+  }
+  return at.length ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)) : null;
+}
+
 /** Between these heights over the stone a house is a wall to a monster's feet: from more than a step under it, so a cellar
  *  dug below is open, to lower than every roof. A wall that a body steps over or walks under is none. */
 export const WALL_FOOT_M = -1, WALL_TOP_M = 3;

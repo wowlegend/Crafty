@@ -350,6 +350,7 @@ interface Takes {
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
   setLocale: [locale: string];
   setIsWebGLContextLost: [lost: boolean];
+  setGraphicsReturning: [returning: boolean];
   setTerrainWorker: [worker: LandWorker | null];
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];

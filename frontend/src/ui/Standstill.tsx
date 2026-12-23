@@ -3,11 +3,11 @@ import { Button } from './primitives/index.js';
 import { cn } from './primitives/cn.js';
 import { onTap } from '../input/touchTap.ts';
 
-/** The game has stopped and one press starts it again: the mouse let go, the picture lost, the world saved elsewhere. The
+/** The game has stopped, and one press starts it again unless it does so by itself (no `action`): the mouse let go, the picture lost, the world saved elsewhere. The
  *  Hearth, what happened, and the button; `onPress` on the whole screen makes all of it the button. `solid` hides a world
  *  that is no longer drawn or no longer kept; `late` waits a moment before it shows. */
 export function Standstill({ title, text, action, onPress, onAction, solid = false, late = false, role = 'dialog', testId, actionTestId }: {
-  title?: string; text?: string; action: string; onPress?: () => void; onAction?: () => void; solid?: boolean; late?: boolean;
+  title?: string; text?: string; action?: string; onPress?: () => void; onAction?: () => void; solid?: boolean; late?: boolean;
   role?: 'dialog' | 'alertdialog'; testId?: string; actionTestId?: string;
 }) {
   return (
@@ -15,7 +15,7 @@ export function Standstill({ title, text, action, onPress, onAction, solid = fal
       <Flame className="standstill-fire" />
       {title && <h2>{title}</h2>}
       {text && <p>{text}</p>}
-      <Button size="lg" onClick={onAction} data-testid={actionTestId}>{action}</Button>
+      {action && <Button size="lg" onClick={onAction} data-testid={actionTestId}>{action}</Button>}
     </div>
   );
 }
