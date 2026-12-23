@@ -29,5 +29,5 @@ export function gameIsUp(s, active) {
  * @param {boolean} active getInput().active
  */
 export function isInputLive(s, active) {
-  return gameIsUp(s, active) && !s?.missionShot;
+  return gameIsUp(s, active) && !s?.missionShot && !s?.journey;
 }
