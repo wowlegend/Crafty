@@ -127,7 +127,7 @@ async function main() {
       for (const s of r.said) console.log(`       ${s}`);
       if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
       r.picture = await shoot(leg.name);
-      if (r.ok) { if (has('keep-going')) await keepGood(); continue; }
+      if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(); continue; }
       if (!has('keep-going')) break;
       const why = good ? await backToGood() : 'nothing was saved yet';
       if (why) { console.log(`       and could not go on: ${why}`); break; }

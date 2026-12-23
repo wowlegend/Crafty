@@ -87,15 +87,15 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Getting nowhere: jump, then go round, further each time. What anyone does at a ledge or a wall. */
   function unstick(p) {
     const t = now();
-    if (!from || t - fromAt > 5000) { from = { x: p.x, z: p.z }; fromAt = t; return; }
+    if (!from || t - fromAt > 5000) { from = p; fromAt = t; return; }
     if (t - fromAt < 450) return;
-    const d = far(p, from);
+    const d = far(p, from) + Math.abs(p.y - from.y); // a ladder is a way too
     if (d > 2.2) tries = 0;
     else if (d < 0.5 && !(aside && t < aside.until)) {
       tries += 1; tally.jumps += 1;
       aside = { until: t + (tries > 1 ? 350 * Math.min(tries, 12) : 300), s: tries > 1 ? (tries % 6 < 3 ? 1 : -1) : 0, f: tries % 5 === 4 ? -1 : 1 };
     }
-    from = { x: p.x, z: p.z }; fromAt = t;
+    from = p; fromAt = t;
   }
   const still = () => { hands.move(); hands.jump(false); from = null; tries = 0; aside = null; };
 
