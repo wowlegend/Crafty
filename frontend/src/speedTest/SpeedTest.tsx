@@ -100,16 +100,14 @@ function Result({ result: r, again, onLeave, onAgain }: { result: SpeedResult | 
         <h1>{verdict(t, r)}</h1>
         <p>{[r.stoppedAt ? t('speed.stopped') : heat(t, r), r.lost.length > 0 && (r.stoppedAt?.endsWith(GONE) ? t('speed.lost.gone') : t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length }))].filter(Boolean).join(' ')}</p>
       </header>
-      <div>
-        <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
-        {!!r.opening?.stutters && <p className="speed-opening">{t(r.opening.stutters === 1 ? 'speed.opening.one' : 'speed.opening.many', { s: r.opening.seconds, n: r.opening.stutters, ms: r.opening.longest })}</p>}
-      </div>
+      <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
       <section className="speed-parts">
         {r.parts.length > 0 && <>
           <h2>{t('speed.parts')}<small>{r.whole ? t('speed.parts.note', { lo: r.whole[0].toFixed(1), hi: r.whole[1].toFixed(1) }) : ''}</small></h2>
           <ul>{r.parts.filter((p) => p.ms >= 0.1).map((p) => <li key={p.part} data-guess={!sure(p, r.whole) || undefined}><span>{t(`speed.part.${p.part}`)}</span><i><i style={{ transform: `scaleX(${Math.max(0, p.ms) / most})` }} /></i><b>{p.ms.toFixed(1)}</b></li>)}</ul>
         </>}
         {r.tiers.length > 0 && <p className="speed-tiers">{r.tiers.map((x) => <span key={x.tier} data-now={x.tier === r.tier || undefined}>{t(`speed.tier.${x.tier}`)} <b>{x.card === null ? t('speed.tier.lost') : t('speed.ms', { ms: x.card.toFixed(1) })}</b></span>)}</p>}
+        {!!r.opening?.stutters && <p className="speed-opening">{t(r.opening.stutters === 1 ? 'speed.opening.one' : 'speed.opening.many', { s: r.opening.seconds, n: r.opening.stutters, ms: r.opening.longest })}</p>}
         <p className="speed-device">{r.device.name} · {r.device.browser} · {r.api.split(' ')[0]} · {t(`speed.tier.${r.tier}`)} · {r.canvas.join(' \u00D7 ')} · {r.build}</p>
       </section>
       {copied === 'byHand' && <textarea ref={text} readOnly value={said} aria-label={t('speed.copyBy.hand')} />}
