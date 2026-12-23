@@ -45,7 +45,17 @@ def paint(P, N, scale, out, dark=None, cream=None, horn=None, ivory=None, moss=0
     tone = tone + 0.09 * noise(Q, 0.10, 2, 15) * (1 - soft) + 0.26 * knob + 0.09 * grain - 0.13 * pit - 0.10 * on * step(0.75, 1.0, q) * step(1.35, 1.0, f / size)
     col = ramp(np.clip(tone, 0.03, 0.97), CORAL)
     under = np.clip(cream, 0, 1)
-    col = mix(col, ramp(np.clip(0.62 + 0.2 * mid + 0.14 * big + 0.08 * fine - 0.2 * pit, 0, 1), CREAM), under)
+    # Beneath, the shell is pale, but freckled, cracked into scales and stained where it rubs.
+    fs, fs2, ks = cells(W, 0.85, 16)
+    scale_line = np.exp(-((fs2 - fs) / 0.07) ** 2) * step(-0.1, 0.4, mid + 0.3 * big)
+    fr, _, kr = cells(Q, 0.17, 17)
+    freckle = step(0.30, 0.16, fr) * step(0.35, 0.7, kr + 0.5 * mid)
+    pale = 0.60 + 0.30 * mid + 0.24 * big + 0.12 * fine - 0.2 * pit + 0.12 * (ks - 0.5) - 0.34 * scale_line
+    pale = ramp(np.clip(pale, 0, 1), CREAM)
+    pale = mix(pale, lin('#d9532e'), 0.65 * freckle)
+    pale = mix(pale, lin('#e8703c'), 0.55 * step(0.0, 0.7, noise(W, 1.9, 4, 18) + 0.1))
+    relief = relief + under * (0.035 * (ks - 0.5) - 0.035 * scale_line - 0.010 * freckle)
+    col = mix(col, pale, under)
     # The rose where cream meets coral.
     col = mix(col, lin('#f08a52'), 0.75 * (under * (1 - under) * 4) ** 0.8)
     rough = 0.36 + 0.1 * mid + 0.08 * fine - 0.05 * knob + 0.12 * under
@@ -455,10 +465,10 @@ def face(atlas, form):
     for e in eyes:
         d = np.hypot(x - e[0], (y - e[1]) * 1.05)
         side = np.sign(e[0])
-        rimlift = 0.55 * np.exp(-((d - 1.75) / 0.42) ** 2)
-        brow = bump(e[0] - side * 0.3, e[1] + 1.45 + 0.16 * 0, 2.9, 0.75, 1.2, 0.85)
+        rimlift = 0.42 * np.exp(-((d - 1.85) / 0.5) ** 2)
+        brow = bump(e[0] - side * 0.3, e[1] + 1.45 + 0.16 * 0, 2.9, 0.25, 1.2, 0.85)
         push(rimlift + brow)
-        push(-1.15 * step(1.62, 1.25, d))
+        push(-1.15 * step(1.80, 1.15, d))
         dark = np.maximum(dark, step(1.62, 1.35, d))
     # Nothing of it stands over the sand while it sleeps, but the tops of the brows.
     top = 0.02 + 0.35 * np.exp(-((np.abs(x) - 6.6) / 1.9) ** 2)
@@ -484,7 +494,7 @@ def face(atlas, form):
         dark = np.maximum(dark, crease * 0.9)
     P[..., 1] = np.minimum(P[..., 1], top)
     # Toward the arms it lies down on the rim's own line, and over the first of its plates.
-    P = P0 + (P - P0) * step(33.4, 28.5, np.abs(a) / D)[None, :, None]
+    P = P0 + (P - P0) * (step(33.4, 28.5, np.abs(a) / D)[None, :] * step(1.0, 0.90, s))[..., None]  # and on the belly behind
     up = np.clip(0.95 + 0.62 * (y + 0.3), -1, 1)
     cream = step(-2.5, -4.4, y + 0.5 * noise(P, 1.7, 3, 82)) * 0.9 * (1 - np.clip(dark, 0, 1))
     N = normals(P)
@@ -492,7 +502,7 @@ def face(atlas, form):
     color = color * (1 - 0.8 * np.clip(mouth, 0, 1))[..., None]
     color, relief, rough = spill(P, np.clip(top - y, 0, 9) * 0.8 + 0.5 * np.clip(dark, 0, 1) + 0.25 * np.exp(-((np.abs(x) - 6.6) / 2.2) ** 2), color, relief, rough)
     ao = np.clip(1 - 5 * np.clip(cavity(relief, [5, 16]), 0, 1), 0.35, 1) * (1 - 0.6 * np.clip(dark, 0, 1))
-    return patch(atlas, 'face', P, np.linspace(0, H - 1, 27).round(), np.linspace(0, W - 1, 73).round(), relief, color.astype(np.float32), ao, rough, smooth=(4, 4), name='face')
+    return patch(atlas, 'face', P, np.linspace(0, H - 1, 30).round(), np.linspace(0, W - 1, 87).round(), relief, color.astype(np.float32), ao, rough, smooth=(4, 4), name='face')
 
 
 def mouthparts(atlas, form):
@@ -532,7 +542,7 @@ def mouthparts(atlas, form):
         up = unit(out * 0.263 - np.array([0, 0.965, 0]))  # the belly's own slope there
         x = unit(np.cross(up, out))
         M = np.stack([x, up, np.cross(x, up)], -1)
-        rows.append([*(p + up * 0.42), np.arctan2(M[0, 2], M[2, 2]), np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[1, 0], M[1, 1]), 0.94, 0.9, 0.94, 1, 1, 1])
+        rows.append([*(p + up * 0.36), np.arctan2(M[0, 2], M[2, 2]), np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[1, 0], M[1, 1]), 0.94, 0.5, 0.94, 1, 1, 1])
     ringed.at = rows
     parts.append(ringed)
     # A lid: the upper half of a shell round the eye, turned about x by the bone; the lower one is the same, turned over.

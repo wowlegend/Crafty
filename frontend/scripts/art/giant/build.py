@@ -1,13 +1,17 @@
 """Build the giant: its meshes, its pictures and src/missions/giant/solids.ts, all from src/missions/giant/plan.ts.
 
-    /path/to/bpy/bin/python -I frontend/scripts/art/giant/build.py [--quick] [--out DIR]     (needs numpy, scipy, pillow, gcc, Node 24)
+    CRAFTY_LIBRARY=<folder> python3 -I frontend/scripts/art/giant/build.py [--quick] [--out DIR]     (numpy, scipy, pillow, gcc, Node 24)
 
-`--quick` draws the pictures at half size. CRAFTY_LIBRARY names the folder of the surface library (NOTICE says what is taken from
-it), NODE24 the node that runs pack.mjs. See it with preview.mjs."""
+80 seconds; `--quick` draws the pictures at half size in 30. The same input gives the same bytes. CRAFTY_LIBRARY is the surface
+library (textures/ and leaves/; NOTICE says what is taken from it), NODE24 a node that runs .ts. See it with preview.mjs.
+
+kit.py is the bench (noise, the patch that is both mesh and picture, atlases), crab.py the animal, land.py the ground, props.py
+what stands on it, leaf.py the green, glow.py what gives light, scene.py where everything goes, pack.mjs the file."""
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,7 +25,7 @@ import scene  # noqa: E402
 from shellform import Form  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NODE = os.environ.get('NODE24', '/opt/node24/bin/node')
+NODE = os.environ.get('NODE24', 'node')
 
 
 def solids(rows):
@@ -41,7 +45,9 @@ def main():
     quick = '--quick' in sys.argv
     out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.join(HERE, '../../../src/missions/giant/model')
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-    tmp = os.environ.get('GIANT_TMP', '/tmp/crab/parts')
+    tmp = os.path.join(tempfile.gettempdir(), 'crafty-giant-parts')
+    if not os.path.isdir(os.path.join(kit.LIB, 'textures')):
+        sys.exit('CRAFTY_LIBRARY must name the folder of the surface library')
     plan = json.loads(subprocess.check_output([NODE, os.path.join(HERE, 'numbers.mjs')]))
     q = 0.5 if quick else 1.0
     t0 = time.time()
@@ -78,7 +84,7 @@ def main():
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')
     half = (int(1024 * q),) * 2
-    total = chitin.save(out, quality=(80, 78, 70), sizes={'orm': half}) + ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
+    total = chitin.save(out, quality=(79, 73, 70), sizes={'orm': half}) + ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
     kit.save_parts(parts, tmp, {})
     solids(hill.solids)
     subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)

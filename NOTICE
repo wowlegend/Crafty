@@ -36,6 +36,12 @@ The Duskhound (frontend/src/render/models/mob-duskhound.glb) is made from the wo
 and keyed its walk and run again. CC0 asks for no credit; it is given anyway.
 
 
+The giant crab and the island on its back (frontend/src/missions/giant/model/) are Crafty's own, sculpted and painted by
+frontend/scripts/art/giant/. Its pictures have worked into them, coloured and lit again:
+  surfaces from ambientCG (https://ambientcg.com), CC0 1.0: Grass005, Ground080, Ground093C, Planks023A, Rock030, Rock061
+  the leaves deltoid, frond and fan of the npm package webgpu-trees 0.5.4, whose authors give them under CC0 1.0
+CC0 asks for no credit; it is given anyway.
+
 ICONS
 
 The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.

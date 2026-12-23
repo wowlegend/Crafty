@@ -9,9 +9,9 @@ const EYE = 1.7;
 /** Where each view stands. `up` is how high the giant's rim is over the sand; the camera is in the world (sand at 0), or on the
  *  giant when `on` names the outline's radius and angle in degrees; `to` likewise. */
 const VIEWS = {
-  hero: { up: 9, eye: [6, EYE, 66], to: [1.5, 15.5, 0], fov: 64 },
+  hero: { up: 9, eye: [7, EYE, 71], to: [1.0, 14.6, 0], fov: 63 },
   front: { up: 9, eye: [0, EYE, 60], to: [0, 9, 0], fov: 60 },
-  side: { up: 9, eye: [64, 5, 26], to: [0, 10, 0], fov: 60 },
+  side: { up: 9, eye: [70, 4, 30], to: [2, 14.5, 7], fov: 66 },
   back: { up: 9, eye: [-40, 6, -58], to: [0, 10, 0], fov: 60 },
   high: { up: 9, eye: [48, 46, 60], to: [0, 9, 0], fov: 48 },
   face: { up: 9, eye: [6, 4, 44], to: [0, 7.5, 24], fov: 55 },
@@ -34,9 +34,9 @@ const VIEWS = {
   hollowTop: { up: 9, eye: [9, 33, 9], to: [0, 24, 0], fov: 50, crown: 1 },
   joint: { up: 9, eye: [33, 9, 44], to: [25, 12, 30], fov: 50 },
   palm: { up: 9, eye: [-26, 9, 60], to: [-21, 5, 40], fov: 55 },
-  asleep: { up: 0, eye: [22, EYE + 1, 104], to: [0, 7, 0], fov: 55 },
+  asleep: { up: 0, eye: [16, EYE, 79], to: [0, 8.5, 0], fov: 48 },
   asleepNear: { up: 0, eye: [14, EYE, 46], to: [2, 6, 10], fov: 70 },
-  night: { up: 9, eye: [6, EYE, 66], to: [1.5, 15.5, 0], fov: 64, time: 0.75, state: 'bare', heat: 0.6 },
+  night: { up: 9, eye: [7, EYE, 71], to: [1.0, 14.6, 0], fov: 63, time: 0.75, state: 'bare', heat: 0.6 },
   nightCrown: { up: 9, on: [6.6, 40], look: [0.5, 215, 17.6], fov: 75, time: 0.75, state: 'bare' },
 };
 

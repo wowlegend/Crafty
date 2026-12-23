@@ -11,7 +11,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.environ.get('CRAFTY_LIBRARY', '/mnt/project-files/crafty-tools/library')
+LIB = os.environ.get('CRAFTY_LIBRARY', '')  # the surface library's folder: textures/ and leaves/ (NOTICE says what they are)
 D = np.pi / 180
 
 
