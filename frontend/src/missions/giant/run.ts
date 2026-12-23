@@ -252,8 +252,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (m.on || m.r > 27.3 || m.q.y > 0) return;
     let belly = -2.2;
     for (let i = 1; i < BELLY.length; i++) { const [r0, y0] = BELLY[i - 1]!, [r1, y1] = BELLY[i]!; if (m.r <= r0 && m.r >= r1) belly = y1 + (y0 - y1) * ((m.r - r1) / (r0 - r1)); }
-    // From the sand under them: a jump is not the belly coming down.
-    const room = belly - Math.min(m.q.y, onBody({ ...m.feet, y: 0 }).y), falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
+    // From the sand under them: a jump is not the belly coming down. Only one whose own waist is past it is in the shell, however they came there.
+    const room = belly - (m.q.y > belly - 1 ? m.q.y : Math.min(m.q.y, onBody({ ...m.feet, y: 0 }).y)), falls = (f.act === 'stomp' && s > BEAT.stomp.hit - 0.32 && s < BEAT.stomp.hit + 0.4) || (f.act === 'topple' && s < BEAT.topple.down + 0.3);
     if (room > 2.15 && !falls) return;
     const o = outward(m), d = Math.hypot(m.feet.x - pose.x, m.feet.z - pose.z);
     if (f.act === 'stomp' && s > BEAT.stomp.hit - 0.1 && s < BEAT.stomp.hit + 0.4 && begun !== swept) { swept = begun; hurt(HURT.crush, 'crush', pose); }
