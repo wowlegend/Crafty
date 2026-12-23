@@ -35,16 +35,16 @@ jobs:
   measure:
     name: play perf (${{ matrix.what }})
     # A push measures only when its last commit asks for it, since the Macs are few and a waiting run cannot be taken back.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]') || github.event.label.name == 'speed-test'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure') || github.event.label.name == 'speed-test'
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
     # But where a frame goes is asked for by itself: it holds the game still, and waits for nobody.
-    concurrency: { group: "${{ matrix.what == 'split' && 'mac-split' || 'mac-measure' }}", queue: max }
+    concurrency: { group: "${{ contains(fromJSON('["split","stops"]'), matrix.what) && 'mac-split' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || '["split"]') }}
+        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || (contains(github.event.head_commit.message, '[measure stops]') && '["stops"]') || '["split"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,9 +57,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: contains(fromJSON('["passes","profile","card","busy","begin","test","split"]'), matrix.what)
+        if: contains(fromJSON('["passes","profile","card","busy","begin","test","split","stops"]'), matrix.what)
         env:
-          CRAFTY_READABLE: ${{ (matrix.what == 'profile' || matrix.what == 'split') && '1' || '' }}
+          CRAFTY_READABLE: ${{ contains(fromJSON('["profile","split","stops"]'), matrix.what) && '1' || '' }}
         run: npm run build
       - name: The start, before and after in turn
         if: matrix.what == 'start'
@@ -110,6 +110,13 @@ jobs:
             node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
             node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
           done
+      - name: What stops the game in its first seconds
+        if: matrix.what == 'stops'
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 20
+          for title in 2 12; do node scripts/perf/stops.mjs --title $title; done
+          node scripts/perf/stops.mjs --title 12 --tier high
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
