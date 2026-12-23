@@ -11,6 +11,10 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
 
 - **Logic** (`*.test.ts`, vitest, seconds): rules, numbers, state, workers, saves. Most tests belong here. Drive the real
   module and step the real loop (`tests/gates/_r3f.jsx`, a stepped clock) rather than mocking it.
+- **Two players** (`tests/net/two-players.test.js`, vitest): anything a friend does, sees, wins or could break. `twoPlayers()`
+  (`tests/_support/twoPlayers.js`) is a host and a friend, each with its own copy of the game, over the real protocol; set the
+  delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
+  fixed is a `known(...)` case with its reason: fix the bug and it goes red until you make it a plain `it`.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. `full.yml` runs them all on main on a real GPU. A
   landing waits only for the two in `ci.yml` (the game boots, plays, saves): they are the whole wait, so add none.
 
