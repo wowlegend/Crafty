@@ -3,6 +3,7 @@
 // modifier. They leave out a talent that moves the same key (Wide Snare adds to snareArc, game/talentTree.js).
 import { relicByName } from '../game/relics.ts';
 import { foldVerbMods, VERB_BASE } from '../game/verbMods.js';
+import type { Vars } from '../i18n/i18n.ts';
 
 /** Roman numerals for the tiers a relic can reach (game/relics.js RELIC_MAX_TIER). */
 export const TIER_NUMERAL = Object.freeze(['', 'I', 'II', 'III']);
@@ -17,7 +18,7 @@ const WORDS: Readonly<Record<Verb, Readonly<{ all: string; [n: number]: string }
 });
 
 /** What relic `name` does at `tier`, through `t`; '' for a name no relic has. */
-export function relicEffectText(t: (key: string, vars?: Record<string, unknown>) => string, name: string, tier: number) {
+export function relicEffectText(t: (key: string, vars?: Vars) => string, name: string, tier: number) {
   const relic = relicByName(name);
   if (relic?.power) return t(`relic.power.${relic.power}`, { n: relic.n[Math.min(relic.n.length, Math.max(1, tier)) - 1] });
   const words = relic && WORDS[relic.verb];

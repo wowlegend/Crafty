@@ -97,7 +97,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
-              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: held.name })}</p>
+              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: held.name ?? '' })}</p>
             )}
           </div>
           {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => goToWorld({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}

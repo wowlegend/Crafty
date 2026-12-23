@@ -2,7 +2,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { STRINGS } from './strings.js';
 import type { CoopLine } from '../net/ui/coopStrings.ts';
 
-type Vars = Readonly<Record<string, unknown>>;
+/** What stands in a line's `{braces}`. A name that is null would be read out as "null". */
+export type Vars = Readonly<Record<string, string | number>>;
 type Tables = Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
 /** The friends' lines are named by their own table: a 'coop.' key it does not hold is an error. */
 type Line<K extends string> = [Exclude<Extract<K, `coop.${string}`>, CoopLine>] extends [never] ? K : CoopLine;

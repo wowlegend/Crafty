@@ -5,6 +5,7 @@ import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
 import type { GameMethods } from '../GameMethods.ts';
 import type { DenyKind } from '../ui/denyToast.ts';
+import type { Vars } from '../i18n/i18n.ts';
 import type { missionKit } from './kit.ts';
 import type { Sunstone } from './sunstone.ts';
 
@@ -104,7 +105,7 @@ export interface MissionRun {
 /** A boss that can be fought again, in its own place. */
 export interface Rematch {
   /** Its name, a line key or one with its vars. */
-  readonly name: string | { key: string; vars?: Record<string, unknown> };
+  readonly name: string | { key: string; vars?: Vars };
   /** Where its stone stands, or null while there is no ground there. */
   at(): Point | null;
   /** Whether it is up now. */
