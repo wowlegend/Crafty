@@ -7,7 +7,8 @@ import { makeRecorded, sideOf, stepRecorded } from '../../src/render/recorded.ts
 import { movesOf, skeleton } from './_bodies.js';
 import { WARDEN } from '../../src/missions/bell/warden.ts';
 
-const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet|boss|creature)/.test(f)).map((f) => f.slice(0, -4));
+// A settler never strikes: folk.test.js has theirs.
+const BODIES = readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((f) => /^(mob|pet|boss|creature)/.test(f) && !/settler/.test(f)).map((f) => f.slice(0, -4));
 const DT = 1 / 60;
 
 describe.each(BODIES)('%s', (name) => {
