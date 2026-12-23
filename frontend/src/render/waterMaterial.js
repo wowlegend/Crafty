@@ -216,13 +216,13 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const flecks = plain ? slopeOf(b) : mix(fleck(o0, 0.13), fleck(o0.add(1), 0.61), of);
     // A low sun or moon is caught by every steeper ripple between it and the eye, so its path runs in to your feet.
     const low = float(1).sub(smoothstep(0.06, 0.42, water.keyDir.y)).toVar();
-    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)).mul(low.mul(1.5).add(1)));
+    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)).mul(low.mul(0.5).add(1)));
     const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
     const H = normalize(V.add(water.keyDir));
-    const spark = smoothstep(0.9965, 0.9992, dot(glintN, H)).toVar();
+    const spark = smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H)).toVar();
     const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), mix(220, 70, low));
     const sunUp = smoothstep(-0.02, 0.08, water.keyDir.y);
-    lit.addAssign(water.keyColor.mul(spark.mul(1.5).add(sheen.mul(0.35))).mul(sunUp).mul(smoothstep(0.02, 0.4, depth)));
+    lit.addAssign(water.keyColor.mul(spark.mul(low.mul(1.1).add(1.5)).add(sheen.mul(low.mul(0.25).add(0.35)))).mul(sunUp).mul(smoothstep(0.02, 0.4, depth)));
 
     // FOAM. One lace at two sizes; each kind of foam only says how much of it shows.
     const drift = fromWind(vec2(t.mul(0.05), 0));
