@@ -23,7 +23,7 @@ Each line cost a player something once. Change one when you have a better way, a
   reads goes through `t()`. `node scripts/visual/ui-eyes.mjs` shoots every screen at every size in both languages.
 
 **The loop**
-- The order of steps in Player's `useFrame` (`Components.jsx`) matters: early returns for capture, death and the void decide
+- The order of steps in Player's `useFrame` (`Components.tsx`) matters: early returns for capture, death and the void decide
   what still ticks. No test holds the order, so prove a split by playing it.
 - What changes every frame lives in a ref, the store or an entity, never in `useState`: each change would redraw the tree.
 - Per-frame code allocates nothing, and pools are capped and tier-gated. Aim a frame-cost cut with the `[e2e-frame]` lines

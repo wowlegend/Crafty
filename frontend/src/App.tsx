@@ -1,51 +1,52 @@
 import { useShallow } from 'zustand/react/shallow';
-import { loadTouchStrings } from './i18n/i18n.js';
+import { loadTouchStrings } from './i18n/i18n.ts';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
-import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
-import { useSimpleExperience } from './SimpleExperienceSystem';
-import { GameSystemsProvider, useGameSystems } from './GameSystems';
-import { useGameStore } from './store/useGameStore';
-import { selectHudState } from './store/hudState.js';
-import { isCaptureMode } from './devtest/captureMode';
-import { useQuestSystem, useTreasureChests } from './QuestSystem';
-import { useBossSystem } from './world/bossSystem';
-import { useSurvivalMode } from './world/survivalSystem';
-import { useEmberAccrual } from './world/accrualHooks';
+import { SoundProvider, useSounds, useGameSounds } from './SoundManager.tsx';
+import { useSimpleExperience } from './SimpleExperienceSystem.tsx';
+import { GameSystemsProvider, useGameSystems } from './GameSystems.tsx';
+import { useGameStore } from './store/useGameStore.tsx';
+import { selectHudState } from './store/hudState.ts';
+import type { GameState } from './store/gameState.ts';
+import { isCaptureMode } from './devtest/captureMode.ts';
+import { useQuestSystem, useTreasureChests } from './QuestSystem.tsx';
+import { useBossSystem } from './world/bossSystem.ts';
+import { useSurvivalMode } from './world/survivalSystem.ts';
+import { useEmberAccrual } from './world/accrualHooks.ts';
 
-import { useInputManager } from './InputManager';
-import { setActive, getInput } from './input/inputState';
-import { isInputLive } from './input/inputLive.js';
-import { useActiveInput } from './input/useActiveInput';
-import TouchSlot from './ui/TouchSlot.jsx';
-import { isTouchDevice } from './input/touchDevice';
-import { GameScene, HUD } from './ui/lazyScene.js';
-import { MenuSystem } from './MenuSystem';
-import { Waking } from './ui/title/Waking.jsx';
-import { MotionProvider } from './ui/MotionProvider.jsx';
-import { prefetchPanels } from './ui/panels/lazyPanels.js';
-import { initSettingsPersistence } from './game/settingsPersist.js';
+import { useInputManager } from './InputManager.tsx';
+import { setActive, getInput } from './input/inputState.ts';
+import { isInputLive } from './input/inputLive.ts';
+import { useActiveInput } from './input/useActiveInput.ts';
+import TouchSlot from './ui/TouchSlot.tsx';
+import { isTouchDevice } from './input/touchDevice.ts';
+import { GameScene, HUD } from './ui/lazyScene.ts';
+import { MenuSystem } from './MenuSystem.tsx';
+import { Waking } from './ui/title/Waking.tsx';
+import { MotionProvider } from './ui/MotionProvider.tsx';
+import { prefetchPanels } from './ui/panels/lazyPanels.ts';
+import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
-import { readPrologueEligible } from './game/prologueFlags.js';
-import { loadNight } from './night/nightLoader.js';
-import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
-import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
-import { selectTier, readDeviceSignals } from './render/quality';
-import { installAutosave } from './game/autosave';
-import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
-import { sessionStore } from './game/worldSwitch.js';
-import { useDayNightClock } from './game/useDayNightClock';
-import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock } from './input/pointerLock.js';
-import { leadsWorld } from './net/role.js';
+import { readPrologueEligible } from './game/prologueFlags.ts';
+import { loadNight } from './night/nightLoader.ts';
+import { ContextLossPanel } from './ui/ContextLossPanel.tsx';
+import { SlotConflictPanel } from './ui/SlotConflictPanel.tsx';
+import { selectTier, readDeviceSignals } from './render/quality.ts';
+import { installAutosave } from './game/autosave.ts';
+import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
+import { sessionStore } from './game/worldSwitch.ts';
+import { useDayNightClock } from './game/useDayNightClock.ts';
+import { shouldOpenPauseOnUnlock } from './ui/panelState.ts';
+import { requestGameLock } from './input/pointerLock.ts';
+import { leadsWorld } from './net/role.ts';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
 const DebugOverlay = import.meta.env.DEV
-  ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
+  ? lazy(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
 
-const CoopLayer = lazy(() => import('./net/ui/CoopLayer.jsx').then((m) => ({ default: m.CoopLayer })));
+const CoopLayer = lazy(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
 
@@ -53,7 +54,7 @@ function App() {
   // Load the panel chunk once the page has settled (ui/panels/lazyPanels.js), so the first panel a player opens is
   // normally already here. On idle, not at mount: boot is busy streaming the world.
   useEffect(() => {
-    const ric = window.requestIdleCallback;
+    const ric = window.requestIdleCallback as typeof window.requestIdleCallback | undefined; // Safari has none
     const id = ric ? ric(prefetchPanels, { timeout: 8000 }) : setTimeout(prefetchPanels, 4000);
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
   }, []);
@@ -80,7 +81,7 @@ function GameAppWrapper() {
 const COLD_HEARTH_AT_BOOT = readPrologueEligible();
 if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
-function GameApp({ experienceSystem }) {
+function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof useSimpleExperience> }) {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
   // Capture-only HUD suppression (character-studio shots). Default false in gameplay.
@@ -112,7 +113,7 @@ function GameApp({ experienceSystem }) {
     if (!isWorldBuilt || !gameState.gameStarted || useGameStore.getState().isCaptureMode || !leadsWorld()) return;
     try {
       if (localStorage.getItem('crafty_onboarded')) return;
-      const say = (line, type) => useGameStore.getState().addNotification?.(line, type);
+      const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
       // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
       // meets the cold Hearth; Old Pike's first line sends the player to it, and the compass marks it.
       if (COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false) {
@@ -212,7 +213,7 @@ function GameApp({ experienceSystem }) {
   useEffect(() => {
     let live = true;
     if (import.meta.env.DEV) {
-      import('./devtest/devBridge.js').then(({ installDevBridge }) => {
+      import('./devtest/devBridge.ts').then(({ installDevBridge }) => {
         if (live) installDevBridge();
       });
     }
@@ -222,7 +223,7 @@ function GameApp({ experienceSystem }) {
   // Swallow the benign ResizeObserver loop errors some browsers emit (a harmless warning, not a real
   // error) so they don't spam the console or trip an error overlay.
   useEffect(() => {
-    const handleResizeError = (e) => {
+    const handleResizeError = (e: ErrorEvent) => {
       if (e.message === 'ResizeObserver loop limit exceeded' ||
         e.message === 'ResizeObserver loop completed with undelivered notifications.') {
         e.stopImmediatePropagation();
@@ -242,10 +243,10 @@ function GameApp({ experienceSystem }) {
     // Windows raises the menu at the button's release: a right click has by then opened its chest and given the pointer
     // back, and the menu came up over the panel. Whether it was the game's click is known at the press.
     let pressedInPlay = false;
-    const handleMouseDown = (e) => {
+    const handleMouseDown = (e: MouseEvent) => {
       if (e.button === 2) pressedInPlay = isInputLive(useGameStore.getState(), getInput().active);
     };
-    const handleContextMenu = (e) => {
+    const handleContextMenu = (e: MouseEvent) => {
       if (pressedInPlay || getInput().active) e.preventDefault();
       pressedInPlay = false;
     };

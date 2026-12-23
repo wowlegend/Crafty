@@ -73,7 +73,7 @@ export type AddNotification = <K extends string>(message: string extends K ? K :
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
 /** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
-export type Pressed = Verb | 'ship' | 'fish';
+export type Pressed = Verb | 'none' | 'ship' | 'fish' | 'guard';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */

@@ -21,7 +21,7 @@ interface Capsule { halfHeight: number; radius: number }
 /** Where a respawn rises: a light, its floor where it has one. */
 export type Anchor = Flat & { y?: number };
 /** The spawn's ground this frame, or that it waits. */
-export interface SpawnGround { groundY: number | null; retry: boolean; incFails: boolean; blind?: boolean }
+export type SpawnGround = { groundY: null; retry: true; incFails: true } | { groundY: number; retry: false; incFails: boolean; blind?: boolean };
 interface Ref<T> { current: T }
 
 export const SPAWN_FREEZE_Y = 120;      // hold in the sky until the world builds / on void-fall

@@ -63,10 +63,9 @@ npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`.
 (`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
 also turns on the commit hook (it lints, type-checks and tests what a commit touches, in seconds).
 
-**A new file in `src/` is TypeScript** (`.ts`, or `.tsx` with markup): strict, imports written with the real extension, types
-for what crosses the file's edge and inference inside. Files move from JavaScript one at a time, and `./x.js` still finds
-an `x.ts`; do not move one another PR has open. `npm run types` (2 seconds, in the hook and in `lint`) fails only on what
-your branch adds, in either language.
+**The game is TypeScript**, strict (`.ts`, or `.tsx` with markup): imports written with the real extension (an old `./x.js` still
+finds its `x.ts`), types for what crosses the file's edge and inference inside. `npm run types` (3 seconds, in the hook and in
+`lint`) says nothing on main, so whatever it says is yours.
 
 **Read the rule file before your first edit in its area.** Cloud sessions never load these by themselves:
 

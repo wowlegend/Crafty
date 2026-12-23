@@ -46,6 +46,7 @@ export const UI_OWNED_SELECTOR = 'button, [role="button"], [aria-modal="true"], 
  * `#text` node has no `closest`. Either must read as "not owned" (route it) rather than throw inside a
  * `touchstart` handler, where an exception would strand the whole move/look system for the session.
  */
-export function ownsTouch(node: Element | null | undefined): boolean {
+export function ownsTouch(target: EventTarget | null | undefined): boolean {
+  const node = target as Element | null | undefined;
   return !!(node && typeof node.closest === 'function' && node.closest(UI_OWNED_SELECTOR));
 }
