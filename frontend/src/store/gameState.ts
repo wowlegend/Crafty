@@ -9,6 +9,7 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
+import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
@@ -90,7 +91,7 @@ interface Filled {
   resumeSpawn: Point | null;
 
   // The ground
-  terrainWorker: Worker | null;
+  terrainWorker: LandWorker | null;
   worldBlocks: Map<string, number>;
   /** The loaded chunks' keys, 'x_z'. */
   getGeneratedChunks: Published<() => Set<string>>;
