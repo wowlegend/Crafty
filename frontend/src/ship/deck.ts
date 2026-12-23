@@ -13,6 +13,8 @@ const STRIDE = 0.55;
 /** Over the rail by this much, a foot is past it. */
 const PAST = 0.05;
 const BOW_STOP = -8.1;
+/** How far along her the rail takes to come down from one deck to the next. */
+const SWEEP = 1.3;
 
 const inGap = (z: number) => z > RAIL.gapZ[0] + R && z < RAIL.gapZ[1] - R;
 /** The crow's nest: its floor, and how far out from the mast it reaches. */
@@ -43,10 +45,13 @@ function blocked(x: number, y: number, z: number) {
   return false;
 }
 
-/** Whether feet at (x, y, z) are held in by her bulwarks. */
+/** Whether feet at (x, y, z) are held in by her bulwarks. They sweep down from a high deck to a low one, so whoever drops
+ *  off the end of the quarterdeck is still inside them. */
 const railed = (x: number, y: number, z: number) => {
   const deck: number | null = deckAt(Math.sign(x) * Math.min(Math.abs(x), halfBeam(z) - 0.02), z);
-  return deck !== null && y < deck + RAIL.height + PAST && !inGap(z);
+  if (deck === null || inGap(z)) return false;
+  const high = Math.max(deck, z > DECK.quarterZ - SWEEP ? DECK.quarter : 0, z < DECK.foreZ + SWEEP ? DECK.fore : 0);
+  return y < high + RAIL.height + PAST;
 };
 
 /**

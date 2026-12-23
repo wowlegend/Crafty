@@ -87,7 +87,7 @@ export function findSea(noise2D, landAt) {
       const steps = Math.ceil(Math.hypot(cove.x, cove.z) / 20);
       let water = 0;
       for (let i = 2; i < steps; i++) if (noise2D(cove.x * (i / steps) * 0.0011, cove.z * (i / steps) * 0.0011) < WET) water++;
-      cost += water > 0 ? 40 + water * 8 : 0;
+      cost += water > 0 ? 160 + water * 8 : 0;
       for (const [lx, lz] of [[0, 500], [-60, 510], [60, 510], [0, 560]]) {
         const p = toWorld(at, lx, lz);
         const h = landAt(p.x, p.z);
