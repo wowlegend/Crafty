@@ -15,7 +15,7 @@ describe('the order', () => {
     ]);
   });
   it('a walk through all six: only the giver offers, takes and hands in; the story ends told', () => {
-    const world = { litShrines: [], bossDefeated: false };
+    const world = { litShrines: [], bossDefeated: false, hearthLit: true, hearthFlame: 1 };
     let s = fresh();
     for (let i = 0; i < BEATS.length; i++) {
       const beat = BEATS[i];
