@@ -14,6 +14,7 @@ import {
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
 import { sureWorker } from '../utils/sureWorker.ts';
+import { dataCopy, letGo } from '../render/letGo.ts';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import { cloths } from './farLandMaps.js';
@@ -40,6 +41,12 @@ const even = (...v: number[]) => { const d = new Uint8Array(4 * 4 * 4 * GROUND_L
 const colours: N = texture(arrayOf(even(137, 137, 137, 128), 4, true));
 const details: N = texture(arrayOf(even(128, 128, 170, 255), 4, false));
 
+interface Sheets { colour: Uint8Array<ArrayBuffer>; detail: Uint8Array<ArrayBuffer> }
+const readSheets = () => new Promise<Sheets>((done, failed) => {
+  const worker = sureWorker(() => new SheetWorker());
+  worker.onmessage = ({ data }: MessageEvent) => { worker.terminate(); if (data.error) failed(data.error); else done(data); };
+  worker.postMessage(null);
+});
 let asked = false;
 let since = Infinity;
 /** Fetch the pictures, once. */
@@ -47,15 +54,12 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  const worker = sureWorker(() => new SheetWorker());
-  worker.onmessage = ({ data }: MessageEvent) => {
-    worker.terminate();
-    if (data.error) { console.warn('ground pictures:', data.error); return; }
-    colours.value = arrayOf(data.colour, GROUND_TEXELS, true);
-    details.value = arrayOf(data.detail, GROUND_TEXELS, false);
+  readSheets().then((sheets) => {
+    const laidOut = (name: keyof Sheets) => { const t = arrayOf(sheets[name], GROUND_TEXELS, name === 'colour'); return letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]])); };
+    colours.value = laidOut('colour');
+    details.value = laidOut('detail');
     since = performance.now();
-  };
-  worker.postMessage(null);
+  }, (error) => console.warn('ground pictures:', error));
 }
 /** 0 while the pictures are away, rising to 1 as they are laid. The first frame that asks fetches them. */
 export const laid: N = uniform(0).onFrameUpdate(() => {
