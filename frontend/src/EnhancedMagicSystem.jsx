@@ -13,7 +13,7 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
+import { bossCombat, spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
 import { net } from './net/role.js';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
@@ -42,10 +42,10 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 
 // An imbued impact asks for its zone with the imbue's verb numbers (game/verbMods.js): how many hostiles it leaps to
 // (imbueChain) and how wide it paints (zoneRadiusMult).
-function requestImbuedZone(projectile) {
+function requestImbuedZone(projectile, at = projectile.position) {
   const mods = useGameStore.getState().getVerbMods();
   // On the ground under where it met something, which may be a monster's chest.
-  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const { x, y, z } = at, s = useGameStore.getState();
   const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
   const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
   requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
@@ -463,7 +463,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
-            if (projectile.imbueKind) requestImbuedZone(projectile);
+            // A bolt bursts up to 6 m from its middle, further than a zone is wide: under it, while it is down to be reached.
+            if (projectile.imbueKind) requestImbuedZone(projectile, bossCombat.airborne ? undefined : bossCombat.position);
             createSpellImpact(projectile.position, projectile.type);
             store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;

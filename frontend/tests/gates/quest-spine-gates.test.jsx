@@ -126,10 +126,13 @@ describe('the beats that stand on the world', () => {
     act(() => useGameStore.getState().lightShrine('4_5'));
     expect(record().done).toBe(true);
   });
-  it('the siege beat is met at dawn; the captain beat when the siege breaks', () => {
-    useGameStore.setState({ questSpine: { index: 2, accepted: true, done: false } });
+  it('the siege beat is met at a dawn the Hearth burns to; the captain beat when the siege breaks', () => {
+    useGameStore.setState({ questSpine: { index: 2, accepted: true, done: false }, hearthLit: true, hearthFlame: 0 });
     busEmit(EVENTS.siegeBroken, 1, 7);
     expect(record().done, 'a broken siege met the dawn beat').toBe(false);
+    busEmit(EVENTS.dawn, 1, 0);
+    expect(record().done, 'Wren thanked them for a fire that went out').toBe(false);
+    useGameStore.setState({ hearthFlame: 0.25 });
     busEmit(EVENTS.dawn, 1, 0);
     expect(record().done).toBe(true);
     useGameStore.setState({ questSpine: { index: 4, accepted: true, done: false } });

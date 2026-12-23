@@ -138,11 +138,12 @@ describe('the dragon body held clip', () => {
   it('dies over everything, holding the last frame of its death once it has played', () => {
     const rec = createBossCombat();
     rec.staggerUntil = 9000;
+    rec.dyingAt = 500;
     const out = makeDragonPose();
-    dragonPose(rec, makeDragonMemory(), 1000, 0, 0, 0, DT, out, 500);
+    dragonPose(rec, makeDragonMemory(), 1000, 0, 0, 0, DT, out);
     expect(out.held).toBe('death');
     expect(out.t).toBeCloseTo(0.5, 3);
-    dragonPose(rec, makeDragonMemory(), 9000, 0, 0, 0, DT, out, 500);
+    dragonPose(rec, makeDragonMemory(), 9000, 0, 0, 0, DT, out);
     expect(out.t).toBeCloseTo(DRAGON_CLIP_S.death, 3);
   });
 });

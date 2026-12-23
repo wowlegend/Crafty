@@ -9,6 +9,7 @@ import { STAGGER_MS, riposteDamage } from './perfectDodge.js';
 import { isPlayerSource } from '../combat/damageSource.js';
 import { isPointInCone } from '../combat/cone.js';
 import { worldNow } from './worldClock.js';
+import { players } from '../net/players.ts';
 
 /** The dragon's id wherever an entity id is expected (CombatSystem.damageMob routes it to damageBoss). */
 export const BOSS_TARGET_ID = 'shadow-dragon';
@@ -98,6 +99,23 @@ export function resetBossCombat(rec) {
 
 /** The game's record: render/BossEntity.jsx writes it every frame of a fight and resets it when it unmounts. */
 export const bossCombat = createBossCombat();
+
+/** Where it woke, its lair in play (world/bossSystem.js wakeAt), and how far from there it fights: a player who has gone
+ *  further, or has fallen, is not followed. `y` is below any ground: over the den it flies at the land's own height. */
+export const den = { x: 0, y: -Infinity, z: 0 };
+export const FIGHT_M = 100;
+
+/** The living player it fights: of those within FIGHT_M of its den, the nearest to (x, z). Null when nobody is there, or
+ *  nobody whose page is in sight. */
+export function dragonPrey(x = den.x, z = den.z) {
+  let prey = null, near = Infinity;
+  for (const p of players()) {
+    if (!p.alive || p.away || Math.hypot(p.x - den.x, p.z - den.z) > FIGHT_M) continue;
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < near) { near = d; prey = p; }
+  }
+  return prey;
+}
 
 const fighting = (rec) => rec.active && rec.health > 0;
 
