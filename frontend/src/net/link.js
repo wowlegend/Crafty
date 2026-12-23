@@ -111,6 +111,11 @@ function connection(iceServers) {
   const safe = pc.createDataChannel('safe', { negotiated: true, id: 0 });
   const fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
   const link = makeLink({ safe, fast, end: () => pc.close() });
+  /** What the wire itself says, for the browser spec: a page too busy to hear its messages looks like a slow network. */
+  link.wire = async () => {
+    const pair = [...(await pc.getStats()).values()].find((r) => r.type === 'candidate-pair' && r.nominated);
+    return { ms: Math.round((pair?.currentRoundTripTime ?? 0) * 1000), waiting: [safe.bufferedAmount, fast.bufferedAmount] };
+  };
   pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') link.close(); });
   return { pc, link };
 }
