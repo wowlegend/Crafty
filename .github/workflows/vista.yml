@@ -40,3 +40,34 @@ jobs:
           (cd ../vista-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "vista pictures for $GITHUB_SHA")
           git push origin "$commit:refs/vista/$GITHUB_SHA"
+
+  # What the thick grass costs inside the game: the same two places with it, with the plain grass and with none, in turn within one page.
+  game:
+    if: contains(github.event.head_commit.message, '[game]')
+    concurrency: { group: mac-measure, queue: max } # perf.yml says why
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run build
+      - shell: bash --noprofile --norc {0}
+        run: |
+          mkdir -p ../vista-out; sleep 30; uptime
+          for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --size 2560x1600 --only grass --shots ../vista-out; done
+          node scripts/perf/play-perf.mjs --tier high --size 2560x1600 --only walk --busy --passes --label thick --search grass=thick
+      - name: Publish the pictures
+        if: always()
+        run: |
+          shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
+          git read-tree --empty
+          (cd ../vista-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "game pictures for $GITHUB_SHA")
+          git push origin "$commit:refs/vista/game-$GITHUB_SHA"

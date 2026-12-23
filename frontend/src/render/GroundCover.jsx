@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
@@ -13,6 +13,7 @@ import { TIERS } from './quality.js';
 import { Meadow } from './Meadow.jsx';
 import { CoverProps } from './CoverProps.jsx';
 import { PlainProps } from './PlainProps.jsx';
+import { SwardView, swardShows } from './sward/SwardView.tsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.js), drawn from the loaded chunks' cover tiles
 // (world/coverTile.js), and everything else (render/CoverProps.jsx). One lazy chunk, mounted once the world streams.
@@ -54,7 +55,8 @@ const _m = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
 const counts = new Int32Array(LEVELS.length);
 
-function Grass({ map }) {
+function Grass({ map, thick }) {
+  const [reach, setReach] = useState(0);
   const tier = useGameStore((s) => s.qualityTier);
   const row = (TIERS[tier] || TIERS.low).grass;
   const material = useMemo(() => materials.grass(map.textures), [map]);
@@ -64,10 +66,12 @@ function Grass({ map }) {
   useEffect(() => () => material.dispose(), [material]);
   useFrame(({ camera }, frameDelta) => {
     map.sync(loadedCover);
+    const from = swardShows() ? reach : 0;
     const { u, slots, eye } = material.userData;
     eye.value.copy(camera.position);
     u.near.value = row.near;
     u.end.value = row.end;
+    u.from.value = from;
     const { playerPosition, playerRigidBodyRef } = useGameStore.getState();
     // The body itself: the store's position is rounded to whole metres, and the grass would part in jumps.
     const player = playerRigidBodyRef?.current?.translation() ?? playerPosition;
@@ -84,7 +88,7 @@ function Grass({ map }) {
     camera.updateMatrixWorld();
     _frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const { x, z } = camera.position;
-    choosePatches({ x, z, end: row.end, frustum: _frustum, map, out, counts });
+    choosePatches({ x, z, end: row.end, from: from * 0.7, frustum: _frustum, map, out, counts });
     for (let l = 0; l < meshes.length; l++) {
       const { geometry } = meshes[l];
       const n = shown ? counts[l] : 0;
@@ -97,8 +101,11 @@ function Grass({ map }) {
       a.needsUpdate = true;
     }
   });
-  return meshes.map((m) => <primitive key={m.name} object={m} />);
+  return <>{thick && <SwardView bodies={material.userData.slots} onReady={setReach} />}{meshes.map((m) => <primitive key={m.name} object={m} />)}</>;
 }
+
+/** `?grass=thick`: the meadow's own grass near the eye (render/sward), until it is better than what it replaces everywhere. */
+const thick = () => new URLSearchParams(globalThis.location?.search ?? '').get('grass') === 'thick' || globalThis.__thickGrass === true;
 
 export default function GroundCover() {
   useEffect(() => {
@@ -108,7 +115,7 @@ export default function GroundCover() {
   if (!materials) return <><Meadow shown={isShown} /><PlainProps /></>;
   return (
     <>
-      <Grass map={coverMap} />
+      <Grass map={coverMap} thick={thick()} />
       <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} />
     </>
   );

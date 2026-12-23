@@ -30,7 +30,7 @@ const hash2 = (p) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.
 export function createGrassNodeMaterial(textures) {
   const read = coverReader(textures);
   const slots = Array.from({ length: BEND_SLOTS + WAKE }, () => new THREE.Vector4(BEND_IDLE, BEND_IDLE, BEND_IDLE, 1));
-  const u = { near: uniform(12), end: uniform(72) };
+  const u = { near: uniform(12), end: uniform(72), from: uniform(0) };
   const bodies = uniformArray(slots, 'vec4');
 
   const place = Fn(() => {
@@ -55,7 +55,9 @@ export function createGrassNodeMaterial(textures) {
     // A blade sinks away over the last quarter of its share, however small the share has become.
     const thin = clamp(float(1).sub(rank.div(max(share, 1e-3))).mul(4).add(select(d.lessThan(u.near), float(1), float(0))), 0, 1);
     const edge = float(1).sub(smoothstep(u.end.mul(0.8), u.end, d.add(blade.mul(4))));
-    const grow = stands.mul(thin).mul(edge).mul(smoothstep(0.25, 0.9, d)).toVar();
+    // Near the eye another grass may stand (render/sward): this one rises where that one sinks.
+    const begins = smoothstep(u.from.mul(0.7), u.from.mul(0.95).add(0.01), d);
+    const grow = stands.mul(thin).mul(edge).mul(smoothstep(0.25, 0.9, d)).mul(begins).toVar();
     // What a meadow is made of besides blades: here and there, thicker in some stretches than in others, a tall thin stem
     // with a seed head; and low down, the broad short leaves of clover and plantain.
     const field = sin(xz.x.mul(0.083).add(sin(xz.y.mul(0.061)).mul(2.1))).mul(sin(xz.y.mul(0.097).add(sin(xz.x.mul(0.047)).mul(1.7)))).toVar();

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes] [--busy]
-//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight,grass] [--passes] [--busy]
+//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--search <what=else>] [--shots <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -17,6 +17,9 @@
 //
 // FIGHT is six husks round a player who swings, casts the storm at them and wakes the Heart, once with the powers and once without.
 // It runs only when it is named.
+//
+// GRASS stands in a field and on the village's edge, and draws the thick grass (?grass=thick), the plain grass and none in
+// turn within one page, since two pages differ by more than grass costs. It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
 // unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
@@ -52,6 +55,8 @@ const DPR = Number(arg('--dpr', '1'));
 // Each a camera on the default land: what fills most of the frame there is grass and trees, or water, sand and sky.
 const PLACES = {
   watchtower: { cycle: 0.4, pose: { position: [0, 53.6, 0], lookAt: [-17.3, 53.6, 10] } },
+  field: { cycle: 0.2, pose: { position: [52, 50.02, 88], lookAt: [70, 49, 60] } },
+  village: { cycle: 0.2, pose: { position: [6, 52.97, 16], lookAt: [-6, 51, -8] } },
   cove: { cycle: 0.32, pose: { position: [-22, 39.5, -458], lookAt: [-13.6, 36.7, -476] } },
 };
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
@@ -152,6 +157,7 @@ async function launch() {
     : { channel: 'chromium', headless: true, args: flags });
 }
 
+const SEARCH = arg('--search', '') && `&${arg('--search')}`, SHOTS = arg('--shots', ''), AT = arg('--places', '');
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 const SLOW = Number(arg('--slow', '1'));
@@ -334,7 +340,7 @@ async function middle(p, s) {
 
 async function measurePlaces(p, report) {
   report.places = {};
-  for (const [place, { cycle, pose }] of Object.entries(PLACES)) {
+  for (const [place, { cycle, pose }] of Object.entries(PLACES).filter(([k]) => !AT || AT.split(',').includes(k))) {
     await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
     let count = -1; let since = Date.now();
     for (const until = Date.now() + 45000; Date.now() < until && Date.now() - since < 4000;) {
@@ -343,6 +349,7 @@ async function measurePlaces(p, report) {
       await delay(200);
     }
     const whole = await middle(p, 5);
+    if (SHOTS) await p.page.screenshot({ path: join(SHOTS, `${place}-${arg('--label', 'head')}.png`) });
     const perFrame = await census(p.page);
     const gains = {};
     for (const part of has('--parts') ? [...Object.keys(PARTS), ...OFF] : []) {
@@ -357,8 +364,31 @@ async function measurePlaces(p, report) {
   }
 }
 
+async function measureGrass(browser, url, report) {
+  const p = await openPlay(browser, url, '&grass=thick');
+  const show = (how) => p.page.evaluate((h) => { window.__ppPutBack?.(); window.__ppPutBack = null; (window.__craftyPasses ??= new Set())[h === 'thick' ? 'delete' : 'add']('sward'); }, how).then(() => how === 'none' && p.page.evaluate(without, { part: 'grass', name: PARTS.grass }));
+  try {
+    report.grass = {};
+    for (const place of AT ? AT.split(',') : ['field', 'village']) {
+      const { cycle, pose } = PLACES[place];
+      await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
+      await delay(12000);
+      const seen = { thick: [], plain: [], none: [] };
+      for (let round = 0; round < 5; round++) for (const how of Object.keys(seen)) {
+        await show(how);
+        if (round === 0 && SHOTS) { await delay(1500); await p.page.screenshot({ path: join(SHOTS, `${place}-${how}-${TIER}.png`) }); }
+        seen[how].push((await middle(p, 1.6)).ms);
+      }
+      const mid = (a) => a.toSorted((x, y) => x - y)[a.length >> 1], got = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, mid(v)]));
+      report.grass[place] = { ...got, thickCosts: +(got.thick - got.none).toFixed(2), plainCosts: +(got.plain - got.none).toFixed(2), seen };
+      console.log(`grass  ${TIER} ${VW}x${VH} ${place} ${JSON.stringify(report.grass[place])}`);
+    }
+    console.log(`grass  errors ${JSON.stringify(p.errors)}`);
+  } finally { await p.context.close(); }
+}
+
 async function measurePlay(browser, url, report) {
-  const p = await openPlay(browser, url);
+  const p = await openPlay(browser, url, SEARCH);
   const profile = has('--profile');
   try {
     report.play = { renderer: await p.page.evaluate(() => window.__craftyLookbook.info?.().gl ?? null), view: await p.page.evaluate(viewReading) };
@@ -471,6 +501,7 @@ async function main() {
       }
     }
     if (['walk', 'stream', 'night', 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    if (ONLY.has('grass')) await measureGrass(browser, host.url, report);
     if (ONLY.has('fight')) {
       await measureFight(browser, host.url, report);
       for (const [name, { hot, gpu, ...rest }] of Object.entries(report.fight)) {

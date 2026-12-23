@@ -85,7 +85,7 @@ async function page({ webgpu, sharp }, width, height) {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
     getContext() {
       return {
-        drawImage: (from, x, y, w, h) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        drawImage: (from, x, y, w = this.width, h = this.height) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
         getImageData: () => ({ data: this.data }),
       };
     }
@@ -143,7 +143,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     // The scene is read as if it lay in src/, so it finds the game and its packages from wherever it is.
     plugins: [{ name: 'draw:scene', enforce: 'pre', resolveId: (id) => (id === SCENE ? SCENE_FILE : null), load: (id) => (id === SCENE_FILE ? readFileSync(file, 'utf8') : null),
-      transform: (code, id) => { for (const f of workers.keys()) if (id.split('?')[0].endsWith(f)) return `const self = globalThis.__workerSelf(${JSON.stringify(f)});${code}`; return null; } }],
+      transform: (code, id) => { for (const f of workers.keys()) if (id.endsWith(f)) return `const self = globalThis.__workerSelf(${JSON.stringify(f)});${code}`; return null; } }],
   });
   try {
     const load = (id) => server.ssrLoadModule(id);
@@ -152,7 +152,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       constructor(at) {
         // One written on the spot (the models' decoder) is a blob, gone as soon as it has started.
         const spot = /^blob:/.test(String(at)) && resolveObjectURL(String(at));
-        const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, '');
+        const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, '') + `?own=${workers.size}`; // two of one file are two
         const own = { onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
         this.heard = new Set();
         workers.set(file, own);
@@ -248,7 +248,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
       renderer.toneMapping = THREE.NeutralToneMapping;
-      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish)));
+      const store = root.render(React.createElement(React.Fragment, null, element, Finish && React.createElement(Finish, { withAmbient: true })));
       step = shoot = (t) => store.getState().advance(t);
     }
     await settle();

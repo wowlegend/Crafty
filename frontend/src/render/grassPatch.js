@@ -106,9 +106,9 @@ export function levelAt(d) {
 
 /**
  * The patches to draw, written into `out` (one Float32Array of x0, z0 a level) with their counts in `counts`: every grid
- * square within `end` metres of (x, z) that holds grass (`map`, render/coverMap.js) and that no plane of `frustum` rules out.
+ * square from `from` to `end` metres of (x, z) that holds grass (`map`, render/coverMap.js) and that no plane of `frustum` rules out.
  */
-export function choosePatches({ x, z, end, frustum, map, out, counts }) {
+export function choosePatches({ x, z, end, from = 0, frustum, map, out, counts }) {
   counts.fill(0);
   const x1 = Math.floor((x - end) / PATCH), x2 = Math.floor((x + end) / PATCH);
   const z1 = Math.floor((z - end) / PATCH), z2 = Math.floor((z + end) / PATCH);
@@ -117,7 +117,7 @@ export function choosePatches({ x, z, end, frustum, map, out, counts }) {
       const px = gx * PATCH, pz = gz * PATCH;
       const dx = Math.max(px - x, 0, x - px - PATCH), dz = Math.max(pz - z, 0, z - pz - PATCH);
       const d = Math.sqrt(dx * dx + dz * dz);
-      if (d >= end) continue;
+      if (d >= end || Math.hypot(Math.max(Math.abs(px - x), Math.abs(px + PATCH - x)), Math.max(Math.abs(pz - z), Math.abs(pz + PATCH - z))) < from) continue;
       const sq = map.square(px, pz), yMin = map.low[sq] - 0.5, yMax = map.high[sq] + 2;
       if (yMin === Infinity) continue;
       let seen = true;
