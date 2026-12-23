@@ -29,7 +29,7 @@ const dragonStone = ({ getState, setState }: MissionDeps<GameState>): Rematch =>
     const y = getState().getMobGroundLevel?.(x, z);
     return y == null ? null : { x, y, z };
   },
-  live: () => getState().bossActive || getState().dragonCalled,
+  live: () => getState().bossActive || getState().dragonCalled || getState().dragonDying,
   // The dragon's own watch at the lair wakes it (world/bossSystem.js), at the strength its falls have earned it.
   start: () => setState({ dragonCalled: true }),
 });
@@ -76,7 +76,7 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
       const p = me(), by = p.alive ? stones().find((s) => near(p, s.at, USE_M)) ?? null : null, was = getState().callStone;
       if (by?.id !== was?.id || by?.tier !== was?.tier) setState({ callStone: by && { id: by.id, name: by.name, tier: by.tier } });
       // Once in a world, after its win has been seen.
-      if (leadsWorld() && !record()?.told && !getState().victoryPending && stones().length) keep({ told: true });
+      if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().victoryPending && stones().length) keep({ told: true });
     },
     /** One called back has fallen again: the leader counts it. */
     beaten(id: string) {

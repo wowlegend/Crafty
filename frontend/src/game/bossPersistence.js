@@ -7,10 +7,8 @@
  * a refresh silently reset it. The only piece that already persisted was `gameWon` (S9c), which stops a SLAIN
  * dragon respawning — it says nothing about a fight in progress.
  *
- * WHAT IS PERSISTED, AND WHAT DELIBERATELY IS NOT. Health, active and defeated are irreducible. **Phase is
- * not** — `bossSystem` derives it from `hpPercent` against `BOSS_CONFIG.phases`, so writing it to disk would
- * create a second source for one fact, free to drift from the health beside it. It is re-derived here instead,
- * through `phaseForHealth`, which is the SAME function the hook now uses. One derivation, two callers.
+ * What a load brings back is the health, the defeat and the tier. The phase is derived from the health (`phaseForHealth`,
+ * which the hook reads too), and the dragon itself is never in the air: it waits at its lair for the next arrival.
  *
  * WHY THE PHASE IS STILL PART OF HYDRATION. The hook's phase effect ANNOUNCES a change
  * (`PHASE 3: ENRAGED!`). Restoring a fight at 17% HP with the phase left at its initial 0 makes that effect
@@ -108,18 +106,19 @@ export function hydrateBossState(saved, { maxHealth, gameWon = false, nightCount
   // encounter resets and the player fights it again at the lair. A repeated fight beats an unwinnable save.
   if (health <= 0) return untouched;
 
-  return { active: !!saved.active, health, defeated: false, phase: phaseForHealth(health, max), tier, killNight, ...(saved.called === true ? { called: true } : {}) };
+  // The dragon waits at its lair in a loaded world, whatever the save says of `active`: nothing has put it in the air, and
+  // a fight that is on with no dragon left the bar, the music and the black sky up and every shrine cold.
+  return { active: false, health, defeated: false, phase: phaseForHealth(health, max), tier, killNight, ...(saved.called === true ? { called: true } : {}) };
 }
 
 /**
  * Whether the encounter a page loaded with was already entered, so its next arrival resumes it without the entrance beat
- * (the notice, the freeze, the shake, the bloom): a fight on, or one the dragon has lost health in and not been slain.
+ * (the notice, the freeze, the shake, the bloom): one the dragon has lost health in and not been slain.
  * Every world switch is a reload (game/worldBoot.js), and the hook's in-memory record of an entered fight did not survive
  * one (REVIEW:w3b:reload-replays-entrance). A slain dragon's return and a fight never begun get the entrance.
- * @param {{ bossActive?: boolean, bossHealth?: number, bossDefeated?: boolean, bossTier?: number }} state the store
+ * @param {{ bossHealth?: number, bossDefeated?: boolean, bossTier?: number }} state the store
  */
-export function enteredBefore({ bossActive, bossHealth, bossDefeated, bossTier } = {}) {
-  if (bossActive) return true;
+export function enteredBefore({ bossHealth, bossDefeated, bossTier } = {}) {
   if (bossDefeated) return false;
   return num(bossHealth, Infinity) < bossTierStats(nat(bossTier, 0)).health;
 }

@@ -32,6 +32,9 @@ export function slowMoBlocksHitstop(now, start, { ms } = SLOWMO) {
   return start > 0 && now < start + ms;
 }
 
+/** The slain dragon's death clip, seconds of the world's clock (render/dragonPose.js). */
+export const DRAGON_DEATH_S = 36 / 24;
+
 /** The slain dragon's collapse `t` world ms after the kill: its pitch (radians, nose down), its wings' fold (the
  *  stagger's z) and how far of the way to the ground it has fallen, 0..1, all eased over SLOWMO.ms so the collapse is
  *  the slow motion's to watch. */

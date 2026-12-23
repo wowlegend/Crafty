@@ -126,6 +126,7 @@ export function installNight() {
     rng: simStream('guardians'),
     built: (x, z) => !seaWholeHere(x, z), // the worker makes no room under the pirate sea
   });
+  on(EVENTS.mobKill, (_type, _at, _source, mob) => guardians.kill(mob));
   setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;
     for (looking of players()) if (looking.alive) guardians.tick();

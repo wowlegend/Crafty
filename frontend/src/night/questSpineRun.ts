@@ -28,8 +28,8 @@ export function makeQuestSpine({ getState, setState, on, events, now }: SpineDep
   // story: only what changed since they arrived meets it.
   let before: { lit: readonly string[]; slain: boolean } = { lit: [], slain: false };
   const world = (): SpineWorld => {
-    const { questState, litShrines, bossDefeated } = getState();
-    return { questState, litShrines: litShrines.filter((k) => !before.lit.includes(k)), bossDefeated: bossDefeated && !before.slain };
+    const { questState, litShrines, bossDefeated, hearthLit, hearthFlame } = getState();
+    return { hearthLit, hearthFlame, questState, litShrines: litShrines.filter((k) => !before.lit.includes(k)), bossDefeated: bossDefeated && !before.slain };
   };
   const card = (mode: 'offer' | 'taken' | 'done' | 'wait', index: number, who: string) => setState({ spineCard: { mode, index, who, at: now() } });
 
