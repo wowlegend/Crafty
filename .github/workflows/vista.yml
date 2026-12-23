@@ -90,3 +90,33 @@ jobs:
         env: { CRAFTY_SAYS: '1' }
       - run: sudo safaridriver --enable || true
       - run: node scripts/visual/safari.mjs --minutes 6 --query grass=thick --out safari-out
+
+  # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.
+  price:
+    if: contains(github.event.head_commit.message, '[price]')
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run build
+      - shell: bash --noprofile --norc {0}
+        run: |
+          mkdir -p ../vista-out; uptime
+          for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --size 2560x1600 --only grass --places field --shots ../vista-out; done
+          uptime
+      - name: Publish the pictures
+        if: always()
+        run: |
+          shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
+          git read-tree --empty
+          (cd ../vista-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "game pictures for $GITHUB_SHA")
+          git push origin "$commit:refs/vista/price-$GITHUB_SHA"

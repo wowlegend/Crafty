@@ -373,6 +373,32 @@ async function measurePlaces(p, report) {
   }
 }
 
+/** What a part of the grass costs the card, ms. A frame on a busy machine waits for its script, not for the card, so the part is drawn so many times over
+ *  that the card is all it waits for; what twice as many take longer is then the card's own time. Null where it never came to that. */
+async function priceOf(p, part) {
+  const at = (n) => p.page.evaluate(async ([what, times]) => {
+    const { scene } = window.__craftyLookbook.three(), mesh = scene.getObjectByName('sward'), { sward } = mesh.userData;
+    for (const m of window.__ppMore ?? []) m.removeFromParent();
+    window.__ppMore = [];
+    const more = (from, over) => { for (let i = 1; i < times; i++) { const m = new from.constructor(from.geometry, from.material); Object.assign(m, { frustumCulled: false, receiveShadow: true, matrixAutoUpdate: false }, over); from.parent.add(m); window.__ppMore.push(m); } };
+    if (what === 'light') more(mesh, { renderOrder: -0.4 });
+    else if (what === 'plain') { const old = []; (window.__craftyPasses ??= new Set()).add('sward'); await new Promise((r) => { setTimeout(r, 500); }); scene.traverse((o) => { if (/^grass-/.test(o.name) && o.visible) old.push(o); }); old.forEach((o) => more(o, {})); } else sward.times[what] = times;
+    const frame = () => new Promise((r) => { requestAnimationFrame(r); });
+    for (let i = 0; i < 5; i++) await frame();
+    const from = performance.now(); let n = 0;
+    while (n < 6 || performance.now() - from < 900) { await frame(); n++; }
+    const ms = (performance.now() - from) / n;
+    if (what in sward.times) sward.times[what] = 1;
+    for (const m of window.__ppMore) m.removeFromParent();
+    window.__ppMore = []; if (what === 'plain') window.__craftyPasses.delete('sward');
+    return ms;
+  }, [part, n]);
+  let n = 8, t = await at(n);
+  while (t < 220 && n < 512) t = await at(n *= 2);
+  const half = Math.min(await at(n / 2), await at(n / 2)), whole = Math.min(t, await at(n));
+  return whole < 120 ? null : `${((whole - half) / (n / 2)).toFixed(2)} (${n}: ${whole.toFixed(0)}, ${n / 2}: ${half.toFixed(0)})`;
+}
+
 async function measureGrass(browser, url, report) {
   const p = await openPlay(browser, url, '&grass=thick');
   const show = (how) => p.page.evaluate((h) => { window.__ppPutBack?.(); window.__ppPutBack = null; (window.__craftyPasses ??= new Set())[h === 'thick' ? 'delete' : 'add']('sward'); }, how).then(() => how === 'none' && p.page.evaluate(without, { part: 'grass', name: PARTS.grass }));
@@ -383,29 +409,14 @@ async function measureGrass(browser, url, report) {
       await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
       await delay(12000);
       const seen = { thick: [], plain: [], none: [] };
-      for (let round = 0; round < 5; round++) for (const how of Object.keys(seen)) {
+      for (let round = 0; round < 3; round++) for (const how of Object.keys(seen)) {
         await show(how);
         if (round === 0 && SHOTS) { await delay(1500); await p.page.screenshot({ path: join(SHOTS, `${place}-${how}-${TIER}.png`) }); }
         seen[how].push((await middle(p, 1.6)).ms);
       }
-      // Each part nine times over: what it costs once, beside which a noisy machine is quiet.
-      const parts = {};
       await show('thick');
-      for (const part of ['choose', 'draw', 'empty', 'points', 'leaves', 'mark', 'light']) {
-        const over = [], once = [];
-        for (let round = 0; round < 3; round++) for (const n of [1, 9]) {
-          await p.page.evaluate(([what, times]) => {
-            const { scene } = window.__craftyLookbook.three(), mesh = scene.getObjectByName('sward');
-            for (const m of window.__ppMore ?? []) m.removeFromParent();
-            window.__ppMore = [];
-            if (what !== 'light') { mesh.userData.sward.times[what] = times; return; }
-            for (let i = 1; i < times; i++) { const m = new mesh.constructor(mesh.geometry, mesh.material); Object.assign(m, { frustumCulled: false, receiveShadow: true, matrixAutoUpdate: false, renderOrder: -0.4 }); mesh.parent.add(m); window.__ppMore.push(m); }
-          }, [part, n]);
-          (n === 1 ? once : over).push((await middle(p, 1.6)).ms);
-        }
-        await p.page.evaluate((what) => { for (const m of window.__ppMore ?? []) m.removeFromParent(); const { sward } = window.__craftyLookbook.three().scene.getObjectByName('sward').userData; if (what in sward.times) sward.times[what] = 1; }, part);
-        parts[part] = +((over.toSorted((x, y) => x - y)[1] - once.toSorted((x, y) => x - y)[1]) / 8).toFixed(2);
-      }
+      const parts = {};
+      for (const part of ['choose', 'draw', 'empty', 'points', 'leaves', 'mark', 'light', 'plain']) parts[part] = await priceOf(p, part);
       const mid = (a) => a.toSorted((x, y) => x - y)[a.length >> 1], got = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, mid(v)]));
       report.grass[place] = { ...got, thickCosts: +(got.thick - got.none).toFixed(2), plainCosts: +(got.plain - got.none).toFixed(2), parts, seen };
       console.log(`grass  ${TIER} ${VW}x${VH} ${place} ${JSON.stringify(report.grass[place])}`);
