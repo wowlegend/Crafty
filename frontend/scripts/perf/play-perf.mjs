@@ -59,6 +59,8 @@ const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 const SLOW = Number(arg('--slow', '1'));
+/** Seconds the title is looked at before Start is pressed: a player reads it, and the world warms up behind it. */
+const TITLE_S = Number(arg('--title', '0'));
 const PAGE = { viewport: VIEWPORT, dpr: DPR, slow: SLOW, clocks: BUSY, passes: PASSES };
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
@@ -69,6 +71,7 @@ async function measureLoad(browser, url, { profile = false } = {}) {
     await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
     await page.waitForFunction(() => 'start' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
     const atStart = { ...net };
+    await delay(TITLE_S * 1000);
     // The body's place before the click, so standing still is not read as movement.
     await page.evaluate(() => {
       const from = () => window.useGameStore.getState().playerRigidBodyRef?.current?.translation?.() ?? null;
@@ -105,6 +108,7 @@ async function measureLoad(browser, url, { profile = false } = {}) {
       if (Date.now() - since > 1500) break;
       await delay(50);
     }
+    await delay(Math.max(0, 10000 - (await page.evaluate(() => performance.now() - window.__pp.marks.clicked))));
     const r = await page.evaluate(() => ({ marks: window.__pp.marks, long: window.__pp.long, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null }));
     const ms = (v) => (v == null ? null : Math.round(v));
     const longTo = (t) => Math.round(r.long.filter(([s]) => s < t).reduce((a, [, d]) => a + d, 0));
@@ -113,6 +117,8 @@ async function measureLoad(browser, url, { profile = false } = {}) {
       viewFullMs: ms(r.marks.viewFull), chunks: count, longTasksToPlayableMs: longTo(r.marks.playable), longestTaskMs: Math.round(Math.max(0, ...r.long.map(([, d]) => d))),
       // When the page stopped answering on the way to play, and for how long: [at, ms].
       stops: r.long.filter(([s, d]) => d > 80 && s < r.marks.playable).map(([s, d]) => [ms(s), ms(d)]), ...(hot && { hot }),
+      // And in the ten seconds after Start was pressed: [ms after it, ms].
+      stopsAfterStart: r.long.filter(([s, d]) => s + d > r.marks.clicked && s < r.marks.clicked + 10000).map(([s, d]) => [ms(s - r.marks.clicked), ms(d)]),
       kbToStart: Math.round(atStart.bytes / 1024), kbToPlayable: Math.round(atPlay.bytes / 1024), filesToPlayable: atPlay.files, tier: (await page.evaluate(viewReading)).tier,
     };
   } finally { await context.close(); }
