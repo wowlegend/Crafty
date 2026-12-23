@@ -26,7 +26,7 @@ const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'Key
 
 export function useInputManager(gameSystems: { isAlive: boolean } | null) {
   const [showStats, setShowStats] = useState(false);
-  // The Talents panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
+  // The Powers panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
   const showAchievements = useGameStore((s) => s.showAchievements);
   const setShowAchievements = useGameStore((s) => s.setShowAchievements);
   const showPowers = useGameStore((s) => s.showPowers);

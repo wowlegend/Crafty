@@ -13,7 +13,6 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { SpellId } from '../game/spells.ts';
-import type { Ranks, TalentId } from '../game/talentTree.ts';
 import type { Journal } from '../QuestSystem.tsx';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Tally } from '../game/bloodTally.ts';
@@ -189,8 +188,9 @@ interface Filled {
   inventory: { blocks: Counts; tools: Counts; magic: Counts };
   selectedBlock: BlockKey;
   buildingMode: BuildMode;
-  /** Ranks taken, by talent (game/talentTree.js). */
-  unlockedTalents: Ranks;
+  /** Whether they can bind monsters (arms/verbGifts.ts). */
+  /** Creatures that may be bound at once; 0 before the binding is learned. */
+  binds: number;
   runeBook: RuneBook;
   wearRune?: (place: RunePlace, rune: Rune | null) => void;
   wearHeart?: (heart: Heart) => void;
@@ -198,8 +198,7 @@ interface Filled {
   takeRune?: (rune: Rune) => void;
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
-  heldPhantom: { color: string } | null;
-  abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
+  abilityCooldowns: { snare: AbilityCooldown | null };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
@@ -308,7 +307,6 @@ interface Filled {
 
   // Spells, sounds and effects
   activeSpell: SpellId;
-  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
@@ -377,7 +375,6 @@ interface Takes {
   transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
   setActiveChestCoords: [chest: string | null];
   setSelectedVillager: [villager: Filled['selectedVillager']];
-  spendTalentPoint: [talent: TalentId];
   setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
@@ -410,13 +407,9 @@ interface Takes {
   setBeastFormActive: [on: boolean, form?: Element | null];
   setBeastCharging: [on: boolean];
   enterBeastForm: [element: Element];
-  setVoidhandHeld: [on: boolean];
-  setHeldPhantom: [phantom: Filled['heldPhantom']];
-  setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];
-  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: BuildMode];
   setBuildSize: [size: number];
   setSelectedBlock: [block: BlockKey];

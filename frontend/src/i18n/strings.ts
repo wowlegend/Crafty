@@ -231,20 +231,19 @@ const EN = {
     'notice.element.storm': 'Storm is yours: press {key}. Hold it to become the lightning',
     'notice.element.void': 'Void is yours: press {key}. Hold it to pick a monster up and throw it',
     'notice.bind': 'You can bind monsters: weaken one, then hold {key} on it and it fights for you',
+    'notice.bind.more': 'One more creature can follow you: {n} at once',
     'notice.rune': 'A rune to choose: press {key}',
     'notice.heart.dragon': 'You are the dragon! Hold {key} to rise, hold attack to breathe fire',
     'notice.heart.won.dragon': 'The Dragon\'s Heart is yours. Press {key} to wear it, and become the dragon',
     'notice.heart.won.giant': 'The Giant\'s Heart is yours. Press {key} to wear it, and grow as tall as the trees',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll', 'a11y.guard': 'Guard',
-    'combat.wallHit': 'Wall slam!',
     'combat.perfectDodge': 'Perfect!',
     'combat.counter': 'Counter!',
     'a11y.pause': 'Pause',
     // Chest / storage transfer panel.
     'chest.backpackEmpty': 'Your bag is empty.',
     'chest.vaultEmpty': 'Nothing in here yet.',
-    // Talent / progression panel.
     // The fire (game/ember.js): its HUD bar, and the notice for a Heart it cannot wake yet.
     'hud.ember': 'Ember', 'hud.frost': 'Frost',
     'act.kindle': 'Light the Hearth',

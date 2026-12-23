@@ -7,14 +7,14 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { useSurvivalMode } from '../../src/world/survivalSystem.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
-import { ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/game/ember.js';
+import { ROAR_COST, PLACE_GAIN, DAILY_BUILD_CAP, EMBER_MAX } from '../../src/game/ember.js';
 
 // THE STORE'S EMBER (DECISIONS 2026-10-28 W1-H item 5). One bank, its spend, its build accrual under the daily cap,
 // its place in the save, and dawn emptying it. The pure rules are tests/game/ember.test.js; this is the store glue the
 // game calls, and the survival hook App mounts, which re-renders on every isDay flip a clock crossing or a load makes.
 //
-// WHAT THIS DOES NOT CHECK: that Components.jsx calls spendEmber at each verb (driven in the running game by
-// tests/e2e/ember.spec.js, heavy-melee.spec.js and imbue-latch.spec.js), the game clock's ticker (useDayNightClock), or
+// WHAT THIS DOES NOT CHECK: that Components.jsx calls spendEmber at the roar (driven in the running game by
+// tests/e2e/ember.spec.js and heavy-melee.spec.js), the game clock's ticker (useDayNightClock), or
 // the kill bus (tests/gates/friend-foe-gates.test.jsx).
 //
 // Mutation-Proof: see the commit trailer.
@@ -53,9 +53,9 @@ describe('the one bank replaces the four', () => {
   });
 });
 
-// One case per spend: each verb's price is refused one short with nothing taken, and paid exactly from a surplus.
-describe('each spend reads and spends ember at its old price', () => {
-  for (const [verb, cost] of [['roar', ROAR_COST], ['grab', GRAB_COST], ['snare', SNARE_COST], ['fuse', FUSE_COST], ['imbue', IMBUE_COST]]) {
+// A price is refused one short with nothing taken, and paid exactly from a surplus.
+describe('a spend reads and spends ember at its price', () => {
+  for (const [verb, cost] of [['roar', ROAR_COST], ['part of a bar', 25]]) {
     it(`the ${verb} (${cost})`, () => {
       useGameStore.setState({ ember: cost - 1 });
       expect(S().spendEmber(cost), `a ${verb} was paid for one short`).toBe(false);
