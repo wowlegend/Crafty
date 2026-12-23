@@ -16,6 +16,7 @@ import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { skyFrameRef } from './mood.ts';
+import { skyWeather } from './skyWeather.ts';
 import { nightOf } from './oceanLook.js';
 import type { SkyFrame } from './mood.ts';
 import { TIERS } from './quality.js';
@@ -132,7 +133,7 @@ export function writeWaterLight(frame: SkyFrame) {
   water.night.value = nightOf(frame);
   const blow = Math.min(1, Math.max(0, (wind.strength - WIND_CALM) / (WIND_STORM - WIND_CALM)));
   water.storm.value = Math.max(blow, frame.storm);
-  water.rain.value = Math.min(1, Math.max(0, (frame.storm - 0.35) * 2));
+  water.rain.value = skyWeather.rain;
 }
 
 // What stirred the water this frame, reused.
