@@ -19,6 +19,7 @@ try {
   browser = await chromium.launch({ channel: 'chromium', args: [...WEBGPU_LAUNCH_ARGS, '--enable-webgpu-developer-features', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }); page.on('console', (m) => console.log(m.text().slice(0, 1500))); page.on('pageerror', (e) => console.log('PAGE', e.message));
   if (!args.includes('--no-times')) { await page.goto(`${URL_}?bench`); await page.waitForFunction(() => window.__bench?.done || window.__bench?.failed, null, { timeout: 400000 }); writeFileSync(join(OUT, 'times.json'), JSON.stringify(await page.evaluate(() => window.__bench), null, 1)); }
+  await page.goto(`${URL_}?film`); await page.waitForFunction(() => window.__film || window.__bench?.failed, null, { timeout: 200000 }).catch((e) => console.log('no film', e.message)); const film = await page.evaluate(() => window.__film ?? ''); if (film) writeFileSync(join(OUT, 'walk.ivf'), Buffer.from(film, 'base64'));
   await page.goto(`${URL_}?scale=1`); await page.waitForFunction(() => window.__vista, null, { timeout: 180000 });
   for (const b of await page.locator('#foot button').all()) {
     const name = (await b.textContent()).replace(/\W+/g, '-').toLowerCase(); if (name.startsWith('blender')) continue; await b.click();

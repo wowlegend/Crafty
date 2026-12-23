@@ -42,6 +42,7 @@ struct Asset { lo: vec3f, ext: f32 };
 @group(1) @binding(3) var<storage, read> assets: array<Asset>;
 @group(1) @binding(6) var<storage, read> offsets: array<u32>;       // where each draw's part of what is seen begins
 @group(1) @binding(7) var<uniform> BIN: vec4u;
+@group(1) @binding(8) var<storage, read> state: array<u32>;         // which stand-in a plant is being drawn for (standins.ts)
 fn place(i: Instance, p: vec3f) -> vec3f { let q = vec4f(p, 1.); return vec3f(dot(i.r0, q), dot(i.r1, q), dot(i.r2, q)); }
 fn turn(i: Instance, v: vec3f) -> vec3f { return vec3f(dot(i.r0.xyz, v), dot(i.r1.xyz, v), dot(i.r2.xyz, v)); }
 `;

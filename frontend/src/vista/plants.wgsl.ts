@@ -1,4 +1,5 @@
 import { FRAME, KEEP, MATHS, TABLES } from './common.wgsl.ts';
+import { TILE } from './standins.ts';
 
 /** Per kind of leaf: light through, gloss, roughness, hue, saturation, brightness, how much brighter the light that comes through is. */
 const KINDS = /* wgsl */ `
@@ -27,7 +28,7 @@ struct Card { w: array<u32, 5> };
 @group(1) @binding(4) var<storage, read> cards: array<Card>;
 @group(1) @binding(5) var<storage, read> shapes: array<vec4f>;      // across, along, tone, _ : 20 to a shape
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f };
+struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f, i: u32 };
 fn cardPoint(vi: u32, ii: u32, points: u32) -> Pt {
   let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x3fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let k = vi / points; let v = vi % points;
   let e = cards[u32(cl.a.y) + min(k, u32(count) - 1u)]; let as_ = assets[u32(inst.info.x)];
@@ -37,7 +38,7 @@ fn cardPoint(vi: u32, ii: u32, points: u32) -> Pt {
   let c = vec3f(sh.x * wide, sh.y, abs(sh.x) * fold * .55 - bend * .16 * sh.y * sh.y);
   // the fold tilts each half its own way, the bend tips the leaf over
   let nl = normalize(vec3f(-sign(sh.x) * fold * .55 / max(wide, .05) * step(.001, abs(sh.x)), bend * .32 * sh.y, 1.));
-  return Pt(place(inst, p + rotate(q, c) * big), normalize(turn(inst, rotate(q, nl))), colour(e.w[4]) * sh.z, u32(cl.c.x), inst.info);
+  return Pt(place(inst, p + rotate(q, c) * big), normalize(turn(inst, rotate(q, nl))), colour(e.w[4]) * sh.z, u32(cl.c.x), inst.info, s.x & 0xffffu);
 }
 `;
 
@@ -45,7 +46,7 @@ const BLADE = /* wgsl */ `
 struct Blade { w: array<u32, 8> };
 @group(1) @binding(4) var<storage, read> bladeSet: array<Blade>;
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f };
+struct Pt { P: vec3f, n: vec3f, col: vec3f, m: u32, own: vec4f, i: u32 };
 /** One bent blade: rows of points up to a tip. A near one has a fold down its middle; a far one is flat, and as wide as keeps its area. */
 fn bladePoint(vi: u32, ii: u32, rows: u32, across: u32, wide: f32) -> Pt {
   let s = seen[offsets[BIN.x] + ii]; let inst = instances[s.x & 0xffffu]; let cl = clusters[(s.x >> 16u) & 0x3fffu]; let count = cl.a.z; let n = bitcast<f32>(s.y); let per = rows * across + 1u; let k = vi / per; let v = vi % per; let tip = v == per - 1u;
@@ -57,7 +58,7 @@ fn bladePoint(vi: u32, ii: u32, rows: u32, across: u32, wide: f32) -> Pt {
   let w = hw.y * wide * select(min(1., .55 + 2.2 * t) * (1. - pow(t, taper)), select(1., 0., tip), rows == 1u) * min(count / max(n, 1.), 8.) * left; let side = select(f32(v % across) / f32(across - 1u) * 2. - 1., 0., tip);
   let c = vec3f(rt.x, g.w * .1 - .05, rt.y) + H * x * step(.001, left) + vec3f(0., y * step(.001, left), 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
   let nl = normalize(N - S * side * fold * .9); let a = clamp(t / .4, 0., 1.); let b = clamp((t - .4) / .6, 0., 1.);
-  return Pt(place(inst, c), normalize(turn(inst, nl)), mix(mix(colour(e.w[4]), colour(e.w[5]), a), colour(e.w[6]), b), u32(cl.c.x), inst.info);
+  return Pt(place(inst, c), normalize(turn(inst, nl)), mix(mix(colour(e.w[4]), colour(e.w[5]), a), colour(e.w[6]), b), u32(cl.c.x), inst.info, s.x & 0xffffu);
 }
 `;
 
@@ -71,7 +72,9 @@ const FRAG = /* wgsl */ `
 }
 `;
 
-const entry = (point: string) => /* wgsl */ `
+const entry = (point: string) => TILE + /* wgsl */ `
+@group(1) @binding(9) var<storage, read> tiles: array<Tile>;
+@vertex fn tile(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V { let p = ${point}; let t = tiles[(state[p.i] >> 1u) - 1u]; let c = t.vp * vec4f(p.P, 1.); return V(vec4f(c.xy * t.rect.xy + t.rect.zw * c.w, c.zw), p.P, p.n, p.col, p.m, p.own); }
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V { let p = ${point}; return V(F.viewProj * vec4f(p.P, 1.), p.P, p.n, p.col, p.m, p.own); }
 @vertex fn depth(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> D { let p = ${point}; return D(depthView.viewProj * vec4f(p.P, 1.)); }
 `;

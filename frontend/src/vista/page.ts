@@ -3,7 +3,7 @@ import type { View } from './engine.ts';
 import { loadPack } from './load.ts';
 import { need, Stage } from './stage.ts';
 import { Walker, PLACES } from './walk.ts';
-import { bench } from './bench.ts';
+import { bench, film } from './bench.ts';
 
 /** The page round the vista: brings the files, walks, and puts Blender's own picture of a place one key away. */
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,6 +28,7 @@ async function start() {
   const pack = await loadPack(get, picture); words.textContent = 'Planting it'; await new Promise((f) => setTimeout(f, 30));
   const format = navigator.gpu.getPreferredCanvasFormat(), surface = canvas.getContext('webgpu')!; surface.configure({ device, format, alphaMode: 'opaque' });
   const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor); stage.scale = Number(ask.get('fine') ?? 0.6);
+  if (ask.has('film')) { stage.vista.set.airSteps = 8; await film({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
   if (ask.has('bench')) { words.textContent = 'Timing it'; await bench({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
 
   const buttons = PLACES.map((p, i) => { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => { walker.go(i); show(false); }; foot.append(b); return b; });
