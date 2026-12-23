@@ -17,7 +17,8 @@ export function PowerPad({ live }: { live: boolean }) {
   const t = useT();
   const [el, setEl] = useState<ElementId>('fire');
   const [picking, setPicking] = useState(false);
-  const full = useGameStore((s) => (s.ember ?? 0) >= 100);
+  // A full fire wakes the Heart, and in the beast's body the same button leaves it.
+  const full = useGameStore((s) => (s.ember ?? 0) >= 100 || s.beastFormActive);
   const press = useRef<{ id: number; x: number; y: number; el: ElementId; sent: boolean; timer: number } | null>(null);
   const send = () => {
     const p = press.current;

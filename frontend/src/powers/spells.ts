@@ -318,6 +318,7 @@ function cast(el: Cast) {
 }
 
 export function press(el: Cast) {
+  if (GameMethods.ship?.steering()) return; // both hands are on her wheel, and a click is her gun's
   if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
   if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);

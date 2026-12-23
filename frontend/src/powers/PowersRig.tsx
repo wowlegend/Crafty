@@ -115,7 +115,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();
     readEye(camera);
     // The key's release may have gone to another window, so what is held goes with the input.
-    if (!isInputLive(s, getInput().active)) callOff();
+    if (!isInputLive(s, getInput().active) || GameMethods.ship?.steering()) callOff();
     if (!s.isAlive && keep.current.wasAlive) { clearSpells(); clearMoments(); }
     keep.current.wasAlive = s.isAlive !== false;
     if (dt > 0) {

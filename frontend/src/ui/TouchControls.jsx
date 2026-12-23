@@ -207,6 +207,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
     };
   }, []);
 
+  const atWheel = useGameStore((s) => s.shipState === 'wheel'); // both hands are full: the gun is the big button's
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
   const hookAt = useHookButton(), foe = useFoeNear();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
@@ -252,7 +253,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       <GuardPad live={active && !panelOpen} />
-      <PowerPad live={active && !panelOpen} />
+      <PowerPad live={active && !panelOpen && !atWheel} />
       {active && !foe && (
         // The hand, where the guard is while a foe is near: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
