@@ -25,7 +25,7 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     
-    const text = isPerfect ? t('combat.perfectDodge') : isAnvil ? 'WALL HIT!' : (isXP ? `+${damage} XP` : (isCrit ? `${damage}!` : `${damage}`));
+    const text = isPerfect ? t('combat.perfectDodge') : isAnvil ? 'WALL HIT!' : (isXP ? `+${damage} XP` : type === 'coin' ? `+${damage}` : (isCrit ? `${damage}!` : `${damage}`));
     
     // Create gradient
     const gradient = ctx.createLinearGradient(0, 30, 0, 98);
@@ -42,6 +42,10 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
       gradient.addColorStop(1, '#00ff88');
     } else {
       switch (type) {
+        case 'coin':
+          gradient.addColorStop(0, '#fff3c4');
+          gradient.addColorStop(1, '#ffc23d');
+          break;
         case 'fireball':
           gradient.addColorStop(0, '#ffaa00');
           gradient.addColorStop(1, '#ff3300');
