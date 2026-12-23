@@ -45,6 +45,7 @@ async function oneDive(a, stepOff) {
   const camera = boss.camera;
   resetBossCombat(bossCombat);
   bossCombat.pinned = false;
+  bossCombat.step = 5; // the last of its sky's programme, which a risen dragon makes a dive-bomb
   posRef.current = [Math.sin(a) * 12, GROUND + 13, Math.cos(a) * 12];
   camera.position.set(0, GROUND + PLAYER_EYE_M, 0);
   let aim = null;
