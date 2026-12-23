@@ -25,6 +25,7 @@ import { FriendKite } from '../travel/FriendKite.tsx';
 import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
 import { drawAs } from '../render/characterInstance.ts';
 import { HeldOutside } from '../render/HeldOutside.tsx';
+import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
@@ -241,7 +242,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
         <Skin of={hero} geometry={hero.geometry} at={whole} shadow />
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
-        <HeldOutside weapon={weaponNow} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
+        <HeldOutside weapon={weaponNow} away={axeAway} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
       </group>
       <primitive object={fx.group} />
     </>

@@ -72,12 +72,19 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   const shaderErrors = errors.filter((e) => /Shader Error/.test(e));
   expect(shaderErrors, `a node program failed to compile under the WebGPU renderer:\n${shaderErrors.join('\n')}`).toEqual([]);
 
-  // A LOST DEVICE HAS A WAY BACK. No canvas event tells of it: three hears it on device.lost and calls the renderer's
-  // onDeviceLost, which GameScene wraps (render/glDiagnostics.js watchDeviceLoss); without that the game froze with no
-  // panel. A page cannot lose its own device, so the hook calls the handler as three's backend does.
+  // A LOST DEVICE COMES BACK BY ITSELF (game/contextRecovery.ts onDeviceLost), and where there is none to be had (three's
+  // WebGL 2 backend) the panel is the way back. No canvas event tells of a lost device: without GameScene's own handler the
+  // game froze with no panel.
   const panel = page.getByTestId('context-loss-panel');
   await expect(panel, 'SETUP: the panel is up before any loss').toHaveCount(0);
+  const { backend } = await page.evaluate(() => window.__craftyTest.call('readRenderer'));
   expect(await page.evaluate(() => window.__craftyTest.call('loseWebGPUDevice')), 'SETUP: the device-loss hook is not there').toBe(true);
+  if (/^WebGPU(?! renderer)/.test(backend)) {
+    await expect(page.getByTestId('graphics-returning'), 'nothing said the picture was on its way back').toBeVisible({ timeout: 15000 });
+    await page.waitForFunction(() => !window.useGameStore.getState().isWebGLContextLost, null, { timeout: 60000 });
+    await expect(panel, 'the game came back and the panel is up').toHaveCount(0);
+    return;
+  }
   await expect(panel, 'no panel after the device was lost: the game froze with no way back').toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('context-loss-resume'), 'the panel came up without its way back').toBeVisible();
 });

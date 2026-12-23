@@ -111,7 +111,8 @@ export function CanvasTextComponent({
   const [mesh] = useState(() => new CanvasText());
   useLayoutEffect(() => {
     Object.assign(mesh, { fontSize, anchorX, anchorY, outlineWidth, outlineColor });
-    mesh.text = text ?? React.Children.toArray(children).join('');
+    // Without words here they are the owner's to write (Nametags), and stand when it renders again.
+    if (text != null || children != null) mesh.text = text ?? React.Children.toArray(children).join('');
     if (color != null) mesh.color = color;
     mesh.sync();
   });
