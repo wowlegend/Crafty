@@ -1,7 +1,9 @@
 // The parts build.py cut, as one .glb that three's plain GLTFLoader reads (KHR_mesh_quantization): 16-bit places and picture
-// coordinates, 8-bit normals and tints. A part that stands in many places carries them in one accessor (extras.at).
+// coordinates, 8-bit normals and tints; then gzipped, which halves it (body.ts unzips it with the browser's own stream). A
+// part that stands in many places carries them in one accessor (extras.at).
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const [src, out] = process.argv.slice(2);
 const { parts, extras } = JSON.parse(readFileSync(join(src, 'parts.json'), 'utf8'));
@@ -66,6 +68,6 @@ let json = Buffer.from(JSON.stringify(doc)); json = Buffer.concat([json, Buffer.
 const head = Buffer.alloc(20), mid = Buffer.alloc(8);
 head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + json.length + size, 8); head.writeUInt32LE(json.length, 12); head.writeUInt32LE(0x4e4f534a, 16);
 mid.writeUInt32LE(size, 0); mid.writeUInt32LE(0x004e4942, 4);
-const file = join(out, 'giant.glb');
-writeFileSync(file, Buffer.concat([head, json, mid, ...chunks]));
-console.log(`  giant.glb ${statSync(file).size >> 10} KB, ${parts.length} parts, ${tris | 0} triangles kept, ${drawn | 0} placed`);
+const file = join(out, 'giant.glb.gz'), glb = Buffer.concat([head, json, mid, ...chunks]);
+writeFileSync(file, gzipSync(glb, { level: 9 }));
+console.log(`  giant.glb.gz ${statSync(file).size >> 10} KB (${glb.length >> 10} unzipped), ${parts.length} parts, ${tris | 0} triangles kept, ${drawn | 0} placed`);
