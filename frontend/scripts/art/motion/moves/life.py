@@ -39,7 +39,9 @@ CUTS = [
     Cut('climb', 'Climbing_Up_Wall', [(0, 0), (1300, 60)], loop=True, fps=30, air=True),
     # With the arms alone, so the legs may run on (LivingBody.act): `live` is when the hand does it.
     Cut('dig', 'Standing_Melee_Attack_Downward', [(0, 15), (150, 21), (225, 26), (290, 29), (500, 15)], loop=True, live=[[205, 245]]),
-    Cut('place', 'Button_Pushing', [(0, 16), (120, 30), (230, 40), (460, 80)], live=[[130, 160]]),
+    # Out of the pouch with the free hand, and set down at arm's length.
+    Cut('place', 'Picking_Up_Object', [(0, 6), (70, 15), (140, 30), (215, 38), (330, 22), (470, 8)], mirror=True, live=[[120, 170]],
+        lean=[(0, {}), (140, {'spine': (14, 0, 0), 'chest': (12, -16, 0)}), (220, {'spine': (14, 0, 0), 'chest': (12, -16, 0)}), (470, {})]),
     Cut('use', 'Pick_Up_Item', [(0, 2), (260, 17), (560, 36)], live=[[240, 280]]),
     Cut('throw', 'Throw_Object', [(0, 57), (150, 67), (235, 73), (400, 80), (620, 100)], live=[[205, 245]]),
     Cut('fishCast', 'Fishing_Cast', [(0, 32), (300, 47), (470, 56), (700, 64), (1000, 82)], live=[[430, 480]]),
