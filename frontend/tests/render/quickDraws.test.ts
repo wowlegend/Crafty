@@ -7,7 +7,7 @@ import { installQuickDraws, type QuickRenderer } from '../../src/render/quickDra
 function fake() {
   const data = new WeakMap<object, Record<string, unknown>>();
   const get = (k: object) => { let d = data.get(k); if (!d) data.set(k, d = {}); return d; };
-  const log = { sent: [] as number[][], drawn: [] as number[][], three: 0, bound: 0 };
+  const log = { sent: [] as number[][], drawn: [] as number[][], laid: [] as number[], three: 0, bound: 0 };
   const frame = { renderId: 1, object: null as THREE.Object3D | null, material: null as { strength: number } | null };
   const run = { updateNode: (n: { update(f: object): void }) => n.update(frame), updateBeforeNode: () => {}, updateAfterNode: () => {} };
   const own = { updateType: 'object', version: 0 };
@@ -49,11 +49,11 @@ function fake() {
       },
     },
   };
-  get(renderer._currentRenderContext).currentPass = { setPipeline() {}, setBindGroup() { log.bound += 1; }, setIndexBuffer() {}, setVertexBuffer() {}, draw() {}, drawIndexed(...a: number[]) { log.drawn.push(a); } };
+  get(renderer._currentRenderContext).currentPass = { setPipeline() {}, setBindGroup() { log.bound += 1; }, setIndexBuffer() {}, setVertexBuffer(_: number, __: object, from = 0) { log.laid.push(from); }, draw() {}, drawIndexed(...a: number[]) { log.drawn.push(a); } };
   get(renderer._currentRenderContext).currentSets = { pipeline: null, bindingGroups: [], index: null, attributes: [] };
   installQuickDraws(renderer as unknown as QuickRenderer);
   const scene = {}, camera = new THREE.PerspectiveCamera(), lights = {};
-  const draw = (mesh: THREE.Mesh) => { frame.renderId += 1; mesh.updateMatrixWorld(); log.sent.length = log.drawn.length = log.three = 0; (renderer as unknown as QuickRenderer)._renderObjectDirect(mesh as never, mesh.material as never, scene, camera, lights, null, null, null); return { three: log.three, sent: log.sent.length, drawn: log.drawn.length }; };
+  const draw = (mesh: THREE.Mesh) => { frame.renderId += 1; mesh.updateMatrixWorld(); log.sent.length = log.drawn.length = log.laid.length = log.three = 0; (renderer as unknown as QuickRenderer)._renderObjectDirect(mesh as never, mesh.material as never, scene, camera, lights, null, null, null); return { three: log.three, sent: log.sent.length, drawn: log.drawn.length }; };
   return { draw, log };
 }
 const thing = () => new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(new THREE.MeshBasicMaterial(), { strength: 1 }));
@@ -99,5 +99,14 @@ describe('a draw that was worked out once', () => {
     draw(mesh);
     expect(draw(mesh).three).toBe(0);
     expect(log.drawn).toEqual([[6, 3, 0, 0, 0], [12, 1, 6, 40, 3]]);
+  });
+  // An M1 lent out by GitHub drew every tree past a pool's 65,536th corner from the corners of others.
+  it('never counts a corner from far off: the buffers are laid where a far piece starts, and back again', () => {
+    const { draw, log } = fake(), mesh = Object.assign(thing(), { pieces: { count: 4, list: new Uint32Array([6, 1, 0, 9000, 0, 6, 1, 6, 70000, 1, 6, 1, 12, 71000, 2, 6, 1, 18, 100, 3]) } });
+    draw(mesh);
+    draw(mesh);
+    const stride = 3 * 4;
+    expect(log.drawn).toEqual([[6, 1, 0, 9000, 0], [6, 1, 6, 0, 1], [6, 1, 12, 1000, 2], [6, 1, 18, 0, 3]]);
+    expect(log.laid.slice(-3)).toEqual([70000 * stride, 100 * stride, 0]);
   });
 });
