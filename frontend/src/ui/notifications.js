@@ -25,7 +25,7 @@ export function toNotification(message, type = 'info', opts = {}) {
 }
 
 /** What the first fight says itself, under the compass (night/firstFight.ts). */
-const COACHED = new Set(['notice.hearthLends', 'notice.aspect.roar', ]);
+const COACHED = new Set(['notice.hearthLends', 'notice.aspect.roar', 'notice.emberSleeps']);
 /** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
 export const hushed = (n, coach) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
 
