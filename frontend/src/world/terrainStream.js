@@ -85,9 +85,7 @@ export function startTerrain() {
     } else if (type === 'chunk_meadow') {
       streamer.regrown(payload);
     } else if (type === 'load_modifications_done') {
-      // Wipe the live world so the worker can re-stream it with the save's block edits applied. The loaded-chunk registry
-      // empties itself as each ChunkMesh unmounts, at the commit that removes it: clearing it here, before that commit,
-      // left the old chunks drawn with the far field no longer punched out beneath them (review #3, R4.3).
+      // Wipe the live world so the worker can re-stream it with the save's block edits applied.
       if (view) view.wiped();
       else wiped = true;
       streamer.wipe();

@@ -1,7 +1,7 @@
 import {
   Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
-  modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
+  renderGroup, modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.js';
@@ -41,29 +41,36 @@ export function createTerrainNodeMaterial() {
     uCloudCover: uniform(cloudCoverRef.current),
   };
   const biomeCount = BIOME_TINT.length / 3;
-  const biomeTint = uniformArray(Array.from({ length: biomeCount }, (_, i) => new THREE.Vector3().fromArray(BIOME_TINT, i * 3)), 'vec3');
-  const tintMask = uniformArray(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT)), 'float');
+  const biomeTint = array(Array.from({ length: biomeCount }, (_, i) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
+  const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
   // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
   // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
-  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float');
+  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float').setGroup(renderGroup);
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
-  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column, never interpolated: flat).
+  // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column), and marks a smooth vertex in b.
+  // Every table is read here and what it says is carried flat, packed four to a slot: a face has one block and one biome, a
+  // read here is per vertex and not per pixel, and WebGPU allows 16 slots between the stages, three's own among them.
   const vColor = attribute('color', 'vec3');
-  const blockType = varying(vColor.x, 'vBlockType').setInterpolation('flat');
-  const biome = varying(vColor.y, 'vBiome').setInterpolation('flat');
   const ao = varying(attribute('aAO', 'float'), 'vAO');
   const faceRole = select(normalLocal.y.greaterThan(0.5), int(FACE_ROLE.top), select(normalLocal.y.lessThan(-0.5), int(FACE_ROLE.bottom), int(FACE_ROLE.side)));
   const blockIndex = clamp(int(vColor.x.add(0.5)), int(0), int(BLOCK_LAYER_COUNT - 1));
-  const texLayerV = varying(faceLayer.element(blockIndex.mul(3).add(faceRole)), 'vTexLayer').setInterpolation('flat');
+  const layerOf = (role) => faceLayer.element(blockIndex.mul(3).add(role));
+  const maskOf = (layer) => tintMask.element(int(clamp(layer.add(0.5), 0, TEXTURE_LAYER_COUNT - 1)));
+  // SMOOTH GROUND (world/smoothSurface.js): a smooth vertex shows its block's top tile down the y axis and its underside
+  // tile along x and z, blended by the normal.
+  const layersV = varying(vec4(vColor.x, layerOf(faceRole), layerOf(int(FACE_ROLE.top)), layerOf(int(FACE_ROLE.bottom))), 'vLayers').setInterpolation('flat');
+  const tintsV = varying(vec4(maskOf(layerOf(faceRole)), maskOf(layerOf(int(FACE_ROLE.top))), maskOf(layerOf(int(FACE_ROLE.bottom))),
+    oreGlowK.element(int(clamp(vColor.x.add(0.5), 0, TEXTURE_LAYER_COUNT - 1)))), 'vTints').setInterpolation('flat');
+  const biomeV = varying(vec4(biomeTint.element(int(clamp(vColor.y.add(0.5), 0, biomeCount - 1))), vColor.z), 'vBiomeTint').setInterpolation('flat');
+  const blockType = layersV.x;
+  const texLayerV = layersV.y;
+  const topLayerV = layersV.z;
+  const sideLayerV = layersV.w;
+  const smoothV = biomeV.w;
   // The world position at rest: the de-tile jitter and the cloud field key on it, so the leaf sway must not move it.
   const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
   const worldPos = varying(worldRest, 'vWorldPos');
-  // SMOOTH GROUND (world/smoothSurface.js): colour b marks a smooth vertex, which shows its block's top tile down the y
-  // axis and its underside tile along x and z, blended by the normal.
-  const smoothV = varying(vColor.z, 'vSmooth').setInterpolation('flat');
-  const topLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.top))), 'vTopLayer').setInterpolation('flat');
-  const sideLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.bottom))), 'vSideLayer').setInterpolation('flat');
   const smoothNormalV = varying(normalLocal, 'vSmoothNormal');
 
   // LEAF SWAY (world/leafFeel.js): leaves only, phase from the world position so a merged canopy moves as a mass.
@@ -105,7 +112,7 @@ export function createTerrainNodeMaterial() {
     smoothDx.assign(dFdx(worldPos));
     smoothDy.assign(dFdy(worldPos));
     const land = linearTex.toVar();
-    const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
+    const tint = biomeV.xyz;
     If(smoothOn, () => {
       const n = normalize(smoothNormalV);
       const w0 = pow(abs(n), vec3(SMOOTH_SHARPNESS));
@@ -120,8 +127,8 @@ export function createTerrainNodeMaterial() {
       If(w.x.greaterThan(0), () => { px.assign(smoothProject(worldPos.zy, smoothDx.zy, smoothDy.zy, side)); });
       If(w.y.greaterThan(0), () => { py.assign(smoothProject(worldPos.xz, smoothDx.xz, smoothDy.xz, up)); });
       If(w.z.greaterThan(0), () => { pz.assign(smoothProject(worldPos.xy, smoothDx.xy, smoothDy.xy, side)); });
-      const upTint = tintMask.element(int(clamp(up, 0, TEXTURE_LAYER_COUNT - 1)));
-      const sideTint = tintMask.element(int(clamp(side, 0, TEXTURE_LAYER_COUNT - 1)));
+      const upTint = select(n.y.greaterThan(0), tintsV.y, tintsV.z);
+      const sideTint = tintsV.z;
       const sides = px.mul(w.x).add(pz.mul(w.z)).mul(mix(vec3(1), tint, sideTint));
       land.assign(sides.add(py.mul(w.y).mul(mix(vec3(1), tint, upTint))));
     });
@@ -134,9 +141,8 @@ export function createTerrainNodeMaterial() {
     c.mulAssign(fract(dh).sub(0.5).mul(0.16).mul(float(1).sub(smooth)).add(1));
     // Vertex AO toward a floor that is a colour (the sky's hue at a fixed luminance), not grey.
     c.mulAssign(mix(u.uAoFloor, vec3(1), clamp(ao.div(3), 0, 1)));
-    // The biome tint, on the tiles the mask names (world/terrainTint.js), the indices clamped as the GLSL clamps them;
-    // smooth ground took its tint per projection above.
-    const tintOn = tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1))).mul(float(1).sub(smooth));
+    // The biome tint, on the tiles the mask names (world/terrainTint.js); smooth ground took its tint per projection above.
+    const tintOn = tintsV.x.mul(float(1).sub(smooth));
     c.mulAssign(mix(vec3(1), tint, tintOn));
     return vec4(c, select(smoothOn, float(1), texColor.a));
   });
@@ -145,7 +151,7 @@ export function createTerrainNodeMaterial() {
     const e = vec3(materialEmissive).toVar();
     // ORE GLOW (world/oreGlow.js): nuggets glow at night, light the surface gives, unshadowed.
     const glowTexel = texture(oreGlowTex, uv()).depth(int(clamp(layerIndex.sub(GLOW_LAYERS.first), 0, GLOW_LAYERS.count - 1))).rgb;
-    const k = oreGlowK.element(int(clamp(layerIndex, 0, TEXTURE_LAYER_COUNT - 1)));
+    const k = select(smoothOn, float(0), tintsV.w);
     const night = float(1).sub(smoothstep(SUN_DOWN, SUN_UP, u.uSunDir.y));
     e.addAssign(pow(glowTexel, vec3(2.2)).mul(k).mul(night).mul(select(k.greaterThan(0), float(1), float(0))));
     // LEAF TRANSLUCENCY (world/leafFeel.js): a back-lit leaf glows with its own colour, warmed, by day.

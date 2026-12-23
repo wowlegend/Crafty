@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
-import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@react-three/rapier';
+import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import { startTerrain } from './terrainStream.js';
 import { BlockParticleSystem } from './BlockParticleSystem';
 import { activeTerrainMaterial } from './terrainMaterial.js';
@@ -37,10 +37,10 @@ import { mineTarget } from './buildTarget.js';
 import { readReticle } from '../input/reticle.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
-import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
+import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
+import { createLand } from './land.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
-import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
@@ -64,95 +64,16 @@ const breakHeard = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 
-const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells, ground }) => {
-    // Rules-of-Hooks: do NOT early-return before the hooks below. An empty<->non-empty meshData
-    // change (now reachable by mining ocean/water-adjacent columns, since Ocean owns the water
-    // surface) would change the hook count and HARD-CRASH the render tree. Compute the flag, keep
-    // every hook unconditional, and gate only the JSX output.
-    const empty = !meshData || !meshData.positions || meshData.positions.length === 0;
-
-    // A LAYOUT effect (review #3, R4.3): the far field hole-punches itself by this registry, so a chunk must be
-    // registered before its first painted frame and unregistered before its last — a passive effect runs after
-    // paint, leaving a frame where the ring overlapped the new chunk (or left a hole where an old one went).
-    React.useLayoutEffect(() => {
-        if (empty) return undefined; // empty chunks don't register (preserves prior behavior)
-        const key = `${cx}_${cz}`;
-        if (onMount) onMount(key);
-        return () => {
-            if (onUnmount) onUnmount(key);
-        };
-    }, [cx, cz, onMount, onUnmount, empty]);
-    // W2: the mesher emits NO water faces now (the Ocean.jsx Gerstner plane owns the water surface),
-    // so every emitted quad is opaque LAND -> one geometry built straight from the full index buffer
-    // (the old opaque/water index split is dead).
-    const opaqueGeometry = React.useMemo(() => {
-        if (empty || !meshData.indices || meshData.indices.length === 0) return null;
-        const opaqueGeom = new THREE.BufferGeometry();
-        opaqueGeom.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-        opaqueGeom.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
-        if (meshData.uvs) {
-            opaqueGeom.setAttribute('uv', new THREE.BufferAttribute(meshData.uvs, 2));
-        }
-        // Bind the standard colors array directly to the 'color' attribute
-        opaqueGeom.setAttribute('color', new THREE.BufferAttribute(meshData.colors, 3));
-        opaqueGeom.setAttribute('aAO', new THREE.BufferAttribute(meshData.ao, 1)); // S1 vertex AO
-        opaqueGeom.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-        const [x, y, z, r] = meshData.sphere; // the worker's (world/chunkPayload.js)
-        opaqueGeom.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
-        return opaqueGeom;
-    }, [meshData, empty]);
-
-    React.useEffect(() => {
-        return () => {
-            if (opaqueGeometry) opaqueGeometry.dispose();
-        };
-    }, [opaqueGeometry]);
-    // The sun's shadow renders on demand (render/shadowSchedule.js): a chunk whose mesh mounts, changes (a block edit
-    // remeshes it) or leaves must re-render it. A LAYOUT effect, so the render it asks for sees the committed mesh.
-    React.useLayoutEffect(() => {
-        markShadowWorldChanged();
-        return () => markShadowWorldChanged();
-    }, [opaqueGeometry]);
-    // The trimesh built from this mesh exists here: a child's passive effects run before its parent's, and
-    // @react-three/rapier creates the TrimeshCollider in one. So the placed cells this mesh holds (its editSeq, from the
-    // worker) can give their stand-in colliders up after the next step, and until that step the new trimesh is one the
-    // controller's sweep cannot see (world/placedCellColliders.js).
-    const trimeshRef = useRef(null);
-    React.useEffect(() => {
-        placedCells?.landed(cx, cz, meshData?.editSeq ?? 0, empty ? null : trimeshRef.current);
-        ground?.setChunk(cx, cz, meshData);
-    }, [placedCells, ground, cx, cz, meshData, empty]);
-    React.useEffect(() => () => {
-        placedCells?.dropChunk(cx, cz);
-        ground?.dropChunk(cx, cz);
-    }, [placedCells, ground, cx, cz]);
-    // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
-    // the worker took their cells out of it, so the field and the mesh change in the same commit. An edit that touches no
-    // tree keeps the array (world/chunkStreamer.js keepUnchanged), and the field keeps its trees.
-    const trees = meshData?.trees;
-    React.useLayoutEffect(() => {
-        if (!trees || trees.length === 0) return undefined;
-        const key = `${cx}_${cz}`;
-        loadedTrees.set(key, trees);
-        return () => loadedTrees.delete(key);
-    }, [cx, cz, trees]);
-
-    if (empty) return null;
-
-    return (
-        <group position={[cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE]}>
-            {opaqueGeometry && (
-                <mesh geometry={opaqueGeometry} material={activeTerrainMaterial()} castShadow receiveShadow />
-            )}
-            <RigidBody type="fixed" colliders={false}>
-                <TrimeshCollider ref={trimeshRef} args={[meshData.positions, meshData.indices]} />
-                {meshData.treeShape && (
-                    <TrimeshCollider args={[meshData.treeShape.positions, meshData.treeShape.indices]} />
-                )}
-            </RigidBody>
-        </group>
-    );
-});
+/** Every standing chunk's grass, each kept while its own meadow is: a chunk that lands renders this and nothing beside it. */
+const Meadows = () => {
+    const [chunks, setChunks] = useState(terrain.standing);
+    useEffect(() => { showMeadows.current = setChunks; setChunks(terrain.standing()); return () => { showMeadows.current = null; }; }, []);
+    const list = Object.values(chunks).filter((c) => c.meshData.meadow?.count > 0);
+    // The worker's answers come in no fixed order, and the look frames want one: chunks by place.
+    if (isCaptureMode()) list.sort((a, b) => (a.cx - b.cx) || (a.cz - b.cz));
+    return list.map((c) => <MeadowChunk key={`${c.cx}_${c.cz}`} cx={c.cx} cz={c.cz} meadow={c.meshData.meadow} />);
+};
+const showMeadows = { current: null };
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
@@ -488,8 +409,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         });
     }, []);
 
-    // Which chunks are asked for, in what order, and when each lands is the streamer's (world/chunkStreamer.js).
-    const [chunks, setChunks] = useState(terrain.standing);
     // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
     // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
     // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
@@ -498,43 +417,37 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         registerTestHook('readChunksInFlight', () => streamer.pending());
     }, []);
 
-    // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
-    // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
-    const handleMount = React.useCallback((key) => {
-        markChunkLoaded(key);
-    }, []);
-
-    const handleUnmount = React.useCallback((key) => {
-        markChunkUnloaded(key);
-    }, []);
-
-    // A load's wipe (load_modifications_done below) is committed once the chunk map has changed after it: by then every old
-    // chunk's trimesh is removed (their cleanups run before this effect), so the ground probe can answer only from the new
-    // world, and the Player's hold on the loaded position may ask it (store worldReloading).
-    const reloadWipeRef = useRef(false);
-    // Before the effect below, which must see a wipe made before this mounted.
-    useEffect(() => terrain.show({
-        publish: setChunks,
-        wiped: () => {
-            reloadWipeRef.current = true;
-            placedCells.clear();
-        },
-    }), [placedCells]);
+    // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
+    // and when each lands is the streamer's (world/chunkStreamer.js).
+    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground }), [world, rapier, placedCells, ground]);
     useEffect(() => {
-        if (!reloadWipeRef.current) return;
-        reloadWipeRef.current = false;
-        useGameStore.setState({ worldReloading: false });
-    }, [chunks]);
-
-    // Expose chunks state for debugging
-    useEffect(() => {
-        useGameStore.setState({ debugChunks: chunks });
+        let wiped = false;
+        const leave = terrain.show({
+            publish: (chunks) => {
+                land.show(chunks);
+                showMeadows.current?.(chunks);
+                // For the debug overlay and the probes, which poll it: written in place, since telling every subscriber of the
+                // store at each chunk that lands costs more than the chunk.
+                useGameStore.getState().debugChunks = chunks;
+                // A load wiped the old world: its ground is gone with this change, so the probes answer from the new one alone
+                // and the Player's hold on the loaded position may ask them (store worldReloading).
+                if (wiped) { wiped = false; useGameStore.setState({ worldReloading: false }); }
+            },
+            wiped: () => { wiped = true; placedCells.clear(); },
+        });
         return () => {
-            useGameStore.setState({ debugChunks: null });
+            leave();
+            land.dispose();
+            useGameStore.getState().debugChunks = null;
         };
-    }, [chunks]);
+    }, [land, placedCells]);
 
     useFrame(terrain.landFrame);
+    useFrame(() => {
+        const { x, y, z } = camera.position;
+        const top = ground.topAt(x, z);
+        land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
+    });
 
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
@@ -624,36 +537,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         };
     }, [camera, rapier, world, placedCells]);
 
-    // Worker `chunk_mesh` messages arrive in non-deterministic order, so the chunk
-    // insertion order (and thus three.js transparent-mesh sort order for water) varies
-    // per run. In dev capture mode, sort chunks by key so the rendered frame is stable.
-    const renderChunks = (() => {
-        const list = Object.values(chunks).filter(c => c.meshData);
-        if (isCaptureMode()) {
-            list.sort((a, b) => (a.cx - b.cx) || (a.cz - b.cz));
-        }
-        return list;
-    })();
-
     return (
         <group matrixAutoUpdate={false}>
-            {renderChunks.map(chunk => (
-                <React.Fragment key={`${chunk.cx}_${chunk.cz}`}>
-                    <ChunkMesh
-                        cx={chunk.cx}
-                        cz={chunk.cz}
-                        meshData={chunk.meshData}
-                        onMount={handleMount}
-                        onUnmount={handleUnmount}
-                        placedCells={placedCells}
-                        ground={ground}
-                    />
-                </React.Fragment>
-            ))}
+            <primitive object={land.mesh} dispose={null} />
             <React.Suspense fallback={null}>
-                {renderChunks.filter((chunk) => chunk.meshData.meadow?.count > 0).map((chunk) => (
-                    <MeadowChunk key={`${chunk.cx}_${chunk.cz}`} cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
-                ))}
+                <Meadows />
                 {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
                 <MeadowDriver />
             </React.Suspense>
