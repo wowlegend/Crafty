@@ -1,13 +1,16 @@
-// ward.js — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.js wardAt holds
+// ward.ts — the main thread's questions of a mission's stone, on the world the player is in (missions/stamp.js wardAt holds
 // the rule).
 import { climateNoise } from '../world/climate.js';
 import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.js';
 import { missionSites } from './sites.js';
 import { pupSite } from './pup/where.ts';
+import type { Noise2D } from './pup/trail.ts';
+import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
+import type { Point } from '../types/place.ts';
 
-/** What a mission made of the cell: 'stone', 'crack' or 'soft', or null where the ground is the world's. */
-export function wardHere(x, y, z) {
+/** What a mission made of the cell, or null where the ground is the world's. */
+export function wardHere(x: number, y: number, z: number): Ward | null {
   const noise = climateNoise();
   return wardAt(noise, landBeforeMissions(noise), x, y, z);
 }
@@ -16,22 +19,22 @@ export function wardHere(x, y, z) {
  * Whether a click with the build ray's `hit` is at a mission's own stone, bell or door and not at ground or a build: its
  * cell is one the mission carved out or built, and the player has put nothing there.
  */
-export function hitsMission(hit, worldBlocks) {
-  if (!hit || worldBlocks?.get(hit.targetCoords) > 0) return false;
+export function hitsMission(hit: BuildHit, worldBlocks: PlacedBlocks | null | undefined): boolean {
+  if (!hit || (worldBlocks?.get(hit.targetCoords) ?? 0) > 0) return false;
   const noise = climateNoise();
   const made = madeAt(noise, landBeforeMissions(noise), hit.targetedX, hit.targetedY, hit.targetedZ);
   return made === 'stone' || made === 'crack' || made === 'air';
 }
 
 /** Whether a mission took this cell from a save older than it: temple stone stands there now, or ground it raised. */
-export function takenByMission(x, y, z) {
+export function takenByMission(x: number, y: number, z: number): boolean {
   if (wardHere(x, y, z) === 'stone') return true;
   const noise = climateNoise();
   const before = landBeforeMissions(noise)(x, z), now = computeHeight(noise, x, z).baseHeight;
   return now - before > 1 && y >= before - 1 && y < now - 0.5;
 }
 
-let here = { noise: null, sites: null };
+let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>> } = { noise: null, sites: {} };
 /** This world's mission sites by id: the ones built into the land (missions/sites.js) and the Lost Pup's trail over it. */
 export function sitesHere() {
   const noise = climateNoise();
@@ -40,7 +43,7 @@ export function sitesHere() {
 }
 
 /** The packed sand that gives way with `cell`: the cell, then every one touching it that is still sand. */
-export function softCells(cell, worldBlocks) {
+export function softCells(cell: Point, worldBlocks: PlacedBlocks | null | undefined): Point[] {
   const out = [cell];
   for (let dy = 1; dy >= -1; dy--) {
     for (let dz = -1; dz <= 1; dz++) {
