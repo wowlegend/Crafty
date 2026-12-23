@@ -78,6 +78,7 @@ export function NodeOutlines({
     } else if (parent instanceof THREE.SkinnedMesh) {
       // A skinned parent (a hub NPC's authored body): the hull rides the same bones, so it follows the pose.
       const skinned = new THREE.SkinnedMesh(geometry, material);
+      skinned.bindMode = parent.bindMode;
       skinned.bind(parent.skeleton, parent.bindMatrix);
       mesh = skinned;
     } else {

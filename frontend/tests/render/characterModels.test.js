@@ -9,7 +9,7 @@ import {
   HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
 } from '../../src/render/characterModels.js';
 import { withoutPictures } from './_modelsFromDisk.js';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter } from '../../src/render/characterInstance.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { DEATH_DISSOLVE_MS, DEATH_FALL_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
@@ -106,7 +106,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
   it('stands on the ground at its kind\'s height', async () => {
     const inst = makeCharacterInstance(await parse(name));
     stepCharacter(inst, 1 / 30, 0);
-    inst.root.updateMatrixWorld(true);
+    inst.root.updateWorldMatrix(true, true);
     const [lo, hi] = heights(drawn(inst), 1);
     expect(lo).toBeGreaterThan(foot - 0.06);
     expect(lo).toBeLessThan(foot + 0.05);
@@ -123,14 +123,14 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
       for (const t of [0, 0.25, 0.5, 0.75]) {
         a.time = t * a.getClip().duration;
         inst.mixer.update(0);
-        inst.root.updateMatrixWorld(true);
+        inst.root.updateWorldMatrix(true, true);
         expect(heights(drawn(inst))[0], `${clip} at ${t}`).toBeGreaterThan(foot - 0.14);
       }
       a.setEffectiveWeight(0);
     }
     if (!clips.includes('death') || legs) return; // eight legs curl up over a body that lay low already
     for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
-    inst.root.updateMatrixWorld(true);
+    inst.root.updateWorldMatrix(true, true);
     const [lo, , flank] = heights(drawn(inst)); // an ox on its side holds one horn up
     expect(flank - lo, 'the body still stands').toBeLessThan(tall[0] * 0.66);
   });
@@ -148,7 +148,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
       for (let i = 0; i <= n; i++) {
         a.time = (i / n) * d * 0.999;
         inst.mixer.update(0);
-        inst.root.updateMatrixWorld(true);
+        inst.root.updateWorldMatrix(true, true);
         path.push(['foot_L', 'foot_R'].map((b) => bone(inst, b).getWorldPosition(new THREE.Vector3())));
       }
       for (const side of [0, 1]) {
@@ -261,7 +261,7 @@ describe('a body', () => {
 
   it('turns its head to what it watches, gives up on what is behind it, and does not wind up over time', async () => {
     const inst = makeCharacterInstance(await parse('mob-settler-a'));
-    const facing = () => { inst.root.updateMatrixWorld(true); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(bone(inst, 'head').getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(v.x, v.z); };
+    const facing = () => { inst.root.updateWorldMatrix(true, true); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(bone(inst, 'head').getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(v.x, v.z); };
     const watch = (to, s) => { for (let i = 0; i < s * 60; i++) { stepCharacter(inst, 0, 0); lookAt(inst, 1 / 60, to); } return facing(); };
     const ahead = watch(null, 1);
     const left = watch(new THREE.Vector3(3, 1.4, 3), 2);
@@ -274,12 +274,12 @@ describe('a body', () => {
     const inst = makeCharacterInstance(await parse('hub-smith'));
     expect(inst.springs.length).toBeGreaterThan(2);
     const s = inst.springs[0];
-    const lag = () => { const t = s.tip.clone().applyMatrix4(s.bone.matrixWorld); return t.z - inst.root.position.z; };
-    const go = (v, secs) => { for (let i = 0; i < secs * 60; i++) { inst.root.position.z += v / 60; stepCharacter(inst, 1 / 60, 0); swing(inst, 1 / 60); } };
+    const skeleton = inst.meshes[0].mesh.skeleton, i = skeleton.bones.indexOf(s.bone), still = new THREE.Matrix4(), at = () => inst.flat.worldOf(skeleton, i, still, new THREE.Matrix4());
+    const lag = () => s.tip.clone().applyMatrix4(at()).z - inst.root.position.z;
+    const go = (v, secs) => { for (let i = 0; i < secs * 60; i++) { inst.root.position.z += v / 60; stepCharacter(inst, 1 / 60, 0); inst.flat.place(still, 1 / 60); } };
     go(0, 2);
     const rest = lag();
-    const root = new THREE.Vector3();
-    const length = () => s.bone.getWorldPosition(root).distanceTo(s.tip.clone().applyMatrix4(s.bone.matrixWorld));
+    const length = () => new THREE.Vector3().setFromMatrixPosition(at()).distanceTo(s.tip.clone().applyMatrix4(at()));
     const long = length();
     go(4, 0.6);
     expect(lag(), 'it does not trail').toBeLessThan(rest - 0.02);
@@ -314,7 +314,7 @@ describe('a fight', () => {
 
   it('the Bonepicker lifts its pick as it winds up and has buried it a tenth of a second into the strike', async () => {
     const inst = makeCharacterInstance(await parse('mob-bonepicker'));
-    const hand = () => { inst.root.updateMatrixWorld(true); return bone(inst, 'hand_R').getWorldPosition(new THREE.Vector3()).y; };
+    const hand = () => { inst.root.updateWorldMatrix(true, true); return bone(inst, 'hand_R').getWorldPosition(new THREE.Vector3()).y; };
     const held = (clip, t, n = 12) => { for (let i = 0; i < n; i++) stepCharacter(inst, 1 / 60, 0, { clip, t }); return hand(); };
     for (let i = 0; i < 10; i++) stepCharacter(inst, 1 / 60, 0);
     const rest = hand();
