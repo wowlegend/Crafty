@@ -118,16 +118,27 @@ function flecks(g: CanvasRenderingContext2D, cell: Cell): void {
 }
 
 const SOFT: readonly Cell[] = [CELL.cloud, CELL.cloud2, CELL.wisp, CELL.shade, CELL.ray];
-let sheet: THREE.DataTexture | null = null;
+let sheet: THREE.DataTexture | null = null, work: Generator<void, THREE.DataTexture> | null = null;
+/** Paint a little more of the sheet: it takes a few tenths of a second in all, which one frame has not got. True once it is done. */
+export function paintAhead(): boolean {
+  if (!sheet) { const { done, value } = (work ??= paintSheet()).next(); if (done) { sheet = value; work = null; } }
+  return sheet !== null;
+}
 /** The sheet itself, one for the page. */
 export function fightSheet(): THREE.DataTexture {
-  if (sheet) return sheet;
+  while (!paintAhead());
+  return sheet!;
+}
+function* paintSheet(): Generator<void, THREE.DataTexture> {
   const px = new Uint8Array(WIDE * HIGH * 4), c = document.createElement('canvas'), n = CELL_PX;
   c.width = c.height = n;
   const g = c.getContext('2d', { willReadFrequently: true }), light = new Float32Array(n * n), alpha = new Float32Array(n * n);
   for (const cell of Object.values(CELL)) {
     const paint = PAINTS[cell], by = SOFT.includes(cell) ? 2 : 1;
-    if (paint) for (let y = 0; y < n; y += by) for (let x = 0; x < n; x += by) [light[y * n + x], alpha[y * n + x]] = paint((x + 0.5) / n, (y + 0.5) / n);
+    if (paint) for (let y = 0; y < n; y += by) {
+      for (let x = 0; x < n; x += by) [light[y * n + x], alpha[y * n + x]] = paint((x + 0.5) / n, (y + 0.5) / n);
+      if (y % 32 === 0) yield;
+    }
     else if (g) {
       g.clearRect(0, 0, n, n); flecks(g, cell);
       const d = g.getImageData(0, 0, n, n).data;
@@ -140,8 +151,9 @@ export function fightSheet(): THREE.DataTexture {
     }
     const x0 = (cell % ACROSS) * n, y0 = Math.floor(cell / ACROSS) * n;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = ((y0 + y) * WIDE + x0 + x) * 4, i = y * n + x; px[o] = px[o + 1] = px[o + 2] = Math.min(255, light[i]! * 255); px[o + 3] = Math.min(255, alpha[i]! * 255); }
+    yield;
   }
-  sheet = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const sheet = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat, THREE.UnsignedByteType);
   sheet.colorSpace = THREE.SRGBColorSpace;
   sheet.magFilter = THREE.LinearFilter; sheet.minFilter = THREE.LinearMipmapLinearFilter;
   sheet.generateMipmaps = true; sheet.anisotropy = 4; sheet.needsUpdate = true;

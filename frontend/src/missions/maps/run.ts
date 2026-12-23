@@ -18,7 +18,7 @@ import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
 
-type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated' | 'gameWon'>>;
+type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated' | 'gameWon'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
@@ -281,6 +281,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (leadsWorld()) guards();
   };
 
+  /** Whether this mission answers the player's hand: where it has them, and on the giant's island while that sleeps. */
+  const answers = () => kit.here() || (getState().missionHere === 'giant' && !getState().giantFight);
   /** What of the story is in reach of the player's hand. */
   const inHand = () => {
     const r = record(), p = me(), w = at();
@@ -316,12 +318,12 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     },
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
     offer(): Line | null {
-      const h = site() && kit.here() && !ship()?.steering() ? inHand() : null;
+      const h = site() && answers() && !ship()?.steering() ? inHand() : null;
       if (!h) return null;
       return `act.${h.what === 'captain' || h.what === 'whistle' ? h.what : h.what === 'x' && !record().dig ? 'dig' : 'hoard'}`;
     },
     use() {
-      if (!site() || !kit.here()) return false;
+      if (!site() || !answers()) return false;
       const r = record(), p = me(), w = at(), t = now(), h = inHand();
       if (!h) return false;
       if (h.what === 'captain') {
@@ -345,7 +347,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       if (h.what === 'hoard') return ask('hoard', h.i);
       sound('whistle', p, 1, 60);
       request('missions.mapsShip', h.isle.id);
-      kit.say('mission.maps.said.whistle');
+      getState().addNotification?.('mission.maps.said.whistle', 'quest');
       return true;
     },
     struckBySpell: (p: Vec) => burst(p, 1.4),

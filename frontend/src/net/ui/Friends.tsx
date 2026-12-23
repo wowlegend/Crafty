@@ -21,7 +21,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.ts';
-import type { Friend as Known } from '../play.ts';
+import { deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
@@ -575,12 +575,12 @@ function Friend({ f }: { f: Known }) {
     const s = shown.current;
     // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
     // are now, after she has moved, so they stand as still on her as she does under them.
-    const ship = f.deck ? GameMethods.ship : null;
+    const ship = deckOf(f.deck);
     let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
     if (ship && f.deck) {
       const hull = ship.hull();
       sailor.x = f.deck.x; sailor.y = f.deck.y; sailor.z = f.deck.z;
-      sailor.steers = useGameStore.getState().helm === f.id;
+      sailor.steers = !f.deck.on && useGameStore.getState().helm === f.id;
       sailor.yaw = sailor.steers ? 0 : f.deck.yaw;
       sailor.rudder = hull.rudder;
       ship.onShip(f.deck, _p);
