@@ -99,6 +99,9 @@ function sweepCamera(world, rapier, from, dir, len, body, filter, unindexed) {
   }
   return toi;
 }
+/** The height of the water in the column at `p`: a mission room's, or the sea's and the rivers' where no rock roofs them; null for none. */
+const waterAt = (world, rapier, p, body, filter) => GameMethods.mission?.waterFace(p.x, p.y, p.z) ?? openWaterFace(p.x, p.y, p.z,
+  (up) => !!world.castRay(new rapier.Ray(p, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, body, filter));
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world';
@@ -740,6 +743,7 @@ export const Player = ({ isWorldBuilt }) => {
   const handsRef = useRef(null);
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
+  const steppedRef = useRef(false); // this frame's step went all the way: nobody died, and no world is waited for
   const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (bodyDt), so the blow lands without the view seizing up.
@@ -1916,6 +1920,7 @@ export const Player = ({ isWorldBuilt }) => {
       cameraInitialized.current = true;
     }
     // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
+    steppedRef.current = true;
     afootRef.current = playerFight.able && !asBeast && !aboard?.steering && !tc.active && !GameMethods.fishing?.out();
 
     // Sync attackStartTime at-action-time in game loop
@@ -1934,6 +1939,7 @@ export const Player = ({ isWorldBuilt }) => {
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
+    steppedRef.current = false;
     stepPlayer(state, frameDelta);
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
@@ -1943,11 +1949,15 @@ export const Player = ({ isWorldBuilt }) => {
     eyeIs(eye);
     if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
+      const face = (at) => (GameMethods.ship?.footing?.() ? null : waterAt(world, rapier, at, body, mine));
       if (filmed || !body) skipFight(eye);
       else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
         ahead: (from, dir, far) => world.castRay(new rapier.Ray(from, dir), far, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body)?.timeOfImpact ?? null,
+        face,
       });
+      // Under water is where the picture is taken, which may be over a diver's head.
+      if (steppedRef.current && !filmed && fightLook.out) underRef.current = eye.position.y < (face(eye.position) ?? -Infinity);
     }
     // Whether the view drawn is under open water: the sea's look and the mix's (render/Ocean.jsx, SoundManager.jsx) go by
     // it. The title's and a film's are not, wherever the player's own eye is.

@@ -12,13 +12,14 @@ const EYE = 1.62, BALL = 0.25, DT = 1 / 60;
 let camera: PerspectiveCamera, mobs: Mob[] = [], picture = { x: 0, y: 0, z: 0, yaw: 0 };
 const husk = (x: number, z: number, y = 0) => { const e = ecs.add({ isMob: true, id: 700 + mobs.length, type: 'zombie', position: new Vector3(x, y + 0.55, z), rotation: 0, health: 100, maxHealth: 100 } as Mob) as Mob; mobs.push(e); return e; };
 /** Rock as the ground's mesh is: a face that stops what comes to it, and nothing for what begins beyond it. */
-const rock = ({ roof = 99, back = 99, aside = 99 } = {}): Room => ({
+const rock = ({ roof = 99, back = 99, aside = 99, face = null as number | null } = {}): Room => ({
   sweep: (p, d, far) => {
     const to = (at: number, from: number, way: number) => (way > 1e-6 && from <= at - BALL + 1e-6 ? (at - BALL - from) / way : 99);
     const near = Math.min(to(roof, p.y, d.y), to(back, p.z, d.z), to(aside, p.x, d.x), to(aside, -p.x, -d.x));
     return near < far ? near : null;
   },
   ahead: () => null,
+  face: () => face,
 });
 /** The game's frame: the last picture off the camera, the fight's step on the hero's own feet, and the next one on. */
 function see(seconds: number, { room = rock(), feet = true, on = true } = {}) {
@@ -96,4 +97,23 @@ it('in a passage too narrow to stand beside a foe the picture stays in the hero\
   see(2, { room });
   const outs = Array.from({ length: 90 }, () => { see(DT, { room }); return fightLook.out; });
   expect(Math.max(...outs)).toBe(0);
+});
+
+describe('in the water', () => {
+  const swims = (seconds: number, face: number) => { playerFight.doing = 'swim'; see(seconds, { feet: false, room: rock({ face }) }); };
+  afterEach(() => { playerFight.doing = ''; });
+  it('a swimmer who looks up is seen from over the face', () => {
+    for (const up of [0.2, 0.5, 0.9, 1.4]) {
+      camera.rotation.x = up;
+      swims(2, EYE - 0.8);
+      expect([up, fightLook.out, picture.y > EYE - 0.8 + 0.25]).toEqual([up, 1, true]);
+    }
+  });
+  it('a diver who looks down is seen from under it, once there is room there', () => {
+    for (const down of [0.2, 0.5, 1.2]) {
+      camera.rotation.x = -down;
+      swims(2, EYE + 1.6);
+      expect([down, fightLook.out, picture.y < EYE + 1.6 - 0.25]).toEqual([down, 1, true]);
+    }
+  });
 });
