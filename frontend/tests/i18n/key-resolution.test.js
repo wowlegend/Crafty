@@ -8,6 +8,7 @@ import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
 import { WORDS as MAPS_WORDS } from '../../src/missions/maps/words.ts';
 import { WORDS as RIFT_WORDS } from '../../src/missions/rift/words.ts';
+import { SPEED_WORDS } from '../../src/speedTest/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
@@ -31,6 +32,7 @@ mergeStrings(COUNTER_STRINGS);
 mergeStrings(POWER_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 mergeStrings(ENDING_WORDS); // the ending's (ui/ending)
+mergeStrings(SPEED_WORDS); // the speed test's page (speedTest/page.tsx)
 mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
 mergeStrings(MAPS_WORDS); // and whose treasure map is a panel
