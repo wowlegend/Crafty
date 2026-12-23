@@ -13,3 +13,7 @@ The first two missions were played from the title in a fresh world, by key and b
 - **The day waits** while everyone is down in a mission's rooms, for twelve minutes at most: the first dusk came four minutes
   into play and sent the horde to the Hearth behind the player's back.
 - **A mission's wall is a wall to a monster** even where the ground's mesh stops at buried stone: the Warden walked into one.
+
+The Lost Pup, played the same way: the compass led behind the boulders round the den, where nobody could see the mother. It
+leads to the open side now. Filmed: her howl, the pack round the log, the pup out of the log and looking up, and her leave at
+the Hearth. The pup that follows the player starts where the one that came to the hand stood.
