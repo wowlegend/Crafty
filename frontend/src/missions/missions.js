@@ -15,7 +15,7 @@ import { on, EVENTS } from '../game/eventBus.js';
 import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
-import { MISSIONS } from './list.js';
+import { MISSIONS } from './list.ts';
 import { missionRuns, setMissionRuns } from './live.js';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';

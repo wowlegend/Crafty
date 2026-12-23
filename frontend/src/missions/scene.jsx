@@ -2,7 +2,7 @@
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { missionRuns } from './live.js';
-import { MISSIONS } from './list.js';
+import { MISSIONS } from './list.ts';
 
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);

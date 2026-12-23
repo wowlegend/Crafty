@@ -3,7 +3,7 @@
 import { toLocal, toWorld } from './sites.js';
 import { act as request, leadsWorld, onAct } from '../net/role.js';
 import { me } from '../net/players.js';
-import { dueIn } from './story.js';
+import { dueIn } from './story.ts';
 import { missionRuns } from './live.js';
 
 /**
@@ -31,7 +31,7 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     world(p) { const s = site(); const w = toWorld(s, p.x, p.z); return { x: w.x, y: s.floor + p.h, z: w.z }; },
     near(p, m) { const s = site(); return !!s && Math.hypot(p.x - s.x, p.z - s.z) < m; },
     here: () => getState().missionHere === id,
-    /** Whether the story has come to this mission: the one before it is done (missions/story.js). */
+    /** Whether the story has come to this mission: the one before it is done (missions/story.ts). */
     due: () => dueIn(id, getState().missions, Object.keys(missionRuns())),
     /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it. */
     hearOfIt(ms = 25000) {

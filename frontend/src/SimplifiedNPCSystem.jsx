@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { mobsQuery, alliesQuery } from './ecs/world';
+import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
 import { DamageNumber, ImpactShockwave } from './render/combatVfx';
 import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
@@ -59,6 +59,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const damageId = useRef(0);
   const entities = useEntities(mobsQuery);
   const allies = useEntities(alliesQuery); // S2-B3-M5: bound creatures RENDER again (they left mobsQuery at bind)
+  const companions = useEntities(companionsQuery);
   const xpOrbs = useEntities(xpOrbsQuery);
   const lootDrops = useEntities(lootDropsQuery);
 
@@ -128,7 +129,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
 
       {/* S2-B3-M5: the squad — the same parametric MobModel (the jade color lerp from the bind
           already differentiates; a rim treatment is M6-look-judge material). */}
-      {allies.map(entity => (
+      {[...allies, ...companions].map(entity => (
         <MobModel key={'ally-' + entity.id} entity={entity} />
       ))}
 

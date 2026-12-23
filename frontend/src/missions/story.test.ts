@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STORY, dueIn } from './story.js';
-import { MISSIONS } from './list.js';
+import { STORY, dueIn } from './story.ts';
+import { MISSIONS } from './list.ts';
 
 describe('the order the missions are told in', () => {
   it('each waits for the one before it, and the first for none', () => {

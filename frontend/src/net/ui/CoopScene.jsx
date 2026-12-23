@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { currentPlay, useCoop } from '../session.js';
 import Friends from './Friends.jsx';
+import { DuelRing } from './DuelRing.jsx';
 
 /** After the world clock, before every system that moves or strikes a mob: they meet the friends' mobs where they are now. */
 const PRIORITY = -9000;
@@ -51,6 +52,7 @@ export function CoopScene() {
   return (
     <>
       <Friends friends={() => (currentPlay()?.friends ?? []).filter((f) => f.seen)} version={version} />
+      <DuelRing />
       {pings.current.map((p) => <Ping key={p.id} at={p.at} colour={p.colour} born={p.born} />)}
     </>
   );
