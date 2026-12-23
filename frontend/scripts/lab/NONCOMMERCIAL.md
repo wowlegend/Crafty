@@ -4,4 +4,4 @@ Crafty is free, so it may use these. If it ever charges, replace every file list
 
 | File | Made with | From | Date |
 |---|---|---|---|
-| `frontend/scripts/audio/made/*.mp3`, and the voices of them in `frontend/public/sfx/bank.bin` (the `MADE` table in `scripts/audio/bake-sfx.py`) | Woosh-DFlow, Sony AI | weights CC BY-NC 4.0, <https://github.com/SonyResearch/Woosh> | 2026-12-23 |
+| `frontend/scripts/audio/made/*.mp3`, and the voices of them in `frontend/src/audio/bank.bin` (the `MADE` table in `scripts/audio/bake-sfx.py`) | Woosh-DFlow, Sony AI | weights CC BY-NC 4.0, <https://github.com/SonyResearch/Woosh> | 2026-12-23 |
