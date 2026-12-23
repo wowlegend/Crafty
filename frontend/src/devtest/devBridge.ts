@@ -8,6 +8,7 @@ import { readString } from '../game/meleeString.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
+import type { Tier } from '../render/tierGovernor.ts';
 
 /** Register every hook and expose window.__craftyTest. */
 export function installDevBridge() {
@@ -41,6 +42,6 @@ export function installDevBridge() {
   registerTestHook('worldNow', () => worldNow());
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t: number) => useGameStore.getState().setTimeOfDay(t));
-  registerTestHook('setQualityTier', (tier: string) => useGameStore.getState().setQualityTier(tier));
+  registerTestHook('setQualityTier', (tier: Tier) => useGameStore.getState().setQualityTier(tier));
   installTestBridge();
 }

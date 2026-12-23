@@ -80,7 +80,7 @@ export interface Move {
   edge: readonly [number, number];
   blow: BlowShape;
   tell?: Tell;
-  drawn: Drawn;
+  drawn?: Drawn;
 }
 
 /** One blow landing. */

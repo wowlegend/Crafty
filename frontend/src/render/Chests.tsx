@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { BufferGeometry } from 'three';
 import { useGameStore } from '../store/useGameStore';
+import type { GameState } from '../store/gameState.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkStanding } from '../world/landmarkField.js';
@@ -14,7 +15,7 @@ import { markShadowWorldChanged } from './shadowSchedule.js';
 import { PooledLight } from './lightPool.jsx';
 import url from './models/building-chest.glb?url';
 
-type Chest = { id: number; position: number[]; shrineKey?: string | null };
+type Chest = GameState['treasureChestsList'][number];
 
 /** Its foot and its turn. A chest's own position is a metre over the ground it was set on (game/captureRest.ts). */
 function standing({ id, position: [x, y, z], shrineKey }: Chest) {
@@ -30,7 +31,7 @@ function standing({ id, position: [x, y, z], shrineKey }: Chest) {
 }
 
 export default function Chests() {
-  const chests = useGameStore((s) => s.treasureChestsList) as Chest[] | undefined;
+  const chests = useGameStore((s) => s.treasureChestsList);
   const [shape, setShape] = useState<BufferGeometry | null>(null);
   const paint = useMemo(() => makePlaceMaterial({ lamps: true, loose: true }), []);
   useEffect(() => {

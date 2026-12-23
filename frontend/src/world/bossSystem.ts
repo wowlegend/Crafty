@@ -2,7 +2,7 @@
 // bridge (extracted from AdvancedGameFeatures S3-M4 p4; mounted once in App). Verbatim.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
-import type { NoticeKind } from '../store/gameState.ts';
+import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
@@ -27,13 +27,13 @@ import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isPlayerSource } from '../combat/damageSource.ts';
 import { glassDealt } from '../game/relics.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** One of the dragon's one-off calls (this hook's: the arrival, the return, the phase changes, the defeat) to the one
  *  notification channel (ui/notifications.js) as a dictionary key, marked `boss`, so where one line holds the notices it
  *  takes that line from any other. A toast there clears itself, so nothing here is left to set state after an unmount. */
-type Vars = Record<string, unknown>;
-export const bossCall = (key: string, type: NoticeKind, vars?: Vars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
-const bossNotice = (key: string, vars?: Vars) => bossCall(key, 'danger', vars);
+export const bossCall = (key: Line, type: NoticeKind, vars?: NoticeVars) => useGameStore.getState().addNotification?.(key, type, { vars, boss: true });
+const bossNotice = (key: Line, vars?: NoticeVars) => bossCall(key, 'danger', vars);
 /** Write part of the encounter: the store's setBossEncounter takes the whole of it, and the tier and kill night only when
  *  passed, so a write here never moves them. */
 const writeEncounter = (patch: { health?: number; active?: boolean; defeated?: boolean }) => {
@@ -78,7 +78,7 @@ function entrance(tier: number) {
     const s = useGameStore.getState();
     runIsolatedEffects(bossEntranceBeat({
         notify: () => bossNotice('notice.bossAwakens', { boss: bossNameKey(tier) }),
-        // The camera's own shake, never setScreenShake, which drives the red take-damage vignette.
+        // The camera's own shake, never screenShake, which drives the red take-damage vignette.
         shake: s.isCaptureMode ? null : () => s.triggerCameraShake?.(ENTRANCE.shakeWeight),
         bloom: s.isCaptureMode ? null : () => s.triggerBloomSpike?.(ENTRANCE.bloomMs),
         hitstop: s.isCaptureMode ? null : () => useGameStore.getState().triggerHitstop(ENTRANCE.hitstopMs),
@@ -110,7 +110,7 @@ function slain(tier: number): Effect[] {
 // The leader hears the blows and the staggers its friends land.
 const nearDragon = (by: Flat) => Math.hypot(by.x - bossCombat.position.x, by.z - bossCombat.position.z) < 120;
 onAct('dragon.hit', (a, by) => {
-    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally', false);
+    if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' || a.s === 'player-blade' ? a.s : 'ally', false);
 });
 let staggeredFrom = -Infinity;
 onAct('dragon.stagger', (a, by) => {
@@ -301,7 +301,7 @@ export const useBossSystem = (playerLevel: number) => {
         if (!s.bossActive || !(s.bossHealth > 0)) return;
         if (mine && isPlayerSource(source)) amount *= glassDealt(s);
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
-        if (!leadsWorld()) { act('dragon.hit', { d: amount, s: source === 'player' || source === 'player-dot' ? source : 'ally' }); return; }
+        if (!leadsWorld()) { act('dragon.hit', { d: amount, s: isPlayerSource(source) ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
         const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / BOSS_HIDE;
         const was = phaseForHealth(s.bossHealth, max);

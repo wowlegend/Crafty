@@ -32,6 +32,7 @@ const JS_GUESSES = [
   // no array is a pair, no style a CSSProperties; a word that is none of a named type's words is a mistake
   /^TS2322 (.*\[\]'|(?!Type '"[^"]*"' is not assignable to type '[A-Z]|.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/,
   /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object'|'string \| number'|type 'string' is .* type '(keyof )?[A-Z]\w*')/, // a string in a variable is no longer one of the words it can be
+  /^TS2345 Argument of type '[^']*\$\{(any|string|number)\}/, // t(`feat.${id}`), whose id nobody typed
   /^TS2554 Expected 0 arguments/, // a callback whose default does nothing
   /^TS(2362|2363|2365|2556|2810|4104) /, // [name, number] rows, resolve() with nothing
   /^TS2769 |Node(<|'|Builder)/, // TSL, whose types follow a graph written as one chain and no other

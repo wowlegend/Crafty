@@ -22,6 +22,7 @@ import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
 import { strength } from '../rematch.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import type { Line } from '../../i18n/i18n.ts';
 
 /** The Toll: how far its ring reaches, metres, what it does to what stands in it, and how long before a heavy rings again
  *  (a ring at every heavy would hold a whole siege still). */
@@ -39,7 +40,7 @@ const FIRST_TOLL_MS = 45000;
 const GUARD = Object.freeze([['zombie', 4.5, -25.5], ['zombie', -3.5, -14.5], ['skeleton', 6.5, -14.5]] as const);
 /** Where the Warden breaks out of the silt: in sight of whoever stands at the great bell. */
 export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
-export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } });
+export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } } as const);
 
 /** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
 const inRooms = (p: Local) => cellAt(bellPlan(), p) !== UNTOUCHED;
@@ -101,7 +102,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     for (const event of ['seen', 'power', 'tolled', 'warden', 'done'] as const) if (after[event] && !before[event]) happened(event);
     if (after.tide !== before.tide && !after.tolled) {
       sound('tideTurn', { x: 0, h: 4, z: HALL_Z }, 1, 60);
-      say(['mission.bell.said.low', 'mission.bell.said.mid', 'mission.bell.said.high'][after.tide]);
+      say((['mission.bell.said.low', 'mission.bell.said.mid', 'mission.bell.said.high'] as const)[after.tide]);
       if (after.tide > before.tide) sweep((e) => !e.warden); // the water takes the hall's guard away
     }
   }
@@ -246,7 +247,7 @@ export function makeBell(deps: MissionDeps<Game>) {
   };
 
   /** Where the step `goal` is done, for a player who has not found it (missions/guide.ts). */
-  const whereOf = (goal: string) => {
+  const whereOf = (goal: Line) => {
     const at = me(), p = local(at.x, at.y, at.z);
     switch (goal) {
       case 'mission.bell.go.ring': return BELLS.mid.at;
@@ -292,7 +293,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     inside: inHall,
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
-    goal(): string | null {
+    goal(): Line | null {
       if (chestNear()) return 'mission.open';
       const at = me(), p = near(at, 60) ? local(at.x, at.y, at.z) : null;
       return objective(record(), dug(), !!p && (inBox(WATER.shaft, p) || inBox(WATER.shelf, p)));

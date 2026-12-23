@@ -38,16 +38,22 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   const d = Math.hypot(dx, dz);
   if (d < 1e-3) return;
   const m = metres * heft(e);
-  e.slide = { x: (dx / d) * m, z: (dz / d) * m };
-  e.knockback = null;
-  if (e.rushing) e.foiledAt = e.actAt;
+  throwMob(e, (dx / d) * m, (dz / d) * m);
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
+}
+
+/** Set `e` sliding by (x, z) metres, no further than `most`. */
+export function throwMob(e: Mob, x: number, z: number, most = Infinity) {
+  const c = Math.min(1, most / (Math.hypot(x, z) || 1));
+  e.slide = { x: x * c, z: z * c };
+  e.knockback = null;
+  if (e.rushing) e.foiledAt = e.actAt; // struck out of the air, a leap bites nobody
 }
 
 export const isSliding = (e: Mob) => !!e.slide;
 
 /** How high a tossed mob is over its feet at world time `now`, 0 when it is down (MobModel draws it there). */
-export function tossHeight(e: Mob, now: number) {
+export function tossHeight(e: Pick<Mob, 'toss'>, now: number) {
   if (!e.toss) return 0;
   const t = (now - e.toss.at) / e.toss.ms;
   if (t >= 1 || t < 0) return 0;
@@ -60,7 +66,7 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
   const k = 1 - Math.exp(-RATE * dt);
   for (const e of entities) {
     const s = e?.slide;
-    if (!s) continue;
+    if (!s || (e.heldUntil ?? 0) > performance.now()) continue; // held where it was struck, then thrown
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     const tx = e.position.x + mx, tz = e.position.z + mz;
