@@ -240,6 +240,9 @@ export const GameScene = React.memo(function GameSceneRender({
           position: [0, 30, 0]
         }}
         onCreated={({ gl, camera, scene }) => {
+          // The scene root never moves. Left to rebuild its matrix, it would have every matrix under it multiplied anew
+          // each frame, moved or not (Object3D.updateMatrixWorld's `force`).
+          scene.matrixAutoUpdate = false;
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);

@@ -13,6 +13,7 @@ import { skyFrameRef } from './mood.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
 import { loadedTrees } from '../world/loadedTrees.js';
 import { MobToonMaterial } from './MobToonMaterial';
+import { makeWarmUp } from './warmUp.js';
 import oakUrl from './models/tree-oak.glb?url';
 import pineUrl from './models/tree-pine.glb?url';
 import snowpineUrl from './models/tree-snowpine.glb?url';
@@ -118,14 +119,21 @@ export function createCull(geometry) {
 function TreeKind({ name, geometry, kind, sync }) {
   const ref = useRef();
   const cull = useMemo(() => createCull(geometry), [geometry]);
+  const warming = useMemo(() => makeWarmUp(), []);
+  const inFrame = useRef(true);
   useFrame(({ camera }) => {
     sync();
-    if (ref.current && drawKind(ref.current, kind, camera, skyFrameRef.current.keyDir, cull)) markShadowCastersChanged();
+    const mesh = ref.current;
+    if (!mesh) return;
+    if (drawKind(mesh, kind, camera, skyFrameRef.current.keyDir, cull)) markShadowCastersChanged();
+    // A kind with no tree in sight leaves the frame. On the change only: devtest/leanScene.js hides these meshes too.
+    const show = mesh.count > 0 || warming();
+    if (show !== inFrame.current) { inFrame.current = show; mesh.visible = show; }
   });
   return (
     // Each instance is culled by drawKind against the view, so three's whole-mesh test, which would hold every tree of
     // the kind in one sphere, is off.
-    <instancedMesh name={`trees-${name}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
+    <instancedMesh name={`trees-${name}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} matrixAutoUpdate={false} frustumCulled={false} castShadow receiveShadow>
       <MobToonMaterial color="#ffffff" vertexColors />
     </instancedMesh>
   );

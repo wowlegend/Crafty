@@ -11,6 +11,7 @@ import { getAudioBridge } from '../audio/audioBridge.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { weatherDummy } from './_sceneScratch';
 import { realDelta } from '../game/worldClock.js';
+import { makeWarmUp } from './warmUp.js';
 
 // WeatherSystem -- volumetric rain/snow/firefly instanced-particle cycles + the storm sky-darken mood
 // boost + the storm ambience bed. Extracted VERBATIM from GameScene.jsx (v6 de-monolith A2.5 -- the last
@@ -47,6 +48,8 @@ export const WeatherSystem = () => {
   const snowMeshRef = useRef();
   const weatherFrameRef = useRef(0);
   const firefliesMeshRef = useRef();
+
+  const warming = useMemo(() => makeWarmUp(), []);
 
   const weatherRef = useRef('clear');
   const stormBedRef = useRef(null); // W4-T9b: lazily-built storm ambience bed (audio/stormBed.js)
@@ -222,31 +225,36 @@ export const WeatherSystem = () => {
     // S2-B2-pre-M2 perf: stride counter for the rain/snow ground probes (see game/particleProbe.js)
     const probeFrame = weatherFrameRef.current++;
 
+    // Each cloud is drawn, moved and uploaded only while it falls.
+    const warm = warming();
+    const shows = (mesh, on, count) => {
+      if (!mesh) return false;
+      mesh.count = on ? count : 0;
+      mesh.visible = on || warm;
+      return on;
+    };
+
     // 1. Instanced Rain Particle displacement
-    if (rainMeshRef.current) {
+    if (shows(rainMeshRef.current, isRaining, rainCount)) {
       const dummy = weatherDummy(); // declared state, not whatever the previous loop left
       rainData.forEach((r, i) => {
-        if (isRaining) {
-          r.y -= r.speed * delta;
-          const worldY = py + r.y;
+        r.y -= r.speed * delta;
+        const worldY = py + r.y;
 
-          let groundLevel = null;
-          if (getMobGroundLevel && shouldProbeGround(r.y, i, probeFrame)) {
-            groundLevel = getMobGroundLevel(px + r.x, pz + r.z);
-          }
-
-          // Reset particle if hits bottom or collides with ground level
-          if (r.y < -15 || (groundLevel !== null && worldY < groundLevel)) {
-            r.y = 25;
-            r.x = (Math.random() - 0.5) * 40;
-            r.z = (Math.random() - 0.5) * 40;
-          }
-
-          dummy.position.set(px + r.x, py + r.y, pz + r.z);
-          dummy.scale.set(1, 1, 1);
-        } else {
-          dummy.scale.set(0, 0, 0); // Hide
+        let groundLevel = null;
+        if (getMobGroundLevel && shouldProbeGround(r.y, i, probeFrame)) {
+          groundLevel = getMobGroundLevel(px + r.x, pz + r.z);
         }
+
+        // Reset particle if hits bottom or collides with ground level
+        if (r.y < -15 || (groundLevel !== null && worldY < groundLevel)) {
+          r.y = 25;
+          r.x = (Math.random() - 0.5) * 40;
+          r.z = (Math.random() - 0.5) * 40;
+        }
+
+        dummy.position.set(px + r.x, py + r.y, pz + r.z);
+        dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         rainMeshRef.current.setMatrixAt(i, dummy.matrix);
       });
@@ -254,32 +262,28 @@ export const WeatherSystem = () => {
     }
 
     // 2. Instanced Snow Particle drift
-    if (snowMeshRef.current) {
+    if (shows(snowMeshRef.current, isSnowing, snowCount)) {
       const dummy = weatherDummy(); // declared state, not whatever the previous loop left
       snowData.forEach((s, i) => {
-        if (isSnowing) {
-          s.y -= s.speed * delta;
-          const wobbleX = Math.sin(time * s.wobbleSpeed + s.seed) * s.wobbleScale;
-          const wobbleZ = Math.cos(time * s.wobbleSpeed * 0.9 + s.seed) * s.wobbleScale;
+        s.y -= s.speed * delta;
+        const wobbleX = Math.sin(time * s.wobbleSpeed + s.seed) * s.wobbleScale;
+        const wobbleZ = Math.cos(time * s.wobbleSpeed * 0.9 + s.seed) * s.wobbleScale;
 
-          const worldY = py + s.y;
-          let groundLevel = null;
-          if (getMobGroundLevel && shouldProbeGround(s.y, i, probeFrame)) {
-            groundLevel = getMobGroundLevel(px + s.x + wobbleX, pz + s.z + wobbleZ);
-          }
-
-          if (s.y < -15 || (groundLevel !== null && worldY < groundLevel)) {
-            s.y = 25;
-            s.x = (Math.random() - 0.5) * 40;
-            s.z = (Math.random() - 0.5) * 40;
-          }
-
-          dummy.position.set(px + s.x + wobbleX, py + s.y, pz + s.z + wobbleZ);
-          dummy.scale.set(1, 1, 1);
-          dummy.rotation.set(s.seed, time * 0.2, 0);
-        } else {
-          dummy.scale.set(0, 0, 0);
+        const worldY = py + s.y;
+        let groundLevel = null;
+        if (getMobGroundLevel && shouldProbeGround(s.y, i, probeFrame)) {
+          groundLevel = getMobGroundLevel(px + s.x + wobbleX, pz + s.z + wobbleZ);
         }
+
+        if (s.y < -15 || (groundLevel !== null && worldY < groundLevel)) {
+          s.y = 25;
+          s.x = (Math.random() - 0.5) * 40;
+          s.z = (Math.random() - 0.5) * 40;
+        }
+
+        dummy.position.set(px + s.x + wobbleX, py + s.y, pz + s.z + wobbleZ);
+        dummy.scale.set(1, 1, 1);
+        dummy.rotation.set(s.seed, time * 0.2, 0);
         dummy.updateMatrix();
         snowMeshRef.current.setMatrixAt(i, dummy.matrix);
       });
@@ -287,35 +291,31 @@ export const WeatherSystem = () => {
     }
 
     // 3. Glowing Firefly drift (Night cycles only)
-    if (firefliesMeshRef.current) {
+    if (shows(firefliesMeshRef.current, !isDay, fireflyCount)) {
       const dummy = weatherDummy(); // declared state, not whatever the previous loop left
       fireflyData.forEach((f, i) => {
-        if (!isDay) {
-          const wobbleX = Math.sin(time * 0.5 + f.seed) * 0.05;
-          const wobbleY = Math.cos(time * 0.8 + f.seed) * 0.03;
-          const wobbleZ = Math.sin(time * 0.4 + f.seed * 1.5) * 0.05;
+        const wobbleX = Math.sin(time * 0.5 + f.seed) * 0.05;
+        const wobbleY = Math.cos(time * 0.8 + f.seed) * 0.03;
+        const wobbleZ = Math.sin(time * 0.4 + f.seed * 1.5) * 0.05;
 
-          // In capture mode the per-frame drift accumulation is suppressed so the
-          // firefly cloud holds a fixed, repeatable pose (positions stay at seeded base).
-          if (!capture) {
-            f.x += wobbleX;
-            f.y += wobbleY;
-            f.z += wobbleZ;
-          }
-
-          // Reposition if drifts too far from player
-          if (Math.abs(f.x) > 15 || Math.abs(f.y - 5) > 8 || Math.abs(f.z) > 15) {
-            f.x = (Math.random() - 0.5) * 20;
-            f.y = 2 + Math.random() * 8;
-            f.z = (Math.random() - 0.5) * 20;
-          }
-
-          dummy.position.set(px + f.x, py + f.y, pz + f.z);
-          const pulse = 0.5 + 0.5 * Math.sin(time * f.wobbleSpeed * 2.0 + f.seed);
-          dummy.scale.setScalar(pulse * 0.22);
-        } else {
-          dummy.scale.set(0, 0, 0);
+        // In capture mode the per-frame drift accumulation is suppressed so the
+        // firefly cloud holds a fixed, repeatable pose (positions stay at seeded base).
+        if (!capture) {
+          f.x += wobbleX;
+          f.y += wobbleY;
+          f.z += wobbleZ;
         }
+
+        // Reposition if drifts too far from player
+        if (Math.abs(f.x) > 15 || Math.abs(f.y - 5) > 8 || Math.abs(f.z) > 15) {
+          f.x = (Math.random() - 0.5) * 20;
+          f.y = 2 + Math.random() * 8;
+          f.z = (Math.random() - 0.5) * 20;
+        }
+
+        dummy.position.set(px + f.x, py + f.y, pz + f.z);
+        const pulse = 0.5 + 0.5 * Math.sin(time * f.wobbleSpeed * 2.0 + f.seed);
+        dummy.scale.setScalar(pulse * 0.22);
         dummy.updateMatrix();
         firefliesMeshRef.current.setMatrixAt(i, dummy.matrix);
       });
@@ -331,17 +331,16 @@ export const WeatherSystem = () => {
   // when the player turned away (Kevin-reported: "rain shows in only one area; turn away + back and it
   // disappears"). Since the particles always track the player (px/py/pz-relative) they are effectively
   // always on-camera, so culling provided ~zero benefit while causing the bug; disabling it is the
-  // canonical moving-instanced-particle fix. (When weather is 'clear' the instances are scale-0 -> the
-  // draw is empty, so this is pixel-identical in the forced-'clear' capture.)
+  // canonical moving-instanced-particle fix.
   return (
     <group>
-      <instancedMesh ref={rainMeshRef} args={[null, rainMaterial, rainCount]} frustumCulled={false}>
+      <instancedMesh ref={rainMeshRef} visible={false} matrixAutoUpdate={false} args={[null, rainMaterial, rainCount]} frustumCulled={false}>
         <boxGeometry args={[0.02, 1.0, 0.02]} />
       </instancedMesh>
-      <instancedMesh ref={snowMeshRef} args={[null, snowMaterial, snowCount]} frustumCulled={false}>
+      <instancedMesh ref={snowMeshRef} visible={false} matrixAutoUpdate={false} args={[null, snowMaterial, snowCount]} frustumCulled={false}>
         <planeGeometry args={[0.12, 0.12]} />
       </instancedMesh>
-      <instancedMesh ref={firefliesMeshRef} args={[null, fireflyMaterial, fireflyCount]} frustumCulled={false}>
+      <instancedMesh ref={firefliesMeshRef} visible={false} matrixAutoUpdate={false} args={[null, fireflyMaterial, fireflyCount]} frustumCulled={false}>
         <sphereGeometry args={[0.1, 4, 4]} />
       </instancedMesh>
     </group>

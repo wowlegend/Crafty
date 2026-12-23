@@ -75,7 +75,10 @@ export function NodeOutlines({
     } else {
       mesh = new THREE.Mesh(geometry, material);
     }
+    // The hull lies on its parent, so neither it nor its group has a matrix of its own to build each frame.
+    mesh.matrixAutoUpdate = false;
     group.add(mesh);
+    group.matrixWorldNeedsUpdate = true;
   });
 
   useLayoutEffect(() => {
@@ -102,5 +105,5 @@ export function NodeOutlines({
     };
   }, [material]);
 
-  return <group ref={ref} {...props} />;
+  return <group ref={ref} matrixAutoUpdate={false} {...props} />;
 }
