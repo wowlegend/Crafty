@@ -34,6 +34,21 @@ it('a blow lands only from a monster that is there, near, and no harder than it 
   expect(hurt[0][0]).toBe(10);
 });
 
+it('an arrow flies only from an archer that is there, and hits as hard as it does', () => {
+  const flown = [];
+  g.host.store.setState({ spawnEnemyProjectile: (from, to, { damage }) => flown.push(damage) });
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000200, d: 500 });
+  g.guest.stand(90, 31, 0);
+  g.guest.mob('skeleton', 1000002, 88, 0);
+  g.run(1000);
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.run(300);
+  expect(flown).toEqual([]);
+  g.send({ t: 'arrow', p: [88, 31, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.run(300);
+  expect(flown).toEqual([15]);
+});
+
 it('brings so many monsters and no more, whoever is made to run them, and none stronger than its kind', () => {
   for (let i = 0; i < 600; i++) {
     g.send({ t: 'give', to: 0, m: mob(1000100 + i, { maxHealth: 60000, damage: 500, speed: 20 }), p: [30, 40, i % 40], r: 0, h: 60000, a: true, w: 0 });

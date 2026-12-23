@@ -4,7 +4,9 @@
  * table + the knockback/hit-direction math + the death-burst. The component keeps the impure parts
  * (entity mutation, triggerGPUSparks, sounds). These had ZERO tests before (charter S3 characterization).
  */
-import { MOB_TYPES } from './mobTypes';
+import type { DamageKind } from '../GameMethods.ts';
+import type { Flat, Triple } from '../types/place.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 
 /**
  * Death-burst spark color + count for a mob KILL -- a bigger finisher than the per-hit sparkFor, so a
@@ -13,9 +15,8 @@ import { MOB_TYPES } from './mobTypes';
  * grade — REPLACING the old hue-preserving mob-coloured burst (which read as bright-green confetti on
  * the common mobs). count scales with the mob's xp (tougher mobs burst harder), clamped to a tasteful
  * 14..28, and a `burst:'death'` tag selects the GPU pool's upward-biased death velocity branch.
- * @returns {{color:string, count:number, burst:string}}
  */
-export function deathBurst(mobType) {
+export function deathBurst(mobType: string): { color: string; count: number; burst: 'death' } {
   const m = MOB_TYPES[mobType];
   const xp = (m && m.xp) || 0;
   // WARM-GOLD essence burst for ALL mobs. This REVERSES the old hue-preserving (mob-coloured) death
@@ -29,9 +30,8 @@ export function deathBurst(mobType) {
 /**
  * Spark color + particle count for a hit. count = 60 on crit else 25; color by spell element,
  * with physical = glowing gold on crit / crimson otherwise. Unknown types fall to the physical case.
- * @returns {{color:string, count:number}}
  */
-export function sparkFor(type, isCrit) {
+export function sparkFor(type: DamageKind, isCrit: boolean): { color: string; count: number } {
   const count = isCrit ? 60 : 25;
   switch (type) {
     case 'fireball': return { color: '#ff5500', count };
@@ -48,9 +48,8 @@ export function sparkFor(type, isCrit) {
  * Horizontal away-from-player unit dir; knockback is that dir * 2 (y=0). With no camera, knockback
  * is null (untouched by the caller) and hitDir defaults to forward [0,0,-1]. Returns plain arrays;
  * the component wraps hitDir in a THREE.Vector3.
- * @returns {{knockback:number[]|null, hitDir:number[]}}
  */
-export function hitKnockback(entityPos, cameraPos) {
+export function hitKnockback(entityPos: Flat, cameraPos: Flat | null | undefined): { knockback: Triple | null; hitDir: Triple } {
   if (!cameraPos) return { knockback: null, hitDir: [0, 0, -1] };
   const kx = entityPos.x - cameraPos.x;
   const kz = entityPos.z - cameraPos.z;
@@ -64,9 +63,8 @@ export function hitKnockback(entityPos, cameraPos) {
  * LOCAL frame, then the model tips its top along that push: pitch (rotation.x) along local Z,
  * roll (rotation.z) along local X, scaled by the `wave` flinch envelope. Replaces the old
  * arbitrary id-parity roll. Pure + RNG-free.
- * @returns {{pitch:number, roll:number}}
  */
-export function flinchTilt(hitDirX, hitDirZ, facingY, wave, tilt = 0.22) {
+export function flinchTilt(hitDirX: number, hitDirZ: number, facingY: number, wave: number, tilt = 0.22): { pitch: number; roll: number } {
   const c = Math.cos(facingY), s = Math.sin(facingY);
   const localX = hitDirX * c - hitDirZ * s;
   const localZ = hitDirX * s + hitDirZ * c;
@@ -77,9 +75,8 @@ export function flinchTilt(hitDirX, hitDirZ, facingY, wave, tilt = 0.22) {
  * Bias a horizontal spark velocity (vx,vz) toward a unit hit direction (dirX,dirZ) by `strength`
  * in [0,1], preserving horizontal speed. strength 0 = radial (unchanged); 1 = fully along the dir.
  * Used to spray hit sparks in a cone AWAY from the player along the real hit vector. Pure.
- * @returns {{vx:number, vz:number}}
  */
-export function biasAlong(vx, vz, dirX, dirZ, strength = 0.6) {
+export function biasAlong(vx: number, vz: number, dirX: number, dirZ: number, strength = 0.6): { vx: number; vz: number } {
   const dl = Math.hypot(dirX, dirZ);
   if (dl === 0) return { vx, vz };
   const ux = dirX / dl, uz = dirZ / dl;

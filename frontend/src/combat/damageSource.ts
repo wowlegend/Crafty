@@ -13,14 +13,15 @@
  * question is split rather than the value changed: 'player-dot' is a PLAYER source for attribution and is
  * NOT a direct hit for feel.
  */
+import type { DamageSource } from '../GameMethods.ts';
 
 /** Did this damage come from the player at all — the ATTRIBUTION question (XP, quest counts, banking). */
-export function isPlayerSource(source) {
+export function isPlayerSource(source: DamageSource | null | undefined) {
   return source === 'player' || source === 'player-dot';
 }
 
 /** Was it the player's input THIS INSTANT — the FEEL question (hitstop, camera shake, impact ring). */
-export function isDirectPlayerHit(source) {
+export function isDirectPlayerHit(source: DamageSource | null | undefined) {
   return source === 'player';
 }
 
@@ -29,6 +30,6 @@ export function isDirectPlayerHit(source) {
  * quest kills and bank ember off that string, so a burn kill has to reach them as a player kill;
  * the direct/indirect distinction is a concern of the damage path, not of everyone downstream of it.
  */
-export function attributionSource(source) {
+export function attributionSource(source: DamageSource): DamageSource {
   return isPlayerSource(source) ? 'player' : source;
 }

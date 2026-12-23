@@ -22,7 +22,7 @@ import { render, cleanup } from '@testing-library/react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ live: null }));
-vi.mock('../../src/workers/ai.worker.js?worker', () => ({
+vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   default: class FakeAIWorker {
     constructor() { worker.live = this; }
     postMessage() {}
