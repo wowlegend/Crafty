@@ -337,7 +337,7 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
   // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
   // the mesh name only its module carries.
-  { module: 'world/FarField.tsx', marker: 'far-field' },
+  { module: 'world/FarFieldView.tsx', marker: 'far-field' },
 ];
 const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;

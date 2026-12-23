@@ -1,11 +1,11 @@
 // The far sea at night. The near sea's albedo gives up NIGHT_DESAT of its chroma toward its own luminance as the sun
 // sets (render/oceanLook.js nightOf); the far field draws water as a plain vertex colour, the ocean's own cyan, which
 // would keep all its chroma and read as lit tropical water beside a grey-blue near sea. The far field takes the same
-// night term on its water. Its water is every vertex at FAR_WATER_Y (world/farRings.ts farColumn), so the term is
+// night term on its water. Its water is every vertex at FAR_WATER_Y (world/farField.js farColumn), so the term is
 // weighted by how close a fragment lies to that height: full on the water, gone a metre up the shore, and gone on the
 // skirt that hangs far below it, which is land.
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { FAR_WATER_SINK } from './farRings.ts';
+import { FAR_WATER_SINK } from './farField.ts';
 import { NIGHT_DESAT, NIGHT_SUN_Y } from '../render/oceanLook.js';
 
 export const FAR_WATER_Y = SEA_LEVEL - FAR_WATER_SINK;

@@ -5,7 +5,7 @@ import { loadPlace, placeLoader } from '../render/placeModels.js';
 import { modelCollider } from '../world/structureColliders.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
 import { makeLadder, stepLadder } from './ladder.js';
-import { onLookout, reachesKite, lookoutWord, opensItself } from './lookoutSpot.ts';
+import { onLookout, reachesKite, lookoutWord, opensItself } from './lookout.ts';
 import { hillWindAt } from './updrafts.js';
 import { liveGear } from './gear.js';
 

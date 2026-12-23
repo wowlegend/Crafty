@@ -49,7 +49,7 @@ type Material = keyof typeof MATERIAL_TONES;
 
 /**
  * Each sampled layer's linear mean (r, g, b), as the light and colour work was tuned against it: the far field's
- * colour (farRings.ts layerMeanLinear), the biome tint, the grass blades' match to their turf and the light rig read
+ * colour (farField.js layerMeanLinear), the biome tint, the grass blades' match to their turf and the light rig read
  * these, so a repaint keeps them and changes only structure. Measured on the tone-grammar tiles of DECISIONS
  * 2026-10-28 item 25, which sit within 5.5% luminance of the 2026-10-28 reference.
  */
@@ -369,7 +369,7 @@ function lipped(lipTile: Float64Array, bodyTile: Float64Array, seed: number, sha
 }
 
 // The terrain shader decodes a texel with pow(rgb, 2.2) and the far field averages tiles the same way
-// (farRings.ts layerMeanLinear), so a mip texel must be the mean in THAT linear light. The GPU's generateMipmap
+// (farField.js layerMeanLinear), so a mip texel must be the mean in THAT linear light. The GPU's generateMipmap
 // averages the stored bytes instead, which darkens every high-contrast tile at distance: at the 1x1 level,
 // leaves -3%, cobblestone -10%, gold ore -15%, coal and the snow side -16% in luminance, and the near terrain would no
 // longer meet the far field. DECODE and encode are the painters' own 2.2 pair.
