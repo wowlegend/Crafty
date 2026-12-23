@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { collectBendSources } from '../game/grassBend.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.js';
+import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.js';
 import { createMeadowMaterial } from './meadowMaterial.js';
 import { registerTestHook } from '../devtest/testBridge.ts';

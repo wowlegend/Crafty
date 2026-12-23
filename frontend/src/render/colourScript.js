@@ -39,7 +39,7 @@
 //            ground gold (hue 78-79) and keep the brazier's light on it orange; a redder or bluer grey turns the
 //            fire-lit pad pink, a step from maroon.
 import * as THREE from 'three';
-import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.js';
+import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.ts';
 import { weatherTheAir } from './skyWeather.js';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */

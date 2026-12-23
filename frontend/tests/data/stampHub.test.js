@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stampHub, HUB_PAD, HEARTH_Y } from '../../src/world/homeAnchor.js';
-import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
+import { stampHub, HUB_PAD, HEARTH_Y } from '../../src/world/homeAnchor.ts';
+import { HUB_BUILDINGS } from '../../src/world/hubLayout.ts';
 
 const CHUNK_SIZE = 16;
 const CHUNK_HEIGHT = 256;

@@ -12,7 +12,7 @@ import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { Ocean } from './render/Ocean.jsx';
-import { FarFieldSlot } from './world/FarFieldSlot.jsx';
+import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
 import { Player } from './Components';
@@ -45,7 +45,7 @@ import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralT
 import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
-import { useSquadPersistence } from './world/useSquadPersistence.js';
+import { useSquadPersistence } from './world/useSquadPersistence.ts';
 import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
 import { inSession } from './net/role.ts';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { chunkTrees } from '../../src/world/farTrees.js';
 
 // A tree drawn on a far hill (world/farTrees.js) is the tree the generator roots there: the same column, kind and turn,

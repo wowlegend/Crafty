@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import {
   NIGHT_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, WINDUP_VOICE_OF_TYPE, installNightVoices,
 } from './voices.ts';

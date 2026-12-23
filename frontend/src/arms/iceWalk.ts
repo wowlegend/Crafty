@@ -3,8 +3,8 @@
 // collider on a grid, so the player's controller stands on it as on ground; ArmsVfx.jsx draws `slabs`.
 import type { useRapier } from '@react-three/rapier';
 import type { Point } from '../types/place.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { surfaceBlockUnderfoot } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { worldNow } from '../game/worldClock.ts';
 
 /** The ice's face stands a little out of the water, over the waves and past where travel/ calls a body wet. */

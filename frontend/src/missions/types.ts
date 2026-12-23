@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
-import type { castBuildRay } from '../world/buildRay.js';
+import type { castBuildRay } from '../world/buildRay.ts';
 import type { GameMethods } from '../GameMethods.ts';
 import type { DenyKind } from '../game/deniedReason.ts';
 import type { Vars } from '../i18n/i18n.ts';

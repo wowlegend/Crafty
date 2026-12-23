@@ -3,10 +3,10 @@
 // (missions/stamp.js) and keeps the beam's foot clear of trees; the main thread asks where it is. Pure.
 //
 // Its frame is a mission site's (missions/sites.js): +z faces home. `floor` is the height walked on, h = 0.
-import { BLOCK_ID } from '../../world/blockIds.js';
-import { isLandmarkChunk } from '../../world/landmarks.js';
-import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.js';
-import { seaAt } from '../../sea/seaColumn.js';
+import { BLOCK_ID } from '../../world/blockIds.ts';
+import { isLandmarkChunk } from '../../world/landmarks.ts';
+import { CHUNK_SIZE, chunkOf } from '../../world/chunkLayout.ts';
+import { seaAt } from '../../sea/seaColumn.ts';
 import { missionSites, toLocal, toWorld } from '../sites.ts';
 import { AIR, UNTOUCHED } from '../blueprint.ts';
 

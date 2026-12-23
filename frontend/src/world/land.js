@@ -2,8 +2,8 @@
 // floor (groundIndex.js), and named in the registries other systems read. One call puts a chunk in all of them and one takes
 // it out, so no frame has the ground drawn and not solid, or solid and not drawn. No React: a chunk that came as a component
 // was a commit, four objects in the scene and a body @react-three/rapier copied at every step, for land that never moves.
-import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.js';
-import { loadedTrees } from './loadedTrees.js';
+import { CHUNK_SIZE, markChunkLoaded, markChunkUnloaded } from './loadedChunks.ts';
+import { loadedTrees } from './loadedTrees.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 import { LandMesh, roomForView } from './landMesh.js';
 
@@ -12,7 +12,7 @@ import { LandMesh, roomForView } from './landMesh.js';
  * @param {import('@dimforge/rapier3d-compat').World} io.world
  * @param {typeof import('@dimforge/rapier3d-compat')} io.rapier
  * @param {import('three').Material} io.material
- * @param {ReturnType<typeof import('./placedCellColliders.js').createPlacedCellColliders>} io.placedCells
+ * @param {ReturnType<typeof import('./placedCellColliders.ts').createPlacedCellColliders>} io.placedCells
  * @param {ReturnType<typeof import('./groundIndex.js').createGroundIndex>} io.ground
  * @param {number} [io.radius] how many chunks each way the player sees
  */

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { wingGeometry, rippleWing } from './wingGeometry.js';
 

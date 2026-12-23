@@ -102,12 +102,12 @@ beforeAll(async () => {
   ({ GameMethods } = await import('../../src/GameMethods'));
   ({ useGameStore: store } = await import('../../src/store/useGameStore.jsx'));
   S = () => store.getState();
-  ({ blockForId } = await import('../../src/world/blockIds.js'));
+  ({ blockForId } = await import('../../src/world/blockIds.ts'));
   ({ routeMouseVerb } = await import('../../src/input/verbRouter.ts'));
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
   ({ GOODS } = await import('../../src/game/forge.ts'));
   ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.ts'));
-  ({ mineTarget } = await import('../../src/world/buildTarget.js'));
+  ({ mineTarget } = await import('../../src/world/buildTarget.ts'));
   ({ setActive } = await import('../../src/input/inputState.ts'));
   const { MinecraftWorld } = await import('../../src/world/Terrain.jsx');
   const { useQuestSystem } = await import('../../src/QuestSystem.jsx');

@@ -2,8 +2,8 @@ import {
   Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, luminance, positionWorld,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.ts';
 import { WATER_TILE } from './waterTextures.js';
 import { SWELL, SWELL_DEPTH, POND_SWELL, STORM_SWELL } from '../world/waterSwell.ts';
 import { CALM_WAVES } from '../world/seaFace.ts';

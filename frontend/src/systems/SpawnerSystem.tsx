@@ -8,7 +8,7 @@ import { sweepExpiredCorpses } from './corpseSweep.ts';
 import { countLiveHostiles } from './hostileCount.ts';
 import { countHunters, fightSize } from '../audio/musicScene.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
-import { HEARTH_Y } from '../world/homeAnchor.js';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';

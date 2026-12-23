@@ -3,7 +3,7 @@
 // There is no key for it. Walk at a ladder, looking at it, and the keys that walk you there take you up it; walk away from it off the
 // ground, or off the edge at its top, and they take you down; let go and you hang on. So a stick climbs as a keyboard does.
 import type { Flat, Point } from '../types/place.ts';
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 
 /** The foot's centre between its rails, the way it faces out (ox, oz), and the height its top is stepped off at. */
 export interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number }

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { mobGridsAt, gridOrigin } from '../../src/game/localPath.ts';
 import { hasLineOfSight } from '../../src/game/mobLineOfSight.ts';

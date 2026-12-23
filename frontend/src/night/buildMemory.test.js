@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildAnchor, BUILD_KEEP, BUILD_CLUSTER_M, BUILD_MIN } from './buildMemory.ts';
-import { recordPlaced } from '../world/blockRecord.js';
+import { recordPlaced } from '../world/blockRecord.ts';
 
 // THE BUILD ANCHOR (W3-A N7): the siege marches on where the player is building now. Each case builds the store's
 // worldBlocks the way the game does (recordPlaced for a place, a 0 for a mine) and reads the anchor.

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BOSS_HIDE } from '../../src/game/bossCombat.ts';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { bossTierStats } from '../../src/game/bossTier.ts';
 
 /**

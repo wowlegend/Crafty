@@ -2,7 +2,7 @@
 // world/climate.surfaceBlockUnderfoot) -> a looping wind bed's filter cutoff + gain. SoundManager ramps a
 // noise voice toward these so each biome SOUNDS distinct (rides the M3/M4a biome visuals). Underwater
 // (isWater) muffles everything. Tuned conservatively — the bed is a subtle UNDER-layer, not music.
-import { surfaceBlockUnderfoot } from '../world/climate.js';
+import { surfaceBlockUnderfoot } from '../world/climate.ts';
 
 interface Ambience { cutoff: number; gain: number; label: string }
 

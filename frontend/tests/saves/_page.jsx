@@ -17,12 +17,12 @@ const worldSaves = await import('../../src/game/worldSaves.js');
 const { setActive, resetInput } = await import('../../src/input/inputState');
 const { setPlayerPoint } = await import('../../src/game/playerPoint.ts');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
-const { castBuildRay } = await import('../../src/world/buildRay.js');
-const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit.js');
-const { placeAtHit } = await import('../../src/world/placeAtHit.js');
+const { castBuildRay } = await import('../../src/world/buildRay.ts');
+const { mineAtHit, creditBrokenBlock } = await import('../../src/world/mineAtHit.ts');
+const { placeAtHit } = await import('../../src/world/placeAtHit.ts');
 const { makeMissions } = await import('../../src/missions/missions.ts');
 const { sitesHere } = await import('../../src/missions/ward.ts');
-const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
+const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.ts');
 
 export const S = () => useGameStore.getState();
 

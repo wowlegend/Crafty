@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { beaconFade, BEACON_GONE_M, BEACON_FULL_M } from './beaconFade.js';
+import { beaconFade, BEACON_GONE_M, BEACON_FULL_M } from './beaconFade.ts';
 
 // A guiding beam leads the way and steps aside on arrival: the first real-GPU dragon frames, shot at the lair, showed
 // the Blight Heart's beam as a flat violet wall over a third of the screen.

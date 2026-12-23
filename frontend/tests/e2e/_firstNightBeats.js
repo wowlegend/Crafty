@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive, holdActive } from './_boot.js';
-import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.ts';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.ts';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.ts';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.ts';

@@ -3,7 +3,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.ts';
 import { getItemRarity } from '../data/items.js';
 import { getItemSlot } from '../game/equipment.ts';
-import { idForBlock } from '../world/blockIds.js';
+import { idForBlock } from '../world/blockIds.ts';
 import { RARITY_ORDER } from '../theme/tokens.js';
 import { Button, Icon, RarityPips, Slot } from './primitives/index.ts';
 import { Counter } from './menu/Counter.jsx';

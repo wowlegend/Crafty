@@ -10,7 +10,7 @@ import { THE_END } from '../missions/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
 import { shrineWard } from '../game/frontier.ts';
-import { blightHeartSite } from './blightHeart.js';
+import { blightHeartSite } from './blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { SLOWMO, slowMoAllowed } from '../game/slowMo.ts';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';

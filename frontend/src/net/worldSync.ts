@@ -4,9 +4,9 @@
 // screen at once, goes to the host, and comes back to everyone in the order the host took it, so two hands on one block
 // end the same on every screen. The game's own verbs know nothing of this: it watches the store for what they wrote.
 import { useGameStore } from '../store/useGameStore.jsx';
-import { BLOCK_ID } from '../world/blockIds.js';
-import { recordPlaced } from '../world/blockRecord.js';
-import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
+import { BLOCK_ID } from '../world/blockIds.ts';
+import { recordPlaced } from '../world/blockRecord.ts';
+import { CHUNK_HEIGHT } from '../world/chunkLayout.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
 import { STRINGS } from '../i18n/strings.js';

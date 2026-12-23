@@ -7,8 +7,8 @@ import type { EntityId, Mob } from './ecs/entity.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
-import type { createCellEdits } from './world/cellEdits.js';
-import type { createPlacedCellColliders } from './world/placedCellColliders.js';
+import type { createCellEdits } from './world/cellEdits.ts';
+import type { createPlacedCellColliders } from './world/placedCellColliders.ts';
 
 /** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
 export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;

@@ -6,7 +6,7 @@ import {
 import { litLights } from './lights.ts';
 import { SHRINE_RISE_M } from './frontier.ts';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 
 /**
  * W3-A N8, RESPAWN AT THE LIT LIGHT NEAREST THE FALL (the First Night brief; game/spawnPlacement.js respawnAnchor and

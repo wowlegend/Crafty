@@ -9,7 +9,7 @@ import type { Rng } from '../game/simRandom.ts';
 import type { Flat } from '../types/place.ts';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WARD_RADIUS_M } from '../game/lights.ts';
 
 /** Where a wave comes from: a bearing on the compass, radians, and how far to each side of it a member may stand. */

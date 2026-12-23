@@ -4,9 +4,9 @@
 //
 // `sea` is the clock and the calm the surface was last drawn with: Ocean.jsx writes both, so a ship sits in the water one
 // sees and not in another moment's.
-import { SEA_LEVEL, STEEPNESS, WAVES } from './oceanProfile.js';
+import { SEA_LEVEL, STEEPNESS, WAVES } from './oceanProfile.ts';
 import { depthHere } from './seaDepth.ts';
-import { climateNoise } from './climate.js';
+import { climateNoise } from './climate.ts';
 import { SWELL, swellShare } from './waterSwell.ts';
 
 /** The drawn sea now: its wave clock in seconds, and the harbour where it lies calm (`near` metres, open sea by `far`), and the storm on it, 0 to 1. */
@@ -18,7 +18,7 @@ export const SHOAL_WAVES = 0.2;
 export const SHOAL_TO = 6;
 const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
-const GERSTNER = (WAVES as number[][]).map(([dx, dz, length, amp, speed]) => {
+const GERSTNER = WAVES.map(([dx, dz, length, amp, speed]) => {
   const l = Math.hypot(dx, dz), k = (Math.PI * 2) / length;
   return { nx: dx / l, nz: dz / l, k, amp, rate: speed * k };
 });

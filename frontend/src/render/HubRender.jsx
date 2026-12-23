@@ -2,8 +2,8 @@ import React from 'react';
 import { Cube } from './mascots/voxelKit';
 import { Static } from './Static.jsx';
 import { CaptureNullGlow } from './captureGlow.jsx';
-import { HUB_BUILDINGS } from '../world/hubLayout.js';
-import { HEARTH_Y } from '../world/homeAnchor.js';
+import { HUB_BUILDINGS } from '../world/hubLayout.ts';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
 
 // The Hearth's outpost buildings (forge, stall, watchtower, cabin) ringing the raised plinth: authored, painted models
 // (render/HubModels.jsx), with voxelKit Cube stand-ins until they load. The forge fire and the lookout lantern are

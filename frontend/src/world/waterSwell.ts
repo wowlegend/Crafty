@@ -1,10 +1,9 @@
 // waterSwell.ts — the swell of the drawn water (render/waterNodes.js), as data and as sums on the page, so what floats
 // (world/seaFace.ts) rides the very waves the shader draws.
 import { WIND_DIR } from '../render/wind.js';
-import { landBeforeMissions } from './heightAt.js';
-import { seaAt } from '../sea/seaColumn.js';
-
-type Noise = (x: number, z: number) => number;
+import { landBeforeMissions } from './heightAt.ts';
+import { seaAt } from '../sea/seaColumn.ts';
+import type { Noise } from './worldNoise.ts';
 
 /** Degrees off the wind, wavelength, height, a share of the open sea's. Deep-water speed, slowed for the eye. */
 export const SWELL = [[-14, 41, 0.34], [21, 26, 0.23], [-38, 16.5, 0.14], [47, 10.3, 0.07]].map(([deg, wl, amp]) => {

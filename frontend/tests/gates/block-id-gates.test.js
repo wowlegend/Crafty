@@ -13,7 +13,7 @@
 // This is a PROPERTY test over the whole block set, not a spot-check — and it is BEHAVIORAL (it exercises
 // the real resolvers), not a source-grep (CLAUDE.md, Invariants).
 import { describe, it, expect } from 'vitest';
-import { BLOCK_ID, BLOCK_NAME, BLOCK_ALIAS, UNPLACEABLE, idForBlock, blockForId } from '../../src/world/blockIds.js';
+import { BLOCK_ID, BLOCK_NAME, BLOCK_ALIAS, UNPLACEABLE, idForBlock, blockForId } from '../../src/world/blockIds.ts';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 
 describe('R4a — block id round-trip (the hotbar must not lie)', () => {
@@ -77,8 +77,6 @@ describe('R4a — block id round-trip (the hotbar must not lie)', () => {
       ...UNPLACEABLE,
     ];
     for (const name of declared) {
-      // snow/cactus are worldgen-only voxels (no BLOCK_TYPES entry) — allow those two explicitly.
-      if (name === 'snow' || name === 'cactus') continue;
       expect(known.has(name), `${name} is declared in blockIds but is not a BLOCK_TYPES entry`).toBe(true);
     }
   });

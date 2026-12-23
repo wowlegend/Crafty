@@ -25,16 +25,16 @@ import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { farSurfaceAt } from './climate.js';
-import { FarIsles } from '../sea/FarIsles.jsx';
+import { farSurfaceAt } from './climate.ts';
+import { FarIsles } from '../sea/FarIsles.tsx';
 import { sharedVoxelTextures } from './proceduralTextures.js';
-import { TERRAIN_SURFACE } from './terrainSurface.js';
+import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import {
   farFieldVertexSteps, farFieldIndex, farInnerRadius, seamRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
   FAR_SKIRT, HORIZON_OUTER, HORIZON_RECENTRE, HORIZON_RINGS, HORIZON_SECTORS, horizonInnerRadius,
 } from './farField.js';
 import { travelPose } from '../travel/travel.ts';
-import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
+import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { aerialGlsl } from '../render/aerialPerspective.js';
 import { landGradeGlsl } from '../render/landGrade.js';
 import { cloudShadowGlsl } from '../render/cloudField.js';

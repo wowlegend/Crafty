@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sharedVoxelTextures, ORE_TILES, LAYER_TILING } from '../../src/world/proceduralTextures.js';
 import { NUGGET_CHROMA } from '../../src/world/oreGlow.js';
-import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import {
   FACE_ROLE, FACE_VARIANTS, LIP_TEXELS, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, buildGrammar, faceLayer, faceLayerGlsl,
   faceRoleOfNormal, variantLayer,

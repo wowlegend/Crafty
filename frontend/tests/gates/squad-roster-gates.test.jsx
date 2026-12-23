@@ -54,7 +54,7 @@ async function pageLoad() {
   const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
   const THREE = await import('three');
   const boot = await import('../../src/game/worldBoot.js');
-  ({ useSquadPersistence: globalThis.__useSquadPersistence } = await import('../../src/world/useSquadPersistence.js'));
+  ({ useSquadPersistence: globalThis.__useSquadPersistence } = await import('../../src/world/useSquadPersistence.ts'));
   let sceneUp = false;
   globalThis.__worldRan = () => { sceneUp = true; boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); };
   await act(async () => { startGame({ render: (el) => render(el) }); });

@@ -4,15 +4,15 @@
 // in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
 // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
-import { computeHeight, landBeforeMissions } from './heightAt.js';
-import { seaTreeless } from '../sea/seaColumn.js';
-import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.js';
-import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.js';
-import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.js';
-import { vegRandom } from './worldNoise.js';
+import { computeHeight, landBeforeMissions } from './heightAt.ts';
+import { seaTreeless } from '../sea/seaColumn.ts';
+import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
+import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.ts';
+import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
+import { vegRandom } from './worldNoise.ts';
 import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME } from './farPalette.js';
-import { pickBiome } from './biomeTable.js';
-import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.js';
+import { pickBiome } from './biomeTable.ts';
+import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.ts';
 
 /** Texels a side of a map, and how many maps. */
 export const FAR_N = 384;

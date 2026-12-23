@@ -3,7 +3,7 @@
 import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { notifyDenied } from '../ui/denyToast.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.ts';
@@ -14,7 +14,7 @@ import { npcName } from '../ui/npcName.js';
 import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
-import { chunkOf } from '../world/chunkLayout.js';
+import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
 export const TALK_RANGE = 4;

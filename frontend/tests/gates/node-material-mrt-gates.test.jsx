@@ -12,7 +12,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 const { buildNodeMesh } = await import('./_nodeBuild.js');
 const { buildNodePostChain, transparentTargets } = await import('../../src/render/nodePostFx.jsx');
 const { TREE_KINDS } = await import('../../src/world/treeKinds.js');
-const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
+const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.ts');
 
 /**
  * EVERY NODE MATERIAL DRAWS INTO EVERY TARGET OF THE WEBGPU WORLD PASS. With TRAA on (the default renderer), the world

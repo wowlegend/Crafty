@@ -11,7 +11,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
 import { runIsolatedEffects } from '../game/isolatedEffects.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { leadsWorld } from '../net/role.ts';
 
 /** The swell, ms (longer than the kindle's: the whole night lets go). */

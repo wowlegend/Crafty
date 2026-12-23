@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { computeHeight, landBeforeMissions } from '../../src/world/heightAt.js';
-import { columnSurface } from '../../src/world/columnSurface.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.ts';
+import { computeHeight, landBeforeMissions } from '../../src/world/heightAt.ts';
+import { columnSurface } from '../../src/world/columnSurface.ts';
 import { findSite, missionSites, missionPlan, shape, toLocal, toWorld } from '../../src/missions/sites.ts';
 import { DOWN_H } from '../../src/missions/tower/plan.ts';
-import { isLandmarkChunk } from '../../src/world/landmarks.js';
-import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
-import { SEA_APART, seaPlace } from '../../src/sea/seaColumn.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.ts';
+import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { SEA_APART, seaPlace } from '../../src/sea/seaColumn.ts';
 
 /** A mission must have a place in ANY world: dry, level, off the shrines, in walking reach, and the same on every ask. */
 describe('mission sites in any world', () => {

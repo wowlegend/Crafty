@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { floorInColumn } from '../../src/game/mobFloor.ts';
 import { walkFaces } from '../_support/rapierGroundProbes.js';
-import { isDungeonChunk, dungeonSiteNear, DUNGEON_FLOOR_Y } from '../../src/world/dungeonStamp.js';
+import { isDungeonChunk, dungeonSiteNear, DUNGEON_FLOOR_Y } from '../../src/world/dungeonStamp.ts';
 
 // A MOB'S FLOOR ON SMOOTH GROUND (World W2 U5). Where a cube meets natural ground (a dungeon's stone ceiling and floor
 // against the rock, a trunk's foot) the cube's face and the smooth surface lie back to back on one plane, so the faces

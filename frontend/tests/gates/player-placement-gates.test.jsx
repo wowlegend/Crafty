@@ -68,10 +68,10 @@ const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { spawnTargetY, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, SPAWN_FALLBACK_Y, RESUME_PROBE_MAX_SEC } = await import('../../src/game/spawnPlacement.ts');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.ts');
-const { generateMesh } = await import('../../src/world/mesher.js');
-const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
+const { generateMesh } = await import('../../src/world/mesher.ts');
+const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.ts');
 const { genCell, deepestSolid, eyeCell, solidAt, LAND_TOP, DEEP_SEABED, FIELD_CAVE, AIR } = await import('../integration/chaosPlay/harness.js');
-const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.js');
+const { createPlacedCellColliders, createEditSeq } = await import('../../src/world/placedCellColliders.ts');
 const { GameMethods } = await import('../../src/GameMethods');
 const { LOAD_FIT_SPAN } = await import('../../src/game/formFit.ts');
 

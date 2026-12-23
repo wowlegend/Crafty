@@ -17,15 +17,15 @@ const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.ts');
 const { loadTerrainWorker, workerVerbIo } = await import('./terrainWorker.js');
-const { castBuildRay } = await import('../../src/world/buildRay.js');
-const { mineAtHit } = await import('../../src/world/mineAtHit.js');
+const { castBuildRay } = await import('../../src/world/buildRay.ts');
+const { mineAtHit } = await import('../../src/world/mineAtHit.ts');
 const { raycastFloor, raycastTop } = await import('./rapierGroundProbes.js');
 const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.ts');
 const { makeMissions } = await import('../../src/missions/missions.ts');
 const { missionRuns } = await import('../../src/missions/live.ts');
 const { growPet } = await import('../../src/pets/petBrain.ts');
 const { sitesHere } = await import('../../src/missions/ward.ts');
-const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
+const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.ts');
 const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.ts');
 
 

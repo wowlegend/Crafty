@@ -1,14 +1,15 @@
 // stamp.js — a mission's rooms laid into the voxels a chunk is generated with, and the ward that keeps their stone. The
 // terrain worker stamps (after the trees, before the player's own edits); the main thread asks wardAt before a pick, a
 // block or a blast touches a cell.
-import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../world/chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../world/chunkLayout.ts';
 import { AIR, UNTOUCHED, planCell, wardOf, type Blueprint } from './blueprint.ts';
-import { missionSites, toLocal, MISSION_SITES, type LandAt, type Noise } from './sites.ts';
+import { missionSites, toLocal, MISSION_SITES } from './sites.ts';
 import { bellPlan } from './bell/plan.ts';
 import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
 import { riftMadeAt, stampRift } from './rift/site.ts';
 import type { BuiltSite } from './types.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
 
 /** Each mission's rooms, by id. */
 const PLANS: Readonly<Record<string, () => Blueprint>> = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };

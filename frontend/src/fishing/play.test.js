@@ -2,8 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PerspectiveCamera } from 'three';
 
-vi.mock('../world/loadedChunks.js', () => ({ loadedChunkSet: () => ({ has: () => true }), chunkOf: (v) => Math.floor(v / 16) }));
-vi.mock('../world/climate.js', async (real) => ({ ...(await real()), surfaceBlockAt: () => ({ isWater: true, surfaceY: 20 }) }));
+vi.mock('../world/loadedChunks.ts', () => ({ loadedChunkSet: () => ({ has: () => true }), chunkOf: (v) => Math.floor(v / 16) }));
+vi.mock('../world/climate.ts', async (real) => ({ ...(await real()), surfaceBlockAt: () => ({ isWater: true, surfaceY: 20 }) }));
 vi.mock('./scene.tsx', () => ({ FishingAir: () => null, FishingView: () => null }));
 vi.mock('../SoundManager.jsx', () => ({ registerVoices: () => {} }));
 
@@ -14,7 +14,7 @@ const { deeds } = await import('../game/playerDeeds.ts');
 const { setActive } = await import('../input/inputState.ts');
 const { fishPose } = await import('./fishPose.ts');
 const { FISH_BY_ID, TIDEWYRM } = await import('./fish.ts');
-const { SEA_LEVEL } = await import('../world/oceanProfile.js');
+const { SEA_LEVEL } = await import('../world/oceanProfile.ts');
 
 const key = (type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyG' }));
 const state = () => useGameStore.getState();

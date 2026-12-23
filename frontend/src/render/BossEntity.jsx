@@ -17,7 +17,7 @@ import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
 import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
 import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
 import { DragonFire, makeFire } from './DragonFire.jsx';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
 import { dragonCollapse } from '../game/slowMo.ts';
 import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
@@ -34,7 +34,7 @@ import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { nearestPlayer } from '../net/players.ts';
 import { followDragon } from '../net/dragonFeed.ts';
-import { surfaceBlockAt } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.ts';
 
 const SMASH = simStream('boss-smash');
 

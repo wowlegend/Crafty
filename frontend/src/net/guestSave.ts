@@ -6,7 +6,7 @@
 // every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
 // touches. Pure.
 import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.ts';
-import { resolveWorldSeed } from '../world/worldSeed.js';
+import { resolveWorldSeed } from '../world/worldSeed.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 

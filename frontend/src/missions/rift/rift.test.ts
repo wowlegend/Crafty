@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeWorldNoise } from '../../world/worldNoise.js';
-import { landBeforeMissions } from '../../world/heightAt.js';
+import { makeWorldNoise } from '../../world/worldNoise.ts';
+import { landBeforeMissions } from '../../world/heightAt.ts';
 import { missionSites, toWorld } from '../sites.ts';
 import { WORDS } from './words.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';

@@ -53,8 +53,8 @@ const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.ts');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.ts');
-const { generateMesh } = await import('../../src/world/mesher.js');
-const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
+const { generateMesh } = await import('../../src/world/mesher.ts');
+const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.ts');
 const { genCell, LAND_TOP } = await import('../integration/chaosPlay/harness.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step

@@ -16,7 +16,7 @@ import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { pickEncounter, scaledStats, type GroupMember } from './encounters.ts';
 import type { Spawn } from './groupPlacement.ts';
-import { dungeonSiteNear, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';
+import { dungeonSiteNear, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 
 /** A sealed room: its chunk, and its altar's centre. */

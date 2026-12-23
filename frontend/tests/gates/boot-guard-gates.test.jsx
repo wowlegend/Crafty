@@ -7,7 +7,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { attemptBoot, bootWorld, leaveTabNote } from '../../src/game/worldBoot.js';
 import { writeWorld, listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { buildSaveData } from '../../src/game/saveSchema.ts';
-import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { BootSettle } from '../../src/systems/BootSettle.tsx';
 
@@ -98,7 +98,7 @@ async function pageLoad() {
   const { useGameStore: store } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
-  const climate = await import('../../src/world/climate.js');
+  const climate = await import('../../src/world/climate.ts');
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__pageStore = store;
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, store.getState()._bootAttempt);

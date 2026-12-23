@@ -6,11 +6,11 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { nearestLandmark } from '../world/shrines.js';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
-import { getClimateSeed } from '../world/climate.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { getClimateSeed } from '../world/climate.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { dayPhase } from '../game/dayPhase.ts';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { Icon } from './primitives/index.ts';

@@ -1,9 +1,11 @@
 // landMessages.ts — what the page and the land's worker (terrain.worker.js) say to each other. A message with a chunk (cx, cz)
 // names its cells inside that chunk; one without names world cells.
-import type { groundMode } from './groundMode.js';
+import type { groundMode } from './groundMode.ts';
 
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }
+/** What a removal owes in place of the block it takes: a chest's voxel is wood. */
+export type Drop = 'chest';
 /** Who took a block: only the player's own is paid, counted and sounded (world/mineAtHit.js creditBrokenBlock). */
 export type Breaker = 'player' | 'friend' | 'dragon';
 
@@ -15,16 +17,16 @@ export type ToLand =
   | { type: 'generate'; payload: ChunkAt }
   | { type: 'unload'; payload: ChunkAt }
   /** One cell. `seq` numbers a placement (world/placedCellColliders.js), `drop` is what a removal owes in the block's place. */
-  | { type: 'update_block'; payload: ChunkAt & Cell & { blockType: number; seq?: number; source?: Breaker; drop?: string } }
+  | { type: 'update_block'; payload: ChunkAt & Cell & { blockType: number; seq?: number; source?: Breaker; drop?: Drop } }
   /** A batch, answered by `cells_edited` under its `id`: a block fills only air or water, a removal takes only a block. */
-  | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: (Cell & { seq?: number })[] } }
+  | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   | { type: 'meadow_layers'; payload: { layers: number } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
   | { type: 'load_modifications'; payload: { seed?: number; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
-export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: string }
+export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop }
 
 /** From the worker. */
 export type FromLand =
