@@ -42,7 +42,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
 
     const wind = windAt(at.xz).toVar();
     const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));
-    const sway = fx.x.mul(at.w).toVar();
+    const sway = fx.x.mul(size).toVar();
     p.xz.addAssign(wind.xy.mul(wind.z.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(wind.z).mul(0.22))).mul(sway));
     p.y.subAssign(sway.mul(wind.z).mul(wind.z).mul(0.18));
 

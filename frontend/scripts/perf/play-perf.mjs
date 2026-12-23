@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight] [--passes] [--busy] [--scripts]
-//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight,grass] [--passes] [--busy] [--scripts]
+//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--search <what=else>] [--shots <dir>] [--places <a,b>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -15,6 +15,9 @@
 // PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove) and reads the frame; with
 // --parts it puts one part of the picture off and back, in turn: what a part costs is what the frame gains without it.
 // It runs only when it is named.
+//
+// GRASS stands in a field and on the village's edge, and draws the thick grass (?grass=thick), the plain grass and none in
+// turn within one page, since two pages differ by more than grass costs. It runs only when it is named.
 //
 // FIGHT is six husks round a player who only swings, in turns with one who also casts the storm at them with the Heart awake:
 // `more` is how many per cent longer the frame is with the powers.
@@ -52,11 +55,14 @@ const DPR = Number(arg('--dpr', '1'));
 const PLACES = {
   watchtower: { cycle: 0.4, pose: { position: [0, 53.6, 0], lookAt: [-17.3, 53.6, 10] } },
   cove: { cycle: 0.32, pose: { position: [-22, 39.5, -458], lookAt: [-13.6, 36.7, -476] } },
+  field: { cycle: 0.2, pose: { position: [52, 50.02, 88], lookAt: [70, 49, 60] } },
+  village: { cycle: 0.2, pose: { position: [6, 52.97, 16], lookAt: [-6, 51, -8] } },
 };
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
 const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
 const TURNS = 5;
 const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
+const SEARCH = arg('--search', '') && `&${arg('--search')}`, SHOTS = arg('--shots', ''), AT = arg('--places', '');
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 const SLOW = Number(arg('--slow', '1'));
@@ -179,7 +185,7 @@ async function middle(p, s) {
 
 async function measurePlaces(p, report) {
   report.places = {};
-  for (const [place, { cycle, pose }] of Object.entries(PLACES)) {
+  for (const [place, { cycle, pose }] of Object.entries(PLACES).filter(([k]) => !AT || AT.split(',').includes(k))) {
     await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
     await settle(p);
     const whole = await middle(p, 5);
@@ -219,8 +225,49 @@ async function play(p, it, profile) {
   return out;
 }
 
+async function measureGrass(browser, url, report) {
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&grass=thick' });
+  const show = (how) => p.page.evaluate((h) => { window.__ppPutBack?.(); window.__ppPutBack = null; (window.__craftyPasses ??= new Set())[h === 'thick' ? 'delete' : 'add']('sward'); }, how).then(() => how === 'none' && p.page.evaluate(without, { part: 'grass', name: PARTS.grass }));
+  try {
+    report.grass = {};
+    for (const place of AT ? AT.split(',') : ['field', 'village']) {
+      const { cycle, pose } = PLACES[place];
+      await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
+      await delay(12000);
+      const seen = { thick: [], plain: [], none: [] };
+      for (let round = 0; round < 5; round++) for (const how of Object.keys(seen)) {
+        await show(how);
+        if (round === 0 && SHOTS) { await delay(1500); await p.page.screenshot({ path: join(SHOTS, `${place}-${how}-${TIER}.png`) }); }
+        seen[how].push((await middle(p, 1.6)).ms);
+      }
+      // Each part nine times over: what it costs once, beside which a noisy machine is quiet.
+      const parts = {};
+      await show('thick');
+      for (const part of ['choose', 'draw', 'empty', 'points', 'leaves', 'mark', 'light']) {
+        const over = [], once = [];
+        for (let round = 0; round < 3; round++) for (const n of [1, 9]) {
+          await p.page.evaluate(([what, times]) => {
+            const { scene } = window.__craftyLookbook.three(), mesh = scene.getObjectByName('sward');
+            for (const m of window.__ppMore ?? []) m.removeFromParent();
+            window.__ppMore = [];
+            if (what !== 'light') { mesh.userData.sward.times[what] = times; return; }
+            for (let i = 1; i < times; i++) { const m = new mesh.constructor(mesh.geometry, mesh.material); Object.assign(m, { frustumCulled: false, receiveShadow: true, matrixAutoUpdate: false, renderOrder: -0.4 }); mesh.parent.add(m); window.__ppMore.push(m); }
+          }, [part, n]);
+          (n === 1 ? once : over).push((await middle(p, 1.6)).ms);
+        }
+        await p.page.evaluate((what) => { for (const m of window.__ppMore ?? []) m.removeFromParent(); const { sward } = window.__craftyLookbook.three().scene.getObjectByName('sward').userData; if (what in sward.times) sward.times[what] = 1; }, part);
+        parts[part] = +((over.toSorted((x, y) => x - y)[1] - once.toSorted((x, y) => x - y)[1]) / 8).toFixed(2);
+      }
+      const mid = (a) => a.toSorted((x, y) => x - y)[a.length >> 1], got = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, mid(v)]));
+      report.grass[place] = { ...got, thickCosts: +(got.thick - got.none).toFixed(2), plainCosts: +(got.plain - got.none).toFixed(2), parts, seen };
+      console.log(`grass  ${TIER} ${VW}x${VH} ${place} ${JSON.stringify(report.grass[place])}`);
+    }
+    console.log(`grass  errors ${JSON.stringify(p.errors)}`);
+  } finally { await p.context.close(); }
+}
+
 async function measurePlay(browser, url, report) {
-  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER });
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: SEARCH });
   const profile = has('--profile');
   try {
     report.play = { renderer: await p.page.evaluate(() => window.__craftyLookbook.info?.().gl ?? null), view: await p.page.evaluate(viewReading) };
@@ -317,6 +364,7 @@ async function main() {
       }
     }
     if ([...PLAYED, 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    if (ONLY.has('grass')) await measureGrass(browser, host.url, report);
     if (ONLY.has('fight')) {
       await measureFight(browser, host.url, report);
       for (const [name, { hot, gpu, ...rest }] of Object.entries(report.fight)) {
