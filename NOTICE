@@ -38,6 +38,11 @@ and keyed its walk and run again. CC0 asks for no credit; it is given anyway.
 The pirate ship (frontend/src/ship/models/ship.glb) is Crafty's own. The wood, iron and weave in its pictures
 (frontend/src/ship/textures) are made from surfaces of ambientCG (https://ambientcg.com), CC0 1.0.
 
+The bodies of the people and of the Husk (frontend/src/render/models: mob-husk.glb and the models made by
+frontend/scripts/art/sculpt/human.py) are shaped from the MakeHuman base mesh and its targets, as MPFB 2 and Anny 0.6.2 carry them
+(https://static.makehumancommunity.org), CC0 1.0. Their cloth, leather, stone and wood take their grain from surfaces of ambientCG
+(https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
+
 
 MOVES
 
