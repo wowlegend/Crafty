@@ -19,7 +19,7 @@ import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { sparkFor } from '../game/mobHitFx.ts';
-import { reached, dragonOnLine, show } from './armsWorld.ts';
+import { reached, dragonOnLine, lightning, show } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 /** The numbers: `mult` on the form's own blow, `ms` how long the move carries the body, `mps` how fast. */
@@ -184,7 +184,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
     const near = [...reached(p.x, p.y, p.z, power.far, 8)].filter((e) => isHostile(e) && !mine.hit.has(e.id))
       .sort((a, b) => Math.hypot(a.position.x - p.x, a.position.z - p.z) - Math.hypot(b.position.x - p.x, b.position.z - p.z)).slice(0, power.bolts);
     for (const e of near) {
-      show('bolt', 320, { x: p.x, y: p.y + 0.6, z: p.z, tx: e.position.x, ty: e.position.y + 0.9, tz: e.position.z, seed: Math.random() });
+      lightning({ x: p.x, y: p.y + 0.6, z: p.z }, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z }, 1.1, 320);
       hurt(e, dealt * power.boltMult, power.spark, { staggerMs: 500 });
     }
     act = null;

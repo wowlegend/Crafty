@@ -24,7 +24,7 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import { useRapier } from '@react-three/rapier';
 import { inCompany, players } from '../net/players.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { flights, pictures, stepArms, resetArms, type Picture } from './armsWorld.ts';
+import { flights, pictures, stepArms, resetArms } from './armsWorld.ts';
 import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -32,6 +32,10 @@ import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
 import { isTouchUIMode } from '../input/touchDevice.ts';
+import { skyLight } from '../render/skyLight.ts';
+
+/** Since when each has been held in ice. */
+const frozen = new WeakMap<object, { until: number; at: number }>();
 
 const SHARDS = 220;
 const ROCKS = 90;
@@ -66,18 +70,21 @@ function strip(n: number, rows: readonly number[], at: Spot, lit: (u: number, v:
 const TAU = Math.PI * 2;
 const onGround = (r: number): Spot => (u, v) => [Math.cos(u * TAU) * (r + v), 0, Math.sin(u * TAU) * (r + v)];
 
-/** A ring on the ground: bright at its outer edge, dying away toward the middle. */
-const ringGeometry = (depth: number) => strip(72, [-depth, -depth * 0.35, 0, 0.03], onGround(1), (u, v) => (v > 0 ? 0 : 1 + v / depth) ** 2);
 /** A low wall of cold standing round it. */
 const wallGeometry = () => strip(72, [0, 0.4, 1], (u, v) => [Math.cos(u * TAU), v, Math.sin(u * TAU)], (u, v) => (1 - v) ** 2 * (0.7 + 0.3 * Math.sin(u * TAU * 23)));
+/** Across a blade's light, from behind its edge (0) to the edge: bright lines with dark ones between, as fight/effects.ts leaves them, and nothing at the rim. */
+const BRUSH: ReadonlyMap<number, number> = new Map([[-0.9, 0], [-0.66, 0.1], [-0.55, 0.03], [-0.42, 0.24], [-0.33, 0.06], [-0.22, 0.46], [-0.14, 0.14], [-0.055, 0.9], [-0.015, 2.1], [0.02, 0]]);
+const brush = (v: number) => [...BRUSH].find(([k]) => Math.abs(k - v) < 1e-4)?.[1] ?? 0;
+/** A ring on the ground, dying away toward the middle. */
+const ringGeometry = (depth: number) => strip(72, [...BRUSH.keys()].map((v) => v * depth), onGround(1), (u, v) => brush(v / depth) * (0.8 + 0.2 * Math.sin(u * TAU * 7 + v * 30)) * 0.7);
 /** A blade's whole circle, brightest where it is now. */
-const whirlGeometry = () => strip(72, [-0.42, -0.1, 0], onGround(1), (u, v) => u ** 2.2 * (v === 0 ? 1.2 : v > -0.2 ? 0.5 : 0));
+const whirlGeometry = () => strip(72, [...BRUSH.keys()], onGround(1), (u, v) => u ** (2.2 - v) * brush(v) * 0.7);
 /** A crescent opening along +Z: the wave. */
-const crescentGeometry = () => strip(40, [-0.5, -0.12, 0], (u, v) => {
-  const a = (u - 0.5) * 2.5;
-  const w = v * Math.cos(a * 1.1) ** 1.5;
+const crescentGeometry = () => strip(48, [...BRUSH.keys()], (u, v) => {
+  const a = (u - 0.5) * 2.7;
+  const w = v * Math.max(0, Math.cos(a * 1.1)) ** 1.2;
   return [Math.sin(a) * (1 + w), 0, Math.cos(a) * (1 + w) - 0.7];
-}, (u, v) => (v === 0 ? 1.5 : v > -0.2 ? 0.7 : 0) * Math.sin(u * Math.PI) ** 0.6);
+}, (u, v) => brush(v) * Math.sin(u * Math.PI) ** (0.7 - v));
 /** A lance of light along +Z, 1 long, two planes crossed. */
 function lanceGeometry() {
   const g = new THREE.BufferGeometry();
@@ -95,32 +102,46 @@ function lanceGeometry() {
   g.setIndex(index);
   return g;
 }
-/** A lump of clear ice about a unit body: a rough crystal with spikes leaning out of its foot. */
-function iceGeometry() {
-  const parts: THREE.BufferGeometry[] = [];
-  const spike = (x: number, z: number, h: number, w: number, tilt: number, turn: number) => {
-    const g = new THREE.CylinderGeometry(0.001, w, h, 5, 1).toNonIndexed();
-    g.translate(0, h / 2, 0).rotateZ(tilt).rotateY(turn).translate(x, 0, z);
-    parts.push(g);
-  };
-  const body = new THREE.CylinderGeometry(0.42, 0.6, 1.0, 6, 2).toNonIndexed();
-  const p = body.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    // By place, not by corner, so the faces that share a corner stay joined.
-    const n = Math.sin(p.getX(i) * 91.7 + p.getY(i) * 47.3 + p.getZ(i) * 71.1) * 0.09;
-    p.setXYZ(i, p.getX(i) * (1 + n), p.getY(i) + 0.5 + n, p.getZ(i) * (1 - n));
-  }
-  parts.push(body);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU + 0.3;
-    spike(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.5 + ((i * 37) % 11) / 18, 0.16, -0.45, -a);
-  }
-  const pos = parts.flatMap((g) => [...g.getAttribute('position').array]);
+/** Crystals of clear ice, each `[x, z, tall, wide, lean]`, leaning the way out of (0, 0). A facet is pale at its edges and deep in its middle, as ice
+ *  is that light goes round in; the colours carry that, so one plain lit material does for both renderers. */
+function crystals(list: readonly (readonly [x: number, z: number, tall: number, wide: number, lean: number])[]) {
+  const pos: number[] = [], col: number[] = [];
+  const m = new THREE.Matrix4(), p = new THREE.Vector3();
+  list.forEach(([x, z, tall, wide, lean], k) => {
+    const way = Math.atan2(x, z), sides = 6, spin = k * 1.9;
+    m.makeTranslation(x, 0, z).multiply(new THREE.Matrix4().makeRotationY(way)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeRotationY(spin));
+    const at = (a: number, r: number, y: number): Triple => [Math.sin(a) * r, y, Math.cos(a) * r];
+    const facet = (corners: Triple[], deep: number) => {
+      const mean = (c: 0 | 1 | 2) => corners.reduce((t, q) => t + q[c], 0) / corners.length, mid: Triple = [mean(0), mean(1), mean(2)];
+      corners.forEach((q, n) => {
+        const next = corners[(n + 1) % corners.length];
+        for (const [v, edge] of [[q, 1], [next, 1], [mid, 0]] as const) {
+          pos.push(...p.set(...v).applyMatrix4(m).toArray());
+          const up = Math.min(1, v[1] / tall), pale = edge ? 0.62 + 0.38 * up : 0;
+          col.push(0.1 + 0.85 * pale + deep * 0.5, 0.36 + 0.6 * pale + deep, 0.62 + 0.38 * pale + deep);
+        }
+      });
+    };
+    const tip: Triple = [wide * 0.12 * Math.sin(k), tall, wide * 0.12 * Math.cos(k * 2)];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * TAU, b = ((i + 1) / sides) * TAU, neck = (n: number) => tall * (0.7 + 0.08 * Math.sin(n * 2.4 + k));
+      const deep = 0.09 * Math.sin(i * 2.6 + k * 1.3);
+      facet([at(a, wide * 0.82, -0.1), at(b, wide * 0.82, -0.1), at(b, wide, neck((i + 1) % sides)), at(a, wide, neck(i))], deep);
+      facet([at(a, wide, neck(i)), at(b, wide, neck((i + 1) % sides)), tip], deep + 0.05);
+    }
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   return g;
 }
+/** What grows round a body that is held: a crown of crystals out of the ground at its feet, tallest behind it, and it stands in them to the chest. */
+const iceGeometry = () => crystals(Array.from({ length: 17 }, (_, i) => {
+  const near = i < 8, a = near ? (i / 8) * TAU + 0.2 : ((i - 8) / 9) * TAU, r = near ? 0.34 + 0.05 * Math.sin(i * 5) : 0.58 + 0.08 * Math.sin(i * 3.1), back = 0.5 - 0.5 * Math.cos(a);
+  const tall = near ? 0.36 + 0.36 * back + 0.09 * Math.sin(i * 7.7) : 0.2 + 0.2 * back + 0.08 * Math.sin(i * 4.3);
+  return [Math.sin(a) * r, Math.cos(a) * r, tall, near ? 0.15 : 0.1, near ? 0.16 : 0.5] as const;
+}));
 
 /** A slab of sea ice, its face at y 0: six uneven sides, its rim bitten a little lower. */
 function slabGeometry() {
@@ -152,38 +173,7 @@ function ghostBlade() {
   return g;
 }
 
-const BOLT_POINTS = 9;
-function boltGeometry() {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_POINTS * 4 * 3), 3));
-  const col: number[] = [], index: number[] = [];
-  for (let i = 0; i < BOLT_POINTS; i++) for (let k = 0; k < 4; k++) col.push(1, 1, 1);
-  for (let i = 0; i < BOLT_POINTS - 1; i++) for (const k of [0, 2]) { const a = i * 4 + k; index.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(index);
-  return g;
-}
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-function writeBolt(geometry: THREE.BufferGeometry, p: Extract<Picture, { kind: 'bolt' }>, flick: number) {
-  const pos = geometry.getAttribute('position');
-  _a.set(p.x, p.y, p.z);
-  _b.set(p.tx, p.ty, p.tz);
-  _d.subVectors(_b, _a);
-  const len = _d.length();
-  _s.crossVectors(_d, _up).normalize();
-  for (let i = 0; i < BOLT_POINTS; i++) {
-    const u = i / (BOLT_POINTS - 1);
-    const loose = Math.sin(u * Math.PI) * Math.min(0.7, len * 0.12);
-    const j = Math.sin(i * 12.9 + p.seed * 80 + flick * 7.1) * loose, k = Math.sin(i * 7.7 + p.seed * 50 + flick * 3.3) * loose;
-    const x = _a.x + _d.x * u + _s.x * j, y = _a.y + _d.y * u + k, z = _a.z + _d.z * u + _s.z * j;
-    const w = (p.wide ?? 0.05) * (1 - 0.6 * u);
-    pos.setXYZ(i * 4, x, y - w, z);
-    pos.setXYZ(i * 4 + 1, x, y + w, z);
-    pos.setXYZ(i * 4 + 2, x - _s.x * w, y, z - _s.z * w);
-    pos.setXYZ(i * 4 + 3, x + _s.x * w, y, z + _s.z * w);
-  }
-  pos.needsUpdate = true;
-}
 
 /** Everything, made once: `kinds` holds the pooled meshes of each picture, the rest are instanced. */
 function build() {
@@ -203,14 +193,7 @@ function build() {
     flash: mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 3),
     nova: mesh(ring, light('#8FE6FF', 2.2), 2), cold: mesh(wall, light('#8FE6FF', 1.3), 2),
     quake: mesh(thin, white, 3), whirl: mesh(whirl, white, 2), gust: mesh(thin, white, 2),
-    thrust: mesh(lanceGeometry(), white, 3), wave: mesh(crescentGeometry(), light('#FFC85A', 2.6), 3),
-    bolt: Array.from({ length: 10 }, () => {
-      const m = new THREE.Mesh(boltGeometry(), light('#FFF2A8', 3));
-      m.visible = false;
-      m.frustumCulled = false;
-      root.add(m);
-      return m;
-    }),
+    thrust: mesh(lanceGeometry(), white, 3), wave: mesh(crescentGeometry(), light('#FFD9A0', 2.4), 3),
   };
   const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, n: number) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
@@ -219,9 +202,9 @@ function build() {
     root.add(m);
     return m;
   };
-  const iceMaterial = new THREE.MeshStandardMaterial({ color: '#BFF0FF', emissive: '#2F9CC8', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.62, flatShading: true });
+  const iceMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1C6FA0', emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.1, envMap: skyLight(), transparent: true, opacity: 0.86 });
   const ice = instanced(iceGeometry(), iceMaterial, ICE);
-  const shards = instanced(new THREE.OctahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#D8F7FF', emissive: '#4FC4EE', emissiveIntensity: 0.9, roughness: 0.15, flatShading: true }), SHARDS);
+  const shards = instanced(crystals([[0, 0, 2, 0.8, 0]]).translate(0, -1, 0), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1C6FA0', emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.1, envMap: skyLight() }), SHARDS);
   const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 0.95, flatShading: true }), ROCKS);
   const axes = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
@@ -358,17 +341,12 @@ export function ArmsVfx() {
       const u = Math.min(1, age / p.life);
       const ease = 1 - (1 - u) ** 3;
       if (p.kind === 'burst') { nShard = lumps(shards, nShard, SHARDS, p, age, 18, { out: 7, up: 6, size: 0.12, ring: 0.4 }); continue; }
-      if (p.kind === 'bolt') {
-        const m = next('bolt');
-        if (m) { writeBolt(m.geometry, p, Math.floor(age / 45)); m.material.opacity = 1 - u * u; }
-        continue;
-      }
       if (p.kind === 'nova') {
         const m = next('nova'), c = next('cold');
         m?.material.color.set('#8FE6FF').multiplyScalar(2.2);
         for (const o of [m, c]) if (o) { o.position.set(p.x, p.y + 0.15, p.z); o.material.opacity = (1 - u) ** 1.3; }
         m?.scale.set(p.r * ease, 1, p.r * ease);
-        c?.scale.set(p.r * ease, 2.4 * (1 - u) + 0.2, p.r * ease);
+        c?.scale.set(p.r * ease, 1.1 * (1 - u) + 0.15, p.r * ease);
         nShard = lumps(shards, nShard, SHARDS, { ...p, seed: 0.37 }, age, 60, { out: p.r * 0.9, up: 3.4, size: 0.12, ring: 1 });
         continue;
       }
@@ -430,8 +408,8 @@ export function ArmsVfx() {
         const m = next('wave');
         if (!m) continue;
         m.position.set(f.x, f.y, f.z);
-        m.rotation.y = Math.atan2(f.dx, f.dz);
-        m.scale.set(f.width * 1.25, 1, f.width * 1.25);
+        m.rotation.set(-0.12, Math.atan2(f.dx, f.dz), 0.34, 'YXZ'); // leaning, or from behind it would be a line
+        m.scale.set(f.width * 1.35, 1, f.width * 1.35);
         m.material.opacity = Math.min(1, (f.reach - f.gone) / 4);
       } else if (axes[nAxe]) {
         const g = axes[nAxe++];
@@ -452,10 +430,16 @@ export function ArmsVfx() {
       const left = (e.frozenUntil ?? 0) - now;
       const [w, h, d] = bodySizeOf(e);
       const wide = Math.max(0.8, (w + d) / 2 + 0.25);
+      // It shoots up, a little too far, and settles.
+      let since = frozen.get(e);
+      if (!since) frozen.set(e, since = { until: 0, at: now });
+      if (now > since.until) since.at = now; // it had thawed
+      since.until = e.frozenUntil ?? 0;
+      const age = (now - since.at) / 1000, grown = Math.min(1, age * 9) * (1 + 0.35 * Math.exp(-age * 9) * Math.sin(Math.min(age, 1) * 26));
       // It cracks loose in its last moments: a shake that says the time is nearly up.
       const shake = left < 900 ? Math.sin(now * 0.07) * 0.05 * (1 - left / 900) : 0;
       _p.set(e.position.x + shake, e.position.y - 0.55, e.position.z);
-      ice.setMatrixAt(nIce++, _m.compose(_p, _q.setFromEuler(_e.set(0, (e.id * 1.7) % TAU, 0)), _k.set(wide * 1.3, h * 1.25 + 0.65, wide * 1.3)));
+      ice.setMatrixAt(nIce++, _m.compose(_p, _q.setFromEuler(_e.set(0, (e.id * 1.7) % TAU, 0)), _k.set(wide * 1.25 * (0.6 + 0.4 * grown), Math.max(0.01, h * 1.05 * grown), wide * 1.25 * (0.6 + 0.4 * grown))));
     }
     // The frozen sea: a slab grows as the frost reaches it, shakes at the last and goes under.
     let nFloe = 0;

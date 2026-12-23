@@ -19,7 +19,7 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
-import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
+import { reached, dragonOnLine, lightning, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 const STORM_M = 9;
@@ -50,7 +50,7 @@ function storm(s: GameState, n: number) {
   const near = hostile(p, STORM_M, 5).sort((a, b) => far(a, p) - far(b, p)).slice(0, n);
   const hurt = Math.round(blow(s) * 0.7);
   // Down out of the sky: from the player's own body it would fill their view.
-  const bolt = (to: Point) => show('bolt', 380, { x: to.x + 1.5, y: to.y + 11, z: to.z - 1, tx: to.x, ty: to.y + 0.4, tz: to.z, wide: 0.13, seed: Math.random() });
+  const bolt = (to: Point) => lightning({ x: to.x + 1.5, y: to.y + 11, z: to.z - 1 }, { x: to.x, y: to.y + 0.4, z: to.z }, 2, 380);
   for (const e of near) {
     bolt(e.position);
     GameMethods.damageMob?.(e.id, hurt, 'lightning', 'player-dot', false);
