@@ -34,6 +34,12 @@ export function film(cuts: Cut[]) {
   useGameStore.setState({ missionShot: { at: worldNow(), cuts } });
 }
 
+/** Asked as the missions tick: a film whose camera never came must not hold the player for good. */
+export function overdue() {
+  const shot = useGameStore.getState().missionShot;
+  if (shot && worldNow() - shot.at > lengthOf(shot)) endShot();
+}
+
 export function endShot() {
   if (useGameStore.getState().missionShot) useGameStore.setState({ missionShot: null });
 }

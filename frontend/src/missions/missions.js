@@ -23,6 +23,7 @@ import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
+import { overdue } from './shot.ts';
 import { MissionScene } from './scene.jsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
@@ -130,6 +131,7 @@ export function makeMissions(deps) {
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
     again.tick();
+    overdue();
   };
   return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
