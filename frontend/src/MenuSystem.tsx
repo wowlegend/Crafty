@@ -93,7 +93,7 @@ export function MenuSystem({
   if (isPointerLocked && !played) setPlayed(true);
 
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
-  // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
+  // (player/keys.ts's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
   // menu hides ONLY when active -- so without a direct bridge, tapping "Start Adventure" did nothing and
   // touch was stuck on the title screen. On touch we set the
   // active gate ourselves (single-active-authority still holds -- touch owns setActive on this path).
@@ -103,7 +103,7 @@ export function MenuSystem({
     requestGameLock(useGameStore.getState());
     if (isTouchDevice()) setIsPointerLocked(true);
     // W1: touch has no pointerlockchange event, so latch gameStarted here too (one-way; desktop also
-    // re-latches via Components' pointer-lock writer -- idempotent).
+    // re-latches via player/keys.ts's pointer-lock writer -- idempotent).
     useGameStore.getState().markGameStarted();
     fillForPlay();
   };

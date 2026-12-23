@@ -1,6 +1,6 @@
 // frameStep.js — the longest slice of time the world advances in one frame, the same for every mover.
 //
-// The player's walk (Components.jsx, through worldClock.realDelta), the mobs (AIWorkerSystem, through worldDelta and
+// The player's walk (player/stride.ts, through worldClock.realDelta), the mobs (AIWorkerSystem, through worldDelta and
 // takeTick below), every other world useFrame (worldDelta) and the enemy arrows (enemyProjectiles.ts)
 // all read MAX_FRAME_STEP_SEC. A frame longer than it (a stall, a tab restored, a throttled device under
 // 4 fps) runs the whole world in slow motion. When the AI alone was capped and the player took the whole frame, a

@@ -113,7 +113,7 @@ describe.each(HOLDS)('held by $name', ({ hold, release }) => {
     const mobs = () => [...mobsQuery].length;
 
     it('the opening spawn waits for the release', async () => {
-      useGameStore.setState({ getGeneratedChunks: () => new Set(['0_0']), isSpawnChunkLoaded: true });
+      useGameStore.setState({ getGeneratedChunks: () => new Set(['0_0']), isSpawnChunkLoaded: true, worldDrawn: true });
       const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.jsx');
       render(<SpawnerSystem />);
       hold();

@@ -12,7 +12,7 @@ import { liveGear } from './gear.js';
 const W = WATCHTOWER;
 let world, body, kcc, col;
 
-// The tower as it ships, on flat ground, and the player's own capsule and controller (Components.jsx).
+// The tower as it ships, on flat ground, and the player's own capsule and controller (player/Player.tsx).
 beforeAll(async () => {
   await RAPIER.init();
   const file = readFileSync(new URL('../render/models/building-watchtower.glb', import.meta.url));

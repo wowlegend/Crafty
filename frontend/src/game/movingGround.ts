@@ -1,5 +1,5 @@
 // movingGround.js — bodies that move and carry whoever stands on them: the giant's shell, a ship's deck. Pure of React; the
-// Player loop (Components.jsx) and its controller write (game/kinematicMove.js) use it.
+// Player loop (player/footing.ts) and its controller write (game/kinematicMove.js) use it.
 //
 // THE PLAYER'S OWN MOVE AND THE RIDE ARE TWO MOVES. Rapier moves a carrier and the player in the same world step, so the
 // player's own move is swept against the carrier where it still is, and the carrier's move from that pose to its next is

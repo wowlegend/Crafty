@@ -1,4 +1,4 @@
-// Whether the first-person follow placed the game camera this frame (the Player's loop, Components.jsx).
+// Whether the first-person follow placed the game camera this frame (the Player's loop, player/view.ts).
 //
 // The follow puts the camera at the body's steady eye plus the walk bob, the shake and the verb kicks, and a crit's
 // shake alone puts its target a median 1.5 m off the eye (game/trauma.js shakeOffset at trauma 0.8, over 2000 seeds),

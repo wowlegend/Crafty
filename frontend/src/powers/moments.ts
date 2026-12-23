@@ -1,5 +1,5 @@
 // moments.ts: what the player does, and which of the powers they wear answers it: the blade coming down, whom it meets, a spell
-// thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, Components.jsx);
+// thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, player/dodge.ts);
 // what each rune does is in runes/, and here is only the rule every blade follows with none.
 import type { Mob } from '../ecs/entity.ts';
 import { worldNow } from '../game/worldClock.ts';

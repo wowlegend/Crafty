@@ -35,7 +35,7 @@ type None<Left extends never> = Left;
 type Panels = { readonly [K in PanelFlag]?: unknown };
 /** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
 type Surfaces = Panels & { readonly [K in 'endingPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
-type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean };
+type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean; readonly worldDrawn?: boolean };
 
 /**
  * isAnyPanelOpen(flags) -> true if ANY known panel flag in `flags` is truthy.
@@ -75,7 +75,7 @@ export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
  * explicit that calling requestPointerLock() immediately after that gesture "will fail, even if a
  * transient activation is available". So the relock-on-close every panel performs (KEVIN-FIX C4) is
  * GUARANTEED to be refused on the ESC path — not racily, always. On refusal the player held:
- * no panel, active=false (Components.jsx:861 gates all movement on it), and no title menu (it is
+ * no panel, active=false (player/keys.ts gates all movement on it), and no title menu (it is
  * suppressed once gameStarted). No surface, no input, and mobs that do not care.
  *
  * Retrying cannot fix this: the browser requires a fresh user gesture, by design, to stop a page
@@ -95,7 +95,7 @@ export function shouldShowResumeOverlay(state: Shown | null | undefined): boolea
   if (!state.gameStarted) return false; // pre-game unlock is the title/click-to-play screen's job
   // Start was pressed before the world was there: the painting has the screen (ui/title/Waking.jsx), nothing runs, and
   // there may be no canvas yet to take a lock.
-  if (state.isSpawnChunkLoaded === false) return false;
+  if (state.isSpawnChunkLoaded === false || state.worldDrawn === false) return false;
   // A covering surface is already a way back; the overlay over the ending would hide Keep exploring under a second scrim.
   return !state.isPointerLocked && !coveringSurfaceUp(state);
 }
