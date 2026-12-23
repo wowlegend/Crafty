@@ -16,7 +16,7 @@ export const COUNTER_STRINGS = {
     'worlds.beforeVisit': 'Friends came in {when}. Put it back as it was before',
     'worlds.putBackAsk': 'Put {name} back as it was {when}, before friends came in? What was built, dug, put in chests or finished there since then is undone. You keep your character, your bag and your quests.',
     'worlds.putBack': 'Put it back', 'worlds.putBackDone': 'The world is as it was before the visit',
-    'touch.stick': 'Left thumb: walk, push further to run', 'touch.look': 'Drag anywhere at the right: look', 'touch.aspects': 'Tap, then tap a power (hold Wildheart to roar)', 'touch.tray': 'Gear, journal and building',
+    'touch.stick': 'Left thumb: walk, push further to run', 'touch.look': 'Drag anywhere at the right: look', 'touch.tray': 'Gear, journal and building',
   },
   'zh-CN': {
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
@@ -31,7 +31,7 @@ export const COUNTER_STRINGS = {
     'worlds.beforeVisit': '好友{when}来过。恢复到来访之前的样子',
     'worlds.putBackAsk': '要把“{name}”恢复到{when}、好友来访之前的样子吗？在那之后在那里建造、挖掘、放进箱子和完成的一切都会撤销。你的角色、背包和任务会保留。',
     'worlds.putBack': '恢复', 'worlds.putBackDone': '世界已恢复到好友来访之前的样子',
-    'touch.stick': '左手拇指：行走，推远一些则奔跑', 'touch.look': '在右侧任意处拖动：环顾', 'touch.aspects': '点一下，再点一种力量（狂野之心要按住）', 'touch.tray': '装备、日志与建造',
+    'touch.stick': '左手拇指：行走，推远一些则奔跑', 'touch.look': '在右侧任意处拖动：环顾', 'touch.tray': '装备、日志与建造',
   },
 };
 export type CounterLine = LinesOf<typeof COUNTER_STRINGS>;

@@ -43,9 +43,9 @@ const PROGRESS = {
 
 const store = (page, patch) => page.evaluate((p) => window.useGameStore.setState(p), patch);
 const PANELS = {
-  settings: { showSettings: true }, inventory: { showInventory: true }, spells: { showMagic: true },
+  settings: { showSettings: true }, inventory: { showInventory: true }, powers: { showPowers: true },
   build: { showBuildingTools: true }, quests: { showQuestLog: true }, feats: { showAchievements: true },
-  talents: { showSpellUpgrades: true }, guide: { showFieldGuide: true }, controls: { showControls: true },
+  guide: { showFieldGuide: true }, controls: { showControls: true },
   forge: { showForge: true, selectedVillager: { id: 'smith', name: 'Bram', type: 'blacksmith', profession: 'blacksmith' } },
   trade: { showTradingInterface: true, selectedVillager: { id: 'bram', name: 'Bram', type: 'merchant', profession: 'merchant' } },
   worlds: { showWorldManager: true }, credits: { showCredits: true },
@@ -87,7 +87,7 @@ const SCREENS = {
   },
   // The pages that tell how far a player has come, part of the way: a build begun, the story and two missions under way,
   // some feats won, a few creatures met.
-  ...Object.fromEntries(['talents', 'quests', 'feats', 'guide'].map((id) => [id, async (page) => {
+  ...Object.fromEntries(['powers', 'quests', 'feats', 'guide'].map((id) => [id, async (page) => {
     await store(page, { ...CLOSED, ...PANELS[id], gameStarted: true, ...PROGRESS });
     await page.waitForTimeout(900);
     // a machine drawing a frame a second is still fading the page in

@@ -39,6 +39,7 @@ const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/
 const { idForBlock } = await import('../../src/world/blockIds.js');
 const { deriveMaxStats } = await import('../../src/game/progression.js');
 const { litLights } = await import('../../src/game/lights.js');
+const { fromOld, newBook } = await import('../../src/powers/book.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);
@@ -92,6 +93,14 @@ const theCut = ({ bag, quests, progression, ...rest }) => ({
 });
 /** The dragon's fall was the win once. The treasure is now, and a world won before it has that still to come. */
 const dragonOf = (was, bossState = was.game.bossState) => ({ ...was, game: { ...was.game, bossState, gameWon: false } });
+/** The powers: what it had learned and the points it had to spend are runes, most of them to choose; the binding stays, and the beast is everyone's. */
+const thePowers = ({ progression, ...rest }) => ({
+  ...rest,
+  progression: {
+    ...progression, talentPoints: 0, runeBook: fromOld(progression.level, progression.unlockedTalents, progression.talentPoints),
+    unlockedTalents: progression.unlockedTalents.soulbind_snare ? { soulbind_snare: 1 } : {},
+  },
+});
 /** What a save comes back as, where that is not what it says. */
 const CHANGED = {
   '2026-06-02-first-worlds': (was) => ({ ...was, bag: june(was.bag) }),
@@ -113,6 +122,7 @@ const DAYS_LATER = {
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0],
+  runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 8, felled: 9, coins: 60, crates: 1 },
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */
@@ -173,7 +183,8 @@ describe.each(SAVES)('%s', (name, save) => {
   it('opens with everything the player had', () => {
     expect(opened).toEqual({ kind: 'world', id: save.id });
     const was = asItWas(save);
-    expect(open.saved).toEqual(CHANGED[name]?.(was) ?? was);
+    const now = CHANGED[name]?.(was) ?? was;
+    expect(open.saved).toEqual(save.progression && !save.progression.runeBook ? thePowers(now) : now);
     expect(open.max).toEqual(deriveMaxStats(S().level, S().getEffectiveAttributes()));
   });
 

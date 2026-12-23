@@ -23,7 +23,8 @@ import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
 import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
-import { woken } from './build.ts';
+import { build, woken } from './build.ts';
+import { ELEMENT_AT } from './book.ts';
 import { flights, later, lay, middle, patches, show, type Flight } from './stage.ts';
 
 /** What each costs. A stream's is a second of it; a great one's is on top of the quick one that began it. */
@@ -282,6 +283,8 @@ function cast(el: Cast) {
 }
 
 export function press(el: Cast) {
+  if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
+  if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);
   down[el] = worldNow();
   castQuick(el);

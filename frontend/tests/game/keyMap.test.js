@@ -14,14 +14,10 @@ describe('KEY_MAP — the binding single-source-of-truth (anti-drift)', () => {
     }
   });
 
-  it('teaches exactly the four signature Aspect verbs, each a REAL consumed intent + a named unlock', () => {
-    const aspects = KEY_MAP.filter((r) => r.group === 'Aspects');
-    expect(aspects.map((r) => r.key).sort()).toEqual(['R', 'V', 'X', 'Z']);
-    for (const r of aspects) {
-      expect(INTENT_KEYS, `${r.key} verb "${r.verb}" must be a live intent`).toContain(r.verb);
-      expect(typeof r.talent).toBe('string');
-      expect(r.talent.length).toBeGreaterThan(0);
-    }
+  it('teaches the powers: the four elements, the Heart, the binding and the page they are chosen on', () => {
+    expect(KEY_MAP.filter((r) => r.group === 'Aspects').map((r) => r.key)).toEqual(['1–4', 'F', 'R', 'X']);
+    expect(KEY_MAP.find((r) => r.key === 'K')).toMatchObject({ code: 'KeyK', labelKey: 'controls.powers' });
+    for (const r of KEY_MAP) if (r.verb) expect(INTENT_KEYS, `${r.key} verb "${r.verb}" must be a live intent`).toContain(r.verb);
   });
 
   it('every row a player is taught has a label key both dictionaries carry', async () => {

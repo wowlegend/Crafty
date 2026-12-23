@@ -30,7 +30,7 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
 
   it('covers the panels the old menu guard silently OMITTED (the bug)', () => {
     // these were absent from MenuSystem's hardcoded `!showInventory && ...` guard -> menu popped over them
-    for (const flag of ['showSpellUpgrades', 'showAchievements', 'showChestInterface',
+    for (const flag of ['showPowers', 'showAchievements', 'showChestInterface',
       'showWorldManager', 'showCredits', 'showTradingInterface']) {
       expect(PANEL_FLAGS).toContain(flag);
       expect(isAnyPanelOpen({ [flag]: true })).toBe(true);
@@ -45,9 +45,9 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), showPupName (the pup's name: PupNamePanel.jsx)
     // and showSeaMap (the treasure map: SeaMapPanel.tsx).
     expect(PANEL_FLAGS).toEqual([
-      'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
+      'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
+      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
     ]);
   });
 });
@@ -181,7 +181,7 @@ async function closesItself(flag) {
   render(createElement(SoundProvider, null, createElement(MenuSystem, {
     gameState,
     showAchievements: false, setShowAchievements: NOOP,
-    showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: NOOP,
     questSystem: QUEST_STUB,
