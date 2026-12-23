@@ -5,7 +5,7 @@
 // ends is stopped, not weighted to 0: a three AnimationMixer blends a binding below full weight toward the bone's rest
 // value, which would undo the loop under it.
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from './cloneSkinned.js';
 
 export const DRAGON_LOOPS = Object.freeze(['idle', 'walk', 'glide', 'flap', 'hover']);
 export const DRAGON_HELD = Object.freeze(['windup_bite', 'bite', 'windup_breath', 'breath', 'roar', 'hit', 'stagger', 'death']);
