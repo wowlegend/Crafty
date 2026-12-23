@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOOKBOOK_PLACES, OBSTRUCTION_M, CYCLE_TOLERANCE, classifyRenderer, shotVerdict, handCount } from './_lookbook.mjs';
-import { LOOK_TIMES } from '../../src/render/colourScript.js';
+import { LOOK_TIMES } from '../../src/render/colourScript.ts';
 import { HUB_NPCS } from '../../src/world/npcSpawn.ts';
 import { BRAND } from '../../src/brand.js';
 
