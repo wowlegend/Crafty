@@ -31,10 +31,7 @@ let pressedBy: PressSource | null = null; // WHICH input holds the charge (R9.3)
 /**
  * WHEN THE INPUT HAPPENED, not when its handler ran. A handler runs when the main thread is free, so a lift that came
  * 40 ms after its press but waited behind a stall read as a charged hold and threw a heavy nobody held for
- * (tests/e2e/touch-hold.spec.js, the late lift, with the stamp ignored: input 40 ms apart, handled 1787-2300 ms apart,
- * release 40 = the heavy — measured 2026-10-27 as that spec's mutants E14 / E15 / E17). Found
- * from touch-hold CI run 40517958583, whose warm-up touch was handled 1029-7269 ms apart and threw a heavy; that run did
- * not record its input times, so whether ITS heavy was this or a genuinely long press is unknown. An event's `timeStamp` is the time it
+ * (measured with the stamp ignored: input 40 ms apart, handled 1787-2300 ms apart). An event's `timeStamp` is the time it
  * happened, on performance.now()'s clock (measured 2026-10-27, a 40 ms press behind a 1.5 s stall: Chromium, a CDP
  * touch, 1506 ms on the handler clock and 71 ms on timeStamp; Playwright's macOS WebKit, a mouse click — it has no held
  * touch — 1512 and 46 ms. iOS Safari is NOT measured: Kevin's device). `stamp` is used only when it is a reading on THIS

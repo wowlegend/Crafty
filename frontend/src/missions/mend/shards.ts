@@ -12,7 +12,7 @@ export interface Shard {
   order: number;
 }
 export interface Broken { shards: Shard[]; seams: THREE.BufferGeometry }
-type P2 = [number, number];
+export type P2 = [number, number];
 
 const TAU = Math.PI * 2;
 export const roll = (seed: number, k: number) => { const s = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -50,8 +50,8 @@ function carved(x: number, y: number, R: number) {
   return (0.075 * groove(0.86, 0.022) + 0.06 * groove(0.36, 0.022) + 0.07 * stroke * worn) * Math.min(1.4, R / 2) - 0.012 * Math.sin(x * 3.1 + 1) * Math.sin(y * 2.7);
 }
 
-/** Break a disc `R` metres round and `thick` deep into about `n` pieces. */
-export function breakDisc(R: number, thick: number, n: number, seed: number): Broken {
+/** Break a disc `R` metres round and `thick` deep into about `n` pieces, each face carved in `rings` rings of corners. */
+export function breakDisc(R: number, thick: number, n: number, seed: number, rings = 19): Broken {
   // Seeds on a jittered sunflower: pieces of a size, none a sliver.
   const seeds: P2[] = Array.from({ length: n }, (_, i) => {
     const r = R * 0.94 * Math.sqrt((i + 0.45) / n), a = i * 2.39996 + roll(seed, i) * 0.55;
@@ -73,21 +73,23 @@ export function breakDisc(R: number, thick: number, n: number, seed: number): Br
       if (a.by >= 0 && long > 1e-4) { const key = i < a.by ? `${i} ${a.by}` : `${a.by} ${i}`; if (!seams.has(key)) seams.set(key, side); }
     });
     const mid: P2 = [line.reduce((s, p) => s + p[0], 0) / line.length, line.reduce((s, p) => s + p[1], 0) / line.length];
-    return { geometry: slab(line, mid, R, half, bevel, seed + i), at: new THREE.Vector3(mid[0], mid[1], 0), order: (mid[1] / R + 1) / 2 };
+    return { geometry: slab(line, mid, half, bevel, seed + i, rings, (x, y) => carved(x, y, R), (x, y) => Math.hypot(x, y) < R * 0.97), at: new THREE.Vector3(mid[0], mid[1], 0), order: (mid[1] / R + 1) / 2 };
   });
   return { shards, seams: beads([...seams.values()], R, half) };
 }
 
-/** One piece: its two worn faces and the rough break round it, about its own middle. */
-function slab(line: P2[], mid: P2, R: number, half: number, bevel: number, seed: number) {
-  const p: number[] = [], index: number[] = [], n = line.length;
-  const rings = Array.from({ length: 19 }, (_, i) => (i / 18) ** 0.8);
+/** One piece: its two worn faces, `cut` as deep as it says, and the rough break round it, about its own middle. It is dark
+ *  along what `broke` says is a crack, so the crack shows before the gold and round it. */
+export function slab(line: P2[], mid: P2, half: number, bevel: number, seed: number, many: number, cut: (x: number, y: number) => number, broke: (x: number, y: number) => boolean) {
+  const p: number[] = [], dim: number[] = [], index: number[] = [], n = line.length;
+  const rings = Array.from({ length: many }, (_, i) => (i / (many - 1)) ** 0.8);
   const face = (side: 1 | -1) => {
     const base = p.length / 3;
     rings.forEach((t, r) => line.forEach(([x, y]) => {
       const out = Math.hypot(x - mid[0], y - mid[1]) || 1, back = r === rings.length - 1 ? bevel / out : 0;
       const px = mid[0] + (x - mid[0]) * (t - back), py = mid[1] + (y - mid[1]) * (t - back);
-      p.push(px - mid[0], py - mid[1], side * (half - (side > 0 ? carved(px, py, R) : 0)));
+      p.push(px - mid[0], py - mid[1], side * (half - (side > 0 ? cut(px, py) : 0)));
+      dim.push(r === rings.length - 1 && broke(x, y) ? 0.42 : 1);
     }));
     for (let r = 0; r < rings.length - 1; r++) for (let j = 0; j < n; j++) {
       const a = base + r * n + j, b = base + r * n + ((j + 1) % n), c = a + n, d = b + n;
@@ -110,16 +112,16 @@ function slab(line: P2[], mid: P2, R: number, half: number, bevel: number, seed:
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(index);
   g.computeVertexNormals();
-  shade(g, mid, R, half);
+  shade(g, mid, half, cut, dim);
   return g;
 }
 
 /** Dark in the carving and paler on the break, a colour a corner. */
-function shade(g: THREE.BufferGeometry, mid: P2, R: number, half: number) {
+function shade(g: THREE.BufferGeometry, mid: P2, half: number, carve: (x: number, y: number) => number, dim: readonly number[]) {
   const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
-    const cut = p.getZ(i) > half * 0.6 ? Math.max(0, carved(p.getX(i) + mid[0], p.getY(i) + mid[1], R)) : 0;
-    const k = Math.max(0.42, 1 - cut * 7.5) * (Math.abs(n.getZ(i)) < 0.5 ? 1.1 : 1);
+    const cut = p.getZ(i) > half * 0.6 ? Math.max(0, carve(p.getX(i) + mid[0], p.getY(i) + mid[1])) : 0;
+    const k = Math.max(0.42, 1 - cut * 7.5) * (Math.abs(n.getZ(i)) < 0.5 ? 1.1 : 1) * (dim[i] ?? 1);
     c.fill(k, i * 3, i * 3 + 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -127,7 +129,7 @@ function shade(g: THREE.BufferGeometry, mid: P2, R: number, half: number) {
 
 /** The gold: a bead along every crack on both faces and over the rim, its triangles in the order it runs, from the lowest
  *  crack up, so a part of the draw range is that much of the mending. */
-function beads(lines: P2[][], R: number, half: number) {
+export function beads(lines: P2[][], R: number, half: number) {
   const key = ([x, y]: P2) => `${Math.round(x * 50)},${Math.round(y * 50)}`;
   // How far the gold has to run to each end: outward from the lowest.
   const far = new Map<string, number>(), long = lines.map((l) => l.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0), 0));

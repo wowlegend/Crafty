@@ -1,7 +1,7 @@
-// The title: the wordmark and a short list over the world itself. The world is the player's own, drawn by the game's canvas
-// under this layer and filmed by render/titleView.js; until it is built the painted frontier stands in for it. Pressing
-// the first line plays: the list lets go and the camera comes down to the player's eyes.
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+// The title: the wordmark and a short list over the meadow (TitleBackdrop.tsx), while the player's own world is built and
+// drawn under it. Pressing the first line plays: the picture lets go and the camera comes down from render/titleView.js's
+// arc over their world to the player's eyes.
+import { useCallback, useEffect, useRef, type ComponentProps } from 'react';
 import { m } from 'framer-motion';
 import { Button, Icon } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
@@ -15,6 +15,7 @@ import { net } from '../../net/role.ts';
 import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
 import { sessionStore } from '../../game/worldSwitch.ts';
 import { reloadPage } from '../../game/pageReload.ts';
+import { useIdle } from '../../render/useIdle.ts';
 import { Wordmark } from './Wordmark.tsx';
 import { TitleBackdrop } from './TitleBackdrop.tsx';
 
@@ -44,16 +45,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
-  // The painting leaves a beat after the world is built, so the first thing seen through it is a whole land.
-  const [reveal, setReveal] = useState(false);
-  useEffect(() => {
-    if (!built) return undefined;
-    const id = setTimeout(() => setReveal(true), 350);
-    return () => clearTimeout(id);
-  }, [built]);
-
-  // Graphics lost behind the title (a phone short of memory): the painting stands in again, and there is no game to lose, so
-  // the page recovers by itself when the browser has not. Once a tab, or a phone that loses it every time would loop.
+  // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when the browser has not. Once a tab, or a phone that loses it every time would loop.
   const lost = useGameStore((s) => s.isWebGLContextLost);
   useEffect(() => {
     if (!lost) return undefined;
@@ -65,6 +57,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
     }, RESTORE_WAIT_MS);
     return () => clearTimeout(id);
   }, [lost]);
+
+  const rests = useIdle(true, 30_000);
 
   const list = useRef<HTMLElement>(null!);
   const onKeyDown = useCallback((e: KeyboardEvent) => {
@@ -81,8 +75,8 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   }, [onKeyDown]);
 
   return (
-    <m.div className="title" data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-      <TitleBackdrop className="title-paint" style={{ opacity: reveal && !lost ? 0 : 1 }} />
+    <m.div className={rests ? 'title title-rests' : 'title'} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+      <TitleBackdrop />
       <div className="title-shade" />
       <div className="title-stage">
         <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>

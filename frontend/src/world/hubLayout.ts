@@ -15,6 +15,9 @@ export const HUB_BUILDINGS: readonly Building[] = [
   TOWER,
   { kind: 'cabin', pos: [12, 9], rot: -0.3 },        // the healer's herb cabin (SE)
 ];
+/** The great broken ring before the pad, straight ahead of where a player starts (missions/mend/ring.ts): its middle and foot,
+ *  and how far out from it the ground is level and is bare earth. */
+export const HOME_RING = Object.freeze({ x: 0, y: HUB_FOOT_Y + 0.55, z: -17, level: 8.5, bare: 7.6 });
 /**
  * The watchtower as it is climbed (scripts/art/build-building.py watchtower builds it to these measures), in the world:
  * the building's foot `y`, its floor's height over it, the ladder up the side the Hearth sees, and the board out over the

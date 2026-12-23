@@ -28,5 +28,5 @@ export function gameIsUp(s: Partial<GameState> | null | undefined, active: boole
  * e2e suite's forcePlay raises it without starting the game (tests/e2e/_boot.js). `active` is getInput().active.
  */
 export function isInputLive(s: Partial<GameState> | null | undefined, active: boolean | undefined): boolean {
-  return gameIsUp(s, active) && !s?.missionShot;
+  return gameIsUp(s, active) && !s?.missionShot && !s?.journey;
 }

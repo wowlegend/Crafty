@@ -45,7 +45,8 @@ def pack(path, body, made, joints=None):
         blob += np.concatenate(tops).tobytes() + (z & 255).astype(np.uint8).tobytes() + (z >> 8).astype(np.uint8).tobytes()
         c = {'at': at, 'n': d.n, 'fps': d.fps, 'still': still}
         if d.cut.live:
-            c['live'] = [d.cut.live[0][0], d.cut.live[-1][1]]
+            c['live'] = d.cut.live
+            c['next'], c['out'] = d.cut.next or c['live'][-1][1], d.cut.out or c['live'][-1][1]
         if not d.cut.loop and np.abs(d.root[:, 2]).max() > 0.03:
             c['step'] = d.steps()
         if d.cut.loop:

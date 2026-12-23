@@ -19,7 +19,7 @@ import { generateMesh } from '../../src/world/mesher.js';
  *   not CHUNK_AREA (layers overlap)   L3 the mesher reads its own inline x/z-swapped layout again
  *   L4 columnIndex with x and z swapped (the biome array read transposed)   L5 a CHUNK_SIZE redeclared in a worker
  *
- * BLIND SPOTS: grassField's columnTops and world/meadow.js take the size as a parameter (a generic helper, not a copy of the
+ * BLIND SPOTS: world/meadow.js takes the size as a parameter (a generic helper, not a copy of the
  * layout); the GLSL far-field mask has its own lookup, generated from loadedChunks and gated there.
  */
 describe('the layout is a bijection onto the block array', () => {

@@ -1,7 +1,7 @@
 // e2eDpr.ts — THE E2E SUITE'S PIXEL-RATIO CAP, applied where the R3F canvas takes its `dpr` (GameScene).
 //
 // WHY (2026-10-28). Every e2e spec runs on SwiftShader, a software rasteriser, and on CI's 4-vCPU runners a frame of
-// the game at the suite's 1280x800 viewport took 126-219 ms (lightning.spec.js measured it; 59-67 ms at 640x400). Spec
+// the game at the suite's 1280x800 viewport took 126-219 ms (59-67 ms at 640x400). Spec
 // budgets written at local speed kept running out there — five specs in one session. The cost is per DRAWN PIXEL (the
 // scene, the composer's buffers, SMAA, bloom, the title's MSAA), so the suite draws fewer of them: tests/e2e/_fixtures.js
 // writes a cap on the page before it loads and every canvas hands R3F `capDpr(itsOwnDpr, cap)`. The CSS layout, the HUD,

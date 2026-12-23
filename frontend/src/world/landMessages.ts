@@ -11,8 +11,8 @@ export type Breaker = 'player' | 'friend' | 'dragon';
 
 /** To the worker. */
 export type ToLand =
-  /** A fresh worker's world. `meadowLayers`: the most the tier draws. */
-  | { type: 'init'; payload: { seed: number; ground: ReturnType<typeof groundMode>; meadowLayers: number } }
+  /** A fresh worker's world. */
+  | { type: 'init'; payload: { seed: number; ground: ReturnType<typeof groundMode> } }
   /** Make this chunk, or make it again. */
   | { type: 'generate'; payload: ChunkAt }
   | { type: 'unload'; payload: ChunkAt }
@@ -22,7 +22,6 @@ export type ToLand =
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
-  | { type: 'meadow_layers'; payload: { layers: number } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
   | { type: 'load_modifications'; payload: { seed?: number; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
@@ -35,8 +34,7 @@ export type FromLand =
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
   /** A chunk's mesh. `kept` names the parts it left out because the page holds them (world/chunkStreamer.js keepUnchanged). */
-  | { type: 'chunk_mesh'; payload: ChunkAt & { editSeq: number; kept: ('meadow' | 'trees' | 'treeShape')[]; [part: string]: any } }
-  | { type: 'chunk_meadow'; payload: ChunkAt & { meadow: any } };
+  | { type: 'chunk_mesh'; payload: ChunkAt & { editSeq: number; kept: ('cover' | 'trees' | 'treeShape')[]; [part: string]: any } };
 
 /** The worker as the page holds it. */
 export interface LandWorker extends Omit<Worker, 'postMessage'> { postMessage(message: ToLand): void }

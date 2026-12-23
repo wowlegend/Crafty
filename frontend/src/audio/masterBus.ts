@@ -2,9 +2,11 @@
 // before the speakers, instead of each voice connecting straight to ctx.destination -- which lets peaks SUM
 // and clip when many sounds fire at once (no global headroom point today). Signature:
 //   input (GainNode) -> limiter (DynamicsCompressor, brickwall-ish) -> ctx.destination
-// Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.ts) -> unit-testable with a fake ctx.
+// Pure over a caller-supplied AudioContext (mirrors audio/synthVoices.js) -> unit-testable with a fake ctx.
+// A fight's own sounds enter at `input`; everything else enters at `world`, and the soundtrack at `music`, which are the two
+// gains a heavy blow dips for a blink (audio/fightMixer.ts). The soundtrack stays beside the limiter, not through it.
 // Returns null for a nullish ctx. The caller (SoundManager) creates it once on the shared ctx and routes
-// every voice's final node into `input`.
+// every voice's final node into `world`.
 export function createMasterBus(ctx: BaseAudioContext | null | undefined) {
   if (!ctx) return null;
   const input = ctx.createGain();
@@ -19,5 +21,9 @@ export function createMasterBus(ctx: BaseAudioContext | null | undefined) {
   limiter.release.setValueAtTime(0.25, t);
   input.connect(limiter);
   limiter.connect(ctx.destination);
-  return { input, limiter };
+  const world = ctx.createGain();
+  world.connect(input);
+  const music = ctx.createGain();
+  music.connect(ctx.destination);
+  return { input, world, music, limiter };
 }

@@ -38,7 +38,6 @@ import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { withBossTarget } from './game/bossCombat.js';
 import { HEARTH_BRAZIER } from './world/homeAnchor.js';
-import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
 import { landStrike, landNova, blowsOf } from './arms/strike.js';
@@ -245,7 +244,6 @@ export const Player = ({ isWorldBuilt }) => {
   useEffect(() => {
     if (rigidBodyRef.current) {
       rigidBodyRef.current.applyImpulse = (impulse) => {
-        if (import.meta.env.DEV) logImpulse(impulse);
         knockbackVelocity.current.x += impulse.x;
         velocityY.current += impulse.y;
         knockbackVelocity.current.z += impulse.z;
@@ -662,8 +660,8 @@ export const Player = ({ isWorldBuilt }) => {
     // and a tap on any other touch control swung, mined or placed. An echo is not input: installPrimaryMouse is the
     // echo-filtered mousedown / mouseup pair, and a mouseup takes its mousedown's verdict.
     const primaryMouse = installPrimaryMouse({ pressPrimary, releaseHeavySwing, now: () => performance.now() });
-    // dev bridge: the e2e F2 case reads what was dropped per event type, and the presses per source; talents.spec reads
-    // the verb its click's press was routed to
+    // What a spec reads of the primary: the compatibility events dropped by type, the presses by source, and the verb
+    // each source's last press was routed to.
     registerTestHook('readCompatMouse', () => ({ dropped: primaryMouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
     document.addEventListener('pointerlockchange', handlePointerLockChange);
     document.addEventListener('pointerlockerror', handlePointerLockError);
@@ -1118,6 +1116,8 @@ export const Player = ({ isWorldBuilt }) => {
           spawnPosSet.current = true;
           return;
         }
+        returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // its ground never came: home, its whole wait again
+        return;
       }
       // The physics raycast over the four columns the spawn stands across, placed blocks and terrain alike: the
       // spawn-ground DECISION (bounded probe wait + y=60 fallback + the physicsY<=15 reject) lives in

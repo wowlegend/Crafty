@@ -19,7 +19,7 @@ export function JoinScreen({ onJoin, onHome }: { onJoin: () => void; onHome: () 
   const waiting = WAITING[status];
   return (
     <div className="title" data-testid="join-screen">
-      <TitleBackdrop className="title-paint" />
+      <TitleBackdrop />
       <div className="title-shade" />
       <div className="title-stage">
         <div className="title-mark"><Wordmark className="w-full" /></div>

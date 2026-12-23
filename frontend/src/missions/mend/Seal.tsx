@@ -5,53 +5,111 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldNow } from '../../game/worldClock.ts';
+import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
+import { colourLossRef } from '../../render/mood.js';
 import { rockShape } from '../pieces.tsx';
 import { breakDisc, fallen, roll, stepHeight, type Broken, type Pose } from './shards.ts';
 import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
 
 const TOP = STONE.ends.length * STONE.rise, SUNK = 0.14, MID = TOP + STONE.r - SUNK;
-const DRAWN_M = 240, SOLID_M = 60;
-const COLOURS = { stone: '#A99B84', step: '#A3967F', moss: '#66882A', gold: '#FFC46A', glow: '#FFC27A', glowNew: '#FFBE30', coral: '#F27A64' };
+const DRAWN_M = 240, CLOSE_M = 60;
+export const COLOURS = { stone: '#C2B49D', step: '#AFA28C', moss: '#5F7A2C', gold: '#FFC46A', glow: '#FFC27A', glowNew: '#FFBE30', coral: '#FF7E6E', sign: '#6E6456' };
 
-const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+export const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
-let made: { stone: Broken; broken: Pose[]; steps: THREE.BufferGeometry } | null = null;
-/** Built once, the first time one comes in sight: every place has the same stone, turned its own way. */
-export function shapes() {
-  if (made) return made;
-  const stone = breakDisc(STONE.r, STONE.deep, 14, 4);
-  const floor = (r: number) => stepHeight(r, STONE.ends, STONE.rise) - MID;
-  const broken = fallen(stone.shards, STONE.r, STONE.deep / 2, 4, floor);
-  // Each step is a ring of worn slabs, deep enough to stand on a slope.
-  const slabs = STONE.ends.flatMap((out, ring) => {
-    const inner = Math.max(0, (STONE.ends[ring + 1] ?? 0) - 0.12), n = [11, 9, 7][ring], top = (ring + 1) * STONE.rise;
+export const once = <T,>(make: () => T) => { let made: T | undefined; return () => made ??= make(); };
+// Each built once: every place has the same stone, turned its own way.
+const broke = (rings: number): { stone: Broken; broken: Pose[] } => {
+  const stone = breakDisc(STONE.r, STONE.deep, 14, 4, rings);
+  return { stone, broken: fallen(stone.shards, STONE.r, STONE.deep / 2, 4, (r) => stepHeight(r, STONE.ends, STONE.rise) - MID) };
+};
+const close = once(() => broke(19));
+/** From far off: the pieces as they lie, and as they stand, a mesh each. */
+const far = once(() => {
+  const { stone, broken } = broke(6);
+  const of = (pose: (i: number) => THREE.Matrix4) => mergeGeometries(stone.shards.map((s, i) => s.geometry.clone().applyMatrix4(pose(i))));
+  const lying = of((i) => new THREE.Matrix4().compose(broken[i].at, broken[i].turn, new THREE.Vector3(1, 1, 1))), standing = of((i) => new THREE.Matrix4().setPosition(stone.shards[i].at));
+  stone.shards.forEach((s) => s.geometry.dispose());
+  return { lying, standing, seams: stone.seams };
+});
+/** Round steps, each a ring of worn slabs, deep enough to stand on a slope. */
+export function stepsOf(ends: readonly number[], rise: number) {
+  const slabs = ends.flatMap((out, ring) => {
+    const inner = Math.max(0, (ends[ring + 1] ?? 0) - 0.12), n = Math.round(out * 2.7), top = (ring + 1) * rise;
     return Array.from({ length: n }, (_, i) => {
       const gap = 0.022 / out, a = ((i + 0.3 * roll(ring, i)) / n) * Math.PI * 2 + gap, b = ((i + 1 + 0.3 * roll(ring, (i + 1) % n)) / n) * Math.PI * 2 - gap;
       const edge = out - 0.07 * roll(ring + 3, i), shape = new THREE.Shape();
       shape.absarc(0, 0, edge, a, b, false);
       if (inner > 0) shape.absarc(0, 0, inner, b, a, true); else shape.lineTo(0, 0);
-      const deep = ring === 0 ? 2.2 : STONE.rise + 0.05;
+      const deep = ring === 0 ? 2.2 : rise + 0.05;
       const g = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.045, bevelOffset: -0.045, bevelSegments: 2, curveSegments: 5 });
       return g.rotateX(-Math.PI / 2).translate(0, top - deep - 0.045 + 0.02 * (roll(ring + 9, i) - 0.5), 0);
     });
   });
   const steps = mergeGeometries(slabs);
   slabs.forEach((g) => g.dispose());
-  return made = { stone, broken, steps };
+  return steps;
 }
+const slabbed = once(() => stepsOf(STONE.ends, STONE.rise));
+/** What takes milliseconds to build, for the idle moments before a stone is in sight (missions/pieces.tsx). */
+export const sealShapes = [far, slabbed, close];
 
 const v = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), size = new THREE.Vector3(), turn = new THREE.Euler();
 const ONE = new THREE.Quaternion();
 
-export function Seal({ place, age, solid }: { place: Place; age: () => number; solid: boolean }) {
-  const { stone, broken, steps } = useMemo(shapes, []);
+export const stoneLook = () => surface('worn', { color: COLOURS.stone, shaded: true }), stepLook = () => surface('worn', { color: COLOURS.step });
+export const goldLook = () => surface('metal', { color: COLOURS.gold, glow: COLOURS.glow, glowing: 1, rough: 0.28, metal: 0.85 });
+
+/** Low moss in the corners of the steps, in small patches. */
+export function Moss({ ends, rise }: { ends: readonly number[]; rise: number }) {
+  const patches = useRef<THREE.InstancedMesh>(null), N = 34;
+  useEffect(() => {
+    const at = new THREE.Matrix4(), where = new THREE.Vector3(), big = new THREE.Vector3(), spin = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < N; i++) {
+      // Against the riser of the step above, where the damp stays.
+      const ring = i % ends.length, foot = ends[ring + 1] ?? 0.9, a = roll(i, 21) * Math.PI * 2, r = foot + 0.05 + 0.22 * roll(i, 22) ** 2, w = 0.1 + 0.17 * roll(i, 23);
+      patches.current?.setMatrixAt(i, at.compose(where.set(Math.cos(a) * r, (ring + 1) * rise + 0.004, Math.sin(a) * r), spin.setFromAxisAngle(up, -a + Math.PI / 2), big.set(w * 1.7, 0.035 + 0.03 * roll(i, 24), w * 0.7)));
+    }
+    if (patches.current) { patches.current.instanceMatrix.needsUpdate = true; patches.current.computeBoundingSphere(); }
+  }, [ends, rise]);
+  return <instancedMesh ref={patches} args={[rockShape(1), surface('rock', { color: COLOURS.moss, tile: 0.5, rough: 0.95 }), N]} receiveShadow dispose={null} />;
+}
+
+/** Half-sunk stones round the edge of the bare earth, `r` metres out: every other gap is a way in. */
+export function Kerb({ r }: { r: number }) {
+  const stones = useRef<THREE.InstancedMesh>(null), N = Math.round(r * 5.2);
+  useEffect(() => {
+    const at = new THREE.Matrix4(), where = new THREE.Vector3(), big = new THREE.Vector3(), spin = new THREE.Quaternion(), turned = new THREE.Euler();
+    for (let i = 0; i < N; i++) {
+      const a = ((i + 0.7 * roll(i, 31)) / N) * Math.PI * 2, out = r + 0.75 * (roll(i, 32) - 0.5), w = 0.2 + 0.34 * roll(i, 33) ** 1.5;
+      stones.current?.setMatrixAt(i, at.compose(where.set(Math.cos(a) * out, -0.22 + 0.06 * roll(i, 34), Math.sin(a) * out), spin.setFromEuler(turned.set(roll(i, 35) - 0.5, i * 2.1, roll(i, 36) - 0.5)), big.set(w * 1.35, w * 0.8, w)));
+    }
+    if (stones.current) { stones.current.instanceMatrix.needsUpdate = true; stones.current.computeBoundingSphere(); }
+  }, [r, N]);
+  return <instancedMesh ref={stones} args={[rockShape(2), stepLook(), N]} castShadow receiveShadow dispose={null} />;
+}
+
+/** One nobody stands by: three meshes, no shadow, no light of its own. */
+function FarSeal({ place, age }: { place: Place; age: () => number }) {
+  const [whole, setWhole] = useState(() => age() > 0), { lying, standing, seams } = far();
+  useFrame(() => { const now = age() > 0; if (now !== whole) setWhole(now); });
+  return (
+    <group position={[place.x, place.y, place.z]} rotation={[0, place.yaw, 0]}>
+      <mesh geometry={slabbed()} material={stepLook()} receiveShadow dispose={null} />
+      <mesh geometry={whole ? standing : lying} material={stoneLook()} position={[0, MID, 0]} receiveShadow dispose={null} />
+      {whole && <mesh geometry={seams} material={goldLook()} position={[0, MID, 0]} dispose={null} />}
+    </group>
+  );
+}
+
+export function Seal({ place, age }: { place: Place; age: () => number }) {
+  const { stone, broken } = close(), steps = slabbed();
   const looks = useMemo(() => ({
-    stone: surface('worn', { color: COLOURS.stone, shaded: true }), step: surface('worn', { color: COLOURS.step }), moss: surface('rock', { color: COLOURS.moss, tile: 0.7, rough: 0.95 }),
-    gold: surface('metal', { color: COLOURS.gold, glow: COLOURS.glow, glowing: 1, rough: 0.28, metal: 0.85 }).clone() as THREE.MeshStandardMaterial,
+    stone: stoneLook(), step: stepLook(),
+    gold: goldLook().clone() as THREE.MeshStandardMaterial,
     leaf: new THREE.MeshStandardMaterial({ color: COLOURS.coral, emissive: COLOURS.coral, emissiveIntensity: 0.25, side: THREE.DoubleSide, roughness: 0.6 }),
     mote: new THREE.MeshBasicMaterial({ color: '#FFD890', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
   }), []);
@@ -123,9 +181,8 @@ export function Seal({ place, age, solid }: { place: Place; age: () => number; s
   return (
     <group position={[place.x, place.y, place.z]} rotation={[0, place.yaw, 0]}>
       <mesh geometry={steps} material={looks.step} castShadow receiveShadow dispose={null} />
-      {[[2.95, 0.4], [3.6, 1.9], [3.1, 2.9], [3.75, 3.6], [2.2, 5.1], [3.65, 5.4]].map(([r, a], i) => (
-        <mesh key={i} geometry={rockShape(i % 4)} material={looks.moss} position={[Math.cos(a) * r, stepHeight(r, STONE.ends, STONE.rise) + 0.015, Math.sin(a) * r]} rotation={[0, i * 1.3, 0]} scale={[0.5, 0.06, 0.26]} receiveShadow dispose={null} />
-      ))}
+      <Moss ends={STONE.ends} rise={STONE.rise} />
+      <Kerb r={5.15} />
       <group position={[0, MID, 0]}>
         {stone.shards.map((s, i) => <mesh key={i} ref={(e) => { parts.current[i] = e; }} geometry={s.geometry} material={looks.stone} castShadow receiveShadow dispose={null} />)}
         <mesh ref={gold} geometry={seams} material={looks.gold} visible={false} dispose={null} />
@@ -134,13 +191,11 @@ export function Seal({ place, age, solid }: { place: Place; age: () => number; s
       <PooledLight ref={(l: { intensity: number } | null) => { lights.current[1] = l; }} position={[0, TOP + 0.4, 1.3]} color="#FFA040" intensity={0} distance={6} />
       <instancedMesh ref={leaves} args={[leafShape, looks.leaf, LEAVES]} visible={false} frustumCulled={false} dispose={null} />
       <instancedMesh ref={motes} args={[moteShape, looks.mote, MOTES]} visible={false} frustumCulled={false} dispose={null} />
-      {solid && (
-        <RigidBody type="fixed" colliders={false}>
-          {STONE.ends.map((r, i) => <CylinderCollider key={r} args={[(i ? STONE.rise : 2.2) / 2, r]} position={[0, (i + 1) * STONE.rise - (i ? STONE.rise : 2.2) / 2, 0]} />)}
-          <Standing age={age} />
-          <CylinderCollider args={[1.6, 0.34]} position={[TREE.x, 1.4, TREE.z]} />
-        </RigidBody>
-      )}
+      <RigidBody type="fixed" colliders={false}>
+        {STONE.ends.map((r, i) => <CylinderCollider key={r} args={[(i ? STONE.rise : 2.2) / 2, r]} position={[0, (i + 1) * STONE.rise - (i ? STONE.rise : 2.2) / 2, 0]} />)}
+        <Standing age={age} />
+        <CylinderCollider args={[1.6, 0.34]} position={[TREE.x, 1.4, TREE.z]} />
+      </RigidBody>
     </group>
   );
 }
@@ -153,16 +208,33 @@ function Standing({ age }: { age: () => number }) {
   return <CuboidCollider key={String(whole)} args={[w, h, STONE.deep / 2]} position={[0, TOP + h - 0.05, 0]} />;
 }
 
+/** Where the world's colour goes round a broken stone, metres from it: all of what it loses by the first, none past the second. */
+const GREY_M = 7, FULL_M = 17;
+/** How much of its colour the world has lost where the player stands. A mending brings it back with the gold, richer than it was for a breath. */
+function lostAt(mend: Mend, near: readonly { place: Place; by: boolean }[]) {
+  const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
+  let lost = 0;
+  if (p) for (const { place, by } of near) {
+    if (!by) continue;
+    const t = mend.age(place.id);
+    if (t < 0) lost = Math.max(lost, 1 - ease((Math.hypot(p.x - place.x, p.z - place.z) - GREY_M) / (FULL_M - GREY_M)));
+    else if (t < MEND.over) return 1 - ease((t - MEND.gold) / (MEND.leaf + 500 - MEND.gold)) - 0.3 * Math.sin(ease((t - MEND.full) / (MEND.over - MEND.full)) * Math.PI);
+  }
+  return lost;
+}
+
 /** The stones near enough to be seen. */
 export function Seals({ mend }: { mend: Mend }) {
-  const [near, setNear] = useState<{ place: Place; solid: boolean }[]>([]);
+  const [near, setNear] = useState<{ place: Place; by: boolean }[]>([]);
   const asked = useRef(0);
-  useFrame(() => {
+  useEffect(() => () => { colourLossRef.current = 0; }, []);
+  useFrame((_, dt) => {
+    colourLossRef.current += (lostAt(mend, near) - colourLossRef.current) * Math.min(1, realDelta(dt) * 3);
     if (asked.current++ % 15) return;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;
-    const now = mend.places().map((place) => ({ place, d: Math.hypot(p.x - place.x, p.z - place.z) })).filter((e) => e.d < DRAWN_M).map(({ place, d }) => ({ place, solid: d < SOLID_M }));
-    if (now.length !== near.length || now.some((e, i) => e.place !== near[i].place || e.solid !== near[i].solid)) setNear(now);
+    const now = mend.places().map((place) => ({ place, d: Math.hypot(p.x - place.x, p.z - place.z) })).filter((e) => e.d < DRAWN_M).map(({ place, d }) => ({ place, by: d < CLOSE_M }));
+    if (now.length !== near.length || now.some((e, i) => e.place !== near[i].place || e.by !== near[i].by)) setNear(now);
   });
-  return <>{near.map(({ place, solid }) => <Seal key={place.id} place={place} solid={solid} age={() => mend.age(place.id)} />)}</>;
+  return <>{near.map(({ place, by }) => { const Is = by ? Seal : FarSeal; return <Is key={`${place.id} ${place.x} ${place.z}`} place={place} age={() => mend.age(place.id)} />; })}</>;
 }

@@ -15,7 +15,7 @@ import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
-import type { Shade } from '../stonework.ts';
+import { weathered, type Shade } from '../stonework.ts';
 import type { Local } from '../types.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
 import type { MirrorRun } from './run.ts';
@@ -231,11 +231,13 @@ const SUNSTONE = (
 );
 const DARK: Look = { kind: 'rock', color: '#3B2A66', rough: 0.5 };
 
-const IVORY = new THREE.Color('#FFE0A8'), LAPIS = new THREE.Color('#3E8FE8'), ROSE = new THREE.Color('#F5A878');
+const IVORY = new THREE.Color('#E6DAC2'), LAPIS = new THREE.Color('#4A83BC'), ROSE = new THREE.Color('#D99A78');
 const tone = new THREE.Color();
 /** Ivory stone, a rose foot and a course of lapis round every room. */
-const dayShade: Shade = ({ open, course, indoors, side }) => {
+const dayShade: Shade = (cell) => {
+  const { open, course, indoors, side } = cell;
   tone.copy(side && indoors && course === 4 ? LAPIS : side && indoors && course === 0 ? ROSE : IVORY);
+  if (!indoors) weathered(tone, cell);
   return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray() as [number, number, number];
 };
 const DUSK = new THREE.Color('#4B3FA8');
@@ -245,7 +247,7 @@ const gloamShade: Shade = (cell) => {
   if (!cell.indoors || Math.abs(cell.x - 0.5) > 12.2 || cell.z > -11.4 || cell.z < -27.6) return day;
   return [day[0] * DUSK.r * 0.75, day[1] * DUSK.g * 0.75, day[2] * DUSK.b * 0.75];
 };
-const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF' } as const, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 } as const;
+const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3 } as const, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 } as const;
 
 export function MirrorScene({ run }: RunProps) {
   const site = run.site();

@@ -5,6 +5,7 @@
 import { pickBiome, type Biome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
+import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import type { Noise } from './worldNoise.ts';
@@ -64,7 +65,7 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   } else if (surfaceY < BEACH_BAND_TOP || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
-  } else if (underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+  } else if (Math.hypot(worldX + 0.5 - HOME_RING.x, worldZ + 0.5 - HOME_RING.z) < HOME_RING.bare || underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = BLOCK_ID.dirt;
     secondaryBlock = BLOCK_ID.dirt;
   } else if (snowCap) {
