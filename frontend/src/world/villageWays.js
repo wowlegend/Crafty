@@ -16,19 +16,31 @@ const cellZ = (z) => Math.floor(z - HUB_FIRE.z) + WAYS_REACH_M;
 const midX = (i) => HUB_FIRE.x + i - WAYS_REACH_M + 0.5;
 const midZ = (j) => HUB_FIRE.z + j - WAYS_REACH_M + 0.5;
 
-/** The village's walls on the ground plane: [{ x, z, c, s, hx, hz }], a box turned by the angle of cosine c and sine s. */
-export function villageFootprints() {
+/** The village's walls on the ground plane: [{ x, z, c, s, hx, hz }], a box turned by the angle of cosine c and sine s;
+ *  those `tall` metres high and more. */
+export function villageFootprints(tall = STEP) {
   const out = [];
   const add = (kind, x, z, yaw) => {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     for (const b of HUB_WALLS[kind] || HUB_PROP_WALLS[kind] || []) {
-      if (b.at[1] + b.half[1] < STEP || b.at[1] - b.half[1] > 2) continue;
+      if (b.at[1] + b.half[1] < tall || b.at[1] - b.half[1] > 2) continue;
       out.push({ kind, x: x + b.at[0] * c + b.at[2] * s, z: z - b.at[0] * s + b.at[2] * c, c, s, hx: b.half[0], hz: b.half[2] });
     }
   };
   for (const b of HUB_BUILDINGS) add(b.kind, b.pos[0] + 0.5, b.pos[1] + 0.5, b.rot);
   for (const p of HUB_PROPS) if (p.at) add(p.kind, p.at[0], p.at[1], p.yaw || 0);
   return out;
+}
+
+let bare = null;
+/** Is (x, z) under something built or laid in the village (a wall, a porch, a garden, a stepping stone), or on the trodden
+ *  way between the stones? No grass grows there (world/terrain.worker.js). */
+export function villageBare(x, z) {
+  if (Math.abs(x) > WAYS_REACH_M || Math.abs(z) > WAYS_REACH_M) return false;
+  if (!bare) {
+    bare = { boxes: villageFootprints(-1), stones: HUB_PROPS.filter((p) => p.kind.startsWith('step')).map((p) => p.at) };
+  }
+  return bare.stones.some(([a, b]) => Math.hypot(x - a, z - b) < 0.95) || bare.boxes.some((f) => footprintDistance(f, x, z) < 0.35);
 }
 
 /** Metres from (x, z) to a footprint, 0 inside it. */

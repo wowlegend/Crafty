@@ -473,13 +473,13 @@ def mask(k, w, h):
     def face(u, v):
         x, z = 2 * u - 1, 2 * v - 1
         half = (1 - 0.42 * max(0, -z) ** 1.8 - 0.30 * max(0, z) ** 3) * math.sqrt(max(0.0, 1 - 0.80 * abs(z) ** 5))
-        brow = 0.10 * smooth(0.0, 0.22, z) * (1 - 0.5 * abs(x))
-        nose = 0.17 * math.exp(-(x * 6.5) ** 2) * smooth(-0.30, -0.18, z) * (1 - 0.55 * smooth(0.0, 0.6, z))
-        socket = 0.09 * math.exp(-((abs(x) - 0.42) * 4) ** 2 - ((z - 0.02) * 6) ** 2)
-        lips = 0.035 * math.exp(-(x * 4) ** 2 - ((z + 0.52) * 13) ** 2)
+        brow = 0.17 * smooth(0.0, 0.22, z) * (1 - 0.5 * abs(x))
+        nose = 0.24 * math.exp(-(x * 6.5) ** 2) * smooth(-0.30, -0.18, z) * (1 - 0.55 * smooth(0.0, 0.6, z))
+        socket = 0.20 * math.exp(-((abs(x) - 0.42) * 4) ** 2 - ((z - 0.02) * 6) ** 2)
+        lips = 0.075 * math.exp(-(x * 4) ** 2 - ((z + 0.52) * 13) ** 2)
         y = 0.40 * abs(x) ** 2.4 - brow - nose + socket - lips + 0.12 * z * z
         return (x * half * w / 2, y * w / 2, z * h / 2)
-    k.sheet(face, 22, 26, PALE_DARK, thick=w * 0.09, crease=70)
+    k.sheet(face, 24, 30, PALE, thick=w * 0.09, crease=70)
 
     def at(x, z, out=0.02):
         u, v = (x + 1) / 2, (z + 1) / 2
@@ -502,9 +502,9 @@ def guardian(k):
             for s, z in ((-1, 25.6), (1, 24.6)):
                 k.ball((s * 7.4, -0.6, z - 1.0), 3.7, PALE, sub=3, squash=(1.1, 0.95, 0.82))
             # the hood: a pointed cowl, its opening deep, its tip falling back
-            k.ball((0, -1.4, 35.0), 5.0, PALE, sub=3, squash=(0.92, 0.92, 1.18))
+            k.ball((0, -0.4, 35.0), 5.0, PALE, sub=3, squash=(0.92, 0.84, 1.18))
             k.tube([(0, 3.4, 27), (0, 3.6, 33), (0, 2.6, 39), (0, 1.4, 43.0), (0, 2.6, 46.4), (0, 5.0, 48.4)], [5.0, 5.4, 4.7, 3.1, 1.7, 0.5], PALE, seg=14)
-            k.tube([(5.0 * math.sin(a), -4.2 - 1.2 * math.cos(a) * 0, 35.2 + 6.6 * math.cos(a) * (1.18 if math.cos(a) > 0 else 1.0)) for a in [math.radians(-150 + 300 * i / 16) for i in range(17)]], [(1.5, 1.0)] * 17, PALE, seg=8)
+            k.tube([(5.0 * math.sin(a), -5.6 - 0.9 * math.cos(a), 35.2 + 6.6 * math.cos(a) * (1.18 if math.cos(a) > 0 else 1.0)) for a in [math.radians(-150 + 300 * i / 16) for i in range(17)]], [(1.7, 1.15)] * 17, PALE, seg=8)
             # sleeves, wide at the wrist, reaching down and in to the hands
             for s, z0 in ((-1, 24.5), (1, 23.5)):
                 k.tube([(s * 8.4, -1, z0), (s * 12.0, -5.5, 16.5), (s * 11.6, -11.0, 8.6), (s * 7.6, -15.0, 4.0)], [3.1, 3.3, 3.7, 3.5], PALE, seg=12)
@@ -525,8 +525,8 @@ def guardian(k):
             d += 0.55 * math.sin(a * 13 + 0.5 * math.sin(z * 0.22)) * (1 - smooth(17, 27, z)) * (1 - abs(n[2]))
         return d
     k.sculpt(body, 0.42, 6000, PALE, wear=0.22, wear_size=3.0, soften=1, carve=folds)
-    with k.frame((0, B.y - 5.4, 35.2), rot(x=15)):
-        mask(k, 8.2, 11.6)
+    with k.frame((0, B.y - 6.1, 35.0), rot(x=13)):
+        mask(k, 8.4, 12.0)
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
     k.ball((0, 0, 9.6), 1.5, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
@@ -534,6 +534,8 @@ def guardian(k):
     tree(k, (8.4, B.y + 0.8, 26.0), 4.6, 0.6)
     for i in range(9):
         a = 0.4 + i * 0.6
+        if math.sin(a) < 0.1:  # its front is bare: the folds and the hands are what is seen
+            continue
         ivy(k, [(math.cos(a) * 9.6, B.y + math.sin(a) * 7.0, 20), (math.cos(a) * 11.6, B.y + math.sin(a) * 8.6, 12), (math.cos(a) * 12.9, B.y + math.sin(a) * 9.6, 3 + 5 * rnd(i, 2))], 1.7, i)
     rubble(k, 11, 27, 22, (1.0, 3.2), keep=lambda x, y: abs(x) > 5 or y > 3)
 
@@ -598,7 +600,7 @@ def temple(k):
             k.tube([(math.cos(a) * 5.5, math.sin(a) * 5.5, 30), (math.cos(a) * r, math.sin(a) * r, 24.5), (math.cos(a) * (r + 0.8), math.sin(a) * (r + 0.8), 17), (math.cos(a) * (r + 1.0), math.sin(a) * (r + 1.0), 9 + 4 * rnd(i, 7))], [0.7, 0.75, 0.6, 0.25], TIMBER, seg=6)
             ivy(k, [(math.cos(a + 0.2) * r, math.sin(a + 0.2) * r, 26), (math.cos(a + 0.2) * (r + 0.5), math.sin(a + 0.2) * (r + 0.5), 11 + 7 * rnd(i, 8))], 1.3, i)
     k.ball((0, 16.0, 8.6), 1.2, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
-    rubble(k, 8, 30, 26, (0.9, 3.0), keep=lambda x, y: (abs(x) > 5.5 or y < -9) and math.hypot(x, y - 25) > 18.5)
+    rubble(k, 8, 27, 24, (0.9, 3.0), keep=lambda x, y: (abs(x) > 5.5 or y < -9) and math.hypot(x, y - 25) > 18.5)
 
 
 def gate(k):
@@ -634,13 +636,17 @@ def head(k):
     """A keeper's head, fallen, looking at the sky with its eyes still lit."""
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
-    with k.frame((0.6, 8.2, 2.4), rot(z=-16) @ rot(x=-24) @ rot(y=17)):
+    q = 0.8  # the guardian's own head, at four fifths
+    with k.frame((0.8, 8.6, 3.7), rot(z=-14) @ rot(x=-26) @ rot(y=21)):
         def skull():
-            k.ball((0, 0, 0), 4.6, PALE, sub=3, squash=(0.9, 0.98, 1.2))
-            k.tube([(0, 4.2, -4.6), (0, 4.2, 1), (0, 2.6, 5.4), (0, -0.8, 7.4), (0, -2.6, 7.4)], [3.4, 4.0, 3.7, 2.4, 0.8], PALE, seg=12)
-        k.sculpt(skull, 0.26, 1900, PALE, wear=0.22, wear_size=2.0, soften=2)
-        with k.frame((0, -4.0, 0.1)):
-            mask(k, 6.6, 9.4)
+            k.ball((0, -0.4 * q, 0), 5.0 * q, PALE, sub=3, squash=(0.92, 0.84, 1.18))
+            k.tube([(0, 3.4 * q, -7 * q), (0, 3.6 * q, -2 * q), (0, 2.6 * q, 4 * q), (0, 1.4 * q, 8 * q), (0, 2.6 * q, 10.6 * q)], [4.6 * q, 5.4 * q, 4.7 * q, 3.1 * q, 1.4 * q], PALE, seg=14)
+            k.tube([(5.0 * q * math.sin(a), (-5.6 - 0.9 * math.cos(a)) * q, q * (0.2 + 6.6 * math.cos(a) * (1.18 if math.cos(a) > 0 else 1.0))) for a in [math.radians(-150 + 300 * i / 16) for i in range(17)]], [(1.7 * q, 1.15 * q)] * 17, PALE, seg=8)
+            k.ball((0, -2.9 * q, 1.4 * q), 5.4 * q, PALE, sub=3, squash=(1.0, 0.45, 1.2))
+            k.box((0, 0.6, -6.6 * q), (5.6 * q, 5.2 * q, 3.4), PALE, bevel=0.6, wonk=0.4)
+        k.sculpt(skull, 0.24, 2300, PALE, wear=0.18, wear_size=2.0, soften=1)
+        with k.frame((0, -6.1 * q, -0.2)):
+            mask(k, 8.4 * q, 12.0 * q)
 
     def hand():
         with k.frame((-6.8, 3.6, 0), rot(z=30)):

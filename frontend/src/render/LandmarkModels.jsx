@@ -4,7 +4,7 @@
 // model is drawn near and the simple one far (world/landmarkDesigns.js `near`), and the near ones are walls.
 //
 // COST: about 40 in sight all round, a dozen of them in view: 12 draws and some 15,000 triangles for the horizon, and
-// 4,000 to 19,000 more for each one near. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
+// 4,000 to 19,000 more for each one near; the far lights are one more draw of at most STARS quads. The list is remade when the player crosses a REBUILD_M cell, never on a frame.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
@@ -14,7 +14,7 @@ import { getClimateSeed } from '../world/climate.js';
 import { landmarksInSight } from '../world/landmarkField.js';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
 import { loadPlace, colliderArrays } from './placeModels.js';
-import { makePlaceMaterial } from './placeMaterial.js';
+import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { markShadowWorldChanged } from './shadowSchedule.js';
 
 const FILES = import.meta.glob('./models/landmark-*.glb', { query: '?url', import: 'default' });
@@ -53,7 +53,37 @@ function createLibrary(prepare, onLoad) {
   };
 }
 
+const STARS = 64;
+const COLD = [0.55, 0.78, 1.0], EMBER = [1.0, 0.62, 0.22], VIOLET = [0.72, 0.25, 1.0];
+/** The far lights' quads: one instanced draw, its instances written when the list is remade. Null under WebGL. */
+function createStars() {
+  const kit = hearthFireMaterials();
+  if (!kit) return null;
+  const quad = new THREE.PlaneGeometry(1, 1);
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = quad.index;
+  for (const name of ['position', 'uv', 'normal']) g.setAttribute(name, quad.getAttribute(name));
+  g.setAttribute('aBase', new THREE.InstancedBufferAttribute(new Float32Array(STARS * 3), 3));
+  g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(new Float32Array(STARS * 4), 4));
+  g.instanceCount = 0;
+  const mesh = new THREE.Mesh(g, kit.star());
+  mesh.name = 'landmark-lights';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 4;
+  return mesh;
+}
+/** A landmark that is a light of the First Kindlers sleeps cold until it is relit; a ruin's marks are ember; the lair's
+ *  is its own, and shows by day too. */
+function writeStar(stars, n, m, at) {
+  if (n >= STARS) return n;
+  const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null || m.kind === 'guardian' ? EMBER : COLD;
+  at.toArray(stars.geometry.getAttribute('aBase').array, n * 3);
+  stars.geometry.getAttribute('aPuff').array.set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : 0], n * 4);
+  return n + 1;
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
+const star = new THREE.Vector3();
 const turn = new THREE.Quaternion();
 
 export default function LandmarkModels() {
@@ -63,6 +93,7 @@ export default function LandmarkModels() {
     const solid = makePlaceMaterial();
     const fading = makePlaceMaterial({ fading: true });
     const s = { solid: solid.material, fading: fading.material, drawn: new Map(), walls: new Map(), key: '', stale: true };
+    s.stars = createStars();
     s.library = createLibrary(solid.prepare, () => { s.stale = true; });
     return s;
   }, []);
@@ -72,6 +103,8 @@ export default function LandmarkModels() {
     state.library.dispose();
     state.solid.dispose();
     state.fading.dispose();
+    state.stars?.geometry.dispose();
+    state.stars?.material.dispose();
   }, [state, world]);
 
   useFrame(() => {
@@ -83,12 +116,14 @@ export default function LandmarkModels() {
     state.key = key; state.lit = litShrines; state.stale = false;
     const seen = new Set();
     let casters = false;
+    let stars = 0;
     for (const m of landmarksInSight(p.x, p.z, litShrines || [])) {
       const parts = state.library.get(m.kind);
       if (!parts) continue;
       const design = LANDMARK_DESIGNS[m.kind];
       const dist = Math.hypot(m.x - p.x, m.z - p.z);
       seen.add(m.key);
+      if (state.stars) stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
       let mesh = state.drawn.get(m.key);
       if (!mesh) {
         const wear = LANDMARK_WEAR[m.biome] || LANDMARK_WEAR.plains;
@@ -129,7 +164,11 @@ export default function LandmarkModels() {
       if (wall?.isValid()) world.removeCollider(wall, false);
       state.walls.delete(k);
     }
+    if (state.stars) {
+      state.stars.geometry.instanceCount = stars;
+      for (const name of ['aBase', 'aPuff']) state.stars.geometry.getAttribute(name).needsUpdate = true;
+    }
     if (casters) markShadowWorldChanged();
   });
-  return <group ref={group} />;
+  return <group ref={group}>{state.stars && <primitive object={state.stars} />}</group>;
 }

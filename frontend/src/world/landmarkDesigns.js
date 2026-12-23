@@ -14,23 +14,24 @@
  *   reach   metres from its middle to its furthest wall: what must be clear of trees
  *   floor   metres from its middle its laid stones run: no grass grows through them
  *   light   metres up, where its own light hangs (a relit shrine's column stands on it), or null
+ *   star    where its light is seen from afar after dark, in its own frame (x, up, z): a point that never grows too small
  *   near    the full model is drawn within this many metres, the simple one past it
  *   great   may stand as the one great landmark of its 768 m square, seen from 2.4 km
  * }
  */
 export const LANDMARK_DESIGNS = Object.freeze({
-  shrine: { top: 26, reach: 15, floor: 5.5, light: 12.6, near: 130, great: false },
-  gate: { top: 11, reach: 9, floor: 1.2, light: null, near: 100, great: false },
-  head: { top: 10, reach: 14, floor: 3.3, light: null, near: 100, great: false },
-  waypost: { top: 13, reach: 6, floor: 2.6, light: 5.8, near: 90, great: false },
-  spire: { top: 75, reach: 26, floor: 6.1, light: 62.5, near: 260, great: true },
-  circle: { top: 38, reach: 24, floor: 7.1, light: 21, near: 220, great: true },
-  eldertree: { top: 60, reach: 26, floor: 4.5, light: 8.8, near: 260, great: true },
-  beacon: { top: 66, reach: 15, floor: 5.5, light: 55.4, near: 260, great: true },
-  bridge: { top: 45, reach: 46, floor: 5.1, light: null, near: 260, great: true },
-  guardian: { top: 49, reach: 32, floor: 3.3, light: 9.6, near: 240, great: true },
-  temple: { top: 50, reach: 44, floor: 5.5, light: null, near: 240, great: true },
-  lair: { top: 95, reach: 56, floor: 24, light: 80, near: 320, great: true },
+  shrine: { top: 26, reach: 15, floor: 5.5, light: 12.6, star: [0, 12.6, -1.4], near: 130, great: false },
+  gate: { top: 11, reach: 9, floor: 1.2, light: null, star: [0, 9.5, 0], near: 100, great: false },
+  head: { top: 12.5, reach: 14, floor: 3.3, light: null, star: [0, 8.5, 0], near: 100, great: false },
+  waypost: { top: 13, reach: 6, floor: 2.6, light: 5.8, star: [0, 5.8, -0.6], near: 90, great: false },
+  spire: { top: 75, reach: 26, floor: 6.1, light: 62.5, star: [9.5, 62.5, -17.5], near: 260, great: true },
+  circle: { top: 38, reach: 24, floor: 7.1, light: 21, star: [0, 21, 0], near: 220, great: true },
+  eldertree: { top: 60, reach: 26, floor: 4.5, light: 8.8, star: [0, 8.8, -0.6], near: 260, great: true },
+  beacon: { top: 66, reach: 15, floor: 5.5, light: 55.4, star: [0, 55.4, 0], near: 260, great: true },
+  bridge: { top: 45, reach: 46, floor: 5.1, light: null, star: [-13, 36.8, 0], near: 260, great: true },
+  guardian: { top: 49, reach: 32, floor: 3.3, light: 9.6, star: [0, 36, -11], near: 240, great: true },
+  temple: { top: 50, reach: 44, floor: 5.5, light: null, star: [0, 27, -16], near: 240, great: true },
+  lair: { top: 95, reach: 56, floor: 24, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
 });
 
 // Which great designs suit which land, for a shrine's site (type 0, it can be relit) and a ruin's (type 1).
