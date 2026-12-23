@@ -7,7 +7,7 @@ import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './res
 const many = (n: number, f: Partial<Frame> = {}): Frame[] => Array.from({ length: n }, () => ({ gap: FRAME_MS, script: 4, page: 1, ...f }));
 const result = (r: Partial<SpeedResult>): SpeedResult => ({
   at: '2026-12-23 12:00', build: 'abc', device: { name: 'iPhone', browser: 'Safari 26.3' }, screen: [956, 440, 3], api: 'WebGPU (apple)', tier: 'med', canvas: [1792, 825], shaded: [1195, 550],
-  beat: 60, cap: 60, clock: 1, scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], minutes: 2, ...r,
+  beat: 60, cap: 60, clock: 1, scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], sends: null, minutes: 2, ...r,
 });
 
 describe('the pictures a screen showed', () => {
@@ -20,7 +20,7 @@ describe('the pictures a screen showed', () => {
   /** A page whose clock and frames are moved by hand. */
   function page() {
     let now = 1000, next: FrameRequestCallback[] = [];
-    const p = { performance: { now: () => now }, requestAnimationFrame: (cb: FrameRequestCallback) => next.push(cb), cancelAnimationFrame() {}, setTimeout };
+    const p = { performance: { now: () => now }, requestAnimationFrame: (cb: FrameRequestCallback) => next.push(cb), cancelAnimationFrame(id: number) { next[id - 1] = () => {}; }, setTimeout };
     return { p: p as unknown as Window & typeof globalThis, tick(ms = 16) { now += ms; const run = next; next = []; for (const cb of run) cb(now); }, spend(ms: number) { now += ms; } };
   }
   it('held still nothing of the game runs, and its clock never runs back after it was stepped on by hand', () => {
@@ -31,10 +31,13 @@ describe('the pictures a screen showed', () => {
     frames.hold();
     tick(); tick();
     expect(seen).toHaveLength(1);
+    // What it asked for before the hold it can still call off by the number it was given.
+    const gone = p.requestAnimationFrame(() => { throw new Error('called off, and ran'); });
     const stepped: number[] = [];
     frames.step(12, (at) => { stepped.push(at); expect(p.performance.now()).toBe(at); spend(1); });
     expect(stepped.map((at, i) => at - (stepped[i - 1] ?? at - FRAME_MS)).every((d) => Math.abs(d - FRAME_MS) < 1e-9)).toBe(true);
     frames.go();
+    p.cancelAnimationFrame(gone);
     tick();
     expect(seen).toHaveLength(2);
     expect(seen[1]).toBeGreaterThan(stepped.at(-1)!);

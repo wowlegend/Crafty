@@ -118,12 +118,9 @@ async function mac() {
   return {
     system, driver, noDriver, hands: 'mouse',
     go: () => goBy(driver, () => run('open', ['-a', 'Safari', URL_])),
-    // The screen shows what the card drew; the driver's own picture is the second try.
+    // The driver's own picture: on GitHub's Mac the screen's shows the window with an empty page.
     async picture(file) {
-      try { await run('screencapture', ['-x', file]); } catch (e) {
-        if (!driver) throw e;
-        writeFileSync(file, Buffer.from(await driver.ask('GET', '/screenshot', null, 20000), 'base64'));
-      }
+      try { writeFileSync(file, Buffer.from(await driver.ask('GET', '/screenshot', null, 20000), 'base64')); } catch { await run('screencapture', ['-x', file]); }
     },
     async close() {
       await driver?.close();
@@ -362,7 +359,7 @@ async function speedTest(browser, page, say, shoot) {
   const look = () => ask(() => { const s = window.__craftySpeed; return s && { done: s.done, is: s.at?.is, step: s.at?.step, text: s.text, stoppedAt: s.result?.stoppedAt }; });
   let step = '', asked = 0;
   try {
-    await browser.go();
+    try { await browser.go(); } catch (e) { if (!browser.again) throw e; say(`${reason(e)}; asked for again`); await delay(5000); await browser.again(); }
     while (Date.now() < end) {
       const s = await look().catch(() => null); // busy, or not there yet
       if (s?.done) { r.text = s.text; r.stoppedAt = s.stoppedAt; r.played = !!s.text && !s.stoppedAt; break; }
@@ -463,6 +460,7 @@ async function main() {
         Object.assign(r, { system: browser.system, simulator: browser.simulator, noDriver: browser.noDriver });
       } catch (e) { r = { couldNotTry: reason(e) }; } finally { await browser?.close().catch((e) => say(`closing: ${reason(e)}`)); for (const signal of ['SIGINT', 'SIGTERM']) process.removeListener(signal, stop); }
       results[name] = r;
+      if (r.text) console.log(`${name} (${r.system})\n${r.text}\nwent wrong: ${r.errors?.slice(0, 6).join(' | ') || 'nothing'}`); // before the pictures: a log that is cut short is cut at its end
       for (const [as, jpg] of pictures) console.log(`-----IMG ${as}\n${jpg.toString('base64').replace(/.{4000}/g, '$&\n')}\n-----END`);
       console.log(`SAFARI ${JSON.stringify({ name, ...r })}`);
     }

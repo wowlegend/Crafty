@@ -15,7 +15,8 @@ import { SpeedTest, type At } from './SpeedTest.tsx';
 import { SPEED_WORDS } from './words.ts';
 
 const KEPT = 'crafty_speed';
-/** A phone that runs out of memory loads the page again: what was measured until then is shown, not measured again. */
+/** A phone that runs out of memory loads the page again, in the middle or while the result is read: what was measured until
+ *  then is shown, not measured again. */
 const RECENT_MS = 10 * 60_000;
 
 /** Keeps the screen from going dark, for as long as the page is looked at. False where the browser wants a press for it. */
@@ -34,7 +35,7 @@ export function openSpeedTest(boot: () => void) {
   const search = new URLSearchParams(location.search), quick = search.get('speed') === 'quick';
   const own = borrowStorage(), frames = watchFrames();
   const forget = () => { try { own?.removeItem(KEPT); } catch { /* nothing was kept */ } };
-  const keep = (result: SpeedResult, step: string) => { try { own?.setItem(KEPT, JSON.stringify({ when: Date.now(), result: { ...result, stoppedAt: step } })); } catch { /* it is only lost to a crash */ } };
+  const keep = (result: SpeedResult) => { try { own?.setItem(KEPT, JSON.stringify({ when: Date.now(), result })); } catch { /* it is only lost to a crash */ } };
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
 
   mergeStrings(SPEED_WORDS);
@@ -46,7 +47,7 @@ export function openSpeedTest(boot: () => void) {
   let begun = false, last: SpeedResult | null = null, step = 'the start';
   const show = (at: At) => {
     window.__craftySpeed = at.is === 'done' ? { done: true, result: at.result, text: at.result && asText(at.result) } : { done: false, at };
-    root.render(<SpeedTest at={at} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => location.assign('/')} onAgain={() => location.reload()} />);
+    root.render(<SpeedTest at={at} onStart={start} onStop={() => stop('stopped by hand')} onLeave={() => { forget(); location.assign('/'); }} onAgain={() => { forget(); location.reload(); }} />);
   };
 
   async function start() {
@@ -61,19 +62,21 @@ export function openSpeedTest(boot: () => void) {
       setActive(true);
       useGameStore.getState().markGameStarted();
       await settled(quick ? 500 : 2500);
-      const result = await run(frames, { quick, left: left.signal, at: (now) => { step = now; show({ is: 'playing', step: now }); }, keep: (r) => { last = r; keep(r, step); } });
-      show({ is: 'done', result, whole: true });
+      const result = await run(frames, { quick, left: left.signal, at: (now) => { step = now; show({ is: 'playing', step: now }); }, keep: (r) => { last = r; keep({ ...r, stoppedAt: step }); } });
+      keep(result);
+      show({ is: 'done', result, again: false });
     } catch (e) {
       if (!left.signal.aborted) console.error('the speed test stopped', e);
-      show({ is: 'done', result: last && { ...(last as SpeedResult), stoppedAt: `${step}: ${e instanceof Error ? e.message : e}` }, whole: false });
+      show({ is: 'done', result: last && { ...(last as SpeedResult), stoppedAt: `${step}: ${e instanceof Error ? e.message : e}` }, again: true });
     }
-    forget();
     setActive(false);
   }
 
   const before = kept();
-  forget();
-  if (before) { show({ is: 'done', result: before, whole: false }); return; }
+  if (before) { show({ is: 'done', result: before, again: true }); return; }
+  // A window beside another one, on a laptop, is slowed down when it has not the focus. This one is timed, so it is told that it has.
+  document.hasFocus = () => true;
+  window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
   document.addEventListener('visibilitychange', () => { if (begun && document.visibilityState === 'hidden') stop('the page was left'); });
   // The game gets them back by itself (game/contextRecovery.ts), or says a moment later that it could not.
   useGameStore.subscribe((s) => { if (begun && s.isWebGLContextLost) setTimeout(() => { const g = useGameStore.getState(); if (g.isWebGLContextLost && !g.graphicsReturning) stop('the browser took the graphics away'); }, 50); });

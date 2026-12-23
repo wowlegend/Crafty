@@ -37,14 +37,14 @@ function without(scene: Object3D, part: Part | 'all'): () => void {
   if (how === null) {
     scene.traverse((o) => {
       const { shadow } = o as Object3D & { shadow?: object };
-      if (!o.isLight || !shadow) return;
-      const was = Object.getOwnPropertyDescriptor(shadow, 'needsUpdate')!;
+      const was = shadow && Object.getOwnPropertyDescriptor(shadow, 'needsUpdate'); // a cascade has one and is no light of three's
+      if (!shadow || !was) return;
       Object.defineProperty(shadow, 'needsUpdate', { configurable: true, get: () => false, set: () => {} });
       undo.push(() => { Object.defineProperty(shadow, 'needsUpdate', was); });
     });
   } else if (how instanceof RegExp) scene.traverse((o) => { if (part === 'all' ? o.isMesh || 'isPoints' in o || 'isSprite' in o : how.test(o.name)) o.traverse(hide); });
   else for (const pass of how) { passes().add(pass); undo.push(() => { passes().delete(pass); }); }
-  return () => { for (const f of undo) f(); };
+  return () => { for (const f of undo.toReversed()) f(); }; // one named part may stand inside another, and was hidden twice
 }
 
 export type Card = NonNullable<ReturnType<typeof openCard>>;
@@ -57,16 +57,24 @@ const ROUND = 12;
 /** What the game asks of the queue while its frames are held back: it hears at once that the chip is done, as it would by the next frame. */
 const doneAtOnce = (() => ({ then: (done: () => void) => { done(); } })) as unknown as GPUQueue['onSubmittedWorkDone'];
 
-/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `quick` is a rough answer. */
-export function openCard(root: RootState, frames: Frames, quick = false) {
+/** Longer than any frame a player would put up with, thirteen times over. */
+const NO_ANSWER_MS = 45_000;
+
+/** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `quick` is a rough answer,
+ *  and `left` ends the asking. */
+export function openCard(root: RootState, frames: Frames, { quick, left }: { quick: boolean; left: AbortSignal }) {
   const gl = root.gl as unknown as Gpu, round = quick ? 3 : ROUND;
   if (!gl.backend?.isWebGPUBackend) return null;
   // Asked for each time: a lost device is a new one after (render/graphicsBack.ts).
   const device = () => gl.backend.device;
-  const done = async () => {
-    const { queue, lost } = device();
-    await Promise.race([queue.onSubmittedWorkDone(), lost.then(() => { throw new Error('the graphics were lost'); })]);
-  };
+  let most = 0;
+  const done = () => new Promise<void>((yes, no) => {
+    const { queue, lost } = device(), off = () => no(left.reason), late = setTimeout(() => no(new Error('the graphics chip never answered')), NO_ANSWER_MS);
+    if (left.aborted) off();
+    left.addEventListener('abort', off, { once: true });
+    lost.then(() => no(new Error('the graphics were lost')));
+    queue.onSubmittedWorkDone().then(() => yes(), no).finally(() => { clearTimeout(late); left.removeEventListener('abort', off); });
+  });
   /** `n` frames written, then sent and waited for. */
   const lot = async (n: number) => {
     const { queue } = device(), sent: GPUCommandBuffer[] = [], bin: (() => void)[] = [];
@@ -86,6 +94,7 @@ export function openCard(root: RootState, frames: Frames, quick = false) {
       for (const back of keep) back();
     }
     if (sent.length < n) throw new Error('no frame was written');
+    most = Math.max(most, Math.round(sent.length / n));
     const from = frames.clock();
     submit.call(queue, sent);
     for (const away of bin) away();
@@ -97,6 +106,8 @@ export function openCard(root: RootState, frames: Frames, quick = false) {
   const alone = async <T>(ask: () => Promise<T>) => { frames.hold(); try { await done(); return await ask(); } finally { frames.go(); } };
 
   return {
+    /** The most batches of work one frame was sent as. Safari gives a page a thousand at once. */
+    sends: () => most,
     /** One frame where the player stands and looks: what it keeps the chip and the code busy for, ms. */
     frame: (rounds = 4): Promise<Whole> => alone(async () => {
       const few: number[] = [], many: number[] = [], script: number[] = [];
