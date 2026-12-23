@@ -41,6 +41,22 @@ describe('a full charge', () => {
   });
 });
 
+it.each(STYLES)('a press as the %s\'s cut goes in is the next cut, at any frame rate', (style) => {
+  husk(1.15);
+  for (const fps of [15, 30, 60, 120]) {
+    const { f, struck } = fighter(style), moves: string[] = [];
+    f.press('light');
+    let asked = false;
+    for (let t = 0; t < 3; t += 1 / fps) {
+      f.step(1 / fps, HERE, 0, 0, 0, 0);
+      if (struck.length && !asked) { asked = true; f.press('light'); }
+      const id = f.me.move?.id;
+      if (id && id !== moves.at(-1)) moves.push(id);
+    }
+    expect([fps, moves.length], moves.join()).toEqual([fps, 2]);
+  }
+});
+
 describe('a guard', () => {
   const blow = (f: PlayerFight, source: string, key: string, from = { x: 0, y: 1, z: 2 }, damage = 6) => f.receive(damage, source, from, key, 100);
   const guarding = (since: number) => { const all = fighter(); all.f.guard(true); all.run(since); return all; };
