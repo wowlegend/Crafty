@@ -1,0 +1,21 @@
+ok   title (1 s played in 6 s) {} {"steps":17}
+ok   first fight (35 s played in 14 s) {"weapon":"Emberbrand"} {"steps":1063,"swings":13,"casts":11,"heavies":1,"roars":1,"jumps":10,"metres":150}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":71,"at":"10","left":16} {"steps":39,"metres":8}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Emberbrand"} {"steps":283,"metres":55}
+ok   watchtower (7 s played in 1 s) {"metres":28,"steps":65,"health":265} {"steps":207,"metres":59}
+ok   first night (369 s played in 51 s) {"night":1,"level":5,"flameLow":1,"lit":true} {"steps":11172,"swings":15,"casts":15,"heavies":1,"jumps":1,"metres":426}
+ok   save and reload (20 s played in 11 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       18s fell: {"at":[9.1,53,7.2],"health":"0/285","alive":false,"level":5,"coins":165,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (69 s played in 15 s) {"metres":113,"level":6} {"steps":2104,"casts":4,"jumps":1,"metres":267}
+ok   bell (102 s played in 24 s) {"walked":144,"level":7,"picks":19,"falls":1} {"steps":3088,"swings":7,"casts":5,"dodges":1,"jumps":2,"metres":367}
+       126s walked 144 m to the bell
+ok   mirror (38 s played in 9 s) {"walked":169,"level":7,"falls":1} {"steps":1148,"swings":3,"casts":2,"jumps":3,"metres":304}
+       244s walked 169 m to the mirror
+ok   pup (107 s played in 23 s) {"metres":375,"rode":318,"rodeFor":18} {"steps":3228,"swings":2,"casts":1,"roars":1,"jumps":16,"metres":943}
+ok   tower (110 s played in 33 s) {"walked":402,"level":9,"falls":1} {"steps":3320,"swings":12,"casts":6,"heavies":1,"roars":1,"jumps":2,"metres":629}
+       436s walked 402 m to the tower
+ok   captain (373 s played in 70 s) {"night":3,"level":9,"flameLow":1,"lit":true} {"steps":11309,"swings":6,"casts":20,"jumps":6,"metres":732}
+ok   dragon (127 s played in 36 s) {"tries":1,"level":10,"weapon":"Emberbrand"} {"steps":3857,"swings":39,"casts":11,"dodges":2,"roars":1,"jumps":9,"metres":1191}
+
+robot (keys): 15 of 15 legs, 23 min of play in 4.9 min
