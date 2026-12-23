@@ -6,7 +6,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { routeMouseVerb } from '../../src/input/verbRouter.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
-import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { snapMob } from '../../src/game/localPath.js';
 
@@ -18,8 +18,8 @@ import { snapMob } from '../../src/game/localPath.js';
  * already places. So the block a forced click lays at a mob's feet goes into the cell the mob stands in. This drives what
  * happens through the functions the game calls: the router (input/verbRouter.js), the place executor (world/placeAtHit.js,
  * which refuses only the player's own capsule), the cuboid that holds a placed cell solid from the click
- * (world/placedCellColliders.js), and the snap AIWorkerSystem makes on the real mob floor probe (game/localPath.js
- * snapMob over world/mobFloorProbe.js), in a real Rapier world over the real mesher's ground, before the chunk re-meshes
+ * (world/placedCellColliders.js), and the snap AIWorkerSystem makes on the real ground index (game/localPath.js
+ * snapMob over world/groundIndex.js), in a real Rapier world over the real mesher's ground, before the chunk re-meshes
  * (the cuboid) and after (the block in the trimesh).
  *
  * PRESENCE: before the block the same snap stands the mob on the ground, and without C the same click casts.
@@ -39,6 +39,8 @@ function chunk(extra = []) {
 function worldOf(blocks) {
   const w = new RAPIER.World({ x: 0, y: -30, z: 0 });
   const m = generateMesh(0, 0, blocks);
+  w.ground = createGroundIndex();
+  w.ground.setChunk(0, 0, m);
   w.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(m.positions), new Uint32Array(m.indices)), w.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
   w.step();
   return w;
@@ -83,11 +85,11 @@ describe('held C at a mob\'s feet', () => {
     expect(routeMouseVerb(2, { ...ctx, forcePlace: true }), 'held C at the husk\'s feet was not a placement').toBe('place');
 
     const world = worldOf(chunk());
-    const probe = makeMobFloorProbe(RAPIER, world);
+    const probe = world.ground.floorAt;
     const e = husk(probe);
     expect(e.position.y, 'SETUP: before the block the husk does not stand on the ground').toBeCloseTo(GROUND + 0.5, 3);
 
-    const solid = createPlacedCellColliders(world, RAPIER, createEditSeq());
+    const solid = createPlacedCellColliders(world, RAPIER, createEditSeq(), world.ground);
     const edits = [];
     const placed = await placeAtHit({ hitPoint, normal: { x: 0, y: 1, z: 0 }, direction: hitPoint.clone().sub(eye).normalize() },
       { editCells: (edit, done) => { edits.push(edit); done(edit.cells.map((_, i) => i)); }, cells: solid });
@@ -95,15 +97,14 @@ describe('held C at a mob\'s feet', () => {
     expect(edits.flatMap((ed) => ed.cells.map((c) => `${c.x}_${c.y}_${c.z}`)), 'the block did not go into the husk\'s cell').toEqual([`${CELL.x}_${CELL.y}_${CELL.z}`]);
     expect(notes, 'the placement raised a refusal').toEqual([]);
 
-    // The frames before the chunk re-meshes: the cell is the click's cuboid, indexed by the next world step.
-    world.step();
+    // The frames before the chunk re-meshes: the cell is the click's cuboid.
     expect(snapMob(e, probe, topAt, 0), 'the husk\'s snap was refused on its own column').toBe(false);
     expect(e.position.y, 'the husk did not stand on the block while it was the click\'s cuboid').toBeCloseTo(GROUND + 1.5, 3);
 
     // After the re-mesh: the block is in the chunk's trimesh and the cuboid is gone.
     const meshed = worldOf(chunk([CELL]));
     const e2 = { type: 'zombie', position: { x: CELL.x + 0.5, y: GROUND + 0.5, z: CELL.z + 0.5 }, footX: CELL.x + 0.5, footZ: CELL.z + 0.5 };
-    expect(snapMob(e2, makeMobFloorProbe(RAPIER, meshed), topAt, 0), 'the husk\'s snap was refused once the block was meshed').toBe(false);
+    expect(snapMob(e2, meshed.ground.floorAt, topAt, 0), 'the husk\'s snap was refused once the block was meshed').toBe(false);
     expect(e2.position.y, 'the husk did not stand on the block once it was meshed').toBeCloseTo(GROUND + 1.5, 3);
   });
 });

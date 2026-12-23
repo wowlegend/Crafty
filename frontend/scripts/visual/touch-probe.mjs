@@ -31,7 +31,7 @@ try {
   const cdp = await context.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   // iOS Safari has NO Pointer Lock. Delete it, as iOS has none, so the probe cannot pass through a desktop-only path or
-  // a stub iOS does not have (eslint.config.js bans the stub).
+  // a stub iOS does not have (oxlint.config.ts bans the stub).
   await page.addInitScript(() => {
     delete Element.prototype.requestPointerLock;
     delete HTMLElement.prototype.requestPointerLock;

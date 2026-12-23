@@ -16,9 +16,7 @@ const _target = { x: 0, y: 0, z: 0 };
 /** The player a mob's attack is meant for: this browser's (null), or a friend's record (net/players.js). */
 const friendPrey = (attack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
 
-// Per-frame scratch + probe cadence for the ambient hub-NPC routine below. The routine ran a Rapier
-// castRay PER NPC PER RENDER FRAME and allocated two object literals per NPC per frame, for a lerp that
-// moves each NPC a few centimetres.
+// Per-frame scratch + ground cadence for the ambient hub-NPC routine below: its lerp moves each NPC a few centimetres.
 const _npcTarget = { x: 0, z: 0 };
 const NPC_GREET_M = 4; // a neighbour stops and turns to a player this near
 const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
@@ -159,7 +157,7 @@ export const AIWorkerSystem = () => {
 
   // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
   // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.js), stops and turns
-  // to a player who comes near, and re-raycasts ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
+  // to a player who comes near, and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
   // class). Capture-suppressed -> NPCs freeze + don't even spawn in capture, so baselines are byte-stable.
   const npcProbeFrame = useRef(0);
   useFrame((state, frameDelta) => {
@@ -197,9 +195,8 @@ export const AIWorkerSystem = () => {
         }
         e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
       }
-      // The ground probe is a Rapier castRay, and it ran PER NPC PER RENDER FRAME. At a 0.04 lerp an NPC
-      // moves a few centimetres a frame, so a 60Hz ray answers the same question sixty times a second.
-      // Staggered by index so the four hub NPCs do not all probe on the same frame.
+      // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
+      // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
       if (store.getMobGroundLevel && (capture || (frame + i) % NPC_GROUND_PROBE_EVERY === 0)) {
         // The floor under its feet (a hub NPC under an awning stays under it, R7.1); the patrol is scripted, not
         // stepped, so a floorless column falls back to its top as a climber's would.
@@ -236,7 +233,7 @@ export const AIWorkerSystem = () => {
 
     // S2-B2-pre-M2 perf (STATE-REVIEW-2026-06-10 #3): the AI bridge ticks at 15Hz, not render
     // rate. The mobsData rebuild (~20 fields × N mobs), the structured-clone postMessage, the
-    // 81-cell aggro heightGrids and the reply ground-snap raycasts all drop from 60-120Hz to 15Hz
+    // 81-cell aggro heightGrids and the reply ground snaps all drop from 60-120Hz to 15Hz
     // (4-8× cut; 120Hz ProMotion iPads no longer pay double). MobModel's render-side damp keeps
     // 15Hz authority updates reading as smooth motion. The worker receives the ACCUMULATED
     // seconds since the last tick (movement-speed parity). Each frame's delta is already capped (worldDelta), and a
