@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
-import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { floorInColumn, columnFaces, groundForMover, floorUnderPoint, MOB_CLEARANCE, FLOOR_REACH } from '../../src/game/mobFloor.js';
 import { projectileGrounded, advanceProjectile, PROJECTILE_SUBSTEP } from '../../src/game/projectilePhysics.js';
 import { stepXPOrb } from '../../src/game/xpOrbStepper.js';
@@ -18,9 +18,8 @@ import { carriersOf } from './_srcWalk.js';
  * exemption lifted a mob onto any roof built over it. The floor probe walks the column's faces from the sky and
  * takes the bottom of the air gap the feet are in (game/mobFloor.js).
  *
- * Three layers: the pure rule on face lists; the REAL probe over a chunk meshed by the REAL mesher in a REAL Rapier
- * world (the seam the pure rule cannot see: whether the collider's faces alternate as the rule assumes, whether a
- * cast from inside a trimesh continues, whether debris and the player are filtered out); and the REAL ai.worker.js
+ * Three layers: the pure rule on face lists; the game's ground index (world/groundIndex.js) over a chunk meshed by the
+ * REAL mesher (the seam the pure rule cannot see: whether the mesh's faces alternate as the rule assumes); and the REAL ai.worker.js
  * chasing through snapMob + heightGridAt, the two calls AIWorkerSystem makes — each run beside a CONTROL on the old
  * top-down probe, which must FAIL the same scenario, so a pass cannot be a scenario that never needed the floor.
  *
@@ -30,12 +29,9 @@ import { carriersOf } from './_srcWalk.js';
  *      under a low overhang, its body through the overhang)
  *   M3 plausible-wrong: the HIGHEST floor within reach kept instead of the lowest (a step read as the block above it)
  *   M4 columnFaces stops at the first face (the top-down probe with extra steps)
- *   M5 plausible-wrong: the probe casts without the fixed-only filter (a debris cube flips every gap below it)
- *   M6 plausible-wrong: the next cast starts ON the face it just met (re-hits it; the walk gives up)
  *   M7 settleOnGround takes an Infinity floor (y = Infinity) — SURVIVED the first time: every Infinity case crossed
  *      columns, where the finite rise rule refuses anyway; the own-column and first-snap cases now pin it
- *   (review #7:) N1 an entombed own column held embedded again (no lift-out)  N3 a capped walk returns "no data"
- *   again. (Not N2: lifting out on EVERY column is an equivalent mutant — an Infinity floor means the top is past
+ *   (review #7:) N1 an entombed own column held embedded again (no lift-out) (Not N2: lifting out on EVERY column is an equivalent mutant — an Infinity floor means the top is past
  *   the reach, so on another column the step rule refuses it anyway; the own-column test states the intent.)
  *   M8 the climber fallback removed (a spider stops at a tall pillar)
  *   M9 AIWorkerSystem snaps with the top-down probe again (structural)
@@ -49,10 +45,8 @@ import { carriersOf } from './_srcWalk.js';
  *   S1 advanceProjectile in one step (a slow frame tunnels the wall)  S2 plausible-wrong: grounded checked only
  *   at the end of the frame  S3 EnhancedMagicSystem moves the spell in one unchecked step again (structural)
  *
- * BLIND SPOTS: a ray landing exactly on a triangle's diagonal could miss both triangles and flip one gap — and one
- * landing exactly on a column seam (x + 0.1 a whole number) may read the neighbour's faces (measure zero for float
- * positions; the old probe had both exposures); the probe ignores placed-block edits until the
- * chunk re-meshes (as every collider does); spawn placement still reads the column top (a mob can SPAWN on a canopy;
+ * BLIND SPOTS: a point exactly on a column seam (x + 0.1 a whole number) reads both columns' faces (measure zero for
+ * float positions); spawn placement still reads the column top (a mob can SPAWN on a canopy;
  * QUEUE R7.9); allies, hub NPCs and the leg IK are moved onto the floor with STRUCTURAL checks only; and whether a siege under a roof FEELS right needs a person playing.
  */
 
@@ -89,26 +83,39 @@ describe('floorInColumn — the bottom of the air gap the feet are in', () => {
   });
   it('no faces: no data (null), never a wall', () => {
     expect(floorInColumn([], 50)).toBe(null);
-    expect(floorInColumn(null, 50)).toBe(null);
   });
 });
 
-describe('columnFaces — walks the column until the first top at or below the feet', () => {
-  const columnOf = (faces) => (y) => { const f = faces.find((h) => h < y); return f === undefined ? null : f; };
-  it('collects roof top, underside, then the ground, and stops there', () => {
-    expect(columnFaces(columnOf([55, 54, 50, 40, 30, 0]), 50)).toEqual([55, 54, 50]);
+describe('columnFaces — the faces of a column, from its crossings', () => {
+  /** `crossings` as [height, 'in' or 'out'], the highest first. */
+  const facesOf = (crossings) => columnFaces(crossings.map((c) => c[0]), crossings.map((c) => c[1] === 'in'), crossings.length, []);
+  it('roof top, underside, the ground and the cave under it, in order', () => {
+    expect(facesOf([[55, 'in'], [54, 'out'], [50, 'in'], [40, 'out'], [30, 'in'], [0, 'out']])).toEqual([55, 54, 50, 40, 30, 0]);
   });
-  it('an empty column is empty; a walk cut at its cap answers from what it saw — a WALL, never "no data" (R8.7)', () => {
-    expect(columnFaces(() => null, 50)).toEqual([]);
-    // 49 solid layers above the feet: more faces than the cap. "No data" switched off the snap AND the wall rule.
-    const many = Array.from({ length: 98 }, (_, i) => 250 - i * 2);
-    const faces = columnFaces(columnOf(many), 50);
-    expect(faces.length, 'the walk was not capped').toBe(64);
-    expect(floorInColumn(faces, 50), 'a capped walk read as no data (the mob walks through walls)').toBe(Infinity);
+  it('an empty column is empty, and what the scratch held before is gone', () => {
+    expect(columnFaces([], [], 0, [9, 8, 7])).toEqual([]);
+  });
+  it('49 solid layers above the feet are a WALL, never "no data" (R8.7)', () => {
+    const faces = facesOf(Array.from({ length: 98 }, (_, i) => [250 - i * 2, i % 2 ? 'out' : 'in']));
+    expect(faces.length).toBe(98);
+    expect(floorInColumn(faces, 50), 'a deep column read as no data (the mob walks through walls)').toBe(Infinity);
+  });
+  it('two solids back to back are one: no face between them, whichever crossing comes first', () => {
+    // A tree standing on the ground at 50 over a cave from 16 down to 10. Read as a face, the plane at 50 opens an air gap
+    // through the rock down to the cave's floor, and the cave's own ceiling is lost.
+    for (const plane of [[[50, 'out'], [50, 'in']], [[50, 'in'], [50, 'out']], [[50.00002, 'out'], [50, 'in']]]) {
+      const faces = facesOf([[60, 'in'], ...plane, [16, 'out'], [10, 'in'], [0, 'out']]);
+      expect(faces).toEqual([60, 16, 10, 0]);
+      expect(floorInColumn(faces, 30), 'the rock over the cave read as air').toBe(Infinity);
+      expect(floorInColumn(faces, 10)).toBe(10);
+    }
+  });
+  it('the same plane met twice, by two triangles that share an edge, is one face', () => {
+    expect(facesOf([[50, 'in'], [50, 'in'], [0, 'out'], [0, 'out']])).toEqual([50, 0]);
   });
 });
 
-// ---- the REAL probe: the real mesher's faces in a real Rapier world -----------------------------------------
+// ---- the ground index over the real mesher's faces -----------------------------------------
 
 const GROUND = 50;
 /** One chunk at (0, 0): ground to 50 and a roof, a tree, a wall, a tall pillar, a low overhang and a step. */
@@ -133,14 +140,11 @@ beforeAll(async () => {
   const m = generateMesh(0, 0, fixtureBlocks());
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(m.positions), new Uint32Array(m.indices)), body);
-  // A flying debris cube under the roof and a kinematic capsule (the player) in the open: neither is terrain.
-  const debris = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(10.5, 52, 10.5).setGravityScale(0));
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.4, 0.4, 0.4), debris);
-  const player = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(7.5, 51, 1.5));
-  world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), player);
   world.step();
-  floorAt = makeMobFloorProbe(RAPIER, world);
-  // The top-down probe as Terrain.jsx registers it (the CONTROL): from y = 255, first hit, terrain and all.
+  const index = createGroundIndex();
+  index.setChunk(0, 0, m);
+  floorAt = index.floorAt;
+  // The CONTROL, a top-down ray: from y = 255, first hit.
   const ray = new RAPIER.Ray({ x: 0, y: 255, z: 0 }, { x: 0, y: -1, z: 0 });
   topAt = (x, z) => {
     ray.origin.x = x + 0.1; ray.origin.y = 255; ray.origin.z = z + 0.1;
@@ -149,7 +153,7 @@ beforeAll(async () => {
   };
 });
 
-describe('the real probe over the real mesher\'s collider', () => {
+describe('the ground index over the real mesher\'s chunk', () => {
   const near = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : v);
   it('open ground, under the roof, under the canopy: the ground — where the top-down probe says roof and canopy', () => {
     expect(near(floorAt(7, 1, GROUND))).toBe(50);
@@ -170,19 +174,11 @@ describe('the real probe over the real mesher\'s collider', () => {
   it('a 1-high gap under a low overhang is not walked into', () => {
     expect(near(floorAt(5, 13, GROUND))).toBe(52);
   });
-  it('debris and the player in the column are not terrain — and they ARE in the rays\' path (presence control)', () => {
-    const raw = world.castRay(new RAPIER.Ray({ x: 10.6, y: 53.9, z: 10.6 }, { x: 0, y: -1, z: 0 }), 10, true);
-    expect(raw && near(53.9 - raw.timeOfImpact), 'the debris cube is not under the probe\'s ray').toBeCloseTo(52.4, 3);
-    const rawP = world.castRay(new RAPIER.Ray({ x: 7.6, y: 60, z: 1.6 }, { x: 0, y: -1, z: 0 }), 20, true);
-    expect(rawP && 60 - rawP.timeOfImpact, 'the player capsule is not under the probe\'s ray').toBeGreaterThan(51);
-    expect(near(floorAt(10.5, 10.5, GROUND))).toBe(50);
-    expect(near(floorAt(7.5, 1.5, GROUND))).toBe(50);
-  });
 });
 
 // ---- the movers, through the calls AIWorkerSystem makes --------------------------------------------------
 
-describe('snapMob — the snap AIWorkerSystem makes, on the real probe', () => {
+describe('snapMob — the snap AIWorkerSystem makes, on the ground index', () => {
   const at = (x, z, over = {}) => ({ type: 'zombie', position: { x, y: GROUND + 0.5, z }, ...over });
   it('a roof built over a standing mob does not lift it (the R6.4 regression) — the top-down control does', () => {
     const e = at(10.4, 10.4, { footX: 10.3, footZ: 10.3 });
@@ -380,8 +376,8 @@ describe('AIWorkerSystem wiring (weak, structural — the chase above drives the
     expect(carriersOf(/snapMob\(entity, store\.getMobFloor, store\.getMobGroundLevel, worldNow\(\)\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/mobGridsAt\(e\.position\.x, e\.position\.z, e\.position\.y - 0\.5, getMobFloor, store\.getMobGroundLevel\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/drainKnockback\(mobsQuery\.entities, false, useGameStore\.getState\(\)\.getMobFloor\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/setGetMobFloor\(makeMobFloorProbe\(rapier, world, unindexed\)\)/)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/setGetMobGroundLevel\(makeMobGroundProbe\(rapier, world, unindexed, /)).toEqual(['world/Terrain.jsx']);
+    expect(carriersOf(/setGetMobFloor\(ground\.floorAt\)/)).toEqual(['world/Terrain.jsx']);
+    expect(carriersOf(/setGetMobGroundLevel\(ground\.topAt\)/)).toEqual(['world/Terrain.jsx']);
     expect(carriersOf(/groundForMover\(store\.getMobFloor, store\.getMobGroundLevel, m\.x, m\.z, feet, true\)/)).toEqual(['world/SquadAISystem.jsx']);
     expect(carriersOf(/store\.getMobFloor\(worldX, worldZ, entity\.position\.y - 0\.5\)/)).toEqual(['render/MobModel.jsx']);
     expect(carriersOf(/projectileGrounded\(p, probes\.getMobFloor, probes\.getMobGroundLevel\)/)).toEqual(['EnhancedMagicSystem.jsx']);

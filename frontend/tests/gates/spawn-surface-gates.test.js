@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { generateMesh } from '../../src/world/mesher.js';
-import { makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
 import { carriersOf } from './_srcWalk.js';
 
@@ -12,7 +12,7 @@ import { carriersOf } from './_srcWalk.js';
  * roof. The floor probe (game/mobFloor.js) could put it on the ground UNDER the canopy instead — but under a roof
  * that is inside the player's sealed base, which is exactly what building walls exists to prevent. So spawnGroundAt
  * accepts a column only when its top is solid SPAWN_SOLID_DEPTH down, and the spawner tries elsewhere otherwise.
- * Driven on a chunk meshed by the real mesher in a real Rapier world, through the real probe.
+ * Driven on a chunk meshed by the real mesher: the floor from the game's ground index, the top from a ray.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
  *   V1 spawnGroundAt returns the column top whatever is under it (the original defect)
@@ -45,7 +45,9 @@ beforeAll(async () => {
   const m = generateMesh(0, 0, fixtureBlocks());
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(m.positions), new Uint32Array(m.indices)), world.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
   world.step();
-  floorAt = makeMobFloorProbe(RAPIER, world);
+  const index = createGroundIndex();
+  index.setChunk(0, 0, m);
+  floorAt = index.floorAt;
   const ray = new RAPIER.Ray({ x: 0, y: 255, z: 0 }, { x: 0, y: -1, z: 0 });
   topAt = (x, z) => {
     ray.origin.x = x + 0.1; ray.origin.y = 255; ray.origin.z = z + 0.1;
