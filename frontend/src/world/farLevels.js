@@ -4,12 +4,13 @@
 // in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
 // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
-import { computeHeight } from './heightAt.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { seaTreeless } from '../sea/seaColumn.js';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.js';
 import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.js';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.js';
 import { vegRandom } from './worldNoise.js';
-import { climateTable, CLIMATE_CHANNELS } from './farPalette.js';
+import { climateTable, hexLinear, CLIMATE_CHANNELS, FAR_BIOME } from './farPalette.js';
 import { pickBiome } from './biomeTable.js';
 import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.js';
 
@@ -52,7 +53,8 @@ const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.0
 const SRGB = new Uint8Array(4097).map((_, i) => byte(toSrgb(i / 4096)));
 const half = THREE.DataUtils.toHalfFloat;
 
-const SAND = 4;
+const SAND = 4, STONE = 3;
+const BEACH = hexLinear(FAR_BIOME.desert.ground);
 const ROOM = Math.PI * ROOM_MOST * ROOM_MOST;
 /** A crown's radius from above, metres: a broad tree's, a pine's. */
 const CROWN_R = 4.1, CONIFER_R = 2.3;
@@ -67,20 +69,22 @@ const climate = new Float32Array(CLIMATE_CHANNELS);
  */
 export function farPoint(noise2D, x, z, cell, out) {
   table ??= climateTable();
-  const { continent, moisture, temperature, n, baseHeight, river } = computeHeight(noise2D, x, z);
+  const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, x, z);
   let h = (continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight) + 0.5;
   if (river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, cell * 0.55)) h = Math.min(h, RIVER_BED_Y + 1);
   table.sample(temperature, moisture, continent, climate);
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
+  // The pirate sea says what its own ground is made of (sea/seaColumn.js).
+  if (block === SAND) [out.r, out.g, out.b] = BEACH;
   const cap = smooth(-9, 9, h - wanderedLine(SNOW_LINE, n));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
-  out.bare = smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
+  out.bare = block === STONE ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
   out.conifer = climate[5];
   const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
-  if (grows > 0 && y > SEA_LEVEL && cap < 1) {
+  if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
     out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
   }

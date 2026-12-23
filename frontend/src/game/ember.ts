@@ -33,9 +33,9 @@ export function canAfford(ember: number, cost: number) {
   return clampEmber(ember) >= cost;
 }
 
-/** What a player kill of `mobType` pays: its bank by day, nothing at night. */
+/** What a player kill of `mobType` pays: its bank by day, half of it at night, so a long night's fighting brings its powers back. */
 export function emberForKill(mobType: string, isDay: boolean) {
-  return isDay ? bankForKill(mobType) : 0;
+  return isDay ? bankForKill(mobType) : Math.ceil(bankForKill(mobType) / 2);
 }
 
 export function emberForPlace(isDay: boolean) {
