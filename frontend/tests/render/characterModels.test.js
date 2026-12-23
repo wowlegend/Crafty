@@ -16,16 +16,9 @@ import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
-const FOLK = ['wave', 'work'];
 const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
-// Each sculpted model: where its kind stands (a hub neighbour at its ground + 0.5, a mob 0.6), how tall it is and what it does.
+// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does.
 const CAST = [
-  { name: 'hub-smith', foot: -0.5, tall: [2.0, 2.6], clips: ['idle', 'walk', ...FOLK] },
-  { name: 'hub-merchant', foot: -0.5, tall: [2.0, 2.6], clips: ['idle', 'walk', ...FOLK] },
-  { name: 'hub-guide', foot: -0.5, tall: [2.0, 2.9], clips: ['idle', 'walk', ...FOLK] },
-  { name: 'hub-healer', foot: -0.5, tall: [1.8, 2.4], clips: ['idle', 'walk', ...FOLK] },
-  { name: 'mob-settler-a', foot: -0.6, tall: [2.0, 2.6], clips: ['idle', 'walk', 'run', 'wave', 'hit', 'death'] },
-  { name: 'mob-settler-b', foot: -0.6, tall: [2.0, 2.6], clips: ['idle', 'walk', 'run', 'wave', 'hit', 'death'] },
   { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
   { name: 'mob-bonepicker', foot: -0.6, tall: [2.3, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
   { name: 'mob-emberhusk', foot: -0.6, tall: [2.2, 3.0], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
@@ -168,7 +161,7 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
 
   it('loops without a seam', async () => {
     const gltf = await parse(name);
-    for (const clip of gltf.animations.filter((a) => ['idle', 'walk', 'run', 'work'].includes(a.name))) {
+    for (const clip of gltf.animations.filter((a) => ['idle', 'walk', 'run'].includes(a.name))) {
       for (const track of clip.tracks) {
         const size = track.getValueSize();
         const v = track.values;
@@ -230,7 +223,7 @@ describe('loading', () => {
 
 describe('a body', () => {
   it('owns its bones: posing one leaves another alone', async () => {
-    const gltf = await parse('hub-smith');
+    const gltf = await parse('mob-bonepicker');
     const a = makeCharacterInstance(gltf);
     const b = makeCharacterInstance(gltf);
     stepCharacter(b, 0, 0);
@@ -261,7 +254,7 @@ describe('a body', () => {
   });
 
   it('turns its head to what it watches, gives up on what is behind it, and does not wind up over time', async () => {
-    const inst = makeCharacterInstance(await parse('mob-settler-a'));
+    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
     const facing = () => { inst.root.updateWorldMatrix(true, true); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(bone(inst, 'head').getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(v.x, v.z); };
     const watch = (to, s) => { for (let i = 0; i < s * 60; i++) { stepCharacter(inst, 0, 0); lookAt(inst, 1 / 60, to); } return facing(); };
     const ahead = watch(null, 1);
@@ -272,7 +265,7 @@ describe('a body', () => {
   });
 
   it('loose parts trail a moving body, settle when it stops, and never stretch', async () => {
-    const inst = makeCharacterInstance(await parse('hub-smith'));
+    const inst = makeCharacterInstance(await parse('mob-bonepicker'));
     expect(inst.springs.length).toBeGreaterThan(2);
     const s = inst.springs[0];
     const skeleton = inst.meshes[0].mesh.skeleton, i = skeleton.bones.indexOf(s.bone), still = new THREE.Matrix4(), at = () => inst.flat.worldOf(skeleton, i, still, new THREE.Matrix4());

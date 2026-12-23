@@ -12,6 +12,7 @@ const NIGHT_MOBS = 20;
 const STORM_MOBS = 10;
 /** The wave whose crowd is the most of the first nine that stand at once, with the ground splitting under the player. */
 const RIFT_WAVE = 6;
+const STORM_KEY = 'Digit3';
 const DAY = 0.2, NIGHT = 0.75;
 
 const stand = (p, position, { cycle = DAY, heading = 0, pitch = 0 } = {}) => p.page.evaluate((o) => {
@@ -90,41 +91,43 @@ export const SCENES = {
     leave: letGo,
   },
 
-  /** Storm, thrown as fast as a player can: the quick spell, and the great one where the game has it (held, then let go). */
+  /** Storm, thrown as fast as a player can: the quick spell, and the great one (its key held, then let go). */
   storm: {
     async enter(p) {
       await stand(p, SQUARE, { pitch: -5 });
       await delay(1500);
       const spawned = await surround(p, STORM_MOBS, true);
-      await keepUp(p);
-      await p.page.keyboard.press('Digit3');
-      const spell = await p.page.evaluate(() => window.useGameStore.getState().activeSpell);
-      if (spell !== 'lightning') throw new CouldNotMeasure(`the storm's key left ${spell} in hand`);
       if (!spawned) throw new CouldNotMeasure('no hostile could be stood round the player');
+      // A new player has fire alone: the storm comes at level 3.
+      await p.page.evaluate(() => { const { runeBook } = window.useGameStore.getState(); window.__ppBook = runeBook; if (runeBook) window.useGameStore.setState({ runeBook: { ...runeBook, open: ['fire', 'frost', 'storm', 'void'] } }); });
+      await keepUp(p);
       await this.act(p);
       // Mana is spent by a cast alone, and keepUp gives it back ten times a second: read it across one press.
       let spent = false;
       for (let i = 0; i < 5 && !spent; i++) {
         await p.page.evaluate(() => { clearInterval(window.__ppKeep); window.__ppKeep = undefined; });
         const from = await p.page.evaluate(() => window.useGameStore.getState().mana);
-        await p.page.keyboard.press('KeyF', { delay: 60 });
+        await p.page.keyboard.press(STORM_KEY, { delay: 60 });
         await delay(120);
         spent = (await p.page.evaluate(() => window.useGameStore.getState().mana)) < from;
         await keepUp(p);
         await delay(400);
       }
-      if (!spent) throw new CouldNotMeasure(`no storm was cast: a press of F spent no mana`);
+      if (!spent) throw new CouldNotMeasure('no storm was cast: a press of its key spent no mana');
       return { spawned };
     },
     async act(p) {
       await aim(p);
-      await p.page.keyboard.press('KeyF', { delay: 60 });
+      await p.page.keyboard.press(STORM_KEY, { delay: 60 });
       await delay(340);
       await aim(p);
-      await p.page.keyboard.press('KeyF', { delay: 420 });
+      await p.page.keyboard.press(STORM_KEY, { delay: 420 });
       await delay(340);
     },
-    leave: letGo,
+    async leave(p) {
+      await p.page.evaluate(() => { if (window.__ppBook) window.useGameStore.setState({ runeBook: window.__ppBook }); });
+      await letGo(p);
+    },
   },
 
   /** The Ember Rift in its sixth wave: the island in the sky, its crowd, the powers offered, the ground splitting. */

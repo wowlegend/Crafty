@@ -11,7 +11,7 @@ from scipy.interpolate import PchipInterpolator
 import matter
 from _coil import BLUSH, HOT, MOUTH, bolt, eyelids, eyes, turn
 from build import Character
-from merchant import Made
+from _made import Made
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
 from sdf import Prim, Shell, V, ball, bezier, cone, curve, ell, noise, rot, srgb
 

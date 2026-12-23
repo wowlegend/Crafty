@@ -30,7 +30,7 @@ export const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
 // The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
-const FOLK_CLIPS = ['wave', 'work', 'joy', 'howl'] as const;
+const FOLK_CLIPS = ['joy', 'howl'] as const;
 type CombatClip = typeof COMBAT_CLIPS[number];
 type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
