@@ -291,6 +291,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   if (reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
+  if (mobs[0] && s.last !== false) GameMethods.blowLanded?.(mobs[0]);
   if (h && s.last !== false && wornPower(store, 'echo')) {
     const { x, y, z } = _from;
     setTimeout(() => { show('quake', 420, { x, y: y - 0.8, z, r: 5.5, color: '#D9B8FF', seed: 0.2 }); store.playSpatialSound?.('tideBell', [x, y, z], 1.5, 25); }, 400);

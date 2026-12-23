@@ -7,6 +7,7 @@ import { missionSites, toLocal, MISSION_SITES } from './sites.js';
 import { bellPlan } from './bell/plan.js';
 import { mirrorPlan } from './mirror/plan.js';
 import { towerPlan } from './tower/plan.ts';
+import { riftMadeAt, stampRift } from './rift/site.ts';
 
 /** Each mission's rooms, by id. */
 const PLANS = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
@@ -56,6 +57,7 @@ export function stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt) {
       }
     }
   }
+  stampRift(blocks, cx, cz, terrainPass, noise2D, landAt, voxelIndex);
 }
 
 function columnTouched(plan, x, z) {
@@ -66,6 +68,8 @@ function columnTouched(plan, x, z) {
 /** What a mission made of a cell: 'stone', 'crack' or 'soft' (blueprint.js wardOf), 'air' where it carved the cell out, or
  *  null where the ground is the world's. */
 export function madeAt(noise2D, landAt, wx, y, wz) {
+  const rift = riftMadeAt(noise2D, landAt, wx, y, wz);
+  if (rift !== null) return rift === AIR ? 'air' : wardOf(rift);
   const sites = missionSites(noise2D, landAt);
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
