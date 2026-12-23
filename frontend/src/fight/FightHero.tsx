@@ -31,6 +31,9 @@ import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
+import { onThud, thud } from './thuds.ts';
+import { bodySizeOf, slams } from '../game/mobSlide.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { drawnBody } from './seen.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { groundAt } from '../motion/ground.ts';
@@ -90,6 +93,25 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
   }), [fx]);
+
+  // What comes down heavily throws up the ground, and who stands near feels it.
+  useEffect(() => onThud(({ at, weight, wall, loud }) => {
+    fx.thud(at, weight, wall);
+    const { me } = playerFight, near = Math.max(0, 1 - Math.hypot(at.x - me.x, at.z - me.z) / 9), force = Math.max(1, Math.min(5, Math.round(1.4 + weight * 1.3))) as 1 | 2 | 3 | 4 | 5;
+    if (loud) { if (wall) fightLine.hear?.wall(force, [at.x, at.y, at.z]); else fightLine.hear?.fall(force, [at.x, at.y, at.z]); }
+    if (near && weight > 0.7) playerFight.shake.quake(0.3 * weight * near);
+  }), [fx]);
+  // A wall is as hard as a blow: whoever is thrown against one is hurt by it, and stands there dazed.
+  useEffect(() => {
+    slams.hear = (e, left, way) => {
+      const h = bodySizeOf(e)[1], at = { x: e.position.x + way.x * 0.4, y: e.position.y - 0.55 + h * 0.6, z: e.position.z + way.z * 0.4 };
+      thud({ at, weight: Math.min(2.6, 0.7 + left * 0.7), wall: { x: -way.x, y: 0, z: -way.z }, loud: true });
+      if (!(e.health > 0) || e.remote) return;
+      e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1100);
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(e.maxHealth * Math.min(0.14, 0.05 + left * 0.05))), 'physical', 'player-blade', false);
+    };
+    return () => { slams.hear = null; };
+  }, []);
 
   useEffect(() => registerTestHook('readFight', () => {
     const { me } = playerFight, { move } = me;
