@@ -4,9 +4,12 @@ name: perf (real GPU)
 # macos-26). frontend/scripts/perf/play-perf.mjs measures; nothing here judges, so it is not a required check. The
 # numbers are the job's log, since a cloud session can read a log and not an artifact. A paravirtual GPU on three cores
 # is slower than a player's machine: read a change against the run before it, not against 60 frames a second.
+#
+# Only the speed work's branch runs it by itself: these runners are few, and the landings' full suite and the look frames
+# wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
 
@@ -56,11 +59,16 @@ jobs:
           (cd ../../base/frontend && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir)
       - name: Load, walk, night and stream, the two builds in turn
         if: matrix.what == 'numbers'
+        # Each goes on whatever the one before it did, and the builds' load drains first.
+        shell: bash --noprofile --norc {0}
         run: |
+          sleep 40; uptime
           node scripts/perf/play-perf.mjs --tier high --label head
           node scripts/perf/play-perf.mjs --tier high --label base --build build-base
           node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label head
           node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label base --build build-base
       - name: Which functions the main thread's time goes to
         if: matrix.what == 'profile'
-        run: node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head
+        run: |
+          sleep 40; uptime
+          node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head

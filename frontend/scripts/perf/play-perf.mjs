@@ -106,6 +106,8 @@ function instrument() {
     const s = window.useGameStore?.getState?.();
     if (s) {
       mark('scriptsRan');
+      if (document.querySelector('canvas')) mark('canvas');
+      if (s.getGeneratedChunks?.().size) mark('firstLand');
       if (s.isSpawnChunkLoaded) mark('worldBuilt');
     }
     if (!('playable' in P.marks) || !('viewFull' in P.marks)) native(watch);
@@ -166,6 +168,9 @@ async function measureLoad(browser, url) {
     await page.waitForFunction(() => 'worldBuilt' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
     await delay(150);
     await page.evaluate(standInPointerLock);
+    // A headless page refuses the game's own ask for the pointer, some time later on a slow machine, and the refusal drops
+    // the input gate: say it is locked again until the player moves.
+    await page.evaluate(() => { const say = () => { if ('playable' in window.__pp.marks) return; document.dispatchEvent(new Event('pointerlockchange')); setTimeout(say, 200); }; say(); });
     await page.keyboard.down('KeyW');
     try { await page.waitForFunction(() => 'playable' in window.__pp.marks, null, { timeout: 25000, polling: 50 }); } catch {
       const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.titleCovering, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
@@ -185,7 +190,7 @@ async function measureLoad(browser, url) {
     const ms = (v) => (v == null ? null : Math.round(v));
     const longTo = (t) => Math.round(r.long.filter(([s]) => s < t).reduce((a, [, d]) => a + d, 0));
     return {
-      firstPaintMs: ms(r.fcp), scriptsRanMs: ms(r.marks.scriptsRan), startButtonMs: ms(r.marks.start), worldBuiltMs: ms(r.marks.worldBuilt), playableMs: ms(r.marks.playable),
+      firstPaintMs: ms(r.fcp), scriptsRanMs: ms(r.marks.scriptsRan), startButtonMs: ms(r.marks.start), canvasMs: ms(r.marks.canvas), firstLandMs: ms(r.marks.firstLand), worldBuiltMs: ms(r.marks.worldBuilt), playableMs: ms(r.marks.playable),
       viewFullMs: ms(r.marks.viewFull), chunks: count, longTasksToPlayableMs: longTo(r.marks.playable), longestTaskMs: Math.round(Math.max(0, ...r.long.map(([, d]) => d))),
       kbToStart: Math.round(atStart.bytes / 1024), kbToPlayable: Math.round(atPlay.bytes / 1024), filesToPlayable: atPlay.files, tier: (await page.evaluate(viewReading)).tier,
     };
@@ -229,6 +234,26 @@ async function scene(p, seconds, { profile = false } = {}) {
   return out;
 }
 
+/** What one frame asks of the GPU, over about a second, apart from the timed scene because counting costs time too. */
+async function census(page) {
+  return page.evaluate(async () => {
+    if (!window.GPURenderPassEncoder) return null;
+    const n = { passes: 0, draws: 0, writes: 0, writeKB: 0, bundles: 0 };
+    const undo = [];
+    const wrap = (proto, name, count) => { const f = proto[name]; proto[name] = function counted(...a) { count(a); return f.apply(this, a); }; undo.push(() => { proto[name] = f; }); };
+    wrap(GPURenderPassEncoder.prototype, 'draw', () => { n.draws += 1; });
+    wrap(GPURenderPassEncoder.prototype, 'drawIndexed', () => { n.draws += 1; });
+    wrap(GPURenderPassEncoder.prototype, 'executeBundles', () => { n.bundles += 1; });
+    wrap(GPUCommandEncoder.prototype, 'beginRenderPass', () => { n.passes += 1; });
+    wrap(GPUQueue.prototype, 'writeBuffer', (a) => { n.writes += 1; n.writeKB += (a[4] ?? a[2]?.byteLength ?? 0) / 1024; });
+    let frames = 0;
+    const t0 = performance.now();
+    await new Promise((done) => { const tick = () => { frames += 1; if (performance.now() - t0 > 1200 && frames > 20) done(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    undo.forEach((f) => f());
+    return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, +(v / frames).toFixed(1)]));
+  });
+}
+
 async function measurePlay(browser, url, report) {
   const p = await openPlay(browser, url);
   const profile = has('--profile');
@@ -238,6 +263,7 @@ async function measurePlay(browser, url, report) {
       await p.page.evaluate(() => { window.__craftyLookbook.clearHostiles({ radius: 200 }); window.__craftyLookbook.look({ heading: 0, pitch: 0 }); });
       await p.page.keyboard.down('KeyW');
       report.walk = await scene(p, SCENE_S, { profile });
+      report.walk.perFrame = await census(p.page);
       await p.page.keyboard.up('KeyW');
       report.walk.end = (await p.page.evaluate(viewReading)).at;
     }
@@ -262,6 +288,7 @@ async function measurePlay(browser, url, report) {
       }, { want: NIGHT_MOBS });
       await delay(3000);
       report.night = { spawned: n, ...(await scene(p, SCENE_S, { profile })) };
+      report.night.perFrame = await census(p.page);
       report.night.mobsAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
       report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
     }
@@ -296,10 +323,12 @@ async function main() {
     if (classifyRenderer(report.gpu.webgl ?? '') !== 'hardware' && !has('--allow-software')) throw new CouldNotMeasure(`no hardware renderer (${JSON.stringify(report.gpu)})`);
     if (ONLY.has('load')) {
       const runs = [];
-      for (let i = 0; i < Number(arg('--loads', '3')); i++) runs.push(await measureLoad(browser, host.url));
+      for (let i = 0; i < Number(arg('--loads', '3')); i++) {
+        try { runs.push(await measureLoad(browser, host.url)); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
+      }
       runs.sort((a, b) => a.playableMs - b.playableMs);
-      report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
-      console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
+      if (runs.length) report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
+      if (runs.length) console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
     }
     if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
