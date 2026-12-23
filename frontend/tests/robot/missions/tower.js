@@ -24,11 +24,17 @@ export const tower = missionLeg('tower', {
     await turn('great');
     // The attic's hole, the library, its plate from under the gallery.
     await go(-3.5, 0.5); await p.seconds(1.5);
-    await go(-4, -1.2); await go(-3, -3.4);
-    if (Math.abs(feet().n - plan.GALLERY.n[1]) < 0.4) { await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4); }
-    await turn('l1');
-    await go(plan.PLATE.x, plan.PLATE.z, { within: 0.6 });
-    await p.until(() => s.record().library, 3, 'the library\'s plate to go down');
+    // A turn in the wrong place comes down in the thorns, and back by the other glass: anyone may need a second go.
+    for (let i = 0; i < 4 && !s.record().library; i++) {
+      await go(0.8, 0.5); await go(0.6, 1); await go(-3, -1.2); await go(-3, -3.4, { within: 0.5 });
+      await turn('l1');
+      if (Math.abs(feet().n - plan.PLATE.n) < 0.5) { await go(plan.PLATE.x, plan.PLATE.z, { within: 0.5 }); await p.seconds(1); }
+      if (s.record().library) break;
+      p.log(`turned the library from the wrong place: ${JSON.stringify(feet())}`);
+      await p.seconds(4);
+      await turn('l3');
+    }
+    await p.until(() => s.record().library, 1, 'the library\'s plate to go down');
     await go(-4.4, 1.8);
     await turn('l2');
     await go(0.5, 4.5); await p.seconds(2);
