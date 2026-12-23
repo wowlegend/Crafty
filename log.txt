@@ -1,0 +1,7 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (27 s played in 5 s) {"weapon":"Tidepiercer"} {"steps":805,"swings":18,"casts":8,"dodges":1,"roars":1,"jumps":1,"metres":102}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":55,"metres":18}
+ok   mine and forge (9 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":286,"metres":51}
+ok   watchtower (7 s played in 1 s) {"metres":31,"steps":61,"health":245} {"steps":212,"metres":65}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.2 min
