@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { VOICES, makeNoise } from './audio/synthVoices';
+import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
 import { createMasterBus } from './audio/masterBus';
 import { setAudioBridge } from './audio/audioBridge';
 import { audioGain } from './game/audioSettings';
@@ -21,7 +22,7 @@ const SoundContext = createContext();
 // Voices a lazy chunk adds after boot (the night's, W3-A S1), kept so a bank built later holds them too, and the bank of
 // the mounted provider, which takes one at once.
 const addedVoices = {};
-let liveBank = null; // { ctx, sounds } while a provider with a context is mounted
+let liveBank = null; // { hold } while a provider with a context is mounted
 
 /**
  * Add `voices` ({ name: (ctx) => AudioBuffer }) to the sound bank, for playSound and the spatial voices. A name the bank
@@ -32,7 +33,7 @@ export function registerVoices(voices) {
   for (const [name, make] of Object.entries(voices)) {
     if (name in VOICES || name in addedVoices) continue;
     addedVoices[name] = make;
-    if (liveBank) liveBank.sounds[name] = make(liveBank.ctx);
+    if (liveBank) liveBank.hold(name, make);
     added.push(name);
   }
   return added;
@@ -469,9 +470,17 @@ export const SoundProvider = ({ children }) => {
       console.warn('Web Audio API not supported:', error);
     }
 
-    // Generate procedural sounds
     generateSounds();
-    const bank = audioContext.current ? { ctx: audioContext.current, sounds: sounds.current } : null;
+    const ctx = audioContext.current;
+    const voices = sounds.current;
+    let stopMaking = ctx ? makeVoicesWhenIdle(voices) : () => {};
+    const bank = ctx ? {
+      hold: (name, make) => {
+        holdVoice(voices, name, make, ctx);
+        stopMaking();
+        stopMaking = makeVoicesWhenIdle(voices);
+      },
+    } : null;
     liveBank = bank;
     // W4-T9b: publish the shared ctx + master-bus input so the WeatherSystem can route its storm bed
     // through the same limiter (null-safe: getMasterBus() returns null if the ctx failed to init).
@@ -483,6 +492,7 @@ export const SoundProvider = ({ children }) => {
     const uninstallRecovery = installAudioRecovery(() => audioContext.current);
     return () => {
       uninstallRecovery?.();
+      stopMaking();
       if (liveBank === bank) liveBank = null;
     };
   }, []);
@@ -510,7 +520,7 @@ export const SoundProvider = ({ children }) => {
     if (!audioContext.current) return;
     // S3-M1: the voice bank lives in audio/synthVoices.js — one registry, one loop — with any a chunk has added.
     for (const [name, make] of [...Object.entries(VOICES), ...Object.entries(addedVoices)]) {
-      sounds.current[name] = make(audioContext.current);
+      holdVoice(sounds.current, name, make, audioContext.current);
     }
   };
 

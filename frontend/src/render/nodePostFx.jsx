@@ -15,11 +15,12 @@ import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
-import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
+import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.js';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
+import { compileWorld, createWarmGate } from './warmWorld.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -479,7 +480,9 @@ function NodePostChain({ sun, budgetDpr }) {
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
-    return { ...c, pipeline };
+    // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
+    const warm = gl.compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
+    return { ...c, pipeline, warm };
   });
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
@@ -501,7 +504,7 @@ function NodePostChain({ sun, budgetDpr }) {
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
-    chain.pipeline.render();
+    if (!chain.warm?.hold(st.titleCovering)) chain.pipeline.render();
   }, 1);
   return null;
 }

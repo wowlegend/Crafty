@@ -21,6 +21,8 @@ import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 // Not covered: a real finger (the gear tap is tests/e2e/touch-controls.spec.js).
 
 const seen = { showStats: undefined };
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
