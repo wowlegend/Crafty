@@ -157,7 +157,10 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
       if (wet(e, now)) { e.wetUntil = 0; steam(e, w, by, 0.9 * Math.min(1, amount), 2.4); return 'steam'; }
       e.chill = 0;
       if (charged(e, now)) { blast(e, w, by); return 'blast'; }
-      if (burning(e, now)) { if (holds(e.burnUntil, now)) e.burnUntil = now + BURN_MS; return null; }
+      if (burning(e, now)) {
+        if (holds(e.burnUntil, now)) { e.burnUntil = now + BURN_MS; if ((e.burnBy ?? 'world') === 'world') e.burnBy = by; }
+        return null;
+      }
       if (!fill(e, el, amount, now)) return null;
       begin(e, w, now, el);
       e.burnUntil = now + BURN_MS;
@@ -318,6 +321,7 @@ export function smoulder(e: Mob, w: World, dt: number) {
   const now = w.now();
   // A friend's fire wounds on the friend's screen, and the world's where the monster is run.
   if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
-  // Rule one, on legs: what burns lights what it brushes against.
-  if (burning(e, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
+  // Rule one, on legs: what burns lights what it brushes against. An Emberhusk's own fire does not: it burnt its pack to death on the way to
+  // the player, who was paid nothing for it.
+  if (holds(e.burnUntil, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
 }

@@ -130,7 +130,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       runDue();
       keep.current.smoulder += dt;
       if (keep.current.smoulder > 0.2) {
-        for (const e of [...mobsQuery.entities]) if (alight(e, now) || e.type === 'emberhusk') smoulder(e, world, keep.current.smoulder);
+        for (const e of [...mobsQuery.entities]) if (alight(e, now)) smoulder(e, world, keep.current.smoulder);
         keep.current.smoulder = 0;
       }
       keep.current.sky += dt;
