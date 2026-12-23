@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [tear]
+        what: [laptop, phone, tablet, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -112,20 +112,18 @@ jobs:
       - run: npm run build
       - shell: bash --noprofile --norc {0}
         run: |
-          mkdir -p ../vista-out; [ ${{ matrix.what }} = tear ] || sleep 45; uptime
-          places=field,open,jungle,lane; ways='thick grass,points 0.67,thick grass and points 0.67'
-          if [ ${{ matrix.what }} = tear ]; then
-            node scripts/vista/tree-check.mjs ../vista-out
-          elif [ ${{ matrix.what }} = passes ]; then
-            node scripts/perf/card-parts.mjs --by-pass --screens phone --tiers med --places field,night --rounds 3
-            node scripts/perf/card-parts.mjs --by-pass --screens laptop --tiers high --places field --rounds 2
-          elif [ ${{ matrix.what }} = cost ]; then
-            node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places --rounds 2 --cases "$ways"
-            node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places --rounds 2 --cases "$ways"
-          else
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases "$ways" --screens laptop --tiers high --places $places
-            node scripts/perf/card-parts.mjs --shots ../vista-out --cases "$ways" --screens phone --tiers med --places $places
-          fi
+          mkdir -p ../vista-out; what=${{ matrix.what }}; [ $what = tear ] || sleep 45; uptime
+          places=field,open,jungle,lane
+          case $what in
+            tear) node scripts/vista/tree-check.mjs ../vista-out ;;
+            passes) node scripts/perf/card-parts.mjs --by-pass --screens phone,laptop --tiers med,high --places field --rounds 3 ;;
+            laptop) node scripts/perf/card-parts.mjs --screens laptop --tiers high --places $places,night --rounds 2 --cases 'all points,textures as they come,thick grass' ;;
+            phone) node scripts/perf/card-parts.mjs --screens phone --tiers med --places $places,night --rounds 3 --cases 'textures as they come,thick grass' ;;
+            tablet) node scripts/perf/card-parts.mjs --screens tablet --tiers med,high --places field,lane,night --rounds 2 --cases 'all points,thick grass' ;;
+            shots)
+              node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'all points,thick grass' --screens laptop --tiers high --places $places,fight
+              node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'thick grass' --screens phone --tiers med --places $places ;;
+          esac
           uptime
       - name: Publish the pictures
         if: always() && (matrix.what == 'shots' || matrix.what == 'tear')

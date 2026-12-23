@@ -61,6 +61,8 @@ export class WorldAndHandsPassNode extends PassNode {
   viewmodel: Viewmodel;
   /** The bodies drawn a kind at a time. */
   crowd: Crowd;
+  /** Of its points, how many are shaded: who is near is told by the picture's size, and not by this. */
+  share = 1;
   /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
   handDraws = 0;
   /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
@@ -91,7 +93,7 @@ export class WorldAndHandsPassNode extends PassNode {
     world.matrixWorldAutoUpdate = false;
     // three brings the camera up to date as it draws, which is too late for who is in its view.
     if (this.camera.parent === null) this.camera.updateMatrixWorld();
-    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale());
+    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale() / Math.sqrt(this.share));
     const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
@@ -580,7 +582,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const whole = budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1, { width, height } = state.gl.domElement;
     const share = pointsShare() ?? shadedShare(width * height * whole * whole), scale = whole * Math.sqrt(share);
     applyRenderScale(chain, scale);
-    if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
+    chain.world.share = share;
+    if (chain.crispness) chain.crispness.value = (1 - scale) * CRISP;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass

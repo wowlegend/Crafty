@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { TIERS } from '../../src/render/quality.js';
 import {
-  pixelBudgetDpr, usePixelBudgetDpr, CAPTURE_DPR_CAP, upscaledDpr, renderScaleFor, UPSCALE, UPSCALE_DPR_CAP,
+  pixelBudgetDpr, usePixelBudgetDpr, CAPTURE_DPR_CAP, upscaledDpr, renderScaleFor, shadedShare, UPSCALE, UPSCALE_DPR_CAP,
 } from '../../src/render/pixelBudget.js';
 
 /**
@@ -139,6 +139,13 @@ describe('upscaledDpr and renderScaleFor — a sharper canvas, the same shaded p
         expect(scale, `${name} ${tier} scale`).toBeLessThanOrEqual(1);
       }
     }
+  });
+
+  it('a big frame shades two thirds of its points, a phone\'s all of them', () => {
+    expect(shadedShare(4.2e6)).toBe(0.67);
+    expect(shadedShare(2.2e6)).toBeCloseTo(0.864, 2);
+    expect(shadedShare(956 * 440 * 1.5 ** 2)).toBe(1);
+    expect(shadedShare(0)).toBe(1);
   });
 
   it('renderScaleFor never upscales past 1: a canvas below the budget (capture, the perf probe) shades it all', () => {

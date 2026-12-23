@@ -69,7 +69,6 @@ export async function createWebGPURenderer(defaults: object, options: object) {
     quicken(renderer);
     drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
     installPictureLoader();
-    installSharpTextures(renderer);
   }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
@@ -104,6 +103,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
 function quicken(renderer: WebGPURenderer) {
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
+  installSharpTextures(renderer);
 }
 
 /** A new device under a renderer that lost its own. False when the browser gives none. */
