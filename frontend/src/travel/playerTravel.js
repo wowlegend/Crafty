@@ -12,7 +12,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.js';
 import { updraftAt } from './updrafts.js';
 import { takePress } from '../input/inputState.js';
-import { stepTravel, noteKite, noteHook } from './travel.js';
+import { stepTravel, noteKite, noteHook, hookCue } from './travel.js';
 import { HOOK, AIM_RINGS } from './hook.js';
 
 const FEET_M = 0.9; // the base capsule's half height
@@ -58,14 +58,24 @@ export function aimHook(now, rings = AIM_RINGS) {
   return null;
 }
 
+const HOLD_EVERY_S = 0.2;
+/** Keep `a` on what it bit; false once that is gone: the body removed, or the wall dug out from behind the claw. */
 function followAnchor(a) {
-  if (!a.on || !a.on.isValid()) return;
+  if (!a.on) {
+    a.look = (a.look ?? 0) + frame.dt;
+    if (a.look < HOLD_EVERY_S) return true;
+    a.look = 0;
+    _p.set(a.x + a.nx * 0.4, a.y + a.ny * 0.4, a.z + a.nz * 0.4);
+    return !!cast(now_, _p, _dir.set(-a.nx, -a.ny, -a.nz), 1.2);
+  }
+  if (!a.on.isValid()) return false;
   const t = a.on.translation(), r = a.on.rotation();
   _q.set(r.x, r.y, r.z, r.w);
   _p.copy(a.local).applyQuaternion(_q);
   a.x = t.x + _p.x; a.y = t.y + _p.y; a.z = t.z + _p.z;
   _p.copy(a.face).applyQuaternion(_q);
   a.nx = _p.x; a.ny = _p.y; a.nz = _p.z;
+  return true;
 }
 
 const LEDGE_UP_M = 2.6;
@@ -82,12 +92,11 @@ function edgeAt(now, a) {
   return over.y - top.timeOfImpact - (now.pos.y - FEET_M);
 }
 
-/** Where a hook thrown now would bite, for the mark the player sees; `on` while there is somewhere worth going. */
-export const hookCue = { on: false, x: 0, y: 0, z: 0, d: 0 };
 const CUE_EVERY_S = 0.1, CUE_UP_M = 1.5, CUE_FAR_M = 5;
 let cueWait = 0;
-function cueHook(tr, now, owned) {
-  if (!owned || !now.live || tr.next || tr.mode === 'haul') { hookCue.on = false; cueWait = 0; return; }
+/** `able`: the player owns a hook and has the hands to throw it. */
+function cueHook(tr, now, able) {
+  if (!able || !now.live || tr.next || tr.mode === 'haul') { hookCue.on = false; cueWait = 0; return; }
   cueWait -= now.dt;
   if (cueWait > 0) return;
   cueWait = CUE_EVERY_S;
@@ -120,12 +129,14 @@ const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', a
 export function travelPlayer(tr, now) {
   const kite = hasPower('glider'), hook = hasPower('hook');
   const { pos, camera, input } = now;
-  cueHook(tr, now, hook);
   const press = noteKite(tr, input.kite, takePress('kite'));
   const thrown = noteHook(tr, input.hook, takePress('hook'));
+  if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
-  if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
   const s = useGameStore.getState();
+  const own = !s.beastFormActive && !s.beastCharging;
+  cueHook(tr, now, hook && own);
+  if (!tr.mode && !tr.guard && !tr.next && !(kite && press) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;
@@ -135,7 +146,6 @@ export function travelPlayer(tr, now) {
   frame.jumped = now.jumped;
   frame.pos = pos;
   frame.vel.x = now.vx; frame.vel.y = now.vy; frame.vel.z = now.vz;
-  const own = !s.beastFormActive && !s.beastCharging;
   frame.allowed = kite && own;
   frame.hookAllowed = hook && own;
   camera.rotation.order = 'YXZ';

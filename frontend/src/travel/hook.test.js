@@ -35,14 +35,15 @@ describe('the hook', () => {
     biteHook(h, { x: 0, y: 0, z: 0 });
     const p = { x: 0, y: 10, z: 10 };
     let far = 0, crossed = false;
-    for (let i = 0; i < 180; i++) {
-      stepHaul(h, p, { back: true }, 1 / 60);
+    for (let i = 0; i < 300; i++) { // longer than a haul may last
+      stepHaul(h, p, {}, 1 / 60, true);
       p.x += h.vel.x / 60; p.y += h.vel.y / 60; p.z += h.vel.z / 60;
       far = Math.max(far, Math.hypot(p.x, p.y - 20, p.z));
       crossed ||= p.z < -4;
     }
     expect(far).toBeLessThan(15.5);
     expect(crossed).toBe(true);
+    expect(stepHaul(h, p, {}, 1 / 60)).toBe('haul');
   });
   it('the hop over an edge clears it, with a little to spare', () => {
     for (const rise of [0, 1, 2.4]) {
