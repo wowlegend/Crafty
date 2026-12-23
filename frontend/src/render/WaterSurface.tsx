@@ -197,7 +197,8 @@ export function WaterSurface() {
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = renderDistanceFor(tier, useGameStore.getState().renderDistancePin) * 16;
-    const under = y < SEA_LEVEL - 0.05;
+    // As the body and the sound have it (Components.jsx): a cave, a room on the sea bed and a storm's trough are dry.
+    const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     if (depthsRef.current) depthsRef.current.visible = under;
     for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6]] as const) {
       const m = ref.current;

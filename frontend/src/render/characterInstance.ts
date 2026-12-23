@@ -10,6 +10,7 @@ import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { makeSprings, stepSprings, type SpringSpec } from './springBones.ts';
 import { makeRecorded, stepRecorded, type Fighter, type Recorded } from './recorded.ts';
+import { canCrawl, makeCrawling, stepCrawling, type Crawling } from './crawling.ts';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
 // and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.
@@ -177,6 +178,7 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion) : null,
+    crawling: canCrawl(root) ? makeCrawling(root) : null,
     root, meshes, mixer, idle, walk, run, combat, folk,
     head, neck, springs, moved, headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
@@ -242,6 +244,14 @@ export function stepRecordedCharacter(inst: CharacterInstance, recorded: Recorde
   for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
   const dead = stepRecorded(recorded, entity, dt, mps, now, wnow);
   inst.takenWeight = toward(inst.takenWeight, recorded.body.clip ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
+  return dead;
+}
+
+/** The same frame for what goes on six legs or eight (render/crawling.ts). `floorAt` finds its feet the ground. */
+export function stepCrawlingCharacter(inst: CharacterInstance, crawling: Crawling, entity: Fighter | null, dt: number, now: number, wnow: number, floorAt: Parameters<typeof stepCrawling>[5]) {
+  for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
+  const dead = stepCrawling(crawling, entity, dt, now, wnow, floorAt);
+  inst.takenWeight = toward(inst.takenWeight, crawling.busy ? 1 : 0, Math.min(1, dt * RELEASE_RATE));
   return dead;
 }
 

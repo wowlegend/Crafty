@@ -51,18 +51,22 @@ export const HELD_REST: Readonly<Record<'weapon' | 'wand', Rest>> = Object.freez
 
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
- * in the boot chunk: they arrive while the world is still building.
+ * in the boot chunk: they arrive while the world is still building. A hand stays on for the whole session, so nothing else
+ * would ask again for one that failed: it is asked for until it comes.
  */
 export function useHeldModel(url: string) {
   const [model, setModel] = useState<{ kit: typeof import('./handModel.tsx'); gltf: GLTF; url: string } | null>(null);
   useEffect(() => {
-    let live = true;
-    if (url) {
-      import('./handModel.tsx')
-        .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
-        .catch((err) => console.warn(`[hands] ${url} did not load`, err));
-    }
-    return () => { live = false; };
+    if (!url) return undefined;
+    let live = true, again: ReturnType<typeof setTimeout> | undefined;
+    const load = (wait: number): Promise<void> => import('./handModel.tsx')
+      .then((kit) => kit.loadHeldModel(url).then((gltf) => { if (live) setModel({ kit, gltf, url }); }))
+      .catch((err) => {
+        console.warn(`[hands] ${url} did not load`, err);
+        if (live) again = setTimeout(() => load(Math.min(60000, wait * 2)), wait);
+      });
+    load(2000);
+    return () => { live = false; clearTimeout(again); };
   }, [url]);
   return model && model.url === url ? model : null;
 }
@@ -88,7 +92,7 @@ const ProceduralRibbonTrail = ({ handRef, side, cuts, isSwinging, blade }: { han
   useFrame((state) => {
     if (!handRef.current || !meshRef.current || !geomRef.current) return;
 
-    const time = state.clock.getElapsedTime();
+    const time = state.clock.elapsedTime;
 
     if (isSwinging && cuts.current === side) {
       _ribbonTip.set(0, blade.edge[1], HELD_REST.weapon.position[2]).applyMatrix4(handRef.current.matrix);
@@ -321,7 +325,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       const stillSweep = still?.kind === 'swing' ? slashSweep(still.step) : null;
       const swingElapsed = still?.kind === 'swing' && stillSweep ? still.t * stillSweep.durationS
         : still?.kind === 'cast' ? still.t * CAST_S
-          : attackStartTime.current > 0 ? (state.clock.getElapsedTime() - attackStartTime.current) - bite.current.held : 0;
+          : attackStartTime.current > 0 ? (state.clock.elapsedTime - attackStartTime.current) - bite.current.held : 0;
       // The blade stops in what it hits: while the blow freezes the world the swing waits with it.
       if (bite.current.start !== attackStartTime.current) { bite.current.start = attackStartTime.current; bite.current.held = 0; }
       else if (isWorldFrozen() && bite.current.held < 0.13) bite.current.held += realDelta(delta);

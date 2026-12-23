@@ -5,6 +5,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 export const MISSION_STRINGS = {
   en: {
     'mission.open': 'open the chest: Talk (G)',
+    'mission.byFriend': 'A friend won this for your world, and the reward is yours too.',
     'mission.new': 'A new adventure',
     'mend.done': 'What was broken is mended',
     'ring.1': 'One piece of the great ring is whole again',
@@ -29,6 +30,7 @@ export const MISSION_STRINGS = {
   },
   'zh-CN': {
     'mission.open': '打开宝箱：对话（G）',
+    'mission.byFriend': '朋友替你的世界赢下了这一关，奖励也有你一份。',
     'mission.new': '新的冒险',
     'mend.done': '破碎之处，重归完整',
     'ring.1': '巨环的一块已经复原',

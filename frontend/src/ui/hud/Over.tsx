@@ -1,11 +1,12 @@
 // The two screens that end a stretch of play: you fell, or you won.
 import React, { Suspense } from 'react';
 import { m } from 'framer-motion';
-import { useGameStore } from '../../store/useGameStore.jsx';
-import { useT } from '../../i18n/i18n.ts';
-import { Button } from '../primitives/index.ts';
-import { VictoryScreen } from '../panels/lazyPanels.ts';
-import { Flame } from '../title/Flame.tsx';
+import { useGameStore } from '../../store/useGameStore';
+import { useT } from '../../i18n/i18n.js';
+import { Button } from '../primitives/index.js';
+import { VictoryScreen } from '../panels/lazyPanels.js';
+import { Flame } from '../title/Flame.jsx';
+import { onTap } from '../../input/touchTap.ts';
 
 const Run = () => {
   const t = useT();
@@ -18,7 +19,8 @@ const Run = () => {
   );
 };
 
-/** The fire gone out: a cold flame with its last coal, and one way back. */
+/** The fire gone out: a cold flame with its last coal, and one way back, for a player whose other thumb is still on the
+ *  stick they fell with (input/touchTap.ts). */
 export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
   const t = useT();
   return (
@@ -32,7 +34,7 @@ export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
       <h1>{t('overlay.death')}</h1>
       <p>{t('overlay.deathLine')}</p>
       <Run />
-      <Button variant="primary" onClick={onRespawn} data-testid="death-respawn">{t('ui.respawn')}</Button>
+      <Button variant="primary" {...onTap(onRespawn)} data-testid="death-respawn">{t('ui.respawn')}</Button>
     </m.div>
   );
 };
