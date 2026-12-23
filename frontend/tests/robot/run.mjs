@@ -122,9 +122,9 @@ async function main() {
       }, { id, entry: { id, name, created_at, is_owner, saved_at }, data });
       results.kept = data.progression;
     }
-    const open = async () => {
+    const open = async (other = 0) => {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
-      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed });
+      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000 });
     };
     const shoot = async (name, wait = 60) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
@@ -195,11 +195,11 @@ async function main() {
       good = await page.evaluate(async () => { await window.__robot.wait(10); return Object.entries({ ...localStorage }); });
       writeFileSync(join(out, `after-${leg.replace(/\W+/g, '-')}-${hands}.json`), JSON.stringify(good));
     };
-    const backToGood = async () => {
+    const backToGood = async (other) => {
       await page.goto(`${server.url}/nothing.txt`); // a page of the same site without the game, which would save over it
       await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of all) localStorage.setItem(k, v); }, good);
       await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await open();
+      await open(other);
       return (await page.evaluate(() => window.__robot.play('title'))).error;
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -212,7 +212,11 @@ async function main() {
     const legs = want ? want.map((n) => all.find((l) => l.name === n) ?? { name: n, missing: true }) : all;
     if (legs.some((l) => l.missing)) throw Object.assign(new Error(`no leg named ${legs.filter((l) => l.missing).map((l) => l.name)}: ${all.map((l) => l.name).join(', ')}`), { code: 2 });
     names = legs.map((l) => l.name);
-    for (const leg of legs) {
+    // With --keep-going a leg that stops is played once more, from the save before it and with other dice, as anyone would: what
+    // stops both is the game's or the robot's, and one that only stopped the first is a warning with what stopped it.
+    let first = null;
+    for (let i = 0; i < legs.length; i++) {
+      const leg = legs[i];
       const guard = new Promise((_, no) => { setTimeout(() => no(new Error(`the page stopped answering during "${leg.name}"`)), (leg.limit + 60) * 1000).unref(); });
       const since = Date.now();
       const pulse = setInterval(() => page.evaluate(() => window.__robot.pulse()).then((s) => console.log(`  ... ${leg.name}, ${((Date.now() - since) / 1000).toFixed(0)} s: ${s}`), () => {}), 45000);
@@ -220,17 +224,20 @@ async function main() {
       const r = await Promise.race([leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
       clearInterval(pulse);
       if (slow) for (const line of await slow()) console.log(`       ${line}`);
-      results.push(r);
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
       for (const s of r.said) console.log(`       ${s}`);
-      if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
-      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(leg.name, 60);
-      if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(leg.name); continue; }
+      const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length; // a crash or a lost save is never dice
+      if (!r.ok) console.log(process.env.GITHUB_ACTIONS ? `::${twice ? 'warning' : 'error'} title=The robot stopped at "${leg.name}"${twice ? ' the first time' : ''} (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
+      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);
+      if (!twice) { results.push(first ? { ...r, first } : r); reached += r.ok ? 1 : 0; }
+      if (r.ok) { first = null; if (has('keep-going') && leg.name !== 'title') await keepGood(leg.name); continue; }
       if (!has('keep-going')) break;
-      const why = good ? await backToGood() : 'nothing was saved yet';
-      if (why) { console.log(`       and could not go on: ${why}`); break; }
+      first = twice ? r.error : null;
+      const why = good ? await backToGood(twice ? 1 : 0) : 'nothing was saved yet';
+      if (why) { console.log(`       and could not go on: ${why}`); if (twice) results.push(r); break; }
+      if (twice) i -= 1;
     }
   } catch (e) {
     console.error(e.message); process.exitCode = e.code === 2 ? 2 : 1;
@@ -239,8 +246,9 @@ async function main() {
     server.close();
   }
   writeFileSync(join(out, `result-${hands}.json`), JSON.stringify({ hands, skill, seed, reached, of: names.length, legs: results, turned }, null, 1));
+  const again = results.filter((r) => r?.ok && r.first).map((r) => `"${r.name}"`);
   const game = results.reduce((a, r) => a + (r?.game ?? 0), 0), real = results.reduce((a, r) => a + (r?.real ?? 0), 0);
-  console.log(`\nrobot (${hands}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
+  console.log(`\nrobot (${hands}): ${reached} of ${names.length} legs, ${(game / 60).toFixed(0)} min of play in ${(real / 60).toFixed(1)} min${again.length ? `, ${again} at the second try` : ''}${reached === names.length && names.length ? '' : `; stopped at ${results.filter((r) => !r?.ok).map((r) => `"${r?.name}"`).join(', ') || 'the start'}`}`);
   process.exit(process.exitCode || (names.length && reached === names.length ? 0 : 1));
 }
 

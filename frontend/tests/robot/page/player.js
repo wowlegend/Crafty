@@ -3,6 +3,7 @@
 // run stops at the first thing a player could not get past, and names it.
 import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
 import { byId } from './hands.js';
+import { villageWay } from './village.js';
 
 export const STEP_MS = 33;
 const DT = STEP_MS / 1000;
@@ -105,7 +106,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** Walk to a point; what is hostile on the way is met first (`fight: false` runs past). `y` asks for that height too. */
   async function walk(p, { within = 1.2, limit = 60, fight: fights = true, y = null, reach = 9, what = 'a place', jump = true } = {}) {
     const goal = typeof p === 'function' ? p : () => p;
-    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now(), back = null;
+    let best = Infinity, bestAt = now(), via = null, viaUntil = 0, detours = 0, stallAt = now(), back = null, way = null, look = 0, left = Infinity;
     for (let t = 0; t < limit; t += DT) {
       if (!S().isAlive) { hands.rest(); await rise(); from = null; }
       const b = body(), g = goal();
@@ -125,7 +126,12 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
         via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
       }
-      const to = via ?? g;
+      if (!via && look-- <= 0) { // where to go between the houses, looked at three times a second
+        const next = villageWay(b, g);
+        if (next && (!way || far(next, way) > 0.8 || far(b, next) < left - 0.4)) { stallAt = bestAt = now(); left = far(b, next); }
+        way = next; look = 10;
+      }
+      const to = via ?? way ?? g;
       const off = aim({ x: to.x, y: eye().y - 0.25, z: to.z });
       const dodge = aside && now() < aside.until ? aside : null;
       hands.move({ f: off < 0.6 ? (dodge?.f ?? 1) : 0, s: dodge?.s ?? 0 });
@@ -217,7 +223,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** A click at a point of the ground or a block; whether the world changed. */
   async function dig(p) { const n = S().worldBlocks.size; await face(p); hands.primary(true); await step(2); hands.primary(false); await seconds(0.25); return S().worldBlocks.size !== n; }
   async function put(p) { const n = S().worldBlocks.size; await face(p); hands.use(); await seconds(0.25); return S().worldBlocks.size !== n; }
-  async function talk() { await hands.talk(step); await seconds(0.3); }
+  /** Talk, once the prompt is up: whoever has just come down beside a box waits for it. A villager's words lie over a keyboard's. */
+  async function talk() { for (let i = 0; i < 60 && !byId('act-prompt'); i++) await step(); await hands.talk(step); await seconds(0.3); }
   /** Walk up to a villager and talk until `done()`: the first Talk reads the offer, the second takes it. */
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {

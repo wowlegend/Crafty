@@ -23,6 +23,9 @@ import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
 
+/** How often each thing has happened by the player's own hand, for the robot that checks that spells and blows still meet (robotEyes.ts). */
+export const met: Partial<Record<Parameters<World['show']>[0], number>> = {};
+
 /** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
 export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
 
@@ -92,6 +95,7 @@ export const world: World = {
     const at = heart(on), low = feet(on);
     const mine = info.by === undefined || info.by === 'player';
     if (mine && info.by) fillHeart(what as Meeting);
+    if (mine) met[what] = (met[what] ?? 0) + 1;
     switch (what) {
       case 'bolt': if (info.to) { show('bolt', 'storm', at, 240, 0.5 + 0.25 * (info.size ?? 1), heart(info.to)); sound('zap', at, 0.9 + Math.random() * 0.4, 25); } break;
       case 'run': show('motes', 'storm', at, 400, 1); show('ring', 'storm', low, 380, 1.8); break;

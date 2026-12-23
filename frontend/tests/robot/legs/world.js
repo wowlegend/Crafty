@@ -38,31 +38,27 @@ export const powers = {
     await p.until(() => foes(12).length, 120, 'the night\'s first monsters to come');
     await p.picture('fight');
     await p.turn('in a fight');
-    for (let i = 0; i < 60 && !(seen.grown && seen.burst); i++) {
+    // The game's own count of what came of it (powers/deeds.ts), since a monster can fall to the very blow that is asked about.
+    const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
+    for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')); i++) {
       if (!S().isAlive) await p.rise();
-      const f = foes(60, 40).find((x) => !x.boss && there(x.e) && x.e.health > 40);
+      const f = foes(60, 40).filter((x) => !x.boss && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, and not one that falls at a touch
       if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
       const { e } = f, at = () => ({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z });
-      if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 120, fight: false, what: `a ${e.type}` });
+      if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 60, fight: false, what: `a ${e.type}` }).catch(() => p.still());
       if (!there(e)) continue;
       await p.shoot(at); seen.casts += 1;
-      if (burns(e)) seen.lit += 1; else if (seen.casts > 7 && !seen.lit) p.fail('eight fireballs lit nothing');
-      if (!burns(e) || !there(e)) continue;
-      await p.walk(() => e.position, { within: 2.1, limit: 12, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
-      if (!burns(e) || !there(e)) continue;
-      // What it holds is sized 1 to 3 (powers/states.ts): a light blow adds one, and a great one lets it all out, back to 1. Whether it
-      // burns after that says nothing, since its neighbours light it again.
-      for (const [great, times, came] of [[false, 'blows', 'grown'], [true, 'greats', 'burst']]) {
-        const had = e.health, size = e.stateSize ?? 1;
-        if (great) await p.heavy(at); else await p.hit(at);
-        if (e.health >= had || !there(e)) break; // it stepped out of the way, or fell
-        seen[times] += 1;
-        if (great ? (e.stateSize ?? 1) < size : (e.stateSize ?? 1) > size) seen[came] += 1; else break;
+      if (burns(e)) seen.lit += 1;
+      for (const blow of [came('grow') ? null : 'hit', 'heavy']) {
+        if (!blow || !burns(e) || !there(e)) continue;
+        await p.walk(() => e.position, { within: 2.1, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
+        await p[blow](at); seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
       }
-      if (seen.blows > 11 && !seen.grown) p.fail(`twelve blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
-      if (seen.greats > 11 && !seen.burst) p.fail(`twelve great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
     }
-    if (!seen.grown || !seen.burst) p.fail(`the three rules were not seen: ${JSON.stringify(seen)}`);
+    Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
+    if (!seen.lit) p.fail(`no fireball lit anything: ${JSON.stringify(seen)}`);
+    if (!seen.grown) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
+    if (!seen.burst) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
     return seen;
   },
 };
