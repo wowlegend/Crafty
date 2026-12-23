@@ -111,6 +111,24 @@ describe('the door', () => {
     expect((await knock()).status).toBe(200);
   });
 
+  it('says when it was only for want of room, and which browser knocks, by the mark it gave', async () => {
+    const { send, code, secret } = await opened();
+    const who = 'a1b2c3d4e5f6a7b8';
+    const { ticket } = await send({ op: 'knock', code, name: NAME, offer: OFFER, who });
+    expect((await send({ op: 'poll', code, secret })).knocks[0].who).toBe(who);
+    await send({ op: 'answer', code, secret, slot: ticket.slot, id: ticket.id, sdp: null, why: 'full' });
+    expect(await send({ op: 'wait', ...ticket })).toMatchObject({ state: 'refused', why: 'full' });
+  });
+
+  it('frees the place of a friend who goes away, for nobody but them', async () => {
+    const { send, code, secret, knock } = await opened();
+    const [{ ticket: a }, { ticket: b }] = [await knock(), await knock()];
+    await send({ op: 'leave', ...a, id: b.id });
+    expect((await send({ op: 'poll', code, secret })).knocks).toHaveLength(2);
+    await send({ op: 'leave', ...a });
+    expect((await send({ op: 'poll', code, secret })).knocks.map((k) => k.id)).toEqual([b.id]);
+  });
+
   it('forgets a knock after two minutes', async () => {
     const { send, code, secret, knock } = await opened();
     const { ticket } = await knock();
@@ -180,6 +198,7 @@ describe('the door', () => {
     const knock = (over) => send({ op: 'knock', code, name: NAME, offer: OFFER, ...over });
     const bodies = [
       knock({ offer: 'hello' }), knock({ offer: `${OFFER}\u0000` }), knock({ offer: OFFER + 'a'.repeat(8192) }), knock({ offer: { v: 0 } }),
+      knock({ who: 'me' }), send({ op: 'answer', code, secret: 'x', slot: 0, id: 'a'.repeat(16), sdp: null, why: 'you smell' }), send({ op: 'leave', code, slot: 0, id: 'x' }),
       knock({ name: 'Bob' }), knock({ name: null }), knock({ name: { ...NAME, said: 'hi' } }), knock({ name: { ...NAME, first: 1.5 } }), knock({ name: { ...NAME, second: -1 } }),
       send('not json'), send('null'), send({}), send({ op: 'constructor' }), send({ op: 'wait', code, slot: 3, id: 'x', at: 0 }),
     ];

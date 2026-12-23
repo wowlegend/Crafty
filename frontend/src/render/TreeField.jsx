@@ -15,6 +15,7 @@ import { useGameStore } from '../store/useGameStore';
 import { skyFrameRef } from './mood.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
 import { useWebGPUCanvas } from './webgpuCanvas.js';
+import { SLOT_RETRIES, SLOT_RETRY_MS } from '../ui/panels/lazyPanels.js';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
 const GREAT_SIGHT = 1100;
@@ -53,6 +54,10 @@ export function createTreeStage({ group, webgpu, grow }) {
 
   return {
     forest,
+    /** A new worker answers: ask it for what the lost one never sent. */
+    again() {
+      for (const [shape, grown] of shapes) if (!grown) shapes.delete(shape); // each is asked for again as it is next drawn
+    },
     told(message) {
       if (message.type === 'layers') painter = treePainter(message.layers, webgpu, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
       else shapes.set(message.shape, message.grown);
@@ -96,13 +101,27 @@ export default function TreeField({ loaded = loadedTrees }) {
   const stage = useRef(null);
   const worker = useMemo(() => ({ current: null }), []);
   useEffect(() => {
-    const w = (worker.current = new TreeModelsWorker());
+    // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
+    // whether or not they are drawn: it is started again as a lost chunk is asked for again (ui/panels/lazyPanels.js). An
+    // error in one that has answered is one shape's, and costs that shape alone.
+    let lost = 0, timer = 0;
     const hear = (data) => { if (stage.current !== s) return; s.told(data); invalidate(); };
+    const start = () => {
+      let came = false;
+      const w = (worker.current = new TreeModelsWorker());
+      w.onmessage = ({ data }) => { came = true; hear(data); };
+      w.onerror = () => {
+        if (came) return;
+        w.terminate();
+        if (lost < SLOT_RETRIES) timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** lost);
+        lost += 1;
+      };
+    };
+    start();
     const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => {
-      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else w.postMessage(m);
+      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else worker.current?.postMessage(m);
     } }));
-    w.onmessage = ({ data }) => hear(data);
-    return () => { stage.current = null; w.terminate(); s.dispose(); };
+    return () => { stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
   }, [worker, webgpu, invalidate]);
   useFrame(({ camera, clock }) => {
     stage.current?.frame({

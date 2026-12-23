@@ -26,14 +26,14 @@ import { createLand } from './land.js';
 import { renderDistanceFor } from '../render/tierGovernor.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { lazySlot } from '../ui/panels/lazyPanels.js';
 
-const Chests = React.lazy(() => import('../render/Chests.tsx'));
-const LandmarkModels = React.lazy(() => import('../render/LandmarkModels.jsx'));
+const Chests = lazySlot(() => import('../render/Chests.tsx'));
+const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.jsx'));
 // The trees load after the world first draws (render/trees).
-const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
+const TreeField = lazySlot(() => import('../render/TreeField.jsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
-const GroundCover = React.lazy(() => import('../render/GroundCover.jsx'));
+const GroundCover = lazySlot(() => import('../render/GroundCover.jsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -330,17 +330,13 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     return (
         <group matrixAutoUpdate={false}>
             <primitive object={land.mesh} dispose={null} />
-            <React.Suspense fallback={null}>
-                <GroundCover />
-            </React.Suspense>
-            <React.Suspense fallback={null}>
-                <TreeField />
-            </React.Suspense>
+            <GroundCover />
+            <TreeField />
             <TargetOutline />
             <BlockParticleSystem worker={worker} />
-            <PanelBoundary><React.Suspense fallback={null}><Chests /></React.Suspense></PanelBoundary>
-            <HubRender />
-            <PanelBoundary><React.Suspense fallback={null}><LandmarkModels /></React.Suspense></PanelBoundary>
+            <Chests />
+            <HubRender index={ground} />
+            <LandmarkModels />
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
