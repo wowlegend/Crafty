@@ -2,7 +2,7 @@
 // loaded and unpacked. three's GLTFLoader rides here, so only lazily loaded modules import this one.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
 
 /** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */
 const LAID_M = 16;

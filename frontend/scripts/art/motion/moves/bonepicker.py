@@ -1,0 +1,20 @@
+"""The Bonepicker: a thief's gait, all knees and neck, and a pick that comes down like a woodpecker's beak."""
+from _monster import always, falls, gape, reactions
+from cut import Cut
+
+BODY, PACK, WEAPON, BLADE = 'mob-bonepicker', 'mob-bonepicker', None, 0.55
+STOOP = {'spine': (13, 0, 0), 'chest': (11, 0, 0), 'neck': (-9, 0, 0), 'head': (-13, 0, 0)}
+JAW = 5
+IDLE = {**STOOP, 'jaw': (JAW, 0, 0)}
+CUTS = [
+    Cut('idle', 'Crouch_Torch_Idle_01', [(0, 0), (6800, 205)], loop=True, fps=30, lean=always(6800, {'jaw': (JAW, 0, 0)})),
+    Cut('walk', 'Sneak_Walk', [(0, 0), (900, 27)], loop=True, fps=30, lean=always(900, {'jaw': (JAW, 0, 0)})),
+    Cut('run', 'Standing_Torch_Run_Forward', [(0, 0), (640, 20)], loop=True, fps=30, lean=always(640, {**STOOP, 'jaw': (12, 0, 0)})),
+    Cut('swipeR', 'Standing_Melee_Attack_Downward', [(0, 4), (330, 16), (440, 18.5), (560, 19.6), (660, 27.5), (900, 38), (1300, 60)], live=[[570, 670]], next=760, out=1000, ahead=(0.5, 420, 680), then=(960, 'idle'), lean=gape(1300, 22, JAW, STOOP)),
+    Cut('swipeL', 'One_Hand_Club_Combo', [(0, 22), (330, 31), (440, 33.6), (560, 34.6), (660, 41), (820, 47), (1250, 56)], live=[[570, 670]], next=760, out=1000, ahead=(0.45, 420, 680), then=(860, 'idle'), lean=gape(1250, 22, JAW, STOOP)),
+    Cut('slam', 'Standing_Melee_Combo_Attack_Ver._2', [(0, 58), (500, 69), (740, 73.5), (880, 75), (980, 82), (1400, 92), (1900, 118)], live=[[890, 990]], ahead=(0.5, 760, 990), up=0.6, then=(1450, 'idle'), lean=gape(1900, 28, JAW, STOOP)),
+    *reactions(26, JAW, STOOP),
+    Cut('kneel', 'Zombie_Dying', [(0, 40), (900, 48), (1800, 40)], loop=True, fps=30, lean=always(1800, {'jaw': (14, 0, 0)})),
+    *falls(26, JAW),
+    Cut('die', 'Sword_And_Shield_Death', [(0, 8), (250, 26), (600, 40), (850, 50), (1200, 66)], lean=gape(1200, 30, 12)),
+]

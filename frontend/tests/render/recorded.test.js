@@ -20,11 +20,11 @@ function skeleton(at) {
   return root;
 }
 
-const BODIES = [['mob-husk', 'motion/packs/mob-husk.bin']];
+const BODIES = ['mob-husk', 'mob-bonepicker', 'mob-emberhusk', 'mob-mossbrute'];
 const DT = 1 / 60;
 
-describe.each(BODIES)('%s', (name, pack) => {
-  const motion = readMotion(unzip(pack));
+describe.each(BODIES)('%s', (name) => {
+  const motion = readMotion(unzip(`motion/packs/${name}.bin`));
   const stand = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, motion) }; };
   const mob = (more = {}) => ({ rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new Vector3(), ...more });
 
@@ -81,10 +81,11 @@ describe.each(BODIES)('%s', (name, pack) => {
   });
 
   it('falls once, and stays down', () => {
-    const { root, me } = stand(), e = mob({ dyingUntil: 3000 });
+    const { root, me } = stand(), e = mob({ dyingUntil: 3000 }), hipsY = () => { root.updateMatrixWorld(true); return root.getObjectByName('hips').getWorldPosition(new Vector3()).y; };
+    stepRecorded(me, mob(), DT, 0, 1000, 1000);
+    const stood = hipsY();
     for (let k = 0; k < 120; k++) expect(stepRecorded(me, e, DT, 0, 1400 + k * 16.7, 1400)).toBe(true);
-    root.updateMatrixWorld(true);
-    expect(root.getObjectByName('head').getWorldPosition(new Vector3()).y).toBeLessThan(0.45);
+    expect(hipsY()).toBeLessThan(stood * 0.5); // on its back, a brute's chest is a hill of its own
   });
 });
 

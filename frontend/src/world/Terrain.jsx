@@ -200,7 +200,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     });
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
-    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius() }), [world, rapier, placedCells, ground]);
+    const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius(), from: { cx: chunkOf(camera.position.x), cz: chunkOf(camera.position.z) } }), [world, rapier, placedCells, ground]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         let wiped = false;
         const leave = terrain.show({
@@ -227,6 +227,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const { x, y, z } = camera.position;
         const top = ground.topAt(x, z);
         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
+        const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
+        land.firm(chunkOf(p.x), chunkOf(p.z));
     });
 
     useEffect(() => {
@@ -239,7 +241,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
         // spell asks with no clearance: it needs no room to stand.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
-            const floor = ground.floorAt(x, z, feet, clearance, reach);
+            const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z) ?? null;
+            const floor = steps !== null && steps > (land ?? -Infinity) && Math.abs(steps - feet) < 3 ? steps : steps === Infinity ? steps : land;
             return clearance !== 0 && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });
 
