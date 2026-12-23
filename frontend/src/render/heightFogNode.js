@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, output, positionWorld, cameraPosition,
+  Fn, uniform, vec3, vec4, float, exp, max, min, mix, dot, pow, sin, smoothstep, output, positionWorld, cameraPosition,
 } from 'three/tsl';
 import { airOf, makeAir, AIR_BETA, MIST_FLOOR, MIST_RISE } from './air.js';
 import { skyFrameRef, moodRef } from './mood.js';
@@ -13,6 +13,7 @@ const u = {
   clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
   mist: each(0, () => air.mist),
   color: each(air.color, () => air.color),
+  leeward: each(air.leeward, () => air.leeward),
   sunward: each(air.sunward, () => air.sunward),
   warmth: each(0, () => air.warmth),
   mistColor: each(air.mistColor, () => air.mistColor),
@@ -35,9 +36,10 @@ export const throughAirNode = Fn(([rgb, point, eye]) => {
   // The first metres are clear, so what the player stands among keeps its own colour.
   const clear = max(d.sub(24), 0).div(u.clear);
   const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
-  const toward = max(dot(dir, u.sunDir), 0);
+  const side = dot(dir, u.sunDir).toVar();
+  const toward = max(side, 0);
   const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
-  const lit = mix(u.color, u.sunward, glow);
+  const lit = mix(mix(u.color, u.leeward, smoothstep(-0.7, 0.35, side).oneMinus()), u.sunward, glow);
   // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
   const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
   const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
