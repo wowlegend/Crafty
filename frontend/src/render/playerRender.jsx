@@ -46,9 +46,10 @@ export const HELD_REST = Object.freeze({
 /**
  * The sculpted model at `url` with the module that draws it, `{ kit, gltf }`, or null while they load. The hands are not
  * in the boot chunk: they arrive while the world is still building.
+ * @param {string} url
  */
-function useHeldModel(url) {
-  const [model, setModel] = useState(null);
+export function useHeldModel(url) {
+  const [model, setModel] = useState(/** @type {null | { kit: typeof import('./handModel.jsx'), gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, url: string }} */ (null));
   useEffect(() => {
     let live = true;
     if (url) {
