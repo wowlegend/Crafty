@@ -38,9 +38,9 @@ export function makeCreatureSkillRunner(store) {
     if (!foe) return;
     foe.isAggro = true;
     // A stronger slow already holding the foe (a spell's, or another creature's) is left as it is.
-    if (e.slow && !(foe.spellSlowUntil > performance.now() && (foe.spellSlowMult ?? 1) < e.slow[0])) {
+    if (e.slow && !(foe.spellSlowUntil > now && (foe.spellSlowMult ?? 1) < e.slow[0])) {
       foe.spellSlowMult = e.slow[0];
-      foe.spellSlowUntil = performance.now() + e.slow[1] * 1000;
+      foe.spellSlowUntil = now + e.slow[1] * 1000;
     }
     if (e.stun) {
       foe.staggerUntil = Math.max(foe.staggerUntil || 0, now + e.stun);

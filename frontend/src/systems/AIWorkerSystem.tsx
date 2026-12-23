@@ -1,5 +1,8 @@
 import { useRef, useEffect } from 'react';
+import type { Camera } from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Triple } from '../types/place.ts';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
@@ -7,7 +10,8 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
 import { floorsFor, mobGridsAt, snapMob } from '../game/localPath.ts';
 import { groundForMover } from '../game/mobFloor.ts';
-import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
+import { strikesToApply, holdStagger, isHeld } from '../game/perfectDodge.ts';
+import { isDefeated } from '../combat/targeting.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 
 // The point the tick posts, and the one an arrow or a leap aims at: scratch, written in place.
@@ -24,7 +28,7 @@ const NPC_GROUND_PROBE_EVERY = 10; // ~6Hz at 60fps, staggered per NPC
 import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { drainKnockback } from '../game/captureRest.ts';
-import { isSliding, stepSlides } from '../game/mobSlide.ts';
+import { isSliding, leapAt, stepSlides } from '../game/mobSlide.ts';
 import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
 import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
@@ -34,12 +38,58 @@ import { noticeCry } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { players } from '../net/players.ts';
+import { pickPrey, type Prey } from '../game/mobPrey.ts';
+import { LEAP_RANGE, canReach } from '../game/mobSenses.ts';
+import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
 // is after), spends the shoves on this thread, and walks the hub's people through their day.
 
 /** The mind's rate, not the screen's (see the second useFrame below). */
 const AI_TICK_SEC = 1 / 15;
+
+/** A blow lands: on this browser's player, or on a friend, whose own browser holds their dodge, armour and health. */
+function landBlow(attack: MobAttack, friend: ReturnType<typeof friendPrey>) {
+  if (friend) { net.strike?.(friend.id, attack); return; }
+  const store = useGameStore.getState();
+  store.damagePlayer?.(...damageArgsForAttack(attack));
+  store.playSpatialSound?.('attack', attack.position, 1.1, 15);
+}
+
+/** A leap comes down this far before its prey, and bites it if it is still this near. */
+const LAND_SHORT_M = 1.2;
+const LAND_BITE_M = 1.8;
+/** The leaps that end this frame bite whoever still stands there. */
+function landLeaps(camera: Camera, floorAt: GameState['getMobFloor']) {
+  for (const e of mobsQuery.entities) {
+    if (!e.pounce || isSliding(e)) continue;
+    const attack = e.pounce;
+    e.pounce = null;
+    if (isDefeated(e) || e.gripped || isHeld(e, worldNow())) continue;
+    const friend = friendPrey(attack);
+    const p = friend ?? playerSensePoint(camera, _target);
+    if (!canReach(p.x - e.position.x, p.y - e.position.y, p.z - e.position.z, LAND_BITE_M)) continue;
+    if (!blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y))) continue;
+    attack.position = [e.position.x, e.position.y, e.position.z];
+    landBlow(attack, friend);
+  }
+}
+
+/** The mob's side of pickPrey, which reads a flat record: scratch. */
+const _seeker = { x: 0, y: 0, z: 0, prey: 0, isAggro: false };
+/** Past an archer's range nobody asks what stands in the way. */
+const ARROW_M = 13;
+/** Whether something solid keeps this mob from the player it would strike: an arrow, or past a blow's reach nobody asks. */
+function walledOff(e: Mob, prey: readonly Prey[], store: GameState) {
+  if (e.passive) return false;
+  _seeker.x = e.position.x; _seeker.y = e.position.y; _seeker.z = e.position.z;
+  _seeker.prey = e.prey ?? 0;
+  _seeker.isAggro = e.isAggro;
+  const p = pickPrey(_seeker, prey);
+  const d = Math.hypot(p.x - e.position.x, p.z - e.position.z);
+  if (e.type === 'skeleton') return d < ARROW_M && !!store.arrowFlies && !store.arrowFlies([_seeker.x, _seeker.y, _seeker.z], [p.x, p.y, p.z]);
+  return d <= LEAP_RANGE && !blowLands(store.getMobFloor, e.position, feetOf(e), p, feetUnderEye(p.y));
+}
 
 export const AIWorkerSystem = () => {
   const tickAccumRef = useRef(0);
@@ -59,40 +109,17 @@ export const AIWorkerSystem = () => {
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
           const friend = friendPrey(attack);
           if (attack.type === 'projectile') {
-            // Phase 12: Archer System - Spawn Arrow
-            if (store.spawnEnemyProjectile) {
-              const p = friend ?? playerSensePoint(camera, _target);
-              store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z], { damage: attack.damage, key: mobLockoutKey(attack) });
-              net.arrow?.(attack.position, [p.x, p.y, p.z], attack.id, attack.damage);
-            }
+            const p = friend ?? playerSensePoint(camera, _target);
+            const at: Triple = [p.x, p.y, p.z];
+            if (store.spawnEnemyProjectile?.(attack.position, at, { damage: attack.damage, key: mobLockoutKey(attack) })) net.arrow?.(attack.position, at, attack.id, attack.damage);
           } else if (attack.type === 'leap') {
-            // Phase 12: Leap System - Physics Impulse
-            const entity = mobsQuery.entities.find(ent => ent.id === attack.id);
-            if (entity) {
-                const p = friend ?? playerSensePoint(camera, _target);
-                const dir = [
-                    p.x - entity.position.x,
-                    0, // no vertical term: the knockback consumer (below) applies X/Z only, so the leap is horizontal
-                    p.z - entity.position.z
-                ];
-                const mag = Math.sqrt(dir[0]*dir[0] + dir[2]*dir[2]) || 1; // guard: mob directly under player -> 0 -> NaN position
-                entity.knockback = [dir[0]/mag * 15, dir[1], dir[2]/mag * 15]; // Reuse knockback for leap
-            }
-          } else if (friend) {
-            net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
-          } else if (store.damagePlayer) {
-            // (amount, displaySource, sourcePos -> directional hit cue, ATTACKER KEY). This passed only
-            // (damage, type, position) and discarded `attack.id`, so every melee mob in the world shared
-            // the lockout key 'melee' and a pack of six was rate-limited as one attacker. The mapping
-            // lives in game/mobDamage.js so the producer is testable — inline here, reverting it would
-            // leave the whole suite green.
-            store.damagePlayer(...damageArgsForAttack(attack));
-
-            // Phase 11: Spatial Attack Sound
-            if (store.playSpatialSound) {
-              store.playSpatialSound('attack', attack.position, 1.1, 15);
-            }
-          }
+            // Sprung at where its prey stands now: the blow is for the landing, so a step aside is a miss.
+            const entity = byId(attack.id);
+            if (!entity) continue;
+            const p = friend ?? playerSensePoint(camera, _target);
+            leapAt(entity, p.x, p.z, LAND_SHORT_M, worldNow());
+            entity.pounce = attack;
+          } else landBlow(attack, friend);
         }
 
         // Apply updates
@@ -213,6 +240,7 @@ export const AIWorkerSystem = () => {
     if (delta > 0) {
       drainKnockback(mobsQuery.entities, false, useGameStore.getState().getMobFloor);
       stepSlides(mobsQuery.entities, delta, useGameStore.getState().getMobFloor);
+      landLeaps(camera, useGameStore.getState().getMobFloor);
     }
 
     // S2-B2-pre-M2 perf (STATE-REVIEW-2026-06-10 #3): the AI bridge ticks at 15Hz, not render
@@ -229,6 +257,12 @@ export const AIWorkerSystem = () => {
 
     const store = useGameStore.getState();
     const getMobFloor = store.getMobFloor;
+    // The worker measures every sense and reach test from this point, and the combat stance reads the same one
+    // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
+    const sense = playerSensePoint(camera, _sense);
+    const everyone = players();
+    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
+    const prey = (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z }));
     const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
       let grids: Omit<Parameters<typeof buildMobPayload>[1], 'speed'> = { heightGrid: null, sightGrid: null };
       if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
@@ -237,21 +271,19 @@ export const AIWorkerSystem = () => {
         // true top where the floor says Infinity.
         grids = getMobFloor ? mobGridsAt(e.position.x, e.position.z, e.position.y - 0.5, floorsFor(e, getMobFloor), store.getMobGroundLevel) : { heightGrid: [], sightGrid: null };
       }
+      const walled = walledOff(e, prey, store);
+      if (walled) e.walledAt = now;
       return buildMobPayload(e, {
-        speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, performance.now()), // zone slow + iceball spell-freeze (separate channels)
+        speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, now), // zone slow + iceball spell-freeze (separate channels)
         ...grids,
+        walled,
       });
     });
 
-    // The worker measures every sense and reach test from this point, and the combat stance reads the same one
-    // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
-    const sense = playerSensePoint(camera, _sense);
-    const everyone = players();
-    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
     const tick: MindTick = {
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
-      players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
+      players: prey,
       now,
       delta: tickDelta,
       mobs: mobsData,

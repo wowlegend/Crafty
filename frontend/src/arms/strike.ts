@@ -20,12 +20,13 @@ import { hitstopForHit } from '../game/hitstop.js';
 import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { reached, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
@@ -59,9 +60,10 @@ export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wa
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
-  if ((e.spellSlowUntil ?? 0) > performance.now() && (e.spellSlowMult ?? 1) < mult) return;
+  const now = worldNow();
+  if ((e.spellSlowUntil ?? 0) > now && (e.spellSlowMult ?? 1) < mult) return;
   e.spellSlowMult = mult;
-  e.spellSlowUntil = performance.now() + ms;
+  e.spellSlowUntil = now + ms;
 };
 export const stagger = (e: Mob, ms: number) => {
   e.staggerUntil = Math.max(e.staggerUntil || 0, worldNow() + ms);
@@ -92,8 +94,9 @@ function artDamage(art: Art | null, e: Mob, damage: number) {
   return damage;
 }
 
-/** Lightning from monster to monster, each jump a little weaker. */
+/** Lightning from monster to monster, each jump a little weaker, and none through a wall. */
 function chain(from: Mob, damage: number, hit: Set<number>) {
+  const { getMobFloor } = useGameStore.getState();
   let at: Point = from.position;
   let hurt = damage * 0.6;
   for (let i = 0; i < 4; i++) {
@@ -102,7 +105,7 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
     for (const e of mobsQuery.entities) {
       if (hit.has(e.id) || !isHostile(e)) continue;
       const d = Math.hypot(e.position.x - at.x, e.position.z - at.z);
-      if (d < best) { best = d; next = e; }
+      if (d < best && blowLands(getMobFloor, at, at.y - 0.5, e.position, feetOf(e))) { best = d; next = e; }
     }
     if (!next) return;
     hit.add(next.id);
@@ -183,24 +186,25 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
 /** What a blow covers: a cone ahead, a straight line, or a ring round a point. */
 type Cover = { kind: 'cone'; reach: number; arcRad: number } | { kind: 'line'; reach: number; width: number } | { kind: 'ring'; x: number; z: number; radius: number };
 
-/** Whom it reaches, and whether the dragon is among it. */
+/** Whom it reaches from the player's chest, with no wall in the way, and whether the dragon is among it. */
 function inReach(r: Cover): { mobs: Mob[]; dragon: boolean } {
+  const store = useGameStore.getState();
+  const clear = (e: Mob) => reachesMob(store.getMobFloor, _from, e);
   if (r.kind === 'line') {
     const mobs: Mob[] = [];
     for (const e of reached(_from.x, _from.y - 0.4, _from.z, r.reach)) {
       const dx = e.position.x - _from.x, dz = e.position.z - _from.z;
       const along = dx * _flat.x + dz * _flat.z;
-      if (along > 0 && Math.abs(dx * _flat.z - dz * _flat.x) <= r.width / 2 + bodyRadius(e)) mobs.push(e);
+      if (along > 0 && Math.abs(dx * _flat.z - dz * _flat.x) <= r.width / 2 + bodyRadius(e) && clear(e)) mobs.push(e);
     }
-    return { mobs, dragon: dragonOnLine(_from.x, _from.y, _from.z, _flat.x, _flat.z, r.reach, r.width / 2) };
+    return { mobs, dragon: dragonOnLine(_from.x, _from.y, _from.z, _flat.x, _flat.z, r.reach, r.width / 2) && reachesDragon(store.getMobFloor, _from) };
   }
   if (r.kind === 'ring') {
-    return { mobs: [...reached(r.x, _from.y - 0.4, r.z, r.radius)], dragon: dragonOnLine(r.x, _from.y, r.z, 0, 0, 0, r.radius) };
+    return { mobs: [...reached(r.x, _from.y - 0.4, r.z, r.radius)].filter(clear), dragon: dragonOnLine(r.x, _from.y, r.z, 0, 0, 0, r.radius) && reachesDragon(store.getMobFloor, _from) };
   }
   const mobs = GameMethods.checkMobsInMeleeCone?.(_from, _flat, r.reach, r.arcRad) || [];
-  const store = useGameStore.getState();
   const bp = store.bossActive && store.getBossPosition?.();
-  const dragon = !!bp && (bossCombat.active ? bossHitByCone(bossCombat, _from, _flat, r.reach, r.arcRad)
+  const dragon = !!bp && reachesDragon(store.getMobFloor, _from) && (bossCombat.active ? bossHitByCone(bossCombat, _from, _flat, r.reach, r.arcRad)
     : isPointInCone(_from, _flat, { x: bp[0], y: bp[1], z: bp[2] }, r.reach, r.arcRad));
   return { mobs, dragon };
 }

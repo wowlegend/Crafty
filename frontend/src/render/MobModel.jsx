@@ -11,6 +11,7 @@ import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
 import { isFrozen } from '../game/frost.js';
+import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
@@ -197,7 +198,7 @@ const MobModel = React.memo(({ entity }) => {
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }
-      if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
+      if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
       const hitElapsed = entity.lastHit ? (performance.now() - entity.lastHit) : Infinity;
       if (recorded.current) {
         modelRef.current.scale.set(1, 1, 1);

@@ -342,11 +342,11 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
 
 describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wall (R7.5); it probes per column (R7.6)', () => {
   const wallAt5 = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
-  it('the shove per unit of impulse is the 60 fps tuning, and a spider leap (impulse 15) carries 1 m at any frame rate', () => {
+  it('the shove per unit of impulse is the 60 fps tuning, and an impulse of 15 carries 1 m at any frame rate', () => {
     expect(KNOCKBACK_SHOVE_S).toBeCloseTo(4 / 60, 12);
-    const leap = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
-    drainKnockback([leap], false);
-    expect(leap.position.x, 'the leap scaled with something other than the impulse').toBeCloseTo(1, 9);
+    const e = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
+    drainKnockback([e], false);
+    expect(e.position.x, 'the shove scaled with something other than the impulse').toBeCloseTo(1, 9);
   });
   it('a shove glancing along a wall SLIDES along it instead of stopping dead', () => {
     const e = { type: 'zombie', health: 10, position: { x: 4.2, y: GROUND + 0.5, z: 0.3 }, knockback: [60, 0, 60] }; // 4 m each way

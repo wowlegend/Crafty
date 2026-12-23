@@ -54,7 +54,11 @@ const BLINK_PAST_M = 1.2;
 const PLAYER_MAGNET_M = 7;
 const FETCH_SET_DOWN_M = 1.5;
 
+// A skill reaches this far up and down, metres: over a step or down a bank, and not through a floor.
+const REACH_UP_M = 4;
+
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+const level = (from, f) => Math.abs(f.position.y - from.y) <= REACH_UP_M + (f.bodyRadius || 0);
 
 /** The foes the squad's skills can reach: alive, fighting and within the squad's engage radius of the player. */
 export function engagedFoes(hostiles, playerPos) {
@@ -63,6 +67,7 @@ export function engagedFoes(hostiles, playerPos) {
 }
 
 const nearestTo = (from, foes, range) => foes
+  .filter((f) => level(from, f))
   .map((f) => ({ f, d: dist2(from, f.position) }))
   .filter((x) => x.d <= range * range)
   .sort((a, b) => a.d - b.d)
@@ -100,7 +105,7 @@ function pickTargets(skill, self, foes, playerPos) {
       return foes.filter((f) => {
         const px = f.position.x - self.x, pz = f.position.z - self.z;
         const along = px * ux + pz * uz;
-        return along >= 0 && along <= skill.range && Math.abs(px * uz - pz * ux) <= skill.width;
+        return level(self, f) && along >= 0 && along <= skill.range && Math.abs(px * uz - pz * ux) <= skill.width;
       });
     }
     default:
