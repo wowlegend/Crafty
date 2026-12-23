@@ -40,6 +40,24 @@ describe('a chunk of land', () => {
     expect(floorAt(24, 8)).toBeCloseTo(9);
   });
 
+  it('is solid at once only within reach; the rest follows on frames that land nothing, the nearest first', () => {
+    const { world, land } = make();
+    const at = (cx) => ({ cx, cz: 0, meshData: slab(10, { cx }) });
+    const chunks = Object.fromEntries([0, 1, 2, 3].map((cx) => [`${cx}_0`, at(cx)]));
+    land.firm(0, 0);
+    land.show(chunks);
+    const solid = () => world.colliders.getAll().map((c) => c.translation().x / 16).sort();
+    expect(solid()).toEqual([0, 1]);
+    land.firm(0, 0); // the frame that landed them
+    expect(solid()).toEqual([0, 1]);
+    land.firm(0, 0);
+    expect(solid()).toEqual([0, 1, 2]);
+    land.firm(2, 0); // the player got there first
+    expect(solid()).toEqual([0, 1, 2, 3]);
+    land.show({});
+    expect(solid()).toEqual([]);
+  });
+
   it('keeps its body when only its meadow changed, and can be put away after the physics world is', () => {
     const { world, land } = make();
     const first = slab(10);
