@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { requestHurl, consumeHurlRequest, requestSlam, consumeSlamRequest } from '../../src/game/hurlChannel.js';
+import { requestHurl, consumeHurlRequest, requestSlam, consumeSlamRequest } from '../../src/game/hurlChannel.ts';
 
 // S2-B2-M5 (element-charge transparency) — VERIFIED-BY-CONSTRUCTION since M3, locked here:
 // the element of a HURL/SLAM is read from `activeSpell` AT IMPACT (never stored at grab or

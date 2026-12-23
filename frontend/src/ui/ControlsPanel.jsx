@@ -1,6 +1,6 @@
 import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
-import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
+import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.ts';
 import { hasPower } from '../travel/powers.js';
 import { useT } from '../i18n/i18n.js';
 

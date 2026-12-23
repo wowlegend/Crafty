@@ -1,13 +1,15 @@
 /**
- * damageDirection.js — the screen-relative angle toward an incoming hit (combat-legibility cue).
+ * damageDirection.ts — the screen-relative angle toward an incoming hit (combat-legibility cue).
  * 0 = dead ahead (top of screen), +pi/2 = right, -pi/2 = left, +/-pi = behind. Pure; accepts a THREE
  * Vector3 ({x,z}) OR an [x,y,z] array. Derived from the three.js YXZ camera basis: forward (-sin,-cos),
  * right (cos,-sin); angle = atan2(d . right, d . forward).
  */
-const cx = (p) => (p == null ? null : (p.x ?? p[0]));
-const cz = (p) => (p == null ? null : (p.z ?? p[2]));
+import type { Flat, Place } from '../types/place.ts';
 
-export function hitDirection(playerPos, sourcePos, cameraYaw) {
+const cx = (p: Place | Flat) => ('x' in p ? p.x : p[0]);
+const cz = (p: Place | Flat) => ('z' in p ? p.z : p[2]);
+
+export function hitDirection(playerPos: Place | Flat | null | undefined, sourcePos: Place | Flat | null | undefined, cameraYaw: number | null | undefined): number | null {
   if (!playerPos || !sourcePos) return null;
   const dx = cx(sourcePos) - cx(playerPos);
   const dz = cz(sourcePos) - cz(playerPos);

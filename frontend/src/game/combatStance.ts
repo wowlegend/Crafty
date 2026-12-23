@@ -1,4 +1,4 @@
-// combatStance.js — once a fight is joined, you can no longer outwalk it (masterpiece Phase 1, refute F1).
+// combatStance.ts — once a fight is joined, you can no longer outwalk it (masterpiece Phase 1, refute F1).
 // Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, whose "Why the numbers are what they are"
 // section is the derivation this file implements.
 //
@@ -14,16 +14,18 @@
 // radial escape. A slower pursuer added later reds tests/gates/stance-roster-gates.test.js rather than turning the
 // backpedal into a crawl; at load the stance never refuses, because this module is on App's import chain and a throw
 // here boots the game to a blank page.
-import { MOB_TYPES } from './mobTypes.js';
-import { archetypeFor } from './mobArchetypes.js';
-import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.js';
-import { BASE_MOVE_SPEED } from './locomotion.js';
-import { CLIMBERS } from './localPath.js';
-import { LEAP_RANGE, mobSensePoint } from './mobSenses.js';
-import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
-import { isHostile } from '../combat/targeting.js';
-import { stance as _state, stallAnchors as _anchors, resetStance } from './stanceState.js';
-import { worldNow, isWorldFrozen } from './worldClock.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { Flat, Point } from '../types/place.ts';
+import { MOB_TYPES, type MobType } from './mobTypes.ts';
+import { archetypeFor } from './mobArchetypes.ts';
+import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.ts';
+import { BASE_MOVE_SPEED } from './locomotion.ts';
+import { CLIMBERS } from './localPath.ts';
+import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
+import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { stance as _state, stallAnchors as _anchors, resetStance, type Stance, type StallAnchor } from './stanceState.ts';
+import { worldNow, isWorldFrozen } from './worldClock.ts';
 
 export { BASE_MOVE_SPEED };
 
@@ -38,29 +40,31 @@ export const STRAFE_MARGIN = 0.5;
  * Hostiles that do not pursue, each with the reason. The derivation skips them, and so does engagement (Task 4's
  * stanceStep): counted as a threat, an archer at the edge of its range would pin a player walking away.
  */
-export const NON_PURSUERS = Object.freeze({
+export const NON_PURSUERS: Readonly<Record<string, string>> = {
   skeleton: 'kites: retreats inside 8 m, shoots from 8-12 m, closes beyond 12 m (ai.worker.ts:198-211)',
-});
+};
 
+type Roster = Readonly<Record<string, Pick<MobType, 'speed' | 'passive'>>>;
 /** What closes on a still player: base speed x the aggro chase multiplier x the shoulder charge, if it charges. */
-export function pursuitSpeed(type, roster = MOB_TYPES) {
+export function pursuitSpeed(type: string, roster: Roster = MOB_TYPES): number {
   const charge = archetypeFor(type).movement === 'shoulder' ? SHOULDER_CHARGE_SPEED : 1;
   return roster[type].speed * chaseSpeedMult(type, true) * charge;
 }
 
 /** Every hostile (not passive) that is not a named non-pursuer. */
-export function pursuers(roster = MOB_TYPES) {
+export function pursuers(roster: Roster = MOB_TYPES): string[] {
   return Object.keys(roster).filter((t) => !roster[t].passive && !(t in NON_PURSUERS));
 }
 
+/** Metres a second, the two types the caps were read from, and what the roster broke. */
+export interface StanceCaps { readonly retreat: number; readonly strafe: number; readonly advance: number; readonly slowest: string | null; readonly fastest: string | null; readonly violation: string | null }
 /**
- * The stance caps from a roster: { retreat, strafe, advance, slowest, fastest, violation } (m/s, the two type names
- * the caps were read from, and what the roster broke, or null). A broken roster still gets usable caps, never a throw:
+ * The stance caps from a roster. A broken roster still gets usable caps, never a throw:
  *   - a retreat under RETREAT_FLOOR is held AT the floor, so the slowest pursuer closes slower than MIN_CLOSING_RATE
  *     (or not at all) and that one fight can be outwalked;
  *   - a roster with no pursuer gets the floor and uncapped strafe and advance; nothing engages the stance then.
  */
-export function deriveStanceCaps(roster = MOB_TYPES) {
+export function deriveStanceCaps(roster: Roster = MOB_TYPES): StanceCaps {
   const ps = pursuers(roster);
   if (ps.length === 0) {
     return {
@@ -82,7 +86,7 @@ export function deriveStanceCaps(roster = MOB_TYPES) {
 }
 
 /** Today's caps, derived once at load. */
-export const STANCE_CAPS = Object.freeze(deriveStanceCaps());
+export const STANCE_CAPS = deriveStanceCaps();
 
 /** What the shipped roster broke when this module loaded, or null. The caps above are already the clamped ones. */
 export const STANCE_ROSTER_VIOLATION = STANCE_CAPS.violation;
@@ -90,7 +94,7 @@ export const STANCE_ROSTER_VIOLATION = STANCE_CAPS.violation;
 // roster gate is what keeps a broken roster from shipping.
 if (STANCE_ROSTER_VIOLATION) console.error(STANCE_ROSTER_VIOLATION);
 
-const lerp = (a, b, t) => a + (b - a) * t;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
  * The stance's velocity: the desired planar velocity (vx, vz) with its AWAY-FROM-THREAT component clamped to the
@@ -121,13 +125,13 @@ const lerp = (a, b, t) => a + (b - a) * t;
  *
  * w === 0 returns (vx, vz) untouched, so out of combat the identity is exact rather than a float coincidence.
  */
-export function stanceVelocity(vx, vz, awayX, awayZ, w, formMult = 1, walkMult = 1, caps = STANCE_CAPS, out = { x: 0, z: 0 }, gapM = 0, dtS = 0) {
+export function stanceVelocity(vx: number, vz: number, awayX: number, awayZ: number, w: number, formMult = 1, walkMult = 1, caps: Pick<StanceCaps, 'retreat' | 'strafe' | 'advance'> = STANCE_CAPS, out: Flat = { x: 0, z: 0 }, gapM = 0, dtS = 0): Flat {
   if (w === 0) { out.x = vx; out.z = vz; return out; }
   const pace = formMult * walkMult;
   const retreat = caps.retreat * walkMult;
   const strafe = caps.strafe * pace;
   const advance = caps.advance * pace;
-  let cx, cz;
+  let cx: number, cz: number;
   if (awayX === 0 && awayZ === 0) {
     const s = Math.hypot(vx, vz);
     const k = s > strafe ? strafe / s : 1;
@@ -177,8 +181,8 @@ export const STALL_PROGRESS_M = 0.5;
 export const MELEE_MARGIN_M = 1.0;
 
 // Per type, cached once: archetypeFor builds a fresh object per call, and stanceStep runs per mob per frame.
-const _reach = new Map();
-function reachOf(type) {
+const _reach = new Map<string, { dy: number; strike: number }>();
+function reachOf(type: string) {
   let r = _reach.get(type);
   if (!r) {
     const a = archetypeFor(type);
@@ -193,7 +197,7 @@ function reachOf(type) {
 
 /** How far above or below the player a mob of `type` may stand and still engage (m): the reach it strikes with. */
 /** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function engageDyM(type) {
+export function engageDyM(type: string) {
   return reachOf(type).dy;
 }
 
@@ -203,7 +207,7 @@ export function engageDyM(type) {
 // or its reach bound (the eye bobs a few cm a step), so a mob that never gains could hold the stance forever. A clock
 // whose mob was not an aggro'd hostile this frame is dropped, so the map is bounded by the live mobs.
 let _tag = 0;
-const _sweep = (a, id) => { if (a.seen !== _tag) _anchors.delete(id); };
+const _sweep = (a: StallAnchor, id: number) => { if (a.seen !== _tag) _anchors.delete(id); };
 
 /**
  * One frame of the stance. Mutates and returns `state` (pass getStance()). Allocation-free in steady state: one small
@@ -231,13 +235,13 @@ const _sweep = (a, id) => { if (a.seen !== _tag) _anchors.delete(id); };
  * walk over the corpse must not be held to the retreat cap, and the walk ramp eases the speed back. `gap` is the
  * horizontal distance from the player point to the threat (0 with no threat), for stanceVelocity's step bound.
  */
-export function stanceStep(state, mobs, player, nowMs, dtS) {
+export function stanceStep(state: Stance, mobs: readonly Mob[], player: Point, nowMs: number, dtS: number): Stance {
   state.frame++;
   state.atS += state.stepS;
   state.stepS = dtS > 0 ? dtS : 0;
   _tag = state.frame;
   const px = player.x, py = player.y, pz = player.z;
-  let nearId = null, nearD = Infinity, nearX = 0, nearZ = 0;
+  let nearId: number | null = null, nearD = Infinity, nearX = 0, nearZ = 0;
   let curD = Infinity, curX = 0, curZ = 0;
   let threatLives = false;
   for (let i = 0; i < mobs.length; i++) {
@@ -291,7 +295,7 @@ export function stanceStep(state, mobs, player, nowMs, dtS) {
 }
 
 /** The live stance, read transiently by the controller and passed back to stanceStep. Never subscribed. */
-export function getStance() {
+export function getStance(): Stance {
   return _state;
 }
 
@@ -305,7 +309,7 @@ export function getStance() {
 const _moveTarget = { rawX: 0, rawZ: 0, targetX: 0, targetZ: 0, appliedX: 0, appliedZ: 0, w: 0, frame: 0 };
 
 /** Record this frame's raw, target and applied planar velocities and the weight they were blended with. */
-export function noteMoveTarget(rawX, rawZ, targetX, targetZ, appliedX, appliedZ, w) {
+export function noteMoveTarget(rawX: number, rawZ: number, targetX: number, targetZ: number, appliedX: number, appliedZ: number, w: number) {
   _moveTarget.rawX = rawX; _moveTarget.rawZ = rawZ;
   _moveTarget.targetX = targetX; _moveTarget.targetZ = targetZ;
   _moveTarget.appliedX = appliedX; _moveTarget.appliedZ = appliedZ;
@@ -372,7 +376,7 @@ const _clamped = { x: 0, z: 0 };
  * TELEPORT_SLACK_M, was put there by a teleport, whoever made it: the stance is reset before the frame is stepped, so
  * a call site that moves the body without teleportPlayer cannot carry a fight to the new spot.
  */
-export function stanceFrame(mobs, body, dtS, nowMs = worldNow(), frozen = isWorldFrozen()) {
+export function stanceFrame(mobs: readonly Mob[], body: Point, dtS: number, nowMs = worldNow(), frozen = isWorldFrozen()): Stance {
   const s = _state;
   if (s.bodySeen && Math.hypot(body.x - s.bodyX, body.y - s.bodyY, body.z - s.bodyZ) > TELEPORT_SPEED_MPS * s.bodyStepS + TELEPORT_SLACK_M) {
     resetStance();
@@ -385,12 +389,15 @@ export function stanceFrame(mobs, body, dtS, nowMs = worldNow(), frozen = isWorl
   return stanceStep(s, mobs, _point, s.clockMs, stepS);
 }
 
+/** A velocity over the ground; `carryS`: what is left of a dodge's burst in it, seconds. */
+export interface Planar extends Flat { carryS?: number }
+
 /**
  * The planar velocity a dodge's burst sets, marked as a burst. The controller writes it while the dodge runs; the burst
  * itself never passes through stanceWalk. `carryS` is how long the walk ramp may take to bring it down: each axis moves
  * toward its target at no less than the slower of the ramp's two rates, so by then the burst's largest axis is spent.
  */
-export function dodgeBurst(x, z) {
+export function dodgeBurst(x: number, z: number): Planar {
   return { x, z, carryS: Math.max(Math.abs(x), Math.abs(z)) / Math.min(ACCEL_RATE, DECEL_RATE) };
 }
 
@@ -406,7 +413,7 @@ export function dodgeBurst(x, z) {
  *             dodge is the deliberate escape, so the ramp brings it down unbounded, as it does out of a fight. The
  *             carry ends when the ramp reaches its target or its window runs out, and the walk is bounded again.
  */
-export function stanceWalk(mv, stance, loco, walkMult, planarVel, dtS) {
+export function stanceWalk(mv: Flat & { moving: boolean }, stance: Stance, loco: { moveMult: number }, walkMult: number, planarVel: Planar, dtS: number): Planar {
   let tx = mv.moving ? mv.x : 0;
   let tz = mv.moving ? mv.z : 0;
   if (mv.moving) {
@@ -415,8 +422,8 @@ export function stanceWalk(mv, stance, loco, walkMult, planarVel, dtS) {
     stanceVelocity(mv.x, mv.z, stance.awayX, stance.awayZ, stance.w, loco.moveMult, walkMult, STANCE_CAPS, _clamped, stance.gap, dtS);
     tx = _clamped.x; tz = _clamped.z;
   }
-  const ramped = rampVelocity(planarVel, { x: tx, z: tz }, dtS);
-  if (planarVel.carryS > 0) {
+  const ramped: Planar = rampVelocity(planarVel, { x: tx, z: tz }, dtS);
+  if (planarVel.carryS && planarVel.carryS > 0) {
     const left = planarVel.carryS - dtS;
     if (left > 0 && (ramped.x !== tx || ramped.z !== tz)) ramped.carryS = left;
   } else {
@@ -440,7 +447,7 @@ export function stanceWalk(mv, stance, loco, walkMult, planarVel, dtS) {
  *   settled velocity (v = target) is never touched, so the blend stays one linear blend at every frame interval. Radial
  *   only: the strafe and advance caps are held on the target, and the ramp may overshoot them while it turns.
  */
-function holdStepBound(v, stance, walkMult, tx, tz, dtS) {
+function holdStepBound(v: Flat, stance: Stance, walkMult: number, tx: number, tz: number, dtS: number): Flat {
   const w = stance.w, gap = stance.gap;
   if (w === 0 || !(gap > 0) || !(dtS > 0)) return v;
   const ax = stance.awayX, az = stance.awayZ, nx = -az, nz = ax; // away, and the tangential axis

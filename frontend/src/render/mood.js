@@ -8,7 +8,7 @@
 // smoothed "current mood" — written by <Atmosphere>, read by the terrain shader.
 import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
-import { cycleFraction } from '../game/dayPhase.js';
+import { cycleFraction } from '../game/dayPhase.ts';
 import { sampleScript, makeScriptFrame, setAoFloor } from './colourScript.js';
 import { resolveKeyLight, makeKeyLight } from './keyLight.js';
 import { SUN_ARC_SWING, sunArcDirection } from './sunArc.js';

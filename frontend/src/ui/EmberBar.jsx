@@ -3,7 +3,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { StatBar } from './primitives/index.js';
 import { EMBER_MAX, emberMarks } from '../game/ember.js';
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP } from '../game/keyMap.ts';
 import { cn } from './primitives/cn.js';
 
 // The one Aspect meter's bar (game/ember.js), in the HUD's stat stack. Hidden at zero, so an empty bar takes no room

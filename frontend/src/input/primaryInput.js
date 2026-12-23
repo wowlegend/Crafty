@@ -24,7 +24,7 @@
  * `now` is the handler's clock (performance.now in the game); `at` is used only when it is a reading on that clock
  * (heavyAttack.inputTime). Pure wiring: no React, no DOM, no Three.
  */
-import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.js';
+import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 /**
  * @param {{ performVerb: (button: number) => string | undefined, setState: (patch: object) => void,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeHurl, stepHurl, stepHurlChunked, resolveSlam, resolveAnvil, ANVIL_RANGE, ANVIL_MULT, HURL_SPEED, HURL_TTL_SEC, HURL_HIT_RADIUS, HURL_KNOCK, SLAM_RADIUS, SLAM_DAMAGE_MULT, HURL_DAMAGE, adoptHurlRequest, flightSlot, MAX_FLIGHTS } from './hurl';
-import { requestHurl, consumeHurlRequest } from './hurlChannel.js';
+import { requestHurl, consumeHurlRequest } from './hurlChannel.ts';
 import { GRAB_COOLDOWN_SEC, GRAB_CHARGE_SEC } from './voidhand.js';
 import { VERB_BASE } from './verbMods.js';
 import { ASPECT_TREES } from './talentTree.js';

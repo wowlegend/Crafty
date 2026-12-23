@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
-import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.js';
+import { nextStrikeIn, flashLight, thunderDelayMs } from '../game/lightning.ts';
 import { lightningFlashRef, moodRef } from './mood';
 import { skyWeather, strikeNow } from './skyWeather.js';
 import { surfaceBlockAt } from '../world/climate.js';

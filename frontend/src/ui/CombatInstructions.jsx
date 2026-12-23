@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { isTouchUIMode } from '../input/touchDevice';
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP } from '../game/keyMap.ts';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore';
 

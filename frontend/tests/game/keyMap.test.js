@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
+import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.ts';
 import { INTENT_KEYS } from '../../src/input/inputState.js';
 
 describe('KEY_MAP — the binding single-source-of-truth (anti-drift)', () => {

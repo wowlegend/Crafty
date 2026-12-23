@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT, HEAVY_STAGGER_MS, HEAVY_WALK_MULT,
   pressHeavy, releaseHeavy, cancelHeavy, heavyChargeLevel, isHeavyReady, isHeavyHeld, heavyWalkMult, meleeRefusal,
-} from '../../src/game/heavyAttack.js';
+} from '../../src/game/heavyAttack.ts';
 
 /**
  * HEAVY MELEE — hold to charge (spec 2026-09-23-crafty-heavy-melee-design, plan Task 1).

@@ -9,11 +9,11 @@
 // A bearing test (|angle| < half the FOV) would call it seen. So the on-screen test is the projected NDC point, and
 // only the chevron's PLACEMENT uses the planar bearing (game/damageDirection.js, 0 = ahead/top, +-pi = behind), the
 // same convention as the damage-direction glow.
-import { hitDirection } from './damageDirection.js';
+import { hitDirection } from './damageDirection.ts';
 import { windupRamp, WINDUP_MS } from './attackTelegraph.js';
 import { isStaggered } from './perfectDodge.js';
 import { isHostile } from '../combat/targeting.js';
-import { ENGAGE_RADIUS_M } from './combatStance.js';
+import { ENGAGE_RADIUS_M } from './combatStance.ts';
 import { MOB_TYPES } from './mobTypes.js';
 
 /** At most this many chevrons at once (the DOM pool's size). */

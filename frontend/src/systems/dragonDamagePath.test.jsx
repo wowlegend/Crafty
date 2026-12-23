@@ -11,7 +11,7 @@ import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.ts';
 import { stepSquad, ALLY_DPS_HIT } from '../game/squadAI.js';
-import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
+import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.ts';
 import { makeBurnManager } from '../game/burnManager.ts';
 import { STAGGER_MS } from '../game/perfectDodge.js';
 import { worldNow, tickWorldClock } from '../game/worldClock.js';

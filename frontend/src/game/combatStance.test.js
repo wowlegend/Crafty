@@ -9,12 +9,12 @@ import {
   STANCE_CAPS, MIN_CLOSING_RATE, RETREAT_FLOOR, NON_PURSUERS, pursuitSpeed, pursuers, deriveStanceCaps, BASE_MOVE_SPEED,
   stanceVelocity, stanceStep, getStance, resetStance, engageDyM, STALL_MS, CALM_MS, ENTER_S, EXIT_S,
   noteMoveTarget, readMoveTarget, stanceFrame, stanceWalk, dodgeBurst,
-} from './combatStance.js';
-import { teleportPlayer } from './stanceState.js';
+} from './combatStance.ts';
+import { teleportPlayer } from './stanceState.ts';
 import { mobSensePoint } from './mobSenses.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { moveVector } from './locomotion.js';
-import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.js';
+import { moveVector } from './locomotion.ts';
+import { rampVelocity, ACCEL_RATE, DECEL_RATE } from './gameFeel.ts';
 import { MOB_TYPES } from './mobTypes.js';
 import { chaseSpeedMult } from './mobMovement.js';
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';

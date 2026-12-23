@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, renderHook, act } from '@testing-li
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
-import { KEY_MAP } from '../../src/game/keyMap.js';
+import { KEY_MAP } from '../../src/game/keyMap.ts';
 import { PANEL_GROUPS } from '../../src/ui/panelGroups.js';
 
 // THE QUEST LOG, RENDERED INSTEAD OF GREPPED.

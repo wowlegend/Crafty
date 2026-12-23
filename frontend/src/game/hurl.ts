@@ -1,9 +1,13 @@
-// hurl.js — S2-B2-M3: the PURE hurl/slam core (twin of enemyProjectiles.js — no React/Three/
+// hurl.ts — S2-B2-M3: the PURE hurl/slam core (twin of enemyProjectiles.js — no React/Three/
 // Rapier/store, node-testable, gate-clean). Mobs are COLLIDER-LESS, so impact is proximity math
 // over the caller's mob snapshot, never physics contacts. The hit event carries pos + normalized
 // flight dir — the seam M4's base-as-anvil wall ray consumes (this module stays wall-agnostic).
-import { MAX_FRAME_STEP_SEC } from './frameStep.js';
-import { bossTargets } from './bossCombat.ts';
+import type { DamageKind } from '../GameMethods.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Point } from '../types/place.ts';
+import type { HurlRequest, SlamRequest } from './hurlChannel.ts';
+import { MAX_FRAME_STEP_SEC } from './frameStep.ts';
+import { bossTargets, type BossCombat } from './bossCombat.ts';
 
 export const HURL_SPEED = 22;        // m/s along camera-forward (M2 stand-in ballpark)
 const HURL_LIFT = 2;          // small initial vy lift -> readable arc (module-internal)
@@ -15,7 +19,15 @@ export const HURL_KNOCK = 12;        // entity.knockback magnitude (leap precede
 export const SLAM_RADIUS = 3;        // AoE around the phantom's orbit point
 export const SLAM_DAMAGE_MULT = 1.3;
 
-export function makeHurl(origin, dir) {
+/** A thrown block in the air. */
+export interface Hurl { position: Point; velocity: Point; age: number }
+/** What it may hit: a mob is a point, the dragon (game/bossCombat.ts) a body. */
+type Hittable = { readonly id: EntityId; readonly position: Point; readonly bodyRadius?: number };
+/** Where it struck, and the way it was going. */
+export interface HurlHit { id: EntityId; pos: Point; dir: Point }
+export interface HurlStep { done: boolean; hit: HurlHit | null }
+
+export function makeHurl(origin: Point, dir: Point): Hurl {
   return {
     position: { x: origin.x, y: origin.y, z: origin.z },
     velocity: { x: dir.x * HURL_SPEED, y: dir.y * HURL_SPEED + HURL_LIFT, z: dir.z * HURL_SPEED },
@@ -23,8 +35,8 @@ export function makeHurl(origin, dir) {
   };
 }
 
-/** Advance one frame. Returns { done, hit: { id, pos, dir } | null }. Mutates h in place (GLI). */
-export function stepHurl(h, dt, mobs) {
+/** Advance one frame. Mutates h in place (GLI). */
+export function stepHurl(h: Hurl, dt: number, mobs: readonly Hittable[]): HurlStep {
   h.velocity.y -= HURL_GRAVITY * dt;
   h.position.x += h.velocity.x * dt;
   h.position.y += h.velocity.y * dt;
@@ -32,7 +44,7 @@ export function stepHurl(h, dt, mobs) {
   h.age += dt;
 
   // A mob is a point; a body with a bodyRadius (the dragon, game/bossCombat.js) is hit at its surface, not its centre.
-  let nearest = null;
+  let nearest: Hittable | null = null;
   let nearestD = HURL_HIT_RADIUS;
   for (const m of mobs) {
     const dx = m.position.x - h.position.x;
@@ -64,9 +76,9 @@ const HURL_FRAME_CAP_SEC = MAX_FRAME_STEP_SEC; // the world's one frame step (ga
  * can never skip past a mob. The frame's dt is capped at HURL_FRAME_CAP_SEC (the flight slows
  * under a multi-second stall instead of teleporting). Returns the first terminal result.
  */
-export function stepHurlChunked(h, dt, mobs) {
+export function stepHurlChunked(h: Hurl, dt: number, mobs: readonly Hittable[]): HurlStep {
   let remaining = Math.min(dt, HURL_FRAME_CAP_SEC);
-  let r = { done: false, hit: null };
+  let r: HurlStep = { done: false, hit: null };
   while (remaining > 1e-9 && !r.done) {
     const step = Math.min(remaining, HURL_MAX_STEP_SEC);
     r = stepHurl(h, step, mobs);
@@ -80,14 +92,14 @@ export const ANVIL_MULT = 3;  // total damage multiplier (spec §3e — "rewards
 
 /** Base-as-anvil: castRay(origin, dir, maxToi) -> {toi}|null (the caller binds the real Rapier
  *  ray, range-capped at ANVIL_RANGE). Pure decision; the gold label + wall flash are M7 look. */
-export function resolveAnvil(castRay, hit) {
+export function resolveAnvil(castRay: (origin: Point, dir: Point, maxToi: number) => { toi: number } | null, hit: Pick<HurlHit, 'pos' | 'dir'>): number {
   const r = castRay(hit.pos, hit.dir, ANVIL_RANGE);
   return r && r.toi <= ANVIL_RANGE ? ANVIL_MULT : 1;
 }
 
 /** SLAM: radial horizontal knock events for mobs within radius of the orbit point. */
-export function resolveSlam(center, mobs, radius = SLAM_RADIUS) {
-  const events = [];
+export function resolveSlam(center: Point, mobs: readonly Hittable[], radius = SLAM_RADIUS): { id: EntityId; dir: Point }[] {
+  const events: { id: EntityId; dir: Point }[] = [];
   for (const m of mobs) {
     const dx = m.position.x - center.x;
     const dy = m.position.y - center.y;
@@ -106,7 +118,9 @@ export function resolveSlam(center, mobs, radius = SLAM_RADIUS) {
  * the slam reaches it in the air too), takes the slam's damage through `damageMob(id, amount, element)`, and a mob
  * entity is knocked out from the centre. The dragon's record takes no knockback, since it is not an entity in `mobs`.
  */
-export function applySlam(slam, mobs, { radius = SLAM_RADIUS, element, damageMob, rec } = {}) {
+export function applySlam(slam: Pick<SlamRequest, 'center'>, mobs: readonly Mob[], { radius = SLAM_RADIUS, element, damageMob, rec }: {
+  radius?: number; element?: DamageKind; damageMob?: (id: EntityId, damage: number, element?: DamageKind) => unknown; rec?: BossCombat;
+} = {}) {
   const hits = resolveSlam(slam.center, bossTargets(mobs, rec), radius);
   for (const ev of hits) {
     if (damageMob) damageMob(ev.id, Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT), element);
@@ -116,12 +130,13 @@ export function applySlam(slam, mobs, { radius = SLAM_RADIUS, element, damageMob
   return hits;
 }
 
+export interface Flight { h: Hurl; color: string }
 /**
  * Turn a hurl request into a live flight, unconditionally. The channel nulls its slot on read and the producer has
  * already spent the grab's ember and let go of the block, so a request the consumer declined would be a paid throw
  * that never flew. It takes no current-flight argument, so declining is not a decision the consumer can make.
  */
-export function adoptHurlRequest(req) {
+export function adoptHurlRequest(req: HurlRequest | null): Flight | null {
   if (!req || !req.origin || !req.dir) return null;
   return { h: makeHurl(req.origin, req.dir), color: req.color || '#A9966E' };
 }
@@ -140,11 +155,12 @@ export const MAX_FLIGHTS = 10;
  * grab's cooldown and charge on R3F's, which runs through a hitstop and a pause, so pausing between grabs can fill the
  * pool; then the oldest block leaves and the paid throw still flies.
  */
-export function flightSlot(slots) {
-  let oldest = 0;
+export function flightSlot(slots: readonly (Flight | null)[]): number {
+  let oldest = 0, age = -1;
   for (let i = 0; i < slots.length; i++) {
-    if (!slots[i]) return i;
-    if (slots[i].h.age > slots[oldest].h.age) oldest = i;
+    const f = slots[i];
+    if (!f) return i;
+    if (f.h.age > age) { oldest = i; age = f.h.age; }
   }
   return oldest;
 }

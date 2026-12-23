@@ -1,4 +1,4 @@
-// grounding.js — whether the player stands on ground (Components.jsx's isGrounded, which arms the jump, the coyote time
+// grounding.ts — whether the player stands on ground (Components.jsx's isGrounded, which arms the jump, the coyote time
 // and the glue; the chaos harness's Player frame reads it too).
 //
 // THE CONTROLLER'S GROUNDED FLAG COUNTS A WALL. rapier3d-compat 0.19.2's character controller reads grounded from any
@@ -19,12 +19,14 @@
 // unless given one: the scan hands it the one below); the cast runs only on a grounded frame whose sweep met no floor,
 // and its hit object is allocated then.
 
+import type { CharacterCollision, Collider, KinematicCharacterController, QueryFilterFlags, RigidBody, World } from '@dimforge/rapier3d-compat';
+
 /** The steepest face the player walks up (the controller's setMaxSlopeClimbAngle): a face steeper than this is a wall. */
 export const MAX_SLOPE_CLIMB_RAD = Math.PI / 4;
 const WALKABLE_Y = Math.cos(MAX_SLOPE_CLIMB_RAD);
-const UPRIGHT = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
-const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
-const _collision = {}; // computedCollision's out: Rapier's binding sets its fields
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 } as const;
+const DOWN = { x: 0, y: -1, z: 0 } as const;
+const _collision = {} as CharacterCollision; // computedCollision's out: Rapier's binding sets its fields
 
 /**
  * Whether the body stands on walkable ground after the controller's last sweep.
@@ -35,7 +37,7 @@ const _collision = {}; // computedCollision's out: Rapier's binding sets its fie
  *   filter    the sweep's filterPredicate (the player's own body excluded)
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
  */
-export function supportedGround(kcc, world, body, collider, filter = undefined, flags = undefined) {
+export function supportedGround(kcc: KinematicCharacterController, world: World, body: RigidBody, collider: Collider, filter: ((c: Collider) => boolean) | undefined = undefined, flags: QueryFilterFlags | undefined = undefined): boolean {
   // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return false;
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {

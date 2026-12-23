@@ -11,7 +11,7 @@ import { emit, EVENTS } from '../game/eventBus.js';
 import { isCalm } from '../game/vitality.js';
 import { deeds } from '../game/playerDeeds.js';
 import { talkIsTaken } from '../input/talk.js';
-import { getStance } from '../game/combatStance.js';
+import { getStance } from '../game/combatStance.ts';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';

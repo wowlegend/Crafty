@@ -25,7 +25,7 @@ const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistSh
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;
 const { slashSweep, pressSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
-const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
+const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.ts');
 const { StableMagicHands, HELD_REST } = await import('../../src/render/playerRender.jsx');
 const { installLookbookSeam, _resetLookbookForTest } = await import('../../src/render/lookbookSeam.js');
 const { act } = await import('react');

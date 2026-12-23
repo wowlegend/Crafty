@@ -4,7 +4,7 @@ import { ASPECT_TREES } from './talentTree.js';
 import { RELICS } from './relics.js';
 import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
 import { MAX_HOLD_SEC } from './voidhand.js';
-import { SLAM_RADIUS } from './hurl.js';
+import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP } from './soulbind.js';
 
 // One vocabulary for talents and relics (DECISIONS 2026-10-28 W1-H item 6): the fold over no talent and no relic is the

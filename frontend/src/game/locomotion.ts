@@ -1,6 +1,6 @@
 // Locomotion math (S3-M5 part 2) — extracted PURE from the Player loop (Components.jsx:799/1005-1022).
 // The velocityY.current assignments stay in Player; these are the numbers. Pinned to the old literals.
-import { planarBasis } from './dodge.js';
+import { planarBasis, type MoveKeys } from './dodge.ts';
 export const BASE_MOVE_SPEED = 14;     // horizontal speed before the form move-mult (10 -> 14 2026-06-18: travel felt slow, esp. to the far Blight-Heart — Kevin)
 export const JUMP_VELOCITY = 12.0;     // grounded jump impulse before the form jump-mult
 export const VAULT_VELOCITY = 8.5;     // the ledge-vault hop (form-INVARIANT)
@@ -12,7 +12,7 @@ export const TERMINAL_VELOCITY = -50.0; // fall-speed clamp
 // The planar forward + perpendicular-side basis is dodge.planarBasis (the dodge's too: a walk and a dodge read one
 // basis), combined by the move intents (forward = moveF-moveB, side = moveR-moveL), then normalized * speed.
 // No input -> not moving (caller leaves desiredVel untouched). Pure: no THREE / store / refs.
-export function moveVector(camDirX, camDirZ, { moveF = false, moveB = false, moveL = false, moveR = false } = {}, speed = BASE_MOVE_SPEED) {
+export function moveVector(camDirX: number, camDirZ: number, { moveF = false, moveB = false, moveL = false, moveR = false }: MoveKeys = {}, speed = BASE_MOVE_SPEED) {
   const { fwdX, fwdZ, sideX, sideZ } = planarBasis(camDirX, camDirZ);
   const f = (moveF ? 1 : 0) - (moveB ? 1 : 0);
   const s = (moveR ? 1 : 0) - (moveL ? 1 : 0);
@@ -24,9 +24,9 @@ export function moveVector(camDirX, camDirZ, { moveF = false, moveB = false, mov
   return { x: x * k, z: z * k, moving: true };
 }
 
-export function moveSpeed(loco) { return BASE_MOVE_SPEED * loco.moveMult; }
-export function jumpVelocity(loco) { return JUMP_VELOCITY * loco.jumpMult; }
-export function applyGravity(vy, gravityMult, delta) {
+export function moveSpeed(loco: { moveMult: number }) { return BASE_MOVE_SPEED * loco.moveMult; }
+export function jumpVelocity(loco: { jumpMult: number }) { return JUMP_VELOCITY * loco.jumpMult; }
+export function applyGravity(vy: number, gravityMult: number, delta: number) {
   const next = vy + GRAVITY * gravityMult * delta;
   return next < TERMINAL_VELOCITY ? TERMINAL_VELOCITY : next;
 }

@@ -21,7 +21,7 @@
 // own loop is sampled on the next vsync, after that turn's tasks). Such a reading sits a whole tick or more behind, and
 // is placed on the tick its frame drew: a stepped sky read that way is ON its clock, never "behind".
 import { GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../../src/game/dayNight.js';
-import { cycleFraction } from '../../src/game/dayPhase.js';
+import { cycleFraction } from '../../src/game/dayPhase.ts';
 
 export const UPS = GAME_UNITS_PER_SECOND;
 /** One tick of the clock, in cycles. */

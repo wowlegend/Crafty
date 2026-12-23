@@ -1,4 +1,4 @@
-// kinematicMove.js — the player controller's one write to its kinematic body per frame (Components.jsx).
+// kinematicMove.ts — the player controller's one write to its kinematic body per frame (Components.jsx).
 //
 // THE MOVE NOT YET STEPPED IS SWEPT AGAIN. @react-three/rapier 2.2.0's <Physics> steps the world on a fixed 1/60 s
 // accumulator, so a frame shorter than the accumulator's remainder takes no world step at all, and
@@ -17,6 +17,9 @@
 // trimesh is passed through by the sweep until the next step (world/placedCellColliders.js). Those colliders come in as
 // `unindexed`, and the swept movement is cut where the capsule would meet one, short of it by the controller's offset.
 
+import type { Collider, KinematicCharacterController, QueryFilterFlags, RigidBody, Vector3, World } from '@dimforge/rapier3d-compat';
+import type { Point } from '../types/place.ts';
+
 /** The gap the player's controller keeps between its capsule and every collider (Components.jsx creates it with this). */
 export const CONTROLLER_OFFSET = 0.05;
 
@@ -34,7 +37,7 @@ const _still = { x: 0, y: 0, z: 0 };
  *   flags      the KCC's filterFlags (Rapier QueryFilterFlags): the player's controller passes EXCLUDE_DYNAMIC
  * Returns the movement taken (the KCC's swept path from the body's current position, cut short at an unindexed collider).
  */
-export function moveKinematic(body, kcc, collider, d, filter = undefined, unindexed = undefined, flags = undefined) {
+export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined): Vector3 {
   const at = body.translation();
   const next = body.nextTranslation();
   _d.x = d.x + next.x - at.x;
@@ -48,6 +51,8 @@ export function moveKinematic(body, kcc, collider, d, filter = undefined, uninde
   return m;
 }
 
+/** The part of Rapier's world a teleport needs. */
+export type PhysicsWorld = Pick<World, 'propagateModifiedBodyPositionsToColliders'>;
 /**
  * A teleport the controller's next sweep starts from: the body put at `p` and its collider with it. Rapier moves a body's
  * colliders only at a world step (rapier3d-compat 0.19.2; @react-three/rapier 2.2.0 never propagates), so after a bare
@@ -56,13 +61,13 @@ export function moveKinematic(body, kcc, collider, d, filter = undefined, uninde
  * into the ground (tests/gates/player-placement-gates.test.jsx). A move given on a frame that took no step is dropped
  * with it (at most one 120 Hz frame of walking).
  */
-export function placeBody(world, body, p) {
+export function placeBody(world: PhysicsWorld, body: Pick<RigidBody, 'setTranslation'>, p: Point) {
   body.setTranslation(p, true);
   world.propagateModifiedBodyPositionsToColliders();
 }
 
 /** Shorten the movement `m` (in place) to stop the controller's offset short of the first unindexed collider it meets. */
-function cutAtUnindexed(kcc, collider, m, unindexed) {
+function cutAtUnindexed(kcc: KinematicCharacterController, collider: Collider, m: Vector3, unindexed: readonly Collider[]) {
   let toi = 1;
   for (const other of unindexed) {
     // A collider removed since it was listed (a chunk re-meshed twice between steps) has no shape left to cast against.

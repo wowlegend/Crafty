@@ -33,7 +33,7 @@ import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
-import { KEY_MAP } from '../../src/game/keyMap.js';
+import { KEY_MAP } from '../../src/game/keyMap.ts';
 import { toNotification } from '../../src/ui/notifications.js';
 import { questTitleVar } from '../../src/game/questText.js';
 import { rewardParts } from '../../src/game/rewardNotice.js';

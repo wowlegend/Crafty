@@ -1,5 +1,5 @@
 /**
- * hurtFeel.js — being HIT has to land, not just tint the screen (STATUS §E-ter).
+ * hurtFeel.ts — being HIT has to land, not just tint the screen (STATUS §E-ter).
  *
  * THE GAP. `damagePlayer` set `damageFlash`, `screenShake` and `lastHitDir`, and stopped there. Hitstop —
  * the brief freeze-frame that makes a blow read as an impact — existed ONLY for outgoing hits (the boss
@@ -18,10 +18,10 @@
  *
  * Pure: no store, no React, no Three. Every value is a function of its arguments.
  */
-import { HITSTOP } from './trauma.js';
+import { HITSTOP } from './trauma.ts';
 
 /** Fractions of max health at which an incoming hit escalates a tier. Taste calls, veto-able. */
-export const HURT_TIERS = Object.freeze({ heavy: 0.12, crit: 0.25 });
+export const HURT_TIERS = { heavy: 0.12, crit: 0.25 } as const;
 
 /**
  * Freeze duration in ms for an incoming hit, from the damage actually taken (post-mitigation) and the
@@ -31,7 +31,7 @@ export const HURT_TIERS = Object.freeze({ heavy: 0.12, crit: 0.25 });
  * would paradoxically make the screen stutter more as it absorbed more. Non-finite or negative input reads
  * as no hit rather than throwing inside the damage path.
  */
-export function hurtStopMs(damage, maxHealth) {
+export function hurtStopMs(damage: number, maxHealth: number): number {
   const d = Number(damage);
   const max = Number(maxHealth);
   if (!Number.isFinite(d) || d <= 0) return 0;
@@ -51,7 +51,7 @@ export function hurtStopMs(damage, maxHealth) {
  * happened", so one hit produces exactly one camera kick rather than one per frame for as long as the
  * stamp keeps its value.
  */
-export function isNewHit(seenT, hit) {
-  const t = hit && Number(hit.t);
+export function isNewHit(seenT: number | null | undefined, hit: { readonly t: number } | null | undefined): boolean {
+  const t = Number(hit?.t);
   return Number.isFinite(t) && t > 0 && t !== seenT;
 }
