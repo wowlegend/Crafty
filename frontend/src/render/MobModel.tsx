@@ -20,7 +20,7 @@ import { Panel, Icon } from '../ui/primitives/index.js';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
 import { OUTLINE } from './characterStyle.ts';
 import { TIERS } from './quality.js';
-import { mobLook, applyMobLook } from './feedbackGrammar.js';
+import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
 import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
@@ -36,7 +36,7 @@ import { shadersBuiltBefore } from './useShadersBuilt.js';
 // ribs), 'dark' = the body color crushed ~55% (shoulder slabs, moss-crown), else the body color.
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
-interface Look { seq: object; outline: THREE.Color; rim: THREE.Color; squash: number; visit(child: THREE.Object3D): void }
+interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
 
 const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const t = useT();
@@ -70,8 +70,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   // `visit` is made once, so the per-frame traverse allocates nothing.
   const look = useMemo(() => {
     const l: Look = {
-      seq: {}, outline: new THREE.Color(), rim: new THREE.Color(), squash: 0,
-      visit: (child) => { const { material } = child as THREE.Mesh; if (material) applyMobLook(material, l); },
+      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, outline: new THREE.Color(), rim: new THREE.Color(),
+      visit: (child) => { const { material } = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>; if (material) applyMobLook(material, l); },
     };
     return l;
   }, []);
