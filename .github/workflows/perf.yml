@@ -30,16 +30,16 @@ env:
 jobs:
   measure:
     name: play perf (${{ matrix.what }})
-    # Main merged into the branch measures nothing new, and the train does that while a measurement waits.
-    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'Merge ')
+    # A push measures only when its last commit asks for it, since the Macs are few and a waiting run cannot be taken back.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
-    concurrency: { group: mac-perf, queue: max }
+    concurrency: { group: mac-measure, queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: [start, passes, profile, numbers]
+        what: [start, numbers]
     steps:
       - uses: actions/checkout@v7
         with:

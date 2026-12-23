@@ -46,6 +46,11 @@ export const useSounds = () => {
   return context;
 };
 
+/** Opening the sound device holds the page, three quarters of a second on a machine that has to start it: the title is drawn
+ *  first. A press comes sooner: Safari opens sound only inside one. */
+const AUDIO_AFTER_MS = 900;
+const GESTURES = ['pointerdown', 'keydown'];
+
 /** The wind's share of its noise: a murmur under the music. */
 const WIND_LEVEL = 0.06;
 
@@ -143,7 +148,15 @@ export const SoundProvider = ({ children }) => {
   useEffect(() => stopWind, []);
 
   useEffect(() => {
-    // Initialize Web Audio API
+    let end = null;
+    const begin = () => { waiting(); end = startAudio(); };
+    const id = setTimeout(begin, AUDIO_AFTER_MS);
+    const waiting = () => { clearTimeout(id); for (const on of GESTURES) window.removeEventListener(on, begin, true); };
+    for (const on of GESTURES) window.addEventListener(on, begin, true);
+    return () => { waiting(); end?.(); };
+  }, []);
+
+  function startAudio() {
     try {
       audioContext.current = new (window.AudioContext || window.webkitAudioContext)();
     } catch (error) {
@@ -178,7 +191,7 @@ export const SoundProvider = ({ children }) => {
       maker?.stop();
       if (liveBank === bank) liveBank = null;
     };
-  }, []);
+  }
 
   // SFX overhaul Slice 2: lazily build ONE master bus + limiter on the shared ctx and route every voice
   // (music pad/arp + every SFX) through it, so the SUMMED mix is limited before the speakers instead of

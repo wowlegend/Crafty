@@ -141,8 +141,9 @@ const isNodeAddon = (id) => {
   return NODE_ADDONS.get(id);
 };
 // three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
-// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
-const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
+// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen. The models' unpacker starts WebAssembly as its
+// module runs, so it stays out too (render/modelDecoder.ts).
+const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
 const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
