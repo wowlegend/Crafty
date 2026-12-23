@@ -11,9 +11,6 @@ import { useGameStore } from '../store/useGameStore.jsx';
 // lists drifted, so the main menu popped OVER the Aspect tree + 7 other panels). A regression here means
 // a panel was added/removed without keeping the canonical list — fix the list, not the test.
 
-// The friends panel is behind ?coop until friends have played an evening (net/coopFlag.js).
-vi.mock('../net/coopFlag.js', () => ({ COOP: true, JOIN_CODE: null }));
-
 describe('isAnyPanelOpen — single source of truth for panel-open', () => {
   it('false when nothing is open (and for empty/null input)', () => {
     expect(isAnyPanelOpen(null)).toBe(false);

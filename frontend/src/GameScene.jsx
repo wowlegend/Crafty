@@ -59,10 +59,9 @@ import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
-import { COOP } from './net/coopFlag.js';
 import { inSession } from './net/role.js';
 
-const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
 // particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
@@ -202,6 +201,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // Studio-card captures (character/boss/spell-cast close-ups) suppress the explore-scene
   // motes so the warm cloud doesn't drift across the framed hero. Always false in gameplay
   // (a mount toggle that flips only during capture setup, never in the hot loop).
+  const withFriends = useGameStore((s) => s.withFriends);
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -527,7 +527,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <NPCSystem />
 
-            {CoopScene && <Suspense fallback={null}><CoopScene /></Suspense>}
+            {withFriends && <Suspense fallback={null}><CoopScene /></Suspense>}
 
             <Nametags />
 

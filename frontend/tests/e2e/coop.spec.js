@@ -34,7 +34,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
 
   try {
     // The host opens their world from the title and starts to play. Their world has something built in it.
-    await bootDev(host, { path: '/?coop' });
+    await bootDev(host);
     await host.getByTestId('title-friends').click();
     await shot(host, '1-friends-panel');
     await host.getByTestId('coop-open').click();
