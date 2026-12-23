@@ -32,6 +32,7 @@ const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { gain } = await import('../../src/powers/book.ts');
 const { COST, hand, held } = await import('../../src/powers/spells.ts');
 const { flights } = await import('../../src/powers/stage.ts');
+const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
 
 const S = () => useGameStore.getState();
@@ -166,5 +167,45 @@ describe('a great spell held', () => {
     run(400);
     expect(held.el).toBe('fire');
     release(FIRE);
+  });
+});
+
+describe('Riser', () => {
+  const riser = () => { wear('steel-heavy'); GameMethods.loft = vi.fn(); };
+  const inAir = (y) => { at.y = y; feet.grounded = false; };
+  afterEach(() => { feet.grounded = true; delete GameMethods.loft; });
+
+  it('on a tower, a deck or a giant\'s back a heavy strikes whoever stands there: only from the air is it the slam', () => {
+    riser();
+    at.y = 12.95; // the land's index knows nothing of what is under the feet
+    const e = mob('zombie', 0, -2);
+    e.position.y = 12.5;
+    look(0, 12.8, -2);
+    swing(true);
+    expect(1e4 - e.health).toBeGreaterThan(0);
+    run(400);
+    inAir(3.95);
+    const { health } = e;
+    swing(true);
+    expect([e.health, GameMethods.loft.mock.lastCall]).toEqual([health, [-26]]);
+  });
+
+  it('up there a blow that lands holds the player up, and a blow at nothing does not', () => {
+    riser();
+    const e = mob('zombie', 0, -2);
+    look(0, 1, -2);
+    swing(true);
+    expect(GameMethods.loft.mock.lastCall, 'the heavy did not take the player up').toEqual([8.4]);
+    inAir(3.95);
+    run(300);
+    GameMethods.loft.mockClear();
+    e.position.set(0, 3.5, -2);
+    look(0, 3.7, -2);
+    swing(false);
+    expect(GameMethods.loft.mock.calls).toEqual([[3.1]]);
+    e.position.set(0, 3.5, -40);
+    GameMethods.loft.mockClear();
+    for (let i = 0; i < 5; i++) { swing(false); run(300); }
+    expect(GameMethods.loft).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,8 @@ import type { Mob } from '../../ecs/entity.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { slashSweep } from '../../game/meleeString.js';
 import { bodyRadius } from '../../game/mobSlide.ts';
+import { deeds as feet } from '../../game/playerDeeds.ts';
+import { playerFight } from '../../fight/playerFight.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
@@ -21,8 +23,15 @@ import { pounds, slash, sound } from '../weight.ts';
 const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
 /** The player among those a heavy threw up, until their feet are down; `slam` on the way down. */
 export const air = { on: false, slam: false, from: 0 };
-/** How far the player's feet are off the ground. */
-export const high = () => { const b = me(); if (!b) return 0; const g = floorAt(b.x, b.z, b.y); return g === null ? 9 : b.y - 0.9 - g; };
+const DOWN = { x: 0, y: -1, z: 0 };
+/** How far the player's feet are off what is under them: the land, which the ground index knows, or a tower, a deck, a giant's back, which only
+ *  their body does. In water they are on it. */
+export const high = () => {
+  const b = me();
+  if (!b || feet.grounded || playerFight.doing === 'swim') return 0;
+  const g = floorAt(b.x, b.z, b.y), under = GameMethods.castWorldRay?.(b, DOWN, 9);
+  return Math.min(g === null ? 9 : b.y - g, under?.toi ?? 9.9) - 0.9;
+};
 
 /** A crescent of light leaves the blade the way it cut. */
 export function crescent(b: Blow, r: number, worth: number, el: Element | null = bladeHolds()) {
@@ -96,7 +105,6 @@ export const steel: Record<Place, Deed> = {
   /** Riser: up they go and you with them; fight up there, and end it with a slam. */
   heavy: {
     down(b) {
-      if (air.on && !b.heavy) GameMethods.loft?.(3.1);
       if (!b.heavy || high() <= 1.3) return false;
       air.on = air.slam = true;
       GameMethods.loft?.(SLAM);
@@ -109,6 +117,8 @@ export const steel: Record<Place, Deed> = {
       e.thrownUp = true;
       dash(e, 0, 11, 0);
     },
+    // Each light blow that lands up there holds the player up. One at the empty air does not, or it would be flight.
+    met(_e, _way, b) { if (air.on && !air.slam && !b.heavy) GameMethods.loft?.(3.1); },
     done(b, landed) {
       if (!b.heavy || !landed || high() > 1.3) return;
       Object.assign(air, { on: true, slam: false, from: worldNow() });
