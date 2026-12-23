@@ -107,7 +107,7 @@ export function HookLine() {
       claw.current.position.copy(_a).addScaledVector(_d, len);
       claw.current.quaternion.setFromUnitVectors(_z, _s.copy(_d).negate());
       if (out < 1) claw.current.rotateZ(time * 22);
-      claw.current.scale.setScalar(1 + len * 0.035);
+      claw.current.scale.setScalar(0.62 + len * 0.045);
     }
 
     const ring = flash.current, k = s.bitten / FLASH_S;
