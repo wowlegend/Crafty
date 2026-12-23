@@ -70,21 +70,20 @@ jobs:
             node scripts/perf/play-perf.mjs --tier $tier --label $at --build build-$at --only $([ $tier = high ] && echo load,walk,stream,night || echo walk,night)
           done; done
       - name: Build this commit
-        if: matrix.what == 'passes'
+        if: matrix.what == 'passes' || matrix.what == 'profile'
+        env:
+          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: npm run build
       - name: What each pass costs the graphics card
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --label head; done
       - name: Build this commit and the base
-        if: matrix.what == 'numbers' || matrix.what == 'profile'
-        env:
-          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
+        if: matrix.what == 'numbers'
         run: |
           npm run build
           git worktree add -q ../../base "$BASE"
-          ln -s "$PWD/node_modules" ../../base/frontend/node_modules
-          (cd ../../base/frontend && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir)
+          (cd ../../base/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir)
       - name: Load, walk, night and stream, the two builds in turn
         if: matrix.what == 'numbers'
         # Each goes on whatever the one before it did, and the builds' load drains first.
