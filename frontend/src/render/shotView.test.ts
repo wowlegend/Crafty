@@ -5,7 +5,7 @@ const clock = vi.hoisted(() => ({ t: 0 }));
 vi.mock('../game/worldClock.ts', async (orig) => ({ ...(await orig<object>()), worldNow: () => clock.t }));
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState.ts';
-import { gameIsUp, isInputLive } from '../input/inputLive.js';
+import { gameIsUp, isInputLive } from '../input/inputLive.ts';
 import { film } from '../missions/shot.ts';
 import { shotBegin, shotEnd } from './shotView.ts';
 

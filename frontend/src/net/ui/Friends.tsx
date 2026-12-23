@@ -20,7 +20,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { cleanName, colourHex, nameText } from '../names.ts';
 import type { Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
-import { FriendKite } from '../../travel/FriendKite.jsx';
+import { FriendKite } from '../../travel/FriendKite.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
 
 /** The eye over the soles, m: a friend's record carries the eye. */

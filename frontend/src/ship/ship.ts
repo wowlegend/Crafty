@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent } from '../input/inputState.ts';
-import { isInputLive } from '../input/inputLive.js';
+import { isInputLive } from '../input/inputLive.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { placeBody } from '../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
@@ -18,11 +18,11 @@ import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { leadsWorld } from '../net/role.ts';
-import { travelPose } from '../travel/travel.js';
+import { travelPose } from '../travel/travel.ts';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, headway, SAIL, type HelmKeys, type Hull } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
-import { DECK, GUN, HELM } from './shipShape.js';
+import { DECK, GUN, HELM } from './shipShape.ts';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
 
 interface Vec { x: number; y: number; z: number }

@@ -26,7 +26,7 @@ import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/pan
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.ts';
 import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.ts';
 import { useT } from './i18n/i18n.ts';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.tsx';

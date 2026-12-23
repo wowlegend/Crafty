@@ -3,6 +3,7 @@
  * just never hears it. The names are read off the banks, so a new voice needs no entry here; a new bank is one import.
  */
 import type { Place } from '../types/place.ts';
+import type { FISHING_VOICES } from '../fishing/voices.ts';
 import type { NIGHT_VOICES } from '../night/voices.ts';
 import type { MISSION_VOICES } from '../missions/voices.ts';
 import type { VOICES as bell } from '../missions/bell/voices.ts';
@@ -11,13 +12,13 @@ import type { VOICES as pup } from '../missions/pup/voices.ts';
 import type { VOICES as tower } from '../missions/tower/voices.ts';
 import type { VOICES as rift } from '../missions/rift/voices.ts';
 import type { VOICES as ship } from '../ship/voices.ts';
-import type { TRAVEL_VOICES } from '../travel/voices.js';
+import type { TRAVEL_VOICES } from '../travel/voices.ts';
 import type { VOICES } from './synthVoices.ts';
 import type recorded from './sfxManifest.json';
 
 type Synth = keyof typeof VOICES;
 type Recorded = keyof typeof recorded.voices;
-type Added = keyof typeof NIGHT_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES
+type Added = keyof typeof NIGHT_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES | keyof typeof FISHING_VOICES
   | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower | keyof typeof ship | keyof typeof rift;
 
 /** What it is made of, or who makes it: one with no take of its own plays the synth voice before the colon (voicePick.js pickVoice). */

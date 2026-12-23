@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../render/modelDecoder.ts';
-import { MAST } from './shipShape.js';
-import { RIG } from './shipRig.js';
-import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.js';
+import { MAST } from './shipShape.ts';
+import { RIG } from './shipRig.ts';
+import { gaffAt, gaffTwist, jibClew, makeCloth, moveCloth } from './sailCloth.ts';
 
 /** The file keeps colour as a square root in bytes, so the dark tones do not band; the renderer wants it straight. */
 function straightColour(geometry) {

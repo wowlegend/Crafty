@@ -5,10 +5,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergePaintedGeometry } from '../render/paintedModel.js';
 import { modelCollider } from '../world/structureColliders.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
-import { makeLadder, stepLadder } from './ladder.js';
-import { onLookout, reachesKite, lookoutWord, opensItself } from './lookout.js';
-import { hillWindAt } from './updrafts.js';
-import { liveGear } from './gear.js';
+import { makeLadder, stepLadder } from './ladder.ts';
+import { onLookout, reachesKite, lookoutWord, opensItself } from './lookout.ts';
+import { hillWindAt } from './updrafts.ts';
+import { liveGear } from './gear.ts';
 
 const W = WATCHTOWER;
 let world, body, kcc, col;

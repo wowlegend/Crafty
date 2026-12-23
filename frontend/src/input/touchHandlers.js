@@ -4,7 +4,7 @@
  * with a fake camera + spy setIntent (no DOM, no R3F). Game-Loop-Isolation preserved: callers
  * invoke these from raw touch listeners writing setIntent / camera mutation -- never React state.
  */
-import { joystickToMove, applyLook } from './touchMath.js';
+import { joystickToMove, applyLook } from './touchMath.ts';
 
 export const MOVE_KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];
 

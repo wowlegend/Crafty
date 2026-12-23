@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { makeIntentHold, makePointerClaim, chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from './touchHold.js';
+import { makeIntentHold, makePointerClaim, chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from './touchHold.ts';
 import { TAP_HOLD_MS } from './aspectWheel.js';
 
 // touchHold.js — the PURE hold semantics behind the touch overlay's press-and-hold roar (Phase 0c, plan

@@ -21,6 +21,11 @@ import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
+import type { Book } from '../fishing/book.ts';
+import type { CatchId } from '../fishing/fish.ts';
+import type { Rarity } from '../game/weapons.ts';
+import type { Gear } from '../travel/gear.ts';
+import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -47,6 +52,8 @@ export type AddNotification = (message: string, kind?: NoticeKind, options?: Not
 /** The input a press or a release came from: only the one that pressed can release. */
 export type PressSource = 'mouse' | 'touch' | 'key';
 export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
+/** What a press came to: a verb, the ship's gun with her wheel in hand, or the rod with a line in the water. */
+export type Pressed = Verb | 'ship' | 'fish';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
@@ -126,8 +133,8 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
-  performVerb: Published<(button: 0 | 2) => Verb | undefined>;
-  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
+  performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
+  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
   targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean } | null;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
@@ -185,6 +192,16 @@ interface Filled {
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+
+  /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
+  travelGear: Gear;
+  travelHint: LookoutWord | null;
+
+  // Fishing (fishing/fishing.js): the player's catches, and what its chunk shows
+  fishBook: Book;
+  /** What came up, while its card shows: `coins` what it paid, `cm` 0 for what has no length. */
+  fishCard: { id: CatchId; rarity: Rarity; cm: number; coins: number; first: boolean; record: boolean; flotsam: boolean } | null;
+  fishViews: Record<'Air' | 'View' | 'Card' | 'Prompt' | 'Gauge', ComponentType> | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;

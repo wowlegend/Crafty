@@ -6,7 +6,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
-import { GUN } from './shipShape.js';
+import { GUN } from './shipShape.ts';
 
 interface Vec { x: number; y: number; z: number }
 export interface Ball { on: boolean; at: THREE.Vector3; v: THREE.Vector3; left: number }

@@ -6,7 +6,7 @@ import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore';
 import { mergeStrings } from '../night/nightStrings.js';
 import { Panel, RarityPips, Slot } from '../ui/primitives/index.ts';
-import { FISH, TIDEWYRM } from './fish.js';
+import { FISH, TIDEWYRM } from './fish.ts';
 import { fullness } from './fishModel.js';
 import { FISHING_STRINGS } from './strings.js';
 

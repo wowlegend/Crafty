@@ -20,8 +20,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // stop (the touch bridge not firing) is invisible to all four, because every one of them asserts that
 // text is present rather than that a tap does anything. MenuSystem renders in jsdom; the sibling
 // esc-resume-recovery suite already drives it. So tap the button.
-vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false), isTouchUIMode: vi.fn(() => false) }));
-const { isTouchDevice } = await import('../../src/input/touchDevice');
+vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchDevice: vi.fn(() => false), isTouchUIMode: vi.fn(() => false) }));
+const { isTouchDevice } = await import('../../src/input/touchDevice.ts');
 const { MenuSystem } = await import('../../src/MenuSystem.jsx');
 
 const NOOP = () => {};

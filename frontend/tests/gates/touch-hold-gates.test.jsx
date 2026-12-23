@@ -70,7 +70,7 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 // BLIND SPOT: jsdom has no layout and no real pointer capture; whether a thumb on an iPad reaches these targets, and
 // whether a held touch commits the beast form in the running game, is tests/e2e/touch-hold.spec.js.
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

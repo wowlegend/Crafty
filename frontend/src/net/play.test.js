@@ -353,6 +353,7 @@ describe('two browsers in one world', () => {
     expect(guest.store.getState().sparring).toBe(true);
     run(4000);
     expect(duel(guest).phase).toBe('fight');
+    expect(guest.role.net.rivals().map((p) => Math.round(p.x))).toEqual([Math.round(P(host).x)]); // whom a click is aimed at
     const real = guest.store.getState().playerHealth;
     guest.store.getState().damagePlayer(30, 'a wolf');
     expect(guest.store.getState().playerHealth).toBe(real);

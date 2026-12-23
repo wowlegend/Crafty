@@ -12,7 +12,7 @@ import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.ts';
 import { setActive } from '../../src/input/inputState.ts';
-import { useActiveInput } from '../../src/input/useActiveInput.js';
+import { useActiveInput } from '../../src/input/useActiveInput.ts';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 
 // A MODAL'S BACKDROP CLOSES ONLY FOR A PRESS THAT BEGAN ON IT, AND A MODAL ON ITS WAY OUT IS NO LONGER A SURFACE.

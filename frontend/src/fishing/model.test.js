@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import { BONES, STEP, poseSpine, skinGeometry, wrapSkin, headGeometry } from './serpent.js';
-import { takeBait } from './fish.js';
+import { takeBait } from './fish.ts';
 import { describe, it, expect } from 'vitest';
-import { FISH } from './fish.js';
+import { FISH } from './fish.ts';
 import { fishGeometry, wriggle } from './fishModel.js';
 
 describe('every fish has a body that can be drawn', () => {

@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
-import { useActiveInput } from '../input/useActiveInput.js';
+import { useActiveInput } from '../input/useActiveInput.ts';
 import { isPlayPaused } from '../game/worldClock.ts';
 import { dangerNow } from '../game/lowHealth';
 

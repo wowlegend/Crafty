@@ -103,7 +103,7 @@ beforeAll(async () => {
   ({ useGameStore: store } = await import('../../src/store/useGameStore.jsx'));
   S = () => store.getState();
   ({ blockForId } = await import('../../src/world/blockIds.js'));
-  ({ routeMouseVerb } = await import('../../src/input/verbRouter.js'));
+  ({ routeMouseVerb } = await import('../../src/input/verbRouter.ts'));
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
   ({ GOODS } = await import('../../src/game/forge.ts'));
   ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.js'));
@@ -454,7 +454,7 @@ describe('a cell placed since the last world step is seen by the next click and 
 // no block, so the outline that framed the wall behind the mob promised a mine the click would not make (QUEUE:Q26/a).
 describe('the outline steps aside while the click would strike a mob (Terrain.jsx, input/reticle.js)', () => {
   it('hidden while the crosshair reads strike, on the aimed cell the frame after it does not', async () => {
-    const { setReticle } = await import('../../src/input/reticle.js');
+    const { setReticle } = await import('../../src/input/reticle.ts');
     const lines = [];
     r.three().scene.traverse((o) => { if (o.isLineSegments) lines.push(o); });
     expect(lines.length, 'SETUP: the target outline is not in the scene').toBe(1);

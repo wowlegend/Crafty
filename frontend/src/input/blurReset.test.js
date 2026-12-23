@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { installBlurReset } from './blurReset.js';
+import { installBlurReset } from './blurReset.ts';
 import { getInput, setIntent, setActive, resetInput, clearHeldIntents } from './inputState.ts';
 
 // B8 (18-domain review): "alt-tab leaves movement keys stuck ON". The keyboard listeners set movement

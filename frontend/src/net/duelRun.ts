@@ -91,6 +91,8 @@ export function createDuelRun() {
     return false;
   };
 
+  net.rivals = () => rivals().map(chest);
+
   return {
     /** Ms since the phase it is in began, on this browser's clock. */
     age: () => performance.now() - since,
@@ -115,7 +117,7 @@ export function createDuelRun() {
     },
     stop() {
       for (const off of offs) off();
-      Object.assign(net, { swing: null, boltHits: null });
+      Object.assign(net, { swing: null, boltHits: null, rivals: null });
       store.setState({ duel: null, sparring: false });
     },
   };

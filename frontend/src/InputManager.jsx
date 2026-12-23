@@ -7,11 +7,11 @@ import { HOTBAR_BLOCKS } from './world/Blocks';
 // oxlint-disable-next-line no-unused-vars
 import { getInput, setActive } from './input/inputState';
 import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.ts';
-import { isInputLive } from './input/inputLive.js';
+import { isInputLive } from './input/inputLive.ts';
 import { talk } from './input/talk.js';
 import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
-import { releasePointerLock, requestGameLock } from './input/pointerLock.js';
-import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.js';
+import { releasePointerLock, requestGameLock } from './input/pointerLock.ts';
+import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.ts';
 
 // The input types a key types into. A checkbox, a button or a slider takes no text, so the game's keys stay live on them.
 const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);

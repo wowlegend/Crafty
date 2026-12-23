@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from './store/useGameStore';
 import { isTouchUIMode } from './input/touchDevice';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.ts';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { useHudMode } from './ui/hudLayout.js';
 import { Vitals } from './ui/hud/Vitals.jsx';

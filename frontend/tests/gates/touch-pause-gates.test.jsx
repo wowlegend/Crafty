@@ -10,7 +10,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 // and makes no click, so what is read is the lift's own effect and whether it called the click off.
 // The lived check is tests/e2e/pause-freezes-world.spec.js (the touch case), which CI runs.
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

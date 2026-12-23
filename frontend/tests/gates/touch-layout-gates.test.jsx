@@ -49,7 +49,7 @@ GameMethods.hasPower = () => true; // the hook's button too
 // BLIND SPOTS: this is geometry, not hit-testing (tests/e2e/touch-hold.spec.js's "every control owns its own centre"), and it
 // models the overlay alone: the HUD's own pieces, the belt and the Talk prompt among them, are tests/e2e/hud-at-rest.spec.js's.
 
-vi.mock('../../src/input/touchDevice', async (orig) => ({
+vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

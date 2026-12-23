@@ -4,7 +4,7 @@
 import { VOICES } from './synthVoices.ts';
 import { MISSION_VOICES } from '../missions/voices.ts';
 import { NIGHT_VOICES } from '../night/voices.ts';
-import { TRAVEL_VOICES } from '../travel/voices.js';
+import { TRAVEL_VOICES } from '../travel/voices.ts';
 
 /** @type {any[]} */
 const files = Object.values(import.meta.glob('../missions/*/voices.{js,ts}', { eager: true }));
