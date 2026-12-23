@@ -231,6 +231,7 @@ export const STRINGS = {
     // Icon-only controls: the aria-label IS the only name a screen reader gets.
     'a11y.action': 'Action',
     'a11y.cast': 'Cast',
+    'a11y.awaken': 'Awaken',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll',
     'combat.wallHit': 'Wall slam!',

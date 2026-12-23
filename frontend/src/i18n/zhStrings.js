@@ -193,6 +193,7 @@ export const ZH_STRINGS = {
   'ui.reload': '重新加载',
   'a11y.action': '动作',
   'a11y.cast': '施法',
+  'a11y.awaken': '觉醒',
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚',
   'combat.wallHit': '撞墙！',
