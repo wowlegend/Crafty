@@ -293,7 +293,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     stepGun(dt, camera, rider.steering && live);
     stepSeen(dt);
     // Where she drifts to with nobody at the wheel is kept too, and once more when she has come to rest.
-    const under = Math.hypot(hull.vx, hull.vz) > 0.25;
+    const under = Math.hypot(hull.vx, hull.vz) > 0.25 || Math.abs(hull.spin) > 0.02; // turned on the spot she goes nowhere, and lies another way
     if (leadsWorld() && (under ? worldNow() - savedAt > SAVE_MS : drifting)) save();
     drifting = under;
     if (rider.on) {
