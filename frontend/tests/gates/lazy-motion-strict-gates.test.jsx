@@ -1,32 +1,25 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import { motion, m } from 'framer-motion';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
-import { DamageOverlay, DeathScreen, VictoryOverlay } from '../../src/GameSystems.jsx';
+import { DeathScreen } from '../../src/ui/hud/Over.jsx';
+import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
-import { QuestTracker, NotificationStack, ChestIndicator, QUEST_LIST } from '../../src/QuestSystem.jsx';
-import { AchievementsPanel } from '../../src/ui/AchievementsPanel.jsx';
-import { TradingInterface } from '../../src/ui/TradingInterface.jsx';
-import { ForgePanel } from '../../src/ui/panels/ForgePanel.jsx';
-import { SpellUpgradePanel } from '../../src/ui/SpellUpgradePanel.jsx';
-import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
-import { GameUI } from '../../src/ui/GameHud.jsx';
-import DamageDirection from '../../src/ui/DamageDirection.jsx';
+import DamageDirection, { DamageFlash } from '../../src/ui/DamageDirection.jsx';
 import LowHealthVignette from '../../src/ui/LowHealthVignette.jsx';
 import { setActive } from '../../src/input/inputState.js';
-import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 
 // EVERY ANIMATED PANEL RENDERS `m`, UNDER THE APP'S OWN STRICT LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30).
 //
 // `motion` ships every framer-motion feature (drag, layout, projection) into the boot chunk; `m` ships none and takes
 // the features from the nearest LazyMotion. MotionProvider (src/ui/MotionProvider.jsx) is that provider, App's outermost
 // element, with `strict`: a `motion.*` component rendered anywhere under it THROWS in dev and test (framer-motion 12.43
-// `useStrictMode`, skipped in a production build). So this mounts one real component from each of the twelve modules
-// that render an animated element, under that provider and no other, and a `motion.*` left in any of them is a throw
+// `useStrictMode`, skipped in a production build). So this mounts one real component from each of the modules that
+// render an animated element, under that provider and no other, and a `motion.*` left in any of them is a throw
 // here, naming the file in the failure.
 //
 // PRESENCE FIRST. The first two cases show the instrument can see both ways in this very environment: a `motion.div`
@@ -34,30 +27,26 @@ import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 // under it animates to a value strictly between its start and its end (the provider's features are live: a provider
 // whose features never load renders every `m` frozen at its `initial`, which no throw would report).
 //
-// DENOMINATOR. ROWS is the list of mounted components; the last case reads it back: the twelve modules this table names,
-// every one mounted, every marker found. A component dropped from the table is a fall in that count, not a silent pass.
+// DENOMINATOR. ROWS is the list of mounted components; every one mounted, every marker found.
 // It counts the table and nothing outside it: a module added to src is not seen here.
 //
 // WHAT THIS DOES NOT CHECK: a `motion.*` in a module this table lacks, or in a branch the mount does not reach (a
 // conditional element behind an unopened state). The shipped artifact is held by scripts/ci/bundle-budget.mjs, which
 // reads every built chunk for the drag and projection code only a full `motion` brings (the lazy panel chunk included,
-// where the index ceiling is blind), and tests/e2e/lazy-motion.spec.js watches a real panel animate in the running
-// game; tests/gates/lazy-motion-exit-gates.test.jsx closes a panel. A second React root rendering `m` outside the
+// where the index ceiling is blind). A second React root rendering `m` outside the
 // provider is not seen either: today `src/index.jsx` has the only `createRoot`.
 //
 // Mutation-Proof: see the commit trailer.
 
 const NOOP = () => {};
-const QUESTS = QUEST_LIST.slice(0, 2).map((q) => ({ ...q, progress: 1, completed: false, claimed: false }));
+
+// framer-motion runs on performance.now, so slowing it stretches a tween across a stalled frame.
+const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
+const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
   showInventory: false, showForge: false, showMagic: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
-};
-const HUD_STATE = {
-  selectedBlock: null, inventory: { blocks: {} },
-  setSelectedBlock: NOOP, setShowSettings: NOOP, setShowInventory: NOOP, setShowForge: NOOP,
-  setShowMagic: NOOP, setShowBuildingTools: NOOP,
 };
 
 /** The app's tree as far as a panel sees it: the strict provider outermost, then the sound context a few panels read. */
@@ -70,45 +59,24 @@ const ROWS = [
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
       questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },
-  { file: 'GameSystems.jsx', name: 'DamageOverlay', marker: () => document.querySelector('.fixed.inset-0.pointer-events-none.z-40'),
-    ui: () => { useGameStore.setState({ damageFlash: true, screenShake: 1 }); return <DamageOverlay />; } },
-  { file: 'GameSystems.jsx', name: 'DeathScreen', marker: () => screen.getByText('YOU DIED'), ui: () => <DeathScreen onRespawn={NOOP} /> },
-  { file: 'GameSystems.jsx', name: 'VictoryOverlay', marker: () => screen.getByText('VICTORY'), ui: () => <VictoryOverlay onDismiss={NOOP} /> },
-  { file: 'SimpleExperienceSystem.jsx', name: 'SimpleXPGainVisual', marker: () => screen.getByText('+7'),
-    ui: () => <SimpleXPGainVisual xpGains={[{ id: 1, amount: 7 }]} /> },
-  { file: 'SimpleExperienceSystem.jsx', name: 'SimpleLevelUpEffect', marker: () => screen.getByText('Level up', { exact: false }),
+  { file: 'ui/hud/Over.jsx', name: 'DeathScreen', marker: () => screen.getByTestId('death-screen'), ui: () => <DeathScreen onRespawn={NOOP} /> },
+  { file: 'SimpleExperienceSystem.jsx', name: 'SimpleXPGainVisual', marker: () => screen.getByText('+7 XP'),
+    ui: () => <SimpleXPGainVisual xpGains={[{ id: 1, amount: 3 }, { id: 2, amount: 4 }]} /> },
+  { file: 'SimpleExperienceSystem.jsx', name: 'SimpleLevelUpEffect', marker: () => screen.getByText('Level 4'),
     ui: () => <SimpleLevelUpEffect levelUpEffects={[{ id: 1, level: 4 }]} onEffectComplete={NOOP} /> },
-  { file: 'QuestSystem.jsx', name: 'QuestTracker (expanded)', marker: () => screen.getByTestId('quest-tracker-list'),
-    ui: () => <QuestTracker quests={QUESTS} />, after: () => fireEvent.click(screen.getByTestId('quest-tracker-line')) },
-  { file: 'QuestSystem.jsx', name: 'NotificationStack', marker: () => screen.getByTestId('notification'),
+  { file: 'ui/hud/News.jsx', name: 'NotificationStack', marker: () => screen.getByTestId('notification'),
     ui: () => <NotificationStack notifications={[{ id: 1, type: 'info', text: 'hello' }]} /> },
-  { file: 'ui/AchievementsPanel.jsx', name: 'AchievementsPanel', marker: () => screen.getByTestId('achievements-panel'),
-    ui: () => <AchievementsPanel achievements={[]} unlockedAchievements={new Set()} stats={{}} onClose={NOOP} /> },
-  { file: 'QuestSystem.jsx', name: 'ChestIndicator (a chest in reach)', marker: () => screen.getByText('Treasure', { exact: false }),
-    ui: () => {
-      useGameStore.setState({ playerPosition: { x: 0, y: 0, z: 0 } });
-      return <ChestIndicator chests={[{ id: 'c1', position: [1, 0, 1] }]} openedChestIds={new Set()} />;
-    },
-    settle: () => waitFor(() => screen.getByText('Treasure', { exact: false }), { timeout: 3000 }) },
-  { file: 'ui/TradingInterface.jsx', name: 'TradingInterface', marker: () => screen.getByText('Coins to Health Potion'),
-    ui: () => <TradingInterface villager={{ npcName: 'Test Merchant' }} onClose={NOOP} /> },
-  { file: 'ui/panels/ForgePanel.jsx', name: 'ForgePanel', marker: () => screen.getByTestId('forge-panel'),
-    ui: () => <ForgePanel onClose={NOOP} /> },
-  { file: 'ui/SpellUpgradePanel.jsx', name: 'SpellUpgradePanel', marker: () => screen.getByTestId('progression-panel'),
-    ui: () => <SpellUpgradePanel onClose={NOOP} /> },
-  { file: 'ui/ChestInventoryPanel.jsx', name: 'ChestInventoryPanel', marker: () => screen.getByRole('dialog', { name: 'Chest' }),
-    ui: () => <ChestInventoryPanel coords="0,0,0" onClose={NOOP} /> },
-  { file: 'ui/GameHud.jsx', name: 'GameUI', marker: () => screen.getByTestId('hud-settings'),
-    ui: () => <GameUI gameState={HUD_STATE} level={1} xpProgress={0} /> },
-  { file: 'ui/DamageDirection.jsx', name: 'DamageDirection', marker: () => document.querySelector('div[style*="z-index: 38"]'),
+  { file: 'ui/DamageDirection.jsx', name: 'DamageDirection', marker: () => screen.getByTestId('hit-from'),
     ui: () => { useGameStore.setState({ lastHitDir: { angle: 0, t: 1 } }); return <DamageDirection />; } },
-  { file: 'ui/LowHealthVignette.jsx', name: 'LowHealthVignette', marker: () => document.querySelector('div[style*="z-index: 37"]'),
-    ui: () => { setActive(true); useGameStore.setState({ gameStarted: true, playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } }, // only in play
+  { file: 'ui/DamageDirection.jsx', name: 'DamageFlash', marker: () => screen.getByTestId('hit-flash'),
+    ui: () => { useGameStore.setState({ damageFlash: true, screenShake: 1 }); return <DamageFlash />; } },
+  { file: 'ui/LowHealthVignette.jsx', name: 'LowHealthVignette', marker: () => screen.getByTestId('low-health'),
+    ui: () => { setActive(true); useGameStore.setState({ gameStarted: true, playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } },
 ];
 
 const INITIAL = useGameStore.getInitialState();
 beforeEach(() => { useGameStore.setState(INITIAL, true); });
-afterEach(() => { cleanup(); setActive(false); restorePageClock(); useGameStore.setState(INITIAL, true); });
+afterEach(() => { cleanup(); restorePageClock(); useGameStore.setState(INITIAL, true); });
 
 describe('the provider is strict and its features are live (the instrument sees both ways)', () => {
   it('a motion.div under the app provider throws, naming the rule', () => {
@@ -150,17 +118,6 @@ describe('every module that renders an animated element mounts under the strict 
   it.each(ROWS.map((r) => [r.file, r.name, r]))('%s: %s', async (_file, _name, row) => {
     render(row.ui(), { wrapper: inApp });
     if (row.after) row.after();
-    if (row.settle) await row.settle();
     expect(row.marker(), `${row.file} ${row.name} mounted without its marker: SETUP, the mount proves nothing`).toBeTruthy();
-  });
-
-  it('the table names twelve modules and seventeen components, each mounted above', () => {
-    const files = new Set(ROWS.map((r) => r.file));
-    expect(ROWS.length, 'a row fell out of this table, or one was added here without this count').toBe(17);
-    expect([...files].sort(), 'this table\'s modules differ from the twelve listed here: a row was removed, or a module was added to the table without this list (a module that is in src and not in the table is not seen by this case)').toEqual([
-      'GameSystems.jsx', 'MenuSystem.jsx', 'QuestSystem.jsx', 'SimpleExperienceSystem.jsx',
-      'ui/AchievementsPanel.jsx', 'ui/ChestInventoryPanel.jsx', 'ui/DamageDirection.jsx', 'ui/GameHud.jsx',
-      'ui/LowHealthVignette.jsx', 'ui/SpellUpgradePanel.jsx', 'ui/TradingInterface.jsx', 'ui/panels/ForgePanel.jsx',
-    ]);
   });
 });

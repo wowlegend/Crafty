@@ -20,18 +20,13 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // The invariant is "acquire something, and it shows up in the bucket the player can see". Run that.
 vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playPickup: () => {} }) }));
 const { TradingInterface } = await import('../../src/ui/TradingInterface.jsx');
-const { Inventory } = await import('../../src/ui/GamePanels.jsx');
+const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 
 const bag = () => useGameStore.getState().inventory?.blocks || {};
 const openMerchant = () => render(createElement(TradingInterface, { villager: { npcName: 'Merchant' }, onClose: () => {} }));
 
-const tradeButtonFor = (name) => {
-  const row = screen.getByText(name).closest('div.flex.items-center.justify-between');
-  expect(row, `no merchant row named "${name}"`).toBeTruthy();
-  const btn = [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Trade');
-  expect(btn, `the "${name}" row has no Trade button`).toBeTruthy();
-  return btn;
-};
+/** The Buy button of the ware `name`. */
+const buyButton = (name) => screen.getByTestId(`merchant-buy-${name}`);
 
 beforeEach(() => { useGameStore.setState({ coins: 0, inventory: { blocks: {}, magic: {}, tools: {} } }); });
 afterEach(cleanup);
@@ -40,7 +35,7 @@ describe('M5 #15 — every acquisition path lands in the RENDERED bucket', () =>
   it('a coin purchase banks the bought item in blocks, and touches no other bucket', () => {
     useGameStore.setState({ coins: 30, inventory: { blocks: {}, magic: {}, tools: {} } });
     openMerchant();
-    fireEvent.click(tradeButtonFor('Coins to Health Potion'));
+    fireEvent.click(buyButton('Health Potion'));
     expect(bag()['Health Potion'], 'the bought potion is not in blocks: the player paid for an invisible item').toBe(1);
     expect(useGameStore.getState().inventory.magic, 'the purchase wrote into the unrendered magic bucket').toEqual({});
   });
@@ -62,8 +57,6 @@ describe('M5 #15 — the bucket the invariant is ABOUT is really the one on scre
     useGameStore.setState({ inventory: { blocks: { stone: 7 }, magic: { hiddenThing: 3 }, tools: { axe: 1 } } });
     const { container } = render(createElement(Inventory, { onClose: () => {} }));
 
-    // Each item is an ICON tile carrying `title={type}` — there is no text node to match, which is
-    // itself worth pinning: a text-based assertion here passes vacuously the moment the label moves.
     expect(container.querySelector('[data-item="stone"]'),
       'the panel does not render inventory.blocks — every assertion above guards a bucket nobody sees').toBeTruthy();
     expect(container.querySelector('[data-item="hiddenThing"]'),

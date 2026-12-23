@@ -5,9 +5,8 @@ import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button } from '../../ui/primitives/index.js';
 import { Icon } from '../../ui/primitives/Icon.jsx';
-import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
 import { isTouchDevice } from '../../input/touchDevice';
-import { colourHex, nameText } from '../names.ts';
+import { colourHex, nameText } from '../names.js';
 import { act } from '../role.js';
 import { me } from '../players.js';
 import { currentPlay, useCoop } from '../session.js';
@@ -72,7 +71,7 @@ export function DuelHud() {
       <div className="pointer-events-none absolute inset-x-0 top-24 z-30 flex justify-center gap-6" data-testid="duel-score">
         {d.in.map((id) => (
           <div key={id} className="w-44">
-            <div className="flex items-center gap-2 text-sm font-semibold text-text" style={ON_WORLD_TEXT}>
+            <div className="flex items-center gap-2 text-base font-semibold text-text halo">
               <span className="truncate">{name(id)}</span>
               <span className="ml-auto flex gap-1">
                 {Array.from({ length: WINS }, (_, i) => <span key={i} className="h-3 w-3 rotate-45 border-2 border-ink" style={{ background: i < d.wins[id] ? colourHex(who(id).colour) : 'transparent' }} />)}
@@ -98,7 +97,7 @@ export function DuelHud() {
 
 function Banner({ children, big = null, small = false, crown = false }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-44 z-30 flex flex-col items-center text-center font-display text-text" style={ON_WORLD_TEXT} data-testid="duel-banner">
+    <div className="pointer-events-none absolute inset-x-0 top-44 z-30 flex flex-col items-center text-center font-display text-text halo" data-testid="duel-banner">
       {crown && <Icon name="crown" size={56} className="text-accent" />}
       <span className={small ? 'text-xl' : 'text-4xl'}>{children}</span>
       {big !== null && <span key={big} className="text-7xl text-accent">{big}</span>}

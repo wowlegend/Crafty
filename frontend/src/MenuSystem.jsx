@@ -20,9 +20,9 @@ import {
   ControlsPanel,
   FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
-import { Icon, Button } from './ui/primitives/index.js';
+import { Standstill } from './ui/Standstill.jsx';
 import { PanelTabs } from './ui/PanelTabs.jsx';
-import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
+import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.js';
 import { isCaptureMode } from './devtest/captureMode.js';
 import { isTouchDevice } from './input/touchDevice';
@@ -91,18 +91,22 @@ export function MenuSystem({
   const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
   const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
 
-  // A tab in the Character or Journal strip opens its panel and closes the group's others (ui/panelGroups.js).
+  // A tab in the strip opens its page and closes every other (ui/panelGroups.js).
   const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };
   const selectTab = (flag) => applyPanelWrites(panelWrites(flag), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements });
+  const closeMenu = () => { closeAllPanels(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements }); leavePanel(); };
+  // The pages the settings lead to, and the way back from them.
+  const toSettings = () => selectTab('showSettings');
 
   return (
     <>
-      <PanelTabs group="character" flags={tabFlags} onSelect={selectTab} />
-      <PanelTabs group="journal" flags={tabFlags} onSelect={selectTab} />
+      {openTab(null, tabFlags) && <div className="menu-frame" aria-hidden />}
+      <PanelTabs flags={tabFlags} onSelect={selectTab} onClose={closeMenu} />
       <AnimatePresence>
         {gameState.showControls && (
           <Suspense key="ControlsPanel" fallback={null}>
             <ControlsPanel
+              onBack={toSettings}
               onClose={() => {
                 gameState.setShowControls(false);
                 leavePanel();
@@ -252,6 +256,7 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowWorldManager(true);
               }}
+              onOpenControls={() => selectTab('showControls')}
               onOpenFriends={gameState.gameStarted ? () => {
                 gameState.setShowSettings(false);
                 gameState.setShowFriends(true);
@@ -268,6 +273,11 @@ export function MenuSystem({
         {gameState.showWorldManager && (
           <Suspense key="WorldManager" fallback={null}>
             <WorldManager
+              onBack={toSettings}
+              onPlay={() => {
+                gameState.setShowWorldManager(false);
+                enterPlay();
+              }}
               onClose={() => {
                 gameState.setShowWorldManager(false);
                 // KEVIN-FIX C4: the relock-on-close the other panels already do (in-game only)
@@ -289,6 +299,7 @@ export function MenuSystem({
         {gameState.showCredits && (
           <Suspense key="CreditsScreen" fallback={null}>
             <CreditsScreen
+              onBack={toSettings}
               onClose={() => {
                 gameState.setShowCredits(false);
                 leavePanel();
@@ -324,37 +335,10 @@ export function MenuSystem({
         {titleMenuVisible && <TitleScreen key="title" onPlay={enterPlay} onOpen={openFromTitle} />}
       </AnimatePresence>
 
-      {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: this is the surface a
-          player sees when they have already lost control, so it must paint on the first frame it is
-          true. The whole overlay is the click target (a fresh user gesture is the ONE thing that can
-          restore pointer lock), with an explicit button for keyboard/screen-reader users. */}
-      {resumeOverlayVisible && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('ui.paused')}
-          data-testid="resume-overlay"
-          onClick={enterPlay}
-          // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur.
-          // Same tokens the panels use.
-          className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer"
-        >
-          {/* `text-text` (#ECECEF), NOT `text-text-inverse` — the inverse token is '#231708', documented in
-              tokens.js as "text on gold fills". The first draft used it on a near-black scrim and the word
-              PAUSED came out dark-brown-on-black: legible in a jsdom assertion, unreadable in the frame. */}
-          <h2 className="text-3xl font-bold tracking-wide text-text" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>
-            {t('ui.paused')}
-          </h2>
-          <p className="max-w-sm px-6 text-center text-sm text-text/85" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.9)' }}>
-            {t('ui.resume_hint')}
-          </p>
-          {/* No onClick of its own: a click here — including one synthesized by keyboard activation —
-              bubbles to the overlay handler, so the gesture is handled exactly once. */}
-          <Button variant="primary" size="lg" data-testid="resume-button">
-            <Icon name="sword" size={20} className="flex-none" /> {t('ui.resume')}
-          </Button>
-        </div>
-      )}
+      {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: a player sees it when they have already lost
+          control, so it must paint on the first frame it is true. The whole screen is the click target (a fresh user gesture is
+          the ONE thing that can restore pointer lock), and the button's click, a key's included, bubbles to it. */}
+      {resumeOverlayVisible && <Standstill testId="resume-overlay" actionTestId="resume-button" title={t('ui.paused')} text={t('ui.resume_hint')} action={t('ui.resume')} onPress={enterPlay} />}
     </>
   );
 }

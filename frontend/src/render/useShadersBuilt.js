@@ -16,7 +16,9 @@ export function shadersBuiltBefore(model) {
  * its programs with the renderer's `compileAsync` against the scene's own lights (in parallel where the browser can),
  * then shows and calls `onReady`, so its caller can keep a stand-in drawn until then. Drawn at once, its first frame
  * would build them on the main thread, and a skinned lit program the scene has not compiled yet stalls a software GPU
- * for seconds. A renderer with no `compileAsync` shows it at once. `key` is what, when it changes, means new materials.
+ * for seconds. A renderer with no `compileAsync` shows it at once, and so does WebGPURenderer: a program is built for the
+ * targets it draws into, so compiled from here it would be one for the bare canvas, thrown away; render/stagedDraws.ts keeps
+ * what is new out of the picture until its own is ready. `key` is what, when it changes, means new materials.
  * `model` (the body's gltf), once one of its bodies has built, draws the next at once.
  * @param {{ current: any }} rootRef
  * @param {unknown} key
@@ -36,7 +38,7 @@ export function useShadersBuilt(rootRef, key, onReady, model = null) {
       readyRef.current?.();
     };
     const root = rootRef.current;
-    if (!root || typeof gl.compileAsync !== 'function' || shadersBuiltBefore(model)) {
+    if (!root || typeof gl.compileAsync !== 'function' || /** @type {any} */ (gl).isWebGPURenderer || shadersBuiltBefore(model)) {
       done();
       return () => { live = false; };
     }

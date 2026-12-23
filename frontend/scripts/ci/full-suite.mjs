@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+/**
+ * THE FULL SUITE ON ONE MACHINE OF SEVERAL (full.yml): `node scripts/ci/full-suite.mjs`. Every machine takes the next piece
+ * of work nobody has taken until none is left, so a slow machine does less, one that came late joins in, and they end
+ * together. Dealt out beforehand, the slowest of three played for 22 minutes beside one that took 11, and a break stays
+ * live until the last is done.
+ *
+ * A piece is one long spec file or a few short ones, the longest first, by what each cost in the last full suite. It is
+ * taken by creating a ref, which only one machine can: refs/full/claims/<run>/<piece>.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { REPO, api, fullReports, git, sleep, tryGit } from './_gh.mjs';
+
+const OUT = 'full-results';
+const CLAIMS = 'refs/full/claims';
+const PIECE_S = 45;
+const PORT = '4179'; // playwright.config.js
+const LAST_S = 24 * 60; // no piece is begun later than this: the job is stopped at thirty minutes
+
+/** PURE. The pieces, the longest first. `took` maps a file to its seconds; an unknown one counts as an average one. */
+export function pieces(files, took) {
+  const known = files.map((f) => took.get(f)).filter(Boolean);
+  const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : PIECE_S;
+  const cost = (f) => took.get(f) || mean;
+  const out = [];
+  for (const f of [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b))) {
+    const last = out.at(-1);
+    if (last && last.sum + cost(f) <= PIECE_S) { last.sum += cost(f); last.files.push(f); } else out.push({ sum: cost(f), files: [f] });
+  }
+  return out.map((p) => p.files);
+}
+
+/** PURE. The seconds each spec file took, its retries with them: one that is broken on main costs the same again next time. */
+export function seconds(reports) {
+  const took = new Map();
+  const walk = (suite, file) => {
+    for (const s of suite.suites || []) walk(s, s.file || file);
+    for (const spec of suite.specs || []) for (const t of spec.tests || []) took.set(spec.file || file, (took.get(spec.file || file) || 0) + (t.results || []).reduce((ms, r) => ms + (r.duration || 0), 0) / 1000);
+  };
+  for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
+  return took;
+}
+
+/** What the last full suite cost. Every machine must read the same one, or their pieces differ: one that cannot is no machine. */
+function lastCost() {
+  for (let left = 3; ; ) try {
+    const last = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure'].includes(r.conclusion) && r.id < Number(process.env.GITHUB_RUN_ID));
+    return last ? seconds(fullReports(last.id)) : new Map();
+  } catch (e) {
+    if (!--left) throw e;
+  }
+}
+
+async function main() {
+  const began = Date.now();
+  const mine = `${CLAIMS}/${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
+  const work = pieces(readdirSync('tests/e2e').filter((f) => f.endsWith('.spec.js')), lastCost());
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}/pieces`, String(work.length)); // the guard counts the reports against it
+  const refs = () => git('ls-remote', 'origin', `${CLAIMS}/*`).split('\n').filter(Boolean).map((l) => l.split('\t')[1]);
+  const old = refs().filter((r) => !r.startsWith(`${mine}/`));
+  if (old.length) tryGit('push', '--quiet', 'origin', '--delete', ...old);
+
+  if (spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: 'inherit' }).status !== 0) throw new Error('the e2e build failed');
+  const server = spawn('npx', ['vite', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'inherit', detached: true });
+  for (let i = 0; !(await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)); i++) {
+    if (i > 60) throw new Error('the build is not served');
+    await sleep(500);
+  }
+  let bad = 0;
+  /** One browser's work. Its token is a commit of its own, so that a second push to a ref is refused. */
+  const player = async (n) => {
+    const token = git('-c', 'user.name=full suite', '-c', 'user.email=actions@users.noreply.github.com', 'commit-tree', 'HEAD^{tree}', '-m', `${process.env.RUNNER_NAME} ${process.pid} ${n}`);
+    while (Date.now() - began < LAST_S * 1000) {
+      const taken = new Set(refs());
+      const k = work.findIndex((_, i) => !taken.has(`${mine}/${i}`));
+      if (k < 0) return;
+      if (tryGit('push', '--quiet', 'origin', `${token}:${mine}/${k}`) === null) { await sleep(300); continue; }
+      console.log(`piece ${k + 1} of ${work.length}: ${work[k].join(' ')}`);
+      const report = `${OUT}/${k}/results.json`;
+      const code = await new Promise((done) => {
+        spawn('npx', ['playwright', 'test', ...work[k].map((f) => `tests/e2e/${f}`), '--grep-invert=@local-only', '--retries=1', '--workers=1', '--pass-with-no-tests', '--reporter=list,json', `--output=test-results/${k}`],
+          { stdio: 'inherit', env: { ...process.env, E2E_SERVED: '1', PLAYWRIGHT_JSON_OUTPUT_NAME: report } }).on('close', done);
+      });
+      if (code !== 0) bad++;
+      if (!existsSync(report)) {
+        mkdirSync(`${OUT}/${k}`, { recursive: true });
+        writeFileSync(report, JSON.stringify({ suites: [], errors: code === 0 ? [] : [{ message: `playwright ended with ${code}` }] }));
+      }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Number(process.env.E2E_WORKERS || 1) }, (_, n) => player(n)));
+  } finally {
+    try { process.kill(-server.pid); } catch { /* it is gone */ }
+  }
+  console.log(`${bad} pieces failed here, in ${Math.round((Date.now() - began) / 1000)} s`);
+  process.exitCode = bad ? 1 : 0;
+}
+
+if (import.meta.main) await main();

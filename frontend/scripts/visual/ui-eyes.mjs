@@ -5,8 +5,7 @@
  * is drawn on WebGL in software, so judge layout, type and colour here and the world's light in look.yml.
  *
  * Usage: node scripts/visual/ui-eyes.mjs [--out dir] [--devices desktop,ipad,phone,phone-side] [--locales en,zh-CN]
- *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning] [--no-world]
- * --no-world draws no world behind the screens: several times faster, for a panel or for the HUD's layout.
+ *          [--screens title,settings,...] [--url http://host:port] [--profile fresh|returning]
  * --url uses a server that is already up. Exit 0 = every shot written; 3 = could not look, with the reason.
  */
 import { chromium } from '@playwright/test';
@@ -17,7 +16,6 @@ import { localChromium, softwareLaunch } from './local-eyes.mjs';
 import { initArgs, initScript } from './_lookbookPage.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const noWorld = process.argv.includes('--no-world');
 const PORT = probePort(import.meta.url);
 const OUT = resolve(arg('--out', '/tmp/ui-eyes'));
 mkdirSync(OUT, { recursive: true });
@@ -33,8 +31,14 @@ const DEVICES = {
 // The bag, the wallet and the vitals a mid-game player holds, so a panel is judged full rather than empty.
 const STOCK = {
   grass: 42, dirt: 118, stone: 230, wood: 64, cobblestone: 12, glass: 8, lantern: 6, chest: 1,
-  'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5, 'Weapon Crate': 4,
-  Everfrost: 1, "Mason's Maul": 2, Tidepiercer: 1, 'Twin Knives': 1,
+  'Health Potion': 3, 'Mana Potion': 2, 'Iron Sword': 1, 'Golden Crown': 1, 'Leather Boots': 1, Diamond: 2, Leather: 5,
+  Emerald: 3, Bone: 4, Arrow: 12, 'Iron Nugget': 7, 'Ember Fang': 1, 'Star Fragment': 2, 'Iron Helmet': 1, 'Iron Chestplate': 1, 'Wooden Shield': 1, Everfrost: 1, 'Weapon Crate': 4, "Mason's Maul": 2, Tidepiercer: 1, 'Twin Knives': 1,
+};
+
+const PROGRESS = {
+  talentPoints: 2, unlockedTalents: { voidhand_grasp: 1, voidhand_twin: 1, wildheart_roar: 1, wildheart_endurance: 1, elemancer_imbue: 1 },
+  questSpine: { index: 2, accepted: true, done: false }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
+  fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'coalkid', 'pyrehorn'], bound: ['scorchnewt'] }, pup: { name: 'Biscuit', stage: 2 },
 };
 
 const store = (page, patch) => page.evaluate((p) => window.useGameStore.setState(p), patch);
@@ -54,8 +58,43 @@ const SCREENS = {
   title: async (page) => { await page.waitForTimeout(1500); },
   'title-world': null,
   ...Object.fromEntries(Object.entries(PANELS).map(([id, patch]) => [id, async (page) => {
-    await store(page, { ...CLOSED, ...patch });
+    await store(page, { ...CLOSED, ...patch, gameStarted: true });
     await page.waitForTimeout(900);
+  }])),
+  // With three more worlds kept, so the list is judged with something in it.
+  worlds: async (page) => {
+    await page.evaluate(() => {
+      const kept = [['local_a', 'Skyhold Keep', 9, 7, true, 3], ['local_b', 'The keep with the long name that runs on', 3, 2, false, 40], ['local_c', 'Save_x', 1, 0, false, 900]]
+        .map(([id, name, level, nightCount, gameWon, h]) => ({ id, name, saved_at: new Date(Date.now() - h * 36e5).toISOString(), is_owner: true, data: { progression: { level, nightCount }, game_state: { gameWon } } }));
+      for (const { data, ...w } of kept) localStorage.setItem(`crafty_world_save_${w.id}`, JSON.stringify({ ...w, ...data }));
+      const old = JSON.parse(localStorage.getItem('crafty_world_saves') || '[]').filter((w) => !kept.some((k) => k.id === w.id));
+      localStorage.setItem('crafty_world_saves', JSON.stringify([...old, ...kept.map(({ data: _data, ...w }) => w)]));
+      window.useGameStore.getState().saveActiveWorld?.({ x: 0, y: 30, z: 0 });
+    });
+    await store(page, { ...CLOSED, showWorldManager: true, gameStarted: true });
+    await page.waitForTimeout(900);
+    await shot(page, 'worlds');
+    await page.getByTestId('world-delete-local_b').click();
+    await page.waitForTimeout(400);
+    await shot(page, 'worlds-delete');
+    await page.getByTestId('world-create-new').click();
+    await page.waitForTimeout(400);
+    await shot(page, 'worlds-new');
+    return true;
+  },
+  // The pages that tell how far a player has come, part of the way: a build begun, the story and two missions under way,
+  // some feats won, a few creatures met.
+  ...Object.fromEntries(['talents', 'quests', 'feats', 'guide'].map((id) => [id, async (page) => {
+    await store(page, { ...CLOSED, ...PANELS[id], gameStarted: true, ...PROGRESS });
+    await page.waitForTimeout(900);
+    // a machine drawing a frame a second is still fading the page in
+    await page.waitForFunction(() => { const p = document.querySelector('.menu-page'); return p && p.getAnimations().every((a) => a.playState !== 'running'); }, null, { timeout: 20000 });
+    if (id !== 'guide') return;
+    await shot(page, 'guide');
+    await store(page, { fieldGuide: { seen: [], bound: [] }, squad: [], pup: null }); // a new world: it chooses its first
+    await page.waitForTimeout(500);
+    await shot(page, 'guide-new');
+    return true;
   }])),
   // The crate shut, its lid up, the reel, and what it held: a sword of the crate's rarest kind, then one of its plainest.
   'crates-open': async (page) => {
@@ -77,25 +116,70 @@ const SCREENS = {
     await store(page, CLOSED); await play(page);
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
-      window.useGameStore.setState({ gameStarted: true, playerHealth: 38, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60, level: 4 } });
+      // held: the game mirrors its own aim over the target several times a second
+      window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
+        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
+        clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
     });
     await page.waitForTimeout(900);
   },
-  // The cards that speak for a few seconds, each at its longest: the story's, and a mission's.
-  cards: async (page) => {
+  'hud-boss': async (page) => {
     await store(page, CLOSED); await play(page);
-    for (const [name, card] of [['story', { spineCard: { mode: 'offer', index: 3, at: 0 } }], ['mission', { missionCard: { id: 'mission.bell.card.power', at: 0 } }]]) {
-      await store(page, { spineCard: null, missionCard: null, ...card });
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      window.useGameStore.setState({ playerHealth: 100, ember: 100, setTargetEntity: () => {}, targetEntity: null, bossActive: true, bossHealth: Math.round(s.bossHealth * 0.7), litShrines: ['1_1', '2_2'],
+        spineCard: { index: 1, mode: 'offer' } });
+      s.addNotification?.('The dragon dives', 'danger');
+    });
+    await page.waitForTimeout(1500);
+  },
+  // Beside the cold brazier, with a husk ahead taking a blow and a hard one: the prompt and the figures over the foe.
+  'hud-act': async (page) => {
+    await store(page, { ...CLOSED, hearthLit: false }); await play(page);
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      const b = s.playerRigidBodyRef?.current, at = b?.translation();
+      if (b) b.setTranslation({ x: 3, y: at.y + 0.5, z: 3 }, true);
+    });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState(), cam = window.__threeCamera, d = new cam.position.constructor();
+      cam.getWorldDirection(d); d.y = 0; d.normalize();
+      const x = cam.position.x + d.x * 4, z = cam.position.z + d.z * 4;
+      const had = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
+      s.spawnMob(x, z, 'zombie');
+      const m = window.__craftyTest.call('readMobs').find((e) => !had.has(e.id));
+      if (m) { window.GameMethods.damageMob(m.id, 12, 'physical'); window.GameMethods.damageMob(m.id, 41, 'fireball'); }
+    });
+    await page.waitForTimeout(250);
+  },
+  // The crate's reel at rest and turning, then what stops under the needle: a mythic one, then a common one.
+  crate: async (page) => {
+    for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
+      await store(page, { ...CLOSED, showCrates: false });
+      await page.evaluate(async (won) => {
+        const { weaponByName } = await import('/src/game/weapons.ts');
+        const s = window.useGameStore.getState();
+        window.useGameStore.setState({ showCrates: true, coins: 900, crates: { ...s.crates, opened: 1, gift: false }, buyCrate: () => true, openCrate: () => ({ weapon: weaponByName(won), isNew: won === 'Everfrost', copies: 1 }) });
+      }, weapon);
+      await page.waitForTimeout(700);
+      if (name === 'crate-prize') await shot(page, 'crate');
+      await page.getByTestId('crate-open').click();
       await page.waitForTimeout(900);
-      await shot(page, `card-${name}`);
+      if (name === 'crate-prize') await shot(page, 'crate-reel');
+      await page.getByTestId('crate-won').waitFor({ timeout: 20000 });
+      await page.waitForTimeout(1500);
+      await shot(page, name);
     }
-    await store(page, { spineCard: null, missionCard: null });
+    await store(page, { showCrates: false });
     return true;
   },
+  resume: async (page) => { await store(page, { ...CLOSED, gameStarted: true, isAlive: true }); await page.waitForTimeout(900); },
+  'context-loss': async (page) => { await store(page, { ...CLOSED, isWebGLContextLost: true }); await page.waitForTimeout(600); await shot(page, 'context-loss'); await store(page, { isWebGLContextLost: false }); return true; },
   death: async (page) => { await store(page, { ...CLOSED, isAlive: false, playerHealth: 0 }); await page.waitForTimeout(1500); await shot(page, 'death'); await store(page, { isAlive: true, playerHealth: 100 }); return true; },
-  victory: async (page) => { await store(page, { ...CLOSED, victoryPending: true }); await page.waitForTimeout(1500); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
+  victory: async (page) => { await store(page, { ...CLOSED, level: 14, nightCount: 11 }); await page.waitForTimeout(1200); await store(page, { victoryPending: true, questState: { stats: { kills: 243 } } }); await page.waitForFunction(() => { const v = document.querySelector('.victory'); return v && v.getAnimations({ subtree: true }).every((a) => a.playState === 'finished' || a.effect.getTiming().iterations === Infinity); }); await shot(page, 'victory'); await store(page, { victoryPending: false }); return true; },
 };
 
 async function play(page) {
@@ -132,13 +216,6 @@ async function main() {
         const page = await context.newPage();
         page.on('pageerror', (e) => say(`page error: ${e.message.slice(0, 200)}`));
         await page.addInitScript(initScript, initArgs({ touch: !!d.touch, profile: arg('--profile', 'returning') }));
-        // The game's loop takes a turn seven times a second, so the page has the time for its panels.
-        if (noWorld) await page.addInitScript(() => {
-          window.__e2eLean = 'blind';
-          const draw = window.requestAnimationFrame.bind(window);
-          window.requestAnimationFrame = (f) => setTimeout(() => draw(f), 140);
-          window.cancelAnimationFrame = clearTimeout;
-        });
         // No pointer lock: a headless browser grants the world-ready request, and the title would be gone before its shot.
         await page.addInitScript(() => {
           window.__craftyE2eDprCap = 0.6;
@@ -146,7 +223,7 @@ async function main() {
         });
         await page.goto(`${given || server.url}/?renderer=webgl&seed=12345`, { waitUntil: 'domcontentloaded' });
         await page.addStyleTag({ content: '.fixed.bottom-4.left-4.z-50.rounded-full{display:none!important}' });
-        await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 90000 });
+        await page.waitForFunction(() => window.useGameStore && window.__craftyTest?.ready?.(), null, { timeout: 40000 });
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);
         prefix = `${id}-${locale}`;
         if (screens.includes('title-world')) {
@@ -157,8 +234,6 @@ async function main() {
         if (screens.includes('title')) { await SCREENS.title(page); await shot(page, 'title'); say(`${prefix}-title`); }
         const rest = screens.filter((s) => !s.startsWith('title'));
         if (rest.length) {
-          // Panels and the HUD need the world's word that it is built, not the world.
-          if (noWorld) await store(page, { isSpawnChunkLoaded: true });
           await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
           await page.evaluate((stock) => {
             window.__craftyTest.call('setQualityTier', 'low');

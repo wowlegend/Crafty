@@ -1,11 +1,9 @@
 // questSpineViews.jsx — the quest spine on screen (night/questSpineRun.js moves it): the dialogue card a Talk to a giver
-// shows, and the objective line the quest tracker leads with. Both mount through the boot chunk's slots (HUD.jsx,
-// QuestSystem.jsx QuestTracker) once the night chunk installs.
+// shows, the objective line under the compass, and where the story sends the player (ui/following.js). They mount through the
+// boot chunk's slots (HUD.jsx, ui/hud/Way.jsx) once the night chunk installs.
 import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { Panel } from '../ui/primitives/index.js';
-import { useHudMode, cardPlace } from '../ui/hudLayout.js';
 import { BEATS, currentBeat } from './questSpine.js';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
@@ -16,9 +14,8 @@ const FOOT = { offer: 'spine.takeHint', taken: 'spine.taken', wait: 'spine.waitH
 
 /** The dialogue card: the giver's name and their line for the beat, then what to do next. Non-modal: the game keeps its
  *  input, and a second Talk is the answer. */
-function SpineCard() {
+export function SpineCard() {
   const t = useT();
-  const mode = useHudMode();
   const shown = useGameStore((s) => s.spineCard);
   useEffect(() => {
     if (!shown) return undefined;
@@ -31,42 +28,34 @@ function SpineCard() {
   if (!beat) return null;
   const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
-    <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode}
-      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ width: 380, ...cardPlace(mode) }}>
-      <Panel variant="raise" className={mode.touch ? 'px-3 py-2' : 'px-4 py-3'}>
-        <div className="font-display uppercase tracking-wide text-accent text-sm">{t(`spine.who.${beat.giver}`)}</div>
-        <div className="mt-1 text-text text-sm leading-snug">{t(`spine.${beat.id}.${line}`)}</div>
-        <div className="mt-2 text-text-muted text-xs font-bold">
-          {t(FOOT[shown.mode], { title: t(`spine.${beat.id}.title`), xp: beat.xp, coins: beat.coins })}
-        </div>
-      </Panel>
+    <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode} className="says halo">
+      <div className="says-who">{t(`spine.who.${beat.giver}`)}</div>
+      <div className="says-line">{t(`spine.${beat.id}.${line}`)}</div>
+      <div className="says-next">{t(FOOT[shown.mode], { title: t(`spine.${beat.id}.title`), xp: beat.xp, coins: beat.coins })}</div>
     </div>
   );
 }
 
-/** What the story asks of the player now, in words, for the quest tracker and the Journal: the beat's title, who gives
- *  it, what they said when it was taken on, and the next step (who to see, to take it or to hand it in, or the beat's
- *  ask); null once the story is told. */
-function spineTask(t, spine) {
+/** The story's one line under the compass: what to do now, or who to see (to take the next beat, or to hand this one in),
+ *  or nothing once the story is told. */
+export function SpineObjective() {
+  const t = useT();
+  const spine = useGameStore((s) => s.questSpine);
   const beat = currentBeat(spine);
   if (!beat) return null;
-  const giver = t(`spine.who.${beat.giver}`);
-  const next = !spine.accepted ? t('spine.seeGiver', { who: giver }) : spine.done ? t('spine.returnTo', { who: giver }) : t(`spine.${beat.id}.ask`);
-  return { id: beat.id, title: t(`spine.${beat.id}.title`), giver, said: spine.accepted ? t(`spine.${beat.id}.offer`) : null, next };
-}
-
-/** The story's one line for the quest tracker. */
-function SpineObjective() {
-  const t = useT();
-  const task = spineTask(t, useGameStore((s) => s.questSpine));
-  if (!task) return null;
+  const who = t(`spine.who.${beat.giver}`);
   return (
-    <span data-testid="spine-objective" data-spine-beat={task.id} className="min-w-0 text-xs leading-snug">
-      <span className="font-bold text-text">{task.title}</span>
-      <span className="text-text-muted">{' \u00B7 '}{task.next}</span>
+    <span data-testid="spine-objective" data-spine-beat={beat.id}>
+      {!spine.accepted ? t('spine.seeGiver', { who }) : spine.done ? t('spine.returnTo', { who }) : t(`spine.${beat.id}.ask`)}
     </span>
   );
 }
 
-/** What the boot chunk mounts and asks of the story once the night chunk is in (the store's spineViews). */
-export const SPINE_VIEWS = { Card: SpineCard, Objective: SpineObjective, task: spineTask, open: (spine) => !!currentBeat(spine) };
+const PLACE = { forge: { villager: 'smith' }, shrine: { shrine: true }, dragon: { dragon: true } };
+
+/** Where the story sends the player now (ui/following.js), or null for a beat done anywhere. */
+export function spineTarget(spine) {
+  const beat = currentBeat(spine);
+  if (!beat) return null;
+  return !spine.accepted || spine.done ? { villager: beat.giver } : PLACE[beat.id] ?? null;
+}

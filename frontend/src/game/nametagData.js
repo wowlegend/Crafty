@@ -1,6 +1,6 @@
 import { MOB_TYPES } from './mobTypes.js';
 import { SNARE_HP_FRAC } from './soulbind.js';
-import { entityName } from './creatureName.js';
+import { entityName } from './creatureName.ts';
 
 // Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard
 // label model (text/color/health-bar). Hostiles show name+bar within ~30m; NPCs/passives show

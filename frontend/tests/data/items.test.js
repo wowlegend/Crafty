@@ -6,6 +6,7 @@ import {
   normalizeItemName,
   getItemRarity,
   getItemIcon,
+  getItemName,
 } from '../../src/data/items.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -218,5 +219,19 @@ describe('getItemRarity of a block or nothing', () => {
     expect(getItemRarity('')).toBe('common');
     expect(getItemRarity(null)).toBe('common');
     expect(getItemRarity(undefined)).toBe('common');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. getItemName
+// ─────────────────────────────────────────────────────────────────────────────
+describe('getItemName', () => {
+  it('returns the display name for known ids', () => {
+    expect(getItemName('golden_crown')).toBe('Golden Crown');
+    expect(getItemName('sword')).toBe('sword');
+    expect(getItemName('diamond_gem')).toBe('Diamond');
+  });
+  it('falls back to the id for unknown ids', () => {
+    expect(getItemName('totally_unknown')).toBe('totally_unknown');
   });
 });

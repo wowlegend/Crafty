@@ -3,8 +3,6 @@ import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import '../../src/ui/panels/panelStrings.js'; // these two merge their own on import
-import '../../src/ui/panels/talentStrings.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
@@ -52,8 +50,8 @@ describe('touch copy names no key', () => {
   it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
     setTouchStrings(null);
     expect(loadTouchStrings(false)).toBeNull();
-    expect(t('chest.pressG')).toBe(STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(STRINGS.en['villager.greet.chests']);
     await loadTouchStrings(true);
-    expect(t('chest.pressG')).toBe(TOUCH_STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(TOUCH_STRINGS.en['villager.greet.chests']);
   });
 });

@@ -28,9 +28,9 @@ const LIT_BEAM_M = 160;
 function boxGeometry(boxes) {
   const g = new THREE.BufferGeometry();
   const n = boxes * BOX_VERTS;
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
   g.setIndex(new THREE.BufferAttribute(boxIndex(boxes), 1));
   g.setDrawRange(0, 0);
   return g;
@@ -90,11 +90,11 @@ export function LandmarkField() {
   });
 
   return (
-    <group name="landmark-field">
-      <mesh geometry={body} frustumCulled={false} castShadow={false} receiveShadow>
+    <group name="landmark-field" matrixAutoUpdate={false}>
+      <mesh geometry={body} matrixAutoUpdate={false} frustumCulled={false} castShadow={false} receiveShadow>
         <MobToonMaterial color="#ffffff" vertexColors alphaHash />
       </mesh>
-      <mesh geometry={glow} frustumCulled={false} castShadow={false}>
+      <mesh geometry={glow} matrixAutoUpdate={false} frustumCulled={false} castShadow={false}>
         <meshBasicMaterial vertexColors alphaHash toneMapped={false} />
       </mesh>
       {/* A relit shrine's column of light, unfogged and additive like FarBeacon's guiding beam, seen across the frontier. */}

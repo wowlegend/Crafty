@@ -17,7 +17,7 @@ import { BASE_CAPSULE } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
-import { cleanName, colourHex, nameText } from '../names.ts';
+import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';

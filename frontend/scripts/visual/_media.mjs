@@ -8,7 +8,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOOKBOOK_PLACES, OBSTRUCTION_M, CYCLE_TOLERANCE, classifyRenderer, shotVerdict, handCount } from './_lookbook.mjs';
 import { LOOK_TIMES } from '../../src/render/colourScript.js';
-import { HUB_NPCS } from '../../src/world/npcSpawn.js';
+import { HUB_NPCS } from '../../src/world/npcSpawn.ts';
 import { BRAND } from '../../src/brand.js';
 
 /** The times of day by name, dawn-origin cycle fractions: the light script's own (render/colourScript.js LOOK_TIMES). */
@@ -275,7 +275,7 @@ export const COULD_NOT_CHECK = 'COULD NOT CHECK';
 
 /**
  * What the seam's mob list (render/lookbookSeam.js mobs(): [{ type, hostile, npc, position: [x, y, z] }], read from
- * the ECS) says about a frame taken from `from` (the eye, or a pose's camera). The Hearth's named NPCs (world/npcSpawn.js
+ * the ECS) says about a frame taken from `from` (the eye, or a pose's camera). The Hearth's named NPCs (world/npcSpawn.ts
  * HUB_NPCS) are always in the world and cannot be hurt, so a list missing any of them is not the world's mob list (no
  * query, the wrong one, a world not built), and that is COULD NOT CHECK, never "no mob near".
  * Returns { checked, why (when not checked), named, nearestM, nearestType }.

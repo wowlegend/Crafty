@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
+import { ELITE_RANKS } from '../game/eliteRank.ts';
 import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
@@ -32,7 +33,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     flameDrain,
     spawn: (x, z, type, tag) => {
       if (refuse(x, z)) return null;
-      const e = { id: nextId++, type, position: { x, y: 50, z }, health: 20, maxHealth: 20, ...tag };
+      const e = { id: nextId++, type, position: { x, y: 50, z }, health: 20, maxHealth: 20, damage: 10, ...tag };
       mobs.push(e);
       return e;
     },
@@ -167,6 +168,19 @@ describe('the horn sends the day\'s prowlers off', () => {
 });
 
 describe('the cap when the horn can free nothing', () => {
+  it('stands a crowned marcher stronger than its kind, in health and in blow, and leaves the rest as they are', () => {
+    const w = world({ night: 9 });
+    w.director.nightfall(9);
+    for (let u = 0; u <= lastDue(w, 2) + 10; u += 10) w.at(u);
+    const [ember, plain] = ['ember', null].map((elite) => siegeMobs(w).filter((e) => e.elite === elite));
+    expect(ember).toHaveLength(3);
+    const [captain] = siegeMobs(w).filter((e) => e.elite === 'captain');
+    const { health, damage } = { health: plain[0].maxHealth, damage: plain[0].damage };
+    for (const e of ember) expect(e).toMatchObject({ health: Math.round(health * ELITE_RANKS.ember.hp), maxHealth: Math.round(health * ELITE_RANKS.ember.hp), damage: Math.round(damage * ELITE_RANKS.ember.damage) });
+    expect(captain.damage).toBe(Math.round(damage * ELITE_RANKS.captain.damage));
+    expect(plain.every((e) => e.maxHealth === health && e.damage === damage)).toBe(true);
+  });
+
   it('a full world near the player holds the wave back rather than stand past the cap, and places it when room comes', () => {
     const cap = siegeParams(1, 0).maxMobs;
     const day = Array.from({ length: cap }, (_, k) => ({ id: k, type: 'cow', position: { x: 4 + (k % 5), y: 50, z: k }, health: 10, maxHealth: 10 }));
