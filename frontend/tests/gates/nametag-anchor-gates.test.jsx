@@ -26,6 +26,7 @@ const added = [];
 const addMob = (type, x, elite) => {
   const e = mobEntity(type, `${type}-${x}`, new THREE.Vector3(x, 10, 0));
   if (elite) e.elite = elite;
+  e.health -= 1; // a common one wears a tag once it is hurt
   added.push(ecs.add(e));
   return e;
 };
