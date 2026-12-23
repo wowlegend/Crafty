@@ -29,8 +29,33 @@ defaults:
     working-directory: frontend
 
 jobs:
+  # By hand: the live site, from two machines on two networks.
+  live:
+    name: live site · ${{ matrix.side }}
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/dev/coop-live.mjs ${{ matrix.side }}
+        env: { COOP_SHOTS: ../coop-shots }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-${{ matrix.side }}
+          path: coop-shots
+          if-no-files-found: ignore
+
   together:
     name: two players · real GPU
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -58,6 +83,7 @@ jobs:
 
   far-apart:
     name: two players · slow and lossy link
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
