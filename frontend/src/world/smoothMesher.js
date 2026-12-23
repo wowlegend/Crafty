@@ -37,6 +37,7 @@ export const SPAN = CHUNK_SIZE + 2 * APRON;
 export const AIR = 0, SMOOTH = 1, CUBE = 2;
 
 const LIMIT = 1;
+const WATER = 9;
 /**
  * How many cells from a column's natural top down a cube in place of ground is ground to the field. It takes in the
  * Hearth's whole plinth (world/homeAnchor.js PLINTH_DEPTH, five under the cap): a cube under the window is air to the
@@ -117,6 +118,10 @@ export function buildField({ kind, surface, topY, scale = surfaceScale(surface),
   return s;
 }
 const COLUMN_H = new Float64Array(SPAN * SPAN);
+
+/** Whether block `b` at height `y`, not natural ground, is ground to the field: a cube in place of the ground near its
+ *  column's natural top (see THE FIELD). */
+export const cubeIsGround = (b, y, top) => b !== 0 && b !== WATER && y <= top && y > top - GROUND_CUBE_DEPTH;
 
 // OCCLUSION. A vertex is shaded by how much more ground lies within AO_REACH of it than a plane through it would put
 // there. The field near the vertex is weighed against the field a plane with the vertex's own normal gives at the same

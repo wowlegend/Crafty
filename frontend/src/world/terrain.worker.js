@@ -18,8 +18,8 @@ import { meadowClumps, standingGround } from './meadow.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
-import { groundHeight, APRON, SPAN } from './smoothMesher.js';
-import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, clearGround, meadowGround } from './smoothChunk.js';
+import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.js';
+import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, meadowGround } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, layersUsed } from './chunkLayout.js';
 
@@ -66,6 +66,11 @@ const loadedKeys = new Set();
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
 // retires a placed cell's stand-in collider only on a mesh of its chunk stamped at or past the cell's seq.
 let lastEditSeq = 0;
+// What the game holds of each chunk it was sent: its meadow's digest, and whether its trees are the ones it has. A re-mesh
+// leaves out the meadow and the trees an edit did not touch (world/chunkStreamer.js keepUnchanged puts back the ones
+// that stand), so the game rebuilds no grass, no tree and no tree collider for them.
+const sentMeadow = new Map();
+const treesHeld = new Set();
 
 // The world's seed: the noise and the vegetation hash both derive from it. Vegetation hashes the world column rather
 // than drawing Math.random(), so the same seed regenerates the same world in any chunk order.
@@ -84,10 +89,12 @@ function seedWorld(seed) {
   biomeChunks.clear();
   treeChunks.clear();
   surfaceChunks.clear();
-  clearSmooth();
+  clearDerived();
 }
 
-function clearSmooth() {
+function clearDerived() {
+  sentMeadow.clear();
+  treesHeld.clear();
   groundChunks.clear();
   columnChunks.clear();
 }
@@ -111,6 +118,7 @@ self.onmessage = function(e) {
       chunks.set(key, blocks);
     }
     if (smoothGround) loadedKeys.add(key);
+    forgetSent(key); // the game asks for a chunk it does not hold
     postChunkMesh(cx, cz, key, blocks);
   }
   // A removal's block_broken carries back who asked for it (`source`) and what they are owed in place of the block
@@ -124,25 +132,25 @@ self.onmessage = function(e) {
     const index = getIndex(x, y, z);
     if (index >= 0 && index < VOLUME) {
       const prevBlock = blocks[index];
-      writeVoxel(cx, cz, x, y, z, blocks, index, blockType);
+      const groundChanged = writeVoxel(cx, cz, x, z, blocks, index, blockType);
       if (blockType === 0 && prevBlock !== 0) {
         self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
       postChunkMesh(cx, cz, key, blocks);
-      if (smoothGround) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
+      if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
     }
   }
   // A batch of cell edits (world/cellEdits.js): a cell changes only into the other kind, so a block fills only air or
   // water and a removal (blockType 0) takes only a solid block. A footprint therefore never replaces one block with
   // another, never drains water, and never writes outside the world. The reply names the cells changed, and carries the
   // blocks a removal took in place of a block_broken for each, before the meshes; then every chunk the batch names is
-  // re-meshed once, stamped with the batch's last seq, so the stand-in of a cell that was not changed retires on that
+  // re-meshed once, the edited ones before a neighbour whose seam they changed, stamped with the batch's last seq, so the stand-in of a cell that was not changed retires on that
   // mesh like the rest (world/placedCellColliders.js).
   else if (type === 'edit_cells') {
     const { id, blockType, cells } = payload;
     const applied = [];
     const broken = [];
-    const named = new Map();
+    const named = new Map(), seams = new Map();
     cells.forEach((c, i) => {
       if (typeof c.seq === 'number') lastEditSeq = c.seq;
       if (c.y < 0 || c.y >= CHUNK_HEIGHT) return;
@@ -150,26 +158,22 @@ self.onmessage = function(e) {
       const key = `${cx}_${cz}`;
       const blocks = chunkBlocks(cx, cz, key);
       named.set(key, { cx, cz, blocks });
-      if (smoothGround) {
-        for (const [ncx, ncz] of seamNeighbours(cx, cz, c.x - cx * CHUNK_SIZE, c.z - cz * CHUNK_SIZE)) {
-          const nkey = `${ncx}_${ncz}`;
-          if (loadedKeys.has(nkey) && !named.has(nkey)) named.set(nkey, { cx: ncx, cz: ncz, blocks: chunks.get(nkey) });
-        }
-      }
       const x = c.x - cx * CHUNK_SIZE, z = c.z - cz * CHUNK_SIZE;
       const index = getIndex(x, c.y, z);
       const prevBlock = blocks[index];
       const empty = prevBlock === 0 || prevBlock === 9;
       if (blockType === 0 ? empty : !empty) return;
-      writeVoxel(cx, cz, x, c.y, z, blocks, index, blockType);
+      if (writeVoxel(cx, cz, x, z, blocks, index, blockType)) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
       if (blockType === 0) broken.push(brokenBlock(cx, cz, x, c.y, z, prevBlock));
       applied.push(i);
     });
     self.postMessage({ type: 'cells_edited', payload: { id, applied, broken } });
     for (const [key, { cx, cz, blocks }] of named) postChunkMesh(cx, cz, key, blocks);
+    for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
   }
   else if (type === 'unload') {
     const { cx, cz } = payload;
+    forgetSent(`${cx}_${cz}`);
     if (smoothGround) {
       // A chunk's blocks stay while a loaded neighbour's surface still reads its edge cells.
       loadedKeys.delete(`${cx}_${cz}`);
@@ -187,7 +191,7 @@ self.onmessage = function(e) {
     biomeChunks.clear(); // same lockstep as the delete above
     treeChunks.clear();
     surfaceChunks.clear();
-    clearSmooth();
+    clearDerived();
 
     if (Array.isArray(modifications)) {
       for (const [cx, cz, index, blockType] of modifications) {
@@ -230,16 +234,36 @@ function chunkBlocks(cx, cz, key) {
   return blocks;
 }
 
-/** One voxel edit: written, and kept in the chunk's edit table. */
-function writeVoxel(cx, cz, x, y, z, blocks, index, blockType) {
+/** Drops the record of what the game holds of a chunk, so its next mesh carries everything. */
+function forgetSent(key) {
+  sentMeadow.delete(key);
+  treesHeld.delete(key);
+}
+
+/**
+ * What a cell gives the smooth ground of every chunk that reads it: 0 where it is air to the field (air, water, a cube
+ * standing on the ground or buried deep), else its kind and block. Two cells that read the same draw the same surface.
+ */
+function groundCode(ground, topY, blocks, index) {
+  const b = blocks[index];
+  if (isGround(ground, index)) return 256 + b;
+  return cubeIsGround(b, Math.floor(index / CHUNK_AREA), topY) ? 512 + b : 0;
+}
+
+/** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
+ *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
+function writeVoxel(cx, cz, x, z, blocks, index, blockType) {
+  const key = `${cx}_${cz}`;
+  const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
+  const before = ground ? groundCode(ground, topY, blocks, index) : 0;
   blocks[index] = blockType;
-  const ground = groundChunks.get(`${cx}_${cz}`);
   if (ground) clearGround(ground, index);
-  const modKey = `${cx}_${cz}`;
-  if (!chunkModifications.has(modKey)) {
-    chunkModifications.set(modKey, new Map());
+  if (treesHeld.has(key) && treeChunks.get(key).some((rec) => rec.cells.includes(index))) treesHeld.delete(key);
+  if (!chunkModifications.has(key)) {
+    chunkModifications.set(key, new Map());
   }
-  chunkModifications.get(modKey).set(index, blockType);
+  chunkModifications.get(key).set(index, blockType);
+  return !!ground && groundCode(ground, topY, blocks, index) !== before;
 }
 
 /** A removed block, for its drop and its debris: where it was, what it was, and its colour. */
@@ -257,45 +281,58 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 /** The blocks standingTrees splits a chunk with trees into, for the chunk being meshed. */
 const treeScratch = { drawn: new Uint8Array(VOLUME), shape: new Uint8Array(VOLUME) };
 
-/** An edited chunk's re-mesh, with its meadow (an edit regrows it as generation grows it), stamped with
- *  the last placement seq applied. */
+/** A chunk's mesh, with its meadow (an edit regrows it as generation grows it) and its trees where the game does not hold
+ *  them already, stamped with the last placement seq applied. */
 function postChunkMesh(cx, cz, key, chunkBlocksAll) {
   // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
   // cells still collide, as their own trimesh (`treeShape`).
   const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
     originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec), scratch: treeScratch,
   });
-  const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, layersUsed(blocks));
   const meadow = chunkMeadow(cx, cz, key, blocks, topCodes, topYs, meshData);
-  self.postMessage({
-    type: 'chunk_mesh',
-    payload: {
-      cx, cz,
-      positions: meshData.positions,
-      normals: meshData.normals,
-      colors: meshData.colors,
-      uvs: meshData.uvs,
-      indices: meshData.indices,
-      ao: meshData.ao,
-      meadow,
-      trees,
-      treeShape: treeShape ? { positions: treeShape.positions, indices: treeShape.indices } : null,
-      editSeq: lastEditSeq
-    }
-  }, [
-    meadow.origins.buffer,
-    meadow.tints.buffer,
-    trees.buffer,
-    ...(treeShape ? [treeShape.positions.buffer, treeShape.indices.buffer] : []),
-    meshData.positions.buffer,
-    meshData.normals.buffer,
-    meshData.colors.buffer,
-    meshData.uvs.buffer,
-    meshData.indices.buffer,
-    meshData.ao.buffer
-  ]);
+  const payload = {
+    cx, cz,
+    positions: meshData.positions,
+    normals: meshData.normals,
+    colors: meshData.colors,
+    uvs: meshData.uvs,
+    indices: meshData.indices,
+    ao: meshData.ao,
+    editSeq: lastEditSeq,
+    kept: []
+  };
+  const digest = arrayDigest(meadow.origins);
+  if (sentMeadow.get(key) !== digest) {
+    payload.meadow = meadow;
+    sentMeadow.set(key, digest);
+  } else payload.kept.push('meadow');
+  if (!treesHeld.has(key)) {
+    const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
+    payload.trees = trees;
+    payload.treeShape = treeShape ? { positions: treeShape.positions, indices: treeShape.indices } : null;
+    treesHeld.add(key);
+  } else payload.kept.push('trees', 'treeShape');
+  self.postMessage({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
+}
+
+/** Every typed array's buffer in a message, to hand over rather than copy. */
+function arrayBuffers(value, out = []) {
+  if (ArrayBuffer.isView(value)) out.push(value.buffer);
+  else if (value && typeof value === 'object') for (const v of Object.values(value)) arrayBuffers(v, out);
+  return out;
+}
+
+/** 53 bits that tell one array of floats from another: two 32-bit hashes of its words, joined. */
+function arrayDigest(floats) {
+  const words = new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
+  let a = 0x811c9dc5 ^ words.length, b = 0x9e3779b9;
+  for (let i = 0; i < words.length; i++) {
+    a = Math.imul(a ^ words[i], 0x01000193); a ^= a >>> 15;
+    b = Math.imul(b ^ words[i], 0x85ebca6b); b ^= b >>> 13;
+  }
+  return (a >>> 0) * 0x200000 + (b >>> 11);
 }
 
 /** Where a tree's model stands: on the cube ground, the top of the cell under its trunk; on the smooth ground, the

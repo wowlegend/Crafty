@@ -118,14 +118,15 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
     }, [placedCells, cx, cz, meshData, empty]);
     React.useEffect(() => () => placedCells?.dropChunk(cx, cz), [placedCells, cx, cz]);
     // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
-    // the worker took their cells out of it, so the field and the mesh change in the same commit.
+    // the worker took their cells out of it, so the field and the mesh change in the same commit. An edit that touches no
+    // tree keeps the array (world/chunkStreamer.js keepUnchanged), and the field keeps its trees.
+    const trees = meshData?.trees;
     React.useLayoutEffect(() => {
-        const trees = meshData?.trees;
         if (!trees || trees.length === 0) return undefined;
         const key = `${cx}_${cz}`;
         loadedTrees.set(key, trees);
         return () => loadedTrees.delete(key);
-    }, [cx, cz, meshData]);
+    }, [cx, cz, trees]);
 
     if (empty) return null;
 
