@@ -11,7 +11,7 @@
 import { toLocal } from '../missions/sites.ts';
 import { SEA_LEVEL, oceanGroundY, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN } from '../world/oceanProfile.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
-import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.js';
+import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.ts';
 import type { LandColumn, River } from '../world/heightAt.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Flat } from '../types/place.ts';

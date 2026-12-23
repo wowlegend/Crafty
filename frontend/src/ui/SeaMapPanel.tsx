@@ -64,11 +64,13 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
 
   return (
     <Modal testId="sea-map-panel" label={t('maps.chart.title')} className="absolute inset-0 bg-ink/80 grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
-      <div className="relative flex flex-col items-center gap-2 max-w-[94vw]">
-        <canvas ref={canvas} data-testid="sea-map" role="img" aria-label={line} onClick={onClose} className="block aspect-square cursor-pointer" style={{ width: 'min(94vw, calc(100dvh - 76px))', filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.65))' }} />
-        <button type="button" aria-label={t('ui.close')} onClick={onClose} data-testid="sea-map-close" className="absolute top-3 right-3 w-11 h-11 grid place-items-center rounded-full bg-ink/70 text-text">
-          <Icon name="close" size={20} className={undefined} />
-        </button>
+      <div className="flex flex-col items-center gap-2 max-w-[94vw]">
+        <div className="relative">
+          <canvas ref={canvas} data-testid="sea-map" role="img" aria-label={line} onClick={onClose} className="block aspect-square cursor-pointer" style={{ width: 'min(94vw, calc(100dvh - 76px))', filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.65))' }} />
+          <button type="button" aria-label={t('ui.close')} onClick={onClose} data-testid="sea-map-close" className="absolute top-3 right-3 w-11 h-11 grid place-items-center rounded-full bg-ink/70 text-text">
+            <Icon name="close" size={20} className={undefined} />
+          </button>
+        </div>
         <div className="flex flex-wrap items-baseline justify-center gap-x-4 text-center">
           <span className="font-display text-base text-text" data-testid="sea-map-line">{line}</span>
           <span className="text-xs text-text-muted">{t(isTouchDevice() ? 'maps.chart.tap' : 'maps.chart.key')}</span>

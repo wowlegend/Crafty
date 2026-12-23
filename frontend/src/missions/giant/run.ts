@@ -24,7 +24,7 @@ import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.ts';
+import { act as request, isNumber, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { placeBody } from '../../game/kinematicMove.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
@@ -381,7 +381,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     change(f, nextAct(f, end, c.all, recent), end);
   }
 
-  interface Blow { what: 'crystal' | 'bud' | 'claw' | 'eye' | 'beam'; n: number; i?: number; crack?: boolean }
+  const BLOWS = ['crystal', 'bud', 'claw', 'eye', 'beam'] as const;
+  interface Blow { what: (typeof BLOWS)[number]; n: number; i?: number | undefined; crack?: boolean }
   /** A blow lands on the leader's giant. */
   function strike(f: Fight, b: Blow) {
     const t = now(), s = into(f, t);
@@ -409,9 +410,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     }
   }
   onAct('giant.blow', (a, by) => {
-    const f = fight();
-    if (!f || !site() || !near(by, NEAR_M) || !['crystal', 'bud', 'claw', 'eye', 'beam'].includes(a?.what) || !(a.n >= 0 && a.n <= 8)) return;
-    strike(f, { what: a.what, n: a.n, i: a.i, crack: a.crack === true });
+    const f = fight(), what = BLOWS.find((b) => b === a?.what), n = a?.n;
+    if (!f || !site() || !near(by, NEAR_M) || !what || !isNumber(n) || n < 0 || n > 8) return;
+    strike(f, { what, n, i: isNumber(a?.i) ? a.i : undefined, crack: a?.crack === true });
   });
   onAct('giant.pup', (_a, by) => {
     const f = fight(), s = f ? into(f, now()) : 0;
