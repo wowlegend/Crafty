@@ -22,7 +22,7 @@ import { t } from '../../src/i18n/i18n.js';
 // Mutation-Proof: see the commit trailer.
 
 const hover = (item) => {
-  const tile = document.querySelector(`[title="${item}"]`);
+  const tile = document.querySelector(`[data-item="${item}"]`);
   expect(tile, `SETUP: no inventory tile for "${item}"`).toBeTruthy();
   fireEvent.mouseEnter(tile);
 };

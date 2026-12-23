@@ -3,6 +3,8 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
+import { itemName } from '../i18n/names.js';
+import { ItemIcon } from './panels/itemUi';
 import { Panel, Button, Icon, Slot } from './primitives/index.js';
 import { useSurfaceProps } from './primitives/Modal.jsx';
 import './panels/panelStrings.js';
@@ -80,7 +82,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                             {availableItems.length === 0 ? (
                                 <div className="py-8 text-center text-xs text-text-muted">{t('chest.backpackEmpty')}</div>
                             ) : (
-                                <div className="grid grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
+                                <div className="grid grid-cols-4 auto-rows-max gap-2 max-h-60 overflow-y-auto pr-1">
                                     {availableItems.map(([item, qty]) => (
                                         <Slot
                                             key={item}
@@ -88,11 +90,12 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                                             onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'to_chest'))}
                                             role="button"
                                             tabIndex={0}
-                                            aria-label={t('chest.moveIn', { item, n: qty })}
+                                            aria-label={t('chest.moveIn', { item: itemName(t, item), n: qty })}
                                             display="flex"
-                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
+                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between min-h-[88px]"
                                         >
-                                            <div className="text-text text-xs font-bold truncate max-w-full">{item}</div>
+                                            <ItemIcon itemName={item} size={28} />
+                                            <div className="text-text text-xs font-bold leading-tight text-center break-words max-w-full mt-1 mb-auto">{itemName(t, item)}</div>
                                             <div className="px-2 py-0.5 rounded-sm bg-track text-[10px] text-text-muted font-bold mt-1 tabular-nums">x{qty}</div>
                                         </Slot>
                                     ))}
@@ -107,7 +110,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                             {chestItems.length === 0 ? (
                                 <div className="py-8 text-center text-xs text-text-muted">{t('chest.vaultEmpty')}</div>
                             ) : (
-                                <div className="grid grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
+                                <div className="grid grid-cols-4 auto-rows-max gap-2 max-h-60 overflow-y-auto pr-1">
                                     {chestItems.map(([item, qty]) => (
                                         <Slot
                                             key={item}
@@ -115,11 +118,12 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                                             onKeyDown={keyActivate(() => transferItem(coords, item, 1, 'from_chest'))}
                                             role="button"
                                             tabIndex={0}
-                                            aria-label={t('chest.moveOut', { item, n: qty })}
+                                            aria-label={t('chest.moveOut', { item: itemName(t, item), n: qty })}
                                             display="flex"
-                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between items-center min-h-16"
+                                            className="!aspect-auto p-2 cursor-pointer active:translate-x-[2px] active:translate-y-[2px] transition-transform duration-150 flex-col justify-between min-h-[88px]"
                                         >
-                                            <div className="text-accent text-xs font-bold truncate max-w-full">{item}</div>
+                                            <ItemIcon itemName={item} size={28} />
+                                            <div className="text-accent text-xs font-bold leading-tight text-center break-words max-w-full mt-1 mb-auto">{itemName(t, item)}</div>
                                             <div className="px-2 py-0.5 rounded-sm bg-track text-[10px] text-text-muted font-bold mt-1 tabular-nums">x{qty}</div>
                                         </Slot>
                                     ))}

@@ -87,7 +87,7 @@ mergeStrings({
     'rarity.common': '普通', 'rarity.uncommon': '优秀', 'rarity.rare': '稀有', 'rarity.epic': '史诗', 'rarity.legendary': '传说', 'rarity.mythic': '神话',
     'inspect.kind': '{rarity} · {kind}',
     'inspect.item': '物品',
-    'inspect.compared': '与身上的 {item} 对比',
+    'inspect.compared': '与身上的{item}对比',
     'panel.slotsUsed': '{n} 格',
 
     'panel.showStats': '显示性能数据（F3）',
@@ -111,15 +111,15 @@ mergeStrings({
 
     'trade.merchant': '村民商人',
     'trade.coins': '金币',
-    'trade.coinsTo': '用金币换 {item}',
+    'trade.coinsTo': '用金币换{item}',
     'trade.cost': '花费 {cost} 金币（持有 {have}）',
     'trade.trade': '交易',
     'trade.short': '金币不够：需要 {cost}。',
-    'trade.bought': '花 {cost} 金币买下了 {n} 个 {item}！',
+    'trade.bought': '花 {cost} 金币买下了 {n} 个{item}！',
 
     'chest.title': '箱子',
-    'chest.moveIn': '把一个 {item} 放进箱子（背包里有 {n} 个）',
-    'chest.moveOut': '取一个 {item} 到背包（箱子里有 {n} 个）',
+    'chest.moveIn': '把一个{item}放进箱子（背包里有 {n} 个）',
+    'chest.moveOut': '取一个{item}到背包（箱子里有 {n} 个）',
 
     'ui.cancel': '取消',
     'world.manager': '世界管理',

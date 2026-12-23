@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button } from '../primitives/index.js';
 import { ItemIcon } from '../panels/itemUi';
 import { useT } from '../../i18n/i18n.js';
+import { itemName } from '../../i18n/names.js';
 import { forgeable } from '../../game/crates.js';
 import { TEMPER_MAX, weaponByName } from '../../game/weapons.js';
 import { RarityMark } from './weaponText.jsx';
@@ -29,7 +30,7 @@ export function GiantForge({ onForged }) {
           <ItemIcon itemName={o.giant} size={34} />
           <div className="min-w-0">
             <RarityMark rarity={weaponByName(o.name).rarity} className="text-xs" />
-            <div className="text-sm font-display text-text">{t(o.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name: o.name, giant: o.giant, n: o.temper, max: TEMPER_MAX })}</div>
+            <div className="text-sm font-display text-text">{t(o.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name: itemName(t, o.name), giant: itemName(t, o.giant), n: o.temper, max: TEMPER_MAX })}</div>
             {o.kind === 'giant' && <div className="text-xs text-text-muted">{t(weaponByName(o.name).rarity === 'mythic' ? 'forge.giantGainMythic' : 'forge.giantGain')}</div>}
           </div>
         </div>
@@ -37,7 +38,7 @@ export function GiantForge({ onForged }) {
       </div>
       {asking === o.name && (
         <div className="flex flex-wrap items-center justify-end gap-2 mt-3" data-testid="forge-giant-ask">
-          <span className="text-sm text-text mr-auto">{t('forge.giantHeld', { name: o.name })}</span>
+          <span className="text-sm text-text mr-auto">{t('forge.giantHeld', { name: itemName(t, o.name) })}</span>
           <Button variant="secondary" size="sm" onClick={() => setAsking(null)}>{t('forge.no')}</Button>
           <Button size="sm" onClick={() => forge(o)} data-testid="forge-giant-yes">{t('forge.yes')}</Button>
         </div>

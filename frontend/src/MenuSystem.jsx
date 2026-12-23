@@ -200,7 +200,6 @@ export function MenuSystem({
         {gameState.showForge && (
           <Suspense key="ForgePanel" fallback={null}>
             <ForgePanel
-              villager={gameState.selectedVillager}
               onClose={() => {
                 gameState.setShowForge(false);
                 gameState.setSelectedVillager(null);

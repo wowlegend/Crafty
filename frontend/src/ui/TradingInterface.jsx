@@ -6,6 +6,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameSounds } from '../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
+import { itemName } from '../i18n/names.js';
+import { entityName } from '../game/creatureName.js';
 import { sellable } from '../game/merchant.js';
 import { spares } from '../game/crates.js';
 import './crates/armsStrings.js';
@@ -14,6 +16,7 @@ import './crates/armsStrings.js';
 // nothing here.
 export const TradingInterface = React.memo(({ villager, onClose }) => {
   const t = useT();
+  const title = villager?.npcName ? entityName(villager) : t('trade.merchant');
   const gameState = useGameStore(useShallow(state => ({
     coins: state.coins,
     inventory: state.inventory,
@@ -38,18 +41,18 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
     }
     gameState.addToInventory(resultItem, resultCount);
     playPickup();
-    setTradeMessage(t('trade.bought', { n: resultCount, item: resultItem, cost: coinCost }));
+    setTradeMessage(t('trade.bought', { n: resultCount, item: itemName(t, resultItem), cost: coinCost }));
   };
 
   const sell = (row) => {
     if (!gameState.sellToMerchant(row.item)) return;
     playPickup();
-    setTradeMessage(t('merchant.sold', { item: row.item, price: row.price }));
+    setTradeMessage(t('merchant.sold', { item: itemName(t, row.item), price: row.price }));
   };
   const sellSpareOne = (row) => {
     if (!gameState.sellSpareWeapon(row.name)) return;
     playPickup();
-    setTradeMessage(t('merchant.sold', { item: row.name, price: row.price }));
+    setTradeMessage(t('merchant.sold', { item: itemName(t, row.name), price: row.price }));
   };
   const seeCrates = () => {
     const s = useGameStore.getState();
@@ -66,7 +69,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   ];
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={villager?.npcName || t('trade.merchant')} onClose={onClose}>
+    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={title} onClose={onClose}>
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -80,7 +83,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
             <div className="flex items-center gap-3">
               <Icon name="coins" size={22} className="text-accent" />
               <h2 className="font-display text-xl tracking-wide text-accent uppercase">
-                {villager?.npcName || t('trade.merchant')}
+                {title}
               </h2>
             </div>
             <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
@@ -131,7 +134,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                     className="flex items-center justify-between p-3"
                   >
                     <div className="flex flex-col">
-                      <span className="text-sm font-display tracking-wide text-text uppercase">{t('trade.coinsTo', { item: trade.getItem })}</span>
+                      <span className="text-sm font-display tracking-wide text-text uppercase">{t('trade.coinsTo', { item: itemName(t, trade.getItem) })}</span>
                       <span className="text-xs text-text-muted mt-0.5">
                         {t('trade.cost', { cost: trade.cost, have: coins })}
                       </span>
@@ -140,7 +143,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                     <div className="flex items-center gap-4">
                       <div className="text-right flex flex-col">
                         <span className="text-xs text-text-muted uppercase tracking-wider">{t('ui.receive')}</span>
-                        <span className="text-sm font-display tracking-wide text-accent">+{trade.get} {trade.getItem}</span>
+                        <span className="text-sm font-display tracking-wide text-accent">+{trade.get} {itemName(t, trade.getItem)}</span>
                       </div>
                       <Button
                         variant="primary"
@@ -160,7 +163,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
               <h3 className="font-display text-xs font-bold tracking-[2px] uppercase text-accent">{t('merchant.sell')}</h3>
               {toSpare.map((row) => (
                 <Panel key={row.name} variant="inset" className="flex items-center justify-between p-3" data-testid={`merchant-spare-${row.name}`}>
-                  <span className="text-sm text-text">{t('merchant.sellRow', { item: row.name, have: row.have, price: row.price })}</span>
+                  <span className="text-sm text-text">{t('merchant.sellRow', { item: itemName(t, row.name), have: row.have, price: row.price })}</span>
                   <Button variant="secondary" size="sm" onClick={() => sellSpareOne(row)}>{t('merchant.sellOne')}</Button>
                 </Panel>
               ))}
@@ -168,7 +171,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                 ? <Panel variant="inset" text="text-text-muted" className="p-3 text-xs">{t('merchant.nothingToSell')}</Panel>
                 : toSell.map((row) => (
                   <Panel key={row.item} variant="inset" className="flex items-center justify-between p-3" data-testid={`merchant-sell-${row.item}`}>
-                    <span className="text-sm text-text">{t('merchant.sellRow', { item: row.item, have: row.have, price: row.price })}</span>
+                    <span className="text-sm text-text">{t('merchant.sellRow', { item: itemName(t, row.item), have: row.have, price: row.price })}</span>
                     <Button variant="secondary" size="sm" data-testid={`merchant-sell-buy-${row.item}`} onClick={() => sell(row)}>
                       {t('merchant.sellOne')}
                     </Button>

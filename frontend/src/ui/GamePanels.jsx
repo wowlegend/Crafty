@@ -4,6 +4,7 @@ import { useGameStore, EQUIPMENT_STATS } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useT } from '../i18n/i18n.js';
+import { itemName as nameOf } from '../i18n/names.js';
 import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal, Toast } from './primitives/index.js';
 import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'lucide-react';
 import { getItemRarity } from '../data/items.js';
@@ -101,7 +102,7 @@ const ItemHead = ({ itemName, kind, compact, size = 36 }) => {
         <div className={compact ? 'flex items-center gap-3 text-left' : 'text-center'}>
             <div className={compact ? 'flex-none' : 'grid place-items-center mb-1'}><ItemIcon itemName={itemName} size={size} /></div>
             <div className="min-w-0">
-                <div className="font-bold text-sm text-text truncate">{itemName}</div>
+                <div className="font-bold text-sm text-text truncate">{nameOf(t, itemName)}</div>
                 <div className={`text-[10px] font-bold mt-0.5 ${RARITY_TEXT[rarity]}`}>{t('inspect.kind', { rarity: t(`rarity.${rarity}`), kind: t(kind) })}</div>
             </div>
         </div>
@@ -196,7 +197,7 @@ const GearInspector = ({ itemName, equippedGear, compact }) => {
 
             {activeEquippedName && activeEquippedName !== itemName && (
                 <div className="text-[10px] text-text-muted text-center border-t-chrome border-ink pt-1.5 mt-1">
-                    {t('inspect.compared', { item: activeEquippedName })}
+                    {t('inspect.compared', { item: nameOf(t, activeEquippedName) })}
                 </div>
             )}
         </Panel>
@@ -431,7 +432,8 @@ export const Inventory = ({ onClose }) => {
                                             } else show(type);
                                         }}
                                         className="relative group cursor-pointer"
-                                        title={type}
+                                        data-item={type}
+                                        title={nameOf(t, type)}
                                     >
                                         <Slot rarity={rarity} selected={isTapped(type)} className="w-full">
                                             <ItemIcon itemName={type} size={34} />
@@ -633,7 +635,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                         />
                         <div>
                             <div className="font-display text-[10px] font-bold text-accent uppercase tracking-[2px]">{t('panel.selectedBlock')}</div>
-                            <div className="font-bold text-text">{BLOCK_TYPES[gameState.selectedBlock]?.name || gameState.selectedBlock}</div>
+                            <div className="font-bold text-text">{nameOf(t, gameState.selectedBlock)}</div>
                         </div>
                     </Panel>
                 </div>
