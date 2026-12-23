@@ -61,6 +61,15 @@ describe('a guard', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
   });
+  it.each([30, 60, 75, 120, 144])('goes up again after a dodge, at %i frames a second', (fps) => {
+    husk(1.8);
+    const { f, run } = fighter();
+    f.dodge(0, -1);
+    run(3, fps);
+    f.guard(true);
+    run(0.5, fps);
+    expect(blow(f, 'projectile', 'mob:7')).toBeCloseTo(0.15);
+  });
   it('gives way to a blow asked for behind it, and only a fresh press turns blows away', () => {
     const e = husk(1.4), { f, struck, run } = guarding(0.5);
     f.press('light');
