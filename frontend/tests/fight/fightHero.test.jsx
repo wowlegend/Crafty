@@ -11,6 +11,7 @@ modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { default: FightHero } = await import('../../src/fight/FightHero.tsx');
 const { fightLook } = await import('../../src/fight/fightView.ts');
+const { setView } = await import('../../src/fight/viewPick.ts');
 const { playerFight } = await import('../../src/fight/playerFight.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
@@ -68,4 +69,24 @@ it('on a screen faster than the world steps, the body stands where the picture i
   next = new THREE.Vector3(0, 0.95, -0.2); // the move this frame gave, which the next step will take
   await step(0.05);
   expect(scene.getObjectByName('fight-hero').position.z).toBeCloseTo(-0.2);
+});
+
+describe('whoever has the picture', () => {
+  /** What of the hero is drawn: the whole body, the two arms before their own eyes, or nothing. */
+  const drawn = () => { const g = scene.getObjectByName('fight-hero'), [whole, arms] = g.children.filter((o) => o.isSkinnedMesh); return !g.visible ? 'nothing' : whole.visible ? 'whole' : arms.visible ? 'arms' : 'nothing'; };
+  beforeEach(() => { fightLook.out = 0; camera.position.set(0, 1.62, 0); });
+  afterEach(() => { fightLook.staged = false; setView('behind'); });
+
+  it('the roar\'s camera sees the hero whole until the beast comes, and no arms float before it', async () => {
+    fightLook.staged = true;
+    await step(0.05);
+    expect(drawn(), 'on its way out of the head').toBe('nothing');
+    camera.position.set(0, 4, 3);
+    await step(0.05);
+    expect(drawn()).toBe('whole');
+    setView('eyes');
+    camera.position.set(0, 1.62, 0.2);
+    await step(0.05);
+    expect(drawn()).toBe('arms');
+  });
 });

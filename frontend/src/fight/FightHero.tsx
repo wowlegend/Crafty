@@ -29,6 +29,7 @@ import { Effects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
 import { kitOf } from './heroKit.ts';
+import { viewNow } from './viewPick.ts';
 import { OwnArms } from './ownArms.ts';
 import { onBlow, playerFight } from './playerFight.ts';
 import { drawnBody } from './seen.ts';
@@ -103,8 +104,10 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     if (m.style !== style) setStyle(m.style);
     if (m.giant !== giant) setGiant(m.giant);
     const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn();
-    const outside = fightLook.out > 0.35, alive = st.isAlive !== false;
-    g.visible = shows && (outside || (playerFight.ready && alive)); // off its own feet, in its own eyes, the old hands hold the weapon
+    // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
+    const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
+    const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
+    g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = shows;
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
