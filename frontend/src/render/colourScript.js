@@ -26,7 +26,7 @@
 // coloured, never grey and never black, and form comes from the sun. By night the moon is the sun's place in the same
 // balance at about a fifth of the light, silver on a deep blue fill, so a lantern still burns warm against it.
 import * as THREE from 'three';
-import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.js';
+import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.ts';
 import { weatherTheAir } from './skyWeather.js';
 
 /** Where each key sits in `s`. `twilight` is preDawn (rising) and dusk (setting); `golden` is sunrise and sunset. */

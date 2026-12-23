@@ -50,7 +50,7 @@ export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS, cli
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
     out.clip = 'windup';
-    out.t = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
+    out.t = windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS);
     return out;
   }
   const sinceStrike = entity.lastAttackTime ? wnow - entity.lastAttackTime : Infinity;
@@ -156,12 +156,13 @@ export function makeCharacterInstance(gltf, motion = null) {
   const springs = makeSprings(root, extras.springs);
   const head = root.getObjectByName('head') || null;
   const neck = root.getObjectByName('neck') || null;
+  root.updateMatrixWorld(true);
   const moved = [...new Set([head, neck, ...springs.map((s) => s.bone)])].filter(Boolean).map((bone) => ({ bone, q: bone.quaternion.clone() }));
   const ms = (a) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion) : null,
     root, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved,
+    head, neck, springs, moved, headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 },

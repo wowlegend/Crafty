@@ -5,7 +5,10 @@ import { cn } from '../primitives/cn.js';
 import { itemName } from './names.js';
 
 /** A counter: two sides over the darkened world, whoever stands behind it named along the top. The Forge, a trade and a
- *  chest are each one. `coins` draws the purse; `said` is the last thing that happened, in words. */
+ *  chest are each one. `coins` draws the purse; `said` is the last thing that happened, in words.
+ *  @param {{ label: string, testId?: string, icon: import("../primitives/Icon.tsx").IconName, title: React.ReactNode, who?: React.ReactNode, coins?: number, coinsTestId?: string,
+ *    said?: { n: number, ok: boolean, text: string } | null, saidTestId?: string, closeTestId?: string, onClose: () => void, className?: string,
+ *    children?: React.ReactNode }} props */
 export function Counter({ label, testId, icon, title, who, coins, coinsTestId, said, saidTestId, closeTestId, onClose, className, children }) {
   const t = useT();
   return (

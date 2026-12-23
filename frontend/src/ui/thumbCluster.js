@@ -16,10 +16,11 @@ export const THUMB_CLUSTER = Object.freeze({
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';
-/** The two buttons of the top right corner, out of the thumbs' way: the bag and the pause. */
+/** The buttons of the top right corner, out of the thumbs' way: the bag, the pause and the fight's view. */
 export const TOP_CLUSTER = Object.freeze({
   pause: Object.freeze({ right: fromRight(12), top: TOP, width: 46, height: 46 }),
   bag: Object.freeze({ right: fromRight(68), top: TOP, width: 46, height: 46 }),
+  view: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
 });
 /** The hook's button, for a player who owns one: beside the cast where the screen is wide enough to leave the joystick
  *  clear, above the spell row on a phone held upright. */
