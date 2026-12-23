@@ -24,11 +24,8 @@ import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { onLanded, react, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
-import type { Blow, Move, Vec3 } from './types.ts';
+import type { Blow, Force, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
-
-/** `?fight=off` is the old way of fighting, until this one has been played for a while; then the old goes. */
-export const FIGHT_ON = typeof location !== 'undefined' && !/[?&]fight=off\b/.test(location.search ?? '');
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
 export interface Books {
@@ -156,7 +153,7 @@ export class PlayerFight {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
-    this.want = null; this.target = me.target = this.looked = null; this.open = null;
+    this.want = null; this.target = me.target = this.looked = null; this.open = null; this.front = null; this.runsAt = Infinity;
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
@@ -474,8 +471,10 @@ export class PlayerFight {
     if (clock - k.asked > 0.25) { k.asked = clock; if (this.reaches(k.e)) k.open = clock; }
     return clock - k.open < 0.8;
   }
-  /** Everyone near but `who`, on the hero's own floor. */
-  *others(who: Fighter | null) { for (const f of this.near) if (f !== who && Math.abs(f.y - this.me.y) < 2.2) yield f; }
+  /** Everyone near but `who`, on the hero's own floor. The player's own stand aside by themselves (render/CharacterBody.tsx). */
+  *others(who: Fighter | null) {
+    for (const f of this.near) { const e = this.foes.get(f.id as number)?.e; if (f !== who && Math.abs(f.y - this.me.y) < 2.2 && !e?.isAlly && !e?.isCompanion) yield f; }
+  }
 
   /** Someone to fight is within `far` metres, before the eye and not behind a wall. */
   faces(far: number): boolean {
@@ -549,7 +548,7 @@ export class PlayerFight {
     this.runsAt = Infinity;
     const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way);
     if (!runs) return;
-    if (runs.ring) { thud({ at, weight: 3, loud: true }); this.shake.quake(1.5); }
+    if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); this.shake.quake(1.5); }
     this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
   }
 
@@ -609,10 +608,19 @@ export class PlayerFight {
     this.shake.land(inView(this.me.yaw, dir), force);
   };
 
+  /** And one struck a great body at `at`, from `from`. */
+  feltByGreat(at: Vec3, from: Vec3, force: Force) {
+    const g = this.greats[0], dx = at.x - from.x, dz = at.z - from.z, d = Math.hypot(dx, dz) || 1, dir = { x: (dx / d) * 0.95, y: 0.3, z: (dz / d) * 0.95 };
+    if (!g) return;
+    g.bend?.strike(inBody(g.f, dir), { x: 0, y: at.y - g.f.y, z: 0.4 }, force * 0.5);
+    tell({ blow: { damage: 1, force, poise: 0, kind: 'edge', by: this.me.id, to: g.f.id, at, dir, move: '' }, answer: 'hit', by: this.me, to: g.f, hold: 60, reaction: null });
+    this.shake.land(inView(this.me.yaw, dir), force * 0.7);
+  }
+
   /** A leap's blow has struck the ground, `fell` metres down: whoever stands near is thrown off their balance. */
   private quake(m: Move, fell: number) {
     const { me } = this, big = Math.min(1, 0.35 + Math.max(0, fell) * 0.12), at = { x: me.x + Math.sin(me.yaw) * 0.9, y: me.y, z: me.z + Math.cos(me.yaw) * 0.9 };
-    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true });
+    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true, ...(big > 0.5 && { rolls: 1.4 + big * 1.6 }) });
     this.shake.quake(0.6 + big);
     for (const { f, e, harm } of this.foes.values()) {
       const far = Math.hypot(f.x - at.x, f.z - at.z);
@@ -675,5 +683,5 @@ function tell(l: Landed) { for (const h of told) h(l); }
 export function onBlow(f: (l: Landed) => void) { told.add(f); const off = onLanded(f); return () => { told.delete(f); off(); }; }
 
 export const playerFight = new PlayerFight();
-if (FIGHT_ON) fightHurts.receive = playerFight.receive;
+fightHurts.receive = playerFight.receive;
 export { PARRY_MS };
