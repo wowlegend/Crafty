@@ -2,10 +2,10 @@
 // terrain worker stamps (after the trees, before the player's own edits); the main thread asks wardAt before a pick, a
 // block or a blast touches a cell.
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../world/chunkLayout.js';
-import { AIR, UNTOUCHED, planCell, wardOf } from './blueprint.js';
+import { AIR, UNTOUCHED, planCell, wardOf } from './blueprint.ts';
 import { missionSites, toLocal, MISSION_SITES } from './sites.js';
-import { bellPlan } from './bell/plan.js';
-import { mirrorPlan } from './mirror/plan.js';
+import { bellPlan } from './bell/plan.ts';
+import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
 
 /** Each mission's rooms, by id. */

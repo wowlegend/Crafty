@@ -2,7 +2,7 @@
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
 // `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import type { PupStory } from './rules.ts';
 import type { Spot } from './trail.ts';
@@ -44,7 +44,7 @@ export type PupRun = ReturnType<typeof makePup>;
 export function makePup(deps: MissionDeps<PupGame>) {
   const { getState, setState, now } = deps;
   const id = 'pup';
-  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
   const { record, ask, site } = kit;
   const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };

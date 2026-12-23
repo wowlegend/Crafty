@@ -25,7 +25,8 @@ import { slideMob } from '../game/mobSlide.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world';
-import { reached, dragonOnLine, launch, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { reached, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
+import { bodyRadius } from '../game/mobSlide.ts';
 
 /** How far a blow of shove 1 slides a man-sized monster, metres. */
 const SHOVE_M = 0.42;
@@ -54,7 +55,7 @@ export interface Strike {
   frost?: boolean;
 }
 /** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: THREE.Vector3, reach: number): number }
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {

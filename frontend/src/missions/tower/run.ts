@@ -12,15 +12,15 @@ import {
   roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Local, type Own,
 } from './plan.ts';
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import { toWorld } from '../sites.js';
-import type { MissionDeps, MissionKit } from '../types.ts';
+import type { BuiltSite, MissionDeps, MissionKit } from '../types.ts';
+import type { Mob } from '../../ecs/entity.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { placeBody } from '../../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 
-interface Site { x: number; z: number; y: number; floor: number; turn: number }
 interface Xyz { x: number; y: number; z: number }
 interface TowerGame {
   level?: number;
@@ -34,12 +34,8 @@ interface TowerGame {
   addNotification?(key: string, kind: string): void;
   playerRigidBodyRef?: { current?: { applyImpulse?(by: Xyz): void } | null };
 }
-/** The tortoise as the mob it is (game/mobTypes.js), with what this mission keeps on it. */
-export interface Keeper {
-  id: number; mission?: string; keeper?: boolean; position: Vector3; rotation: number; health: number; maxHealth: number; dyingUntil?: number;
-  crusted?: boolean; staggerUntil?: number; windupUntil?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
-  missionAsleep?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
-}
+/** The tortoise as the mob it is. */
+export type Keeper = Mob;
 interface Body { translation(): Xyz }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
 export interface Stage { camera: Camera; world: object; body: Body | null }
@@ -71,11 +67,10 @@ const carried = (p: Own) => {
 };
 export type TowerRun = ReturnType<typeof makeTower>;
 
-export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; remove(mob: Keeper): void }) {
+export function makeTower(deps: MissionDeps<TowerGame>) {
   const { getState, now, mobs, remove } = deps;
   const id = 'tower';
-  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
-    = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit: MissionKit<TowerStory, BuiltSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
   const { record, ask, site, near, world } = kit;
 
   // What this browser is showing, none of it saved: `carry` a turn it has heard of and its player has not made yet.

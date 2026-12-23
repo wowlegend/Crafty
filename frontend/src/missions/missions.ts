@@ -1,6 +1,8 @@
-// missions.js — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.js), and gives the game its
+// missions.ts — the root of the missions' chunk: it builds each mission's run (missions/<id>/run.ts), and gives the game its
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
+import type { GameState } from '../store/gameState.ts';
+import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
@@ -12,16 +14,17 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
-import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
-import { MISSION_STRINGS } from './strings.js';
-import { MISSION_VOICES } from './voices.js';
+import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.ts';
+import { MISSION_STRINGS } from './strings.ts';
+import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
+import type { MissionDeps, MissionDoor } from './types.ts';
 import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
-import { missionRuns, setMissionRuns } from './live.js';
+import { missionRuns, setMissionRuns } from './live.ts';
 import { makeSunstone } from './sunstone.ts';
-import { hasPower } from './powers.js';
-import { MissionCard, MissionObjective } from './hud.jsx';
-import { MissionScene } from './scene.jsx';
+import { hasPower } from './powers.ts';
+import { MissionCard, MissionObjective } from './hud.tsx';
+import { MissionScene } from './scene.tsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
 const WAKE_M = 80;
@@ -29,9 +32,8 @@ const REST_M = 105;
 const TICK_MS = 250;
 
 /** Build the runs and the door over `deps`; installMissions gives them the game, a test gives them its own. */
-export function makeMissions(deps) {
+export function makeMissions(deps: MissionDeps<GameState>) {
   setMissionRuns(Object.fromEntries(MISSIONS.map((m) => [m.id, m.make(deps)])));
-  /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
   const sunstone = makeSunstone(deps, () => all);
@@ -49,8 +51,7 @@ export function makeMissions(deps) {
     return null;
   };
 
-  /** @type {import('./types.ts').MissionDoor} */
-  const door = {
+  const door: MissionDoor = {
     waterFace: (x, y, z) => {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
@@ -65,7 +66,7 @@ export function makeMissions(deps) {
     ward: wardHere,
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.
-      if (hit && blocks?.get(hit.targetCoords) > 0) return false;
+      if (hit && (blocks?.get(hit.targetCoords) ?? 0) > 0) return false;
       return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
@@ -74,7 +75,7 @@ export function makeMissions(deps) {
     use: () => all.some((run) => run.use?.()) || touchPet(),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
-    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
+    mark: () => { const here = getState().missionHere; for (const run of here ? [missionRuns()[here], ...all] : all) { const m = run?.mark?.(); if (m) return m; } return null; },
   };
 
   /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. */
@@ -83,7 +84,8 @@ export function makeMissions(deps) {
     if (!s.chests?.size) return;
     const kept = new Map(s.chests);
     for (const [key, chest] of s.chests) {
-      if (!takenByMission(...key.split('_').map(Number))) continue;
+      const [x, y, z] = key.split('_').map(Number);
+      if (!takenByMission(x, y, z)) continue;
       for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
       kept.delete(key);
     }
@@ -93,7 +95,7 @@ export function makeMissions(deps) {
   const tick = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
   };
   return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
@@ -114,13 +116,13 @@ export function installMissions() {
     methods: GameMethods,
     deny: notifyDenied,
     sites: sitesHere,
-    mobs: () => mobsQuery.entities,
+    mobs: () => mobsQuery.entities as Mob[],
     remove: retireMob,
     now: worldNow,
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!s.missionHere && !!missionRuns()[s.missionHere]?.goal?.() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
@@ -128,7 +130,7 @@ export function installMissions() {
     if (s.missions !== prev.missions) { changed(); growPet(); }
   });
   on(EVENTS.mobKill, (_type, _at, source, entity) => {
-    for (const run of Object.values(missionRuns())) run.killed?.(entity);
+    if (entity) for (const run of Object.values(missionRuns())) run.killed?.(entity);
     if (source === 'player' || source === 'ally') growPet(true);
   });
   setInterval(() => { if (!isWorldFrozenNow() && !isCaptureMode()) tick(); }, TICK_MS);

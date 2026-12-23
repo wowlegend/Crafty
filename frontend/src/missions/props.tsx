@@ -1,14 +1,15 @@
-// props.jsx — what more than one mission stands in its rooms.
+// props.tsx — what more than one mission stands in its rooms.
 import React from 'react';
 import { PooledLight } from '../render/lightPool.jsx';
-import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock } from './pieces.tsx';
+import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock, type Look } from './pieces.tsx';
+import type { Local } from './types.ts';
 
 export const SEA_GLOW = '#6FF2DC';
-const STALK = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
-const BULBS = [[0, 0.62, 0, 0.34], [0.22, 0.42, 0.1, 0.2], [-0.19, 0.36, -0.13, 0.17], [0.02, 0.3, 0.22, 0.13]];
+const STALK: Look = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
+const BULBS = [[0, 0.62, 0, 0.34], [0.22, 0.42, 0.1, 0.2], [-0.19, 0.36, -0.13, 0.17], [0.02, 0.3, 0.22, 0.13]] as const;
 
 /** A light that grew in the old halls: a knot of glowing bulbs on stalks. Only some carry a lamp of the pool. */
-export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
+export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }: { at: [number, number, number]; lamp?: number; color?: string }) {
   return (
     <group position={at}>
       <Rock seed={2} look={STALK} scale={[0.26, 0.12, 0.26]} castShadow={false} />
@@ -24,7 +25,7 @@ export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
 }
 
 /** A mission's chest: oak in bronze straps, shut and glowing until it is opened. */
-export function Chest({ at, yaw = 0, open, glow }) {
+export function Chest({ at, yaw = 0, open, glow }: { at: Readonly<Local>; yaw?: number; open: boolean; glow: string }) {
   return (
     <group position={[at.x, at.h + 0.4, at.z]} rotation={[0, yaw, 0]}>
       <Block size={[1.3, 0.8, 0.95]} look={OAK} />
