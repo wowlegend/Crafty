@@ -74,7 +74,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
   }, [gltf, hero, style, giant, body, wallAt]);
   useEffect(() => { const off = stepOutBetweenFrames(); return () => { off(); playerFight.kit = null; }; }, []);
 
-  useEffect(() => registerPooledLight(fx.lamp), [fx]);
+  useEffect(() => { const off = registerPooledLight(fx.lamp); return () => { off(); }; }, [fx]);
 
   // What lands is seen and heard.
   useEffect(() => onBlow((l) => {
