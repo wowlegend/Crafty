@@ -10,6 +10,8 @@ import { towerPlan } from './tower/plan.ts';
 
 /** Each mission's rooms, by id. */
 const PLANS = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
+/** The rooms of the mission `id`, a blueprint (blueprint.js), or null where it is land alone. */
+export const missionRooms = (id) => PLANS[id]?.() ?? null;
 
 /** A world column's and height's cell in the site's own frame. */
 function localCell(site, wx, y, wz) {
