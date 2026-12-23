@@ -1,7 +1,6 @@
 // The way: the compass strip, the one line that says what to do, and under it a clue while one is held.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useHudMode } from '../hudLayout.js';
 import { useT } from '../../i18n/i18n.js';
 import { questDescription } from '../../game/questText.js';
 import { leadQuest } from '../../QuestSystem.jsx';
@@ -31,9 +30,9 @@ export const ObjectiveLine = React.memo(({ quests }) => {
   const lead = leadQuest(quests);
   // A run of the Ember Rift says its own (missions/rift/hud.tsx).
   const Rift = useGameStore((s) => (s.riftPowers ? s.missionViews?.Rift : null));
-  const coach = useGameStore((s) => s.coach), keys = useHudMode() === 'keys';
+  const coach = useGameStore((s) => s.coach);
   if (Rift) return <Rift />;
-  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach === 'coach.roar' && !keys ? 'coach.roar.touch' : coach, { key: 'R' })}</span></div>;
+  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo"><span>{t(coach, { key: 'R' })}</span></div>;
   if (!Story && !road && !lead) return null;
   return (
     <div data-testid="objective-line" className="objective halo">
