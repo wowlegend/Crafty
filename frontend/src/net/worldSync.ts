@@ -7,7 +7,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { recordPlaced } from '../world/blockRecord.js';
 import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
-import { EVENTS, emit, on } from '../game/eventBus.js';
+import { EVENTS, emit, on } from '../game/eventBus.ts';
+import type { Events } from '../game/eventBus.ts';
 import { STRINGS } from '../i18n/strings.js';
 import type { Chest, GameState } from '../store/gameState.ts';
 import { isDuel } from './duel.ts';
@@ -222,12 +223,12 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
     },
     moment(from, { n, a }) {
       const moment = SHARED_MOMENTS.find((m) => m === n);
-      if (moment && Array.isArray(a)) emit(EVENTS[moment], a[0], a[1], a[2], a[3]);
+      if (moment && Array.isArray(a) && a.length < 5 && a.flat().every(isInt)) emit(EVENTS[moment], ...a as Events[typeof moment]);
     },
   });
 
   const offs = [store.subscribe(heard)];
-  if (host) for (const n of SHARED_MOMENTS) offs.push(on(EVENTS[n], (...a: unknown[]) => tell({ t: 'moment', n, a: a.filter((v) => v !== undefined) })));
+  if (host) for (const n of SHARED_MOMENTS) offs.push(on(EVENTS[n], (...a) => tell({ t: 'moment', n, a })));
 
   if (host) net.tell = (k, y) => tell({ t: 'notice', k, y });
 

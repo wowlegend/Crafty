@@ -45,7 +45,7 @@ try {
   }, null, { timeout: 60000, polling: 200 });
   const shots = await page.evaluate(async (o) => {
     const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
-      ['/src/ecs/world.js', '/src/store/useGameStore.jsx', '/src/ecs/world.js', '/src/GameMethods.js', '/src/input/inputState.js'].map((u) => {
+      ['/src/ecs/world.ts', '/src/store/useGameStore.jsx', '/src/ecs/world.ts', '/src/GameMethods.ts', '/src/input/inputState.ts'].map((u) => {
         // The copy the game runs: a server that saw an edit serves it under ?t=, and the bare path would load a second one.
         const live = performance.getEntriesByType('resource').map((r) => r.name).findLast((n) => new URL(n).pathname === u);
         return import(live ?? u);
