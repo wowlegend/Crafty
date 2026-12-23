@@ -259,6 +259,8 @@ export const DOCK = { x: 0, z0: 429, z1: 394, y: 30.6 } as const;
 export const BERTH = { x: 4.8, z: 402.8 } as const;
 export const TAVERN = { x: -29, z: 457, half: 6 } as const;
 export const OLD_MAN = { x: 6.5, z: 438 } as const;
+/** The broken stone of the mission that starts here (missions/mend): 9 m clear of the dock's walk, the tavern and the palms. */
+export const COVE_STONE = { x: 18, z: 453 } as const;
 /** The waterline under the dock. */
 const FRONT = 422;
 /** Rocky arms either side, that keep the swell out: a segment and its half width. */

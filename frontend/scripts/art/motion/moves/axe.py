@@ -15,4 +15,5 @@ CUTS = [
     Cut('fall', 'Standing_Melee_Run_Jump_Attack', [(0, 43), (290, 49.5), (400, 54), (720, 66), (1200, 108)], second=TWO, live=[[290, 400]], next=720, out=650, up=0.2, then=(840, 'ready')),
     Cut('counter', 'Standing_Melee_Attack_Horizontal', [(0, 14), (120, 24), (250, 31), (400, 38), (750, 60)], second=TWO, live=[[120, 250]], next=410, out=340, ahead=(1.0, 0, 240), then=(480, 'ready')),
     Cut('riposte', 'Standing_Melee_Attack_Downward', [(0, 17), (180, 23.5), (290, 27.5), (560, 36), (860, 54)], second=TWO, live=[[180, 290]], next=580, out=500, ahead=(0.7, 60, 290), then=(600, 'ready')),
+    Cut('finish', 'K_axe_finish', [(0, 3.0), (340, 13.2), (460, 21.0), (780, 28.2), (1250, 52)], live=[[380, 470]], next=780, out=780, then=(780, 'ready')),
 ]
