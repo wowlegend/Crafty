@@ -1,0 +1,304 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 15,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.3686999999999971,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear"
+   },
+   "game": 31.251,
+   "real": 7.378600000000006,
+   "did": {
+    "steps": 947,
+    "swings": 22,
+    "casts": 11,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 143
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 73,
+    "at": "12",
+    "left": 16
+   },
+   "game": 3.432,
+   "real": 0.5833999999999941,
+   "did": {
+    "steps": 104,
+    "metres": 35
+   },
+   "said": []
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Hunting Spear"
+   },
+   "game": 9.273,
+   "real": 1.4067000000000116,
+   "did": {
+    "steps": 281,
+    "metres": 57
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "steps": 61,
+    "health": 235
+   },
+   "game": 6.699,
+   "real": 0.9293999999999942,
+   "did": {
+    "steps": 203,
+    "metres": 59
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 5,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 375.837,
+   "real": 39.04929999999999,
+   "did": {
+    "steps": 11389,
+    "swings": 15,
+    "casts": 19,
+    "dodges": 1,
+    "jumps": 3,
+    "metres": 442
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 4.801,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     9,
+     7
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 19
+   },
+   "game": 3.432,
+   "real": 0.445,
+   "did": {
+    "steps": 104,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "12s fell: {\"at\":[8.6,52.7,7.2],\"health\":\"0/255\",\"alive\":false,\"level\":5,\"coins\":167,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 6
+   },
+   "game": 67.947,
+   "real": 7.912400000000009,
+   "did": {
+    "steps": 2059,
+    "swings": 3,
+    "casts": 2,
+    "heavies": 1,
+    "jumps": 1,
+    "metres": 266
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 144,
+    "level": 7,
+    "picks": 21,
+    "falls": 1
+   },
+   "game": 108.80099999999999,
+   "real": 16.147800000000018,
+   "did": {
+    "steps": 3297,
+    "swings": 18,
+    "casts": 9,
+    "jumps": 6,
+    "metres": 346
+   },
+   "said": [
+    "117s walked 144 m to the bell"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 7,
+    "falls": 1
+   },
+   "game": 38.28,
+   "real": 5.566200000000012,
+   "did": {
+    "steps": 1160,
+    "swings": 3,
+    "casts": 2,
+    "jumps": 3,
+    "metres": 305
+   },
+   "said": [
+    "237s walked 169 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 375,
+    "rode": 317,
+    "rodeFor": 18
+   },
+   "game": 106.788,
+   "real": 13.8095,
+   "did": {
+    "steps": 3236,
+    "swings": 2,
+    "casts": 1,
+    "roars": 1,
+    "jumps": 15,
+    "metres": 973
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 405,
+    "level": 9,
+    "falls": 1
+   },
+   "game": 112.497,
+   "real": 16.303399999999993,
+   "did": {
+    "steps": 3409,
+    "swings": 12,
+    "casts": 2,
+    "jumps": 4,
+    "metres": 603
+   },
+   "said": [
+    "423s walked 405 m to the tower"
+   ]
+  },
+  {
+   "name": "captain",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 3,
+    "level": 9,
+    "flameLow": 1,
+    "lit": true
+   },
+   "game": 390.9510000000001,
+   "real": 46.28210000000001,
+   "did": {
+    "steps": 11847,
+    "swings": 7,
+    "casts": 15,
+    "dodges": 1,
+    "jumps": 9,
+    "metres": 814
+   },
+   "said": []
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Hunting Spear"
+   },
+   "game": 129.228,
+   "real": 20.99869999999998,
+   "did": {
+    "steps": 3916,
+    "swings": 52,
+    "casts": 8,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 1221
+   },
+   "said": []
+  }
+ ]
+}
