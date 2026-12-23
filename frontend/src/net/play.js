@@ -10,9 +10,13 @@ import { BEAST_FORMS } from '../game/beasts.js';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.js';
 import { cleanName, COLOURS } from './names.js';
 import { me, setFriends } from './players.js';
-import { setNetRole } from './role.js';
+import { net, setNetRole } from './role.js';
+import { dragonFeed } from './dragonFeed.js';
+import { bossCombat } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.js';
+import { createPartySync } from './partySync.js';
+import { createDuelRun } from './duelRun.js';
 import { createWorldSync } from './worldSync.js';
 
 export const MAX_PLAYERS = 4;
@@ -77,6 +81,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   // The world goes to everyone linked, those still loading it too: what changes meanwhile must not be missed.
   const linked = () => (host ? [...links.keys()].map((k) => friend(k) ?? { id: k, x: 0, y: 0, z: 0 }) : []);
   const world = createWorldSync({ host, send, friends: linked });
+  dragonFeed.reset();
+  if (host) net.dragonMove = (m, a, w) => { for (const f of friends) send(f.id, { t: 'dragon', m, a, w }); };
+  const party = createPartySync({ host, tell: (msg, but) => { if (!host) send(0, msg); else for (const f of friends) if (f.id !== but && f.here) send(f.id, msg); } });
+  const duel = createDuelRun();
+  let tickedAt = 0;
   const publish = () => { setFriends(friends, id); changed(friends); };
 
   /* ---------- what this player does ---------- */
@@ -115,11 +124,19 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     return true;
   }
 
+  /** The dragon while it fights, for net/codec.js. */
+  function dragon() {
+    if (!host || !bossCombat.active || !(bossCombat.health > 0)) return null;
+    const t = worldNow();
+    return { ...bossCombat.position, yaw: bossCombat.yaw, stagger: Math.max(0, bossCombat.staggerUntil - t), down: Math.max(0, bossCombat.knockdownUntil - t) };
+  }
+
   function broadcast(now) {
+    const boss = dragon();
     const mine = selfPacket();
     const at = me();
     const state = (peer, players) => {
-      const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)) });
+      const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)), boss });
       links.get(peer.id)?.link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
@@ -199,6 +216,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     }
     for (const p of s.players) { const f = friend(p.id); if (f) hearPlayer(f, p, s.time, now); }
     mobs.leaderClock(s.world);
+    if (s.boss) dragonFeed.pose = { ...s.boss, heardAt: now };
     mobs.onState(0, s.mobs);
   }
 
@@ -227,6 +245,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const f = friend(from);
       if (!f || f.here) return;
       f.here = true;
+      party.again();
       lastLook = '';
       for (const o of friends) if (o !== f && o.look) send(from, { ...o.look, i: o.id });
       said('join', f);
@@ -248,6 +267,8 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
     emote(from, { i, k }) { emoted(i, k); },
     ping(from, { i, p }) { if (place3(p) && friend(i)) said('ping', { ...friend(i), at: p }); },
+    // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
+    dragon(from, { m, a, w }) { if (isWord(m) && place3(a) && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     bye(from, { r }) { ended(r === 'removed' ? 'removed' : 'closed'); },
   };
 
@@ -255,7 +276,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (over) return;
     const mine = host ? forHost : forGuest;
     if (Object.hasOwn(mine, msg.t)) mine[msg.t](from, msg);
-    else if (!world.on(from, msg)) mobs.on(from, msg);
+    else if (!world.on(from, msg) && !party.on(from, msg)) mobs.on(from, msg);
   }
 
   function drop(fid) {
@@ -263,6 +284,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     if (i < 0) return;
     const [f] = friends.splice(i, 1);
     mobs.left(fid);
+    party.left(fid);
     publish();
     if (f.here || !host) said('left', f);
   }
@@ -313,6 +335,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       world.as(() => id);
       attach(0, link);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (Number.isInteger(p?.id) && p.id !== id && p.id >= 0 && p.id < 256) friends.push(newFriend(p));
+      setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.on(0, { t: 'world', v: state });
       publish();
@@ -328,6 +351,9 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       if (over) return;
       glide(now);
       if (!this.shown) return;
+      duel.tick(now);
+      party.tick(now, (now - tickedAt) / 1000);
+      tickedAt = now;
       mobs.flush();
       if (now - settledAt >= SETTLE_MS) { settledAt = now; mobs.settle(); look(); }
       if (now - rolledAt >= ROLL_MS) { rolledAt = now; mobs.roll(); }
@@ -345,6 +371,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     ping(p) {
       if (host) for (const f of friends) send(f.id, { t: 'ping', i: 0, p }); else send(0, { t: 'ping', p });
     },
+    duel,
     /** End it for this browser. `why` is what the others are told. */
     stop(why = 'closed') {
       if (over) return;
@@ -353,7 +380,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const open = [...links.values()];
       setTimeout(() => { for (const { link } of open) link.close(); }, 200); // the word gets out first
       mobs.stop();
+      party.stop();
+      duel.stop();
       world.stop();
+      net.dragonMove = null;
+      dragonFeed.reset();
       friends.length = 0;
       setFriends([], 0);
       if (host) setNetRole('solo');

@@ -33,6 +33,8 @@ export const EVENTS = Object.freeze({
   siegeBroken: 'siegeBroken',
   /** () — the cold Hearth took fire (W3-A D2, night/kindle.js). */
   kindle: 'kindle',
+  /** (tier: number) — the dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
+  dragonSlain: 'dragonSlain',
   /** (kind: 'lantern' | 'shrine', x: number, z: number) — the player rose after a death at the light at (x, z)
    *  (Components.jsx's respawn, game/spawnPlacement.js respawnAnchor); a rise at the origin spawn sends none. */
   risen: 'risen',
