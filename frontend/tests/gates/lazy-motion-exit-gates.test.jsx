@@ -31,8 +31,7 @@ import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 // DENOMINATOR. The exit read prints how many frames it sampled and how many fell between the ends.
 //
 // WHAT THIS DOES NOT CHECK: the other panels' exits (each is `m` with `exit` inside an AnimatePresence at its mount site,
-// which the strict gate mounts without closing), that MenuSystem's mount sites wrap them (tests/integration/
-// trading-exit-tween.test.jsx reads one of them), and Chromium: jsdom fades opacity from JavaScript and has no
+// which the strict gate mounts without closing), that MenuSystem's mount sites wrap them, and Chromium: jsdom fades opacity from JavaScript and has no
 // compositor, so nothing here says the exit looks right.
 //
 // Mutation-Proof: see the commit trailer.

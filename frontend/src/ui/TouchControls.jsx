@@ -294,9 +294,9 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       )}
       {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
-          onPointerDown={() => setIntent('jump', true)}
-          onPointerUp={() => setIntent('jump', false)}
-          onPointerLeave={() => setIntent('jump', false)}
+          onPointerDown={() => { setIntent('kite', true); setIntent('jump', true); }}
+          onPointerUp={() => { setIntent('kite', false); setIntent('jump', false); }}
+          onPointerLeave={() => { setIntent('kite', false); setIntent('jump', false); }}
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (

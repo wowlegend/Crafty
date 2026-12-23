@@ -22,7 +22,8 @@
 /**
  * The engine-supported voxel ids. Keys MUST match `BLOCK_COLORS` in terrain.worker.js and the texture-array
  * layer indices in proceduralTextures.js — layer index == block code. Adding a block here without adding its
- * colour AND its texture layer will render it untextured; block-id-gates.test.js locks the three in sync.
+ * colour AND its texture layer will render it untextured; no test holds
+ * the three together.
  */
 export const BLOCK_ID = Object.freeze({
   air: 0,

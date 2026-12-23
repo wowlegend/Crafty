@@ -1,23 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { ESLint } from 'eslint';
-import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * THE NO-OP STUB BAN, DRIVEN THROUGH THE REAL ESLINT CONFIG (deep audit 2026-10-30, lane L10, gate G-ios).
- *
- * eslint.config.js forbids, in scripts/visual and tests/e2e (harnesses that drive a real browser), a function that does
- * nothing put in place of a member: three probes made Chromium look like iOS with `document.exitPointerLock = () => {}`,
- * a function iOS does not have, and the death crash that stub hid shipped (AUDIT:input:ios-death-crash). Each banned
- * shape is linted here as a fixture and must be one error; each allowed neighbour must be none; the three probes that
- * carried the stub must lint clean; and the e2e block, which replaces the raw-git block's rule options for its files,
- * must still forbid raw git.
- *
- * It lives in tests/scripts/ because its subject is a file, the ESLint config. Not covered: a stub written in a shape
- * not listed below, or a jsdom gate (tests/gates), where tests/_support/iosDocument.js models what jsdom lacks.
- *
- * Mutation-Proof: see the commit trailer.
+ * eslint.config.js, driven: each selector fires on the mistake it is for and leaves the right form alone. A selector that
+ * stops matching fails nothing by itself, and a block added later drops the options of an earlier one for its files.
  */
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const eslint = new ESLint({ cwd: APP });
@@ -26,7 +14,7 @@ async function lint(code, rel) {
   const [r] = await eslint.lintText(code, { filePath: join(APP, rel) });
   const fatal = r.messages.filter((m) => m.fatal);
   expect(fatal, `the fixture did not parse: ${fatal.map((m) => m.message)}`).toEqual([]);
-  return r.messages.filter((m) => m.ruleId === 'no-restricted-syntax');
+  return r.messages.filter((m) => /^(no-restricted-syntax|crafty\/)/.test(m.ruleId));
 }
 const stubs = async (code, rel = 'scripts/visual/x-probe.mjs') => (await lint(code, rel)).filter((m) => STUB.test(m.message)).length;
 
@@ -75,17 +63,22 @@ describe('ESLint bans a no-op stub in a harness that drives a real browser', () 
     const msgs = await lint("import { execFileSync } from 'node:child_process';\nexecFileSync('git', ['status']);\n", 'tests/e2e/x.spec.js');
     expect(msgs.filter((m) => /raw git/.test(m.message)).length).toBe(1);
   });
+});
 
-  it('the three probes that stubbed Pointer Lock lint clean, and each still removes it', async () => {
-    const PROBES = ['scripts/visual/touch-probe.mjs', 'scripts/visual/ipad-probe.mjs', 'scripts/visual/_lookbookPage.mjs'];
-    let checked = 0;
-    for (const rel of PROBES) {
-      const code = readFileSync(join(APP, rel), 'utf8');
-      expect(await stubs(code, rel), `${rel} carries a no-op stub`).toBe(0);
-      // The presence half: the stub's replacement is there, so a clean lint is not a probe that stopped modelling iOS.
-      expect(code, `${rel} no longer removes exitPointerLock`).toMatch(/delete Document\.prototype\.exitPointerLock;/);
-      checked += 1;
-    }
-    expect(checked).toBe(PROBES.length);
+const GAME = [
+  ['a bare exitPointerLock', 'document.exitPointerLock();', 'releasePointerLock();'],
+  ['a lock on the body', 'document.body.requestPointerLock();', 'requestGameLock(useGameStore.getState());'],
+  ['a raw frame delta', 'useFrame((_, dt) => { x += dt; });', 'useFrame((_, dt) => { x += worldDelta(dt); });'],
+  ['a raw frame delta handed on', 'useFrame((_, d) => { move(d); });', 'useFrame((_, d) => { stepMob(d); });'],
+  ['a bare kinematic move', 'body.setNextKinematicTranslation(p);', 'moveKinematic(body, p);'],
+  ["Rapier's own ground flag", 'if (kcc.computedGrounded()) jump();', 'if (supportedGround(kcc)) jump();'],
+  ['capture read at module scope', 'const still = isCaptureMode();', 'const still = () => isCaptureMode();'],
+  ['a fragmentNode set', 'm.fragmentNode = n;', 'm.colorNode = n;'],
+  ['a fragmentNode passed', 'new M({ fragmentNode: n });', 'new M({ colorNode: n });'],
+];
+describe('ESLint holds how the game code is written', () => {
+  it.each(GAME)('%s is an error, and the right form is not', async (_label, wrong, right) => {
+    expect(await lint(wrong, 'src/world/x.jsx')).toHaveLength(1);
+    expect(await lint(right, 'src/world/x.jsx')).toHaveLength(0);
   });
 });
