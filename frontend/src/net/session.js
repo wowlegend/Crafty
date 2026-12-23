@@ -175,7 +175,7 @@ export async function letIn(id) {
     link = made.link;
     await answerKnock(room, k, made.answer);
     await within(link.open, LINK_MS, 'link');
-    const hello = await within(new Promise((done) => { link.onMessage = done; }), 10_000, 'link');
+    const hello = await within(new Promise((done) => { link.onMessage = (m) => { link.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { link.close(); return; }
     if (hello.v !== SPEAKS) { link.send({ t: 'no', why: 'version' }); setTimeout(link.close, 500); return; }
     if (p.friends.length >= MAX_PLAYERS - 1) { link.send({ t: 'no', why: 'full' }); setTimeout(link.close, 500); return; }
@@ -257,8 +257,10 @@ export async function joinWorld(code) {
     await made.accept(answer);
     await within(made.link.open, LINK_MS, 'link');
     const { link } = made;
-    const early = [];
-    const reply = within(new Promise((done) => { link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = (e) => early.push(e); done(m); } }; }), 120_000, 'link'); // a big world over a slow line
+    const reply = within(new Promise((done, lost) => {
+      link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
+      link.onClose = () => lost(Object.assign(new Error('link'), { kind: 'link' })); // the host gave up
+    }), 120_000, 'link'); // a big world over a slow line
     link.send({ t: 'hello', v: SPEAKS });
     const w = await reply;
     if (!still()) { link.close(); return null; }
@@ -274,7 +276,6 @@ export async function joinWorld(code) {
       play = createPlay({ host: false, card: get().card, changed, said: say, ended: end });
       play.enter(link, w);
       link.onClose = () => end('lost');
-      for (const m of early) link.onMessage(m);
       keepGoing(play);
       window.addEventListener('pagehide', leaveWorld);
     };
