@@ -8,6 +8,7 @@
 //   rings   aAt (middle, reach) aTint (colour, 0..1 of its life)          aHow (seed, normal x, normal z, kind)
 //   beams   a strip in the world: aUv (across -1..1, along), aTint (colour, how bright)
 //   star    aAt (middle, size)  aHow (age 0..1, seed)
+//   blade   uTint, uCore        uHow (how strongly, kind: 0 fire, 1 frost, 2 storm, 3 void)
 import type * as THREE from 'three';
 
 export interface Looks {
@@ -16,6 +17,8 @@ export interface Looks {
   rings(): THREE.Material & { uTime: { value: number } };
   beams(): THREE.Material & { uTime: { value: number } };
   star(): THREE.Material & { uTime: { value: number } };
+  /** The element about a blade in the hand: planes through it, uv x across and y from the guard to past the point. */
+  blade(): THREE.Material & { uTime: { value: number }; uTint: { value: THREE.Color }; uCore: { value: THREE.Color }; uHow: { value: THREE.Vector2 } };
 }
 
 /** The kinds of mote, in `aHow.w`. */

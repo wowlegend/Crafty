@@ -7,17 +7,16 @@
  *   node scripts/play/film.mjs --weapon "Everfrost" --do heavy --group zombie+zombie+moss_brute --at 0,60,120,200,300,500
  *   options: --do light|heavy|string|none|"js"   --dist 3.5 (metres ahead)  --spread 60 (degrees)  --level N  --night
  *            --set '{"frostCharge":1}' (store fields)  --look -8 (pitch, degrees)  --size 640x400  --cols 3  --out sheet.jpg
- *            --url http://... (a server already up)
+ *            --url http://... (a server already up)  --renderer webgpu  --query '&powers=steel'
  *   node scripts/play/film.mjs --opening new --at 600,2500,8000,17000     a new profile's first minutes, played by the bot
  *            of that skill (_bot.js), shot at these moments of play
  * `--do "js"` runs with { S, store, methods, mobs, clock } in scope. Times are from the press; a heavy's from its release.
  */
 import { chromium } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
 import { installSteppedClock } from './_steppedClock.js';
 import { serveVite } from '../visual/_serve.mjs';
+import { llvmpipeChromium, localChromium, softwareLaunch } from '../visual/local-eyes.mjs';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '640x400').split('x').map(Number);
@@ -29,16 +28,19 @@ let server = null, browser = null, code = 0;
 try {
   let url = arg('url');
   if (!url) { server = serveVite(Number(arg('port', 4392))); await server.waitReady(); url = server.url; }
-  const launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
-  const eyes = process.env.CRAFTY_CHROMIUM || join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
-  if (!existsSync(chromium.executablePath()) && existsSync(eyes)) Object.assign(launch, { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } });
+  const renderer = arg('renderer', 'webgl');
+  let launch = { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
+  if (renderer === 'webgpu' || !existsSync(chromium.executablePath())) {
+    const bin = localChromium(), mesa = renderer === 'webgpu' && llvmpipeChromium(bin);
+    launch = softwareLaunch(mesa || bin, renderer, mesa ? 'llvmpipe' : 'swiftshader');
+  }
   browser = await chromium.launch(launch);
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
   await page.addInitScript(installSteppedClock);
   await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); window.__e2eLean = 'blind'; });
   if (!arg('opening')) await page.addInitScript(() => localStorage.setItem('crafty_onboarded', '1'));
-  await page.goto(`${url}/?renderer=webgl&seed=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${url}/?renderer=${renderer}&seed=1${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
   await page.waitForFunction(() => {

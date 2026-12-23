@@ -72,6 +72,8 @@ interface Body extends Marks {
   chargedUntil?: number;
   wetUntil?: number;
   /** Off its feet, hanging in the air. */
+  /** It was a blade that sent it up, and nothing of the void is in it. */
+  thrownUp?: boolean;
   liftedUntil?: number;
   /** Cold gathering, 0 to 1, and when it last did. */
   chill?: number;

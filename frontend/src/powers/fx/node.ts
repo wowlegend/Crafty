@@ -8,7 +8,7 @@ import type { Looks } from './looks.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const {
-  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, min, max, abs, pow, exp, length, dot, normalize, clamp, atan, smoothstep, select, cross,
+  Fn, uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, mix, max, abs, pow, exp, length, dot, normalize, clamp, atan, smoothstep, select, cross,
   positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix, cameraPosition, cameraViewMatrix,
 } = TSL as Any;
 
@@ -34,6 +34,8 @@ const noise = Fn(([p]: Any) => {
   return mix(mix(hash(i), hash(i.add(vec2(1, 0))), u.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x), u.y);
 });
 const fbm = Fn(([p]: Any) => noise(p).mul(0.55).add(noise(p.mul(2.03).add(7.1)).mul(0.3)).add(noise(p.mul(4.1).add(3.7)).mul(0.15)));
+/** A kind that came through a varying is not quite the number it was. */
+const is = (kind: Any, k: number) => abs(kind.sub(k)).lessThan(0.5);
 const view = (p: Any) => modelViewMatrix.mul(vec4(p, 1));
 const away = vec4(0, 0, -99999, 1);
 
@@ -54,7 +56,8 @@ export const looks: Looks = {
     const len = length(dir);
     const along = select(len.greaterThan(0.02), dir.div(max(len, 0.02)), vec2(0, 1));
     const grow = select(kind.equal(4), mix(float(0.45), float(1.7), pow(u, 0.5)), select(kind.equal(0), float(1).add(u.mul(0.5)), float(1).sub(u.mul(u))));
-    const wide = tint.w.mul(grow), long = wide.mul(float(1).add(how.z.mul(len)));
+    // Right before the eye one would cover the view.
+    const wide = tint.w.mul(grow).mul(smoothstep(0.1, 2.6, mv.z.negate()).mul(0.82).add(0.18)), long = wide.mul(float(1).add(how.z.mul(len)));
     const q = (positionGeometry as Any).xy;
     const turned = vec2(along.y, along.x.negate()).mul(q.x.mul(wide)).add(along.mul(q.y.mul(long)));
     const clip = cameraProjectionMatrix.mul(vec4(mv.xyz.add(vec3(turned, 0)), mv.w));
@@ -64,16 +67,17 @@ export const looks: Looks = {
       const soft = smoothstep(1, 0, d);
       const core = smoothstep(0.45, 0, d);
       // Sparks and drops: a hot line; glow: a round light; flake: a small star; puff: smoke, which hides what is behind it.
-      const light = soft.mul(soft).mul(0.8).add(core.mul(1.6));
+      const light = select(is(vKind, 0), soft.mul(soft).mul(1.25), soft.mul(soft).mul(0.8).add(core.mul(1.6)));
       const flick = float(0.7).add(sin(vU.mul(60).add(vSeed.mul(40))).mul(0.3));
       const star = max(float(1).sub(abs(p.x).mul(7)), float(1).sub(abs(p.y).mul(7))).clamp(0, 1).mul(soft).add(core);
       const cloud = fbm(p.mul(1.5).add(vec2(vSeed.mul(50), vU.mul(1.4))));
       const puff = smoothstep(0.12, 0.62, soft.mul(cloud.add(0.35))).mul(smoothstep(0, 0.12, vU)).mul(left.mul(left).mul(0.5).add(left.mul(0.5)));
-      const isPuff = vKind.equal(4);
-      const bright = select(vKind.equal(3), star, light).mul(select(vKind.equal(2), flick, float(1))).mul(select(vKind.equal(0), left.mul(left), left.mul(1.4).min(1)));
-      const hot = mix(vTint, vec3(1), core.mul(0.65)).mul(bright).mul(1.9);
+      const isPuff = is(vKind, 4);
+      const bright = select(is(vKind, 3), star, light).mul(select(is(vKind, 2), flick, float(1))).mul(select(is(vKind, 0), left.mul(left), left.mul(1.4).min(1)));
+      const white = select(is(vKind, 0), core.mul(0.12), core.mul(0.6));
+      const hot = mix(vTint, vec3(1), white).mul(bright).mul(select(is(vKind, 0), float(0.62), float(1.9)));
       const shade = vTint.mul(cloud.mul(0.55).add(0.62));
-      return vec4(select(isPuff, shade.mul(puff).mul(0.8), hot), select(isPuff, puff.mul(0.8), select(vKind.equal(5), bright.mul(0.4), float(0))));
+      return vec4(select(isPuff, shade.mul(puff).mul(0.5), hot), select(isPuff, puff.mul(0.5), select(is(vKind, 5), bright.mul(0.4), float(0))));
     })();
     return made('motes', uTime as Any, select(alive, clip, away), colour);
   },
@@ -99,10 +103,11 @@ export const looks: Looks = {
       const torn = body.add(n2.sub(0.55).mul(0.9)).sub(y.mul(0.55));
       const a = smoothstep(0, 0.34, torn).mul(smoothstep(0, 0.06, y)).mul(smoothstep(1, 0.72, y)).mul(vLook.z);
       const heat = clamp(torn.mul(1.35).sub(y.mul(0.35)), 0, 1);
-      const edge = vTint.xyz;
-      const warm = mix(edge, mix(edge, vec3(1, 0.9, 0.62), 0.72), smoothstep(0.1, 0.6, heat));
-      const c = mix(warm, mix(vec3(1, 0.97, 0.88), vec3(0.75, 0.86, 1), vTint.w), smoothstep(0.55, 1, heat));
-      return vec4(c.mul(a).mul(heat.mul(1.5).add(0.95)), a.mul(0.55));
+      // Red where it is thin, its own colour through its body, hot only low down in the middle of it.
+      const rim = vTint.xyz.mul(vec3(0.85, 0.42, 0.5));
+      const body2 = mix(rim, vTint.xyz.mul(1.25), smoothstep(0.05, 0.4, heat));
+      const c = mix(body2, mix(vec3(1.5, 0.78, 0.16), vec3(0.8, 1.1, 1.6), vTint.w), smoothstep(0.42, 0.95, heat));
+      return vec4(c.mul(a).mul(heat.mul(0.55).add(0.72)), a.mul(0.82));
     })();
     return made('flames', uTime as Any, clip, colour);
   },
@@ -121,16 +126,16 @@ export const looks: Looks = {
       const kind = vHow.w, seed = vHow.x.mul(40);
       const out = float(1).sub(pow(left, 3)).mul(0.96);
       const jag = noise(vec2(a.mul(3.2).add(seed), u.mul(3))).sub(0.5);
-      const at1 = select(kind.equal(3), float(1).sub(out).mul(0.96), out).add(jag.mul(0.06));
-      const front = smoothstep(0.16, 0, abs(d.sub(at1))).mul(smoothstep(1, 0.9, d));
+      const at1 = select(is(kind, 3), float(1).sub(out).mul(0.96), out).add(jag.mul(0.06));
+      const front = smoothstep(0.07, 0, abs(d.sub(at1))).mul(smoothstep(1, 0.93, d));
       const trail = smoothstep(0.55, 0, at1.sub(d)).mul(select(d.lessThan(at1), float(1), float(0)));
       const rays = pow(noise(vec2(a.mul(9).add(seed), d.mul(2).sub(u.mul(2)))), 2);
       const scar = pow(float(1).sub(abs(noise(vec2(a.mul(2.6).add(seed), d.mul(5))).sub(0.5).mul(2))), 9);
       const wash = trail.mul(rays.mul(0.75).add(0.12));
-      const lines = select(kind.equal(2), scar.mul(trail).mul(2.4), select(kind.equal(4), scar.mul(trail).mul(1.4), float(0)));
-      const glow = front.mul(1.5).add(wash).add(lines).mul(left).mul(smoothstep(0, 0.06, u).add(0.4).min(1));
-      const c = mix(vTint.xyz, vec3(1), front.mul(0.5).add(lines.mul(0.3)).min(0.85));
-      return vec4(c.mul(glow).mul(1.6), glow.mul(select(kind.equal(4), float(0.4), float(0.12))).min(0.6));
+      const lines = select(is(kind, 2), scar.mul(trail).mul(2.4), select(is(kind, 4), scar.mul(trail).mul(1.4), float(0)));
+      const glow = front.mul(0.95).add(wash.mul(0.7)).add(lines).mul(left).mul(smoothstep(0, 0.06, u).add(0.4).min(1));
+      const c = mix(vTint.xyz, vec3(1), pow(front, 3).mul(0.35).add(lines.mul(0.22)).min(0.6));
+      return vec4(c.mul(glow).mul(1.5), glow.mul(select(is(kind, 4), float(0.4), float(0.12))).min(0.6));
     })();
     const m = made('rings', uTime as Any, clip, colour);
     m.polygonOffset = true;
@@ -145,7 +150,7 @@ export const looks: Looks = {
     const colour = Fn(() => {
       const x = abs(vUv.x), core = smoothstep(0.26, 0.05, x), glow = pow(float(1).sub(x).max(0), 2.6);
       const run = noise(vec2(vUv.y.mul(3).sub(uTime.mul(26)), vUv.x.mul(2))).mul(0.5).add(0.75);
-      const c = mix(vTint.xyz, vec3(1), core).mul(core.mul(2.6).add(glow.mul(0.9).mul(run))).mul(vTint.w);
+      const c = mix(vTint.xyz, vec3(1), core).mul(core.mul(2.2).add(glow.mul(0.6).mul(run))).mul(vTint.w);
       return vec4(c, core.mul(vTint.w).mul(0.5).min(0.6));
     })();
     return made('beams', uTime as Any, cameraProjectionMatrix.mul(view(positionGeometry)), colour);
@@ -167,9 +172,29 @@ export const looks: Looks = {
       const arms = pow(noise(vec2(cos(turn).mul(2).add(4), sin(turn).mul(2).add(d.mul(3)))), 2.2);
       const fall = smoothstep(1, 0.3, d).mul(arms).mul(1.5).add(pow(smoothstep(1, 0.25, d), 3).mul(0.35));
       const lit = max(rim, fall).mul(float(1).sub(dark)).mul(vHow.x);
-      const c = mix(vec3(0.34, 0.08, 0.95), vec3(0.95, 0.75, 1), smoothstep(0.3, 1.5, lit));
-      return vec4(c.mul(lit).mul(1.7), dark.mul(vHow.x).max(lit.mul(0.35)).min(1));
+      const c = mix(vec3(0.3, 0.05, 0.9), vec3(0.8, 0.45, 1), smoothstep(0.4, 1.6, lit));
+      // It darkens what is round it, so it reads against a bright sky.
+      return vec4(c.mul(lit).mul(1.25), dark.max(pow(smoothstep(1, 0.3, d), 1.5).mul(0.6)).mul(vHow.x).min(1));
     })();
     return made('star', uTime as Any, clip, colour);
+  },
+
+  blade() {
+    const uTime = uniform(0) as Any, uTint = uniform(new THREE.Color()) as Any, uCore = uniform(new THREE.Color()) as Any, uHow = uniform(new THREE.Vector2()) as Any;
+    const colour = Fn(() => {
+      const x = uv().x.sub(0.5).mul(2), y = uv().y, a = abs(x), t = uTime, kind = uHow.y;
+      // Fire licks up it and off its point; frost lies still along it; storm runs over it in threads; void turns about it.
+      const tongue = fbm(vec2(x.mul(1.4), y.mul(3.2).sub(t.mul(2.6)))).mul(0.62).add(fbm(vec2(x.mul(3).add(5), y.mul(7).sub(t.mul(4.3)))).mul(0.45));
+      const fire = smoothstep(0, 0.5, tongue.add(0.36).sub(a.mul(1.05)).sub(pow(y, 3).mul(0.5)));
+      const frost = smoothstep(1, 0.1, a.add(noise(vec2(x.mul(6), y.mul(15))).mul(0.5))).mul(0.75).add(pow(noise(vec2(x.mul(9), y.mul(22).add(t.mul(0.3)))), 6).mul(2));
+      const thread = float(1).sub(abs(x.sub(noise(vec2(y.mul(7), floor(t.mul(17)).mul(3.7))).sub(0.5).mul(1.5))).mul(7)).max(0);
+      const thread2 = float(1).sub(abs(x.sub(noise(vec2(y.mul(11).add(4), floor(t.mul(23)).mul(1.9))).sub(0.5).mul(1.8))).mul(9)).max(0);
+      const storm = pow(float(1).sub(a).max(0), 2.4).mul(0.55).add(thread.mul(1.5)).add(thread2);
+      const dark = pow(float(1).sub(a).max(0), 1.6).mul(noise(vec2(x.mul(2).add(y.mul(5)), y.mul(4).sub(t.mul(1.7)))).mul(1.1).add(0.25));
+      const l = select(is(kind, 0), fire, select(is(kind, 1), frost, select(is(kind, 2), storm, dark))).mul(smoothstep(0, 0.1, y)).mul(smoothstep(1, 0.8, y)).mul(uHow.x);
+      return vec4(mix(uTint, uCore, smoothstep(0.55, 1.4, l)).mul(l).mul(1.35), l.mul(select(is(kind, 0), float(0.45), float(0.08))).min(0.7));
+    })();
+    const m = made('blade', uTime, null, colour);
+    return Object.assign(m, { uTint, uCore, uHow });
   },
 };
