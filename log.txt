@@ -1,0 +1,7 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (26 s played in 8 s) {"weapon":"Worldbreaker"} {"steps":784,"swings":23,"casts":6,"dodges":2,"roars":1,"metres":134}
+ok   first errand (3 s played in 1 s) {"level":4,"coins":76,"at":"11","left":16} {"steps":105,"metres":41}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Worldbreaker"} {"steps":292,"metres":57}
+ok   watchtower (7 s played in 3 s) {"metres":28,"steps":61,"health":280} {"steps":203,"metres":59}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.3 min
