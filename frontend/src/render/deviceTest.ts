@@ -9,7 +9,7 @@ const SIDE = 512, ROUNDS = 24;
 /** The unit of speed: a million pixel rounds. */
 const WORK = (SIDE * SIDE * ROUNDS) / 1e6;
 /** The whole test, ms: a card wakes from a low clock, so the first draws count for nothing. */
-const WAKE_MS = 24, TEST_MS = 60, LEAST_MS = 6;
+const WAKE_MS = 24, TEST_MS = 90, LEAST_MS = 6;
 /** A card this slow is not asked twice. */
 const GIVE_UP_MS = 400;
 
@@ -78,13 +78,14 @@ export async function gpuSpeed(gpu: GPU | undefined, now = () => performance.now
       took = await draw(times);
     }
     // The trip to the card and back is no part of its speed: two sizes, and what the larger one adds.
-    let best = Infinity;
+    // The quickest of each, since whatever else the machine is doing only ever adds.
+    let less = Infinity, more = Infinity;
     const from = now();
     do {
-      const less = await draw(times), more = await draw(times * 2);
-      if (more > less) best = Math.min(best, (more - less) / times);
+      less = Math.min(less, await draw(times));
+      more = Math.min(more, await draw(times * 2));
     } while (now() - from < TEST_MS && took < GIVE_UP_MS);
-    return Number.isFinite(best) ? WORK / best : null;
+    return more > less ? (WORK * times) / (more - less) : null;
   } catch {
     return null;
   } finally {
