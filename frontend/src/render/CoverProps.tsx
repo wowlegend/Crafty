@@ -6,19 +6,22 @@ import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { coverModel } from './coverModels.ts';
-import { foliageLayers, foliageTextures } from './trees/foliage.ts';
-import { listProps, propLists } from './propLists.ts';
+import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
+import type { CoverMap } from './coverMap.ts';
+import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
+import { listProps, propLists, type PropChunk, type PropList } from './propLists.ts';
+import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { TIERS } from './quality.ts';
 
 // The flowers, bushes, stones and the rest, drawn: two instanced meshes a kind (its near and its far model), their lists
-// rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.js).
+// rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.ts).
 
 /** The eye moves this far, or turns past this angle, before the lists are made again; the view is widened by as much. */
 const STEP = 2;
 const TURN_COS = Math.cos((7 * Math.PI) / 180);
 
-function modelMeshes(material) {
+function modelMeshes(material: THREE.Material) {
   return COVER_KINDS.map((kind) => {
     const model = coverModel(kind.name);
     return [model.near, model.far].map((part, far) => {
@@ -44,7 +47,7 @@ function modelMeshes(material) {
 }
 
 /** Point a mesh's instances at `data`, a new buffer only when the list has outgrown the last. */
-function setInstances(mesh, { data, count }) {
+function setInstances(mesh: THREE.Mesh<THREE.InstancedBufferGeometry>, { data, count }: PropList) {
   const g = mesh.geometry;
   g.instanceCount = count;
   mesh.visible = count > 0;
@@ -67,21 +70,24 @@ const _frustum = new THREE.Frustum();
 const _ball = new THREE.Sphere();
 const _ahead = new THREE.Vector3();
 
+interface Given { createMaterial: typeof createCoverPropNodeMaterial; map: CoverMap; isShown(): boolean }
 /** Once the pictures of leaves the bushes wear are here (render/trees/foliage.ts). */
-export function CoverProps(props) {
-  const [leaves, setLeaves] = useState(null);
+export function CoverProps(props: Given) {
+  const [leaves, setLeaves] = useState<FoliageTextures | null>(null);
   useEffect(() => {
     let here = true;
-    foliageLayers().then((layers: LeafLayers) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
+    foliageLayers().then((layers) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
     return () => { here = false; };
   }, []);
   return leaves && <Props {...props} leaves={leaves} />;
 }
 
-function Props({ createMaterial, map, isShown, leaves }) {
+function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: FoliageTextures }) {
   const material = useMemo(() => createMaterial(map.textures, leaves), [createMaterial, map, leaves]);
   const meshes = useMemo(() => modelMeshes(material), [material]);
-  const held = useMemo(() => ({ lists: propLists(), chunks: [], version: -1, tier: null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3() }), []);
+  const held = useMemo(() => ({
+    lists: propLists(), chunks: [] as (PropChunk & { y: number; r: number })[], version: -1, tier: null as Tier | null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3(),
+  }), []);
   useEffect(() => () => { for (const pair of meshes) for (const m of pair) m.geometry.dispose(); material.dispose(); }, [meshes, material]);
   useFrame(({ camera }) => {
     const tier = useGameStore.getState().qualityTier;
@@ -99,7 +105,7 @@ function Props({ createMaterial, map, isShown, leaves }) {
         held.chunks.push({ cx, cz, props: cover.props, seen: true, y: (lo + hi) / 2, r: Math.hypot(CHUNK_SIZE * 0.75, (hi - lo) / 2 + 2) });
       }
     }
-    const { scale, share } = (TIERS[tier] || TIERS.low).cover;
+    const { scale, share } = TIERS[tier].cover;
     held.tier = tier;
     held.shown = shown;
     held.at.copy(camera.position);

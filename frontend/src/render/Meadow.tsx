@@ -7,17 +7,18 @@ import { collectBendSources } from '../game/grassBend.ts';
 import { loadedCover } from '../world/loadedCover.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { ORIGIN_STRIDE, TINT_STRIDE, tileClumps } from '../world/meadow.ts';
+import type { CoverTile } from '../world/coverTile.ts';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.ts';
 import { createMeadowMaterial } from './meadowMaterial.ts';
 
 // The grass under the WebGL fallback: plain clumps, one instanced draw a chunk, thinned with distance by drawing fewer
-// of their layers. Under WebGPU render/GroundCover.jsx draws the real one and none of this runs.
+// of their layers. Under WebGPU render/GroundCover.tsx draws the real one and none of this runs.
 
-let material = null;
+let material: ReturnType<typeof createMeadowMaterial> | null = null;
 const CLUMP = clumpGeometry();
 
 /** A chunk's meadow as an instanced geometry: the clump's shape, and each clump's foot, layer and tint. */
-export function meadowGeometry(meadow) {
+export function meadowGeometry(meadow: Pick<ReturnType<typeof tileClumps>, 'origins' | 'tints' | 'count'>) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(CLUMP.positions, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(CLUMP.normals, 3));
@@ -37,29 +38,31 @@ export function meadowGeometry(meadow) {
   return g;
 }
 
-const live = new Set();
+interface Live { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; x0: number; z0: number; columns: number; layers: number }
+const live = new Set<Live>();
 
-const MeadowChunk = React.memo(function MeadowChunkView({ cx, cz, tile }) {
+const MeadowChunk = React.memo(function MeadowChunkView({ cx, cz, tile, material }: { cx: number; cz: number; tile: CoverTile; material: THREE.Material }) {
   const { geometry, columns, layers } = useMemo(() => {
     const meadow = tileClumps(cx, cz, tile);
     return { geometry: meadowGeometry(meadow), columns: meadow.columns, layers: meadow.layers };
   }, [cx, cz, tile]);
-  const ref = useRef(null);
+  const ref = useRef<THREE.Mesh>(null);
   useEffect(() => {
-    const entry = { mesh: ref.current, geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns, layers };
+    if (!ref.current) return undefined;
+    const entry: Live = { mesh: ref.current, geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns, layers };
     live.add(entry);
     return () => { live.delete(entry); geometry.dispose(); };
   }, [geometry, cx, cz, columns, layers]);
   return <mesh ref={ref} geometry={geometry} material={material} matrixAutoUpdate={false} receiveShadow />;
 });
 
-export function Meadow({ shown }) {
-  material ??= createMeadowMaterial();
+export function Meadow({ shown }: { shown(): boolean }) {
+  const worn = (material ??= createMeadowMaterial());
   const [, redraw] = useReducer((n) => n + 1, 0);
   const seen = useMemo(() => ({ version: loadedCover.version }), []);
   useFrame((state) => {
     if (seen.version !== loadedCover.version) { seen.version = loadedCover.version; redraw(); }
-    const { uniforms } = material.userData.shader;
+    const { uniforms } = worn.userData.shader;
     const { qualityTier, renderDistancePin, playerPosition } = useGameStore.getState();
     const row = meadowRow(qualityTier, renderDistancePin);
     uniforms.time.value = state.clock.elapsedTime;
@@ -75,6 +78,6 @@ export function Meadow({ shown }) {
   });
   return [...loadedCover.chunks].filter(([, c]) => c.tile.any).map(([key, c]) => {
     const [cx, cz] = key.split('_').map(Number);
-    return <MeadowChunk key={key} cx={cx} cz={cz} tile={c.tile} />;
+    return <MeadowChunk key={key} cx={cx} cz={cz} tile={c.tile} material={worn} />;
   });
 }

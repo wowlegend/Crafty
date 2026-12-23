@@ -1,6 +1,6 @@
-// HubRender.tsx: the Hearth's village (world/hubLayout.js) and its fire. The models load as one lazy chunk
-// (render/HubModels.jsx); the fire's light is here, mounted from the first frame and dark while the Hearth is cold,
-// because mounting a light re-links every lit program (render/lightPool.jsx).
+// HubRender.tsx: the Hearth's village (world/hubLayout.ts) and its fire. The models load as one lazy chunk
+// (render/HubModels.tsx); the fire's light is here, mounted from the first frame and dark while the Hearth is cold,
+// because mounting a light re-links every lit program (render/lightPool.tsx).
 import React from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -9,14 +9,16 @@ import { WorldPointLight } from './lightPool.tsx';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../ui/panels/lazyPanels.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { createGroundIndex } from '../world/groundIndex.ts';
 
 const HubModels = lazySlot(() => import('./HubModels.tsx'));
 
-/** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.js). */
-export const hearthFlameOf = (s: GameState) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
+/** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.ts). */
+export const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
 
-/** `index`: the ground as monsters read it (world/groundIndex.js), which the houses are walls in. */
-export const HubRender = React.memo(({ index }) => {
+/** `index`: the ground as monsters read it (world/groundIndex.ts), which the houses are walls in. */
+export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
   const flame = useGameStore(hearthFlameOf);
   useFrame((_, delta) => {

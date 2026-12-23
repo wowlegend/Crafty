@@ -1,5 +1,5 @@
 // LightMotes — fireflies: slow additive billboards drifting in a box around the camera, present only where the colour
-// script says the hour has them (render/motePresence.js: at night, a share at dusk and before dawn, none by day, none
+// script says the hour has them (render/motePresence.ts: at night, a share at dusk and before dawn, none by day, none
 // under the boss), and faded out near the camera so none sits on the lens. ONE instanced plane mesh with GPU
 // billboarding in the vertex shader; per-instance React meshes would thrash the reconciler at 100+ instances.
 //
@@ -23,11 +23,11 @@ import { EMBER_MOTE, FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePres
 import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.ts';
 
 // Mote count is supplied by the caller from the active quality tier (`TIERS[tier].moteCount`
-// in quality.js): low 36 / med 80 / high 140. Fill-rate scales with count, so low-end
+// in quality.ts): low 36 / med 80 / high 140. Fill-rate scales with count, so low-end
 // devices get a sparse layer and high-end gets the full signature cloud.
 const DEFAULT_COUNT = 140;
 
-// The motes occupy a box centred on the camera (render/moteMaterial.js MOTE_BOX, half-extents in metres).
+// The motes occupy a box centred on the camera (render/moteMaterial.ts MOTE_BOX, half-extents in metres).
 // Motion is a slow upward drift + a small lateral sway, wrapped within the box so the cloud
 // is steady-state (no spawn/despawn pops). The box follows the camera each frame.
 const BOX = MOTE_BOX;
@@ -46,7 +46,7 @@ const EMBER = new THREE.Color(EMBER_MOTE.color).multiplyScalar(EMBER_MOTE.gain);
 
 export function LightMotes({ count = DEFAULT_COUNT }) {
   const camera = useThree((s) => s.camera);
-  const meshRef = useRef(null);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
   const clockRef = useRef(new THREE.Clock());
 
   // Seeded per-instance attributes (positions + drift phases). Seeded so the cloud layout
@@ -67,7 +67,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
     return [s, p];
   }, [count]);
 
-  // The classic ShaderMaterial, or its node twin under the WebGPU renderer (render/moteMaterial.js); either keeps its
+  // The classic ShaderMaterial, or its node twin under the WebGPU renderer (render/moteMaterial.ts); either keeps its
   // uniforms as `material.uniforms` under the same names, so the frame loop below writes both alike.
   const material = useMemo(() => makeMoteMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
@@ -98,7 +98,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[null, null, count]} matrixAutoUpdate={false} frustumCulled={false} renderOrder={2}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]} matrixAutoUpdate={false} frustumCulled={false} renderOrder={2}>
       <planeGeometry args={[0.5, 0.5]} />
       <primitive object={material} attach="material" />
     </instancedMesh>

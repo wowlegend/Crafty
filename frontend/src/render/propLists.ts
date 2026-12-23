@@ -1,17 +1,22 @@
 // Which flowers, stones and bushes are drawn, and from which model. The terrain worker sorts a chunk's things by kind
-// (world/coverProps.js packed), so a kind's list for the frame is a run of each chunk in reach, copied whole: the near
+// (world/coverProps.ts packed), so a kind's list for the frame is a run of each chunk in reach, copied whole: the near
 // chunks' into the detailed model's list and the rest into the light one's. Pure.
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import type { CoverThings } from '../world/coverProps.ts';
 
-/** A list for each of a kind's two models: `data` grows to what it is asked to hold. */
-export const propLists = () => COVER_KINDS.map(() => [{ data: new Float32Array(PROP_STRIDE * 64), count: 0 }, { data: new Float32Array(PROP_STRIDE * 64), count: 0 }]);
+/** `data` grows to what it is asked to hold. */
+export interface PropList { data: Float32Array<ArrayBuffer>; count: number }
+/** A chunk's things, and whether the view meets the chunk. */
+export interface PropChunk { cx: number; cz: number; props: CoverThings; seen: boolean }
+/** A list for each of a kind's two models. */
+export const propLists = () => COVER_KINDS.map((): [near: PropList, far: PropList] => [{ data: new Float32Array(PROP_STRIDE * 64), count: 0 }, { data: new Float32Array(PROP_STRIDE * 64), count: 0 }]);
 
 /**
- * Fill `lists` for an eye at (x, z). `chunks` are { cx, cz, props, seen }: `seen` whether the view meets the chunk. A
+ * Fill `lists` for an eye at (x, z). A
  * kind that casts a shadow is listed all round within `castReach` metres, so turning round never drops a shadow in view.
  */
-export function listProps(lists, chunks, { x, z, scale, castReach = 40 }) {
+export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly PropChunk[], { x, z, scale, castReach = 40 }: { x: number; z: number; scale: number; castReach?: number }) {
   for (const l of lists) { l[0].count = 0; l[1].count = 0; }
   for (const { cx, cz, props, seen } of chunks) {
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;

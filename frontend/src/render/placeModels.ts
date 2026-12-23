@@ -15,21 +15,22 @@ export const placeLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecod
  *   position, normal, color (rgb the square root of the painted linear colour, a the baked occlusion), fx (surface, glow,
  *   wind, when it glows); in the village also loc, where each vertex lies on its photograph. The mesh named `solid` has positions alone: what the player bumps into.
  */
-export async function loadPlace(url: string, load = (u: string) => placeLoader().loadAsync(u)) {
+export type Place = Partial<Record<string, THREE.BufferGeometry>>;
+export async function loadPlace(url: string, load: (url: string) => Promise<{ scene: THREE.Object3D }> = (u) => placeLoader().loadAsync(u)): Promise<Place> {
   const { scene } = await load(url);
   scene.updateMatrixWorld(true);
-  const out = {};
+  const out: Place = {};
   scene.traverse((o) => {
     if (!o.isMesh) return;
-    const src = /** @type {THREE.Mesh} */ (o).geometry;
+    const src = (o as THREE.Mesh).geometry;
     const n = src.getAttribute('position').count;
     const g = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3);
     const v = new THREE.Vector3();
     for (let i = 0; i < n; i++) v.fromBufferAttribute(src.getAttribute('position'), i).applyMatrix4(o.matrixWorld).toArray(p, i * 3);
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setIndex(new THREE.BufferAttribute(src.index.array.slice(), 1));
-    const packed = (name: string, to: string, Type, size: number) => {
+    g.setIndex(new THREE.BufferAttribute(src.index!.array.slice(), 1));
+    const packed = (name: string, to: string, Type: Float32ArrayConstructor | Uint8ArrayConstructor, size: number) => {
       const a = src.getAttribute(name);
       if (!a) return;
       const max = Type === Float32Array ? 1 : 255;
@@ -49,7 +50,7 @@ export async function loadPlace(url: string, load = (u: string) => placeLoader()
 }
 
 /** The painted colour as the classic material reads it: linear rgb, no alpha (the node material unpacks it itself). */
-export function classicColours(g) {
+export function classicColours(g: THREE.BufferGeometry) {
   const c = g.getAttribute('color');
   const n = c.count;
   const rgb = new Float32Array(n * 3);

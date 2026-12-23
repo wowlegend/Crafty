@@ -2,12 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadedCover } from '../world/loadedCover.ts';
-import { COVER_KIND, PROP_STRIDE } from '../world/coverKinds.ts';
+import { COVER_KIND, PROP_STRIDE, type CoverName } from '../world/coverKinds.ts';
 import { coverModel } from './coverModels.ts';
 
 // The WebGL fallback's stones, logs, bushes and cacti: the light models, plain lit, standing still. A cactus and a
 // boulder stop a body, so they must be seen under either renderer; the small things are left out.
-const KINDS = ['saguaro', 'boulderA', 'boulderB', 'log', 'stump', 'bush', 'slab', 'barrel'];
+const KINDS: readonly CoverName[] = ['saguaro', 'boulderA', 'boulderB', 'log', 'stump', 'bush', 'slab', 'barrel'];
 const CAPACITY = 400;
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _y = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Color();
