@@ -25,6 +25,10 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  * without the bloom and the grade, which is quicker.
  */
 const PICTURES = {
+  // The slowest first, or the run waits for the last of them alone.
+  creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
+  people: { holds: the(0.0001, models().filter((n) => !THINGS.test(n) && !CREATURES.test(n))), plain: true },
+  things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
   morning: { holds: { sky: 0.03, land: 0.005, grass: 0.007 } },
   low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
   wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
@@ -35,9 +39,6 @@ const PICTURES = {
   tower: { holds: { sky: 0.02, mission: 0.006 } },
   pup: { holds: { land: 0.02, mission: 0.03 } },
   rift: { holds: { sky: 0.02, mission: 0.02 }, night: true },
-  things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
-  creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
-  people: { holds: the(0.0001, models().filter((n) => !THINGS.test(n) && !CREATURES.test(n))), plain: true },
   cast: { holds: the(0.0003, ['pig', 'cow', 'zombie', 'skeleton', 'spider', 'villager', 'skitterling', 'duskhound', 'moss_brute', 'emberhusk']), plain: true },
   dragon: { holds: the(0.005, ['dragon']) },
 };
