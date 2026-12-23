@@ -1,0 +1,122 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 5.888600000000006,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike"
+   },
+   "game": 36.498,
+   "real": 8.169900000000009,
+   "did": {
+    "steps": 1106,
+    "swings": 35,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 173
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "11",
+    "left": 16
+   },
+   "game": 1.518,
+   "real": 0.3480999999999767,
+   "did": {
+    "steps": 46,
+    "metres": 12
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Watchman's Pike"
+   },
+   "game": 10.527,
+   "real": 2.7681999999999825,
+   "did": {
+    "steps": 319,
+    "metres": 54
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 14,
+    "lit": 6,
+    "blows": 1,
+    "grown": 4,
+    "greats": 6,
+    "burst": 1
+   },
+   "game": 193.116,
+   "real": 33.144699999999986,
+   "did": {
+    "steps": 5852,
+    "casts": 14,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 22,
+    "steps": 81,
+    "health": 254
+   },
+   "game": 10.164,
+   "real": 3.5911000000000057,
+   "did": {
+    "steps": 308,
+    "jumps": 4,
+    "metres": 47
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-16.2,55.2,15.8],\"health\":\"285/285\",\"alive\":true,\"level\":6,\"coins\":225,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,11 @@
+ok   title (1 s played in 6 s) {} {"steps":16}
+ok   first fight (36 s played in 8 s) {"weapon":"Watchman's Pike"} {"steps":1106,"swings":35,"casts":10,"dodges":6,"roars":2,"jumps":2,"metres":173}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":63,"at":"11","left":16} {"steps":46,"metres":12}
+ok   mine and forge (11 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":319,"metres":54}
+ok   powers (193 s played in 33 s) {"casts":14,"lit":6,"blows":1,"grown":4,"greats":6,"burst":1} {"steps":5852,"casts":14,"metres":52}
+STOP watchtower (43 s played in 9 s) {} {"steps":1294,"swings":26,"casts":5,"dodges":6,"roars":2,"jumps":17,"metres":203}
+       289s fell: {"at":[-6.9,53,-5],"health":"0/245","alive":false,"level":4,"coins":104,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","emberhusk 6 m"],"panel":[]}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-16.2,55.2,15.8],"health":"285/285","alive":true,"level":6,"coins":225,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (10 s played in 4 s) {"metres":22,"steps":81,"health":254} {"steps":308,"jumps":4,"metres":47}
+
+robot (touch): 6 of 6 legs, 4 min of play in 0.9 min, "watchtower" at the second try
