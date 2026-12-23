@@ -246,27 +246,28 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     p.act(() => S().setShowSeaMap(false));
   });
 
-  it('the fog lets her by, the pup is grown, and three spades of sand bring up the chest', () => {
+  it('the fog lets her by, the pup is grown, and three spades of sand wake what sleeps under the X', () => {
     const w = spots(), s = w.isle('sleeper'), out = p.site().cove.yaw;
     board({ x: s.x + Math.sin(out) * 118, z: s.z + Math.cos(out) * 118, yaw: out });
     p.act(() => { for (let i = 0; i < 60 * 14; i++) { p.hold('moveF', true); p.step(); } p.hold('moveF', false); });
     const bow = ship().hull();
-    expect(Math.hypot(bow.x - s.x, bow.z - s.z), 'she runs up to the beach').toBeLessThan(66);
+    expect(Math.hypot(bow.x - s.x, bow.z - s.z), 'she runs up to the beach').toBeLessThan(s.r + 12);
     p.load(s.x, s.z, 3);
     land(s.land.shore);
     goTo(...local(s.spots.beach), { within: 2, limit: 10 });
     seconds(0.6);
     expect(record().island).toBe(true);
     expect(stageOf({ name: null, stage: 1, wins: 0 }, S().missions)).toBe(3);
-    goTo(...local(w.x), { within: 1.6, limit: 30 });
+    // The X is on the back of the giant that sleeps there, whose body is not in this harness: a rock stands in for it. Its climb, and
+    // the last spade that wakes it, are tests/missions/giant-*.test.jsx's and tests/net/giant-two.test.js's.
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 1, 4).setTranslation(w.x.x, w.x.y - 1, w.x.z));
+    land(w.x);
     const coins = S().coins ?? 0;
     for (let k = 1; k <= 3; k++) { use(); expect(record().digs).toBe(k); use(); expect(record().digs, 'one spade at a time').toBe(k); seconds(1); }
-    expect(goal()).toBe('mission.maps.go.chest');
-    seconds(1.5);
-    use();
-    expect(record().done).toBe(true);
-    expect(S().coins - coins).toBeGreaterThanOrEqual(600);
-    expect(S().missionCard?.id).toBe('mission.maps.card.done');
+    expect(record().done, 'the last spade is this story\'s end').toBe(true);
+    expect(S().coins).toBeGreaterThan(coins);
+    expect(S().giantFight?.act, 'and the start of the giant\'s').toBe('rise');
+    p.act(() => p.store.setState({ giantFight: null }));
   });
 
   it('the secret islands: each hoard opens once, dyes the sails, and a player left ashore can whistle for the ship', () => {

@@ -10,6 +10,7 @@ import { WORDS as MAPS_WORDS } from '../../src/missions/maps/words.ts';
 import { WORDS as RIFT_WORDS } from '../../src/missions/rift/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
@@ -29,6 +30,7 @@ mergeStrings(MENU_STRINGS);
 mergeStrings(COUNTER_STRINGS);
 mergeStrings(POWER_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
+mergeStrings(ENDING_WORDS); // the ending's (ui/ending)
 mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
 mergeStrings(MAPS_WORDS); // and whose treasure map is a panel

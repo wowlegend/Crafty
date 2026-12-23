@@ -159,4 +159,3 @@ export const CratePanel = lazyPanel('CratePanel');
 export const BossHealthBar = lazyPanel('BossHealthBar');
 export const FrameStats = lazyPanel('FrameStats');
 // The end of the game, seen once in it.
-export const VictoryScreen = lazyPanel('VictoryScreen');
