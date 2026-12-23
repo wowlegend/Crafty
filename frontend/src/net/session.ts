@@ -23,6 +23,7 @@ import { EMOTES } from './ui/emotes.js';
 import { createPlay, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { inSession, setNetRole } from './role.ts';
+import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
@@ -277,6 +278,7 @@ export async function letIn(id: string) {
     for (const old of ghosts(p, k)) p.link(old.id)?.close();
     const first = !p.friends.length;
     const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
+      GameMethods.ship?.mark();
       const st = useGameStore.getState();
       const save = buildSaveData(st, { position: savePosition(st) });
       if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
