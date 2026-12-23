@@ -25,7 +25,7 @@ export type ToLand =
   /** A batch, answered by `cells_edited` under its `id`: a block fills only air or water, a removal takes only a block. */
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
   /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
-  | { type: 'fell'; payload: ChunkAt & { x: number; z: number; source?: Breaker } }
+  | { type: 'fell'; payload: ChunkAt & { x: number; z: number; /** On a stump: what is left of the tree must still be what the page saw. */ stump: boolean; source?: Breaker } }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { growTree, VARIANTS, type TreeKind } from '../../src/render/trees/growTree.ts';
-import { cutTree } from '../../src/render/trees/cutTree.ts';
+import { cutTree, LOG_LENGTH } from '../../src/render/trees/cutTree.ts';
 import { createFelling } from '../../src/render/trees/felling.ts';
 import { makeTree } from '../../src/render/trees/forest.ts';
 import type { Grown } from '../../src/render/trees/treeGeometry.ts';
@@ -12,22 +12,30 @@ const heights = (g: Grown, bark = false) => { const ys: number[] = []; for (cons
 
 describe('the pieces an axe makes of a grown tree', () => {
   it('each kind: a stump under the cut, the rest over it, a log that lies on the ground, and wood across every cut', () => {
-    for (const kind of Object.keys(VARIANTS) as TreeKind[]) for (const level of [0, 2]) {
-      const whole = growTree(kind, 0, level), [cut, girth] = CUT[kind], rough = girth * 0.4;
+    for (const kind of Object.keys(VARIANTS) as TreeKind[]) for (let v = 0; v < VARIANTS[kind]; v++) for (const level of [0, 2]) {
+      const whole = growTree(kind, v, level), [cut, girth] = CUT[kind];
       const [stump, top, log] = (['stump', 'top', 'log'] as const).map((part) => cutTree(whole, kind, part, CUT[kind]));
       expect(heights(stump, true)[1], `${kind} ${level}`).toBeGreaterThan(cut - 0.01);
-      expect(heights(stump, true)[1]).toBeLessThan(cut + rough + 0.02);
-      expect(heights(top, true)[0]).toBeGreaterThan(cut - rough * 1.2);
+      expect(heights(stump, true)[1]).toBeLessThan(cut + girth * 0.7);
+      expect([...stump.index].some((i) => stump.look[i * 16 + 13] > 127), `${kind} ${v}: leaves hang over the stump`).toBe(false);
+      expect(heights(top)[0], 'what hung under the cut goes with the tree').toBeLessThanOrEqual(Math.max(heights(whole)[0], cut));
+      expect(heights(top, true)[0]).toBeGreaterThan(cut - girth * 0.7);
       expect(heights(top)[1]).toBeCloseTo(heights(whole)[1], 3);
-      expect(heights(log)[1] - heights(log)[0], 'a log is longer than it is thick').toBeGreaterThan(girth * 1.5);
-      // The cut is closed: straight down its middle something of each piece is met, and it faces out.
-      const mesh = (g: Grown) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(g.place, 5), 3, 0)); b.setIndex(new THREE.BufferAttribute(g.index, 1)); return new THREE.Mesh(b, new THREE.MeshBasicMaterial()); };
-      const rim = [...Array(stump.place.length / 5).keys()].filter((i) => Math.abs(stump.place[i * 5 + 1] - cut) < 1e-4 && Math.hypot(stump.place[i * 5], stump.place[i * 5 + 2]) < girth * 2);
-      const [x, z] = [0, 2].map((k) => rim.reduce((sum, i) => sum + stump.place[i * 5 + k], 0) / rim.length);
-      const down = new THREE.Raycaster(new THREE.Vector3(x, cut + 0.5 + girth, z + 0.003), new THREE.Vector3(0, -1, 0), 0, 0.5 + girth * 2.2);
-      expect(down.intersectObject(mesh(stump)).length, `${kind} ${level}: the stump is hollow`).toBeGreaterThan(0);
-      const up = new THREE.Raycaster(new THREE.Vector3(x, cut - 0.5 - girth, z + 0.003), new THREE.Vector3(0, 1, 0), 0, 0.5 + girth * 2.2);
-      expect(up.intersectObject(mesh(top)).length, `${kind} ${level}: the trunk over it is hollow`).toBeGreaterThan(0);
+      expect(heights(log)[1] - heights(log)[0], `${kind} ${v}: a log is longer than it is thick`).toBeGreaterThan(LOG_LENGTH(girth) * 0.95);
+      const wide = (g: Grown) => g.index.reduce((most, i) => Math.max(most, Math.hypot(g.place[i * 5], g.place[i * 5 + 2])), 0);
+      expect(wide(log), `${kind} ${v}: a log is its trunk alone, upright`).toBeLessThan(girth * 2.6);
+      // The cut is closed: every edge of bark along it is an edge of the wood too.
+      for (const [name, piece] of [['stump', stump], ['trunk over it', top]] as const) {
+        const edges = new Map<string, number>(), at = (i: number) => [0, 1, 2].map((k) => Math.round(piece.place[i * 5 + k] * 1e3)).join('_');
+        for (let t = 0; t < piece.index.length; t += 3) for (let c = 0; c < 3; c++) {
+          const [a, b] = [piece.index[t + c], piece.index[t + ((c + 1) % 3)]];
+          if ([a, b].some((k) => Math.abs(piece.place[k * 5 + 1] - cut) > 1e-4 || piece.look[k * 16 + 13] > 127) || at(a) === at(b)) continue;
+          const key = [at(a), at(b)].sort().join('|');
+          edges.set(key, (edges.get(key) ?? 0) + 1);
+        }
+        expect(edges.size, `${kind} ${v}: nothing of the ${name} is cut`).toBeGreaterThan(2);
+        expect([...edges.values()].filter((n) => n < 2).length, `${kind} ${v} at ${level}: the ${name} is open`).toBe(0);
+      }
     }
   });
 });
@@ -59,6 +67,19 @@ describe('a tree on its way down', () => {
     expect(felling.count).toBe(0);
     expect(scene.size, 'nothing is left in the scene').toBe(0);
     expect(makeTree(0, 0, 0, TREE_KIND.oak, 0.42)!.tall).toBeGreaterThan(6);
+  });
+
+  it('a shape that comes late still lands, and a held clock asks for nothing', () => {
+    around.land.mockClear();
+    let here: readonly Grown[] | null = null;
+    const late = createFelling({ grownOf: () => here, one: () => Object.assign(new THREE.Mesh(), { share: () => {} }), add: () => {}, remove: () => {}, around });
+    late.fell(tree, 1, 0);
+    for (let i = 0; i < 20; i++) late.step(1 / 60);
+    here = [grown];
+    expect(late.step(1 / 60)).toBe(true);
+    expect(late.step(0), 'the sun need not draw a tree that hangs still').toBe(false);
+    for (let i = 0; i < 60 * 4; i++) late.step(1 / 60);
+    expect(around.land).toHaveBeenCalledTimes(1);
   });
 
   it('a shape that never comes leaves only the stump', () => {

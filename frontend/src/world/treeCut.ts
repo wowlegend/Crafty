@@ -8,7 +8,7 @@ export type TreeLeft = 'whole' | 'stump' | 'gone';
 
 const of = new Uint8Array(32), cut = new Uint8Array(32);
 /** A trunk of `n` cells: `layer(i)` how many cells up the i-th is, `edited(i)` whether somebody has changed it since it grew. A
- *  layer gone by more than half is a cut through; `dug` says that the ground under the trunk is gone. */
+ *  layer gone by more than half is a cut through; `dug` says that the ground under the trunk was dug out, whatever fills the hole now. */
 export function trunkLeft(n: number, layer: (i: number) => number, edited: (i: number) => boolean, dug = false): TreeLeft {
   if (dug) return 'gone';
   let any = false;

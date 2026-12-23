@@ -15,7 +15,7 @@ export type EditAt = (x: number, y: number, z: number) => number | undefined;
 export function treeFelled(edit: EditAt, kind: TreeKind, roll: number, x: number, surfaceY: number, z: number) {
   const { trunk } = treeCells(kind, roll);
   const cell = (i: number) => { const [dx, dy, dz] = trunk[i]; return edit(x + dx, surfaceY + dy, z + dz); };
-  return trunkLeft(trunk.length, (i) => trunk[i][1] - 1, (i) => cell(i) !== undefined, edit(x, surfaceY, z) === 0) !== 'whole';
+  return trunkLeft(trunk.length, (i) => trunk[i][1] - 1, (i) => cell(i) !== undefined, edit(x, surfaceY, z) !== undefined) !== 'whole';
 }
 
 /** A column dug down: how many metres its ground sank. */
