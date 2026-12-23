@@ -82,6 +82,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The ship's own lines (ship/ShipHud.tsx): how she sails. Boarding her and her wheel are ActPrompt's.
+function ShipHudSlot() {
+  const Hud = useGameStore((s) => (s.shipState ? s.shipViews?.Hud : null));
+  return Hud ? <Hud /> : null;
+}
+
 // How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
 function TravelHint({ live }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
@@ -156,6 +162,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <MissionCardSlot />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
+            <ShipHudSlot />
             {!isTouchUIMode() && <ControlsCardUntilSeen />}
             <SimpleXPGainVisual xpGains={experienceSystem.xpGains} />
             <SimpleLevelUpEffect
