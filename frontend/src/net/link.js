@@ -10,6 +10,9 @@ const MAX_TEXT = 8_000_000;
 export const BEAT_MS = 1000;
 export const SILENT_MS = 12000;
 const GATHER_MS = 2500;
+// What may still wait to leave when the next state is sent. The two pipes share one queue: 32 KB of old states on a link
+// that loses one packet in twenty put everything, words that must arrive included, five seconds behind.
+const WAITING = 1200;
 
 /** The offers and answers wait for the addresses, but not for a STUN server that never replies. */
 function gathered(pc) {
@@ -85,9 +88,9 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     const text = JSON.stringify(msg);
     for (let i = 0; i < text.length; i += PIECE) raw((i + PIECE < text.length ? '+' : '.') + text.slice(i, i + PIECE));
   };
-  // Dropped, not queued, when the network cannot take it: the next one says more.
+  // Dropped, not queued, while the network has not taken the last ones: the next one says more.
   link.sendFast = (buf) => {
-    if (closed || fast.readyState !== 'open' || fast.bufferedAmount > 32000) return;
+    if (closed || fast.readyState !== 'open' || fast.bufferedAmount > WAITING) return;
     try { fast.send(buf); } catch { /* the safe pipe decides when the link is over */ }
   };
   link.close = finish;
