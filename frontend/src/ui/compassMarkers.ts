@@ -1,0 +1,69 @@
+// compassMarkers.js: what the compass shows this frame: the letters, the boss while one is up, the Hearth (cold, its brazier),
+// the mission under way, the nearest shrine still dark, the Blight Heart, unopened chests nearby, each bearing a siege comes from while one runs
+// (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), and the one place
+// followed (ui/following.js), which alone carries its distance. compassLayout.js decides where each sits. Not React:
+// ui/Compass.jsx calls it on the HUD ticker.
+import { blightHeartSite } from '../world/blightHeart.ts';
+import { t, type Line } from '../i18n/i18n.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { bearingTo, type Marker, type MarkerKind } from './compassLayout.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { darkShrine, followed, type ShrineCache } from './following.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
+
+export const CARDINALS: readonly (readonly [Line, degrees: number])[] = [['compass.n', 0], ['compass.ne', 45], ['compass.e', 90], ['compass.se', 135], ['compass.s', 180],
+  ['compass.sw', -135], ['compass.w', -90], ['compass.nw', -45]];
+// Hide a destination while standing on it, and far chests, which are not where the player is going.
+const HIDE_WITHIN_M: Readonly<Partial<Record<MarkerKind, number>>> = { home: 6, hearth: 3, shrine: 8, blight: 12, npc: 3 };
+const CHEST_RANGE_M = 80;
+export const CHEST_SLOTS = 6;
+export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings (night/siegeDirector.js bearingCount)
+
+const EMPTY_SET: ReadonlySet<number> = new Set();
+
+export interface Mark extends Marker { text: string }
+export interface CompassProps { bossActive: boolean; chests?: readonly { id: number; position: readonly number[] }[]; openedChestIds?: ReadonlySet<number> }
+export interface CompassCache extends ShrineCache { goal?: ShrineCache }
+
+/**
+ * The markers to show this frame: [{ id, kind, bearing, text, followed }]. `pp` is the player's position, `props` what the
+ * HUD hands the compass ({ bossActive, chests, openedChestIds }), `cache` an object the caller keeps between frames (start it
+ * empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, mission, shrine, blight, npc, `chest:<n>`.
+ */
+export function markersNow(state: GameState, pp: Flat, props: CompassProps, cache: CompassCache): Mark[] {
+  const out: Mark[] = [];
+  for (const [key, deg] of CARDINALS) out.push({ id: `cardinal:${key}`, kind: 'cardinal', bearing: (deg * Math.PI) / 180, text: t(key) });
+  const goal = followed(state, pp, (cache.goal ??= {}));
+  const dest = (kind: MarkerKind, x: number, z: number, near = HIDE_WITHIN_M[kind] ?? -1) => {
+    const m = Math.round(Math.hypot(x - pp.x, z - pp.z));
+    if (m <= near) return;
+    const on = goal?.kind === kind;
+    out.push({ id: kind, kind, bearing: bearingTo(x, z, pp.x, pp.z), text: on ? t('hud.distance', { m }) : '', followed: on });
+  };
+  const bossPos = props.bossActive && state.getBossPosition ? state.getBossPosition() : null;
+  if (bossPos) dest('boss', bossPos[0], bossPos[2]);
+  const bearings = state.siege?.bearings || [];
+  for (let i = 0; i < bearings.length && i < SIEGE_SLOTS; i++) {
+    if (Number.isFinite(bearings[i])) out.push({ id: `siege:${i}`, kind: 'siege', bearing: bearings[i], text: '' });
+  }
+  if (state.hearthLit === false) dest('hearth', HEARTH_BRAZIER.x, HEARTH_BRAZIER.z);
+  else dest('home', 0, 0);
+  const mission = GameMethods.mission?.mark();
+  if (mission) dest('mission', mission.x, mission.z, mission.hideWithin);
+  const shrine = darkShrine(state, pp, cache);
+  if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
+  const bh = blightHeartSite();
+  dest('blight', bh.x, bh.z);
+  if (goal?.kind === 'npc') dest('npc', goal.x, goal.z);
+  const opened = props.openedChestIds || EMPTY_SET;
+  let chests = 0;
+  for (const c of props.chests || []) {
+    if (chests >= CHEST_SLOTS) break;
+    if (opened.has(c.id)) continue;
+    if (Math.hypot(c.position[0] - pp.x, c.position[2] - pp.z) > CHEST_RANGE_M) continue;
+    out.push({ id: `chest:${chests}`, kind: 'chest', bearing: bearingTo(c.position[0], c.position[2], pp.x, pp.z), text: '' });
+    chests += 1;
+  }
+  return out;
+}

@@ -5,6 +5,7 @@
 // been turned at all; `library` and `works` once their hatches are free; `stone` the places of the works' stone along its two
 // rails. `turns` counts the turns and `from` is the copy the last one turned: each browser moves its own player by them.
 import { RAIL, type Copy } from './plan.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 const FLAGS = ['heard', 'seen', 'turned', 'library', 'works', 'hall', 'keeper', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -61,7 +62,7 @@ export function step(s: TowerStory, event: string, arg?: unknown): TowerStory {
 }
 
 /** The next step's line key by the room the player is in, or null once the mission is done. */
-export function objective(s: TowerStory, room: string | null, copy: Copy): string | null {
+export function objective(s: TowerStory, room: string | null, copy: Copy): Line | null {
   if (s.done) return null;
   if (!s.seen) return 'mission.tower.go.find';
   if (s.keeper) return copy === 'down' ? 'mission.tower.go.treasure' : 'mission.tower.go.turnback';

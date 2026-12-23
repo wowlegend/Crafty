@@ -4,7 +4,7 @@ import { cn } from '../primitives/cn.js';
 
 /** One page of the menu, under the strip of tabs (ui/PanelTabs.jsx). `onBack` draws the way back to the page it was opened
  *  from. A press beside the content does nothing: a page fills the screen, and a near miss must not end it.
- *  @param {{ label: string, testId: string, onClose: () => void, onBack?: () => void, backLabel?: string, className?: string, children?: import('react').ReactNode }} props */
+ *  @param {Omit<import('react').ComponentProps<typeof Modal>, 'className'> & { onBack?: (() => void) | undefined, backLabel?: string, className?: string }} props */
 export function MenuPage({ label, testId, onClose, onBack, backLabel, className, children, ...props }) {
   const t = useT();
   return (

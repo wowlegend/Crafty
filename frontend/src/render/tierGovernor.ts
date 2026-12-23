@@ -36,9 +36,12 @@ const up = (t: Tier): Tier => (t === 'low' ? 'med' : 'high');
 const down = (t: Tier): Tier => (t === 'high' ? 'med' : 'low');
 
 export interface Governor { declines: number; settled: boolean; blockedUntil: Partial<Record<Tier, number>> }
-/** A fresh governor: one per game canvas, for the session. */
-export function createGovernor(): Governor {
-  return { declines: 0, settled: false, blockedUntil: {} };
+/**
+ * A fresh governor: one per game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics
+ * at (quality.js graphicsLostAt), nor past it.
+ */
+export function createGovernor(lostAt: Tier | null = null): Governor {
+  return { declines: 0, settled: false, blockedUntil: lostAt ? { [lostAt]: Infinity } : {} };
 }
 
 /**
@@ -49,7 +52,7 @@ export function governorDecline(g: Governor, cur: Tier, now: number): Tier | nul
   const next = down(cur);
   if (next === cur) return null;
   g.declines += 1;
-  g.blockedUntil[cur] = now + REINCLINE_BLOCK_MS;
+  g.blockedUntil[cur] = Math.max(g.blockedUntil[cur] ?? 0, now + REINCLINE_BLOCK_MS);
   if (g.declines >= SETTLE_AFTER_DECLINES) g.settled = true;
   return next;
 }

@@ -1,6 +1,6 @@
 // The hero's body between one key and the next (src/motion/life.ts), on the model and the moves that ship: its feet hold the ground
 // they stand on, it turns with steps, takes a landing in its knees, and works its hands while its legs run.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -11,13 +11,13 @@ const read = (at) => { const b = readFileSync(new URL(`../../src/${at}`, import.
 const pack = (name) => { const b = gunzipSync(new Uint8Array(read(`motion/packs/${name}.bin`))); return readMotion(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const motion = joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-sword'));
 
-function hero() {
+function hero(moves = motion) {
   const glb = read('render/models/hero-a.glb'), doc = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true))));
   const nodes = doc.nodes.map((n) => { const o = new Object3D(); o.name = n.name ?? ''; o.position.set(...(n.translation ?? [0, 0, 0])); return o; });
   doc.nodes.forEach((n, i) => n.children?.forEach((c) => nodes[i].add(nodes[c])));
   const root = new Object3D();
   for (const n of nodes) if (!n.parent) root.add(n);
-  const body = new LivingBody(root, motion), at = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
+  const body = new LivingBody(root, moves), at = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
   return {
     body, at,
     go(seconds, each = null, dt = 1 / 60) {
@@ -30,6 +30,7 @@ function hero() {
       }
     },
     where: (name) => root.getObjectByName(name).getWorldPosition(new Vector3()),
+    up: (name) => new Vector3(0, 1, 0).transformDirection(root.getObjectByName(name).matrixWorld),
   };
 }
 const FEET = ['foot_L', 'foot_R'];
@@ -66,6 +67,27 @@ it('plants a foot on whatever ground is under it', () => {
   h.at.z = 2; h.at.y = slope(0, 2);
   h.go(1);
   for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(0.09, 1); }
+});
+
+it('lays its soles on the slope it stands on, and keeps them level on a step and beside a wall', () => {
+  const toes = (floor) => {
+    const h = hero();
+    h.at.floor = floor;
+    h.at.z = 2; h.at.y = floor(0, 2) ?? 0;
+    h.go(1);
+    return FEET.map((f) => ({ up: h.up(f), y: h.where(f).y - h.at.y }));
+  };
+  const flat = toes(() => 0), hill = toes((x, z) => (z - 2) * 0.35);
+  for (const i of [0, 1]) expect(flat[i].up.angleTo(hill[i].up), FEET[i]).toBeCloseTo(Math.atan(0.35), 1);
+  for (const none of [toes(() => null), toes((x) => (x > 0 ? Infinity : 0)), toes((x, z) => (z > 2.12 ? 0.5 : 0))]) {
+    for (const i of [0, 1]) expect(none[i].up.angleTo(flat[i].up), FEET[i]).toBeLessThan(0.12);
+  }
+  for (const i of [0, 1]) expect(toes((x) => (x > 0 ? Infinity : 0))[i].y).toBeCloseTo(flat[i].y, 1);
+  // On a ship's deck, two metres over the bed of the bay.
+  const h = hero();
+  Object.assign(h.at, { y: 2, floor: (x, z) => z * 0.35 });
+  h.go(1);
+  FEET.forEach((f, i) => { expect(h.where(f).y - 2, f).toBeCloseTo(flat[i].y, 1); expect(h.up(f).angleTo(flat[i].up), f).toBeLessThan(0.02); });
 });
 
 it('stops on its feet from a run: a braking step, and then not a slide', () => {
@@ -121,6 +143,43 @@ it('casts over running legs, and with its whole body where it stands', () => {
   expect(h.body.clip?.name).toBe('fire');
   h.go(0.8);
   expect(h.body.acting).toBeNull();
+});
+
+it.each(['great', 'hammer', 'spear'])('keeps both fists on a weapon for two hands wherever it goes: %s', (kind) => {
+  const h = hero(joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack(`hero-${kind}`)));
+  let far = 0;
+  const see = () => { far = Math.max(far, h.where('hand_L').distanceTo(h.where('hand_R'))); };
+  h.at.vz = 2; h.go(0.6);
+  h.go(0.6, see);
+  h.at.vz = 7; h.go(1, see);
+  Object.assign(h.at, { ground: false, vy: 12 });
+  h.go(0.7, () => { h.at.vy -= 32 / 60; h.at.y += h.at.vy / 60; see(); });
+  expect(h.body.clip?.name).toBe('air');
+  Object.assign(h.at, { ground: true, vy: 0, y: 0 });
+  h.go(1, see);
+  h.at.vz = 3; h.go(0.03, see);
+  h.at.vz = 0; h.go(0.5, see);
+  expect(h.body.clip?.name).toBe('stop');
+  expect(far).toBeLessThan(0.52);
+  // And lets one go for a spell.
+  h.at.vz = 7; h.go(0.6); h.body.act('fire'); h.go(0.25, see);
+  expect(far).toBeGreaterThan(0.52);
+});
+
+it('never turns an arm or a leg half round about itself from one frame to the next', () => {
+  // A limb's roll was once guessed anew at each frame, and most moves had a frame where one spun: a pop nobody could place.
+  const limbs = /^(arm|fore|thigh|shin)_/, spins = [];
+  for (const f of readdirSync(new URL('../../src/motion/packs/', import.meta.url)).filter((n) => /^(hero|mob-(husk|emberhusk|bonepicker|mossbrute))/.test(n))) {
+    const { joints, clips } = pack(f.replace('.bin', '')), J = joints.length;
+    for (const { name, frames, turns } of clips.values()) joints.forEach((j, k) => {
+      if (limbs.test(j)) for (let i = 1; i < frames; i++) {
+        let d = 0;
+        for (let c = 0; c < 4; c++) d += turns[(i * J + k) * 4 + c] * turns[((i - 1) * J + k) * 4 + c];
+        if (2 * Math.acos(Math.min(1, Math.abs(d))) > 2.6) spins.push(`${f} ${name} ${j} frame ${i}`);
+      }
+    });
+  }
+  expect(spins).toEqual([]);
 });
 
 describe('a move played by name', () => {
