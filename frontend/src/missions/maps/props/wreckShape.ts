@@ -3,7 +3,7 @@
 // middle. Her hull is first a ship standing upright: `a` across her (+ the side that is uppermost now), `b` up from the keel. Pure.
 export const HEEL = 46 * Math.PI / 180;
 /** How deep her keel lies in the sand, and how far to the sea's side of her middle. */
-export const SUNK = 0.8, KEEL_Z = -2.5;
+export const SUNK = 1.0, KEEL_Z = -2.5;
 export const BOW_X = -10.2, STERN_X = 9.4;
 export const HALF_BEAM = 3.45;
 /** Her decks over the keel, and where the after one begins. */

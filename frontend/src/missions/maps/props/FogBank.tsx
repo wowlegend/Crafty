@@ -8,25 +8,36 @@ import { fogPicture } from './pictures.ts';
 
 /** Each ring: how far in from the bank's edge (a share of its radius), how tall and how thick, how fast it drifts, how often its picture goes round. */
 const RINGS = [
-  { at: 1, tall: 30, hide: 0.86, drift: 0.0016, round: 5, lift: 1.08 },
-  { at: 0.86, tall: 40, hide: 0.94, drift: -0.0011, round: 4, lift: 1.0 },
-  { at: 0.72, tall: 50, hide: 0.97, drift: 0.0007, round: 3, lift: 0.93 },
+  { at: 1, tall: 27, hide: 0.84, drift: 0.0016, round: 4, lift: 1.12 },
+  { at: 0.9, tall: 35, hide: 0.93, drift: -0.0011, round: 3, lift: 1.07 },
+  { at: 0.78, tall: 42, hide: 0.97, drift: 0.0007, round: 2, lift: 1.02 },
 ] as const;
 /** Nearer than this to a ring it thins, so the eye goes through it and never sees an edge pass. */
 const NEAR_M = 16;
+const AROUND = 72, UP = 6;
 const white = new THREE.Color(1, 1, 1), at = new THREE.Vector3();
 
 /** A ring's wall, 1 m in radius and 1 tall, leaning out a little as it rises so its top is a brow and not a rim. */
 function wall(round: number) {
-  const n = 72, up = 6, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const n = AROUND, up = UP, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let j = 0; j <= up; j++) for (let i = 0; i <= n; i++) {
-    const a = i / n * Math.PI * 2, v = j / up, r = 1 + 0.05 * Math.sin(v * Math.PI) - 0.1 * v * v + 0.018 * Math.sin(a * 7 + round) * v;
+    const a = i / n * Math.PI * 2, v = j / up, r = 1 + 0.03 * Math.sin(v * Math.PI) - 0.05 * v * v + 0.018 * Math.sin(a * 7 + round) * v;
     pos.push(Math.sin(a) * r, v, Math.cos(a) * r); uv.push(i / n * round, v);
   }
   for (let j = 0; j < up; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; idx.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((n + 1) * (up + 1) * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage));
   return g;
+}
+/** A wall turned edge-on to the eye would show its rim as a line: each upright of it thins as it turns away. `x`, `z`: the eye, in the ring's own radii. */
+function turnAway(shape: THREE.BufferGeometry, x: number, z: number) {
+  const c = shape.getAttribute('color') as THREE.BufferAttribute;
+  for (let i = 0; i <= AROUND; i++) {
+    const a = i / AROUND * Math.PI * 2, s = Math.sin(a), k = Math.cos(a), dx = x - s, dz = z - k, faces = Math.abs(dx * s + dz * k) / (Math.hypot(dx, dz) || 1), v = THREE.MathUtils.smoothstep(faces, 0.06, 0.62);
+    for (let j = 0; j <= UP; j++) c.setW(j * (AROUND + 1) + i, v);
+  }
+  c.needsUpdate = true;
 }
 /** The mist lying on the water: thick under the walls, thinning out to open sea and in to the island. */
 function skirt() {
@@ -43,7 +54,7 @@ export function FogBank({ r, thick }: { r: number; thick: number }) {
   const root = useRef<THREE.Group>(null), k = useRef(thick);
   const made = useMemo(() => {
     const look = (more: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, ...more });
-    return { walls: RINGS.map((q) => { const map = fogPicture().clone(); map.needsUpdate = true; return { shape: wall(q.round), look: look({ map }), map }; }), skirt: skirt(), mist: look({ vertexColors: true }) };
+    return { walls: RINGS.map((q) => { const map = fogPicture().clone(); map.needsUpdate = true; return { shape: wall(q.round), look: look({ map, vertexColors: true }), map }; }), skirt: skirt(), mist: look({ vertexColors: true }) };
   }, []);
   React.useEffect(() => () => { for (const w of made.walls) { w.shape.dispose(); w.look.dispose(); w.map.dispose(); } made.skirt.dispose(); made.mist.dispose(); }, [made]);
   useFrame(({ camera, scene }, delta) => {
@@ -58,6 +69,7 @@ export function FogBank({ r, thick }: { r: number; thick: number }) {
     RINGS.forEach((q, i) => {
       const { look, map } = made.walls[i], tall = q.tall * (0.55 + 0.45 * k.current), gap = Math.abs(off - r * q.at), over = Math.min(1, Math.max(0, (up - tall * 0.7) / (tall * 0.5)));
       map.offset.x = t * q.drift * q.round;
+      turnAway(made.walls[i].shape, (camera.position.x - at.x) / (r * q.at), (camera.position.z - at.z) / (r * q.at));
       // Lifting, it thins from the outside in and rises off the water.
       look.opacity = q.hide * Math.min(1, k.current * (1.5 - i * 0.2)) * Math.max(over, Math.min(1, 0.25 + 0.75 * gap / NEAR_M));
       look.color.copy(haze).multiplyScalar(q.lift);

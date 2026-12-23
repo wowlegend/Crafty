@@ -1,16 +1,16 @@
 // pictures.ts: the few soft pictures the mission's light and air are drawn with, painted once in memory: a tongue of flame, a star of
-// light, a ball of haze, a wall of fog. White, with the shape in the alpha, so each takes the colour it is given.
+// light, a ball of haze, a wall of fog. White or nearly, with the shape in the alpha, so each takes the colour it is given.
 import * as THREE from 'three';
 
 type Shape = (u: number, v: number) => number;
 const made = new Map<string, THREE.DataTexture>();
-function paint(name: string, w: number, h: number, shape: Shape, wrap = false): THREE.DataTexture {
+function paint(name: string, w: number, h: number, shape: Shape, wrap = false, tone: Shape = () => 1): THREE.DataTexture {
   let t = made.get(name);
   if (t) return t;
   const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = (y * w + x) * 4;
-    data[o] = data[o + 1] = data[o + 2] = 255;
+    data[o] = data[o + 1] = data[o + 2] = Math.round(255 * Math.min(1, tone((x + 0.5) / w, (y + 0.5) / h)));
     data[o + 3] = Math.round(255 * Math.min(1, Math.max(0, shape((x + 0.5) / w, (y + 0.5) / h))));
   }
   t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
@@ -49,11 +49,9 @@ export const glintPicture = () => paint('glint', 64, 64, (u, v) => {
   const x = Math.abs(u - 0.5) * 2, y = Math.abs(v - 0.5) * 2, ray = (a: number, b: number) => Math.max(0, 1 - a) ** 2.2 * Math.exp(-((b / (0.055 * (1 - a) + 0.012)) ** 2));
   return ray(x, y) + ray(y, x) + 1.1 * Math.max(0, 1 - Math.hypot(x, y) * 3.2) ** 2;
 });
-/** A bank of fog seen from the side, joined round: billows with a ragged top, thinning to nothing at the water and above. */
+/** A bank of fog seen from the side, joined round: billows heaped on each other, lit on their tops, thinning to nothing at the water and above. */
 export const fogPicture = () => {
-  const n = field(11), m = field(29);
-  return paint('fog', 512, 128, (u, v) => {
-    const top = 0.44 + 0.5 * n(u, 0.4, 8, 3), body = 0.55 + 0.75 * (m(u, v * 1.1, 8, 4) - 0.32);
-    return ease(top + 0.06, top - 0.3, v) * ease(0, 0.13, v) * Math.min(1, body);
-  }, true);
+  const n = field(11), m = field(29), top = (u: number) => 0.34 + 0.62 * n(u, 0.4, 6, 3) ** 1.15;
+  return paint('fog', 512, 128, (u, v) => ease(top(u) + 0.05, top(u) - 0.24, v) * ease(0, 0.12, v) * Math.min(1, 0.62 + 0.9 * (m(u, v * 1.1, 8, 4) - 0.3)), true,
+    (u, v) => 0.8 + 0.14 * ease(0.1, 0.9, v / top(u)) + 0.22 * (m(u, v * 1.1 - 0.05, 8, 4) - m(u, v * 1.1 + 0.05, 8, 4)) + 0.1 * n(u, v, 8, 4));
 };

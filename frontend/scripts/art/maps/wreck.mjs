@@ -188,7 +188,7 @@ export function wreck() {
   // ---- beside her, only while she is whole: powder
   for (const [x, z, r, h, rx, ry, rz, y] of [[-1.45, -4.15, 0.36, 0.86, 0.04, 0.5, 0, -0.3], [-0.62, -4.4, 0.36, 0.86, 0, 2, 0.05, -0.32], [0.24, -4.2, 0.36, 0.86, -0.04, 4, 0, -0.3], [-1.0, -4.28, 0.34, 0.8, 0, 1, 0, 0.55], [1.5, -3.9, 0.34, 0.82, -1.5, 0.35, 0, 0.02]]) {
     const at = move(x, y, z, rx, ry, rz); barrel(plug, at, r, h);
-    plug.add(lathe([[r * 1.012, h * 0.4], [r * 1.018, h * 0.42], [r * 1.018, h * 0.6], [r * 1.012, h * 0.62]], stuff('paint', '#c8331f'), { sides: 14 }), at);
+    plug.add(lathe([[r * 1.0, h * 0.385], [r * 1.035, h * 0.4], [r * 1.045, h * 0.5], [r * 1.035, h * 0.6], [r * 1.0, h * 0.615]], stuff('paint', '#c8331f'), { sides: 14 }), at);
   }
   plug.add(tube([v3(-1.0, 1.33, -4.3), v3(-0.9, 1.5, -4.36), v3(-0.72, 1.46, -4.5), v3(-0.5, 0.9, -4.86), v3(0.2, 0.05, -5.0), v3(1.1, -0.2, -5.3), v3(2.2, -0.26, -5.1)], 0.022, rope, { sides: 5 }));
   // ---- and after: boards thrown about, and soot on what is left
