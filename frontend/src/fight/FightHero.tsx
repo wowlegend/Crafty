@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { materialOf, sizeOf } from '../audio/bodies.ts';
+import { sizeOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -25,6 +25,7 @@ import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { dragonFoe } from './dragonFoe.ts';
 import { Effects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
@@ -75,7 +76,10 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       if (!on) return;
       moving.current = new HeroLife(hero.root, kit.motion, playerFight.bend);
       playerFight.kit = kit;
-      playerFight.books = damageBy(body, wallAt);
+      const books = damageBy(body, wallAt);
+      playerFight.books = books;
+      dragonFoe.hurt = books.dragon;
+      if (!playerFight.greats.includes(dragonFoe)) playerFight.greats.push(dragonFoe);
       playerFight.me.answers = kit.moves;
       playerFight.me.move = null;
     }, (e: unknown) => console.warn('[fight] no moves', e));
@@ -91,7 +95,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me;
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
-    hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
+    hear.contact({ kind, force }, mine ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
   }), [fx]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.

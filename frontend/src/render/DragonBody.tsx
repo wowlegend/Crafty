@@ -7,7 +7,9 @@ import { MobRealMaterial } from './MobRealMaterial.tsx';
 import { dragonEdge } from './characterStyle.ts';
 import { skyLevel } from './skyLight.ts';
 import { drawAs, foldFar } from './characterInstance.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { dragonFoe } from '../fight/dragonFoe.ts';
+import { bonesOf } from '../fight/bend.ts';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.ts';
@@ -18,7 +20,7 @@ import { useShadersBuilt } from './useShadersBuilt.ts';
 // BossEntity's group in place of the box body; the group still flies, turns and pitches it. Its pose is read each frame from
 // the fight's record (render/dragonPose.js) and played in two layers (render/dragonInstance.js). Its scales, plates and wings
 // are baked maps on the realistic material (render/MobRealMaterial.jsx), with the phase's edge light on the rim (characterStyle.js
-// dragonEdge: brighter while it is downed); a hit flashes it. What burns inside it, the eyes and the fire between its plates,
+// dragonEdge: brighter while it is downed). What burns inside it, the eyes and the fire between its plates,
 // is a mesh of its own, unlit in its painted colours: as a windup closes it climbs to the danger red BossEntity's glowHead
 // gives. A lazy chunk with three's GLTFLoader (render/dragonModel.js loads both).
 //
@@ -35,13 +37,13 @@ const LIT_BY_ITSELF = 0.14;
 /** What the fight writes for the fire inside it: how it should burn. */
 interface Burning { color: THREE.Color; emissive: THREE.Color; emissiveIntensity: number }
 interface DragonBodyProps {
-  gltf: GLTF; flashing: boolean; edgeColor: THREE.ColorRepresentation; bossPhase: number; glowIntensity: number;
+  gltf: GLTF; edgeColor: THREE.ColorRepresentation; bossPhase: number; glowIntensity: number;
   headMatRef: RefObject<Burning | null>;
   /** How far into a held tell the lookbook shows it. */
   holdRamp: number; onReady?: () => void;
 }
 
-export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady }: DragonBodyProps) => {
+export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady }: DragonBodyProps) => {
   const inst = useMemo(() => {
     const i = makeDragonInstance(gltf);
     // The meshes are drawn below as JSX so they can wear their materials; their bones stay in the copied tree.
@@ -61,6 +63,8 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
   const built = useShadersBuilt(rootRef, inst, onReady, gltf);
   const mem = useMemo(makeDragonMemory, []);
   const pose = useMemo(makeDragonPose, []);
+  const bones = useMemo(() => bonesOf(inst.root), [inst]);
+  useEffect(() => { dragonFoe.wear(inst.root); return () => dragonFoe.wear(null); }, [inst]);
 
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
@@ -77,7 +81,6 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
       if (!rim) continue;
       rim.uRimStrength.value = strength;
       rim.uRimColor.value.set(edgeColor);
-      rim.uFlash.value = flashing ? 0.55 : 0;
       material.envMapIntensity = Math.max(0.35, skyLevel.value) * SKY;
     }
     if (fire.current) {
@@ -90,7 +93,11 @@ export const DragonBody = React.memo(({ gltf, flashing, edgeColor, bossPhase, gl
       return;
     }
     root.getWorldPosition(_at);
-    stepDragonBody(inst, dt, dragonPose(bossCombat, mem, now, _at.x, _at.y, _at.z, dt, pose));
+    dragonFoe.lift();
+    // A blade in it holds its body, and nobody else's.
+    const held = performance.now() < dragonFoe.heldUntil;
+    if (!held) stepDragonBody(inst, dt, dragonPose(bossCombat, mem, now, _at.x, _at.y, _at.z, dt, pose));
+    dragonFoe.lay(bones, held ? dt * 0.03 : dt, realDelta(frameDelta));
   });
 
   return (
