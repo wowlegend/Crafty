@@ -1,0 +1,7 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (30 s played in 10 s) {"weapon":"Gravecleaver"} {"steps":910,"swings":15,"casts":9,"dodges":5,"roars":1,"jumps":2,"metres":149}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":64,"at":"9","left":17} {"steps":43,"metres":8}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":300,"metres":54}
+ok   powers (179 s played in 34 s) {"casts":4,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3} {"steps":5431,"casts":5,"metres":21}
+STOP watchtower (26 s played in 7 s) {} {"steps":789,"jumps":7,"metres":71}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-2,53,-5.4],"health":"34/265","alive":true,"level":4,"coins":108,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.9 m","zombie 3.2 m","emberhusk 3.5 m","zombie 3.6 m"],"panel":[]}
