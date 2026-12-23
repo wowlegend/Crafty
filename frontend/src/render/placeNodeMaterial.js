@@ -1,19 +1,29 @@
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  Fn, attribute, varying, uniform, vec2, vec3, vec4, float, sin, fract, floor, dot, mix, max, min, clamp, smoothstep, abs,
-  cross, sign, normalize, positionGeometry, positionLocal, positionView, normalLocal, normalView, modelWorldMatrix,
-  cameraPosition, faceDirection, dFdx, dFdy, time, step,
+  Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, fract, floor, dot, mix, max, min, clamp, smoothstep, abs,
+  cross, normalize, sign, select, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
+  cameraPosition, dFdx, dFdy, time, step,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { HazedStandardNodeMaterial, landGradeNode, cloudShadeNode } from './landNodes.js';
+import { landGradeNode, cloudShadeNode } from './landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef, moodRef } from './mood.js';
 import { windAt } from './windNode.js';
 import { hearthGlowRef } from './hearthGlow.js';
+import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
 
-// The built places' look (the landmarks and the Hearth; scripts/art/placekit.py paints the models). The vertex colour
-// holds the paint and the baked shade; this adds what a vertex every half metre cannot: the brush's patches and grain, so
-// a wall is never flat up close; moss, snow or sand on what faces up, by the land it stands in; a soft unevenness in the
-// light; the glow of what gives light, by night or once relit; and the wind in cloth and leaves. WebGPU only
-// (render/webgpuRenderer.js installs it).
+// The built places' look (the landmarks and the Hearth; scripts/art/placekit.py makes the models). The vertex colour holds
+// the paint and the baked shade, and says which photographed surface (render/placeSurfaces.ts) a part is made of; the
+// photograph brings the grain of the wood, the pores of the plaster, the pits of the stone, and the light they catch.
+// Moss, snow or sand lies on what faces up, by the land it stands in; what gives light glows by night or once relit; and
+// the wind moves cloth and leaves. WebGPU only (render/webgpuRenderer.js installs it).
+
+// How each surface is laid, by LAYER: metres to a tile, how deep its relief, its mean roughness, how much of the photo shows.
+const LAID = [
+  [1.15, 1.0, 0.72, 0.85], [2.2, 0.9, 0.86, 0.8], [1.5, 0.85, 0.84, 0.9], [5.2, 1.0, 0.86, 0.95],
+  [1.1, 1.3, 0.92, 1.0], [0.5, 1.0, 0.95, 0.7], [0.9, 0.7, 0.5, 0.85], [1.2, 1.1, 0.95, 1.0],
+  [1.5, 1.1, 0.9, 1.0], [0.85, 1.1, 0.7, 0.9], ...Array.from({ length: 6 }, () => [4, 0, 0.8, 0]),
+];
+const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3;
 
 const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 const noise3 = Fn(([p]) => {
@@ -31,7 +41,6 @@ const SAND = new THREE.Color('#E2C48C');
 const LAMP = new THREE.Color('#FFB052');
 const FIRE = new THREE.Color('#FFA23C');
 
-const skyHorizon = uniform(new THREE.Color()).onFrameUpdate((_, n) => { n.value.copy(skyFrameRef.current.skyHorizon); });
 const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
 const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
 const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
@@ -52,6 +61,7 @@ const ownColour = (name, fallback) => uniform(new THREE.Color(fallback)).onObjec
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
 export function createPlaceNodeMaterial({ fading = false, lamps = false, side = THREE.FrontSide } = {}) {
+  const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
   const snow = own('snow', 0);
@@ -81,34 +91,104 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
   const local = vec3(push.x.mul(c).sub(push.z.mul(s)), push.y.add(floats), push.x.mul(s).add(push.z.mul(c)));
 
   const far = varying(positionView.z.negate(), 'vFar');
+  const surfaceId = varying(attribute('fx', 'vec4').x.mul(255), 'vSurface').add(0.5).floor();
+  const stone = surfaceId.div(16).floor().div(15);
+  const layer = surfaceId.mod(16);
+  const laid = uniformArray(LAID.map((v) => new THREE.Vector4(...v)), 'vec4');
+  const at = varying(laidAt ? attribute('loc', 'vec3') : positionGeometry, 'vLaid');
+
+  const photo = texture(placeSurfaces.color), relief = texture(placeSurfaces.relief);
+  onPlaceSurfaces(() => { photo.value = placeSurfaces.color; relief.value = placeSurfaces.relief; });
+
+  /** The surface's own colour over its mean, the way its relief turns the normal (view space) and its roughness, once a pixel. */
+  const look = Fn(() => {
+    const p = at.toVar();
+    const px = dFdx(p).toVar(), py = dFdy(p).toVar();
+    const n = normalize(normalViewGeometry).toVar();
+    const vx = dFdx(positionView).toVar(), vy = dFdy(positionView).toVar();
+    // Which way each metre of the photograph runs over the surface as it is seen (Mikkelsen's surface gradient).
+    const r1 = cross(vy, n).toVar(), r2 = cross(n, vx).toVar();
+    const det = dot(vx, r1).toVar();
+    const inv = sign(det).div(max(abs(det), 1e-9)).toVar();
+    const along = (a, b) => r1.mul(a).add(r2.mul(b)).mul(inv);
+    const gx = along(px.x, py.x).toVar(), gy = along(px.y, py.y).toVar(), gz = along(px.z, py.z).toVar();
+    // The two axes that see it best share it, sharply.
+    const facet = laidAt ? cross(px, py) : varying(normalGeometry, 'vOwnNormal');
+    const way = abs(normalize(facet.add(vec3(0, 0, 1e-6)))).toVar();
+    const least = min(way.x, min(way.y, way.z));
+    const w = max(way.sub(least), 0).pow(4).toVar();
+    w.divAssign(max(w.x.add(w.y).add(w.z), 1e-5));
+    // First: x or else y; second: z or else y. One of the three always has no weight.
+    const xFirst = select(w.x.greaterThan(0), float(1), float(0)).toVar();
+    const zSecond = select(w.z.greaterThan(0), float(1), float(0)).toVar();
+    const wa = mix(w.y, w.x, xFirst).toVar();
+    const wb = float(1).sub(wa).toVar();
+    const bend = vec3(0).toVar(), tone = vec3(0).toVar(), rough = float(0).toVar();
+    const lay = (id, tile, amount) => {
+      const read = (u, v, gu, gv, dux, duy, dvx, dvy, weight) => {
+        const uv = vec2(u, v).div(tile), ddx = vec2(dux, dvx).div(tile), ddy = vec2(duy, dvy).div(tile);
+        const r = relief.sample(uv).depth(id).grad(ddx, ddy).toVar();
+        tone.addAssign(photo.sample(uv).depth(id).grad(ddx, ddy).rgb.mul(2).mul(weight));
+        rough.addAssign(r.z.mul(weight));
+        bend.addAssign(gu.mul(r.x.mul(2).sub(1)).sub(gv.mul(r.y.mul(2).sub(1))).mul(weight).mul(amount));
+      };
+      If(wa.greaterThan(0.004), () => {
+        // Seen along x: (z, y); along y: (x, z).
+        const k = xFirst.greaterThan(0.5);
+        const pick = (a, b) => select(k, a, b);
+        read(pick(p.z, p.x), pick(p.y, p.z), pick(gz, gx), pick(gy, gz), pick(px.z, px.x), pick(py.z, py.x), pick(px.y, px.z), pick(py.y, py.z), wa);
+      });
+      If(wb.greaterThan(0.004), () => {
+        // Along z: (x, y), x the grain; along y where x had the first.
+        const k = zSecond.greaterThan(0.5);
+        const pick = (a, b) => select(k, a, b);
+        read(p.x, pick(p.y, p.z), gx, pick(gy, gz), px.x, py.x, pick(px.y, px.z), pick(py.y, py.z), wb);
+      });
+    };
+    const own = laid.element(int(layer)).toVar();
+    const shows = own.w.greaterThan(0);
+    If(shows, () => { lay(int(layer), own.x, own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
+    const colour = mix(vec3(1), tone, own.w).toVar();
+    const glint = mix(own.z, clamp(own.z.add(rough.sub(0.6).mul(0.5)), 0.2, 1), own.w).toVar();
+    // Great stone is broad cracks and beds from afar; close to, its own grain opens.
+    if (!laidAt) {
+      If(layer.equal(CLIFF).and(far.lessThan(70)), () => {
+        const close = float(1).sub(smoothstep(35, 70, far));
+        tone.assign(vec3(0)); rough.assign(0);
+        const before = bend.toVar();
+        bend.assign(vec3(0));
+        lay(int(ROCK), float(1.7), float(0.8));
+        colour.mulAssign(mix(vec3(1), tone, close.mul(0.75)));
+        bend.assign(before.add(bend.mul(close)));
+      });
+    }
+    return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
+  })();
 
   const surface = Fn(() => {
     const p = rest;
     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
     const mid = float(1).sub(smoothstep(160, 420, far)).toVar();
-    const stone = fx.x;
     const glow = fx.y;
     const broad = noise3(p.mul(0.33)).toVar();
     const brush = noise3(p.mul(vec3(1.5, 0.9, 1.5)).add(broad.mul(1.5))).mul(mid).toVar();
-    const grain = noise3(p.mul(5.5)).mul(near).toVar();
-    const col = paint.rgb.mul(paint.rgb).toVar();
-    // Patches: value and a lean toward warm or cool, wide ones and brush-wide ones.
-    const v = broad.mul(0.12).add(brush.mul(0.11)).add(grain.mul(0.07));
-    col.mulAssign(v.add(1));
-    col.mulAssign(mix(vec3(1), vec3(1.06, 1.0, 0.9), clamp(broad.add(brush.mul(0.5)), 0, 1)));
-    col.mulAssign(mix(vec3(1), vec3(0.92, 0.99, 1.07), clamp(broad.negate().sub(brush.mul(0.4)), 0, 1)));
-    // Rain has drawn dark and pale down the old stone.
+    const col = paint.rgb.mul(paint.rgb).mul(look.element(0)).toVar();
+    // Weather: broad patches lean warm or cool, and rain has drawn dark down the old stone.
+    col.mulAssign(broad.mul(0.1).add(brush.mul(0.05)).add(1));
+    col.mulAssign(mix(vec3(1), vec3(1.05, 1.0, 0.92), clamp(broad, 0, 1)));
+    col.mulAssign(mix(vec3(1), vec3(0.94, 0.99, 1.05), clamp(broad.negate(), 0, 1)));
     const run = noise3(vec3(p.x.mul(1.1), p.y.mul(0.12), p.z.mul(1.1)).add(7)).mul(mid);
-    col.mulAssign(float(1).sub(smoothstep(0.1, 0.7, run).mul(0.2).mul(stone).mul(float(1).sub(abs(up)))));
-    // Lichen: pale and ochre spots, close to.
-    const spot = smoothstep(0.42, 0.62, noise3(p.mul(2.3).add(31))).mul(mid).mul(stone);
-    col.assign(mix(col, vec3(0.62, 0.58, 0.38), spot.mul(0.22)));
-    // MOSS on what faces up and in the damp near the ground; its edge is the brush's.
-    const edge = broad.mul(0.55).add(brush.mul(0.4)).add(grain.mul(0.18));
-    const damp = float(1).sub(smoothstep(0.4, 7, height));
-    const m = smoothstep(0.4, 0.78, up.mul(0.56).add(damp.mul(0.36)).add(edge.mul(0.8)).add(mossAmount.sub(1).mul(0.35))).mul(stone).mul(min(mossAmount, 1));
-    const green = mix(moss.mul(vec3(0.55, 0.74, 0.7)), moss.mul(vec3(1.12, 1.08, 0.9)), smoothstep(-0.6, 0.7, brush.add(grain.mul(0.6)))).mul(mix(vec3(0.62, 0.78, 0.72), vec3(1), paint.a));
-    col.assign(mix(col, green, m.mul(0.88)));
+    col.mulAssign(float(1).sub(smoothstep(0.1, 0.7, run).mul(0.25).mul(stone).mul(float(1).sub(abs(up)))));
+    // MOSS on what faces up and in the damp near the ground, thickest in the stone's own hollows.
+    const lum = dot(look.element(0), vec3(0.33));
+    const edge = broad.mul(0.55).add(brush.mul(0.35)).add(float(1).sub(lum).mul(0.45).mul(near));
+    const damp = float(1).sub(smoothstep(0.2, laidAt ? 1.2 : 7, height));
+    const m = smoothstep(0.45, 0.7, up.mul(0.56).add(damp.mul(0.34)).add(edge.mul(0.7)).add(mossAmount.sub(1).mul(0.4))).mul(stone).mul(min(mossAmount, 1)).toVar();
+    If(m.greaterThan(0.01), () => {
+      const tuft = photo.sample(p.xz.add(p.y.mul(0.7)).div(1.3)).depth(int(MOSS)).rgb.mul(2);
+      const green = moss.mul(mix(vec3(1), tuft, mix(float(0.35), float(1), near))).mul(mix(vec3(0.6, 0.74, 0.7), vec3(1), paint.a));
+      col.assign(mix(col, green, m.mul(0.92)));
+    });
     // SAND in every lap, SNOW on every ledge.
     const lap = smoothstep(0.5, 0.72, up.add(edge.mul(0.3)).add(damp.mul(0.25)));
     col.assign(mix(col, vec3(SAND.r, SAND.g, SAND.b).mul(brush.mul(0.12).add(0.95)), lap.mul(sand).mul(0.85)));
@@ -143,30 +223,14 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
     return e;
   })();
 
-  // The hand's unevenness: the patches push the normal about a little, so light breaks over a wall as over plaster.
-  const bumped = Fn(() => {
-    const p = rest;
-    const near = float(1).sub(smoothstep(18, 60, far));
-    const mid = float(1).sub(smoothstep(90, 260, far));
-    const h = noise3(p.mul(1.7).add(3)).mul(0.055).mul(mid).add(noise3(p.mul(6.1)).mul(0.012).mul(near)).mul(fx.x.mul(0.75).add(0.25)).toVar();
-    const dpx = dFdx(positionView).toVar();
-    const dpy = dFdy(positionView).toVar();
-    const hx = dFdx(h).toVar();
-    const hy = dFdy(h).toVar();
-    const n = normalize(normalView).toVar();
-    const r1 = cross(dpy, n);
-    const r2 = cross(n, dpx);
-    const det = dot(dpx, r1).mul(faceDirection);
-    const grad = sign(det).mul(hx.mul(r1).add(hy.mul(r2)));
-    return normalize(abs(det).mul(n).sub(grad));
-  })();
-
-  const material = new HazedStandardNodeMaterial({ roughness: 0.94, metalness: 0, side, vertexColors: false }, skyHorizon);
+  const material = new MeshStandardNodeMaterial({ side, vertexColors: false });
   material.positionNode = positionLocal.add(local);
   material.colorNode = vec4(surface, 1);
   material.emissiveNode = glowing;
-  material.normalNode = bumped;
-  material.aoNode = mix(float(0.78), float(1), paint.a);
+  material.normalNode = look.element(1);
+  material.roughnessNode = look.element(2).x;
+  material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
+  material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir, time, cover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
   if (fading) {

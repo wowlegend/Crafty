@@ -72,7 +72,7 @@ function fall(l, x, y, z, nx, ny, nz) {
 export function mergeVillage(parts, lights, fire) {
   let n = 0, m = 0;
   for (const { geometry: g } of parts) { n += g.getAttribute('position').count; m += g.index.count; }
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), L = new Float32Array(n * 2);
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), L = new Float32Array(n * 2), A = new Float32Array(n * 3);
   const I = new Uint32Array(m);
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
@@ -94,6 +94,7 @@ export function mergeVillage(parts, lights, fire) {
     }
     C.set(g.getAttribute('color').array, o * 4);
     F.set(g.getAttribute('fx').array, o * 4);
+    A.set((g.getAttribute('loc') || p).array, o * 3);
     for (let i = 0; i < g.index.count; i++) I[io + i] = g.index.array[i] + o;
     o += p.count; io += g.index.count;
   }
@@ -103,6 +104,7 @@ export function mergeVillage(parts, lights, fire) {
   out.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
   out.setAttribute('fx', new THREE.BufferAttribute(F, 4, true));
   out.setAttribute('lamp', new THREE.BufferAttribute(L, 2));
+  out.setAttribute('loc', new THREE.BufferAttribute(A, 3));
   out.setIndex(new THREE.BufferAttribute(I, 1));
   out.computeBoundingSphere();
   return out;

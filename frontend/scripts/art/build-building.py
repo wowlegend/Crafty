@@ -26,29 +26,30 @@ pk = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pk)
 Kit, Mat, rot, rnd, n3, smooth = pk.Kit, pk.Mat, pk.rot, pk.rnd, pk.n3, pk.smooth
 
-TIMBER = Mat('#9C6E46', '#61422B', '#B5834F', drift=0.55, patch=(0.5, 0.7))
-DARK = Mat('#6E4A31', '#3F2A1E', '#835A38', drift=0.45, patch=(0.5, 0.7))
-PLANK = Mat('#BE9059', '#7C5735', '#CDA36A', drift=0.7, patch=(0.4, 0.7))
-PLASTER = Mat('#F0E6CF', '#CDBFA4', '#F2DDB4', drift=0.2, patch=(1.1, 0.7))
-STONE = Mat('#B4AB9C', '#6F6A66', '#C4AE8C', drift=0.95, patch=(0.5, 0.6), stone=0.55)
-FLAG = Mat('#D9CDB6', '#A69A88', '#E0C9A0', drift=0.9, patch=(0.7, 0.6), stone=0.16)
-BED = Mat('#B5A585', '#8A7D62', '#9FA268', drift=0.0, patch=(0.8, 0.9), stone=0.6)
-THATCH = Mat('#CDB07A', '#856940', '#DDC792', drift=0.75, patch=(0.3, 0.9))
-CLAY = Mat('#CB6B47', '#873B30', '#DD8A58', drift=0.95, patch=(0.6, 0.5))
-SHINGLE = Mat('#B5553F', '#6E3127', '#CE7A54', drift=1.0, patch=(0.5, 0.6))
-TEAL = Mat('#4F8A8C', '#2B5360', '#6FA59B', drift=0.95, patch=(0.6, 0.5))
-SLATE = Mat('#6F7F8E', '#3F4C5E', '#8C9AA0', drift=0.95, patch=(0.6, 0.5))
-PAINT = Mat('#3F8A86', '#27595E', '#5BA397', drift=0.3, patch=(0.4, 0.5))
-IRON = Mat('#5A5A64', '#2C2D36', '#6E6258', drift=0.4, patch=(0.4, 0.6))
-CLOTH = Mat('#E46A2F', '#B5432A', '#F28C48', drift=0.25, patch=(0.6, 0.4), wind=0.0001)
-CREAM = Mat('#F6EAD0', '#D3C09B', drift=0.2, patch=(0.6, 0.4), wind=0.0001)
-BLUE = Mat('#3F8F9A', '#2A6170', '#6CB3B2', drift=0.2, patch=(0.6, 0.4), wind=0.0001)
+TIMBER = Mat('#9C6E46', '#61422B', '#B5834F', drift=0.55, patch=(0.5, 0.7), skin='wood')
+DARK = Mat('#6E4A31', '#3F2A1E', '#835A38', drift=0.45, patch=(0.5, 0.7), skin='dark')
+PLANK = Mat('#BE9059', '#7C5735', '#CDA36A', drift=0.7, patch=(0.4, 0.7), skin='wood')
+PLASTER = Mat('#F0E6CF', '#CDBFA4', '#F2DDB4', drift=0.2, patch=(1.1, 0.7), skin='plaster')
+STONE = Mat('#B4AB9C', '#6F6A66', '#C4AE8C', drift=0.95, patch=(0.5, 0.6), stone=0.55, skin='rock')
+FLAG = Mat('#D9CDB6', '#A69A88', '#E0C9A0', drift=0.9, patch=(0.7, 0.6), stone=0.16, skin='rock')
+BED = Mat('#B5A585', '#8A7D62', '#9FA268', drift=0.0, patch=(0.8, 0.9), stone=0.6, skin='gravel')
+THATCH = Mat('#CDB07A', '#856940', '#DDC792', drift=0.75, patch=(0.3, 0.9), skin='bark')
+CLAY = Mat('#CB6B47', '#873B30', '#DD8A58', drift=0.95, patch=(0.6, 0.5), skin='dark')
+SHINGLE = Mat('#B5553F', '#6E3127', '#CE7A54', drift=1.0, patch=(0.5, 0.6), skin='dark')
+TEAL = Mat('#4F8A8C', '#2B5360', '#6FA59B', drift=0.95, patch=(0.6, 0.5), skin='dark')
+SLATE = Mat('#6F7F8E', '#3F4C5E', '#8C9AA0', drift=0.95, patch=(0.6, 0.5), skin='rock')
+PAINT = Mat('#3F8A86', '#27595E', '#5BA397', drift=0.3, patch=(0.4, 0.5), skin='wood')
+GOLD = Mat('#D8A33E', '#8C6424', skin='iron')
+IRON = Mat('#5A5A64', '#2C2D36', '#6E6258', drift=0.4, patch=(0.4, 0.6), skin='iron')
+CLOTH = Mat('#E46A2F', '#B5432A', '#F28C48', drift=0.25, patch=(0.6, 0.4), wind=0.0001, skin='cloth')
+CREAM = Mat('#F6EAD0', '#D3C09B', drift=0.2, patch=(0.6, 0.4), wind=0.0001, skin='cloth')
+BLUE = Mat('#3F8F9A', '#2A6170', '#6CB3B2', drift=0.2, patch=(0.6, 0.4), wind=0.0001, skin='cloth')
 PANE = Mat('#FFC46A', '#FFA64A', drift=0.15, patch=(0.5, 0.5), glow=0.85, when=pk.NIGHT)
 COALS = Mat('#FF7A2A', '#E8401C', '#FFC04A', drift=0.6, patch=(0.16, 1.0), glow=0.9, when=pk.ALWAYS)
 BRANDS = Mat('#FF7A2A', '#E8401C', '#FFC04A', drift=0.6, patch=(0.16, 1.0), glow=0.9, when=pk.HEARTH)
-SOOT = Mat('#3A322E', '#1C1816', drift=0.4)
+SOOT = Mat('#3A322E', '#1C1816', drift=0.4, skin='rock')
 LEAF = Mat('#7FA648', '#48743B', '#A5C158', drift=0.7, patch=(0.3, 0.9), wind=0.12)
-CANVAS = Mat('#D9C49A', '#A58B62', drift=0.4, patch=(0.4, 0.6))
+CANVAS = Mat('#D9C49A', '#A58B62', drift=0.4, patch=(0.4, 0.6), skin='cloth')
 WATER = Mat('#5FA3A8', '#3A7480', drift=0.1)
 PETALS = [Mat(c, d, drift=0.4, patch=(0.2, 0.4), wind=0.16) for c, d in (('#F2A23C', '#D9742C'), ('#E8556D', '#B93A5C'), ('#F6EED8', '#D9CBA8'), ('#9C7BD6', '#6D52AE'))]
 MARK = Mat('#FFB65C', '#FF9A3C', glow=0.8, when=pk.NIGHT)
@@ -114,7 +115,7 @@ def roof(k, L, half, z0, z1, mat, rows=9, tile=0.42, over=0.55, sag=0.16, lift=0
                         for j in range(3):
                             F.append((i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j))
                     m0 = len(k.parts)
-                    k.add(V, F, mat, 0.32 + 0.4 * (r % 2) + 0.2 * rnd(r, s), crease=42)
+                    k.add(V, F, mat, 0.32 + 0.4 * (r % 2) + 0.2 * rnd(r, s), crease=42, loc=[(j * 0.32, i * 0.36, 0) for i in range(n + 1) for j in range(4)])
                 continue
             for r in range(rows):
                 v0, v1 = r / rows, (r + 1.35) / rows
@@ -133,7 +134,7 @@ def roof(k, L, half, z0, z1, mat, rows=9, tile=0.42, over=0.55, sag=0.16, lift=0
                     p = [surf(a, v0, 0.02), surf(b, v0, 0.02), surf(b, e, up), surf((a + b) / 2, min(1.035, e + 0.018), up), surf(a, e, up)]
                     q = [(p[2][0], p[2][1] - 0.01, p[2][2] - thick), (p[3][0], p[3][1] - 0.01, p[3][2] - thick), (p[4][0], p[4][1] - 0.01, p[4][2] - thick)]
                     V = [(c[0], flip * c[1], c[2]) for c in p + q]
-                    k.add(V, [(0, 4, 3, 2, 1), (2, 3, 6, 5), (3, 4, 7, 6)], mat, crease=20)
+                    k.add(V, [(0, 4, 3, 2, 1), (2, 3, 6, 5), (3, 4, 7, 6)], mat, crease=20, grain=np.subtract(V[4], V[0]))
     # The ridge: a sagging log, its ends lifting past the gables.
     path = []
     for i in range(11):
@@ -239,7 +240,7 @@ def door(k, x, y, z, facing=0, w=1.15, h=2.05, mat=PAINT, lantern=True):
             k.box((u * w / 2, -0.12, z + top / 2), (w / n * 0.96, 0.09, top), mat, bevel=0.015)
         for dz in (0.45, 1.45):
             k.box((0, -0.18, z + dz), (w * 0.86, 0.04, 0.1), IRON, bevel=0.012)
-        k.ball((w * 0.3, -0.22, z + 1.0), 0.06, Mat('#D8A33E', '#8C6424'), sub=1)
+        k.ball((w * 0.3, -0.22, z + 1.0), 0.06, GOLD, sub=1)
         for s in (-1, 1):
             k.box((s * (w / 2 + 0.1), -0.16, z + (h - w / 2) / 2), (0.24, 0.26, h - w / 2 + 0.05), DARK, bevel=0.04, wonk=0.012)
         r = w / 2 + 0.1
@@ -331,7 +332,7 @@ def lodge(k):
             y0, y1 = -hy - 0.1 - r * 0.5, -hy - 0.1 - (r + 1.3) * 0.5
             zz = lambda y: 3.22 + (y + hy) * 0.34 + 0.35 * (abs(x) / (hx + 0.7)) ** 4
             up = 0.07 + 0.05 * rnd(r, i, 5)
-            k.add([(x, y0, zz(y0)), (x + w * 0.97, y0, zz(y0)), (x + w * 0.97, y1, zz(y1) + up), (x, y1, zz(y1) + up), (x + w * 0.97, y1, zz(y1) - 0.04), (x, y1, zz(y1) - 0.04)], [(0, 3, 2, 1), (3, 5, 4, 2)], CLAY, crease=20)
+            k.add([(x, y0, zz(y0)), (x + w * 0.97, y0, zz(y0)), (x + w * 0.97, y1, zz(y1) + up), (x, y1, zz(y1) + up), (x + w * 0.97, y1, zz(y1) - 0.04), (x, y1, zz(y1) - 0.04)], [(0, 3, 2, 1), (3, 5, 4, 2)], CLAY, crease=20, grain=(0, y1 - y0, zz(y1) - zz(y0)))
             x += w
             i += 1
     k.sheet(lambda u, v: ((u - 0.5) * 2 * (hx + 0.7), -hy - 0.05 - (1 - v) * 2.15, 3.17 - (1 - v) * 0.73 + 0.35 * abs(2 * u - 1) ** 4), 8, 1, DARK, thick=0.07)
@@ -352,7 +353,7 @@ def lodge(k):
         for dz in (0.5, 1.5):
             k.box((s * 0.5, -hy - 0.2, z0 + dz), (0.8, 0.04, 0.12), IRON, bevel=0.012)
         k.box((s * 1.13, -hy - 0.18, z0 + 0.9), (0.27, 0.28, 1.85), DARK, bevel=0.05)
-        k.ball((s * 0.14, -hy - 0.24, z0 + 1.05), 0.07, Mat('#D8A33E', '#8C6424'), sub=1)
+        k.ball((s * 0.14, -hy - 0.24, z0 + 1.05), 0.07, GOLD, sub=1)
         window(k, s * 2.75, -hy, 1.72, w=1.15, h=0.85)
         wall_lantern(k, s * 1.62, -hy - 0.1, 2.1)
     k.tube([(math.cos(a) * 1.13, -hy - 0.18, z0 + 1.75 + math.sin(a) * 0.76) for a in [math.pi * i / 10 for i in range(11)]], 0.17, DARK, seg=6)
@@ -593,7 +594,7 @@ def healer(k):
 
 def house(k):
     """A family's house, clay shingled, its washing out."""
-    cottage(k, cover=TEAL, thatch=False, garden=False, plaster=Mat('#EBCFA2', '#C39E70', '#F0D9B0', drift=0.2, patch=(1.1, 0.7)))
+    cottage(k, cover=TEAL, thatch=False, garden=False, plaster=Mat('#EBCFA2', '#C39E70', '#F0D9B0', drift=0.2, patch=(1.1, 0.7), skin='plaster'))
     woodpile(k, -1.35, -2.62, 6, 0.95)
     barrel(k, 2.2, -2.45, -0.05, 0.34)
     k.lathe([(0.3, 0), (0.3, 0.02)], WATER, at=(2.2, -2.45, 0.74), seg=10)
@@ -601,7 +602,7 @@ def house(k):
 
 def farmhouse(k):
     """The third house: gold thatch, a pumpkin patch and a hen coop's worth of clutter."""
-    cottage(k, plaster=Mat('#DCE2D2', '#AEB59F', '#EEE3C2', drift=0.2, patch=(1.1, 0.7)), garden=False)
+    cottage(k, plaster=Mat('#DCE2D2', '#AEB59F', '#EEE3C2', drift=0.2, patch=(1.1, 0.7), skin='plaster'), garden=False)
     for i in range(7):
         x, y = -2.3 + 0.62 * (i % 4) + 0.3 * (i // 4), -2.75 - 0.55 * (i // 4)
         r = 0.2 + 0.1 * rnd(i, 3)
@@ -708,7 +709,7 @@ def watchtower(k):
                     up = 0.05 + 0.05 * rnd(side, r, j, 4)
                     dz = (rnd(side, r, j, 5) - 0.5) * 0.06
                     V = [(a * h0, -h0, z0), (b * h0, -h0, z0), (b * h1, -h1, z1 + up + dz), (a * h1, -h1, z1 + up + dz), (b * h1, -h1 + 0.02, z1 - 0.03), (a * h1, -h1 + 0.02, z1 - 0.03)]
-                    k.add(V, [(0, 3, 2, 1), (3, 5, 4, 2)], SHINGLE, crease=20)
+                    k.add(V, [(0, 3, 2, 1), (3, 5, 4, 2)], SHINGLE, crease=20, grain=np.subtract(V[3], V[0]))
                     if x > 0.98:
                         break
         h, z = prof(1.0)
@@ -809,7 +810,7 @@ def banner(k, x, y, z, w, h, facing=0, mats=(CLOTH, CREAM)):
 def hearth(k):
     """The fire at the heart of it: older than the village. A Kindler ring of pale stone, its horns bent over the flame,
     and the Hearth-keepers' own stones and seats laid round it."""
-    pale = Mat('#DDD7C9', '#9F988B', '#E2D3B4', drift=0.35, patch=(0.7, 0.7), stone=0.7)
+    pale = Mat('#DDD7C9', '#9F988B', '#E2D3B4', drift=0.35, patch=(0.7, 0.7), stone=0.7, skin='rock')
     n = 13
     for i in range(n):
         a = 2 * math.pi * (i + 0.5) / n
@@ -990,7 +991,7 @@ def p_bench(k):
 def p_banner(k):
     k.box((0, 0, 0.05), (0.66, 0.66, 0.5), STONE, bevel=0.1, wonk=0.04)
     k.tube([(0, 0, 0.2), (0.02, 0, 2.4), (0, 0, 5.2)], [0.1, 0.08, 0.06], TIMBER, seg=7)
-    k.lathe([(0.08, 5.15), (0.14, 5.25), (0.03, 5.6)], Mat('#D8A33E', '#8C6424'), seg=7)
+    k.lathe([(0.08, 5.15), (0.14, 5.25), (0.03, 5.6)], GOLD, seg=7)
     banner(k, 0, -0.12, 4.95, 0.95, 3.1)
 
 

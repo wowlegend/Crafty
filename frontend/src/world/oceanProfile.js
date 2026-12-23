@@ -77,7 +77,7 @@ export function baseForGround(ground, n, continent) {
   const t = oceanBlend(continent);
   if (t === 0) return ground;
   const e = ease(t / SHELF[0]);
-  if (t >= SHELF[0] || e > 0.97) return null;
+  if (t >= SHELF[0] || e > 0.9) return null;
   const top = SEA_LEVEL + SHELF_RISE + (Math.min(1, Math.max(0, n)) - 0.5) * 1.6;
   return ground <= top ? ground : (ground - top * e) / (1 - e);
 }
