@@ -63,7 +63,7 @@ const NO_ANSWER_MS = 45_000;
 /** The chip that draws `root`, or null where only WebGL draws: there is nothing to ask there. `quick` is a rough answer,
  *  and `left` ends the asking. */
 export function openCard(root: RootState, frames: Frames, { quick, left }: { quick: boolean; left: AbortSignal }) {
-  const gl = root.gl as unknown as Gpu, round = quick ? 3 : ROUND;
+  const gl = root.gl as unknown as Gpu;
   if (!gl.backend?.isWebGPUBackend) return null;
   // Asked for each time: a lost device is a new one after (render/graphicsBack.ts).
   const device = () => gl.backend.device;
@@ -101,6 +101,8 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
     await done();
     return { card: frames.clock() - from, script };
   };
+  /** How many frames are timed together: twelve, or half where so many batches would come near the thousand Safari holds. */
+  const together = () => (quick ? 3 : most * (ROUND + 1) > 700 ? ROUND / 2 : ROUND);
   const breathe = () => new Promise((then) => { setTimeout(then, 20); });
   /** The game held still while the chip is asked. */
   const alone = async <T>(ask: () => Promise<T>) => { frames.hold(); try { await done(); return await ask(); } finally { frames.go(); } };
@@ -112,6 +114,7 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
     frame: (rounds = 4): Promise<Whole> => alone(async () => {
       const few: number[] = [], many: number[] = [], script: number[] = [];
       await lot(1);
+      const round = together();
       for (let i = 0; i < rounds; i++) {
         few.push((await lot(1)).card);
         const more = await lot(1 + round);
@@ -126,7 +129,8 @@ export function openCard(root: RootState, frames: Frames, { quick, left }: { qui
     parts: (rounds = 3) => alone(async () => {
       const trips: number[] = [], whole: number[] = [], costs: { part: Part | 'finish'; ms: number }[] = [];
       for (let i = 0; i < 5; i++) { const from = frames.clock(); device().queue.submit([device().createCommandEncoder().finish()]); await done(); trips.push(frames.clock() - from); }
-      const trip = middle(trips), a = (ms: number) => Math.max(0, ms - trip) / round;
+      await lot(1);
+      const trip = middle(trips), round = together(), a = (ms: number) => Math.max(0, ms - trip) / round;
       for (const part of [...Object.keys(PARTS) as Part[], 'all' as const]) {
         const on: number[] = [], off: number[] = [];
         for (let i = 0; i < rounds; i++) {
