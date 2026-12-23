@@ -198,6 +198,7 @@ export const SoundProvider = ({ children }) => {
   // modules; only their commentary stayed, so this file documented an API it no longer contained and a
   // reader looking for those generators found paragraphs promising them.
 
+  /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
   const playSound = (soundName, playbackRate = 1) => {
     const voice = soundEnabled && audioContext.current ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;
