@@ -21,10 +21,11 @@ export const maps = {
     const crew = () => see.mobs().filter((e) => e.mission === 'maps' && e.health > 0 && !e.dyingUntil);
     const put = async (id) => { const i = w.isle(id); await sea.sail(() => i.land, { within: 16, what: `the ${id}'s beach` }); await sea.ashore(i.land.shore, `the ${id}'s shore`); };
     const beat = async (at, what) => {
-      // They may have come at whoever walked in, and be beaten already.
-      await p.until(() => crew().length || !/crew|bones/.test(run().goal() ?? '') , 6, what);
-      for (let i = 0; i < 10 && crew().length; i++) { if (!S().isAlive) await p.rise(); await p.walk(at, { within: 5, limit: 90, reach: 9 }); await p.fight({ m: 22, limit: 40 }); }
-      if (crew().length) p.fail(`${what} would not fall: ${crew().map((e) => `${e.type} ${far(e.position, body()).toFixed(0)} m`)}`);
+      // They may have come at whoever walked in, and be beaten already. One that strayed off bars nothing: the goal says who still does.
+      const barred = () => crew().length > 0 && /crew|bones/.test(run().goal() ?? '');
+      await p.until(() => crew().length || !/crew|bones/.test(run().goal() ?? ''), 6, what);
+      for (let i = 0; i < 10 && barred(); i++) { if (!S().isAlive) await p.rise(); await p.walk(at, { within: 5, limit: 90, reach: 9 }); await p.fight({ m: 22, limit: 40 }); }
+      if (barred()) p.fail(`${what} would not fall: ${crew().map((e) => `${e.type} ${far(e.position, body()).toFixed(0)} m`)}`);
     };
     const box = async (at, got, what) => { await p.walk(at, { within: 2.4, limit: 60, reach: 7, what }); await p.talk(); await p.until(got, 3, `a piece of the map from ${what}`); await chart(); };
 
@@ -38,6 +39,7 @@ export const maps = {
     await p.walk(site.cove.dock.to, { within: 1.5, limit: 60, reach: 7, what: 'the end of the dock' }).catch(() => p.still());
     await sea.board();
     await p.turn('at the ship\'s wheel');
+    await p.away('at the ship\'s wheel');
     await sea.sail(() => off(w.kegs, 52), { within: 16, what: 'the wreck\'s seaward side' });
     p.still();
     await p.picture('ship');

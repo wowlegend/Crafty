@@ -8,7 +8,7 @@ import { WIND_DIR, wind } from './wind.ts';
 import { skyWeather, strikeNow } from './skyWeather.ts';
 import { groundNode, readGround } from './groundMapNode.ts';
 import { CLOUD_BASE } from './cloudShape.ts';
-import { makeSeededRandom } from '../devtest/captureMode.ts';
+import { makeSeededRandom } from '../game/seededRandom.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { SkyFrame } from './mood.ts';
 import type { Tier } from './tierGovernor.ts';

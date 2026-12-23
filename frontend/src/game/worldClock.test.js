@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { isPlayPaused, tickWorldClock, worldDelta, isWorldFrozen, isWorldFrozenNow, worldNow } from './worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState';
-import { enterCaptureMode, exitCaptureMode } from '../devtest/captureMode';
 
 // Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
 
@@ -14,18 +13,17 @@ const at = (ms) => T + ms;
 const playing = () => { useGameStore.setState({ gameStarted: true, isAlive: true }); setActive(true); };
 const noHitstop = () => useGameStore.setState({ hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0 });
 
-beforeEach(() => { T += 1e6; exitCaptureMode(); noHitstop(); playing(); tickWorldClock(at(0)); });
-afterEach(() => { exitCaptureMode(); noHitstop(); playing(); tickWorldClock(at(900000)); useGameStore.setState({ gameStarted: false }); setActive(false); });
+beforeEach(() => { T += 1e6; noHitstop(); playing(); tickWorldClock(at(0)); });
+afterEach(() => { noHitstop(); playing(); tickWorldClock(at(900000)); useGameStore.setState({ gameStarted: false }); setActive(false); });
 
 describe('isPlayPaused — the player has stopped the game', () => {
-  const PAUSED = { gameStarted: true, isAlive: true, active: false, captureMode: false };
+  const PAUSED = { gameStarted: true, isAlive: true, active: false };
 
-  it('is paused only when play has begun, the player is alive, input is dead and the visual harness is not running', () => {
+  it('is paused only when play has begun, the player is alive and input is dead', () => {
     expect(isPlayPaused(PAUSED)).toBe(true);
     expect(isPlayPaused({ ...PAUSED, active: true }), 'live input is play, not a pause').toBe(false);
     expect(isPlayPaused({ ...PAUSED, gameStarted: false }), 'the world behind the title runs').toBe(false);
     expect(isPlayPaused({ ...PAUSED, isAlive: false }), 'the death screen is not a pause').toBe(false);
-    expect(isPlayPaused({ ...PAUSED, captureMode: true }), 'the capture harness holds the world its own way').toBe(false);
     expect(isPlayPaused({ ...PAUSED, isAlive: undefined }), 'an unset isAlive reads alive, as everywhere else').toBe(true);
     expect(isPlayPaused(), 'no state is not a pause').toBe(false);
   });
@@ -45,7 +43,7 @@ describe('the pause freezes the world through the one scale', () => {
     expect(isWorldFrozen()).toBe(false);
   });
 
-  it('does not freeze the world behind the title, on the death screen, or under capture', () => {
+  it('does not freeze the world behind the title or on the death screen', () => {
     setActive(false);
     useGameStore.setState({ gameStarted: false });
     tickWorldClock(at(16));
@@ -54,12 +52,8 @@ describe('the pause freezes the world through the one scale', () => {
     tickWorldClock(at(32));
     expect(isWorldFrozen(), 'the death screen').toBe(false);
     useGameStore.setState({ isAlive: true });
-    enterCaptureMode();
     tickWorldClock(at(48));
-    expect(isWorldFrozen(), 'capture').toBe(false);
-    exitCaptureMode();
-    tickWorldClock(at(64));
-    expect(isWorldFrozen(), 'the same state, out of capture, is a pause').toBe(true);
+    expect(isWorldFrozen(), 'the same state, alive and in play, is a pause').toBe(true);
   });
 });
 
@@ -120,15 +114,14 @@ describe('isWorldFrozenNow — the same rule, read at the call, for a timer tick
   it('agrees with the frame answer over every pause input and a hitstop on or off', () => {
     let checked = 0;
     for (const gameStarted of [false, true]) for (const isAlive of [false, true]) for (const active of [false, true])
-      for (const capture of [false, true]) for (const hit of [false, true]) {
+      for (const hit of [false, true]) {
         T += 1000;
-        if (capture) enterCaptureMode(); else exitCaptureMode();
         setActive(active);
         useGameStore.setState({ gameStarted, isAlive, hitstopStart: at(0), hitstopUntil: hit ? at(500) : 0 });
         tickWorldClock(at(100));
-        expect(isWorldFrozenNow(at(100)), JSON.stringify({ gameStarted, isAlive, active, capture, hit })).toBe(isWorldFrozen());
+        expect(isWorldFrozenNow(at(100)), JSON.stringify({ gameStarted, isAlive, active, hit })).toBe(isWorldFrozen());
         checked += 1;
       }
-    expect(checked).toBe(32);
+    expect(checked).toBe(16);
   });
 });

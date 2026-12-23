@@ -45,7 +45,7 @@ const readout = () => document.querySelector('[data-testid="frame-stats"]');
 beforeEach(() => {
   const canvas = document.createElement('canvas');
   h.gl = { domElement: canvas, getPixelRatio: () => 1, getContext: () => ({ getExtension: () => null, getParameter: () => 'x' }) };
-  useGameStore.setState({ locale: 'en', qualityTier: 'high', frameCap: 60, isCaptureMode: false });
+  useGameStore.setState({ locale: 'en', qualityTier: 'high', frameCap: 60 });
 });
 afterEach(cleanup);
 

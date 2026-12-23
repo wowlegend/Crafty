@@ -9,7 +9,6 @@ import MusicPlayer from '../../src/ui/MusicPlayer';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
-import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.js';
 
 // The title's 3D backdrop is an R3F canvas that MenuSystem loads lazily; jsdom has no WebGL or ResizeObserver, and
 // whether its chunk resolved inside a case depended on the machine's load (one full-suite run rendered it and threw).
@@ -31,8 +30,7 @@ import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode
  *
  * The music half: a track is playing after the Start tap, the music slider sets its level, every track is paused
  * within 1 s of Mute All and comes back on unmute, and a dusk crossfade starts the night track from a timer. While no
- * track can be heard (music off, the slider at 0) a tap asks no track to play, and in capture mode a tap starts none
- * and pauses one already playing.
+ * track can be heard (music off, the slider at 0) a tap asks no track to play.
  *
  * Not covered here: what a real iPhone or iPad does. The fixture models WebKit's source and three open WebKit bugs; the
  * lived proof is Kevin's device run (registry REVIEW:l1:ios-device-run). Nor what Chromium's
@@ -57,7 +55,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  exitCaptureMode();
   ios?.restore();
   ios = null;
   vi.useRealTimers();
@@ -423,27 +420,5 @@ describe('the soundtrack on a bad line', () => {
     expect(ios.audible(day), `the music is gone until a reload: ${state(tracks)}`).toBeGreaterThan(0);
     expect(playing(tracks)).toEqual(['day.mp3']);
     vi.restoreAllMocks();
-  });
-});
-
-describe('capture mode holds the soundtrack silent on the gesture path too', () => {
-  it('in capture mode a tap starts no track and pauses one already playing; out of it the same tap starts the day track', async () => {
-    const tracks = bootGame('iphone');
-    await advance(1000);
-    expect(playing(tracks), `SETUP: a track plays before any gesture: ${state(tracks)}`).toEqual([]);
-    act(() => { enterCaptureMode(); });
-    const plays = tracks.map((el) => el.plays);
-    act(() => ios.tap(document.body));
-    await advance(1000);
-    expect(playing(tracks), `a tap in capture mode started a track: ${state(tracks)}`).toEqual([]);
-    expect(tracks.map((el) => el.plays), `a tap in capture mode asked a track to play: ${state(tracks)}`).toEqual(plays);
-    act(() => { exitCaptureMode(); });
-    act(() => ios.tap(document.body));
-    await advance(1000);
-    expect(playing(tracks), `out of capture mode, a tap: ${state(tracks)}`).toEqual(['day.mp3']);
-    act(() => { enterCaptureMode(); });
-    act(() => ios.tap(document.body));
-    await advance(1000);
-    expect(playing(tracks), `a tap in capture mode left a playing track playing: ${state(tracks)}`).toEqual([]);
   });
 });

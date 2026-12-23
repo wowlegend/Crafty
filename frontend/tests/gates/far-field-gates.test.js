@@ -51,7 +51,7 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
  *   neighbour, not central differences   S3 FarField: the publish copies no normals   S4 the far material flat-shaded
  *
  * BLIND SPOT: nothing here renders. Whether the ring reads as land to the horizon, meets the ocean plane without
- * a seam, and vanishes over loaded terrain is judged from a same-renderer capture (plan Tasks 2 and 3).
+ * a seam, and vanishes over loaded terrain is judged from pictures of one renderer (plan Tasks 2 and 3).
  */
 const MEANS = layerMeanLinear(createProceduralVoxelTextures());
 const tintOf = (biome) => [0, 1, 2].map((k) => BIOME_TINT[BIOME_ID[biome] * 3 + k]);

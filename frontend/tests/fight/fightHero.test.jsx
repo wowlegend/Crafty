@@ -36,7 +36,7 @@ beforeEach(async () => {
   now = 90000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-  useGameStore.setState({ ...saved, isAlive: true, isCaptureMode: false, atTitle: false }, true);
+  useGameStore.setState({ ...saved, isAlive: true, atTitle: false }, true);
   at = new THREE.Vector3(0, 0.95, 0); next = at;
   const body = { current: { translation: () => at, nextTranslation: () => next } };
   root = await mountR3F(<FightHero body={body} wallAt={() => null} />);

@@ -5,9 +5,8 @@
 import type { GameState } from '../store/gameState.ts';
 import type { Player } from '../net/players.ts';
 import { deriveMaxStats, levelAttributes } from '../game/progression.ts';
-import { getWeaponBaseDamage } from '../game/equipment.ts';
+import { EQUIPMENT_STATS, getWeaponBaseDamage } from '../game/equipment.ts';
 import { computeEffective } from '../game/progression.ts';
-import { EQUIPMENT_STATS } from '../store/useGameStore.jsx';
 import { STARTING_BLADE } from '../game/startingBag.ts';
 import { playerBlow } from '../utils/combat.js';
 

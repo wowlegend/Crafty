@@ -133,7 +133,9 @@ function touch() {
       const edge = (v, max) => v < 4 || v > max - 4;
       if (down.has(LOOK) && (edge(look.x + dx, innerWidth) || look.x + dx < innerWidth * 0.52 || edge(look.y + dy, innerHeight))) lift(LOOK);
       if (!down.has(LOOK)) {
-        look.x = innerWidth * (dx > 0 ? 0.56 : 0.8); look.y = innerHeight * 0.4;
+        // Where no button is, as a thumb finds it: on a low screen they stand over most of this half.
+        const open = (x) => !document.elementFromPoint(x, innerHeight * 0.4)?.closest('[data-touch-btn], button');
+        look.x = innerWidth * ((dx > 0 ? [0.56, 0.6] : [0.8, 0.76, 0.72, 0.68, 0.64]).find((x) => open(innerWidth * x)) ?? 0.6); look.y = innerHeight * 0.4;
         press(LOOK, document.elementFromPoint(look.x, look.y) ?? canvas(), look.x, look.y);
       }
       look.x += dx; look.y += dy;

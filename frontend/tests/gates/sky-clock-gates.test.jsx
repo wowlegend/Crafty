@@ -8,7 +8,7 @@ import * as THREE from 'three';
  * The game clock is a 1 Hz setInterval (game/useDayNightClock.js: GAME_UNITS_PER_SECOND a second). Rendered straight
  * from it, the whole sky would step once a second: at dawn and dusk, where the key ramps from 0 to full in a few
  * seconds (HORIZON_FADE), the light, the exposure and every colour would jump at each tick. render/skyClock.js follows
- * the game clock every frame, and Atmosphere renders from it (capture renders its declared fraction).
+ * the game clock every frame, and Atmosphere renders from it.
  *
  * Two halves, because the property crosses a seam (gates-and-probes 4c):
  *   followSkyClock    the pure rule: between ticks it moves at the clock's own rate, never past it; a jump of the
@@ -40,7 +40,6 @@ const { moodRef, skyFrameRef, sampleMood } = await import('../../src/render/mood
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GAME_UNITS_PER_SECOND, DAWN_RUSH_UNITS_PER_SECOND } = await import('../../src/game/dayNight.js');
 const { cycleFraction } = await import('../../src/game/dayPhase.js');
-const { exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { TIERS } = await import('../../src/render/quality.js');
 
 const UPS = GAME_UNITS_PER_SECOND;
@@ -85,10 +84,9 @@ describe('Atmosphere renders the sky clock: two frames inside one game-second pu
   const shadowConfig = { mapSize: [TIERS.low.shadowMapSize, TIERS.low.shadowMapSize], extent: 40, camera: { left: -40, right: 40, top: 40, bottom: -40, near: 0.1, far: 400 } };
   let r = null;
   beforeEach(() => {
-    exitCaptureMode();
     moodRef.current = 0;
     // Dawn: the clock's own origin (cycleFraction 0), where the key ramps from 0 at the horizon.
-    useGameStore.setState({ gameTime: 0, isDay: true, weatherMoodBoost: 0, dangerLevel: 0, playerPosition: { x: 0, y: 60, z: 0 }, captureStudio: false });
+    useGameStore.setState({ gameTime: 0, isDay: true, weatherMoodBoost: 0, dangerLevel: 0, playerPosition: { x: 0, y: 60, z: 0 } });
   });
   afterEach(async () => { if (r) await r.unmount(); r = null; });
 

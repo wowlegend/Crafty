@@ -54,7 +54,7 @@ that stands on its head, and a pirate with three maps. Finish one, and its stone
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fight.jpg">
       <source type="image/avif" srcset="docs/media/fight.avif">
-      <img src="docs/media/fight.jpg" width="100%" alt="From behind the Warden, red cloak flying: four Husks and a brute of moss and stone come over the grass below the village. Storm jumps from one to the next, a heavy blow bursts it out of them, and a great fire goes up in their midst.">
+      <img src="docs/media/fight.jpg" width="100%" alt="From behind the Warden, red cloak flying: Husks and a brute of moss and stone close in on the grass below the village, under a floating island. Storm jumps from one to the next, a great cut throws a Husk through the air, the blade meets the brute's slam and holds, and fire goes up in their midst.">
     </picture>
   </a>
 </p>

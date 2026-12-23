@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
  * The day/night clock's three contracts, DRIVEN rather than grepped.
  *
  * CONVERTED 2026-09-22, selected by `gate-census.mjs` which scored this file 0/5. Every assertion was a
- * bare `src.includes('isCaptureMode')` / `includes('getInput')` / `includes('setInterval')` — and the file
+ * bare `src.includes('getInput')` / `includes('setInterval')` — and the file
  * said so itself: "a bare mention in a comment is allowed so the contract can be documented". So all three
  * were satisfiable by the very comment block describing them. Delete the whole hook body, leave the
  * docblock, and the old gate stayed green.
@@ -27,20 +27,18 @@ import { render } from '@testing-library/react';
  *
  * Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
  *
- * BLIND SPOT, stated (R7): this drives the hook in isolation with the store, input and capture flag
+ * BLIND SPOT, stated (R7): this drives the hook in isolation with the store and input
  * mocked. It does not prove the hook is MOUNTED by the app — that is one call site, and `runtime-reach`
  * is the instrument that would notice it going unreached.
  */
 const setGameTime = vi.fn();
 let active = true;
-let capture = false;
 let world = {}; // the rest of the store the world clock reads: a hitstop's span
 
 vi.mock('../../src/store/useGameStore', () => ({
   useGameStore: { getState: () => ({ setGameTime, ...world }) },
 }));
 vi.mock('../../src/input/inputState', () => ({ getInput: () => ({ active }) }));
-vi.mock('../../src/devtest/captureMode', () => ({ isCaptureMode: () => capture }));
 
 const { useDayNightClock } = await import('../../src/game/useDayNightClock.js');
 const dayNight = await import('../../src/game/dayNight.js');
@@ -50,7 +48,7 @@ const Host = ({ isWorldBuilt = true, isAlive = true }) => {
   return null;
 };
 
-beforeEach(() => { vi.useFakeTimers(); setGameTime.mockClear(); active = true; capture = false; world = {}; });
+beforeEach(() => { vi.useFakeTimers(); setGameTime.mockClear(); active = true; world = {}; });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('day/night clock — pause, determinism and loop isolation, driven', () => {
@@ -78,20 +76,6 @@ describe('day/night clock — pause, determinism and loop isolation, driven', ()
     const { unmount } = render(<Host />);
     vi.advanceTimersByTime(3000);
     expect(setGameTime).toHaveBeenCalledTimes(3); // cadence, not merely "it ticked"
-    unmount();
-  });
-
-  it('PAUSES in capture mode — the determinism contract the visual oracle depends on', () => {
-    const live = render(<Host />);
-    vi.advanceTimersByTime(1000);
-    expect(setGameTime).toHaveBeenCalledTimes(1); // presence first: the harness can see a tick
-    live.unmount();
-
-    setGameTime.mockClear();
-    capture = true;
-    const { unmount } = render(<Host />);
-    vi.advanceTimersByTime(5000);
-    expect(setGameTime).not.toHaveBeenCalled();
     unmount();
   });
 

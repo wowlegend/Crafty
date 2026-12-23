@@ -288,7 +288,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
           // occluders (2 edge-adjacent + the diagonal) in the AIR layer in front of the face, goes into the `aAO`
           // attribute (read in Terrain.jsx). The levels are read out of the merge key, not sampled again: every cell
           // the quad covers has the same four corner levels (faceKey), and the quad's corner at a given (u, v) end is
-          // that same corner of the cell there, so the key already holds it. Capture-deterministic (static voxels).
+          // that same corner of the cell there, so the key already holds it.
           // The mesher emits no water face, so no corner here is water's (asserted in mesher-geometry-gates.test.js,
           // which is what keeps the shader's guards deleted).
           const ends = CORNER_ENDS[d][dirFlag - 1];

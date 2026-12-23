@@ -1,6 +1,6 @@
 // look-e2e.mjs — the GATE that was missing when desktop mouse-look silently died: a real-browser
-// proof that moving the mouse (under pointer lock) rotates the camera. The unit suite runs in capture
-// mode (camera pinned, lock suppressed) and no e2e spec moves the mouse under lock and reads the camera,
+// proof that moving the mouse (under pointer lock) rotates the camera. The unit suite has no
+// pointer lock and no e2e spec moves the mouse under lock and reads the camera,
 // so ONLY this exercises live pointer-lock look.
 // Run: `npm run test:look`. Exit 0: a real lock was granted and the mouse turned the camera. Exit 2: eight clicks got no
 // lock (one click did not, on a loaded Mac), so the lock is stood in (_probe.mjs) and
