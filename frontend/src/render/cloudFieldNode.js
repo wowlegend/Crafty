@@ -128,6 +128,7 @@ function once(size, type, make) {
       if (drawn) return;
       drawn = true;
       const material = new NodeMaterial();
+      // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
       material.fragmentNode = make();
       const quad = new QuadMesh(material);
       const was = renderer.getRenderTarget();

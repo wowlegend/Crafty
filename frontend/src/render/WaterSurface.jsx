@@ -2,6 +2,7 @@
 // rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
 // shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface, two below it, and nothing
 // where no water is near. render/Ocean.jsx mounts it once render/webgpuRenderer.js has installed it.
+import { realDelta } from '../game/worldClock.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -167,14 +168,15 @@ export function WaterSurface() {
   useEffect(() => () => top.dispose(), [top]);
   useEffect(() => () => { screen.dispose(); wakes.dispose(); splash.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, splash, below, depths]);
 
-  useFrame((_, delta) => {
+  useFrame((_, frameDelta) => {
+    const delta = realDelta(frameDelta);
     const { x, y, z } = camera.position;
     maps.current?.follow(x, z);
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
     const under = y < SEA_LEVEL - 0.05;
-    for (const [ref, on] of [[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]]) {
+    for (const [ref, on] of /** @type {const} */ ([[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]])) {
       const m = ref.current;
       if (!m) continue;
       m.visible = on;

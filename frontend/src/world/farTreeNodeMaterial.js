@@ -24,6 +24,8 @@ class FarTreeMaterial extends NodeMaterial {
     this.lights = true;
     this.fog = true;
     this.side = THREE.DoubleSide;
+    /** @type {any} */
+    this.surface = null;
   }
 
   setupLightingModel() { return new TreeLighting(this.surface); }

@@ -53,6 +53,7 @@ export function createWakes() {
     return vec4(h.mul(keep), c.r.mul(keep), foam.mul(keep), 1);
   });
   const material = new NodeMaterial();
+  // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
   material.fragmentNode = step();
   material.depthTest = material.depthWrite = false;
   material.name = 'water wakes';
@@ -85,7 +86,7 @@ export function createWakes() {
         u.shift.value.set(fresh && s === 0 ? 2 : s === 0 ? (nx - cx) / (WAKE_SIZE * WAKE_STEP) : 0, s === 0 && !fresh ? (nz - cz) / (WAKE_SIZE * WAKE_STEP) : 0);
         u.centre.value.set(nx, nz);
         u.count.value = n;
-        for (let i = 0; i < n; i++) u.stir.array[i].set(stirs[i][0], stirs[i][1], stirs[i][2], stirs[i][3]);
+        for (let i = 0; i < n; i++) /** @type {any} */ (u.stir.array[i]).set(stirs[i][0], stirs[i][1], stirs[i][2], stirs[i][3]);
         read.value = from.texture;
         renderer.setRenderTarget(to);
         quad.render(renderer);

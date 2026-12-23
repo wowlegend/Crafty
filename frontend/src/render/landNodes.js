@@ -1,4 +1,3 @@
-import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { vec3, float, dot, mix, clamp, select } from 'three/tsl';
 import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.js';
 import { cloudShadowNode } from './cloudFieldNode.js';
@@ -22,13 +21,6 @@ export function landGradeNode(rgb, mood) {
   const coolGrey = vec3(...LAND_COOL_GREY.map((k) => lum.mul(k)));
   return mix(rgb, coolGrey, clamp(desat, 0, LAND_DESAT_MAX));
 }
-
-/** Every fogged material already stands in the hour's air (render/heightFogNode.js), so a haze of its own would be the
- *  second: the colour as it is. */
-export const aerialNode = (rgb) => rgb;
-
-/** The land's lit material. Its haze is the scene's air (render/heightFogNode.js), which every fogged material shares. */
-export class HazedStandardNodeMaterial extends MeshStandardNodeMaterial {}
 
 /**
  * The factor the sun's direct light takes at `worldPos` under the clouds the sky draws (render/cloudFieldNode.js): 1 in

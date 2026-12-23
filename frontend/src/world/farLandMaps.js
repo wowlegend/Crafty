@@ -14,6 +14,7 @@ import { TILE_N } from './farTextures.js';
 /** One layer more than there are maps: a map that moves is written to the spare one and then takes its place whole, so
  *  no frame shows half a map. */
 const LAYERS = FAR_LEVELS + 1;
+/** @type {Record<string, [any, any, any, number]>} */
 const arrays = {
   h: [new Float32Array(FAR_N * FAR_N * LAYERS), THREE.RedFormat, THREE.FloatType, 1],
   a: [new Uint16Array(FAR_N * FAR_N * 4 * LAYERS), THREE.RGBAFormat, THREE.HalfFloatType, 4],

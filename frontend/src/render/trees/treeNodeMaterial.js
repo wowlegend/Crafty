@@ -6,7 +6,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { windAt, windTime } from '../windNode.js';
-import { aerialNode, cloudShadeNode } from '../landNodes.js';
+import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 
 // The trees under WebGPU: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
@@ -161,10 +161,6 @@ export class TreeNodeMaterial extends NodeMaterial {
 
   setupLightingModel() {
     return new TreeLighting(this.surface);
-  }
-
-  setupOutput(builder, outputNode) {
-    return super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, length(positionView), this.uniforms.haze), outputNode.a));
   }
 }
 
