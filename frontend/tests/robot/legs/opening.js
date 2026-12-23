@@ -10,11 +10,12 @@ export const title = {
   async play(p, { S, body }) {
     await p.show('title-screen');
     await p.tap(byId('title-continue') ? 'title-continue' : 'title-start');
+    await p.until(() => !byId('title-screen'), 6, 'the title to leave');
+    if (byId('resume-button')) p.log('the game opened on the Paused screen');
     await p.play();
     await p.until(() => S().gameStarted && body(), 5, 'the game to begin');
     await p.show('stat-health');
     await p.show('hud-compass');
-    if (byId('title-screen')) await p.until(() => !byId('title-screen'), 4, 'the title to leave');
   },
 };
 
