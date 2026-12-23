@@ -1,5 +1,5 @@
 """The player's left hand: the open one, that carries blocks and casts."""
-from _hand import make_right, mirror
+from _hand import APART, FINE, MATTER, make_right, mirror  # noqa: F401
 
 
 def make():

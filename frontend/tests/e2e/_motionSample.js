@@ -1,7 +1,6 @@
 // A PANEL'S TRANSITION, SAMPLED ON THE FRAMES THE PAGE DRAWS, AND JUDGED (W2-L, tests/e2e/lazy-motion.spec.js).
 //
-// Kept out of the spec so a unit gate can drive both halves (tests/gates/motion-sample-gates.test.jsx): the sampler
-// against the real talents panel in jsdom, the verdict against series whose answer is known by construction.
+// Kept out of the spec so the verdict can be driven on series whose answer is known (tests/gates/spec-verdicts.test.js).
 //
 // WHAT IS SAMPLED, per drawn frame: the card's computed scale and y and the dialog's computed opacity. In Chromium
 // motion-dom 14 runs both on the Web Animations API: opacity as its own animation, and scale and y composed into one

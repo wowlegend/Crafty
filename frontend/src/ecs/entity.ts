@@ -58,6 +58,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  gripped?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */

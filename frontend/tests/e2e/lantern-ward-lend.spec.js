@@ -6,8 +6,7 @@ import { beatTests } from './_firstNightBeats.js';
 // renderer a full frame starved the page past the beats' budget (82647040: "the page did not answer in 5 s").
 test.use({ e2eDprCap: 0.25 });
 
-for (const { name, fn, use, skip } of beatTests(import.meta.url)) {
-  if (skip) test.skip(name, fn);
-  else if (use) test.describe('a fresh profile', () => { test.use(use); test(name, fn); });
+for (const { name, fn, use } of beatTests(import.meta.url)) {
+  if (use) test.describe('a fresh profile', () => { test.use(use); test(name, fn); });
   else test(name, fn);
 }

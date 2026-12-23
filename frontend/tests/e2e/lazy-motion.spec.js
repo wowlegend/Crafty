@@ -49,10 +49,7 @@ import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 //   E2 MotionProvider's features never resolve (features={() => new Promise(() => {})}) -> RED expected: the same
 //   E3 the panel's transitions replaced by jumps (transition={{ duration: 0 }} on both elements) -> RED expected: "neither scale nor opacity took a value between its ends"
 //   E0 identity (a comment edit in MotionProvider.jsx)                          -> must SURVIVE
-// The same verdict is run locally on the frozen and jump series, and on the real panel with and without the provider,
-// by tests/gates/motion-sample-gates.test.jsx (the mutants of that gate are in its commit's trailer), which also
-// reproduces the first CI attempt: frames stretched to 600 ms read as a jump at normal pace and as an animation at the
-// slowed clock.
+// The verdict's no to a frozen panel and to one that jumps is held by tests/gates/spec-verdicts.test.js.
 
 const CLOCK_FACTOR = 0.02;
 
