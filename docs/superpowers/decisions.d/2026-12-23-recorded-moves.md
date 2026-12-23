@@ -32,3 +32,5 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - The hands work alone: `act('fire')` plays with the whole body where the hero stands, and with its back and arms while its legs run.
 - Friends' heroes were the first to live this way (`src/net/ui/friendLife.ts`). The puppet they were stays for the second before the moves have come.
 - The light of a swing is drawn through where the blade was (`src/render/BladeTrail.ts`), not painted beside it, so any weapon and any swing has it.
+- A finishing blow for each kind of weapon (`finish`) is nobody's recording: it was made with NVIDIA Kimodo from words and key poses for both hands, and
+  its six short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. A spear set made the same way was tried and left: it hunches.
