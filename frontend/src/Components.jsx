@@ -770,6 +770,7 @@ export const Player = ({ isWorldBuilt }) => {
   };
 
   const handsRef = useRef(null);
+  const swamRef = useRef(-1); // when they last swam, on the frame's clock
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state, frameDelta) => {
@@ -1665,7 +1666,10 @@ export const Player = ({ isWorldBuilt }) => {
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
-    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
+    // A crest leaves a swimmer hanging for a moment, and they swim on.
+    if (swimming) swamRef.current = state.clock.elapsedTime; else if (isGrounded) swamRef.current = -1;
+    playerFight.face = swimming && !diving ? waterFace : null;
+    playerFight.doing = swimming || state.clock.elapsedTime - swamRef.current < 0.5 ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
