@@ -3,7 +3,8 @@
 // MOB_TYPES[type].displayName, the word on the creature's nametag; every other locale's nouns are written by hand in
 // src/i18n/strings.js and the nametag shows the English word in every locale, so they can differ from it. Its title is
 // `quest.<id>.title`.
-// Every other quest keeps the text it was authored with. A hunt's text is built from its id and mob key alone, never
+// Any other quest is said by what it counts (`quest.do.<type>`), its title `quest.<id>.title`; one the dictionary lacks keeps
+// the words it was authored with. A hunt's text is built from its id and mob key alone, never
 // from the words a save carried, so a hunt saved under an older name reads the current one.
 // Pure: `t(key, vars)` translates in `locale`, the caller's pairing (useT() and the store's locale, or i18n's tIn).
 import { MOB_TYPES } from './mobTypes.js';
@@ -22,24 +23,28 @@ export function mobNoun(t, locale, type, count) {
 
 const isHunt = (quest) => !!quest && typeof quest.mobType === 'string' && quest.mobType.length > 0;
 
+/** The dictionary's words for `key`, or the ones the quest was authored with where it has none (t() hands back the key). */
+const orAuthored = (t, key, vars, authored) => { const s = t(key, vars); return s === key ? (authored ?? '') : s; };
+
 /** A quest's title in `locale`. */
 export function questTitle(t, locale, quest) {
-  if (!isHunt(quest)) return quest?.title ?? '';
+  if (!isHunt(quest)) return orAuthored(t, `quest.${quest?.id}.title`, undefined, quest?.title);
   // t() hands back the key it cannot find; a hunt with no title of its own keeps the one it was authored with.
   const title = t(`quest.${quest.id}.title`, { mob: mobNoun(t, locale, quest.mobType, 1) });
   return title === `quest.${quest.id}.title` ? (quest.title ?? '') : title;
 }
 
-/** A quest's objective in `locale`: a hunt's from its count and its creature, any other quest's as authored. */
+/** A quest's objective in `locale`: a hunt's from its count and its creature, any other's from its count and what it counts. */
 export function questDescription(t, locale, quest) {
-  if (!isHunt(quest)) return quest?.description ?? '';
+  if (!isHunt(quest)) return orAuthored(t, `quest.do.${quest?.type}`, { count: quest?.target }, quest?.description);
   return t('quest.defeatType', { count: quest.target, mob: mobNoun(t, locale, quest.mobType, quest.target) });
 }
 
-/** A quest's title as a notification var: a hunt's by its keys, so a toast reads it in the language shown when it is
- *  shown (ui/notifications.js); any other quest's as authored. */
+/** A quest's title as a notification var: by its keys, so a toast reads it in the language shown when it is shown
+ *  (ui/notifications.js); one with no key as authored. */
 export function questTitleVar(quest) {
   const key = `quest.${quest?.id}.title`;
-  if (!isHunt(quest) || !Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return quest?.title ?? '';
+  if (!Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return quest?.title ?? '';
+  if (!isHunt(quest)) return { key };
   return { key, vars: { mob: { key: `mob.${quest.mobType}.one` } } };
 }

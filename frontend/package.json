@@ -13,7 +13,6 @@
     "@react-three/rapier": "^2.2.0",
     "@vercel/functions": "^4.0.7",
     "framer-motion": "^14.14.0",
-    "lucide-react": "^1.81.0",
     "miniplex": "^2.0.0",
     "postprocessing": "6.39.6",
     "react": "^19.3.1",

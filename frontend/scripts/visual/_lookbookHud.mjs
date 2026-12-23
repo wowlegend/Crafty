@@ -5,7 +5,7 @@
 //            overlaps counted (STATUS G-ledger 38/b);
 //   dusk     back at the eye set's stand, facing its second heading (`home`), so every build's dusk frames are shot from
 //            one place: the clock set just short of the dusk window and left to run into it, every toast logged from
-//            before the edge; one frame with the warning up, its box against the day-phase dial's (G-ledger 38/a); then a
+//            before the edge; one frame with the warning up, its box against the minimap's (G-ledger 38/a); then a
 //            night, zh-CN, the next dusk and its frame; English restored after.
 // Each reads the build it is pointed at: a build from before the HUD lane has no marker or toast test ids, so the
 // readers fall back to the old markup (the compass track's spans, a toast found by its words, the dial by its place).
@@ -44,7 +44,7 @@ const readStrip = (page) => page.evaluate(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, right: r.right, y: r.y, bottom: r.bottom }; };
   let labels = [...document.querySelectorAll('[data-compass-label]')];
   const pooled = labels.length > 0;
-  if (!pooled) labels = [...document.querySelectorAll('[data-testid="compass-track"] span')];
+  if (!pooled) labels = [...document.querySelectorAll('[data-testid="hud-compass"] span')];
   return {
     pooled,
     labels: labels.filter(shown).map((el) => ({ text: el.textContent.trim(), kind: el.getAttribute('data-compass-label'), ...box(el) })),
@@ -81,7 +81,7 @@ const duskBoxes = (page) => page.evaluate((src) => {
   const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
   const toast = document.querySelector('[data-notification-key="notice.dusk"]')
     || [...document.querySelectorAll('.absolute.right-4 > div')].find((el) => words.test(el.textContent || ''));
-  const dial = document.querySelector('[data-testid="day-phase-dial"]') || document.querySelector('.absolute.top-14.right-4');
+  const dial = document.querySelector('[data-testid="radial-minimap"]');
   return { toast: box(toast), dial: box(dial), text: toast ? toast.textContent : null };
 }, DUSK_WORDS.source);
 

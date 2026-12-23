@@ -172,6 +172,7 @@ describe('a refresh continues the world the tab was playing', () => {
     render(<WorldManager onClose={() => {}} />);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByTestId('world-delete-local_played'));
+    fireEvent.click(screen.getByTestId('world-delete-yes-local_played'));
     expect(globalThis.__reloads, 'SETUP: the delete of the world in play did not reload').toBe(1);
     leave();
     expect(note(), 'a tab whose world was deleted left a note').toBeNull();

@@ -8,18 +8,18 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). The chest prompt, the Aspect
 // unlock toasts, the panel footers and the villager's chest line told an iPad player to press G, R, Tab or Esc, or to
 // right-click. A touch device loads i18n/touchStrings.js (App.jsx), and t() then reads each of those lines from it: what
-// a finger does (the Aspect ring, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
+// a finger does (the Aspect ring) or, where the line was only keys, nothing. A desktop never loads it.
 //
-// The night chunk's lines that name a key (the Hearth's lend, its lighting, the shrine hold, the quest spine's take) are
+// The night chunk's lines that name a key (the Hearth's lend, its lighting, the quest spine's take) are
 // read the same way, with the chunk's table merged as night/night.js merges it when it installs.
 //
 // BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
 // real iPad; that App calls loadTouchStrings(isTouchDevice()) at import is held by review.
 const KEYS = [
-  'chest.pressG', 'villager.greet.chests',
+  'villager.greet.chests',
   'notice.aspect.roar', 'notice.aspect.grab', 'notice.aspect.snare', 'notice.aspect.imbue',
   'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
-  'notice.hearthLends', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
+  'notice.hearthLends', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'spine.takeHint',
   'kite.word.fly', 'kite.word.again',
 ];
 mergeStrings(NIGHT_STRINGS);
@@ -50,8 +50,8 @@ describe('touch copy names no key', () => {
   it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
     setTouchStrings(null);
     expect(loadTouchStrings(false)).toBeNull();
-    expect(t('chest.pressG')).toBe(STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(STRINGS.en['villager.greet.chests']);
     await loadTouchStrings(true);
-    expect(t('chest.pressG')).toBe(TOUCH_STRINGS.en['chest.pressG']);
+    expect(t('villager.greet.chests')).toBe(TOUCH_STRINGS.en['villager.greet.chests']);
   });
 });

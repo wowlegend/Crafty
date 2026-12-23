@@ -1,0 +1,37 @@
+// What a press of Talk would do from here (input/talk.js actNear): light the Hearth, talk to someone, open a chest, wake a
+// shrine, cast a line. On a keyboard it names the key; on a thumb screen it is the button. Nothing shows when a press would do nothing.
+import React, { useEffect, useState } from 'react';
+import { useGameStore } from '../../store/useGameStore';
+import { actNear, talk, talkOpenedPanel } from '../../input/talk.js';
+import { setActive } from '../../input/inputState';
+import { useT } from '../../i18n/i18n.js';
+import { npcName } from '../npcName.js';
+import { Icon, Key } from '../primitives/index.js';
+import { useHudMode } from '../hudLayout.js';
+
+const LOOK_MS = 200;
+const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish' };
+
+export const ActPrompt = React.memo(() => {
+  const t = useT();
+  const keys = useHudMode() === 'keys';
+  const [near, setNear] = useState(null);
+  useEffect(() => {
+    const look = () => setNear((was) => {
+      const now = actNear(useGameStore.getState());
+      return now?.act === was?.act && now?.who === was?.who ? was : now;
+    });
+    look();
+    const id = setInterval(look, LOOK_MS);
+    return () => clearInterval(id);
+  }, []);
+  if (!near) return null;
+  const line = t(`act.${near.act}`, { who: npcName(t, near.role, near.who) });
+  if (keys) return <div data-testid="act-prompt" data-act={near.act} className="act halo"><Key>G</Key>{line}</div>;
+  // It acts on the click, not the lift: a panel that opened under the finger would take the click that follows the lift.
+  return (
+    <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} className="act cut" onClick={() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); }}>
+      <Icon name={ICON[near.act]} size={24} />{line}
+    </button>
+  );
+});

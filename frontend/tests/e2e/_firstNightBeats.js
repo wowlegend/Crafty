@@ -484,7 +484,7 @@ const distancesOf = (ids) => {
 /** The siege pip on the compass strip: its centre's offset from the strip's middle in degrees (the strip spans PI,
  *  Compass.jsx FOV), its place in px, and whether it sits within 12 px of either edge; null when it is not drawn. */
 const readWedge = () => {
-  const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
+  const track = document.querySelector('[data-testid="hud-compass"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
   if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
     // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.

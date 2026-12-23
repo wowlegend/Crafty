@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { longestBusyRun } from '../e2e/_cpuProfile.js';
 
 // THE LONGEST BUSY STRETCH OF A CPU PROFILE (tests/e2e/_cpuProfile.js), which a spec prints to name what ran while no
-// frame was drawn (lazy-motion.spec.js under ?renderer=webgpu drew none for 5.2 s after the Talents tab opened on CI run
+// frame was drawn (a panel spec under ?renderer=webgpu drew none for 5.2 s after the Talents tab opened on CI run
 // 47349790550). The profile here is built by hand in V8's own shape (CDP Profiler.stop): nodes with call frames and
 // children, a sample list of node ids, and each sample's delta SINCE the previous one, in microseconds.
 //

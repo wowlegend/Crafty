@@ -37,8 +37,8 @@ describe('just-in-time Aspect-unlock hint — behaviour, not source text', () =>
     expect(s.unlockedTalents[ASPECT]).toBe(1);
     // derived from KEY_MAP, not hardcoded — so rebinding the key updates the expectation with the code
     expect(s.aspectHint).toEqual(aspectUnlockHint(ASPECT));
-    expect(tIn('en', s.aspectHint.key, s.aspectHint.vars)).toBe('WILDHEART unlocked — press R to roar');
-    expect(tIn('zh-CN', s.aspectHint.key, s.aspectHint.vars)).toBe('WILDHEART 已解锁：按 R 咆哮');
+    expect(tIn('en', s.aspectHint.key, s.aspectHint.vars)).toBe('Wildheart: press R to roar');
+    expect(tIn('zh-CN', s.aspectHint.key, s.aspectHint.vars)).toBe('狂野之心已解锁：按 R 咆哮');
   });
 
   // My first version of this test guarded the key assertion behind `if (limit > 1)`. Every

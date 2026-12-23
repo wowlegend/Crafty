@@ -37,7 +37,7 @@ export const literalCallRe = (key) => new RegExp(`(?<![A-Za-z0-9_$])t\\(\\s*['"\
  * `{ 'ui.level': 'Level {n}' }` is the dictionary DEFINING it, and counting that as a use is what made
  * the first version of this file vacuous: every key matched its own definition, so `dead` was
  * unreachable and the classifier would have blessed any deletion list handed to it. A rule beats
- * excluding strings.js by path, which would silently stop working the day the dictionary moves.
+ * excluding strings.js by path (the first arm of `on ? 'a.b' : 'a.c'` is a use too, told by its `?`), which would silently stop working the day the dictionary moves.
  */
 export const bareKeyRe = (key) => {
   const quoted = `['"\`]${escapeKey(key)}['"\`]`;
