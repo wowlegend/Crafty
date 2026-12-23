@@ -309,7 +309,7 @@ describe('the recorded sounds', () => {
     const { default: manifest } = await import('../../src/audio/sfxManifest.json');
     ios = installIosDocument({ device: 'iphone' });
     const asked = vi.fn(async () => (asked.mock.calls.length < 3 ? { ok: false } : { ok: true, arrayBuffer: async () => new ArrayBuffer(manifest.bytes) }));
-    vi.stubGlobal('fetch', asked);
+    vi.stubGlobal('fetch', (url) => (String(url).includes('bank') ? asked() : Promise.resolve({ ok: false }))); // the fight's own sounds are another file
     render(createElement(SoundProvider, null, createElement(Probe)));
     ios.ctx.decodeAudioData = async () => ios.ctx.createBuffer(1, 1, 44100);
     ios.gesture(() => api.resumeAudio());
