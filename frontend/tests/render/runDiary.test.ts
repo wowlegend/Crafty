@@ -117,9 +117,21 @@ describe('what goes wrong', () => {
   it('a page that vanished without closing is told as one, the open page and a closed one are not', () => {
     const s = box(), gone = page(s), shut = page(s, NOON + 1e6), open = page(s, NOON + 2e6);
     gone.play(16, 30); gone.diary.keep(false);
-    shut.play(16, 30); shut.diary.keep(false); shut.diary.keep(true); shut.diary.keep(false);
+    shut.play(16, 30); shut.diary.keep(false); shut.diary.keep(true);
     open.play(16, 30); open.diary.keep(false);
     expect(open.diary.runs().map((r) => r.closed)).toEqual([true, true, false]);
+  });
+
+  it('a window left open beside this one is no sudden end, until it stops writing', () => {
+    const s = box(), beside = page(s), here = page(s, NOON + 1);
+    beside.play(16, 30); beside.diary.keep(false);
+    beside.away(60_000); beside.diary.keep(false); // nothing new to say, but still there
+    here.away(95_000);
+    expect(here.diary.runs().map((r) => r.closed)).toEqual([true]);
+    expect(suddenEnds(kept(s), NOON + 95_000)).toEqual([]);
+    here.away(20_000);
+    expect(here.diary.runs().map((r) => r.closed)).toEqual([false]);
+    expect(suddenEnds(kept(s), NOON + 115_000)).toHaveLength(1);
   });
 });
 

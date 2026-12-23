@@ -14,6 +14,8 @@ const BREAK_MS = 30 * 60_000;
 const WORTH_MS = 3000;
 /** A longer gap is a machine that slept, not a frame. */
 const ASLEEP_MS = 20_000;
+/** Written this recently, a visit with no goodbye is another window still open. */
+const FRESH_MS = 3 * KEEP_MS;
 const LONG_MS = 50;
 const MINUTE = 60_000;
 const MOVES = 12;
@@ -36,6 +38,8 @@ export interface Run {
   losses: number; errors: number; said: [what: string, at: number][];
   /** False once the page is gone without having said so: a phone that ran out of memory says nothing. */
   closed: boolean;
+  /** When this was last written: an open page writes every KEEP_MS. */
+  wrote: number;
   /** What was going on when this was last written, in English: for whoever looks for the cause. */
   doing: string;
   device: Facts;
@@ -78,14 +82,14 @@ function slowest1(t: Tally) {
 
 const round = (n: number, places = 1) => Math.round(n * 10 ** places) / 10 ** places;
 
-function runOf(t: Tally, device: Facts, doing: string): Run {
+function runOf(t: Tally, device: Facts, doing: string, wrote: number): Run {
   const compare = t.minute >= 5 && t.earlyN > 0;
   return {
     start: t.start, played: Math.round(t.ms), frames: t.frames, avg: t.frames ? round(t.ms / t.frames, 2) : 0, p99: round(slowest1(t)),
     worst: round(t.worst), worstAt: Math.round(t.worstAt / 1000), long: t.long,
     early: compare ? round(t.earlyMs / t.earlyN, 2) : null,
     late: compare ? round((t.lateMs[0] + t.lateMs[1] + t.lateMs[2]) / (t.lateN[0] + t.lateN[1] + t.lateN[2]), 2) : null,
-    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, doing, device,
+    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, wrote, doing, device,
   };
 }
 
@@ -115,8 +119,9 @@ export function keptRuns(storage: () => Storage | null | undefined): Run[] {
     return Array.isArray(v) ? v.filter(isRun) : [];
   } catch { return []; }
 }
+const stillOpen = (r: Run, now: number) => !r.closed && now - r.wrote < FRESH_MS;
 /** The visits that ended without a goodbye, newest first, in a line each: the speed test's result carries them. */
-export const suddenEnds = (runs: readonly Run[]) => runs.filter((r) => !r.closed).reverse()
+export const suddenEnds = (runs: readonly Run[], now = Date.now()) => runs.filter((r) => !r.closed && !stillOpen(r, now)).reverse()
   .map((r) => `ended without a goodbye: ${new Date(r.start).toISOString().slice(0, 16)}Z after ${Math.round(r.played / 1000)} s, picture ${r.moves.at(-1)?.[0] ?? r.tier}, graphics lost ${r.losses}, errors ${r.errors}${r.doing ? `, ${r.doing}` : ''}`);
 
 interface World { storage: () => Storage | undefined; facts: () => Facts; losses: () => number; doing?: () => string; wall?: () => number }
@@ -131,12 +136,12 @@ export function createDiary({ storage, facts, losses, doing = () => '', wall = D
   const worth = () => tally.ms >= WORTH_MS || tally.errors > 0 || tally.losses > 0;
   const seeLosses = () => { const n = losses() - tally.lossesBefore; if (n !== tally.losses) { tally.losses = n; tally.dirty = true; } };
   // Read again at each write: another tab keeps its visits in the same place.
-  const withThis = () => [...kept().filter((r) => r.start !== tally.start), ...(worth() ? [runOf(tally, facts(), doing())] : [])];
+  const withThis = () => [...kept().filter((r) => r.start !== tally.start), ...(worth() ? [runOf(tally, facts(), doing(), wall())] : [])];
 
-  /** Write it down, if there is anything new. `closed`: the page is going away and says so. */
+  /** Write it down, and that this page is still here. `closed`: it is going away, or out of sight where it may be ended, and says so. */
   function keep(closed: boolean) {
     seeLosses();
-    if (!worth() || !(tally.dirty || (closed && !tally.closed))) return;
+    if (!worth() || (closed && tally.closed && !tally.dirty)) return;
     tally.dirty = false; tally.closed = closed;
     try { storage()?.setItem(DIARY_KEY, JSON.stringify(bounded(withThis()))); } catch { /* full or blocked: this page still knows its own */ }
   }
@@ -177,7 +182,7 @@ export function createDiary({ storage, facts, losses, doing = () => '', wall = D
     /** The visits kept and this one as it stands, newest first. */
     runs(): Run[] {
       seeLosses();
-      return bounded(withThis()).map((r) => (r.start === tally.start ? { ...r, closed: true } : r)).reverse();
+      return bounded(withThis()).map((r) => (r.start === tally.start || stillOpen(r, wall()) ? { ...r, closed: true } : r)).reverse();
     },
   };
 }
