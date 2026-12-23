@@ -64,8 +64,8 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }:
     // MAIN-thread-owned too: a siege marcher's anchor (night/siegeRun.js writes it at 1 Hz), null for every other mob.
     marchX: Number.isFinite(e.marchX) ? e.marchX : null,
     marchZ: Number.isFinite(e.marchZ) ? e.marchZ : null,
-    // A siege member keeps to the brazier and senses the player only up close (game/mobArchetypes.js senseFor).
-    siege: e.siegeRole != null,
+    // A siege member bound for the brazier senses the player only up close (game/mobArchetypes.ts senseFor); a hunter does not wait.
+    siege: e.siegeRole != null && !e.hunts,
     // MAIN-thread-owned: a marcher routed from the light the player rose at turns on nobody (night/siegeRun.js rout).
     routed: e.routed === true,
     moveTimer: e.moveTimer,
@@ -77,6 +77,7 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }:
     chargeReadyAt: e.chargeReadyAt || 0,
     prey: e.prey ?? 0,
     standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobMovement.js); 0 for the usual
+    reach: Number(e.missionReach) || 0, // and how far it strikes from there
     damage: e.damage,
     type: e.type,
     speed,

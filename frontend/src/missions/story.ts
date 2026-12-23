@@ -10,6 +10,6 @@ export const dragonFell = (s: { bossTier?: number; bossDefeated?: boolean; gameW
 
 /** Whether everything told before `id` is done: each earlier step that `built` has, so one still being made never holds up
  *  the ones after it. The first is always due. */
-export function dueIn(id: string, done: Record<string, { done?: boolean; [k: string]: unknown }> | undefined, built: readonly string[] = STORY): boolean {
+export function dueIn(id: string, done: Record<string, { done?: boolean; [k: string]: unknown } | undefined> | undefined, built: readonly string[] = STORY): boolean {
   return STORY.slice(0, STORY.indexOf(id)).filter((m) => built.includes(m)).every((m) => done?.[m]?.done === true);
 }

@@ -1,7 +1,8 @@
 // _gpuPasses.mjs — what each render pass of a frame costs on the graphics card, from outside the game: play-perf.mjs
 // --passes. Read with WebGPU's own timestamps, or on a card without them (the Mac runner's) by when the card says that
-// each submit is done: three submits its passes one by one, so what lies between two of those is one pass. Coarse in one
-// frame, fair over a few hundred.
+// each submit is done: three submits its passes one by one, so what lies between two of those is one pass. The page then
+// draws a frame only once the card has finished the one before, or the first pass would answer for the whole queue. Coarse
+// in one frame, fair over a few hundred.
 
 /** IN THE PAGE, before the game: stamps every render pass of one frame at a time once window.__passes.on is set. */
 export function stampPasses() {
@@ -40,6 +41,7 @@ export function stampPasses() {
     const notes = set === null && open ? list.flatMap((b) => within.get(b) ?? []) : [];
     if (notes.length === 0) return;
     const from = performance.now();
+    busy = true;
     for (const n of notes) n.done = null;
     notes[0].done = this.onSubmittedWorkDone().then(() => [from, performance.now()]);
   });
@@ -55,6 +57,7 @@ export function stampPasses() {
   };
   const readDone = async (notes) => {
     const at = await Promise.all(notes.map((n) => n.done));
+    P.wall = (P.wall ?? 0) + Math.max(...at.filter(Boolean).map((t) => t[1])) - Math.min(...at.filter(Boolean).map((t) => t[0]));
     let last = 0;
     const ms = at.map((t) => { if (!t) return 0; const spent = t[1] - Math.max(last, t[0]); last = t[1]; return spent; });
     sum(notes, (i) => ms[i]);
@@ -73,8 +76,11 @@ export function stampPasses() {
     got.destroy();
   };
   const raf = window.requestAnimationFrame.bind(window);
+  let busy = false;
+  const whenIdle = (cb) => raf((t) => { if (busy) whenIdle(cb); else cb(t); });
+  window.requestAnimationFrame = (cb) => (P.on && set === null ? (whenIdle(cb), 0) : raf(cb));
   const turn = () => {
-    if (open?.length) { const notes = open; open = null; free = false; read(notes).catch((err) => { P.why = String(err); }).finally(() => { free = true; }); } else open = null;
+    if (open?.length) { const notes = open; open = null; free = false; read(notes).catch((err) => { P.why = String(err); }).finally(() => { free = true; busy = false; }); } else open = null;
     if (P.on && device && free) open = [];
     raf(turn);
   };

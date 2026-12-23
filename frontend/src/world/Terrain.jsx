@@ -97,7 +97,7 @@ const TargetOutline = () => {
     const direction = React.useMemo(() => new THREE.Vector3(), []);
 
     useFrame((state) => {
-        if (!meshRef.current || !world || !getInput().active || isCaptureMode()) {
+        if (!meshRef.current || !world || !getInput().active || isCaptureMode() || useGameStore.getState().missionShot) {
             if (meshRef.current) meshRef.current.visible = false;
             return;
         }
@@ -148,7 +148,8 @@ const TargetOutline = () => {
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
-            meshRef.current.visible = true;
+            // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.js).
+            meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) > 0;
         } else {
             meshRef.current.visible = false;
         }
@@ -305,9 +306,11 @@ const FarBeacon = () => {
     const blightHalo = useRef();
     // Where the player stood, and what was lit, when the beams were last placed: the search reads about a thousand chunks.
     const placed = useRef({ x: NaN, z: NaN, lit: null, seed: null, beam: null });
+    const all = useRef();
     useFrame(() => {
         if (isCaptureMode()) return;
-        const { playerPosition: pp, litShrines: lit } = useGameStore.getState();
+        const { playerPosition: pp, litShrines: lit, missionShot } = useGameStore.getState();
+        if (all.current) all.current.visible = !missionShot; // a guide is for whoever walks, not for a filmed moment
         if (!pp) return;
         const at = placed.current, seed = getClimateSeed();
         if (at.x === pp.x && at.z === pp.z && at.lit === lit && at.seed === seed && at.beam === blight.current) return;
@@ -337,7 +340,7 @@ const FarBeacon = () => {
     });
     if (isCaptureMode()) return null;
     return (
-        <group>
+        <group ref={all}>
             <mesh ref={shrineHalo} visible={false}>
                 <cylinderGeometry args={[7, 5, 190, 12, 1, true]} />
                 <meshBasicMaterial color="#46E0FF" transparent opacity={0.10} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
