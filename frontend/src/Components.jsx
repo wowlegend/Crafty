@@ -33,6 +33,7 @@ import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
+import { net } from './net/role.js';
 import { bossCombat, withBossTarget, bossHitByCone, registerBossHeavy } from './game/bossCombat.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
@@ -447,6 +448,7 @@ export const Player = ({ isWorldBuilt }) => {
 
       // A mission's bells, and the Toll a heavy becomes once its power is won (missions/missions.js).
       if (GameMethods.mission?.swing(playerPos, camera.getWorldDirection(new THREE.Vector3()), heavy)) hitSomething = true;
+      if (net.swing?.(playerPos, lookDir, range, angleRad, heavy ? 'heavy' : shape.finisher ? 'finisher' : 'light')) hitSomething = true;
 
       if (hitSomething && isCrit && store.triggerCameraShake) {
         store.triggerCameraShake(1.6); // Visceral Crit camera shake

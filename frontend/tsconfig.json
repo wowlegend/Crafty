@@ -1,0 +1,23 @@
+{
+  // The game's TypeScript, strict. `npm run types` runs this and tsconfig.js.json, which reads the JavaScript that is left.
+  "compilerOptions": {
+    "target": "es2025",
+    "lib": ["es2025", "dom", "dom.iterable", "dom.asynciterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "strict": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    // Node runs some of these files as they are, and strips types without rewriting code.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noImplicitOverride": true
+  },
+  "include": ["src"]
+}

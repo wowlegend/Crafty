@@ -27,6 +27,10 @@ import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LI
 import { UI } from '../theme/tokens.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { simStream } from '../game/simRandom.js';
+import { leadsWorld, net } from '../net/role.js';
+import { nearestPlayer } from '../net/players.js';
+import { followDragon } from '../net/dragonFeed.js';
+import { surfaceBlockAt } from '../world/climate.js';
 
 const SMASH = simStream('boss-smash');
 
@@ -59,6 +63,8 @@ const DRAGON_FEATURES = [
 // cannot reach it, game/bossCombat.js bossTargets), where it lands when staggered, where a dive-bite takes it.
 const AIRBORNE_GAP_M = 3;
 const LANDED_Y = 0.8;
+/** How far off its roar and its landing shake the camera. */
+const FELT_M = 48;
 const DIVE_OVER_FEET_M = 1.2;
 // Where its three melee hit points sit on the model: the head ahead of the chest, the hips behind.
 const HEAD_AHEAD_M = 2.6;
@@ -153,7 +159,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     }, []);
 
     // The move machine's context, written in place each frame (game/dragonMoves.js dragonCtx).
-    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0 });
+    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: { x: 0, y: 0, z: 0 }, follows: false });
     const ctxRef = useRef({});
 
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
@@ -374,8 +380,14 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
 
         const now = worldNow();
         const phase = tierPhases[bossPhase] || tierPhases[0];
-        const playerX = camera.position.x;
-        const playerZ = camera.position.z;
+        const lead = leadsWorld();
+        // It flies at whoever stands nearest, and every browser judges what lands against its own player.
+        const near = nearestPlayer(bx, bz).player;
+        const prey = ctxInRef.current.prey;
+        if (!near || near.self) { prey.x = camera.position.x; prey.y = camera.position.y - PLAYER_EYE_M; prey.z = camera.position.z; }
+        else { prey.x = near.x; prey.y = near.y - PLAYER_EYE_M; prey.z = near.z; }
+        const playerX = prey.x;
+        const playerZ = prey.z;
 
         // --- Step 1: Phase-Specific Tactical Flight & Movement Vector Solvers ---
         let targetX = playerX;
@@ -386,6 +398,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         if (useGameStore.getState().getMobGroundLevel) {
             const gy = useGameStore.getState().getMobGroundLevel(bx, bz);
             if (gy !== null && !isNaN(gy)) currentGroundY = gy;
+            // Over ground only a friend has loaded, it keeps to the land's own height.
+            else if (near && !near.self) currentGroundY = surfaceBlockAt(bx, bz).surfaceY + 1;
         }
 
         const downed = rec.staggerUntil > now || rec.knockdownUntil > now;
@@ -407,7 +421,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         } else if (bossPhase === 0) {
             if (now >= (rec.cooldowns.diveBite || 0)) {
                 // The dive: down to the player, low enough for its bite (and the player's sword) to reach.
-                targetY = camera.position.y - PLAYER_EYE_M + DIVE_OVER_FEET_M;
+                targetY = prey.y + DIVE_OVER_FEET_M;
             } else {
                 // Phase 1 (Aerial Strike Mode): Dragon circles high in the sky and swoops
                 const time = state.clock.elapsedTime;
@@ -437,18 +451,27 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             nextX = bx + (tdx / tdist) * Math.min(moveSpeed, tdist);
             nextZ = bz + (tdz / tdist) * Math.min(moveSpeed, tdist);
         }
-        const nextY = by + tdy * (arriveIn > 0 ? Math.min(1, delta / arriveIn) : delta * 2.0); // Smooth vertical interpolation
+        let nextY = by + tdy * (arriveIn > 0 ? Math.min(1, delta / arriveIn) : delta * 2.0); // Smooth vertical interpolation
+
+        let begun = null;
+        if (!lead) {
+            const at = { x: bx, y: by, z: bz, yaw: meshRef.current.rotation.y };
+            begun = followDragon(rec, at, now, delta);
+            nextX = at.x; nextY = at.y; nextZ = at.z;
+            meshRef.current.rotation.y = at.yaw;
+        }
 
         bossPositionRef.current = [nextX, nextY, nextZ];
         meshRef.current.position.set(nextX, nextY, nextZ);
 
         // Facing (game/dragonMoves.js dragonYaw): through a windup, the heading it committed; pinned, the player; else its path.
         const facing = dragonYaw(rec, playerX - nextX, playerZ - nextZ, tdx, tdz);
-        if (!downed && facing !== null) meshRef.current.rotation.y = facing;
+        if (lead && !downed && facing !== null) meshRef.current.rotation.y = facing;
 
         // The record, at the dragon's new place: its centre, whether it is out of a ground fighter's reach, and the three
         // points the melee cone looks for.
         const yaw = meshRef.current.rotation.y;
+        rec.yaw = yaw;
         const hx = Math.sin(yaw), hz = Math.cos(yaw);
         rec.position.x = nextX; rec.position.y = nextY; rec.position.z = nextZ;
         rec.airborne = nextY - currentGroundY > AIRBORNE_GAP_M;
@@ -463,16 +486,28 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         cin.bossTier = bossTier;
         cin.shrinesLit = s.litShrines?.length || 0;
         cin.phase = bossPhase;
-        cin.player.x = playerX; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = playerZ;
+        cin.player.x = camera.position.x; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = camera.position.z;
+        cin.follows = !lead;
         cin.playerAlive = s.isAlive !== false;
         cin.invincible = !!s.isPlayerInvincible?.();
         cin.groundY = currentGroundY;
         cin.damage = phase.damage;
-        const events = stepDragon(rec, dragonCtx(cin, ctxRef.current), now);
+        let events = stepDragon(rec, dragonCtx(cin, ctxRef.current), now);
+        if (begun?.length) events = [...events];
+        for (const b of begun ?? []) {
+            if (!Object.hasOwn(DRAGON_MOVES, b.m)) continue;
+            // The leader's dragon is on to its next move, so the one still winding up here lands now, not never.
+            if (rec.move) events.push(...stepDragon(rec, ctxRef.current, Infinity));
+            const aim = { x: b.a[0], y: b.a[1], z: b.a[2] };
+            events.push(windUp(b.m, rec, aim, now + b.w));
+            if (DRAGON_MOVES[b.m].placeAtStart) events.push({ type: 'lava', at: aim });
+        }
+        const felt = Math.hypot(camera.position.x - nextX, camera.position.z - nextZ) < FELT_M; // a friend may fight it across the map
         for (let i = 0; i < events.length; i++) {
             const ev = events[i];
             if (ev.type === 'windup') {
                 showDecal(decalFor(ev, rec.position), ev.until, DRAGON_MOVES[ev.move].windupMs);
+                if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
                 s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
@@ -482,24 +517,24 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 const mouth = new THREE.Vector3(0, 1.2, 1.5).applyEuler(meshRef.current.rotation).add(new THREE.Vector3(nextX, nextY, nextZ));
                 spawnFireball(mouth, ev.at);
             } else if (ev.type === 'lava') {
-                let playerGroundY = camera.position.y - 1.5;
+                let playerGroundY = prey.y;
                 const pgy = s.getMobGroundLevel?.(ev.at.x, ev.at.z);
                 if (pgy !== null && pgy !== undefined && !isNaN(pgy)) playerGroundY = pgy;
                 spawnLavaZone(new THREE.Vector3(ev.at.x, playerGroundY + 0.05, ev.at.z));
-                destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(SMASH() * 5) + 4);
+                if (lead) destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(SMASH() * 5) + 4);
             } else if (ev.type === 'summon') {
-                for (const p of ev.at) s.spawnMob?.(p.x, p.z, 'skeleton');
+                if (lead) for (const p of ev.at) s.spawnMob?.(p.x, p.z, 'skeleton');
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
                 // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.
-                s.triggerCameraShake?.(1.6);
-                destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(SMASH() * 4) + 3);
+                if (felt) s.triggerCameraShake?.(1.6);
+                if (lead) destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(SMASH() * 4) + 3);
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'roar') {
                 // The roar happened whether or not it reached the player: the camera shakes (the trauma model, which
                 // decays itself) and the blocks break around the dragon, where they are.
-                s.triggerCameraShake?.(1.8);
-                destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(SMASH() * 5) + 4);
+                if (felt) s.triggerCameraShake?.(1.8);
+                if (lead) destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(SMASH() * 5) + 4);
             }
         }
 

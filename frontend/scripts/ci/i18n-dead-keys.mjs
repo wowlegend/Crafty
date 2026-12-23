@@ -28,7 +28,7 @@ const APP = resolve(HERE, '../..');
 
 const read = (rel) => readFileSync(resolve(APP, rel), 'utf8');
 const glob = (pattern) => globSync(pattern, { cwd: APP }).sort();
-const isTestPath = (p) => /\.test\.jsx?$/.test(p);
+const isTestPath = (p) => /\.test\.[jt]sx?$/.test(p);
 
 // The chunks' own lines join STRINGS at run time (night/night.js, creatures/creatureChunk.js), and the key-resolution
 // gate (tests/i18n/key-resolution.test.js) merges them before it classifies: so does this, or a dead night line the
@@ -48,11 +48,11 @@ export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
 
 export function report() {
   const keys = tableKeys();
-  const srcAll = glob('src/**/*.{js,jsx}');
+  const srcAll = glob('src/**/*.{js,jsx,ts,tsx}');
   // A colocated *.test.js under src/ is TEST corpus, not source. Counting it as source would mark every
   // test-only fixture "reachable" and hide exactly the case near-miss #4 was about.
   const srcOnly = srcAll.filter((p) => !isTestPath(p)).map(read);
-  const tests = glob('tests/**/*.{js,jsx}').map(read).concat(srcAll.filter(isTestPath).map(read));
+  const tests = glob('tests/**/*.{js,jsx,ts,tsx}').map(read).concat(srcAll.filter(isTestPath).map(read));
   const verdicts = classifyKeys(keys, srcOnly, tests);
   return {
     keys,

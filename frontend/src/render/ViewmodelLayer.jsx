@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAND_SHADE } from './viewmodel.js';
 import { worldPointLights } from './lightPool.jsx';
 import { skyFrameRef, lightningFlashRef } from './mood.js';
+import { makeHeldSky } from './heldLook.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { worldDelta } from '../game/worldClock.js';
 
@@ -18,6 +19,12 @@ export function ViewmodelLayer({ children }) {
   const vm = getViewmodel();
   const { rapier, world } = useRapier();
   const q = useMemo(() => new THREE.Quaternion(), []);
+  // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
+  const sky = useMemo(makeHeldSky, []);
+  useEffect(() => {
+    vm.scene.environment = sky.texture;
+    return () => { vm.scene.environment = null; sky.texture.dispose(); };
+  }, [vm, sky]);
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -50,6 +57,8 @@ export function ViewmodelLayer({ children }) {
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
+    sky.paint(f);
+    vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);
 }

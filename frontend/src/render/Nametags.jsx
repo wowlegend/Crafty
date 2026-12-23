@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTextComponent as Text } from './canvasText.jsx';
-import { mobsQuery, alliesQuery } from '../ecs/world';
+import { mobsQuery, alliesQuery, companionsQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
 import { nametagY } from '../night/eliteLook.js';
 import { useEntities } from '../systems/_npcShared';
@@ -79,7 +79,7 @@ export const Nametags = React.memo(function NametagsRender() {
   // Hooks must run unconditionally (Rules of Hooks) — subscribe first, then capture-suppress the
   // OUTPUT so the deterministic visual baselines never see the overlay.
   const mobs = useEntities(mobsQuery);
-  const allies = useEntities(alliesQuery);
+  const allies = [...useEntities(alliesQuery), ...useEntities(companionsQuery)];
   if (isCaptureMode()) return null;
   return (
     <group>
