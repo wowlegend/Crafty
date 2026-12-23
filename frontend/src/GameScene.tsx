@@ -385,7 +385,7 @@ export const GameScene = React.memo(function GameSceneRender({
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
         {WEBGPU && <ChainDrawsAlone />}
         {import.meta.env.DEV && <FrameStall />}
-        {!isCaptureMode && <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />}
+        <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
 
