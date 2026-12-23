@@ -5,7 +5,6 @@ import { useGameStore } from './store/useGameStore';
 import { Preload, PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
 import { SpatialAudioController } from './render/SpatialAudioController';
-import { WeatherSystem } from './render/WeatherSystem';
 import { LightningDriver } from './render/LightningDriver.jsx';
 import { Physics } from '@react-three/rapier';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
@@ -26,12 +25,12 @@ import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
+import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
 import { isPerfProbe } from './devtest/perfProbe';
 import { PROBE_DPR } from './devtest/perfScenarios';
 import { e2eDpr } from './devtest/e2eDpr.js';
@@ -39,7 +38,7 @@ import { PerfProbeSystem } from './devtest/PerfProbeSystem';
 import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
-import { FrameStats } from './ui/panels/lazyPanels.js';
+import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -62,8 +61,10 @@ import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 import { COOP } from './net/coopFlag.js';
 import { inSession } from './net/role.js';
 
+// Rain and the element zones wait for the world, as the arms' pictures do.
+const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
 const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
-// particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.
@@ -103,7 +104,6 @@ const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then(
 // Step 2: Spatial Audio Controller — bridges SoundProvider buffers to THREE.PositionalAudio with custom cavern reverb
 // SpatialAudioController extracted -> src/render/SpatialAudioController.jsx (v6 de-monolith A2.6).
 
-// Weather materials + WeatherSystem extracted -> src/render/WeatherSystem.jsx (v6 de-monolith A2.5).
 
 // Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
 // pointer-lock controls). Suppressed in capture mode (the harness pins the camera). Renders nothing.
@@ -495,7 +495,7 @@ export const GameScene = React.memo(function GameSceneRender({
             the framed hero — it stays on in gameplay + all in-world capture frames. */}
         {!captureStudio && <LightMotes count={q.moteCount} />}
 
-        <WeatherSystem />
+        <PanelBoundary><Suspense fallback={null}><WeatherSystem /></Suspense></PanelBoundary>
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
         <LightningDriver />
 
@@ -512,7 +512,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <ElementZoneRenderSystem />
+          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             {import.meta.env.DEV && <PerfProbeSystem />}
             <SpatialAudioController />
@@ -524,6 +524,7 @@ export const GameScene = React.memo(function GameSceneRender({
             <BootSettle />
 
             <EnhancedMagicSystem />
+            <ArmsSlot />
 
             <NPCSystem />
 
