@@ -1,0 +1,2 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   first fight (51 s played in 11 s) {"weapon":"Bramble Blade"} {"steps":1558,"swings":34,"casts":8,"dodges":6,"roars":2,"jumps":1,"metres":359}
