@@ -16,6 +16,9 @@ export interface Player extends Point {
   /** Their page is out of sight, so it runs nothing. */
   away?: boolean;
   dodging?: boolean;
+  /** A friend's, as they last said; this browser's own is in the store. */
+  level?: number;
+  weapon?: string | null;
 }
 
 /** The id of the player at this browser: 0 for whoever leads the world. */
