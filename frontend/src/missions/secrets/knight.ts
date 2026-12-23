@@ -11,7 +11,7 @@ import { film } from '../shot.ts';
 import type { Flat, Point } from '../../types/place.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { Statue } from './statues.ts';
-import { fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
+import { eyeAt, fromStatue, OPEN, type Kind, type Shared } from './kind.ts';
 
 /** What he is to the rest of the game: a kind of monster that only this place stands up (weight 0), known by his own line. */
 export const SWORN: MobType = { bank: 0, color: '#A9A698', health: 260, speed: 2.4, damage: 15, xp: 60, passive: false, bodySize: [1, 2.1, 0.8], headSize: [0.6, 0.6, 0.6], weight: 0, displayName: 'Kneeling Knight' };
@@ -88,7 +88,7 @@ export function makeKnight({ found, since, ask, last, away, say, sound, once, la
       later(DUEL.kneelsMs, () => {
         sound('gateOpen', at(s, BLADE), 0.7, 80);
         useGameStore.setState({ missionCard: { id: 'secret.knight.won', at: worldNow() } });
-        film([{ from: at(s, { x: 9, up: 2.4, z: 15 }), to: at(s, { x: 7, up: 5, z: 13 }), look: at(s, { ...BLADE, up: 7 }), lookTo: at(s, { ...BLADE, up: 17 }), ms: 3800, title: 'secret.knight.won' }]);
+        film([{ from: eyeAt(s, 9, 2.4, 15), to: eyeAt(s, 7, 5, 13), look: at(s, { ...BLADE, up: 7 }), lookTo: at(s, { ...BLADE, up: 17 }), ms: 3800, title: 'secret.knight.won' }]);
       });
     },
     use(s) { return !!kind.offer!(s) && ask(s, 'bow'); },

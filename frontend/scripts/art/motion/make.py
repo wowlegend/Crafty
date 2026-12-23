@@ -25,9 +25,9 @@ args.add_argument('--table', type=Path)
 args = args.parse_args()
 for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('[!_]*.py')):
     m = importlib.import_module(name)
-    for model, out in getattr(m, 'BODIES', [(m.BODY, m.PACK)] if hasattr(m, 'BODY') else []):
+    for model, out, *own in getattr(m, 'BODIES', [(m.BODY, m.PACK)] if hasattr(m, 'BODY') else []):
         body, made = Body(str(APP / f'src/render/models/{model}.glb')), {}
-        for c in m.CUTS:
+        for c in own[0] if own else m.CUTS:
             made[c.name] = Made(c, body, made)
         print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, made))
         for k, d in made.items():

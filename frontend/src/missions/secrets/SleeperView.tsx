@@ -5,21 +5,13 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { AIR, DREAMS, MOUTH, breathAt, dreamAt } from './sleeper.ts';
+import { GOLD, light, patch, roll, smooth } from './glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
 
-const GOLD = '#FFC24A', PUFFS = 44, SEEN_M = 170;
-const roll = (i: number, k: number) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); };
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const PUFFS = 44, SEEN_M = 170;
 
-/** A soft patch, white in its middle and nothing at its edge. */
-function patch(power: number) {
-  const g = new THREE.RingGeometry(0, 1, 24, 7), p = g.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill((1 - Math.min(1, Math.hypot(p.getX(i), p.getY(i)))) ** power, i * 3, i * 3 + 3);
-  return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-}
-const light = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 let kept: ReturnType<typeof make> | null = null;
 function make() {
   const star = new THREE.OctahedronGeometry(1, 0).scale(0.55, 1, 0.55);

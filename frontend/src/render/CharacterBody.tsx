@@ -25,6 +25,7 @@ import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
+import { makeFolkMind, stepFolk } from './folk.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
@@ -45,7 +46,7 @@ import { joinCrowd } from './crowdMembers.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; met: boolean; waved: number; standing: number; skipped: number; frame: number; crusted: boolean; veil: number }
+interface Memory { x: number; z: number; mps: number; skipped: number; frame: number; crusted: boolean; veil: number }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
@@ -73,27 +74,6 @@ const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
-// A neighbour who has gone unvisited this long, in world ms, waves when you come up.
-const WAVE_AGAIN_MS = 45_000;
-
-/** What a neighbour's body, or a settler's, does of its own accord: a wave as you come up, its trade while it stands at its post alone. */
-function folkPose(inst: CharacterInstance, me: Memory, entity: Owner, wnow: number, standing: boolean) {
-  const { wave, work } = inst.folk;
-  const met = !!entity.met && (!!entity.isNPC || standing); // a neighbour stops for you; a settler goes on as it was
-  if (met && !me.met && wave && !(wnow - me.waved < WAVE_AGAIN_MS)) me.waved = wnow;
-  me.met = met;
-  if (wave && wnow >= me.waved) {
-    const t = (wnow - me.waved) / (wave.getClip().duration * 1000);
-    if (t < 1 && (entity.isNPC || standing)) { inst.pose.clip = 'wave'; inst.pose.t = t; return inst.pose; }
-  }
-  if (!work || !standing || entity.met) { me.standing = wnow; return null; }
-  if (wnow - me.standing < 1500) return null;
-  const s = work.getClip().duration * 1000;
-  inst.pose.clip = 'work';
-  inst.pose.t = ((wnow - me.standing - 1500) % s) / s;
-  return inst.pose;
-}
-
 /** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning. */
 function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
   const { joy, howl } = inst.folk, { howlUntil = 0, happyUntil = 0 } = entity;
@@ -178,7 +158,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   }, [inst]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current;
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -230,17 +210,18 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       return;
     }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
-    else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
-    else {
+    else if (inst.recorded) {
+      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1 }, wnow);
+      dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
+    } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && entity && (entity.isNPC || entity.type === 'villager')) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
       if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
-    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
+    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work';
     lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
