@@ -88,6 +88,7 @@ export function makeHeldSky() {
 
 /** How bright a forged model's own light is, over the bloom's threshold. */
 export const HELD_GLOW = Object.freeze({ emissive: 1.25, glow: 2.4, veil: 0.9 });
+const ICE_GLOW = 0.3;
 
 /** The kind of a forged part, from its mesh's name. */
 const kindOf = (name) => /-(glow|ice|veil)$/.exec(name)?.[1] ?? 'paint';
@@ -108,6 +109,9 @@ function iceMaterials(source) {
   for (const m of [far, near, shine]) { m.transparent = true; m.depthWrite = false; m.aoMap = null; }
   far.side = THREE.BackSide;
   far.opacity = 0.75;
+  // Ice holds a little light of its own, or it goes black at night with nothing bright to mirror.
+  near.emissive.setScalar(ICE_GLOW);
+  near.emissiveMap = near.map;
   Object.assign(shine, { map: null, blending: THREE.AdditiveBlending });
   shine.color.setScalar(0);
   return [far, near, shine];
@@ -124,10 +128,11 @@ export function heldParts(gltf, { floor = 0.2 } = {}) {
   const own = gltf.scene.name;
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
-    const kind = kindOf(o.name);
-    const node = o.name.replace(own, '').replace(/^-/, '').replace(/-?(glow|ice|veil)$/, '');
+    const name = o.name.replace(/_\d+$/, ''); // the loader numbers a mesh that shares its file's name
+    const kind = kindOf(name);
+    const node = name.replace(own, '').replace(/^-/, '').replace(/-?(glow|ice|veil)$/, '');
     if (node) at[node] ||= o.position.toArray();
-    const put = (material, order, k = '') => parts.push({ key: o.name + k, node, kind, geometry: o.geometry, material, order });
+    const put = (material, order, k = '') => parts.push({ key: name + k, node, kind, geometry: o.geometry, material, order });
     if (kind === 'glow') put(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(HELD_GLOW.glow) }), 0);
     else if (kind === 'veil') put(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(HELD_GLOW.veil), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 2);
     else if (kind === 'ice') iceMaterials(o.material).forEach((m, i) => put(m, [1, 3, 4][i], `-${i}`));
