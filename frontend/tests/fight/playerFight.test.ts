@@ -27,7 +27,7 @@ afterEach(() => { for (const e of mobs) ecs.remove(e); });
 describe('a full charge', () => {
   it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate', (style) => {
     const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
-    for (const fps of [15, 30, 60, 120]) {
+    for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
       // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
       f.books = { ...f.books!, swung: () => { if (whole) struck.push(e.id as number); return whole; } };
