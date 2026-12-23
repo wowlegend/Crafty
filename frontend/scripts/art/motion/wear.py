@@ -164,6 +164,9 @@ class Wearer:
 def grip_path(body, pose, side='R', blade=(0.12, 0.79), scale=1.15):
     """(grip, tip) of what a fist holds, in body space: a weapon's own length, as render/HeldOutside.tsx draws it. A body that
     holds nothing strikes with its hand: from the wrist to the ends of its claws, `blade` metres on."""
+    if side == 'J':
+        R, at = pose.world('head')
+        return at, at + R @ (body.at('jaw') - body.at('head') + [0, 0, blade if isinstance(blade, float) else 0.25])
     R, at = pose.world('hand_' + side)
     if side not in body.fists:
         d = body.at('hand_' + side) - body.at('fore_' + side)
