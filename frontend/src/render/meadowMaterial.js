@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { meadowDensityGLSL } from './meadowShape.js';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.js';
 
-// The meadow's material under the WebGL renderer (render/meadowNodeMaterial.js is its twin for WebGPU). Each instance is a
+// The meadow's material, for the WebGL renderer alone. Each instance is a
 // clump: `meadowOrigin` (its world foot, and its layer in w) and `meadowTint`. The mesh draws at the world origin, so the
 // vertex stage turns, scales and sways the clump and adds its foot.
 //
