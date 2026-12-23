@@ -171,7 +171,7 @@ const THINNED = 1 / 2;
  *  monster's own numbers gain nothing, so without this a later night is cut down before any of it gets to do what it
  *  does. An elite's rank multiplies on top. */
 const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 7 });
-const FIERCE = Object.freeze({ first: 1, aNight: 0.15, most: 2.6 });
+const FIERCE = Object.freeze({ first: 1.5, aNight: 0.08, most: 2.6 });
 const grown = (by: { first: number; aNight: number; most: number }, night: number) => Math.min(by.most, by.first + by.aNight * Math.max(0, night - 1));
 export const toughness = (night: number) => grown(TOUGH, night);
 export const fierceness = (night: number) => grown(FIERCE, night);
