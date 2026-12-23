@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Two friends on the live site from two machines: whether the invite service and a straight link between two networks work
- * where players are. .github/workflows/coop.yml runs it by hand (`workflow_dispatch`), one job a side.
+ * where players are. .github/workflows/coop.yml runs it, one job a side.
  *
  *   node scripts/dev/coop-live.mjs host   opens a world, puts its code at refs/coop-code/$GITHUB_RUN_ID, lets the first
  *                                         friend in and waits until they stand in it
@@ -31,7 +31,7 @@ try {
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
   if (side === 'host') {
-    await page.goto(`${SITE}/`);
+    await page.goto(`${SITE}/?coop`);
     await page.getByTestId('title-friends').click({ timeout: 60000 });
     await page.getByTestId('coop-open').click();
     const code = await page.getByTestId('coop-code').textContent({ timeout: 30000 });

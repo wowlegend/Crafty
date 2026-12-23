@@ -29,10 +29,10 @@ defaults:
     working-directory: frontend
 
 jobs:
-  # By hand: the live site, from two machines on two networks.
+  # The live site, from two machines on two networks: by hand, or at a push to a pull request with the label `live`.
   live:
     name: live site · ${{ matrix.side }}
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
       matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
