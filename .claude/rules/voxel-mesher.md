@@ -52,15 +52,14 @@ shared branch keeps every rect the right size and moves every lip on an X wall t
 directions and looks complete, because on a square merge a transposed rect is identical to a correct one.
 Use an asymmetric footprint too.
 
-## 3. The mask self-clears — so nothing you do to the clear changes output
+## 3. The mask self-clears, and nothing else clears it
 
-The greedy pass zeroes every cell it consumes before emitting, so the per-slice `mask.fill(0, 0, sizeU *
-sizeV)` is redundant *today*. It is kept as the guard that makes the redundancy safe: if a future edit
-leaves a cell populated, its absence corrupts geometry silently and across chunks.
+A slice's faces come from occupancy bits (one bit a solid cell, three views of the chunk: `ALONG_X`, `ALONG_Y`,
+`ALONG_Z`), a key is written to `mask` only where a face is, and the greedy pass zeroes every cell it consumes before
+emitting. So the mask is all zeros between slices without a `fill`, which is what lets a chunk with no cubes cost a scan
+of its blocks. An edit that leaves a cell populated corrupts geometry silently and across chunks.
 
-**Consequence for testing:** any experiment that pokes at the clear CANNOT FAIL, so a green result there
-proves nothing. Test the property the clear PROTECTS instead — meshing chunk B after A and C must equal
-meshing B alone.
+**Consequence for testing:** meshing chunk B after A and C must equal meshing B alone (`mesher-geometry-gates.test.js`).
 
 ## 3b. The mesher emits NO water faces — and three places depend on it
 

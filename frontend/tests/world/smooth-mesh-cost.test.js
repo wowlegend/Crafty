@@ -3,18 +3,16 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // WHAT SMOOTH GROUND COSTS TO BUILD (registry REVIEW:world-w2:bench-gate). Smooth ground is generated and meshed in the
 // same worker call as cubes were, so its cost is read against the cube path's on the same machine, in the same
 // process, over the same chunks: a ratio, which a slow or loaded runner moves far less than a millisecond ceiling.
-// Measured 2026-12-18 in this harness, three runs: 1.66 to 1.71 (smooth about 14.3 ms a chunk, cubes about 8.5, seed
-// 12345). Of the smooth path's cost the surface mesher itself is about 2.5 ms; the rest is the columns and the field
-// with their apron. The ceiling sits a quarter over the measure: room for a runner's noise, and red once the smooth path
-// grows by about a third of the cube path's cost (a mesher run three times over reads 2.2 to 2.3; run twice, about 2.0).
+// Measured 2026-12-23 in this harness: 1.87 to 1.92 idle, 1.86 to 2.03 under six spinning loops on 4 cores, 2.15 inside a
+// full run of the suite. Smooth is about 7.5 ms a chunk there and cubes about 3.8 (under node alone, smooth is 4.4), from
+// 14.3 and 8.5 before both paths' loops were rewritten: the cube path fell further, so the ratio stands higher over half
+// the cost. A smooth chunk also builds its neighbours' blocks, 2.25 chunks of them for each it meshes in this square.
+// The ceiling is red once the surface mesher's cost grows by twice itself (run three times over it reads 2.46 to 2.62;
+// run twice, 2.27 to 2.31).
 // Time is this thread's CPU time, not the wall clock: on a busy runner the wall clock also counts the time the thread
-// waits for a core, which the longer smooth path pays more of (wall-clock best-of-5 read 2.14 and 2.20 on CI; on a
-// 4-core box under six spinning loops it read 1.9 to 2.7). Each round's two paths are read as a pair over the same
-// chunks and the median pair stands, so one round that a burst of load or a collection lands in cannot move it. Thread
-// CPU time with the median of 9 pairs read 1.61 to 1.73 idle and 1.59 to 1.73 under those six loops.
-// The meadow (world/meadow.js) stands each grass clump on the smooth mesh in the same call: with it, three wall-clock runs read
-// 1.66 to 1.76. Its first cut, one-metre buckets with no solved triangles, read 2.36 and failed here.
-const CEILING = 2.1;
+// waits for a core, which the longer smooth path pays more of. Each round's two paths are read as a pair over the same
+// chunks and the median pair stands, so one round that a burst of load or a collection lands in cannot move it.
+const CEILING = 2.35;
 const ROUNDS = 9;
 const SIDE = 4; // 16 chunks a round, each round on ground no earlier round built (the worker caches nothing by key)
 
