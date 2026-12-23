@@ -2,7 +2,7 @@
 // Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, whose "Why the numbers are what they are"
 // section is the derivation this file implements.
 //
-// PURE. No THREE, no React, no store. The imperative Player controller (src/Components.jsx) calls it through
+// PURE. No THREE, no React, no store. The imperative Player controller (src/player/Player.tsx) calls it through
 // transient reads, once per frame.
 //
 // THE CAPS ARE DERIVED FROM THE ROSTER, never typed. The player travels at BASE_MOVE_SPEED (14 m/s) in every
@@ -304,7 +304,7 @@ export function getStance(): Stance {
 // which is the planar velocity the KCC is fed (before knockback and hitstop), and `frame` the stance frame it belongs
 // to. Read by the DEV hook readMoveTarget. The e2e judges `applied`: judged on `target` alone, a bypass placed AFTER the
 // record (the ramp fed the raw move) would pass every frame-rate-independent assertion. The record
-// is written INSIDE stanceWalk, so a bypass placed after stanceWalk returns, in Components.jsx, is not in it (the seam's
+// is written INSIDE stanceWalk, so a bypass placed after stanceWalk returns, in player/stride.ts, is not in it (the seam's
 // known limit 2). Number writes into one object; no allocation.
 const _moveTarget = { rawX: 0, rawZ: 0, targetX: 0, targetZ: 0, appliedX: 0, appliedZ: 0, w: 0, frame: 0 };
 
@@ -320,7 +320,7 @@ export function noteMoveTarget(rawX: number, rawZ: number, targetX: number, targ
 // Everything between the Player controller's inputs and the planar velocity it hands the KCC runs through these two,
 // so a unit test drives what that wiring DOES WITH ITS ARGUMENTS, which only the e2e could see before: the point the
 // stance measures from, the order of the form and walk multipliers, that the ramp is fed the clamped target, and that
-// the bound holds on what the ramp returns. What stays in Components.jsx is one call each, in the frame's order.
+// the bound holds on what the ramp returns. What stays in player/ is one call each, in the frame's order.
 //
 // KNOWN LIMITS:
 //   1. F1 IS PROVEN FOR THE PLAYER'S OWN STEP ONLY, AND ONLY AT FULL STANCE WEIGHT (w = 1): at every frame interval from
@@ -333,7 +333,7 @@ export function noteMoveTarget(rawX: number, rawZ: number, targetX: number, targ
 //      same capped step (game/frameStep.js), so in game time a husk closes at its chase speed less the retreat cap at
 //      any frame rate, and a long frame slows both alike. The husk's 15 Hz aim on A* cell centres lowers its closing
 //      speed further, and is not measured.
-//   2. THE CALL SITES' ARGUMENTS in Components.jsx are pinned by no unit test: the unit tests hand the seam their own.
+//   2. THE CALL SITES' ARGUMENTS in player/ are pinned by no unit test: the unit tests hand the seam their own.
 //      Unpinned: stanceFrame's body (camera.position in its place brings back a low-frame-rate kite, the camera trailing
 //      the body), stanceWalk's walkMult (1 in its place stops the heavy-charge and swing slows from slowing the retreat),
 //      the order of the form and the walk slow, the KCC being fed what stanceWalk returns, stanceFrame being handed no
@@ -402,7 +402,7 @@ export function dodgeBurst(x: number, z: number): Planar {
 }
 
 /**
- * The frame's walk (Components.jsx, the pointer-locked branch): moveVector's output `mv` clamped by the stance, then the
+ * The frame's walk (player/stride.ts, the pointer-locked branch): moveVector's output `mv` clamped by the stance, then the
  * W4 ramp from `planarVel`, then the step bound held on the ramped velocity (holdStepBound). Records raw, target and
  * applied (noteMoveTarget) and returns the applied velocity (a fresh object, as rampVelocity's), which the controller
  * feeds the KCC and keeps as next frame's planarVel.

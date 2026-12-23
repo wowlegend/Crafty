@@ -21,7 +21,7 @@ import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, ins
 //   K6 plausible-wrong: the latch is never cleared (a stale verdict decides the next unmatched mouseup)
 //   K11 plausible-wrong: a mouseup spends EVERY button's latch (a right-button release erases the left press's verdict)
 //   K7 plausible-wrong: the drops counted in one total (a mouseup echo alone satisfies the e2e)
-//   K8 installPrimaryMouse: the mousedown listener bound to the unfiltered press (the Components-level F2 regression)
+//   K8 installPrimaryMouse: the mousedown listener bound to the unfiltered press (the F2 regression)
 //   K9 installPrimaryMouse: the compat filter's touch listeners never installed
 //   K10 installPrimaryMouse: remove() leaves the mousedown listener on
 //   K0 identity (a comment edit) SURVIVED, as it must.
@@ -29,7 +29,7 @@ import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, ins
 //   M1 the mouse press drops its timeStamp   M2 the mouse release drops its timeStamp
 //   M3 plausible-wrong: the release hands a time 40 ms early (a stale stamp)   M0 identity (a comment edit) SURVIVED.
 //
-// BLIND SPOT: installPrimaryMouse is the whole DOM wiring, driven here by real window events. That Components.jsx CALLS
+// BLIND SPOT: installPrimaryMouse is the whole DOM wiring, driven here by real window events. That player/keys.ts CALLS
 // it (rather than binding its own unfiltered listener beside it) is tests/e2e/touch-controls.spec.js, which taps the
 // real action button and reads the presses per source and the drops per type through the dev test bridge.
 
@@ -143,7 +143,7 @@ describe('installCompatMouseFilter — every touch on the target feeds the filte
   });
 });
 
-// The handler pair Components installs (through installPrimaryMouse). Stand-ins RECORD every press and release.
+// The handler pair player/keys.ts installs (through installPrimaryMouse). Stand-ins RECORD every press and release.
 describe('makeMouseHandlers — an echo never reaches the primary; a mouseup takes its mousedown\'s verdict', () => {
   let r;
   let calls;
@@ -233,8 +233,8 @@ describe('makeMouseHandlers — an echo never reaches the primary; a mouseup tak
   });
 });
 
-// The WIRING: installPrimaryMouse is everything Components installs for the mouse. Real window events, one fake clock.
-describe('installPrimaryMouse — real window events through the wiring Components installs', () => {
+// The WIRING: installPrimaryMouse is everything player/keys.ts installs for the mouse. Real window events, one fake clock.
+describe('installPrimaryMouse — real window events through the wiring player/keys.ts installs', () => {
   let t;
   let calls;
   let wired;

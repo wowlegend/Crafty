@@ -1,7 +1,7 @@
 // meleeString.test.js — the light attack's three-step string (combat-stance Task 8).
 // Plan: docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 8.
 //
-// The controller's call site of gateSwing (Components.jsx) is one call with named fields; it is not driven here.
+// The controller's call site of gateSwing (player/swing.ts) is one call with named fields; it is not driven here.
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   pressSwing, takeBufferedSwing, cancelIntoDodge, endString, peekStep, stringWalkMult, swingShape, slashSweep, gateSwing,
@@ -210,7 +210,7 @@ describe('the light string', () => {
   });
 });
 
-// The controller's press gate (Components.jsx triggerMeleeAttack), as gateSwing. A beast form's swing that stamped only
+// The controller's press gate (player/swing.ts triggerMeleeAttack), as gateSwing. A beast form's swing that stamped only
 // the controller's lastAttackTime and never the string would let the first human light swing after a form ended fire
 // at once, inside the 300 ms cooldown.
 describe('gateSwing — the press gate of triggerMeleeAttack', () => {

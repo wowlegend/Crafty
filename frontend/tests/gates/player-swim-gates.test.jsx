@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * SWIMMING IN THE SEA AND IN A RIVER (src/Components.jsx, game/swim.js, world/openWater.ts): the Player's own loop over real
+ * SWIMMING IN THE SEA AND IN A RIVER (src/player/Player.tsx, game/swim.js, world/openWater.ts): the Player's own loop over real
  * Rapier on the coast and the river the real terrain worker makes, where they lie on the default seed.
  */
 
@@ -33,7 +33,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState.js');

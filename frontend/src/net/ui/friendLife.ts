@@ -42,8 +42,8 @@ export class FriendLife {
     // Their browser says which move it is and how far in: the body has it whole, as one's own does (fight/heroLife.ts).
     const fights = alive && blow;
     if (fights) {
-      if (blow.n !== this.blow) { body.act(null); body.play(blow.clip, { at: blow.ms, blend: blow.strikes ? 85 : 65, stays: true }); }
-      body.ms = Math.max(0, blow.ms - dt * 1000);
+      if (blow.n !== this.blow) { body.act(null); body.play(blow.clip, { at: Math.min(blow.ms, 1e4), blend: blow.strikes ? 85 : 65, stays: true }); }
+      if (blow.ms < Infinity) body.ms = Math.max(0, blow.ms - dt * 1000);
     } else if (this.blow >= 0 && alive) body.play(null, { blend: 260 });
     this.blow = fights ? blow.n : -1;
     const guards = alive && !fights && !!f.guard && !f.away;
@@ -51,6 +51,8 @@ export class FriendLife {
     if (guards !== this.guards && !body.acting) body.wear(guards ? 'guard' : null);
     this.guards = guards;
     if (alive && !fights) {
+      // From the saddle or the water a swing is no move of the fight: it only counts.
+      if (fresh(f.swingAt, this.swing) && now - f.swingAt! > LATE_MS) body.act(f.heavy ? 'heavy' : `light${Math.min(3, Math.max(1, f.swingStep || 1))}`);
       if (fresh(f.castAt, this.cast)) body.act(SPELLS[f.spell ?? ''] ?? 'void', { at: Math.max(0, now - f.castAt!) });
       // A blow is one of their moves, and that comes a moment after the count; what burns them is not.
       if (fresh(f.hurtAt, this.hurt) && now - f.hurtAt! > LATE_MS) { body.flinch('hurtF', 0.8); body.jolt(0, -1, 2); }
@@ -58,7 +60,8 @@ export class FriendLife {
       if (e && e.at > 0 && e.at !== this.emote && now - e.at < EMOTE_MS - 300) body.act(`say.${e.kind}`, { at: Math.max(0, now - e.at) });
       this.emote = e?.at ?? this.emote;
     }
-    this.swing = f.swingAt ?? 0; this.cast = f.castAt ?? 0; if (fights || now - (f.hurtAt ?? 0) > LATE_MS) this.hurt = f.hurtAt ?? 0;
+    if (fights || now - (f.swingAt ?? 0) > LATE_MS) this.swing = f.swingAt ?? 0;
+    this.cast = f.castAt ?? 0; if (fights || now - (f.hurtAt ?? 0) > LATE_MS) this.hurt = f.hurtAt ?? 0;
     told.x = num(f.x); told.y = feet; told.z = num(f.z); told.floor = floor; told.face = face;
     told.vx = alive ? m.vx : 0; told.vy = m.vy; told.vz = alive ? m.vz : 0;
     told.yaw = num(f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z

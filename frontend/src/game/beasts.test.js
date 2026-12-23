@@ -176,7 +176,7 @@ describe('M5 per-form combat + locomotion multipliers (derive-never-bake)', () =
   });
 
   it('the melee spark type = the form-electing spell, and that spell is a valid spark case (re-skin wiring)', () => {
-    // In beast form, Components passes `activeSpell` as the damageMob `type` so the spark colors per
+    // In beast form, the player passes `activeSpell` as the damageMob `type` so the spark colors per
     // element; activeSpell == the spell that elected the form (SPELL_TO_ELEMENT round-trips), and the
     // damageMob sparkColor switch has a case for each of those spells.
     const SPARK_CASES = ['fireball', 'iceball', 'lightning', 'arcane'];

@@ -23,7 +23,7 @@ import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 //
 // Real modules wired the way the game wires them: the greedy mesher (world/mesher.js), one fixed body and one trimesh
 // collider per chunk over the drawn positions and indices (Terrain.jsx ChunkMesh), rebuilt on every edit
-// (terrain.worker.js update_block); the player as Components.jsx makes it (kinematic body, capsule BASE_CAPSULE, KCC
+// (terrain.worker.js update_block); the player as player/Player.tsx makes it (kinematic body, capsule BASE_CAPSULE, KCC
 // offset 0.05, autostep 1.05 / 0.2, snap 0.5, 45 degree slope), moved once a frame through moveKinematic; the eye
 // EYE_HEIGHT_M over the body; the build ray as world/buildRay.js castBuildRay casts it (8 m, the player's body excluded); and
 // the real placeAtHit against the real store, its batched edit answered as the worker answers it. @dimforge/rapier3d-compat is
@@ -197,7 +197,7 @@ function makeScene({ x = 4.5, z = 8.5, edits = [] } = {}) {
 }
 
 /** One Player frame at `hz`: grounded from the last sweep, jump / glue / gravity, one moveKinematic write (the colliders
- *  made since the last step handed in, as Components.jsx hands them), then the world steps @react-three/rapier's fixed
+ *  made since the last step handed in, as player/stride.ts hands them), then the world steps @react-three/rapier's fixed
  *  1/60 s accumulator takes in that time (two at 30 Hz), each followed by the after-step callback. The sweep comes BEFORE
  *  the steps here, the worst order: in the game the stepper subscribed first and steps first, so a collider made between
  *  frames is unseen only by the sweep of a frame that takes no step (every other frame at 120 Hz, and at any rate a frame

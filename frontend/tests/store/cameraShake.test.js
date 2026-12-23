@@ -88,7 +88,7 @@ describe('store camera shake — trauma stays in its declared range', () => {
   });
 
   it('the weight ceiling is the one the consumer compensates for', () => {
-    // If SHAKE_WEIGHT_MAX ever changes without Components' 0.55 * MAX^2 changing with it, every impact in
+    // If SHAKE_WEIGHT_MAX ever changes without the player's 0.55 * MAX^2 changing with it, every impact in
     // the game silently changes strength. This pins them together at the value the producers need.
     expect(SHAKE_WEIGHT_MAX).toBeGreaterThanOrEqual(1.8);
   });

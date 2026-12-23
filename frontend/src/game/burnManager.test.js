@@ -160,7 +160,7 @@ describe('makeBurnManager: fire damage over time, a tick per second of world tim
 
   // THE BURN FOLLOWS WORLD TIME THROUGH ANY PATTERN OF HITSTOPS. Every direct hit the player lands freezes the world
   // (trauma.js HITSTOP: 45 ms light, 130 ms crit), and so does each hit the player takes (hurtFeel.js hurtStopMs), so in a
-  // fight the freezes come many times a second: a fireball cast on every 333 ms cooldown (Components.jsx CAST_COOLDOWN),
+  // fight the freezes come many times a second: a fireball cast on every 333 ms cooldown (player/Player.tsx CAST_COOLDOWN),
   // or a skitterling biting every 700 ms. Each tick must land on its second of WORLD time, the clock the freezes hold.
   // The world time is counted here from the case's own freezes, not read from the game.
   describe('through repeated hitstops, each tick lands on its second of world time', () => {

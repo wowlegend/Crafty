@@ -1,5 +1,5 @@
 // playerFight.ts: the player in a fight. It turns presses into moves, steps the player's own fighter among the monsters near it, books what
-// its edge meets through the game's one damage path, and answers the blows that come. The controller (Components.jsx) steps it once a
+// its edge meets through the game's one damage path, and answers the blows that come. The controller (player/stride.ts) steps it once a
 // frame and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
 import { GameMethods } from '../GameMethods.ts';
 import { Vector3 } from 'three';
@@ -562,6 +562,7 @@ export class PlayerFight {
       const { f } = this.known(e);
       if (!f.dead && f.side === 1) yield f;
     }
+    for (const { f } of this.greats) if (!f.dead && this.near.includes(f)) yield f; // as it stands before this player
   }
   private known(e: Mob): Foe {
     let k = this.foes.get(e.id as number);

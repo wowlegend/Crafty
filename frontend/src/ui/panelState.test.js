@@ -85,7 +85,7 @@ describe('shouldShowTitleMenu — the exact menu-overlay gate (not just the list
 // requestPointerLock() immediately after that gesture "will fail, EVEN IF a transient activation is
 // available" — a documented, deterministic refusal that no retry or timer can defeat, only a fresh
 // click. Every panel onClose in MenuSystem relocks OPTIMISTICALLY (KEVIN-FIX C4), so on refusal the
-// player landed with: no panel, active=false (movement gated on it at Components.jsx:861), and
+// player landed with: no panel, active=false (movement gated on it at player/keys.ts), and
 // shouldShowTitleMenu false because gameStarted — i.e. NO SURFACE AT ALL. Mobs do not gate on
 // active, so the freeze is fatal.
 //
@@ -258,7 +258,7 @@ describe('INVARIANT: input can never be dead with no way back (exhaustive over t
             const s = { isPointerLocked, gameStarted, isAlive };
             if (panel) s[panel] = true;
 
-            // "input is dead" = the exact gate Components.jsx:861 reads to allow movement.
+            // "input is dead" = the exact gate player/keys.ts reads to allow movement.
             const inputDead = !isPointerLocked;
             // the game is LIVE (a mob can kill you) — dead players are the DeathScreen's problem.
             const gameLive = gameStarted === true && isAlive !== false;
