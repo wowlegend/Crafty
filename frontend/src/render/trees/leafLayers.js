@@ -272,13 +272,13 @@ function paintBark(data, name, seed) {
 }
 
 const PAINT = {
-  broad: (l) => cluster(l, { n: 62, len: 50, blade: BLADES.ovate(0.27) }),
-  broad2: (l) => cluster(l, { n: 48, len: 56, blade: BLADES.lobed(0.27), jitter: 1.1 }),
-  birch: (l) => cluster(l, { n: 66, len: 33, blade: BLADES.ovate(0.35), reach: 112, fall: 0.8, dark: 0.32 }),
-  maple: (l) => cluster(l, { n: 40, len: 46, blade: palmate, reach: 98, fall: 0.7 }),
-  maple2: (l) => cluster(l, { n: 31, len: 50, blade: palmate, reach: 100, fall: 0.7, jitter: 1.4 }),
+  broad: (l) => cluster(l, { n: 96, len: 41, blade: BLADES.ovate(0.27), reach: 106 }),
+  broad2: (l) => cluster(l, { n: 76, len: 45, blade: BLADES.lobed(0.27), jitter: 1.1, reach: 106 }),
+  birch: (l) => cluster(l, { n: 92, len: 28, blade: BLADES.ovate(0.35), reach: 112, fall: 0.8, dark: 0.32 }),
+  maple: (l) => cluster(l, { n: 66, len: 35, blade: palmate, reach: 106, fall: 0.7 }),
+  maple2: (l) => cluster(l, { n: 52, len: 38, blade: palmate, reach: 106, fall: 0.7, jitter: 1.4 }),
   spray, snow: snowPad,
-  jungle: (l) => cluster(l, { n: 28, len: 80, blade: BLADES.ovate(0.23), reach: 92, fall: 0.8, jitter: 1.2, curl: 0.3 }),
+  jungle: (l) => cluster(l, { n: 52, len: 58, blade: BLADES.ovate(0.23), reach: 102, fall: 0.8, jitter: 1.2, curl: 0.3 }),
   frond,
   willow: (l) => strands(l, { n: 8, len: 37, blade: BLADES.slim(0.105), step: 10, spread: 0.42, wander: 14 }),
   vine: (l) => strands(l, { n: 4, len: 34, blade: BLADES.round(0.4), step: 17, spread: 0.9, wander: 22, short: 0.7 }),
