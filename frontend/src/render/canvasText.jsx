@@ -1,15 +1,16 @@
 import React, { forwardRef, useState, useLayoutEffect, useEffect } from 'react';
 import * as THREE from 'three';
+import { UI } from '../theme/tokens.js';
 
 // The game's nametags. drei's <Text> (troika) asks cdn.jsdelivr.net which font holds each letter before it draws one, and
 // suspends until it is answered: a player whose network refuses that host never got any ground, because the terrain waits
 // under the same Suspense. It also draws through onBeforeCompile, which three's WebGPURenderer does not run. This draws
-// the label into a canvas on a plane, with the browser's own sans-serif and nothing fetched. The props (font size in
+// the label into a canvas on a plane, in the game's display face, which its page has loaded already (theme/fonts.css). The props (font size in
 // metres, the anchor, the outline) mean what they mean to troika.
 
 // Canvas pixels per em: sharp at a nametag's size on screen, small enough to redraw when a label changes.
 const FONT_PX = 64;
-const FONT = `${FONT_PX}px sans-serif`;
+const FONT = `600 ${FONT_PX}px ${UI.type.family.display}`;
 const ANCHOR_X = { left: 0.5, center: 0, right: -0.5 };
 const ANCHOR_Y = { bottom: 0.5, middle: 0, top: -0.5 };
 
