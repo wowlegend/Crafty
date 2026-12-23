@@ -6,6 +6,7 @@ import { buildSaveData, savePosition } from './game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
 import { goToWorld } from './game/worldSwitch.js';
 import { reloadPage } from './game/pageReload.js';
+import { worldName } from './ui/worldName.ts';
 import { Button, Icon, Modal, Panel, Toast } from './ui/primitives/index.js';
 import './ui/panels/panelStrings.js';
 
@@ -41,12 +42,11 @@ export const WorldManager = ({ onClose }) => {
       const meta = { name: name.trim(), created_at: new Date().toISOString(), is_public: false, is_owner: true };
       const blob = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
       blob.game_state.worldSeed = mintWorldSeed(); // land nobody has seen (world/worldMint.ts)
-      writeWorld(id, meta, blob);
-      if (goToWorld({ fresh: true, world: id })) return say(true, 'world.created');
-      // The switch was refused (sessionStorage took no note): the new slot is taken back, so the list keeps no world this
-      // tab cannot switch to, and the refusal's "nothing changed" is true.
+      const refused = writeWorld(id, meta, blob) ? goToWorld({ fresh: true, world: id }) : 'world.createFailed';
+      if (!refused) return say(true, 'world.created');
+      // The new slot is taken back, so the list keeps no world this tab cannot switch to, and "nothing changed" is true.
       deleteWorldSave(id);
-      return say(false, 'save.switchRefused');
+      return say(false, refused);
     } catch (error) {
       console.warn('LocalStorage create failed:', error);
       return say(false, 'world.createFailed');
@@ -57,8 +57,9 @@ export const WorldManager = ({ onClose }) => {
     try {
       if (!readWorld(id)) throw new Error('Local save not found');
       // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
-      if (goToWorld({ world: id })) setNotice(null);
-      else say(false, 'save.switchRefused');
+      const refused = goToWorld({ world: id });
+      if (refused) say(false, refused);
+      else setNotice(null);
     } catch (error) {
       console.error('Error loading world:', error);
       say(false, 'world.loadFailed');
@@ -66,7 +67,7 @@ export const WorldManager = ({ onClose }) => {
   };
 
   const deleteWorld = (world) => {
-    if (!window.confirm(t('world.deleteAsk', { name: world.name || t('world.unnamed') }))) return;
+    if (!window.confirm(t('world.deleteAsk', { name: worldName(world, locale) }))) return;
     try {
       deleteWorldSave(world.id);
       if (world.id === useGameStore.getState()._sessionWorldId) {
@@ -130,7 +131,7 @@ export const WorldManager = ({ onClose }) => {
             {worlds.map((world) => (
               <li key={world.id} className="cut lit-row flex items-center gap-3 p-3" aria-current={world.id === playing} data-testid={`world-row-${world.id}`}>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-display text-md text-text truncate">{world.name}</h3>
+                  <h3 className="font-display text-md text-text truncate">{worldName(world, locale)}</h3>
                   <div className="text-xs text-text-muted">
                     {new Date(world.created_at).toLocaleDateString(locale)}
                     {world.id === playing && <span className="text-accent"> · {t('world.playing')}</span>}
@@ -138,7 +139,7 @@ export const WorldManager = ({ onClose }) => {
                 </div>
                 <Button variant="secondary" size="sm" className="min-h-11" onClick={() => loadWorld(world.id)}>{t('world.load')}</Button>
                 <Button variant="ghost" size="icon" text="text-danger" className="w-11 h-11" onClick={() => deleteWorld(world)}
-                  aria-label={t('world.delete', { name: world.name })} data-testid={`world-delete-${world.id}`}>
+                  aria-label={t('world.delete', { name: worldName(world, locale) })} data-testid={`world-delete-${world.id}`}>
                   <Icon name="trash" size={18} />
                 </Button>
               </li>

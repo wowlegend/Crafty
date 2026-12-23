@@ -4,6 +4,7 @@
 import {
   currentBeat, sanitizeSpine, talkAction, accept, handIn, onEvent, isGateKill,
 } from './questSpine.js';
+import { leadsWorld } from '../net/role.js';
 
 /** How long after an offer a second Talk to the same giver takes the beat on, ms on the page clock. Long enough to read
  *  the line, short enough that a Talk minutes later reads the offer again instead of taking it unseen. */
@@ -18,20 +19,28 @@ export const OFFER_TAKE_MS = 15000;
 export function makeQuestSpine({ getState, setState, on, events, now }) {
   const spine = () => getState().questSpine;
   const write = (next) => { if (next !== spine()) setState({ questSpine: next }); };
+  // What a beat may stand on. In a friend's world the shrines lit and the dragon slain before this player came are not their
+  // story: only what changed since they arrived meets it.
+  let before = { lit: [], slain: false };
+  const world = () => {
+    const { questState, litShrines, bossDefeated } = getState();
+    return { questState, litShrines: litShrines.filter((k) => !before.lit.includes(k)), bossDefeated: bossDefeated && !before.slain };
+  };
   const card = (mode, index, who) => setState({ spineCard: { mode, index, who, at: now() } });
 
   /** The saved record made safe, from the loaded quest log's claims for a save that predates the spine. */
   const settle = () => {
     const s = getState();
+    before = leadsWorld() ? { lit: [], slain: false } : { lit: s.litShrines, slain: s.bossDefeated };
     write(sanitizeSpine(s.questSpine, s.questState?.completedQuestIds));
   };
 
   /** An event that may meet the taken beat; says so once when it does. */
   const meet = (event) => {
-    const before = spine();
-    if (!before || !before.accepted || before.done) return;
-    const next = onEvent(before, event, getState());
-    if (next === before) return;
+    const was = spine();
+    if (!was || !was.accepted || was.done) return;
+    const next = onEvent(was, event, world());
+    if (next === was) return;
     write(next);
     const beat = currentBeat(next);
     getState().addNotification?.('spine.met', 'quest', { vars: { who: { key: `spine.who.${beat.giver}` } } });
@@ -45,12 +54,12 @@ export function makeQuestSpine({ getState, setState, on, events, now }) {
     let action = talkAction(s, role);
     if (!action) return null;
     // Already done when it is asked for: it is thanked for, not asked.
-    if (action === 'offer' && currentBeat(s).standing?.(getState())) { s = accept(s, getState()); action = 'handIn'; }
+    if (action === 'offer' && currentBeat(s).standing?.(world())) { s = accept(s, world()); action = 'handIn'; }
     const shown = getState().spineCard;
     if (action === 'offer') {
       const seen = shown && shown.mode === 'offer' && shown.index === s.index && now() - shown.at < OFFER_TAKE_MS;
       if (!seen) { card('offer', s.index, who); return 'took'; }
-      write(accept(s, getState()));
+      write(accept(s, world()));
       card('taken', s.index, who);
       return 'took';
     }
@@ -78,6 +87,7 @@ export function makeQuestSpine({ getState, setState, on, events, now }) {
   /** A store change: a load re-settles the record; a lit shrine or a slain dragon may meet a beat that stands on them. */
   const onStore = (st, prev) => {
     if (st.worldLoadedAt !== loadedAt) { loadedAt = st.worldLoadedAt; settle(); return; }
+    if (!st.bossDefeated) before.slain = false; // awake again: slain together, it counts
     if (st.litShrines !== prev.litShrines || st.bossDefeated !== prev.bossDefeated) meet('world');
   };
 
