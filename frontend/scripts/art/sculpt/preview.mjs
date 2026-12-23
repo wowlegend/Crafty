@@ -1,5 +1,5 @@
 // See the cast without a GPU: draws sculpted GLBs in the game's own toon material, rim and ink, in software Chromium.
-//   node scripts/art/sculpt/preview.mjs out.png [--night] [--h 420] [--w 300] [--dist 3.4] [--look y] a.glb[@clip:t[:yaw]][,...] ...
+//   node scripts/art/sculpt/preview.mjs out.png [--night] [--far] [--h 420] [--w 300] [--dist 3.4] [--look y] a.glb[@clip:t[:yaw]][,...] ...
 // Each argument is one row, each comma-separated entry one cell; `a.glb` alone draws four sides. Needs a Chromium:
 // CHROMIUM=/path, or the npm package @sparticuz/chromium in CHROMIUM_PKG's folder (cloud sessions, no Playwright host).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ const app = path.resolve(here, '../../..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); if (i < 0) return d; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const flag = (n) => { const i = argv.indexOf(`--${n}`); if (i < 0) return false; argv.splice(i, 1); return true; };
-const night = flag('night'); const noInk = flag('no-ink'); const wire = flag('wire');
+const night = flag('night'); const noInk = flag('no-ink'); const wire = flag('wire'); const far = flag('far');
 const H = +opt('h', 420), W = +opt('w', 300), DIST = +opt('dist', 4.2), LOOK = +opt('look', 0.3), PITCH = +opt('pitch', 6), FOV = +opt('fov', 32);
 const [out, ...rows] = argv;
 const cells = rows.map((r) => r.split(',').flatMap((e) => {
@@ -38,6 +38,6 @@ try {
   page.on('pageerror', (e) => console.error('page:', e.message));
   await page.setContent('<body style="margin:0"></body>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const url = await page.evaluate((a) => globalThis.drawSheet(a), { data, cells, H, W, DIST, LOOK, PITCH, FOV, night, noInk, wire });
+  const url = await page.evaluate((a) => globalThis.drawSheet(a), { data, cells, H, W, DIST, LOOK, PITCH, FOV, night, noInk, wire, far });
   writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
 } finally { await browser.close(); }

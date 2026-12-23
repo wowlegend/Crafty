@@ -1,4 +1,5 @@
 import { simStream } from '../game/simRandom.js';
+import { getWeaponBaseDamage } from '../game/equipment.js';
 
 const CRIT = simStream('crit');
 
@@ -18,6 +19,8 @@ export const solveMeleeDamage = (attackerStats, baseWeaponDmg = 5) => {
 
 /** What a spell of base damage `base` hits for before a crit, at the caster's intellect. */
 export const spellHit = (stats, base) => Math.round(base * (1.0 + (stats.intellect || 10) * 0.02));
+/** What the light blow of the player of store state `s` is worth now with no critical: what a power scales with. */
+export const playerBlow = (s) => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
 
 // `_spellType` is retained in the signature and deliberately unused: EnhancedMagicSystem.jsx:204 passes it
 // positionally, and its only reader was the element-colour ladder removed with the dead `color` field.

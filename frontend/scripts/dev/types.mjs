@@ -29,7 +29,8 @@ const JS_GUESSES = [
   /^TS2339 .* on type '(object|never|readonly any\[\]|(string|number) \||(Readonly<)?\{)/,
   /^TS2353 .* in type '\{/,
   /^TS(2739|2740|2741) /, // a prop or an option with no default is "missing" where it is left out
-  /^TS2322 (.*\[\]'|(?!.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/, // no array is a pair, no style a CSSProperties
+  // no array is a pair, no style a CSSProperties; a word that is none of a named type's words is a mistake
+  /^TS2322 (.*\[\]'|(?!Type '"[^"]*"' is not assignable to type '[A-Z]|.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/,
   /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object'|'string \| number'|type 'string' is .* type '(keyof )?[A-Z]\w*')/, // a string in a variable is no longer one of the words it can be
   /^TS2554 Expected 0 arguments/, // a callback whose default does nothing
   /^TS(2362|2363|2365|2556|2810|4104) /, // [name, number] rows, resolve() with nothing

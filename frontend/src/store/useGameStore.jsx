@@ -5,7 +5,7 @@ import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '.
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers } from '../game/relics.js';
+import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
@@ -18,12 +18,13 @@ import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
-import { getBeastForm } from '../game/beasts.js';
+import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
@@ -657,8 +658,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
-    spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
-    endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -685,9 +684,22 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionHere: null,
     missionCard: null,
     missionViews: null,
+    // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
+    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    ship: null,
+    shipState: null,
+    shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
     travelHint: null,
+    // Fishing (fishing/fishing.js): the player's catches, saved; and what the chunk shows, not saved: a line in the water,
+    // water in reach of a cast, the catch on its card, and what it draws, null until it installs.
+    fishBook: {},
+    fishing: false,
+    fishMonster: false,
+    fishPrompt: false,
+    fishCard: null,
+    fishViews: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -1230,7 +1242,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount);
+        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1265,6 +1277,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
         set({ playerHealth: newHealth });
+        emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
             // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with
@@ -1394,6 +1407,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
             const missions = liveMissions(saveData.game_state?.missions);
+            const fishBook = liveBook(prog?.fishBook);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1461,7 +1475,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
+                fishBook,
                 missions,
+                ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
                 chests,
