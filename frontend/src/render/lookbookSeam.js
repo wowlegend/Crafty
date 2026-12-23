@@ -39,6 +39,7 @@ import {
   lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
+import { ELITE_RANKS } from '../game/eliteRank.js';
 import { simSeed } from '../game/simRandom.js';
 
 /** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */
@@ -337,7 +338,7 @@ export function installLookbookSeam(win, {
       if (!STAGE_MOMENTS.includes(moment)) {
         throw new TypeError(`lookbook: stage moment must be one of ${STAGE_MOMENTS.join(', ')}, got ${JSON.stringify(moment)}`);
       }
-      if (elite !== null && elite !== 'ember' && elite !== 'captain') throw new TypeError(`lookbook: stage elite must be 'ember', 'captain' or null, got ${JSON.stringify(elite)}`);
+      if (elite !== null && !Object.hasOwn(ELITE_RANKS, elite)) throw new TypeError(`lookbook: stage elite must be one of ${Object.keys(ELITE_RANKS).join(', ')} or null, got ${JSON.stringify(elite)}`);
       const d = finite(distance, 'distance');
       const turn = finite(yawDeg, 'yawDeg') * DEG;
       const s = finite(side, 'side');
@@ -356,22 +357,27 @@ export function installLookbookSeam(win, {
       if (!st.spawnMob(x, z, type, y)) throw new TypeError(`lookbook: the spawner refused the type ${JSON.stringify(type)}`);
       const mob = [...hostiles()].find((m) => !before.has(m));
       if (!mob) throw new Error('lookbook: the spawner reported a spawn the mob query does not show');
-      if (elite) mob.elite = elite; // a crest or a captain's banner (src/night/eliteLook.js), set before the mob mounts
+      if (elite) mob.elite = elite; // its crest, banner or crown (src/night/eliteLook.js), set before the mob mounts
       mob.rotation = Math.atan2(cam.position.x - x, cam.position.z - z) + turn;
       mob.snapSync = true; // a held world takes no damp step: copy the pose
       if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
       if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (mob.windupMs ?? WINDUP_MS);
-      if (moment === 'hit') mob.lookbookHit = true;
+      if (moment === 'hit' || moment === 'windup') mob.lookbookMoment = moment;
       _stage.mobs.push(mob);
-      if (moment === 'hit') {
-        mob.lastHit = performance.now();
+      if (mob.lookbookMoment) {
+        if (moment === 'hit') mob.lastHit = performance.now();
+        // A windup is renewed too: the clock it is planted on was read at the last frame, and the hold starts now, so on a
+        // machine that draws a frame a second the clock's next reading is already past it.
         // Renewed at the START of each frame, in the render loop's before-effect (ahead of every useFrame), so the look
         // reads a stamp of this frame: a stamp written after the loop is a frame old when the look reads it, and after a
         // frame longer than a second it is spent (render/feedbackGrammar.js hitSequence), so that frame draws no flash.
         if (!_stage.stopStamping && beforeFrame) {
           _stage.stopStamping = beforeFrame(() => {
             const t = performance.now();
-            for (const m of _stage.mobs) if (m.lookbookHit) m.lastHit = t;
+            for (const m of _stage.mobs) {
+              if (m.lookbookMoment === 'hit') m.lastHit = t;
+              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (m.windupMs ?? WINDUP_MS);
+            }
           });
         }
       }

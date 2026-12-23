@@ -19,9 +19,10 @@ import { MobToonMaterial } from './MobToonMaterial';
 import { OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { mobLook, applyMobLook } from './feedbackGrammar.js';
-import { mobTones, HOSTILE_EYE } from './mobTones.js';
-import { drawnFeatures } from '../night/eliteLook.js';
-import { featureColor } from '../game/mobFeatures.js';
+import { mobTones, bloodCoat, BLOOD_EYE, HOSTILE_EYE } from './mobTones.js';
+import { drawnFeatures, rankStature } from '../night/eliteLook.js';
+import { MobFeature } from './MobFeature.tsx';
+import { isBloodRank } from '../game/eliteRank.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
@@ -69,7 +70,9 @@ const MobModel = React.memo(({ entity }) => {
   );
 
   // Two more tones on parts the mob already has (render/mobTones.js): a lighter head, darker legs.
-  const tones = useMemo(() => mobTones(entity.color), [entity.color]);
+  const blood = isBloodRank(entity.elite); // the blood moon's own: a coat washed toward wine, hotter eyes
+  const coat = blood ? bloodCoat(entity.color) : entity.color;
+  const tones = useMemo(() => mobTones(coat), [coat]);
 
   const qualityTier = useGameStore(state => state.qualityTier) || 'low';
   const q = TIERS[qualityTier] || TIERS.low;
@@ -297,18 +300,12 @@ const MobModel = React.memo(({ entity }) => {
     }
   });
 
-  const featureMesh = (f, i) => (
-    <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
-      <boxGeometry args={f.box} />
-      <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
-      {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
-    </mesh>
-  );
+  const featureMesh = (f, i) => <MobFeature key={`feat-${i}`} f={f} coat={coat} outline={!!q.charOutline} />;
 
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
-      <group ref={modelRef}>
+      <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : creature ? (
           <group ref={hopRef}>
@@ -318,8 +315,6 @@ const MobModel = React.memo(({ entity }) => {
         {bodyModel && (<>
           <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
-          {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
-          {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
         {!bodyReady && bodyModelUrl && !failed && (
           <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
@@ -331,7 +326,7 @@ const MobModel = React.memo(({ entity }) => {
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
-          <MobToonMaterial color={entity.color} />
+          <MobToonMaterial color={coat} />
           {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </mesh>
         {/* Head */}
@@ -345,11 +340,11 @@ const MobModel = React.memo(({ entity }) => {
           <>
             <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={HOSTILE_EYE} />
+              <meshBasicMaterial color={blood ? BLOOD_EYE : HOSTILE_EYE} />
             </mesh>
             <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={HOSTILE_EYE} />
+              <meshBasicMaterial color={blood ? BLOOD_EYE : HOSTILE_EYE} />
             </mesh>
           </>
         )}
@@ -407,7 +402,7 @@ const MobModel = React.memo(({ entity }) => {
           <boxGeometry args={[bodyW * 1.5, bodyH * 1.5, bodyD * 1.5]} />
           <meshBasicMaterial color="#06b6d4" transparent opacity={0.35} wireframe />
         </mesh>
-      </group>
+      </group></group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
           double-bar (it stacked under the nametag bar on hostiles + showed a stray green bar on passives). */}

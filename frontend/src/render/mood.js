@@ -12,6 +12,7 @@ import { cycleFraction } from '../game/dayPhase.js';
 import { sampleScript, makeScriptFrame, setAoFloor } from './colourScript.js';
 import { resolveKeyLight, makeKeyLight } from './keyLight.js';
 import { SUN_ARC_SWING, sunArcDirection } from './sunArc.js';
+import { RIM } from './characterStyle.js';
 
 // The smoothed current mood (module singleton). <Atmosphere> updates it each
 // frame; src/world/Terrain.jsx reads it to drive the terrain `mood`/`timeOfDay`.
@@ -117,6 +118,16 @@ export const STORM_FOG = 2;
 export const STORM_SKY_GREY = 0.4;
 export const STORM_KEY_DIM = 0.4;
 export const STORM_DESAT = 0.15;
+// How much of a blood moon a full storm hides: some of it always shows, because that night is the warning it is.
+const STORM_BLOOD_VEIL = 0.35;
+/** The moonlight along an edge on a blood moon's night (linear, over 1: at the rim's usual strength a crimson no brighter
+ *  than the pale rim is not seen). */
+const BLOOD_RIM = new THREE.Color('#ff2a22').multiplyScalar(1.7);
+const PALE_RIM = new THREE.Color(RIM.color);
+/** What a red moon's night multiplies leaves by: green under crimson light turns gold, and that night the Hearth is the
+ *  one gold thing. The woods go to wine instead. */
+const BLOOD_LEAF = new THREE.Color(0.46, 0.2, 0.4);
+const PLAIN_LEAF = new THREE.Color(1, 1, 1);
 // The boss state (mood 1..2, t2): every colour and scalar lerps to it, so at mood 2 the obsidian look replaces the
 // script at ANY hour. Only the key's DIRECTION stays the clock's (and its intensity keeps the horizon fade).
 const OBSIDIAN_FILL = '#FF3B5C';
@@ -137,6 +148,7 @@ export function makeSkyFrame() {
     grade: { saturation: 0, brightness: 0, contrast: 0 },
     keyDir: [0, 1, 0], keyColor: new THREE.Color(), keyIntensity: 0, keyIsMoon: false,
     moonDir: [0, -1, 0], sunDir: [0, 1, 0], sunColor: new THREE.Color(),
+    blood: 0, bloodMoon: 0, rim: new THREE.Color(RIM.color), leaf: new THREE.Color(1, 1, 1),
     stars: 0, glowColor: new THREE.Color(), glowStrength: 0, motes: 0, daylight: 1, exposure: 1, aoFloor: new THREE.Color(),
     storm: 0,
   };
@@ -172,16 +184,21 @@ function greyToward(c, a) {
  * COMPOSED ambient, so the overlays carry it. `sunPos` is the mood's noon vector arced by the cycle, exactly as
  * before; with no cycle it is the noon vector itself. `storm` is the storm overlay's weight (t1, 0..1; a boss state
  * carries 1), which darkens the clouds' sunlit body: `daylight` does not move under a storm.
+ *
+ * `blood` (0..1, render/bloodSky.ts bloodAt) is how much of a blood moon's night it is. It turns the whole script (the
+ * colours under BLOOD_AUTHORED in colourScript.js) and lowers the moon; the frame carries it on as `blood`, for whoever
+ * else shows that night, with `bloodMoon`, the red moon's own presence in the sky (veiled by a storm, gone under the
+ * boss), `rim`, the moonlight along an edge, and `leaf`, the tint the woods take.
  */
-export function sampleMood(mood, cycle, out = _scratch) {
+export function sampleMood(mood, cycle, out = _scratch, blood = 0) {
   const m = THREE.MathUtils.clamp(Number(mood) || 0, 0, 2);
   const f = cycle === undefined || cycle === null ? CAPTURE_SOLAR.day : cycle;
   // The noon sun vector: the three mood states' own, lerped on the mood exactly as before.
   const i = Math.min(Math.floor(m), 1), t = m - i;
   const sa = MOOD_SCALARS[STATES[i]].sunPos, sb = MOOD_SCALARS[STATES[i + 1]].sunPos;
   _noon[0] = lerp(sa[0], sb[0], t); _noon[1] = lerp(sa[1], sb[1], t); _noon[2] = lerp(sa[2], sb[2], t);
-  const sc = sampleScript(f, _script);
-  const k = resolveKeyLight(_noon, f, sc, _key);
+  const sc = sampleScript(f, _script, blood);
+  const k = resolveKeyLight(_noon, f, sc, _key, blood);
   const t1 = Math.min(m, 1);
   const t2 = Math.max(0, m - 1);
   const e = sc.exposure;
@@ -208,6 +225,10 @@ export function sampleMood(mood, cycle, out = _scratch) {
   out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
   out.glowStrength = lerp(sc.glow.strength, 0, t2);
 
+  out.blood = blood;
+  out.bloodMoon = blood * (1 - STORM_BLOOD_VEIL * t1) * (1 - t2);
+  out.rim.copy(PALE_RIM).lerp(BLOOD_RIM, blood);
+  out.leaf.copy(PLAIN_LEAF).lerp(BLOOD_LEAF, blood);
   out.stars = sc.stars * (1 - t1);
   out.storm = t1; // the storm overlay's weight, for the clouds' sunlit body (render/cloudField.js cloudTint)
   out.motes = sc.motes * (1 - t2);

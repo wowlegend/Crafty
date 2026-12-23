@@ -16,6 +16,7 @@ import {
   lightningFlashRef,
 } from './mood.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
+import { bloodAt } from './bloodSky.ts';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
@@ -392,7 +393,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
-    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodAt(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
     drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
@@ -444,6 +445,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // so this is never the key's direction, which is the moon's at night.
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
+      u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
