@@ -1,8 +1,8 @@
 // heroBody.tsx: what a player is made of, friend and self. A sculpted hero (scripts/art/sculpt/cast/hero_*.py), one piece of their
 // clothes woven white and dyed here in the player's own colour. All heroes share one skeleton (human.py PEOPLE['hero']), so every
 // recorded move fits each; until the moves are here, and at a ship's wheel, the puppet of Friends.tsx poses it.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal, useFrame } from '@react-three/fiber';
+import React, { useEffect, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { cloneSkinned } from '../../render/cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -14,7 +14,6 @@ import { makeSprings, stepSprings } from '../../render/springBones.js';
 import { MobRealMaterial } from '../../render/MobRealMaterial.jsx';
 import { skyLevel } from '../../render/skyLight.js';
 import { HeldOutside } from '../../render/HeldOutside.tsx';
-import { MAGIC } from '../../theme/tokens.js';
 import spellblade from '../../render/models/hero-spellblade.glb?url';
 import warden from '../../render/models/hero-warden.glb?url';
 import wayfinder from '../../render/models/hero-wayfinder.glb?url';
@@ -181,18 +180,15 @@ const HELD_SIZE = 1.15; // held things are made for the first-person hands; a he
 const _identity = new THREE.Matrix4();
 type Rimmed = THREE.MeshStandardMaterial & { userData: { rim: Record<'uFlash' | 'uRimOwn' | 'uRimStrength', { value: number }> } };
 
-/** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty), and in the free hand, while `charged()`,
- *  the void magic it has drawn. */
-export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon?: () => unknown; charged?: () => boolean }) {
+/** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
+export function HeroBody({ hero, weapon }: { hero: Hero; weapon?: () => unknown }) {
   const { geometry } = hero;
-  const body = useRef<THREE.SkinnedMesh>(null), magic = useRef<THREE.Mesh>(null);
-  const arcane = useMemo(() => new THREE.Color(MAGIC.arcane).multiplyScalar(1.6), []);
+  const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
     const m = body.current!.material as Rimmed;
     lightHero(m);
     m.userData.rim.uFlash.value = hero.flash;
     m.color.setScalar(hero.light);
-    magic.current!.visible = charged?.() ?? false;
   });
   return (
     <>
@@ -204,11 +200,6 @@ export function HeroBody({ hero, weapon, charged }: { hero: Hero; weapon?: () =>
         <MobRealMaterial like={hero.like} vertexColors emissiveIntensity={hero.glow} />
       </skinnedMesh>
       {weapon && <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />}
-      {createPortal(
-        <mesh ref={magic} name="friend-held" position={[0, -0.06, 0.05]} visible={false}>
-          <icosahedronGeometry args={[0.09, 1]} />
-          <meshBasicMaterial color={arcane} toneMapped={false} />
-        </mesh>, hero.palm as unknown as THREE.Scene)}
     </>
   );
 }

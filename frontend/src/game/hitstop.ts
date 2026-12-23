@@ -18,7 +18,7 @@ import { HITSTOP } from './trauma.ts';
 /**
  * How long ONE player hit freezes the world: tiered by the damage it dealt (the isCrit >= 40 proxy the
  * combat code uses), scaled by the juiceIntensity dial. The one rule for every hit the player lands — mobs
- * (CombatSystem) and the boss (melee in Components, spells in EnhancedMagicSystem), which used to freeze
+ * (CombatSystem) and the boss (melee in Components), which used to freeze
  * nothing because it is not in the ECS and never reached damageMob.
  */
 export function hitstopForHit(damage: number, juice = 1) {

@@ -195,6 +195,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.element.storm': '雷电归你了：按 {key}。按住化身闪电',
   'notice.element.void': '虚空归你了：按 {key}。按住抓起怪物扔出去',
   'notice.bind': '你能收服怪物了：先削弱它，再对准它按住 {key}，它就会为你而战',
+  'notice.bind.more': '又能多带一个伙伴了：最多可同时跟随 {n} 个',
   'notice.powersNew': '魔法焕然一新！有 {n} 枚符文等你选择：按 {key}',
   'deny.bindShut': '{level} 级时可以收服怪物',
   'notice.rune': '有符文可选：按 {key}',
@@ -203,7 +204,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.heart.won.giant': '巨人之心归你了。按 {key} 戴上它，长得和大树一样高',
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚', 'a11y.guard': '格挡',
-  'combat.wallHit': '撞墙！',
   'combat.perfectDodge': '完美闪避！',
   'combat.counter': '反击！',
   
