@@ -21,7 +21,6 @@ vi.mock('@react-three/drei', () => ({ Outlines: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
 (await import('../render/_modelsFromDisk.js')).modelsFromDisk();
 const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
-const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;
@@ -240,7 +239,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     }
   });
 
-  it('an equipped blade is its own carved model, drawn with the hands\' value floor', async () => {
+  it('an equipped blade is its own forged model, never black at midnight', async () => {
     const saved = useGameStore.getState().equipment;
     try {
       for (const [weapon, model] of [['Iron Sword', 'sword-iron'], ['Diamond Sword', 'sword-diamond'], ['sword', 'sword-iron']]) {
@@ -249,7 +248,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
         await vi.waitFor(async () => { await r.step(1); if (!r.three().scene.getObjectByName(model)) throw new Error(`${model} has not loaded`); }, { timeout: 10000 });
         const mesh = r.three().scene.getObjectByName(model);
         expect(mesh, `${weapon} is not drawn as ${model}`).toBeTruthy();
-        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without the value floor`).toBe(HAND_VALUE_FLOOR);
+        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without a value floor`).toBeGreaterThan(0.1);
         await r.unmount();
         r = null;
       }

@@ -27,3 +27,7 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
 - **No mesher emits water** (`Ocean.jsx` draws it), and the land shaders have no guard for it.
 - **An output change made on purpose re-pins the digests** in `mesher-output-pin-gates` and `smooth-ground-worker-gates`, in
   the same commit. For a speed-up they must not move; `scripts/bench/mesher-bench.mjs` times it.
+- **The cube mesher's mask clears itself:** each slice's faces come from occupancy bits and the greedy pass zeroes every cell
+  it consumes, so there is no `fill`. Meshing chunk B after A and C must equal meshing B alone (`mesher-geometry-gates`).
+- **Cave triangles come last in the index** (`surfaceIndexCount`), and `sections` says which 16 m sections join through air
+  (`caveCull.js`), so the drawing can leave out caves nobody can see.
