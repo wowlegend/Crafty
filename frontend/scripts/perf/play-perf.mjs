@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night] [--passes]
 //        [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -26,6 +26,7 @@ import { profileSeed, seedStorage } from '../visual/_profile.mjs';
 import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
 import { probePort } from '../visual/_serve.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
+import { stampPasses, passTable } from './_gpuPasses.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -126,10 +127,11 @@ async function launch() {
   const custom = arg('--chromium', null);
   const flags = [...WEBGPU_LAUNCH_ARGS, '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
   return chromium.launch(custom
-    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] }
     : { channel: 'chromium', headless: true, args: flags });
 }
 
+const PASSES = has('--passes');
 async function openPage(browser, { line }) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
   const page = await context.newPage();
@@ -140,6 +142,7 @@ async function openPage(browser, { line }) {
   if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
+  if (PASSES) await page.addInitScript(stampPasses);
   return { context, page, cdp, net };
 }
 
@@ -230,6 +233,11 @@ async function scene(p, seconds, { profile = false } = {}) {
   await delay(seconds * 1000);
   const raw = await p.page.evaluate((b) => { clearInterval(window.__pp.heap); const f = window.__pp.frames; window.__pp.frames = null; return { f, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown ?? 0, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
   const out = { ...summarizeFrames(raw.f), longTasks: raw.long.length, longestTaskMs: Math.round(Math.max(0, ...raw.long)), allocMBps: +(raw.grown / 1048576 / raw.sec).toFixed(1) };
+  if (PASSES) {
+    await p.page.evaluate(() => { Object.assign(window.__passes, { on: true, frames: 0, by: {} }); });
+    await delay(4000);
+    out.gpu = passTable(await p.page.evaluate(() => { window.__passes.on = false; return window.__passes; }));
+  }
   if (profile) out.hot = hotFunctions((await p.cdp.send('Profiler.stop')).profile, 45);
   return out;
 }
@@ -333,8 +341,10 @@ async function main() {
     if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
       if (!report[s]) continue;
-      const { hot, ...rest } = report[s];
+      const { hot, gpu, ...rest } = report[s];
       console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
+      if (gpu) console.log(`   graphics card: ${gpu.why ?? `${gpu.totalMs} ms a frame over ${gpu.frames} frames`}`);
+      for (const [what, ms, draws] of gpu?.rows ?? []) console.log(`   ${ms.toFixed(2).padStart(6)} ms  ${String(draws).padStart(6)} draws  ${what}`);
       if (hot) for (const h of hot) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`);
     }
     if (report.play) console.log(`play   ${JSON.stringify(report.play)}`);

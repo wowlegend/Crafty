@@ -5,8 +5,7 @@ import React from 'react';
 
 // THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS (W3-A PR A round 2). tests/gates/elite-clearance-gates.test.js proves
 // nametagY clears every hostile's silhouette, crest and banner; this proves render/Nametags.jsx PLACES the tag there: it
-// mounts the real Nametags through R3F's own reconciler (tests/gates/_r3f.jsx), with drei's <Billboard> and <Text> as
-// plain groups, puts mobs in the real ECS world beside the player, steps a frame, and reads each tag's position.
+// mounts the real Nametags through R3F's own reconciler (tests/gates/_r3f.jsx), puts mobs in the real ECS world beside the player, steps a frame, and reads each tag's position.
 // A rank set after the tag first drew (a stage, a late spawn field) moves it on the next frame.
 // BLIND SPOT: no pixels; whether the tag reads over a crest is judged on the lookbook's elite frames.
 //
@@ -15,18 +14,12 @@ import React from 'react';
 //   K11b the height worked out once, never on a rank change -> "a rank set after"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('@react-three/drei', async () => {
-  const R = await import('react');
-  return {
-    Billboard: ({ children }) => R.createElement('group', null, children),
-    Text: R.forwardRef(function Text(_props, ref) { return R.createElement('group', { ref }); }),
-  };
-});
 const { mountR3F } = await import('./_r3f.jsx');
 const { Nametags } = await import('../../src/render/Nametags.jsx');
 const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
 
 const added = [];
@@ -47,6 +40,25 @@ function tagOf(h, entity) {
   return hits;
 }
 
+describe('the mounted nametag faces the camera', () => {
+  it('the tag\'s plane is turned to the view, wherever the camera looks from', async () => {
+    useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+    const e = addMob('zombie', 0);
+    const h = await mountR3F(<Nametags />);
+    const { camera } = h.three();
+    for (const from of [[0, 12, -4], [5, 20, 3]]) {
+      camera.position.set(...from);
+      camera.lookAt(e.position);
+      camera.updateMatrixWorld();
+      await h.step(1);
+      const face = new THREE.Vector3(0, 0, 1).applyQuaternion(tagOf(h, e)[0].quaternion);
+      const back = camera.getWorldDirection(new THREE.Vector3()).negate();
+      expect(face.distanceTo(back), `seen from ${from}`).toBeCloseTo(0, 5);
+    }
+    await h.unmount();
+  });
+});
+
 describe('the mounted nametag stands at nametagY', () => {
   it('every tag stands at nametagY over its mob: a crest and a crown raise it, a low mob keeps 2.4 m', async () => {
     useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
@@ -60,6 +72,22 @@ describe('the mounted nametag stands at nametagY', () => {
     }
     expect(nametagY(mobs[0]), 'the presence twin: the spider keeps 2.4 m').toBe(NAMETAG_Y);
     expect(nametagY(mobs[1]), 'the ember zombie\'s crest raises its tag').toBeGreaterThan(NAMETAG_Y);
+    await h.unmount();
+  });
+
+  it('a captured frame names no one, a mob whose tag was already up included', async () => {
+    useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+    const e = addMob('zombie', 0);
+    const h = await mountR3F(<Nametags />);
+    await h.step(1);
+    expect(tagOf(h, e).length, 'SETUP: the zombie has no tag to hide').toBe(1);
+    try {
+      enterCaptureMode();
+      await h.step(1);
+      expect(tagOf(h, e).length).toBe(0);
+    } finally {
+      exitCaptureMode();
+    }
     await h.unmount();
   });
 

@@ -17,7 +17,7 @@ import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
-import { openTalents } from './ui/touchTray';
+import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
@@ -28,7 +28,6 @@ import { initSettingsPersistence } from './game/settingsPersist.js';
 import { ONBOARDING_TIPS } from './game/onboardingTips.js';
 import { readPrologueEligible } from './game/prologueFlags.js';
 import { loadNight } from './night/nightLoader.js';
-import { PerfProbeRunner } from './devtest/PerfProbeRunner';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
 import { selectTier, readDeviceSignals } from './render/quality';
@@ -37,7 +36,7 @@ import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock, notePress } from './input/pointerLock.js';
+import { requestGameLock } from './input/pointerLock.js';
 import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
@@ -57,16 +56,6 @@ function App() {
     const ric = window.requestIdleCallback;
     const id = ric ? ric(prefetchPanels, { timeout: 8000 }) : setTimeout(prefetchPanels, 4000);
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, []);
-  // The latest press, finger, mouse, pen or key, decides whether a lock may be asked (input/pointerLock.js notePress).
-  useEffect(() => {
-    const opts = { capture: true, passive: true };
-    window.addEventListener('pointerdown', notePress, opts);
-    window.addEventListener('keydown', notePress, opts);
-    return () => {
-      window.removeEventListener('pointerdown', notePress, opts);
-      window.removeEventListener('keydown', notePress, opts);
-    };
   }, []);
   return (
     <MotionProvider>
@@ -290,7 +279,7 @@ function GameApp({ experienceSystem }) {
   }, []);
 
   return (
-    <div
+    <div data-app
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
@@ -311,9 +300,6 @@ function GameApp({ experienceSystem }) {
           showStats={showStats}
         />
       </Suspense>
-
-      {/* S2-B2-M2 perf probe (dev-only, self-nulls unless ?perf=A..E) — DOM layer, outside the Canvas */}
-      {import.meta.env.DEV && <PerfProbeRunner />}
 
       {/* A lost WebGL context gets a way back: save, reload into the same world (ui/ContextLossPanel.jsx). */}
       <ContextLossPanel />
@@ -340,7 +326,7 @@ function GameApp({ experienceSystem }) {
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
           opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
       <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
-        onOpenTalents={() => openTalents(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
+        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid

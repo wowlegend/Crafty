@@ -7,7 +7,6 @@ import { installStanceEngage } from './_stanceEngage.js';
 //
 // Chromium with devices['iPad Pro 11 landscape'] (deviceScaleFactor 1), as tests/e2e/touch-hold.spec.js runs: real
 // CDP touches through the overlay's own listeners. THIS IS NOT WEBKIT, and not iPadOS: real Safari is Kevin's device.
-// The WebKit look at the chevrons is tests/e2e/combat-touch-webkit.spec.js (@local-only, excluded from CI).
 //
 //   1  JOYSTICK BACKPEDAL IS CAUGHT. A zombie 5 m ahead, the stick pushed 60 px DOWN (moveB) and held: the stance
 //      engages, and on every frame at full weight the controller's move target leaves the husk at most 2.0 m/s
@@ -30,7 +29,7 @@ import { installStanceEngage } from './_stanceEngage.js';
 //      awaiting, the handlers ran 0-1 ms apart. What
 //      the substitution changes: the timed taps skip the browser's touch-to-pointer translation and the compatibility
 //      mouse events after it (input/compatMouse.js filters those), so only the real tap exercises that path.
-//   3  CHEVRONS CLEAR EVERY TOUCH CONTROL, landscape then portrait (834 x 1194), with the tray open. For 8 bearings
+//   3  CHEVRONS CLEAR EVERY TOUCH CONTROL, landscape then portrait (834 x 1194). For 8 bearings
 //      outside the frustum a windup gets a chevron that overlaps no [data-touch-btn] and stays in the viewport;
 //      bearings in view are skipped and counted, `checked N/8` is printed, and N must be at least 5.
 //
@@ -42,7 +41,7 @@ import { installStanceEngage } from './_stanceEngage.js';
 //   U1 src/game/windupChevrons.js  touchBottomInsetPx returns 0                                 -> case 3 (the action or jump button)
 //   U2 src/game/meleeString.js     a desktop-only string: gateSwing's `if (!heavy && !form) {` gains `&& !navigator.maxTouchPoints`
 //                                  (the plan's handleMouseDown no longer exists: mouse and touch share pressPrimary)   -> case 2
-//   U3 src/game/windupChevrons.js  SIDE_INSET_PX = 8                                           -> case 3, portrait (the tray column)
+//   U3 src/game/windupChevrons.js  SIDE_INSET_PX = 8                                           -> case 3, portrait
 //   U4 src/Components.jsx          the stance applied only when input.moveB: the stanceWalk call is handed
 //                                  `input.moveB ? stance : { w: 0, awayX: 0, awayZ: 0, gap: 0 }`              -> case 1b
 //   U0 src/game/windupChevrons.js  a comment edit (identity)                                    -> must SURVIVE
@@ -408,21 +407,15 @@ test.describe('combat on touch', () => {
     }
   });
 
-  test('chevrons stay clear of every touch control, landscape and portrait, with the tray open', async ({ page }) => {
+  test('chevrons stay clear of every touch control, landscape and portrait', async ({ page }) => {
     await boot(page);
     const prep = await page.evaluate(() => window.__touchCombat.prepare());
     expect(prep.why, prep.why).toBeUndefined();
-    const cdp = await page.context().newCDPSession(page);
     try {
       await page.evaluate(() => { window.useGameStore.getState().triggerHitstop(600000); });
       for (const vp of [IPAD.viewport, { width: 834, height: 1194 }]) {
         await page.setViewportSize(vp);
         await page.evaluate(() => window.__touchCombat.frames(5));
-        const opener = await aimAt(page, 'touch-panels');
-        const open = await page.evaluate(() => document.querySelectorAll('[data-testid^="touch-tray-"]').length);
-        if (open === 0) { await touchStart(cdp, opener); await touchEnd(cdp); await page.evaluate(() => window.__touchCombat.frames(5)); }
-        const tray = await page.evaluate(() => document.querySelectorAll('[data-testid^="touch-tray-"]').length);
-        expect(tray, `SETUP: ${vp.width}x${vp.height}: the tray did not open`).toBeGreaterThan(0);
         const rows = [];
         for (let deg = 0; deg < 360; deg += 45) rows.push(await page.evaluate((d) => window.__touchCombat.bearing(d), deg));
         const why = rows.find((r) => r.why);

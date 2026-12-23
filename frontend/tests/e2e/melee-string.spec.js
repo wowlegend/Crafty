@@ -14,7 +14,7 @@ test.use({ lean: 'blind' });
 // pinned high, so no swing crits (a bare-handed light swing deals 20, a finisher 30). Each case stages a fresh moss
 // brute 2.2 m dead ahead and a zombie 2.0 m at 60 degrees off the view axis: outside the 90 degree light cone, inside
 // the 140 degree finisher's. Screen shake ON, the default setting: the shake moves the camera by metres at its peak (2.43 m
-// off the body in the frame a dodge started), and every cone starts at the body (src/combat/swingOrigin.js), so the shake
+// off the body in the frame a dodge started), and every cone starts at the body (src/combat/swingOrigin.ts), so the shake
 // is presentation only. The mobs are staged from the body for the same reason, and case 7 swings with the camera
 // carried 3 m off the body.
 //

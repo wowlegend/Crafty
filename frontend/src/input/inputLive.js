@@ -15,13 +15,19 @@ export function blockingSurfaceUp(s) {
   return !!s && (s.isAlive === false || coveringSurfaceUp(s));
 }
 
+/** The game has the input, the player is alive, and no surface is up: the world runs (game/worldClock.ts). */
+export function gameIsUp(s, active) {
+  return !!active && !blockingSurfaceUp(s);
+}
+
 /**
- * May input act on the world: the game has the input, the player is alive, and no surface is up. Not gameStarted:
+ * May input act on the world: the game has the input, the player is alive, no surface is up, and no moment is being
+ * filmed (missions/shot.ts). Not gameStarted:
  * in play `active` is raised only by a granted lock or the touch entry, both of which mark the game started, and the
  * e2e suite's forcePlay raises it without starting the game (tests/e2e/_boot.js).
  * @param {object} s the store's state
  * @param {boolean} active getInput().active
  */
 export function isInputLive(s, active) {
-  return !!active && !blockingSurfaceUp(s);
+  return gameIsUp(s, active) && !s?.missionShot;
 }

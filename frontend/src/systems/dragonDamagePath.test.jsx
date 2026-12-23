@@ -23,7 +23,7 @@ import { worldNow, tickWorldClock } from '../game/worldClock.js';
 // the HP read back from the hook. The systems' own wiring (HurlSystem, SquadAISystem, ElementZoneSystem, the spell's
 // burn in EnhancedMagicSystem) runs in the browser: tests/e2e/dragon-fight.spec.js.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant (a comment edit) GREEN:
+// Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
 //   P2 the route ignores the source (damageBoss(damage)) -> "an ally's hit is never a riposte"
 //   P3 hitDragon returns the record after the fight is over -> "a burn stops when the fight is over"
@@ -76,14 +76,13 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     expect(hp()).toBeCloseTo(300 - ALLY_DPS_HIT / BOSS_HIDE, 1);
   });
 
-  it('an ally\'s killing blow wins the fight for the player: the XP, the defeat and the win', () => {
+  it('an ally\'s killing blow wins the fight for the player: the XP and the defeat', () => {
     // The squad is the player's doing, so the dragon's kill pays whoever lands the last blow (DECISIONS item 769).
     const grantXP = vi.fn();
-    const markGameWon = vi.fn();
     const keep = GameMethods.grantXP;
     const before = useGameStore.getState();
     GameMethods.grantXP = grantXP;
-    useGameStore.setState({ markGameWon, addToInventory: vi.fn() });
+    useGameStore.setState({ addToInventory: vi.fn() });
     try {
       act(() => { useGameStore.setState({ bossHealth: ALLY_DPS_HIT / BOSS_HIDE }); });
       settle();
@@ -92,7 +91,6 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
       expect(hp(), 'SETUP: the ally\'s blow did not bring the dragon to 0').toBe(0);
       expect(grantXP, 'an ally\'s killing blow paid the player no XP').toHaveBeenCalledTimes(1);
       expect(useGameStore.getState().bossDefeated, 'an ally\'s killing blow did not defeat the dragon').toBe(true);
-      expect(markGameWon, 'an ally\'s killing blow did not win the run').toHaveBeenCalledTimes(1);
     } finally {
       GameMethods.grantXP = keep;
       // The kill's beat (hitstop, slow motion, bloom, the dying dragon, the tier) would carry into the next case.

@@ -4,11 +4,10 @@ import { defineConfig } from '@playwright/test';
 // so a frame costs per pixel drawn; tests/e2e/_fixtures.js writes a cap on each page before it loads and both R3F
 // canvases (GameScene, TitleDiorama) hand R3F `e2eDpr(theirOwnDpr)` (src/devtest/e2eDpr.js). Viewport, CSS layout, HUD
 // and every DOM coordinate are unchanged; only the GL drawing buffer shrinks (640x400 inside the 1280x800 box). A spec
-// opts out with `test.use({ e2eDprCap: null })`: perf-siege does (its floor is read at PROBE_DPR), and composer-dpr (it
-// asserts the renderer's ratio equals each tier's pixel budget); place-clear-of-player lowers it to 0.25 (it reads no
+// opts out with `test.use({ e2eDprCap: null })`: composer-dpr does (it asserts the renderer's ratio equals each tier's
+// pixel budget); place-clear-of-player lowers it to 0.25 (it reads no
 // pixel, and its walks over the sea outran its budget on slow WebGPU runners: DECISIONS item 592). Each test prints its
-// canvases as `[e2e-dpr] ... drawing buffer/CSS box`; smoke asserts the cap took, tests/gates/e2e-dpr-seam-gates that
-// both canvases apply it.
+// canvases as `[e2e-dpr] ... drawing buffer/CSS box`; smoke asserts the cap took.
 // MEASURED ON CI, all green, against main 2bb0857d (runs 40648756061 / 40651588887, the same sha twice):
 //   slowest e2e shard 978 / 926 s -> 605 s · the 8 shard jobs summed 5153 / 4698 s -> 2850 s · the workflow 16.4 / 15.5
 //   min -> 10.2 min · test time summed 4673 / 4205 s -> 2386 s · touch-hold 648 / 446 s -> 221 s · ore-glow 420 / 366 s
@@ -34,7 +33,7 @@ export default defineConfig({
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
   workers: Number(process.env.E2E_WORKERS || 1),
   retries: process.env.CI ? 2 : 0,
-  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, shards.mjs).
+  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, full-suite.mjs).
   reporter: process.env.CI
     ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
     : 'list',
@@ -71,7 +70,7 @@ export default defineConfig({
     // source from the dev server instead.
     command: DEV ? `npx vite --port ${PORT} --strictPort --no-open` : `npx vite build --mode e2e --logLevel warn && npx vite preview --mode e2e --outDir build-e2e --port ${PORT} --strictPort --no-open`,
     url: URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI || !!process.env.E2E_SERVED, // scripts/ci/full-suite.mjs serves one for all its runs
     timeout: 120000,
   },
 });

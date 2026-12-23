@@ -18,8 +18,8 @@ import { GiantFx } from './fx.tsx';
 import { CELL, fightSheet, onCell } from './fxArt.ts';
 
 interface RunProps { run: GiantRun }
-/** How far off its body is fetched and drawn, metres: past it the island is a green hill the haze has already taken. */
-const SEEN_M = 560;
+/** How far off its body is fetched and drawn, metres: the whole of the sea it lies in. */
+const SEEN_M = 900;
 /** The camera takes up this much of the way to the player's body each frame (Components.jsx): what they ride does the same, or it trembles under them. */
 const FOLLOW = 0.85;
 

@@ -321,8 +321,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     // in advance can promise a run's length (world-hitstop.spec.js found the same of frames). So tests/e2e/_worldHold.js
     // opens it as one long beat through the store's own action, capped at the running test's own budget — the wall
     // budget the run already has, so no runner this test can finish on ends the freeze first — and the spec releases
-    // it after its last read, which prints the span held and the frames drawn inside it. The rule is gated over CI's
-    // timelines in tests/gates/world-hold-gates.test.js. Every `frozen` SETUP read below is unchanged; they now check
+    // it after its last read, which prints the span held and the frames drawn inside it. Every `frozen` SETUP read below is unchanged; they now check
     // the helper. OBSERVED 2026-10-28, a throwaway config on a free port, load 230-313 on 14 cores,
     // E2E_WORLD_TIMEOUT=300000: passed in 4.0 min, "freeze: held 55538 ms over 35 frames (longest 11598 ms, cap 450000,
     // lapsed false)" — the cap is the 240 s budget plus _boot.js's 210 s extension, read after boot as intended.
@@ -628,7 +627,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
 
     // Everything open at once (each opener tapped for real, through aimAt: an opener that is covered is SETUP here),
     // then every control's centre must hit that control and nothing above it.
-    for (const opener of ['touch-panels', 'touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
+    for (const opener of ['touch-aspects', 'touch-spells']) await press(page, cdp, await aimAt(page, opener), 60);
     await attached(page, 'touch-aspect-roar', 'the Aspect ring did not open');
     await attached(page, 'touch-spell-fireball', 'the spell ring did not open');
     const sweep = await page.evaluate(() => {
@@ -643,9 +642,11 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     });
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-hold] F1 sweep: ${sweep.length} controls, ${stolen.length} stolen: ${JSON.stringify(stolen)}`);
-    // pause, action, cast, jump, dodge, the tray toggle (6) + 4 tray rows + 2 openers + 4 Aspect + 4 spell sectors = 20,
-    // the same universe touch-layout-gates counts (it adds the joystick base, which is not a button).
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(20);
+    // pause, bag, action, cast, jump, dodge (6) + 2 openers + 4 Aspect + 4 spell sectors = 16, the same universe
+    // touch-layout-gates counts (it adds the joystick base, which is not a button). The prompt beside someone at the
+    // Hearth is a button too, and comes and goes with where the player stands.
+    const standing = sweep.filter((r) => r.control !== 'act-prompt').length;
+    expect(standing, `SETUP: the sweep saw ${standing} controls with everything open — ${JSON.stringify(sweep)}`).toBe(16);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
   });
 

@@ -59,7 +59,6 @@ describe('the giant', () => {
   });
   it('is beaten by someone who has learned it', () => {
     const log = p.fight({});
-    console.log(JSON.stringify(log), JSON.stringify(p.said));
     expect(log.ok, `${on()} ${JSON.stringify(log)}`).toBe(true);
   }, 120000);
 });

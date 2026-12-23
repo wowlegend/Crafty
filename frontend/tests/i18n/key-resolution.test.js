@@ -6,9 +6,12 @@ import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
+import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
+import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import '../../src/ui/crates/armsStrings.js'; // merges its lines on import
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 
@@ -19,8 +22,12 @@ import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachabili
 const NIGHT_MERGED = mergeStrings(NIGHT_STRINGS);
 // The creature roster's chunk merges its lines the same way (creatures/creatureChunk.js installCreatures).
 const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
+// So does the panel chunk (ui/panels/panelBundle.js).
+mergeStrings(MENU_STRINGS);
+mergeStrings(COUNTER_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 mergeStrings(ENDING_WORDS); // the ending's (ui/ending)
+mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.

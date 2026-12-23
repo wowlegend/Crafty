@@ -7,6 +7,7 @@ import { DOWN_H } from '../../src/missions/tower/plan.ts';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
+import { SEA_APART, seaPlace } from '../../src/sea/seaColumn.js';
 
 /** A mission must have a place in ANY world: dry, level, off the shrines, in walking reach, and the same on every ask. */
 describe('mission sites in any world', () => {
@@ -56,7 +57,8 @@ describe('mission sites in any world', () => {
     const isle = { id: 'isle', salt: 9, sea: true, rings: Array.from({ length: 25 }, (_, i) => 360 + i * 60), box: { x0: -30, x1: 30, z0: -30, z1: 30 }, rise: 6, blend: 40, clear: [], bare: -Infinity, depth: 0 };
     for (const seed of seeds) {
       const { noise2D } = makeWorldNoise(seed), landAt = landBeforeMissions(noise2D);
-      const site = findSite(isle, noise2D, landAt, Object.values(missionSites(noise2D, landAt)));
+      const lies = seaPlace(noise2D, landAt);
+      const site = findSite(isle, noise2D, landAt, [...Object.values(missionSites(noise2D, landAt)), { x: lies.x, z: lies.z, apart: SEA_APART }]);
       expect(site.afloat, `seed ${seed}`).toBe(true);
       const bed = (x, z) => columnSurface(noise2D, x, z).groundY;
       expect(shape(isle, site, bed(site.x, site.z), site.x, site.z), `seed ${seed}`).toBeCloseTo(SEA_LEVEL + 6.5, 1);

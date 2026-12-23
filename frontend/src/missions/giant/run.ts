@@ -14,6 +14,7 @@ import {
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
 import { giantAwakens, giantTier } from './tiers.ts';
+import type { GiantSite as Site } from './where.ts';
 import { makeRig } from './rig.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.js';
@@ -28,7 +29,6 @@ import { dismount, riding } from '../../pets/ride.ts';
 import { hasPower } from '../powers.js';
 import { getWeaponBaseDamage } from '../../game/equipment.js';
 
-interface Site { x: number; z: number; y: number; floor: number; turn: number }
 interface Xyz { x: number; y: number; z: number }
 interface GiantGame {
   giantFight?: Fight | null;
@@ -58,7 +58,6 @@ const HEAVY = 2.6, NEAR_M = 130, SLEEP_MS = 9000, HEAL_MS = 2500, WAKE_M = 150;
 /** The vents blow a rider up to the next terrace; the one who gave them breath is thrown to `to`, metres out from the middle. */
 const VENT = Object.freeze({ r: 1.5, everyMs: 700 });
 const SPIT = Object.freeze({ reach: 11, swellMs: 900, restMs: 4200, anyMs: 1800, mps: 11, r: 0.7 });
-const RISE_AT = Object.freeze({ x: 0, z: 70 });
 
 /** A barnacle's shot at this browser's own player, in the shell's frame. */
 export interface Spit { from: Xyz; to: Xyz; at: number; ms: number }
@@ -555,7 +554,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     },
     riseAt(fell: Xyz) {
       const s = site();
-      return s && near(fell, 115) && record().seen ? { kind: 'mission', x: s.x + RISE_AT.x, z: s.z + RISE_AT.z, y: s.floor } : null;
+      return s && near(fell, 115) && record().seen ? { kind: 'mission', x: s.beach.x, z: s.beach.z, y: s.floor } : null;
     },
     mark() { const s = site(), r = record(); return s && r.heard && !r.done ? { x: s.x, z: s.z, key: 'compass.giant', hideWithin: 70 } : null; },
 

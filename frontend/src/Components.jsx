@@ -112,8 +112,8 @@ import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
+import { shotBegin, shotEnd } from './render/shotView.ts';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
-import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
 import { installPrimaryMouse } from './input/compatMouse.js';
@@ -126,6 +126,7 @@ import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ri
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
+import { FishingSlot } from './fishing/FishingSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 
@@ -327,6 +328,7 @@ export const Player = ({ isWorldBuilt }) => {
 
   // Blows on their way down: each lands when its weapon does, aimed where the player looks then.
   const blowsRef = useRef([]);
+  const asBeastRef = useRef(false);
   const landBlow = useCallback((s) => {
     const body = rigidBodyRef.current;
     if (!body) return;
@@ -347,8 +349,14 @@ export const Player = ({ isWorldBuilt }) => {
     // M5: in a beast form the melee re-skins — per-form cooldown, scaled damage, element spark. Read
     // the form once (transient getState); human (null element) = the identity (cooldown/damage x1).
     const beastEl = store.beastFormActive ? store.activeBeastForm : null;
-    // HEAVY (game/heavyAttack.js): a charged release — the human sword's, not a beast form's (v1).
-    const heavy = !!opts?.heavy && !beastEl;
+    if (opts?.heavy && beastEl) {
+      const { damage: raw } = solveMeleeDamage(store.getEffectiveAttributes(), getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
+      const dealt = resolveFormMelee(raw, beastEl, store.getVerbMods?.().beastMeleeMult).dealt;
+      if (GameMethods.beastPower?.(beastEl, dealt, camera)) { lastAttackTime.current = now; setAttackType('melee'); endAttackAfter(400); }
+      return;
+    }
+    // HEAVY (game/heavyAttack.js): a charged release, the human sword's.
+    const heavy = !!opts?.heavy;
     // While a heavy is CHARGING the arm is drawn back: no light swing (T tapped during a mouse hold, or LMB during a
     // T hold). It used to swing — and start the 300 ms cooldown that then silently ate the charged release (the T
     // tapped late in the hold, as it lands under load: release 0).
@@ -521,6 +529,7 @@ export const Player = ({ isWorldBuilt }) => {
       // 2026-06-28 (Kevin): magic spells are the marquee feature -> the prime F key CASTS the
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
       const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
+      if (express && !e.repeat && GameMethods.ship?.verb()) return;
       if (express === 'cast') triggerSpellCast();
       else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
       else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
@@ -583,6 +592,7 @@ export const Player = ({ isWorldBuilt }) => {
       // (input/inputLive.js) adds the surfaces: no click behind a panel, the ending or the context-loss panel is a verb.
       if (!isInputLive(store, getInput().active)) return;
       if (!rigidBodyRef.current) return;
+      if (GameMethods.ship?.verb()) return 'ship'; // her wheel in hand: a click is her gun's (src/ship/ship.ts)
 
       // The ctx and the build ray's hit, built by the same function the crosshair's state is (input/aimContext.js).
       const { ctx, hit } = aimContext({
@@ -607,8 +617,7 @@ export const Player = ({ isWorldBuilt }) => {
     // to call performVerb with no release event at all — which is why it could never charge, and why a press it never
     // released would have slowed the walk forever; its button now releases on up, cancel, lost capture and leave.
     // `source` names the input holding the charge, so another input's release cannot end it (R9.3).
-    // A beast form's hold charges nothing (R9.2): triggerMeleeAttack drops `heavy` in a form, so a charge there only
-    // slowed the walk, ticked "ready" and threw a free extra light swing on release.
+    // A beast form's hold lets its own power go (arms/beastPower.ts).
     // input/primaryInput.js owns the press, the release and their publication to the store (review round 3: inline here,
     // a store wrapper that dropped the lift's time stayed green across the suite; tests/gates/primary-input-gates.test.jsx
     // drives the published seams). Each takes `at`, the event's own time, so the hold is read on the input and not on a
@@ -622,6 +631,7 @@ export const Player = ({ isWorldBuilt }) => {
       getState: useGameStore.getState,
       isInputLive: () => isInputLive(useGameStore.getState(), getInput().active),
       throwHeavy: () => triggerMeleeAttack({ heavy: true }),
+      rod: () => GameMethods.fishing,
       now: () => performance.now(),
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
@@ -756,7 +766,7 @@ export const Player = ({ isWorldBuilt }) => {
         now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
-        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0 && !riding(),
+        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0 && !riding() && !GameMethods.ship?.aboard(),
         canPay: barPays(ROAR_COST),
         // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
         formDurationSec: st.getVerbMods().roarSec,
@@ -814,10 +824,7 @@ export const Player = ({ isWorldBuilt }) => {
     // (Game-Loop-Isolation). A grab is ALWAYS a phantom (never a voxel edit -> no re-mesh). canGrab is the
     // voidhand_grasp talent and canPay the ember bar; release is a hurl or slam (the attack/cast edges), a re-press, or
     // the max-hold timer.
-    // S2-B2-M2: under perf-probe mode the runner writes `voidhandHeld` directly (no real grab happened,
-    // so the SM's hold timer never started and would auto-drop it) — the probe's store-driven
-    // held state is authoritative, so the SM tick is skipped. isPerfProbe() is constant-false in prod.
-    if (!isPerfProbe()) {
+    {
       const vin = getInput();
       const grab = vin.grab;
       const grabEdge = grab && !prevGrabRef.current;
@@ -849,7 +856,8 @@ export const Player = ({ isWorldBuilt }) => {
         const gHit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
         const known = gHit ? stv.worldBlocks?.get(gHit.targetCoords) : undefined;
         stv.setVoidhandHeld(true);
-        stv.setHeldPhantom({ color: PHANTOM_BLOCK_COLORS[known] || '#A9966E' });
+        // A monster in view is what it takes; with none, a boulder.
+        stv.setHeldPhantom(GameMethods.voidGrip?.seize(camera) ? null : { color: PHANTOM_BLOCK_COLORS[known] || '#A9966E' });
         const gp = stv.playerPosition; // AUDIO: the grab chirp carries the whole-tone Aspect motif
         if (stv.playSpatialSound && gp) stv.playSpatialSound('grab', [gp.x, gp.y, gp.z], 1, 20);
       } else if (vaction === 'hurl') {
@@ -857,14 +865,18 @@ export const Player = ({ isWorldBuilt }) => {
         const hd = new THREE.Vector3();
         camera.getWorldDirection(hd);
         const ho = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3()).add(hd.clone().multiplyScalar(1.2));
-        requestHurl({ x: ho.x, y: ho.y, z: ho.z }, { x: hd.x, y: hd.y, z: hd.z }, stv.heldPhantom && stv.heldPhantom.color);
-        if (stv.playSpatialSound) stv.playSpatialSound('hurl', [ho.x, ho.y, ho.z], 1, 25); // AUDIO: launch whoosh
+        if (GameMethods.voidGrip?.release(camera)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
+        else {
+          requestHurl({ x: ho.x, y: ho.y, z: ho.z }, { x: hd.x, y: hd.y, z: hd.z }, stv.heldPhantom && stv.heldPhantom.color);
+          if (stv.playSpatialSound) stv.playSpatialSound('hurl', [ho.x, ho.y, ho.z], 1, 25); // AUDIO: launch whoosh
+        }
         if (!vkeep) { // a grab that held another block keeps it in hand
           stv.setVoidhandHeld(false);
           stv.setHeldPhantom(null);
         }
       } else if (vaction === 'slam') {
-        requestSlam({ x: phantomWorldPos.x, y: phantomWorldPos.y, z: phantomWorldPos.z }, stv.heldPhantom && stv.heldPhantom.color);
+        if (GameMethods.voidGrip?.release(camera, true)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
+        else requestSlam({ x: phantomWorldPos.x, y: phantomWorldPos.y, z: phantomWorldPos.z }, stv.heldPhantom && stv.heldPhantom.color);
         if (stv.playSpatialSound) stv.playSpatialSound('slam', [phantomWorldPos.x, phantomWorldPos.y, phantomWorldPos.z], 1, 30); // AUDIO: the heavy thump
         { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.slam)); } // game-feel: slam recoil (hard down + forward)
         // music-motif v2: the VOIDHAND stinger on the slam (gravity's signature), 10s-guarded
@@ -880,6 +892,7 @@ export const Player = ({ isWorldBuilt }) => {
           stv.setHeldPhantom(null);
         }
       } else if (vaction === 'drop' || vaction === 'cancel' || vaction === 'unpaid') {
+        GameMethods.voidGrip?.drop();
         stv.setVoidhandHeld(false);
         stv.setHeldPhantom(null);
       }
@@ -1192,8 +1205,10 @@ export const Player = ({ isWorldBuilt }) => {
     // Aspects' run on the world's: a dodge pressed inside a freeze (a perfect dodge's own, the dragon's tell) still rolls.
     const nowTime = state.clock.getElapsedTime();
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
-    if (!isLocked || locoState.beastFormActive) {
-      cancelHeavy(); // a form entered mid-charge drops it too (R9.2)
+    const asBeast = !!locoState.beastFormActive;
+    if (!isLocked || asBeast !== asBeastRef.current) cancelHeavy(); // so does a form put on or off mid-charge
+    asBeastRef.current = asBeast;
+    if (!isLocked || asBeast) {
       endString(); // the light string is the human sword's: lost input or a form ends it, buffered press and all
     }
     const heavyReady = isHeavyReady(performance.now());
@@ -1312,7 +1327,7 @@ export const Player = ({ isWorldBuilt }) => {
         }
       }
       useGameStore.getState().setTargetEntity(_aimed
-        ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly }
+        ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: !!_aimed.elite }
         : null);
       // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
       const _rs = useGameStore.getState();
@@ -1330,11 +1345,13 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Ground from the controller's last sweep, kept only where a walkable face bears the capsule (game/grounding.js): the
     // controller's own flag counts a wall, and every reader below (the jump, the coyote time, the glue) takes this one.
-    const ground = controllerRef.current
+    // On the ship it is her planks (src/ship/deck.ts), which move and no sweep is made of.
+    let aboard = GameMethods.ship?.footing() ?? null;
+    const ground = !aboard && controllerRef.current
       ? groundUnder(controllerRef.current, world, rigidBodyRef.current, rigidBodyRef.current.collider(0), filterPredicate, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC)
       : null;
-    const isGrounded = ground !== null;
-    // What moves under the player moves first (game/movingGround.js), and turns their view with it.
+    const isGrounded = aboard ? aboard.grounded : ground !== null;
+    // What moves under the player moves first (game/movingGround.ts), and turns their view with it.
     const ride = travelRef.current.ride;
     ride.world = world;
     noteRide(ride, ground, delta);
@@ -1347,7 +1364,8 @@ export const Player = ({ isWorldBuilt }) => {
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
     // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or none. The body's own lower
     // end is what the water holds, whatever shape it wears.
-    const waterFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
+    const waterFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z)
+      ?? GameMethods.ship?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
     const swimCapsule = rigidBodyRef.current.collider(0);
     const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
     const swimming = waterFace !== null && isSwimming(feetY, waterFace, isGrounded);
@@ -1359,7 +1377,7 @@ export const Player = ({ isWorldBuilt }) => {
     prevJumpIntentRef.current = !!input.jump;
 
     // Phase 23: Ledge Parkour Climb/Vault System
-    if (!isGrounded && isLocked && input.moveF && velocityY.current <= 2.0 && controllerRef.current) {
+    if (!isGrounded && !aboard && isLocked && input.moveF && velocityY.current <= 2.0 && controllerRef.current) {
       const cameraDir = new THREE.Vector3();
       camera.getWorldDirection(cameraDir);
       const lookDir = new THREE.Vector3(cameraDir.x, 0, cameraDir.z).normalize();
@@ -1448,11 +1466,12 @@ export const Player = ({ isWorldBuilt }) => {
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
+    const trip = aboard?.steering ? null : travelPlayer(travelRef.current, {
+      over: aboard?.over, dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
+    if (trip?.on && aboard) { GameMethods.ship.leave(); aboard = null; } // hauled or flown off her deck
 
     // Decay knockback velocity using exponential spring dampening
     knockbackVelocity.current.x *= Math.exp(-delta * 8.0);
@@ -1572,7 +1591,10 @@ export const Player = ({ isWorldBuilt }) => {
     // (world/placedCellColliders.js). The block-break debris, the only dynamic bodies, is swept through: seen, a pile of
     // it is ground the capsule stands and stalls on for its 2 s.
     const collider = rigidBodyRef.current.collider(0);
-    if (collider && controllerRef.current) {
+    if (aboard) {
+      const off = GameMethods.ship.move(displacement, world, rigidBodyRef.current);
+      if (off) { knockbackVelocity.current.x += off.x; knockbackVelocity.current.z += off.z; } // over her side, with her way on
+    } else if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
       const g = rideDue(ride, was, due);
@@ -1609,12 +1631,12 @@ export const Player = ({ isWorldBuilt }) => {
         const stride = Math.max(0.28, 0.42 - horizontalSpeed * 0.01); // faster -> quicker steps
         if (time - lastStepRef.current > stride) {
           lastStepRef.current = time;
-          const t = footstepTypeAt(px, pz);
+          const t = aboard ? 'wood' : footstepTypeAt(px, pz);
           sStore.playSpatialSound?.(`footstep:${t}`, [px, camera.position.y, pz], 1, 5);
         }
       }
       if (isGrounded && !prevGroundedRef.current) { // landing edge -> a firmer footstep
-        const t = footstepTypeAt(px, pz);
+        const t = aboard ? 'wood' : footstepTypeAt(px, pz);
         sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
         addKick(kickRef.current, KICK_PROFILES.land); // game-feel: landing dip (vertical; capture-immune via the follow-cam early-return)
@@ -1746,7 +1768,7 @@ export const Player = ({ isWorldBuilt }) => {
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
     // While a mission turns the view over (missions/tower/run.ts) the roll is its own.
-    const roll = viewRoll(store.juiceIntensity ?? 1);
+    const roll = aboard && !aboard.steering ? aboard.roll * (store.juiceIntensity ?? 1) : viewRoll(store.juiceIntensity ?? 1);
     if (!camera.userData.rolling && (roll !== 0 || camera.rotation.z !== 0)) {
       camera.rotation.z += (roll - camera.rotation.z) * (1 - Math.exp(-7 * delta));
       if (roll === 0 && Math.abs(camera.rotation.z) < 1e-3) camera.rotation.z = 0;
@@ -1770,9 +1792,15 @@ export const Player = ({ isWorldBuilt }) => {
   // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
   useFrame((state, frameDelta) => {
     titleViewBegin(state.camera);
+    shotBegin(state.camera);
+    // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
+    const ship = isCaptureMode() ? null : GameMethods.ship;
+    ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
     stepPlayer(state, frameDelta);
+    ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
-    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
+    shotEnd(state.camera);
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.
@@ -1820,6 +1848,7 @@ export const Player = ({ isWorldBuilt }) => {
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
       <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
       <TravelSlot part="air" />
+      <FishingSlot part="Air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
@@ -1832,6 +1861,7 @@ export const Player = ({ isWorldBuilt }) => {
           </group>
         )}
         <TravelSlot part="view" />
+        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );

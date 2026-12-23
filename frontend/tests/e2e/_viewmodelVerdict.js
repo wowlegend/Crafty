@@ -1,5 +1,5 @@
 // viewmodel.spec.js's verdict on what the page reads, kept out of the spec so a unit gate
-// (tests/gates/viewmodel-verdict-gates.test.js) can drive it with the readings each broken build produces. The same
+// (tests/gates/spec-verdicts.test.js) can drive it with the readings each broken build produces. The same
 // split as _postFxWalk.js for post-fx-once.
 
 /** Frames the pass is counted over. */

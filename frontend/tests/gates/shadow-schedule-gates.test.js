@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createShadowSchedule, shadowDue, SHADOW_MAX_HZ, SUN_STEP_DEG, markShadowWorldChanged, shadowWorldEpoch,
+  cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
 } from '../../src/render/shadowSchedule.js';
+import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
 import { resetShadowForConfig } from '../../src/render/shadowReset.js';
 import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
 import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
@@ -15,8 +16,8 @@ import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
  * needsUpdate only when this schedule says a render is due:
  *   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left — a placed block must cast within
  *     two frames), and on a tier change (shadowReset forces it itself);
- *   - otherwise when the sun has turned SUN_STEP_DEG (0.5 deg) since the LAST RENDER, the snapped frustum centre moved,
- *     or a dynamic caster is present — and never more than SHADOW_MAX_HZ (30) times a second.
+ *   - otherwise when the map's aim turned (in steps of 0.5 deg) or moved (render/shadowAim.js), or a dynamic caster is
+ *     present — and never more than SHADOW_MAX_HZ (30) times a second.
  * F2: the sun's steps alone are about 723 renders a cycle (measured below with the real arc, not the refute's estimate),
  * so their rate follows the day length. HONESTLY: the player's own hands, the loaded square's mobs and villagers are a dynamic caster almost all the
  * time, so in play the saving is the 30 Hz cap (half the shadow renders at 60 fps); the static path pays off only when
@@ -43,7 +44,8 @@ const alongArc = (deg) => {
   const a = (deg * Math.PI) / 180;
   return SUN.map((x, i) => x * Math.cos(a) + PERP[i] * Math.sin(a));
 };
-const frame = (o) => ({ now: 0, sunDir: SUN, centre: { x: 0, z: 0 }, worldEpoch: 0, dynamic: false, ...o });
+const aimAt = (dir, { x = 0, y = 0, z = 0 } = {}) => ({ dir: { x: dir[0], y: dir[1], z: dir[2] }, centre: { x, y, z } });
+const frame = (o) => ({ now: 0, aim: aimAt(SUN), worldEpoch: 0, dynamic: false, ...o });
 
 describe('shadowDue', () => {
   it('the first frame renders; a still, empty scene then renders nothing for 10 s', () => {
@@ -63,13 +65,13 @@ describe('shadowDue', () => {
     expect(renders, 'the cap starved the shadow').toBeGreaterThanOrEqual(29);
   });
 
-  it('the sun step is measured from the LAST RENDER, so a slow drift still renders every 0.5 deg', () => {
-    expect(SUN_STEP_DEG).toBe(0.5);
-    const s = createShadowSchedule();
-    shadowDue(s, frame({ now: 0 }));
+  it('the sun step is measured from the direction the map holds, so a slow drift still renders every 0.5 deg', () => {
+    const s = createShadowSchedule(), aim = makeShadowAim();
+    const drift = (deg) => aimShadow(aim, { x: 0, y: 0, z: 0 }, alongArc(deg), 40, 512);
+    shadowDue(s, frame({ now: 0, aim: drift(0) }));
     const fired = [];
     for (let i = 1; i <= 12; i++) {
-      if (shadowDue(s, frame({ now: i * 100, sunDir: alongArc(i * 0.11) }))) fired.push(i);
+      if (shadowDue(s, frame({ now: i * 100, aim: drift(i * 0.11) }))) fired.push(i);
     }
     expect(fired, 'a 0.11 deg-per-frame drift rendered at the wrong steps').toEqual([5, 10]);
   });
@@ -77,15 +79,15 @@ describe('shadowDue', () => {
   it('a moved frustum centre renders (within the cap)', () => {
     const s = createShadowSchedule();
     shadowDue(s, frame({ now: 0 }));
-    expect(shadowDue(s, frame({ now: 10, centre: { x: 0.07, z: 0 } })), 'inside the 30 Hz window').toBe(false);
-    expect(shadowDue(s, frame({ now: 40, centre: { x: 0.07, z: 0 } }))).toBe(true);
+    expect(shadowDue(s, frame({ now: 10, aim: aimAt(SUN, { x: 0.07 }) })), 'inside the 30 Hz window').toBe(false);
+    expect(shadowDue(s, frame({ now: 40, aim: aimAt(SUN, { x: 0.07 }) }))).toBe(true);
   });
 
   it('a frustum centre that only changed HEIGHT renders too (a climb moves the map up the light ray)', () => {
     const s = createShadowSchedule();
-    shadowDue(s, frame({ now: 0, centre: { x: 0, y: 64, z: 0 } }));
-    expect(shadowDue(s, frame({ now: 40, centre: { x: 0, y: 64, z: 0 } })), 'nothing moved').toBe(false);
-    expect(shadowDue(s, frame({ now: 80, centre: { x: 0, y: 68, z: 0 } }))).toBe(true);
+    shadowDue(s, frame({ now: 0, aim: aimAt(SUN, { y: 64 }) }));
+    expect(shadowDue(s, frame({ now: 40, aim: aimAt(SUN, { y: 64 }) })), 'nothing moved').toBe(false);
+    expect(shadowDue(s, frame({ now: 80, aim: aimAt(SUN, { y: 68 }) }))).toBe(true);
   });
 
   it('a world change renders IMMEDIATELY, even inside the 30 Hz window (a placed block shows within two frames)', () => {
@@ -103,12 +105,12 @@ describe('shadowDue', () => {
 
   it("with nothing moving, the REAL sun arc's 0.5 deg steps over the game's day are under 2 renders a second", () => {
     const noon = MOOD_SCALARS.explore.sunPos;
-    const s = createShadowSchedule();
+    const s = createShadowSchedule(), aim = makeShadowAim();
     let renders = 0;
     const FPS = 60, CYCLE_S = DAY_LENGTH_SECONDS;
     for (let i = 0; i < CYCLE_S * FPS; i++) {
       const now = (i * 1000) / FPS;
-      if (shadowDue(s, frame({ now, sunDir: unit(sunArcDirection(noon, i / (CYCLE_S * FPS))) }))) renders += 1;
+      if (shadowDue(s, frame({ now, aim: aimShadow(aim, { x: 0, y: 0, z: 0 }, sunArcDirection(noon, i / (CYCLE_S * FPS)), 40, 512) }))) renders += 1;
     }
     const hz = renders / CYCLE_S;
     console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
@@ -126,5 +128,49 @@ describe('a tier change still forces a render', () => {
     expect(disposed).toBe(1);
     expect(shadow.map).toBeNull();
     expect(shadow.needsUpdate, 'a tier change left the new map unrendered').toBe(true);
+  });
+});
+
+describe('cascadesDue', () => {
+  const play = (fps, seconds, o = {}) => {
+    const c = createCascadeSchedule(3);
+    cascadesDue(c, () => frame({ now: 0 })); // each cascade's first
+    cascadesDue(c, () => frame({ now: 1 }));
+    cascadesDue(c, () => frame({ now: 2 }));
+    const drawn = [0, 0, 0];
+    let most = 0;
+    for (let t = 1000 / fps; t < seconds * 1000; t += 1000 / fps) {
+      const due = cascadesDue(c, () => frame({ now: t, dynamic: true, ...o }));
+      most = Math.max(most, due.length);
+      for (const i of due) drawn[i] += 1;
+    }
+    return { most, hz: drawn.map((n) => Math.round(n / seconds)) };
+  };
+
+  it('at 60 fps a frame draws one cascade, the nearest most often', () => {
+    const { most, hz } = play(60, 10);
+    expect(most).toBe(1);
+    expect(hz[0]).toBeGreaterThanOrEqual(24);
+    expect(hz[1]).toBeGreaterThanOrEqual(10);
+    expect(hz[2]).toBeGreaterThanOrEqual(7);
+  });
+
+  it('when frames come slowly the nearest is drawn in every one, and no far one starves', () => {
+    const { most, hz } = play(15, 10);
+    expect(most).toBe(2);
+    expect(hz[0]).toBeGreaterThanOrEqual(14);
+    expect(Math.min(hz[1], hz[2])).toBeGreaterThanOrEqual(5);
+  });
+
+  it('a placed block casts in the nearest at once, and in the others within a few frames', () => {
+    const c = createCascadeSchedule(3);
+    for (let t = 0; t < 200; t += 16) cascadesDue(c, () => frame({ now: t }));
+    expect(cascadesDue(c, () => frame({ now: 210, worldEpoch: 1 }))).toEqual([0]);
+    const rest = [226, 242, 258].flatMap((now) => cascadesDue(c, () => frame({ now, worldEpoch: 1 }), []));
+    expect(rest.sort()).toEqual([1, 2]);
+  });
+
+  it('a still, empty scene draws none', () => {
+    expect(play(60, 5, { dynamic: false }).hz).toEqual([0, 0, 0]);
   });
 });

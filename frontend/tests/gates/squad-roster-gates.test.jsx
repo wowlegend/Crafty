@@ -21,12 +21,13 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit.
  */
 
+// The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
+vi.mock('../../src/render/postChain.jsx', () => ({}));
 // The stand-in keeps the squad by the scene's own hook, this page load's copy of it: a mock outlives vi.resetModules.
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquadPersistence(); globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({

@@ -153,11 +153,11 @@ describe('the real boss hook reports its isolated effects when they throw', () =
       errorSpy.mockClear();
       act(() => { vi.advanceTimersByTime(1600); });
       rerender({ lvl: 10 });
-      const arrival = { active: result.current.bossActive, won: useGameStore.getState().gameWon, lines: lines() };
+      const arrival = { active: result.current.bossActive, tier: useGameStore.getState().bossTier, lines: lines() };
       errorSpy.mockClear();
       act(() => useGameStore.getState().damageBoss(1e6));
       rerender({ lvl: 10 });
-      return { arrival, kill: { lines: lines(), won: useGameStore.getState().gameWon } };
+      return { arrival, kill: { lines: lines(), tier: useGameStore.getState().bossTier } };
     } finally {
       unmount();
       GameMethods.grantXP = origGrant;
@@ -173,15 +173,14 @@ describe('the real boss hook reports its isolated effects when they throw', () =
     expect(r.kill.lines.some((l) => l.includes('instrument-grantXP'))).toBe(true);
   });
 
-  it('a throwing entrance notice and a throwing grantXP are logged, and the win still lands', () => {
+  it('a throwing entrance notice and a throwing grantXP are logged, and the kill still counts', () => {
     const before = seen();
     const r = scenario({ notify: throwingNotify, grantXP: throwingXP });
     expect(r.arrival.active, 'presence: the arrival poll woke the dragon').toBe(true);
-    expect(r.arrival.won, 'the kill had not happened during the arrival').toBe(false);
-    expect(r.kill.won, 'presence: the kill ran and the win latch fired').toBe(true);
+    expect(r.arrival.tier, 'the kill had not happened during the arrival').toBe(0);
+    expect(r.kill.tier, 'presence: the kill ran').toBe(1);
     expect(r.arrival.lines.some((l) => l.includes('Error(notify broke: notice.bossAwakens)')), `the entrance's failure was dropped: ${JSON.stringify(r.arrival.lines)}`).toBe(true);
-    expect(r.kill.lines.some((l) => l.includes('Error(notify broke: notice.bossDefeated)')), `the kill's notice failure was dropped: ${JSON.stringify(r.kill.lines)}`).toBe(true);
     expect(r.kill.lines.some((l) => l.includes('Error(grantXP broke)')), `the kill's grantXP failure was dropped: ${JSON.stringify(r.kill.lines)}`).toBe(true);
-    expect(seen() - before, 'the DEV counter did not rise once per failure (3)').toBe(3);
+    expect(seen() - before, 'the DEV counter did not rise once per failure (2)').toBe(2);
   });
 });

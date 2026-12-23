@@ -1,15 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
 
-// What `gameWon` says, before the giant is in the game (the dragon's death) and after (the treasure), and that no save
-// made under the one meaning loses anything, or is stuck, under the other.
-const story = vi.hoisted(() => ({ giant: false }));
-vi.mock('../../src/missions/story.ts', async (original) => {
-  const real = await original<typeof import('../../src/missions/story.ts')>();
-  return { ...real, giantEnds: () => story.giant, wonWorld: (saved: unknown, m: Parameters<typeof real.treasureTaken>[0]) => real.treasureTaken(m) || (!!saved && !story.giant) };
-});
+// What `gameWon` says: the treasure was taken; and that no save from when the dragon's death was the win loses anything or is
+// stuck.
 
 const S = () => useGameStore.getState();
 /** A save as it is on disk, with `patch` over its game_state. */
@@ -22,7 +17,6 @@ const saved = (patch: Record<string, unknown>, progression = {}) => {
 const SLAIN = { health: 0, active: false, defeated: true, tier: 1, killNight: 11 };
 const dragon = () => ({ tier: S().bossTier, slain: S().bossDefeated, up: S().bossActive, killNight: S().bossKillNight });
 
-beforeEach(() => { story.giant = false; });
 afterEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); });
 
 describe('a won world', () => {
@@ -32,17 +26,9 @@ describe('a won world', () => {
     expect(S().gameWon).toBe(true);
     expect(buildSaveData(S()).game_state.gameWon).toBe(true);
   });
-
-  it('before the giant: the dragon\'s win is the win', () => {
-    S().loadWorldData(saved({ gameWon: true, bossState: SLAIN }));
-    expect(S().gameWon).toBe(true);
-    expect(dragon()).toEqual({ tier: 1, slain: true, up: false, killNight: 11 });
-  });
 });
 
-describe('once the giant is in the game', () => {
-  beforeEach(() => { story.giant = true; });
-
+describe('a save from any time', () => {
   it('a world won by its dragon keeps everything, and has its treasure and its ending still to come', () => {
     S().loadWorldData(saved({ gameWon: true, bossState: SLAIN, missions: { bell: { done: true } } }));
     expect(S().gameWon).toBe(false);

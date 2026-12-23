@@ -128,7 +128,7 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
   });
 });
 
-// Mutation-Proof (2026-10-27, the Show Stats stranding): via scripts/dev/mutate.sh on src/ui/panelState.js, one batch,
+// Mutation-Proof (2026-10-27, the Show Stats stranding): on src/ui/panelState.js, one batch,
 // receipts in the commit:
 //   A1 'showStats' re-added to PANEL_FLAGS                     -> RED expected: the close sweep, the INVARIANT, F3 + ESC
 //   A2 shouldOpenPauseOnUnlock ignores an open panel            -> RED expected ("an open panel was replaced")
@@ -167,6 +167,8 @@ async function closesItself(flag) {
   const flags = { [flag]: true, [setterOf(flag)]: (v) => { if (v === false) close(); } };
   // Every flag goes BOTH ways, as a store flag in gameState and as a MenuSystem prop (the React-local ones): the panel
   // reads whichever it reads, and the other is ignored.
+  // The menu's own close (ui/PanelTabs.jsx) writes the live store, so the flag stands there too and its fall counts.
+  if (flag in useGameStore.getState()) useGameStore.setState({ [flag]: true });
   const gameState = { ...useGameStore.getState(), gameStarted: true, isAlive: true, requestPointerLock: NOOP, ...flags };
   // Inside the SoundProvider, as in App (the settings panel reads it).
   render(createElement(SoundProvider, null, createElement(MenuSystem, {
@@ -181,7 +183,9 @@ async function closesItself(flag) {
   const controls = await screen.findAllByRole('button', { name: /^(close|×)$/i }, { timeout: 4000 }).catch(() => []);
   for (const c of controls) fireEvent.click(c);
   cleanup();
-  return close.mock.calls.length > 0;
+  const fell = flag in useGameStore.getState() && useGameStore.getState()[flag] === false;
+  if (flag in useGameStore.getState()) useGameStore.setState({ [flag]: false });
+  return fell || close.mock.calls.length > 0;
 }
 
 // The two covering surfaces that are not panels (coveringSurfaceUp): each suppresses the resume overlay and the pause

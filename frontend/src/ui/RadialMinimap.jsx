@@ -1,79 +1,150 @@
-import React, { useRef, useEffect, useState } from 'react';
+// The minimap: the land round the player (world/mapTile.js), north up, who is near, and the places worth walking to, held at the
+// rim when they are further off. Round it goes the sun or the moon (game/dayPhase.js): noon at the top, sunset at the right,
+// midnight at the bottom, so the night's distance is read without a clock.
+//
+// Drawn four times a second off an interval, on a canvas and through refs: no React state per draw.
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
-import { Panel } from './primitives/index.js';
+import { nearestLandmark } from '../world/shrines.js';
+import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
+import { getClimateSeed } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { dayPhase } from '../game/dayPhase.js';
 import { mobsQuery, alliesQuery } from '../ecs/world';
+import { Icon } from './primitives/index.js';
+import { GLYPHS } from './primitives/glyphs.js';
+import { useT } from '../i18n/i18n.js';
 
-// A circular clipped radial minimap with persistent destination blips. Reuses the seams the compass
-// already consumes (nearestLandmark / blightHeartSite / HOME at origin) + the live ECS queries (mobsQuery for mobs
-// and the hub NPCs, type 'villager'; alliesQuery for bound allies). A self-contained 250ms canvas redraw
-// (Game-Loop-Isolation: transient reads of the store and the queries, no per-frame React state). Out-of-range destination blips are clamped to the rim with a small arrow.
-// Capture-SUPPRESSED (the canvas redraw never starts) so the 20 visual baselines stay byte-identical.
-const SIZE = 112, RANGE = 64;
+const SIZE = 132; // the drawing's own px; css scales it (theme/hud.css --map)
+const RANGE = 56; // metres from the centre to the rim
+const DRAW_MS = 250;
+const ROWS_A_DRAW = 14; // about 2.5 ms of sampling
+const COLOUR = { home: '#FFD492', shrine: '#7FE9D3', blight: '#C89BFF', chest: '#FFC857', foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' };
+const PLACE_GLYPH = { home: 'hearth', shrine: 'shrine', blight: 'dragon', chest: 'chest-closed' };
 
-// `coords={false}` leaves the coordinates line out where the map has no room below it (a short touch screen: HUD.jsx).
-export const RadialMinimap = React.memo(({ position = 'bottom-20 right-4', coords: showCoords = true }) => {
+/** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
+const DayRim = React.memo(() => {
+  const t = useT();
+  const isDay = useGameStore((s) => s.isDay);
+  const root = useRef(null);
+  const orbit = useRef(null);
+  const orb = useRef(null);
+  // Layout: its cleanup stops the clock in the same step that takes the nodes away.
+  useLayoutEffect(() => {
+    const apply = () => {
+      const s = useGameStore.getState();
+      const p = dayPhase(isCaptureMode() ? 0 : s.gameTime, s.isDay);
+      const deg = Math.round(p.markerAngleDeg);
+      orbit.current.style.transform = `rotate(${deg}deg)`;
+      orb.current.style.transform = `rotate(${-deg}deg)`;
+      root.current.dataset.phase = p.duskApproaching ? 'dusk' : p.isDay ? 'day' : 'night';
+    };
+    apply();
+    const id = setInterval(apply, 1000);
+    return () => clearInterval(id);
+  }, [isDay]);
+  return (
+    <div ref={root} data-testid="day-rim" role="img" aria-label={isDay ? t('hud.day') : t('hud.night')}>
+      <div className="minimap-sky" />
+      <div ref={orbit} className="minimap-orbit"><span ref={orb} className="minimap-orb"><Icon name={isDay ? 'sun' : 'moon'} size={17} /></span></div>
+    </div>
+  );
+});
+
+export const RadialMinimap = React.memo(() => {
   const canvasRef = useRef(null);
-  const [coords, setCoords] = useState({ x: 0, z: 0 });
   useEffect(() => {
-    if (isCaptureMode()) return undefined;
     const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return undefined; // context-loss / not-ready guard (else every ctx.* below throws)
-    const cx = SIZE / 2, cy = SIZE / 2, scale = SIZE / 2 / RANGE, R = SIZE / 2 - 2;
-    const shrineCache = { t: 0, s: null };
-    const blip = (wx, wz, px, pz, color, clamp) => {
-      let dx = (wx - px) * scale, dz = (wz - pz) * scale;
-      const d = Math.hypot(dx, dz);
-      if (d > R) { if (!clamp) return; dx = (dx / d) * R; dz = (dz / d) * R; }
-      ctx.beginPath(); ctx.arc(cx + dx, cy + dz, clamp ? 3.5 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = color; ctx.fill();
-    };
-    const draw = () => {
-      const pp = useGameStore.getState().playerPosition; if (!pp) return;
-      setCoords({ x: Math.round(pp.x), z: Math.round(pp.z) });
-      // circular clip
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = 'rgba(12,10,18,0.88)'; ctx.fillRect(0, 0, SIZE, SIZE);
-      // mobs, and the NPCs (hub villagers and bound allies) in gold
-      for (const m of mobsQuery.entities) {
-        if (!(m.health > 0)) continue;
-        blip(m.position.x, m.position.z, pp.x, pp.z, m.type === 'villager' ? '#F5D76E' : (m.passive ? '#4ade80' : '#ef4444'), false);
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return undefined;
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    canvas.width = canvas.height = SIZE * dpr;
+    const c = SIZE / 2;
+    const scale = c / RANGE;
+    const paths = {};
+    const glyphOf = (kind) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
+    const shrine = { at: -Infinity, site: null };
+    let tile = null; // drawn
+    let next = null; // being sampled
+    const sheet = document.createElement('canvas');
+    sheet.width = sheet.height = TILE_PX;
+    const sheetCtx = sheet.getContext('2d');
+
+    const land = (pp) => {
+      const stale = (q) => !q || q.seed !== getClimateSeed() || Math.max(Math.abs(q.cx - pp.x), Math.abs(q.cz - pp.z)) > REACH_M;
+      if (stale(tile) && stale(next)) next = makeTile(pp.x, pp.z, SEA_LEVEL);
+      if (next?.fill(tile ? ROWS_A_DRAW : 40)) {
+        tile = next; next = null;
+        sheetCtx.putImageData(new ImageData(tile.data, TILE_PX, TILE_PX), 0, 0);
       }
-      for (const a of alliesQuery.entities) if (a.health > 0) blip(a.position.x, a.position.z, pp.x, pp.z, '#F5D76E', false);
-      // destinations (clamped to rim)
-      blip(0, 0, pp.x, pp.z, '#FBBF24', true); // HOME
-      const now = performance.now();
-      if (now - shrineCache.t > 1000) shrineCache.s = nearestLandmark(pp.x, pp.z), shrineCache.t = now;
-      if (shrineCache.s) blip(shrineCache.s.worldX, shrineCache.s.worldZ, pp.x, pp.z, '#46E0FF', true);
-      const bh = blightHeartSite(); blip(bh.x, bh.z, pp.x, pp.z, '#A24BFF', true);
-      // player
-      ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.restore();
-      // rim + N tick (token system font, not the retired off-brand display face)
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', cx, 11);
+      ctx.fillStyle = '#16252F';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      if (!tile) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(sheet, c + (tile.x0 - pp.x) * scale, c + (tile.z0 - pp.z) * scale, TILE_PX * PX_M * scale, TILE_PX * PX_M * scale);
     };
-    const id = setInterval(draw, 250); draw();
+    const dot = (e, pp, colour, r) => {
+      const dx = (e.position.x - pp.x) * scale, dz = (e.position.z - pp.z) * scale;
+      if (Math.hypot(dx, dz) > c - 4) return;
+      ctx.beginPath(); ctx.arc(c + dx, c + dz, r, 0, Math.PI * 2);
+      ctx.fillStyle = colour; ctx.strokeStyle = 'rgb(7 13 18 / 0.85)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fill();
+    };
+    const place = (kind, x, z, pp, hold = true) => {
+      let dx = (x - pp.x) * scale, dz = (z - pp.z) * scale;
+      const d = Math.hypot(dx, dz), rim = c - 13;
+      if (d > rim) { if (!hold) return; dx *= rim / d; dz *= rim / d; }
+      const s = 19;
+      ctx.save();
+      ctx.translate(c + dx - s / 2, c + dz - s / 2);
+      ctx.scale(s / 32, s / 32);
+      ctx.shadowColor = 'rgb(7 13 18 / 0.95)'; ctx.shadowBlur = 3 * dpr;
+      ctx.lineJoin = 'round';
+      const glyph = glyphOf(kind);
+      ctx.strokeStyle = 'rgb(7 13 18 / 0.9)'; ctx.lineWidth = 6;
+      for (const [p] of glyph) ctx.stroke(p);
+      ctx.shadowBlur = 0; ctx.fillStyle = COLOUR[kind];
+      for (const [p, a] of glyph) { ctx.globalAlpha = a; ctx.fill(p, 'evenodd'); }
+      ctx.restore();
+    };
+
+    const draw = () => {
+      const s = useGameStore.getState();
+      const pp = s.playerPosition;
+      if (!pp) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      land(pp);
+      if (!s.isDay) { ctx.fillStyle = 'rgb(12 22 52 / 0.48)'; ctx.fillRect(0, 0, SIZE, SIZE); }
+      for (const m of mobsQuery.entities) {
+        if (m.health > 0) dot(m, pp, m.type === 'villager' ? COLOUR.home : m.passive ? COLOUR.calm : COLOUR.foe, m.type === 'villager' || !m.passive ? 3.2 : 2.2);
+      }
+      for (const a of alliesQuery.entities) if (a.health > 0) dot(a, pp, COLOUR.friend, 3);
+      for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
+      const now = performance.now();
+      if (now - shrine.at > 1000) { shrine.at = now; shrine.site = nearestLandmark(pp.x, pp.z); }
+      const bh = blightHeartSite();
+      place('blight', bh.x, bh.z, pp);
+      if (shrine.site) place('shrine', shrine.site.worldX, shrine.site.worldZ, pp);
+      place('home', 0, 0, pp);
+      // The player: an arrow the way the camera looks.
+      const el = s.gameCamera?.matrixWorld?.elements;
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(el ? Math.atan2(-el[8], el[10]) : 0);
+      ctx.beginPath(); ctx.moveTo(0, -8.5); ctx.lineTo(6, 6.5); ctx.lineTo(0, 3); ctx.lineTo(-6, 6.5); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgb(7 13 18 / 0.9)'; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.restore();
+    };
+    draw();
+    const id = setInterval(draw, DRAW_MS);
     return () => clearInterval(id);
   }, []);
-  // NO EARLY RETURN. Returning null removed the minimap from EVERY baseline, so roughly a dozen
-  // HUD-bearing frames could not catch a regression in it at all -- and unlike TargetFrame this component
-  // draws unconditional content (rim, N tick, player dot, clamped HOME/shrine/blight arrows) that depends
-  // on no suppressed entity, so a declared resting render is real oracle coverage rather than noise. The
-  // 250ms redraw interval above is already deterministic under capture: it reads the pinned camera pose.
-  //
-  // This is the repo's own rule -- a capture guard RESETS to a declared value, it does not early-return --
-  // applied to a component that had been opting out of the oracle entirely.
   return (
-    <div data-testid="radial-minimap" className={`absolute ${position} z-20 pointer-events-none`}>
-      <Panel variant="base" radius="rounded-full" shadow="shadow-none" className="overflow-hidden p-0 leading-none" style={{ borderRadius: '50%' }}>
-        <canvas ref={canvasRef} width={SIZE} height={SIZE} className="block" style={{ borderRadius: '50%' }} />
-      </Panel>
-      {showCoords && <div className="text-center text-xs mt-1 tabular-nums text-text-muted">{coords.x}, {coords.z}</div>}
+    <div data-testid="radial-minimap" className="minimap">
+      <canvas ref={canvasRef} width={SIZE} height={SIZE} />
+      <DayRim />
     </div>
   );
 });

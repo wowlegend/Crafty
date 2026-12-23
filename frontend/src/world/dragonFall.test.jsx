@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The first dragon's death once the giant is in the game: it pays as it did, says what is left to do, and the game goes on.
+// The first dragon's death: it pays, says what is left to do, and the game goes on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { useBossSystem } from './bossSystem.js';
@@ -14,7 +14,6 @@ import { NIGHT_STRINGS, mergeStrings } from '../night/nightStrings.js';
 import { BEATS } from '../night/questSpine.js';
 import { SpineCard } from '../night/questSpineViews.jsx';
 
-vi.mock('../missions/story.ts', async (original) => ({ ...await original(), giantEnds: () => true }));
 vi.mock('../render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
 const lair = blightHeartSite();
