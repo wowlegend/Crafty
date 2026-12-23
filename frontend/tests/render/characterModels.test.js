@@ -217,12 +217,13 @@ describe('loading', () => {
     expect(characterModel('m.glb')).toBe(a);
   });
 
-  it('a failed load resolves to null and is not retried, so the box body stays', async () => {
+  it('a failed load is told as null to everyone who waits for it, and the next body asks anew', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const load = vi.fn(async () => { throw new Error('404'); });
-    expect(await loadCharacterModel('gone.glb', load)).toBeNull();
-    expect(await loadCharacterModel('gone.glb', load)).toBeNull();
+    expect(await Promise.all([loadCharacterModel('gone.glb', load), loadCharacterModel('gone.glb', load)])).toEqual([null, null]);
     expect(load).toHaveBeenCalledTimes(1);
+    const model = { gltf: {} };
+    expect(await loadCharacterModel('gone.glb', async () => model)).toBe(model);
     warn.mockRestore();
   });
 });

@@ -33,6 +33,10 @@ def bend(p, upper, lower, end, target, pole, rest_pole, end_rot, soft=0.99):
     p.R[b.i(upper)], p.R[b.i(lower)], p.R[b.i(end)] = PR.T @ Ru, Ru.T @ Rl, Rl.T @ end_rot
 
 
+# How far the left lid turns to shut the eye, degrees about each axis: the ox's (sculpt/cast/ox.py). give's 'lid' is a body's own.
+LID = (71, 0, -71)
+
+
 class Beast:
     """stance: how far apart the paws stand beside the dog's own width. give: how much of the dog's bend each joint of the trunk takes:
     a boar's back hardly bends; and of its rise and fall, 'rise'."""
@@ -72,10 +76,12 @@ class Beast:
             shank = f.R(S + 'Foot')
             self._leg(p, ('thigh', 'shin', 'hock'), s, foot * self.legs, f.R(S + 'UpLeg') @ AHEAD, AHEAD, shank, lean)
         for k, turns in lean.items():
-            p.rot(k, *turns)
-        if b.has('lid_L'):      # a lid turns about the eye's own width (sculpt/cast/ox.py); a tenth shut is awake
+            if b.has(k):        # a deer has no jaw that opens, a newt no ears
+                p.rot(k, *turns)
+        if b.has('lid_L'):      # a lid turns about the eye's own width; a tenth shut is awake
+            x, y, z = self.give.get('lid', LID)
             for s, out in (('_L', 1), ('_R', -1)):
-                p.R[b.i('lid' + s)] = Rotation.from_rotvec(np.array([0.71, 0, -0.71 * out]) * np.radians(100 * shut)).as_matrix()
+                p.R[b.i('lid' + s)] = Rotation.from_rotvec(np.radians(np.array([x, y * out, z * out]) * shut)).as_matrix()
         return p
 
     def _leg(self, p, chain, s, moved, pole, rest_pole, R, lean):

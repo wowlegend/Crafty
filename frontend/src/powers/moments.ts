@@ -25,6 +25,7 @@ import { HEARTS_DO, becomesBeast } from './hearts.ts';
 import { teach } from './lessons.ts';
 import { clearForm, stepForm } from './titan.ts';
 import { dropWard, stepWard } from './ward.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { dismount, riding } from '../pets/ride.ts';
 import { notifyDenied } from '../ui/denyToast.js';
@@ -64,6 +65,7 @@ export function meets(e: Mob, way: Way) {
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
+  if (!burst) emit(EVENTS.verbUsed, 'break');
   burst = true;
   each('meets', (f, n) => f(e, way, b, true, n));
 }
