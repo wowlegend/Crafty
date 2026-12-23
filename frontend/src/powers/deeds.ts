@@ -18,13 +18,11 @@ import { fling, hang, heightOf } from './bodies.ts';
 import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show, stage } from './stage.ts';
+import { met } from './met.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
-
-/** How often each thing has happened by the player's own hand, for the robot that checks that spells and blows still meet (robotEyes.ts). */
-export const met: Partial<Record<Parameters<World['show']>[0], number>> = {};
 
 /** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
 export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
