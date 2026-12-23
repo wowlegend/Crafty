@@ -52,7 +52,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const onFace = (scale) => facing(cloths.cloth, scale, [0.5, 0.5, 0.5, 0.5]);
   const streak = onFace(vec2(1 / 46, 1 / 230)).toVar('streak');
   const lump = onFace(vec2(1 / 83, 1 / 61)).toVar('lump');
-  const lift = p.y.add(lump.r.mul(22)).add(broad.a.mul(34)).toVar('lift');
+  const lift = p.y.add(lump.r.mul(9)).add(broad.a.mul(44)).toVar('lift');
   // Two sizes of ledge: beds a dozen metres thick, and the courses they are laid in.
   const beds = readWhere(rocky, cloths.cloth, vec2(lift.div(150), broad.r.mul(0.35).add(0.5)), [0.5, 0.5, 0.5, 0.5]).toVar('beds');
   const ledge = sin(lift.mul(0.52)).mul(0.5).add(0.5).toVar('ledge');
@@ -60,7 +60,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const grey = mix(c3('#8F867E'), c3('#C2B8A8'), smoothstep(0.36, 0.66, beds.r));
   const rust = mix(c3('#B0683D'), c3('#E8BE86'), smoothstep(0.36, 0.66, beds.r));
   const bareRock = mix(grey, rust, arid).mul(mix(0.62, 1.12, smoothstep(0.22, 0.72, streak.g)))
-    .mul(mix(0.70, 1.08, smoothstep(0.02, 0.42, ledge)))
+    .mul(mix(0.76, 1.07, smoothstep(0.02, 0.42, ledge)))
     .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
   const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
