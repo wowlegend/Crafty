@@ -218,8 +218,6 @@ function rest(idle = false) {
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
   const { on, off } = pair();
-  // No car carried these two there, and GitHub takes a word only on a commit it has.
-  git('push', '--quiet', '--force', 'origin', `${off}:refs/live/next`);
   send(on, sha);
   setStatus(off, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
   git('push', '--quiet', 'origin', `${off}:refs/heads/main`);
