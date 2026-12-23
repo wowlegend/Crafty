@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stageDraws, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
+import { stageDraws, BUILD_MS, OPENING_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
 
 /** three's renderer: a draw shows its object once its pipeline is compiled, and builds what it lacks on the spot. */
 function fake(costMs: number) {
@@ -18,7 +18,7 @@ function fake(costMs: number) {
     },
     _renderObjectDirect(object: { name: string }) { const d = of(object); d.pipeline ??= { ready: true }; if (d.pipeline.ready) shown.push(object.name); },
   } as unknown as StagedRenderer;
-  const frame = (scene: object, objects: object[]) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, {}, scene, {}, {}, null, {}); return [...shown]; };
+  const frame = (scene: object, objects: object[], camera: { isOrthographicCamera?: boolean } = {}) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, {}, scene, camera, {}, null, {}); return [...shown]; };
   return { renderer, frame, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
 }
 const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
@@ -28,13 +28,27 @@ describe('things seen for the first time', () => {
     const world = {}, three = fake(BUILD_MS * 0.6);
     const next = stageDraws(three.renderer, [world], three.now);
     const land = thing('land'), site = [thing('a'), thing('b'), thing('c')];
-    expect(three.frame(world, [land])).toEqual(['land']); // the first frame builds all it meets
+    next();
+    expect(three.frame(world, [land])).toEqual(['land']);
+    next();
+    three.frame(world, [land]); // nothing left out: the world stands
     next();
     expect(three.frame(world, [land, ...site])).toEqual(['land']); // a and b are compiling, c waits
     three.compiled(); next();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b']);
     three.compiled(); next();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
+  });
+
+  it('leave the first frame to the ground and the sky, and their shadows wait for them', () => {
+    const world = {}, three = fake(OPENING_MS * 0.6), sun = { isOrthographicCamera: true };
+    const next = stageDraws(three.renderer, [world], three.now);
+    const ground = [thing('land'), thing('sky')], trees = [thing('a'), thing('b'), thing('c')];
+    next();
+    expect(three.frame(world, [...ground, ...trees])).toEqual(['land', 'sky']); // a and b are compiling, c waits
+    three.compiled(); next();
+    three.renderer._currentRenderContext = {}; // the sun's map, drawn before the world
+    expect(three.frame(world, [...ground, ...trees], sun)).toEqual([]);
   });
 
   it('are staged once on a renderer, however often the post chain is built', () => {
