@@ -98,6 +98,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
+/** @type {readonly import('./game/feats.ts').Mark[]} */
 const MILESTONES = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },

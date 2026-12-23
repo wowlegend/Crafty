@@ -47,7 +47,7 @@ try {
     return b && b.y < 100 && b.y > 20;
   }, null, { timeout: 60000, polling: 200 });
   const shots = arg('opening') ? await page.evaluate(async (o) => {
-    const [{ makeBot }, { useGameStore }, { loadNight }] = await Promise.all(['/scripts/play/_bot.js', '/src/store/useGameStore.jsx', '/src/night/nightLoader.js'].map((u) => import(u)));
+    const [{ makeBot }, { useGameStore }, { loadNight }] = await Promise.all(['/scripts/play/_bot.js', '/src/store/useGameStore.jsx', '/src/night/nightLoader.ts'].map((u) => import(u)));
     const S = () => useGameStore.getState();
     await loadNight();
     const clock = window.__clock;

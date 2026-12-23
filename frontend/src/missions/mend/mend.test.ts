@@ -17,7 +17,7 @@ function world(missions: object, mobs: object[] = []) {
   const deps: any = { getState: () => state, setState: (p: object) => Object.assign(state, p), now: () => clock, mobs: () => mobs, remove: (m: { id: number }) => gone.push(m.id) };
   return makeMend(deps, () => [{ id: 'bell', site: () => SITE }] as any);
 }
-const treeKind = () => loadedTrees.chunks.get('mend:bell')[3];
+const treeKind = () => loadedTrees.chunks.get('mend:bell')?.[3];
 const run = (mend: ReturnType<typeof world>, ms: number) => { for (const end = clock + ms; clock < end; clock += 250) mend.tick(); };
 const stand = (mend: ReturnType<typeof world>, off: number) => { const [p] = mend.places(); at.x = p.x + off; at.y = p.y; at.z = p.z; return p; };
 
