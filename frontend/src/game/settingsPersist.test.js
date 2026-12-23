@@ -109,18 +109,16 @@ describe('saveSettings', () => {
 });
 
 describe('initSettingsPersistence guards', () => {
-  it('is a safe no-op under capture (returns a cleanup fn, never touches the store)', () => {
+  it('is a safe no-op under capture (never touches the store)', () => {
     const store = { setState: vi.fn(), getState: () => ({}), subscribe: vi.fn() };
-    const cleanup = initSettingsPersistence(store, () => true);
-    expect(typeof cleanup).toBe('function');
+    initSettingsPersistence(store, () => true);
     expect(store.setState).not.toHaveBeenCalled();
     expect(store.subscribe).not.toHaveBeenCalled();
   });
 
-  it('is a safe no-op when localStorage is absent (node env) -> returns a cleanup fn', () => {
+  it('is a safe no-op when localStorage is absent (node env)', () => {
     const store = { setState: vi.fn(), getState: () => ({}), subscribe: vi.fn() };
-    const cleanup = initSettingsPersistence(store); // no isCapture; node test env has no localStorage
-    expect(typeof cleanup).toBe('function');
+    initSettingsPersistence(store); // no isCapture; node test env has no localStorage
     expect(store.setState).not.toHaveBeenCalled();
   });
 });

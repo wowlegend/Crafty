@@ -127,7 +127,6 @@ describe('a world switch whose note sessionStorage refuses', () => {
     fireEvent.click(screen.getByTestId('title-new-world'));
     expect({ reloads: globalThis.__reloads, told: !!screen.queryByText(STRINGS.en['save.switchRefused']) }, 'New World reloaded into the same world, or said nothing')
       .toEqual({ reloads: 0, told: true });
-    expect(typeof STRINGS['zh-CN']['save.switchRefused'], 'no zh-CN copy').toBe('string');
   }, 30000);
 
   it('Create in the World Manager: no reload, the new world\'s slot is taken back, and the panel\'s "nothing changed" is true', async () => {

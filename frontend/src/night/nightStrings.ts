@@ -1,7 +1,7 @@
 // nightStrings.ts — the night chunk's own lines, and how they join the game's string tables (i18n/strings.js), which t()
 // and tIn() read at the call. It lives in the night chunk, its only caller, so the boot chunk pays nothing for it
-// (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table before it
-// resolves the t() calls, so a key that lives only here resolves there as it will in the game.
+// (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table too before it
+// looks for lines that nothing asks for.
 // From strings.js, not i18n.js, which imports the store: scripts/ci/i18n-dead-keys.mjs runs this under plain node.
 import { STRINGS, LOCALES } from '../i18n/strings.ts';
 

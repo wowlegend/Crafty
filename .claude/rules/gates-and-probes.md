@@ -14,8 +14,9 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   **A test earns its place by a bug that only it notices.** Before you add a file, look for the one that already drives that
   module and add a case there; after, `npm run plant -- src/<file>` plants small bugs in the file, one at a time, and lists
   those no test noticed (about a second each). Of 594 test files in December 2026, 280 noticed nothing another did not.
-  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, a hash of an
-  output (it is red at every change and says nothing about which are wrong).
+  Not worth a test: a constant repeated, a picture's or a sound's settings, that one function calls another, what a type
+  asks for already (a field is there, a table has every key), a hash of an output (it is red at every change and says
+  nothing about which are wrong).
 - **Two players** (`tests/net/two-players.test.js`, vitest): anything a friend does, sees, wins or could break. `twoPlayers()`
   (`tests/_support/twoPlayers.js`) is a host and a friend, each with its own copy of the game, over the real protocol; set the
   delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet

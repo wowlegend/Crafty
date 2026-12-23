@@ -20,10 +20,6 @@ const BUDGET = [7500, 2300, 800];
 const GREAT_BUDGET = [22000, 6300, 2300];
 
 describe('a grown tree', () => {
-  it('there is a shape for every kind the world plants', () => {
-    expect(Object.keys(VARIANTS).sort()).toEqual([...TREE_KINDS].sort());
-  });
-
   it.each(TREE_KINDS)('%s: every shape stands on its foot, inside the space the forest keeps for it, within budget', (kind) => {
     for (let v = 0; v < VARIANTS[kind]; v++) {
       let last = Infinity;

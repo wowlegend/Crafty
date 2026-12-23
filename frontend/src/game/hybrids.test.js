@@ -20,13 +20,6 @@ describe('S2-B3-M6: the curated hybrid roster', () => {
     expect(lookupHybrid('skeleton', 'spider').id).toBe('marrowspinner');
     expect(lookupHybrid('pig', 'pig')).toBeUndefined(); // no entry -> no fuse (the channel never starts)
   });
-  it('every hybrid is complete parametric MobModel data (render-ready, no lookups at draw time)', () => {
-    for (const h of Object.values(HYBRIDS)) {
-      for (const k of ['id', 'name', 'color', 'bodySize', 'headSize', 'health', 'speed', 'damage']) {
-        expect(h[k], `${h.id} missing ${k}`).toBeDefined();
-      }
-    }
-  });
   it('applyFusion consumes BOTH allies and spawns the hybrid as an ALLY at their midpoint (first id reused)', () => {
     const a = addAlly(101, 'spider', 0);
     const b = addAlly(102, 'zombie', 4);

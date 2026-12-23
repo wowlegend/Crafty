@@ -28,12 +28,10 @@ describe('makePointerClaim — which finger owns a control', () => {
 });
 
 describe('chargeRingDeg + CHARGE_SWEEPS — what a charge ring paints, with nothing allocated per frame', () => {
-  it('a NUMBER: -1 when there is nothing to draw (null, undefined, NaN)', () => {
+  it('-1 when there is nothing to draw (null, undefined, NaN)', () => {
     expect(chargeRingDeg(null)).toBe(-1);
     expect(chargeRingDeg(undefined)).toBe(-1);
     expect(chargeRingDeg(NaN)).toBe(-1);
-    // A primitive is what lets the painter's cache compare by value: a fresh object per frame never equals the last.
-    expect(typeof chargeRingDeg(0.5)).toBe('number');
   });
   it('whole degrees of frac x 360 — distinct at 0.25 and 0.75, so a constant sweep cannot pass — clamped to [0, 360]', () => {
     expect(chargeRingDeg(0)).toBe(0);

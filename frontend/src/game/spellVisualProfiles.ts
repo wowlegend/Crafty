@@ -3,7 +3,7 @@
  * ENERGY_PROFILE (projectile/impact/telegraph hues, intensities, turbulence) with
  * _defaultEnergy as the unknown-type fallback contract; SPARK_PROFILE (the GPU spark
  * burst recipes); WAND_CONFIGS (the caster's wand looks). Values verbatim from
- * EnhancedMagicSystem; the test locks the four-element coverage + the fallback.
+ * EnhancedMagicSystem; the types hold the four-element coverage + the fallback.
  */
 import { MAGIC } from '../theme/tokens.js';
 import type { MotionStyle } from './spellMotion.ts';

@@ -88,9 +88,7 @@ describe('the tokens of the interface (Firelight)', () => {
     for (const [tier, fill] of Object.entries(RARITY_FILL)) {
       expect(fill.from, `${tier}.from`).toMatch(HEX6);
       expect(fill.to, `${tier}.to`).toMatch(HEX6);
-      expect(typeof fill.ring, `${tier}.ring`).toBe('string');
       expect(fill.ring.length, `${tier}.ring`).toBeGreaterThan(0);
-      expect(typeof fill.icon, `${tier}.icon`).toBe('string');
       expect(fill.icon.length, `${tier}.icon`).toBeGreaterThan(0);
     }
   });

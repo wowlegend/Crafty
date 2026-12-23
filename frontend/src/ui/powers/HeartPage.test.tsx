@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HeartPage, RuneChoice } from './HeartPage.tsx';
-import { ELEMENTS, FAMILIES, HEARTS, PLACES, runeId, type PowersView } from './roster.ts';
+import { ELEMENTS, PLACES, type PowersView } from './roster.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 
 afterEach(cleanup);
@@ -37,9 +37,7 @@ describe('the powers page', () => {
     expect(take).toHaveBeenCalledWith('steel-kill');
   });
 
-  it('every rune, Heart and element has its name and its line in both languages', () => {
-    const keys = [...FAMILIES.flatMap((f) => PLACES.map((p) => `rune.${runeId(f, p)}`)), ...HEARTS.map((h) => `heart.${h}`)].flatMap((k) => [k, `${k}.what`])
-      .concat(ELEMENTS.flatMap((e) => ['', '.quick', '.great', '.leaves'].map((k) => `element.${e}${k}`)));
-    for (const table of Object.values(POWER_STRINGS) as Record<string, string>[]) expect(keys.filter((k) => !table[k])).toEqual([]);
+  it('every element\'s name is in the page\'s own lines, not only in the creatures\', which come later', () => {
+    for (const table of Object.values(POWER_STRINGS) as Record<string, string>[]) expect(ELEMENTS.filter((e) => !table[`element.${e}`])).toEqual([]);
   });
 });
