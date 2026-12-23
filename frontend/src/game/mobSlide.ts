@@ -53,7 +53,7 @@ export function throwMob(e: Mob, x: number, z: number, most = Infinity) {
 export const isSliding = (e: Mob) => !!e.slide;
 
 /** How high a tossed mob is over its feet at world time `now`, 0 when it is down (MobModel draws it there). */
-export function tossHeight(e: Mob, now: number) {
+export function tossHeight(e: Pick<Mob, 'toss'>, now: number) {
   if (!e.toss) return 0;
   const t = (now - e.toss.at) / e.toss.ms;
   if (t >= 1 || t < 0) return 0;

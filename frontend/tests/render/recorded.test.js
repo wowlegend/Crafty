@@ -52,6 +52,18 @@ describe.each(BODIES)('%s', (name) => {
     }
   });
 
+  it('strikes for the player it is bound to, whose squad gives no windup', () => {
+    const { me } = stand(), e = mob({ isAlly: true, lastAttackTime: 400 });
+    stepRecorded(me, e, DT, 0, 1000, 1000);
+    expect(me.body.clip, 'a blow from before it was bound').toBeNull();
+    for (let k = 0, now = 2000; k < me.blows.length; k++, now += 1500) {
+      e.lastAttackTime = now;
+      for (let t = 0; t < 100; t += DT * 1000) stepRecorded(me, e, DT, 0, now + t, now + t);
+      expect(me.body.ms, `blow ${k} never came down`).toBeGreaterThan(me.body.clip?.live?.[0] ?? Infinity);
+      for (let t = 100; t < 1500; t += DT * 1000) stepRecorded(me, e, DT, 0, now + t, now + t);
+    }
+  });
+
   it('throws the blow its mind chose by that name, and is not carried twice in a rush', () => {
     for (const act of ['slam', 'lunge', 'rush', 'shoot', 'lob', 'maul'].filter((a) => motion.clips.has(a))) {
       const { root, me } = stand(), e = mob({ act, windupUntil: 1500 });
