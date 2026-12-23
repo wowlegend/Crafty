@@ -275,13 +275,15 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   const resumeAudio = () => {
     wakeContext(audioContext.current);
     primeRecordedVoices();
+    openFight();
   };
+  const wantsRecorded = () => !isCaptureMode() && !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
 
   // The recorded bank comes with the first gesture, so boot and the title carry none of its half megabyte. `?sfx=synth`
   // keeps the synth voices, to hear one against the other. Without it no creature cries out, so it is asked for until it comes.
   const primeRecordedVoices = (wait = 5000) => {
     const ctx = audioContext.current;
-    if (!ctx || recordedFor.current === ctx || isCaptureMode() || /[?&]sfx=synth(?:&|$)/.test(window.location.search)) return;
+    if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
     import('./audio/recordedVoices.js')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
@@ -290,11 +292,11 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
         if (takes > 0 || recordedFor.current !== ctx) return;
         askVoicesAgain.current = setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
       });
-    openFight(ctx);
   };
 
-  const openFight = (ctx) => {
-    if (fightFor.current === ctx) return;
+  const openFight = () => {
+    const ctx = audioContext.current;
+    if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
     const { input, world, music } = masterBusRef.current ?? {};
     if (!input) return;
