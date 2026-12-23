@@ -38,6 +38,7 @@ import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from '
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
 import { groundMode } from './groundMode.js';
+import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
@@ -583,13 +584,15 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // a coarse pointer it is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
     useEffect(() => {
         let timer = null;
+        const leadOut = { x: 0, z: 0 };
         const tick = () => {
             const tier = useGameStore.getState().qualityTier;
             const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
             const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            streamer.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, radius });
+            const lead = travelLead(radius, CHUNK_SIZE, leadOut);
+            streamer.follow({ x: at.x + lead.x, z: at.z + lead.z, hx: -e[8] / l, hz: -e[10] / l, radius });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = setTimeout(tick, FOLLOW_MS);

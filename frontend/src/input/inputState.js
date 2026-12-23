@@ -38,9 +38,11 @@
  * `grab`/`snare`/`imbue` (the S2-B Aspect verbs) follow the SAME pattern as `roar`: their key listeners
  * write them and each Aspect's state machine reads them transiently in the player loop.
  * `forcePlace` is held while C is down (Components' keydown/keyup); the click's verb router reads it (input/verbRouter.js).
+ * `kite` is the jump key or button as the finger has it: down at a real press, never raised by the key's auto-repeat nor
+ * spent by a jump, which `jump` is (a held Space hops). The kite opens and folds on its rising edge (src/travel).
  * @type {readonly string[]}
  */
-export const INTENT_KEYS = ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'attack', 'cast', 'interact', 'roar', 'grab', 'snare', 'imbue', 'forcePlace'];
+export const INTENT_KEYS = ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'attack', 'cast', 'interact', 'roar', 'grab', 'snare', 'imbue', 'forcePlace', 'kite'];
 
 /**
  * Module singleton — the one live intent object. Built from INTENT_KEYS (all
