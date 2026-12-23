@@ -20,8 +20,7 @@
 > UNLOCK + an intent key (the verb row R/V/X/Z via `input/inputState.js`) + single-slot TRANSIENT
 > CHANNELS (`game/*Channel.js` — Game-Loop-Isolation seams between DOM listeners / useFrame SMs /
 > render systems) + 15Hz ACCUMULATOR BRIDGES (`world/SquadAISystem|ElementZoneSystem.jsx`) + always-
-> mounted transient renderers (`world/SnareTetherSystem|ElementZoneRenderSystem.jsx`, instanced pools,
-> capture-frozen via now=0) + literal-token STATIC GATES (`tests/gates/*-noremesh-gates` ×3 — voidhand/elemancer/beast; there is no soulbind one + wiring
+> mounted transient renderers (now all in `scatter/`) + literal-token STATIC GATES (`tests/gates/*-noremesh-gates` ×3 — voidhand/elemancer/beast; there is no soulbind one + wiring
 > locks) + the sky-studio judge-fixture family (the DEV bridge's hooks in `devtest/devBridge.js`, lanes x=0..240). Other load-bearing
 > systems added post-blueprint: the kill bus w/ source attribution (`game/mobKillBus.js` — player/ally/
 > hazard), the allegiance seam (`game/allegiance.js` — the ONLY isMob→isAlly door), curated fusion
@@ -354,15 +353,6 @@ To support AAA-grade detailed voxel graphics and interactive vegetation fields, 
 - **Tiled UV Repeat Compilation**: The worker `terrain.worker.js` calculates local UV coordinates matching CCW corners `[0,0]`, `[0,h]`, `[w,h]`, `[w,0]` for each greedy quad of size $w \times h$. By binding `uv` attributes inside `Terrain.jsx`, textures tile perfectly tile-by-tile across merged faces without stretching.
 - **Vertex Color Layer Packing**: Packs the raw `blockType` integer inside the geometry's `color.r` channel. The fragment shader updates in `onBeforeCompile` read this coordinate on every frame, sampling the layer slice with `texture(voxelTextures, vec3(vUv, layer))`: raw `vUv` with repeat wrapping, so the UV derivative does not jump at block edges and the mip level stays continuous (since 2026-10-28 the array carries a six-level, linear-light mip chain; DECISIONS 2026-10-28 item 20).
 - **Translucent Water Shading**: Enables explicit transparency blending (`alpha = 0.75`) for water block layers inside the fragment shader, revealing detailed sandy beaches underneath ocean shorelines.
-
-## SOTA Melee Trails, Procedural Swords & GPU Sparks (May 2026)
-
-To deliver premium, sensory-rich combat loops, `Components.jsx` and `GPUSparkSystem.jsx` incorporate a modular **SOTA Combat Graphics & FX** engine:
-- **Fully GPU-Driven Billboarding Particles**: Instantiates an optimized `<GPUSparkSystem />` managing up to 1200 simultaneous embers. Employs a highly custom WebGL2 `ShaderMaterial` that handles gravity trajectory offsets, lifetime scaling size shrinkage, and view-space billboard rendering entirely on the GPU (`mvPosition.xyz += pos;`), reducing the CPU frame budget overhead to exactly 0ms.
-- **Dynamic Camera-Local Ribbon Geometry**: Tracks sword tip and base positions relative to the camera-space right arm group, compiling a dynamic triangle quad strip mesh geometry inside `useFrame`. Uses a custom energy shader executing a linear length fadeout paired with soft width feathering and a glowing white-hot center core.
-- **Stylized Bezier Sweep Swing Animation**: Animates the player's right hand holding the weapon inside a sweeping, diagonal Bezier slash arc (moving right-to-left, tilted down) to convey visual weight and velocity, replacing the standard forward poke.
-- **Procedural 3D Weapon Model Branching**: Conditionally renders detailed, multi-element group models for equipped weapons (`sword`, `Stone Sword`, `Iron Sword`, `Diamond Sword`) inside a modular `<ProceduralWeapon />` component. Meshes utilize flared guard wings, diamond-pointed tip extrusions, leather-wrapped hilts, and distinct metallic/emissive properties.
-- **Critical Strike Sensory Pulses**: Upgrades the hit registry in `damageMob` to trigger high-velocity, color-coded GPU particle cascades (crimson/yellow for slashes, orange/gold for fireballs, cyan/silver for iceballs, fast neon-yellow/white for lightning, and purple/magenta for arcane spells) and visceral camera shakes. The critical floating damage numbers scale by 1.3x and apply high-frequency coordinate vibration shakes and cosine breathing scale pulses.
 
 ## S2-B1 WILDHEART — Beast-Transform Aspect (June 2026) — the LEAD signature Aspect
 

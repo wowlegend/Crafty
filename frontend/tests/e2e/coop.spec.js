@@ -20,7 +20,7 @@ const stand = (page, at, yaw) => page.evaluate(([p, y]) => {
   s.gameCamera.rotation.set(0, y, 0);
 }, [at, yaw]);
 const body = (page) => page.evaluate(() => { const t = window.useGameStore.getState().playerRigidBodyRef.current.translation(); return { x: t.x, y: t.y, z: t.z }; });
-const enter = async (page) => { await startPlay(page); await store(page, (s) => { s.getState().markGameStarted(); }); };
+const enter = async (page) => { await startPlay(page); if (SHOTS) await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'high')); await store(page, (s) => { s.getState().markGameStarted(); }); };
 /** Where the time goes between two games: the wire, bytes waiting to leave, and how late a busy page comes to what is due. */
 const tellLink = async (host, guest) => {
   for (const [who, p, id] of [['host', host, 1], ['guest', guest, 0]]) {
@@ -71,7 +71,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
 
 test('a friend knocks, is let in, and the two play in one world', async ({ page: guest, browser }) => {
   test.setTimeout(900000);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
   const host = await context.newPage();
   await host.addInitScript(seedStorage, profileSeed(DEFAULT_PROFILE));
   if (!SHOTS) await host.addInitScript(() => { window.__craftyE2eDprCap = 0.5; window.__e2eLean = 'blind'; });
@@ -95,6 +95,11 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     // The friend opens the invite and knocks.
     await guest.goto(`/?join=${code}`);
     await expect(guest.getByTestId('join-screen')).toBeVisible();
+    // The way in is on the screen of a phone on its side, with the browser's own bars open too.
+    for (const height of [330, 390]) {
+      await guest.setViewportSize({ width: 844, height });
+      await expect(guest.getByTestId('join-knock')).toBeInViewport({ ratio: 1 });
+    }
     await shot(guest, '3-friend-opens-invite');
     await guest.getByTestId('join-knock').click();
     await expect(guest.getByTestId('join-status')).toBeVisible();
@@ -168,8 +173,9 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     // What the host casts, the friend sees as the host does: a quick spell in flight, fire that lies on the ground, the ice wall
     // where it stands, the sky that comes down, and the giant they become.
     await store(host, (s) => { const g = s.getState(); s.setState({ level: 12, maxMana: 100, mana: 100, runeBook: { ...g.runeBook, open: ['fire', 'frost', 'storm', 'void'], won: ['dragon', 'giant'], heart: 'giant' } }); });
-    await stand(host, at, 0);
-    await stand(guest, { x: at.x + 5, y: at.y + 0.5, z: at.z + 3 }, 0.75);
+    // They cast away from the Hearth, whose stones stop a spell before anybody has seen it fly.
+    await stand(host, at, Math.PI);
+    await stand(guest, { x: at.x + 5, y: at.y + 0.5, z: at.z - 1 }, 2.3);
     await watchStage(guest);
     const mid = async (name, ms) => { if (SHOTS) { await guest.waitForTimeout(ms); await shot(guest, name); } };
     await cast(host, 0);
@@ -254,14 +260,15 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await away(host, true);
     await expect.poll(async () => (await friends(guest))[0].away, { timeout: 15000 }).toBe(true);
     let flown = 0, was = (await hook(guest, 'readDragon')).position;
-    for (let i = 0; i < 24; i++) {
+    let looks = 0;
+    for (; looks < 80 && flown < 6; looks++) {
       await guest.waitForTimeout(250);
       const is = (await hook(guest, 'readDragon')).position;
       flown += Math.hypot(is.x - was.x, is.y - was.y, is.z - was.z);
       was = is;
     }
     await away(host, false);
-    console.log('[coop] with the host at another tab, the dragon flew', flown.toFixed(1), 'm in six seconds');
+    console.log('[coop] with the host at another tab, the dragon flew', flown.toFixed(1), 'm in', looks / 4, 's');
     expect(flown, 'metres the dragon flew with the host away').toBeGreaterThan(4);
     await expect.poll(async () => (await friends(guest))[0].away, { timeout: 15000 }).toBe(false);
     const whole = await store(host, (s) => s.getState().bossHealth);

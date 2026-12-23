@@ -69,7 +69,7 @@ const run = (seconds) => act(() => {
 const monster = (elite, at = [3, 0], type = 'zombie', extra = {}) => ecs.add({
   isMob: true, id: nextId++, type, elite, health: 100, maxHealth: 100, passive: false, position: new THREE.Vector3(at[0], GROUND + 0.5, at[1]), ...extra,
 });
-const strike = (mob, damage = 999, source = 'player') => act(() => { GameMethods.damageMob(mob.id, damage, 'physical', source, false); });
+const strike = (mob, damage = 999, source = 'player') => act(() => { GameMethods.damageMob(mob.id, damage, 'physical', source); });
 const keys = () => said.map(([k]) => k);
 
 beforeEach(() => {

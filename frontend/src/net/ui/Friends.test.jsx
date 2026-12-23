@@ -17,13 +17,15 @@ const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
 const { SHIN_M } = await import('./heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
+const { movesFor } = await import('../../fight/friendFight.ts');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
+const moveOf = (name) => movesFor('sword').indexOf(name) + 1;
 const ANKLE_M = 0.067; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
   beast: null, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
-  castAt: 0, spell: null, hurtAt: 0, emote: null, ...over,
+  castAt: 0, spell: null, hurtAt: 0, act: 0, acts: 0, actMs: 0, guard: 0, emote: null, ...over,
 });
 
 let now, mounted;
@@ -65,8 +67,9 @@ describe('their shadow', () => {
     expect(await redrawn(null), 'standing').toBe(0);
     expect(await redrawn((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(25);
     await w.step(30);
-    f.swingAt = now; f.swingStep = 1;
-    expect(await redrawn(null), 'striking').toBeGreaterThan(5);
+    Object.assign(f, { act: moveOf('light1'), acts: 1 });
+    expect(await redrawn((dt) => { f.actMs += dt * 1000; }), 'striking').toBeGreaterThan(5);
+    f.act = 0;
     f.x = 200;
     await w.step(2);
     expect(await redrawn((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
@@ -166,20 +169,33 @@ describe('the feet keep pace with the ground', () => {
 describe('what they are doing shows', () => {
   const blade = (w) => w.at(w.find('fistR'), 0, 0, 1);
 
-  it('a swing sweeps the blade across, and the next one back', async () => {
+  it('the cut their browser says they are in is the cut their blade makes, at the moment it says', async () => {
     const f = friend();
     const w = await world([f]);
     await w.step(20);
-    const sweep = async (swingStep) => {
-      Object.assign(f, { swingAt: now, swingStep });
-      await w.step(4); const from = blade(w).x;
-      await w.step(9); const to = blade(w).x;
+    const sweep = async (name) => {
+      Object.assign(f, { act: moveOf(name), acts: f.acts + 1, actMs: 0 });
+      const on = (dt) => { f.actMs += dt * 1000; };
+      let least = Infinity, most = -Infinity;
+      for (let i = 0; i < 26; i++) { await w.step(1, on); const { x } = blade(w); least = Math.min(least, x); most = Math.max(most, x); }
+      const held = blade(w); await w.step(4); // they are held in what they cut: so are they here
+      expect(blade(w).distanceTo(held)).toBeLessThan(0.2);
+      Object.assign(f, { act: 0, acts: f.acts + 1, actMs: 0 });
       await w.step(40);
-      return to - from;
+      return most - least;
     };
-    const first = await sweep(1), second = await sweep(2);
-    expect(Math.abs(first)).toBeGreaterThan(0.8);
-    expect(Math.sign(second)).toBe(-Math.sign(first));
+    expect(await sweep('light1')).toBeGreaterThan(0.8);
+    expect(await sweep('light2')).toBeGreaterThan(0.8);
+  });
+
+  it('a swing that only counts, from the saddle or the water, is seen too', async () => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(20);
+    f.swingAt = now; f.swingStep = 1;
+    let least = Infinity, most = -Infinity;
+    for (let i = 0; i < 45; i++) { await w.step(1); const { x } = blade(w); least = Math.min(least, x); most = Math.max(most, x); }
+    expect(most - least).toBeGreaterThan(0.6);
   });
 
   it('shows the weapon they hold, a knife in each fist for a pair, and the wand with empty hands', async () => {

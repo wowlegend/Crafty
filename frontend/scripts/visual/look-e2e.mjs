@@ -24,7 +24,7 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction("typeof window.useGameStore === 'function' && window.__craftyTest?.ready?.()", null, { timeout: 25000 });
   await page.evaluate(() => window.__craftyTest.call('start'));
-  await page.waitForFunction("window.useGameStore.getState().isSpawnChunkLoaded === true", null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction("((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState())", null, { timeout: 15000 }).catch(() => {});
   await delay(2500);
   // A camera that never appears is named with the state around it, so a page that never built its GL canvas does not
   // read as a dead mouse-look.

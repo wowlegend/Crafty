@@ -107,7 +107,7 @@ export function CoopLayer() {
   const { role, status, problem, requests, news } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
-  const built = useGameStore((s) => s.isSpawnChunkLoaded);
+  const built = useGameStore((s) => s.isSpawnChunkLoaded && s.worldDrawn);
   const active = useActiveInput();
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);

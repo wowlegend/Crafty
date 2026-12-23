@@ -1,4 +1,4 @@
-// travel.ts: the ways a player moves that are not walking, as the Player loop meets them (Components.jsx).
+// travel.ts: the ways a player moves that are not walking, as the Player loop meets them (player/stride.ts).
 //
 // One record a player. Each frame the loop hands `stepTravel` where the body is, the keys and the gaze; while a way of
 // travelling is on, the velocity it answers replaces the walk's and gravity's, and the same swept controller moves the

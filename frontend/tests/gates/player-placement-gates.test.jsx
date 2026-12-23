@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * WHERE THE PLAYER'S LOOP PLACES THE BODY (src/Components.jsx, the Player's spawn branch, its void guard and the respawn).
+ * WHERE THE PLAYER'S LOOP PLACES THE BODY (src/player/place.ts, the Player's spawn branch, its void guard and the respawn).
  *
  * Rapier moves a body's collider only at the next world step (rapier3d-compat 0.19.2), and @react-three/rapier 2.2.0
  * steps on a fixed 1/60 s accumulator, so at 120 Hz every other frame takes no step. The frame after a placement sweeps
@@ -55,11 +55,10 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
@@ -464,7 +463,7 @@ describe('a load whose saved column, or a column the fit reads, was dug out of t
   }
 });
 
-/** Whether the void guard said it fired (Components.jsx warns once a reset). */
+/** Whether the void guard said it fired (player/place.ts warns once a reset). */
 const voidWarnings = (warn) => warn.mock.calls.filter((c) => /fell into void/.test(String(c[0]))).length;
 const HOLD = { x: 0, y: SPAWN_FREEZE_Y, z: 0 };
 const HOLD_EYE = [0, SPAWN_FREEZE_Y + EYE_HEIGHT_M, 0];

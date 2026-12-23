@@ -13,7 +13,7 @@ import type { Flat, Point } from '../../types/place.ts';
 import type { BuiltSite, Local, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { FRESH, objective, sanitize, step, type BellEvent, type BellStory } from './rules.ts';
 import {
-  BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan, type BellKey,
+  BARRED, BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan, type BellKey,
 } from './plan.ts';
 import { AIR, UNTOUCHED, cellAt, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
@@ -34,6 +34,8 @@ const FLOW_MPS = 2.6;
 const DRAIN_MPS = 3.4;
 /** A bell rung again within this rings nothing more. */
 const BELL_REST_MS = 700;
+/** How long a spell is on its way from the barred room to the low bell. */
+const FLIES_MS = 350;
 const USE_M = 3.2;
 const DRY = -5;
 /** How long into the first quiet day the bell is first heard. */
@@ -63,6 +65,8 @@ export function makeBell(deps: MissionDeps<Game>) {
   let wardenAt = 0;
   let lastToll = -Infinity;
   let framedAt = -Infinity, tickedAt = 0;
+  /** When a spell left this player's hand for the low bell, or null. */
+  let aimedAt: number | null = null;
   const rungAt = { mid: -Infinity, high: -Infinity, low: -Infinity, great: -Infinity };
   // What the scene draws and this page alone sees: the Toll's ring, a bell's swing, the crust's burst.
   // `shed` is when the great bell threw off its coral, `rise` when the Warden breaks out of the silt.
@@ -325,6 +329,16 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     bellAhead,
 
+    /** A spell for the low bell is read off where it was aimed: seen from behind the hero it leaves a hand no higher than the
+     *  window's sill, and most of them broke on the sill with the mark full on the bell. */
+    cast(from: Point, dir: Point) {
+      if (!near(from, 60) || now() - rungAt.low < BELL_REST_MS) return;
+      const p = local(from.x, from.y, from.z), d = kit.localDir(dir), b = BELLS.low.at;
+      if (p.x < BARRED.x[0] || p.x > BARRED.x[1] || p.h < BARRED.h[0] || p.h > BARRED.h[1] || p.z < BARRED.z[0] || p.z > BARRED.z[1]) return;
+      const dx = b.x - p.x, dh = b.h - p.h, dz = b.z - p.z, along = dx * d.x + dh * d.h + dz * d.z;
+      if (along > 0 && Math.hypot(dx - d.x * along, dh - d.h * along, dz - d.z * along) < 1.6) aimedAt = now();
+    },
+
     swing(at: Point, dir: Point, heavy?: boolean) {
       if (heavy && hasPower('toll', getState()) && toll(at)) return true;
       if (!near(at, 60)) return false;
@@ -386,6 +400,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       if (!site()) return;
       // The water moves on with nobody near enough to draw it: a friend may be waiting on it here.
       const t = now();
+      if (aimedAt !== null && t - aimedAt > FLIES_MS) { aimedAt = null; ring('low'); }
       if (t - framedAt > 500) flow(Math.min(1, (t - tickedAt) / 1000));
       tickedAt = t;
       if (!leadsWorld()) return;
@@ -448,6 +463,7 @@ export function makeBell(deps: MissionDeps<Game>) {
       face = null; waveHit = null; guarded = false; dugFor = null; wardenAt = 0; lastToll = -Infinity; riseHeard = true;
       Object.assign(fx, { toll: null, shed: -1, rise: -1 });
       for (const k of [...BELL_KEYS, 'great'] as const) rungAt[k] = -Infinity;
+      aimedAt = null;
       kit.reset();
     },
   };

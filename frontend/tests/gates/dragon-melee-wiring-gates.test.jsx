@@ -8,7 +8,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 /**
  * THE SWORD AGAINST THE DRAGON, THROUGH THE REAL PLAYER (registry REVIEW:w3b:melee-wiring-untested). The pure parts are
  * proven elsewhere (game/bossCombat.test.js: bossHitByCone K4, registerBossHeavy K2/K3); this proves the swing's boss
- * branch in Components.jsx wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
+ * branch in player/swing.ts wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
  * hips) with its centre outside the cone, and only a HEAVY feeds the knockdown chain; a light swing on a staggered
  * dragon chains nothing.
  *
@@ -43,11 +43,10 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');

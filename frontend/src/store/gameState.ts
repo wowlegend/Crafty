@@ -130,7 +130,7 @@ export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
 
-/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (Components.jsx). */
+/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (player/Player.tsx). */
 export type PlayerBody = RapierRigidBody & { applyImpulse(shove: Point): void };
 
 interface Filled {
@@ -312,7 +312,7 @@ interface Filled {
   playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
-  /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
+  /** What flies from `at` (scatter/scatter.ts): sparks, or for an element its embers, its frost, its bolts or its motes. */
   triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
