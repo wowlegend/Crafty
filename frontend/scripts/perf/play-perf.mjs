@@ -11,9 +11,9 @@
 // and not the display's. For each: the frame interval (p50, p95, p99, worst), the main thread's own work in it (every
 // animation-frame callback, timed), long tasks and heap growth. STREAM glides the body 14 m/s (the base run) over new
 // land at a fixed height, so every run meets the same chunks; NIGHT puts NIGHT_MOBS hostiles round the player.
-// PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove), reads the frame, then reads
-// it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
-// when it is named.
+// PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove) and reads the frame; with
+// --parts it puts one part of the picture off and back, in turn: what a part costs is what the frame gains without it.
+// It runs only when it is named.
 //
 // FIGHT is six husks round a player who swings, casts the storm at them and wakes the Heart, once with the powers and once without.
 // It runs only when it is named.
@@ -55,8 +55,9 @@ const PLACES = {
   cove: { cycle: 0.32, pose: { position: [-22, 39.5, -458], lookAt: [-13.6, 36.7, -476] } },
 };
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
-const PARTS = { grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|far-trees|trees-.*)$', far: '^far-(land|trees)', water: '^water', everything: '.' };
-const OFF = ['shadows', 'ambient', 'shafts'];
+const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
+const TURNS = 5;
+const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 class CouldNotMeasure extends Error {}
 // A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
@@ -344,12 +345,19 @@ async function measurePlaces(p, report) {
     }
     const whole = await middle(p, 5);
     const perFrame = await census(p.page);
+    // A machine drifts by more than any part costs: each is put off and back in turn, and its cost is the middle difference.
     const gains = {};
     for (const part of has('--parts') ? [...Object.keys(PARTS), ...OFF] : []) {
-      const n = await p.page.evaluate(without, { part, name: PARTS[part] });
-      const r = await middle(p, 2.5);
-      await p.page.evaluate(() => window.__ppPutBack());
-      gains[part] = n ? +(whole.ms - r.ms).toFixed(1) : 'not here';
+      const costs = [];
+      for (let i = 0; i < TURNS; i++) {
+        const on = await middle(p, 0.8);
+        await p.page.evaluate(without, { part, name: PARTS[part] });
+        const off = await middle(p, 0.8);
+        await p.page.evaluate(() => window.__ppPutBack());
+        costs.push(on.ms - off.ms);
+      }
+      costs.sort((x, y) => x - y);
+      gains[part] = `${costs[TURNS >> 1].toFixed(1)} (${costs[1].toFixed(1)} to ${costs.at(-2).toFixed(1)})`;
     }
     const again = has('--parts') ? (await middle(p, 2.5)).ms : undefined;
     report.places[place] = { ...whole, again, gains, perFrame };
