@@ -1,0 +1,55 @@
+// What the powers page shows, as data: seven places for a rune, five families, the Hearts and the four elements. The page is
+// handed a PowersView and says back what was pressed; it works out no rule of its own.
+import { RUNE_GLYPHS } from './runeGlyphs.ts';
+import type { IconName } from '../primitives/Icon.tsx';
+
+export const PLACES = ['blow', 'heavy', 'spell', 'great', 'dodge', 'guard', 'kill'] as const;
+export type Place = typeof PLACES[number];
+export const FAMILIES = ['steel', 'weave', 'pull', 'wild', 'many'] as const;
+export type Family = typeof FAMILIES[number];
+export type RuneId = `${Family}-${Place}`;
+export const HEARTS = ['beast', 'blade', 'storm', 'void', 'pack', 'dragon', 'giant'] as const;
+export type HeartId = typeof HEARTS[number];
+export const ELEMENTS = ['fire', 'frost', 'storm', 'void'] as const;
+export type ElementId = typeof ELEMENTS[number];
+
+/** The Heart three runes of a family wake. The dragon's and the giant's are won from them. */
+export const HEART_OF: Record<Family, HeartId> = { steel: 'blade', weave: 'storm', pull: 'void', wild: 'beast', many: 'pack' };
+export const TO_WAKE = 3;
+export const TIERS = 3;
+
+export const ELEMENT_LOOK: Record<ElementId, { icon: IconName; tone: string }> = {
+  fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#FFE066' }, void: { icon: 'void', tone: '#B98BFF' },
+};
+export const FAMILY_TONE: Record<Family, string> = { steel: '#D3E2EA', weave: '#FF93C9', pull: '#97A5FF', wild: '#93E08B', many: '#62D9E3' };
+export const HEART_TONE: Record<HeartId, string> = {
+  beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, storm: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
+};
+
+export const runeId = (family: Family, place: Place): RuneId => `${family}-${place}`;
+export const familyOf = (rune: RuneId) => rune.split('-')[0] as Family;
+export const runeGlyph = (rune: RuneId) => RUNE_GLYPHS[rune];
+export const heartGlyph = (heart: HeartId) => RUNE_GLYPHS[`heart-${heart}`];
+export const familyGlyph = (family: Family) => RUNE_GLYPHS[`family-${family}`];
+
+export interface PowersView {
+  /** The elements in hand, and the level each other comes at. */
+  elements: Record<ElementId, { open: boolean; level: number }>;
+  /** Each place: the level it opens at, and the rune in it. */
+  places: Record<Place, { open: boolean; level: number; rune: RuneId | null }>;
+  /** The runes the player has, each with its tier (1 to TIERS). */
+  owned: Partial<Record<RuneId, number>>;
+  heart: HeartId | null;
+  hearts: readonly HeartId[];
+}
+export interface PowersActs {
+  wear: (place: Place, rune: RuneId | null) => void;
+  wake: (heart: HeartId) => void;
+}
+
+/** How many runes of each family are worn. */
+export function worn(view: PowersView): Record<Family, number> {
+  const n: Record<Family, number> = { steel: 0, weave: 0, pull: 0, wild: 0, many: 0 };
+  for (const p of PLACES) { const r = view.places[p].rune; if (r) n[familyOf(r)] += 1; }
+  return n;
+}

@@ -293,7 +293,7 @@ const LEAF = {
   palm: { deep: hex('#4D7563'), body: hex('#86B36D'), tip: hex('#C4DA8F') },
   sapling: { deep: hex('#659266'), body: hex('#A2C97E'), tip: hex('#D2ED9E') },
   great: { deep: hex('#436C69'), body: hex('#79A96D'), tip: hex('#BFDF8E') },
-  coral: { deep: hex('#DE6270'), body: hex('#FF9A84'), tip: hex('#FFE0C0') },
+  coral: { deep: hex('#EE7078'), body: hex('#FFA58E'), tip: hex('#FFE0C0') },
   moss: { deep: hex('#5A7352'), body: hex('#8DA168'), tip: hex('#B9C482') },
 };
 
