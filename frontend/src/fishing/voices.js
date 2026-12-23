@@ -1,0 +1,35 @@
+// voices.js: fishing's own sounds, synth, added to the bank with its chunk. The mix by ear is Kevin's.
+import { limitPeak } from '../audio/headroom.js';
+
+const TAU = 2 * Math.PI;
+function synth(ctx, seconds, fn, peak = 0.85) {
+  if (!ctx) return null;
+  const n = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buffer.getChannelData(0);
+  let low = 0;
+  const noise = (cut) => { low += (Math.random() * 2 - 1 - low) * cut; return low; };
+  for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; d[i] = fn(t, noise) * Math.min(1, (seconds - t) * 40); }
+  limitPeak(d, peak);
+  return buffer;
+}
+const bump = (t, at, w) => Math.exp(-Math.pow((t - at) / w, 2));
+/** A drop of water: a note that climbs as its bubble shrinks. */
+const plip = (t, at, f, k = 1) => (t < at ? 0 : k * Math.sin(TAU * (f + 900 * (t - at)) * (t - at)) * Math.exp(-(t - at) * 26));
+const note = (t, at, f, k, die = 5) => (t < at ? 0 : k * (Math.sin(TAU * f * (t - at)) + 0.3 * Math.sin(TAU * 2 * f * (t - at)) + 0.12 * Math.sin(TAU * 3 * f * (t - at))) * Math.exp(-(t - at) * die));
+
+export const FISHING_VOICES = Object.freeze({
+  // The rod's whip and the reel running out.
+  lineOut: (ctx) => synth(ctx, 0.75, (t, noise) => noise(0.3 + 0.5 * bump(t, 0.09, 0.05)) * (1.3 * bump(t, 0.09, 0.05) + 0.22 * Math.exp(-t * 3) * Math.pow(Math.max(0, Math.sin(TAU * (60 - 38 * t) * t)), 8))),
+  floatDown: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.35) * Math.exp(-t * 16) + plip(t, 0.02, 520, 0.6) + plip(t, 0.1, 760, 0.3)),
+  nibble: (ctx) => synth(ctx, 0.3, (t) => plip(t, 0, 880, 0.5) + plip(t, 0.09, 1100, 0.3)),
+  // The one to act on: a deep gulp and a bright drop over it.
+  biteDown: (ctx) => synth(ctx, 0.7, (t, noise) => 0.8 * Math.sin(TAU * (210 - 210 * t) * t) * Math.exp(-t * 9) + 0.7 * noise(0.4) * Math.exp(-t * 11) + note(t, 0.05, 1174, 0.3, 9)),
+  strike: (ctx) => synth(ctx, 0.35, (t, noise) => noise(0.5) * bump(t, 0.03, 0.02) + 0.6 * Math.sin(TAU * (240 + 500 * t) * t) * Math.exp(-t * 14)),
+  fishRun: (ctx) => synth(ctx, 0.8, (t, noise) => 0.6 * noise(0.45) * Math.exp(-t * 7) + 0.4 * Math.exp(-t * 2.4) * Math.pow(Math.max(0, Math.sin(TAU * (74 - 22 * t) * t)), 10)),
+  lineSnap: (ctx) => synth(ctx, 0.5, (t, noise) => noise(0.8) * Math.exp(-t * 90) + 0.7 * Math.sin(TAU * (520 - 700 * t) * t) * Math.exp(-t * 16)),
+  lineIn: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.6) * Math.pow(Math.max(0, Math.sin(TAU * (26 + 30 * t) * t)), 10) + plip(t, 0.02, 600, 0.3)),
+  fishOut: (ctx) => synth(ctx, 0.9, (t, noise) => 1.1 * noise(0.5) * Math.exp(-t * 7) + plip(t, 0.12, 700, 0.3) + plip(t, 0.22, 940, 0.25) + plip(t, 0.34, 820, 0.2)),
+  catchSmall: (ctx) => synth(ctx, 0.9, (t) => note(t, 0, 587, 0.4) + note(t, 0.1, 740, 0.4) + note(t, 0.2, 880, 0.5, 4)),
+  catchGreat: (ctx) => synth(ctx, 2, (t) => note(t, 0, 440, 0.35, 3) + note(t, 0.12, 587, 0.35, 3) + note(t, 0.24, 740, 0.4, 3) + note(t, 0.4, 1174, 0.5, 2) + note(t, 0.52, 880, 0.3, 2)),
+});

@@ -1,0 +1,21 @@
+// strings.js: fishing's words, merged into the table when its chunk installs.
+export const FISHING_STRINGS = Object.freeze({
+  en: {
+    'fish.prompt': 'Fish', 'fish.away': 'It got away', 'fish.snapped': 'The line snapped! Let go while it runs',
+    'fish.first': 'First catch!', 'fish.record': 'Your biggest yet!', 'fish.cm': '{cm} cm', 'fish.coins': '+{coins} coins',
+    'fish.now': 'Now!', 'fish.reel': 'Hold to reel', 'fish.ease': 'Let go!',
+    'fish.pebbledab': 'Pebble Dab', 'fish.coppertail': 'Coppertail', 'fish.mossback': 'Mossback', 'fish.skipjay': 'Skipjay',
+    'fish.lanternperch': 'Lantern Perch', 'fish.stripedtusker': 'Striped Tusker', 'fish.rosefin': 'Rosefin', 'fish.thunderfin': 'Thunderfin',
+    'fish.glassray': 'Glass Ray', 'fish.sunscale': 'Sunscale', 'fish.oldbarnacle': 'Old Barnacle', 'fish.emberkoi': 'Ember Koi',
+    'fish.soggyboot': 'A soggy boot', 'fish.corkedbottle': 'A corked bottle, with coins inside',
+  },
+  'zh-CN': {
+    'fish.prompt': '钓鱼', 'fish.away': '它跑掉了', 'fish.snapped': '鱼线断了！它冲的时候要松手',
+    'fish.first': '第一次钓到！', 'fish.record': '你钓过最大的！', 'fish.cm': '{cm} 厘米', 'fish.coins': '+{coins} 金币',
+    'fish.now': '快！', 'fish.reel': '按住收线', 'fish.ease': '松手！',
+    'fish.pebbledab': '卵石鲽', 'fish.coppertail': '铜尾鱼', 'fish.mossback': '苔背鱼', 'fish.skipjay': '跃波鱼',
+    'fish.lanternperch': '灯笼鲈', 'fish.stripedtusker': '条纹獠牙鱼', 'fish.rosefin': '玫鳍鱼', 'fish.thunderfin': '雷鳍鱼',
+    'fish.glassray': '琉璃鳐', 'fish.sunscale': '日鳞鱼', 'fish.oldbarnacle': '老藤壶', 'fish.emberkoi': '余烬锦鲤',
+    'fish.soggyboot': '一只湿透的靴子', 'fish.corkedbottle': '塞着木塞的瓶子，里面有金币',
+  },
+});

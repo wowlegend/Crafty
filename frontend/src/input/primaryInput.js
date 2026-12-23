@@ -34,7 +34,7 @@ import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.js';
  *             releasePrimary(source: string, at?: number): void, pressKey(at?: number): void,
  *             presses(): Record<string, number>, verbs(): Record<string, string | null>, remove(): void }}
  */
-export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now }) {
+export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now, rod = () => null }) {
   // Presses per source, for the dev test bridge: the e2e F2 case asserts a real tap presses once as 'touch' and never
   // as 'mouse'. One integer per press, not per frame. `verbs` is the verb each source's last press was routed to, null
   // when the router refused it (input dead, no body): a failed click then names the verb it became.
@@ -42,6 +42,8 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   const verbs = { mouse: null, touch: null };
   const pressPrimary = (button, source, at) => {
     presses[source] = (presses[source] || 0) + 1;
+    // A line in the water has the hands: the press strikes and reels (fishing/fishing.js).
+    if (button === 0 && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
     const verb = performVerb(button);
     verbs[source] = verb ?? null;
     const st = getState();
@@ -52,6 +54,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   // charge the mouse held).
   const releasePrimary = (source, at) => {
     const t = now();
+    rod()?.release();
     // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
     if (!isInputLive() || getState().voidhandHeld) { cancelHeavy(); return; }
     if (releaseHeavy(t, source, at)) throwHeavy();

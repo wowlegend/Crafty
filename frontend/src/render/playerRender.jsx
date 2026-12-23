@@ -4,6 +4,7 @@
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { lineHand, travelPose } from '../travel/travel.js';
+import { fishPose } from '../fishing/fishPose.js';
 import { useFrame } from '@react-three/fiber';
 import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
@@ -424,6 +425,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
         fingers.right.aim(_elbow, hold.aim);
       }
       const onLine = lineHand.k > 0 || travelPose.mode === 'glide';
+      if (wandRef.current) wandRef.current.visible = fishPose.rod <= 0; // the rod has this hand (fishing/scene.jsx)
       if (offItemRef.current) offItemRef.current.visible = !onLine; // the block is put away while the hand holds a cord
       if (fingers.left) fingers.left.step(dtW, onLine ? 'grip' : leftHoldsRef.current ? 'hold' : 'rest', isCastingSpell ? 'cast' : null, swingElapsed / CAST_S);
 
