@@ -3,8 +3,10 @@
 // them after the first gesture (audio/recordedVoices.js). So a voice is made the first time it is asked for, and the ones
 // nobody has asked for yet are made one at a time while the page has nothing to do, so a fight rarely waits for one.
 
-/** Puts `name` in the bank unmade: reading it makes it, once, and writing it (a recorded take) means it is never made. */
+/** Puts `name` in the bank unmade: reading it makes it, once, and writing it (a recorded take) means it is never made. A
+ *  recorded take that is there already stays. */
 export function holdVoice(bank, name, make, ctx) {
+  if (Object.getOwnPropertyDescriptor(bank, name)?.value?.takes) return;
   const settle = (value) => Object.defineProperty(bank, name, { value, writable: true, enumerable: true, configurable: true });
   Object.defineProperty(bank, name, {
     enumerable: true,

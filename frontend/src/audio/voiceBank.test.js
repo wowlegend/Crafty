@@ -49,4 +49,10 @@ describe('the voice bank', () => {
     expect(waiting).toEqual([]);
     expect(bank.d.tag, 'a stopped bank still makes what is asked for').toBe('d');
   });
+
+  it('keeps a recorded take that came before the voice was added', () => {
+    const take = { takes: [{}] }, bank = { roar: take };
+    holdVoice(bank, 'roar', () => 'synth', null);
+    expect(bank.roar).toBe(take);
+  });
 });
