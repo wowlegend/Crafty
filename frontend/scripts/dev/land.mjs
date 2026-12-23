@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * LAND. Say a PR is ready and the train takes it: .github/workflows/land.yml merges every ready PR onto main together,
- * checks the result once (ci.yml, about five minutes) and moves main, which deploys. No lock, no queue to poll.
+ * checks the result once (ci.yml, about two minutes) and moves main. No lock, no queue to poll. LANDED IS NOT LIVE: main
+ * goes live every twenty minutes at most (../ci/live.mjs). `go` and `status` say which commit the live address serves.
  *
  *   node scripts/dev/land.mjs go [--wait]   this branch's PR is ready. --wait polls up to 9 minutes in the one call:
  *                                           exit 0 landed, 1 stopped (it prints why), 3 still riding: call it again
@@ -20,6 +21,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
+import { liveCommit, setLive, SITE } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -44,6 +46,16 @@ export function health() {
     if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${r.head_sha.slice(0, 10)}: ${s.description}${going}`;
   }
   return `full suite  no verdict yet${going}`;
+}
+
+/** What the live address serves, read from the page itself, and whether `sha` is in it. */
+export async function liveLine(sha = 'origin/main') {
+  const live = await liveCommit();
+  if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
+  git('fetch', '--quiet', 'origin', 'main');
+  const behind = Number(git('rev-list', '--count', '--first-parent', `${live}..origin/main`));
+  const has = tryGit('merge-base', '--is-ancestor', sha, live) !== null;
+  return `live        ${live.slice(0, 10)}: ${has ? (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE') : `${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet (main is ${behind} ahead; it goes live every twenty minutes at most)`}`;
 }
 
 /** The landing lines `orient` prints. */
@@ -98,6 +110,7 @@ async function byHand(pr, until) {
   // No car leaves while the label is on; it comes off when this one lands or is red.
   api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${BY_HAND}`);
   const push = (...how) => git('push', '--quiet', ...how, 'origin', 'HEAD');
+  setLive(false); // a branch that took a live version in would deploy again
   let sha = git('rev-parse', 'HEAD');
   // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between.
   let behind = tryGit('rev-parse', '-q', '--verify', 'refs/land/behind');
@@ -116,6 +129,7 @@ async function byHand(pr, until) {
     }
     if (!holds(ref)) {
       if (take(ref)) {
+        setLive(false);
         sha = git('rev-parse', 'HEAD');
         if (ref === 'origin/main') own = sha;
         else {
@@ -140,7 +154,7 @@ async function byHand(pr, until) {
     if (v !== 'success') continue;
     git('push', '--quiet', 'origin', `${sha}:main`);
     unlabel(pr.number, BY_HAND);
-    return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}`), 0;
+    return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}\n${await liveLine(sha)}`), 0;
   }
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;
 }
@@ -163,7 +177,7 @@ async function go(wait, first) {
   while (Date.now() < until) {
     await sleep(15_000);
     const now = api(`repos/${REPO}/pulls/${pr.number}`);
-    if (now.merged) return console.log(`landed #${pr.number}\n${health()}`), 0;
+    if (now.merged) return console.log(`landed #${pr.number}\n${await liveLine(pr.head.sha)}\n${health()}`), 0;
     if (has(now, STOPPED)) {
       const s = statusOf(pr.head.sha, 'landing');
       return console.log(`stopped: ${s?.description}\n${s?.target_url}`), 1;
@@ -175,7 +189,7 @@ async function go(wait, first) {
 if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
-    if (cmd === 'status') console.log(landingLines().join('\n'));
+    if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'));
     else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);

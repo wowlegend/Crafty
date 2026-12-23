@@ -30,6 +30,7 @@ import type { Book } from '../fishing/book.ts';
 import type { CatchId } from '../fishing/fish.ts';
 import type { Rarity } from '../game/weapons.ts';
 import type { Gear } from '../travel/gear.ts';
+import type { Tier } from '../render/tierGovernor.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 
@@ -272,7 +273,7 @@ interface Filled {
   creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
   creatureSkillStep: Published<() => void>;
   /** The colour a form of this element burns with while its legendary is bound. */
-  legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
+  legendCrest: Published<(element: Element, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
   activeSpell: SpellId;
@@ -296,7 +297,8 @@ interface Filled {
   onNightSurvived: Published<() => void>;
   onLevelChanged: Published<(level: number) => void>;
 
-  renderDistancePin: string | null;
+  qualityTier: Tier;
+  renderDistancePin: Tier | null;
 }
 
 /** A flag, or what turns the old one into it. */
@@ -310,7 +312,7 @@ interface Takes {
   setCaptureMode: [on: boolean];
   setHudHidden: [on: boolean];
   setCaptureStudio: [on: boolean];
-  setQualityTier: [tier: string];
+  setQualityTier: [tier: Tier];
   setDangerLevel: [level: number];
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
   setLocale: [locale: string];

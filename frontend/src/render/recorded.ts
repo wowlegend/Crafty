@@ -8,6 +8,9 @@ import { isStaggered } from '../game/perfectDodge.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import type { Mob } from '../ecs/entity.ts';
 
+/** What a body reads of the creature it is: any of it, and never its id. */
+export type Fighter = Partial<Omit<Mob, 'id'>>;
+
 /** The blows a body has for a move of the monsters' mind (game/mobMoves.ts) with no recording of its own name, one after the other. */
 const BLOWS = ['swipeR', 'swipeL', 'bite', 'gore'] as const;
 /** What a body does while it means to charge. */
@@ -18,7 +21,7 @@ const HEIGHT_MS = 1300;
 const LUNGE_M = 0.9;
 
 /** What a pet's heart may tell its body beside the stamps every monster has: how long it is glad, or howls. */
-export type Told = Mob & { happyUntil?: number; howlUntil?: number };
+export type Told = Fighter & { happyUntil?: number; howlUntil?: number };
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;

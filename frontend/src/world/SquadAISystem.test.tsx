@@ -9,6 +9,7 @@ vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { h.frame = cb; 
 
 import { ecs, alliesQuery, mobsQuery } from '../ecs/world.ts';
 import { mobEntity } from '../game/mobTypes.ts';
+import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { SquadAISystem } from './SquadAISystem.tsx';
 
@@ -34,5 +35,6 @@ it('a squad creature turns the way it walks, and to what it strikes', () => {
   for (const e of [...alliesQuery.entities]) ecs.remove(e);
   const striker = tick(2, 0, [0.5, 0]);
   expect(striker.lastAllyAttack).toBe(100);
+  expect(worldNow() - (striker.lastAttackTime ?? 0), 'its body was never told it struck').toBeLessThan(100);
   expect(striker.rotation, 'striking a foe to its west').toBeCloseTo(-Math.PI / 2);
 });
