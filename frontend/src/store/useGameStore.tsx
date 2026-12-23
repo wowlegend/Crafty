@@ -1013,9 +1013,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
     showSeaMap: false,
     setShowSeaMap: (show) => set({ showSeaMap: !!show }),
-    // The way to an iPhone's whole screen, its home screen icon (ui/HomeScreenPage.tsx).
-    showHomeScreen: false,
-    setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
     // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.

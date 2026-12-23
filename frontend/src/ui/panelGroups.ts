@@ -27,7 +27,7 @@ export const PANEL_GROUPS = {
     { id: 'creatures', flag: 'showFieldGuide', icon: 'paw', labelKey: 'panel.tab.creatures' },
   ],
   build: [{ id: 'build', flag: 'showBuildingTools', icon: 'hammer', labelKey: 'ui.build' }],
-  settings: [{ id: 'settings', flag: 'showSettings', icon: 'settings', labelKey: 'ui.settings', also: ['showControls', 'showWorldManager', 'showCredits', 'showHomeScreen'] }],
+  settings: [{ id: 'settings', flag: 'showSettings', icon: 'settings', labelKey: 'ui.settings', also: ['showControls', 'showWorldManager', 'showCredits'] }],
 } as const satisfies Record<string, readonly Tab[]>;
 export type PanelGroup = keyof typeof PANEL_GROUPS;
 export type TabId = (typeof PANEL_GROUPS)[PanelGroup][number]['id'];
