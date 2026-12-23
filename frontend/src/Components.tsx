@@ -46,6 +46,9 @@ import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';
 import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
+import { Follow } from './fight/follow.ts';
+import { padPlay } from './input/gamepad.ts';
+import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
@@ -119,7 +122,7 @@ import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.t
 import { reticleState, setReticle } from './input/reticle.ts';
 import { routeExpressVerb } from './input/expressVerbs.ts';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.ts';
-import { releasePointerLock } from './input/pointerLock.ts';
+import { byFinger, releasePointerLock } from './input/pointerLock.ts';
 import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type Rapier from '@dimforge/rapier3d-compat';
 import type { CapsuleSize } from './game/beasts.ts';
@@ -678,6 +681,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       now: () => performance.now(),
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
+    padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
@@ -729,6 +733,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
       document.removeEventListener('pointerlockerror', handlePointerLockError);
       removeBlurReset();
+      padPlay.heavy = null;
       primary.remove(); // clears performVerb / pressPrimary / releasePrimary: symmetry with the playerRigidBodyRef teardown — don't retain a stale closure across remount
     }
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
@@ -746,6 +751,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   };
 
   const handsRef = useRef<THREE.Group>(null);
+  const followRef = useRef(new Follow());
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state: RootState, frameDelta: number) => {
@@ -1302,6 +1308,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           moveB: isLocked && input.moveB,
           moveL: isLocked && input.moveL,
           moveR: isLocked && input.moveR,
+          stick: isLocked ? input.stick : null,
         });
 
         cancelHeavy(); // a dodge drops a heavy's charge
@@ -1574,6 +1581,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     } else {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
       velocityY.current = applyGravity(velocityY.current, loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1), bodyDt);
+      if (playerFight.drop) velocityY.current = Math.min(velocityY.current, -19); // a leap's blow drags its owner down
     }
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
@@ -1661,6 +1669,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       playerFight.charge(isLocked && held);
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
+      if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
       const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }
