@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { edgeAt } from './contact.ts';
 import { readOne } from './track.ts';
+import type { Earth } from './earth.ts';
 import type { Fighter } from './fighter.ts';
 import type { Landed } from './strike.ts';
 import type { Material, Move, Vec3 } from './types.ts';
@@ -89,7 +90,7 @@ class Quads {
 
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' }
 /** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
-interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean }
+interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
 const CRACK_S = 4.2;
 interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean; /** It goes with this one's edge. */ on?: Fighter }
 
@@ -105,6 +106,7 @@ const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; 
   ice: { bits: [0xe6f6ff, 0xbfe6ff], dust: 0xe8f6ff, sparks: 0.5, cells: [SHRED] },
   spirit: { bits: [0xb9a8ff, 0x8d7dd0], dust: 0xc8c0f0, sparks: 0.3, cells: [SHRED] },
 };
+const GRASS: Earth = { dust: 0xb8a67e, crumbs: 0x8a744e, under: 0x40342a };
 const _c = new THREE.Color();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
 
@@ -160,11 +162,11 @@ export class Effects {
   }
 
   /** Something heavy met the ground at `at`, or the wall whose way out is `wall`: dust rolls out, and crumbs of it jump. */
-  thud(at: Vec3, weight: number, wall?: Vec3) {
+  thud(at: Vec3, weight: number, wall?: Vec3, earth: Earth = GRASS) {
     const R = this.random, w = Math.min(3, weight), n = Math.round(5 + 5 * w);
     if (wall) for (let i = 0; i < n; i++) { const a = R() * 6.283, v = 0.6 + R() * 1.5 * w, s = Math.cos(a) * v; this.puff(at.x, at.y, at.z, wall.x * (0.8 + R()) - wall.z * s, Math.sin(a) * v, wall.z * (0.8 + R()) + wall.x * s, 0.16 + 0.12 * w * R(), 0xb5a99a, 0.5, 0.7); }
-    else this.dust(at.x, at.y, at.z, 0.34 + 0.24 * w, n);
-    _c.setHex(wall ? 0x9a9088 : 0x8a744e);
+    else this.dust(at.x, at.y, at.z, 0.34 + 0.24 * w, n, earth.dust);
+    _c.setHex(wall ? 0x9a9088 : earth.crumbs);
     for (let i = 0; i < 4 + 6 * w; i++) {
       const a = R() * 6.283, v = (0.8 + R() * 1.6) * (0.7 + 0.35 * w), k = 0.7 + R() * 0.5;
       this.bits.push({ x: at.x, y: at.y + 0.08, z: at.z, vx: Math.cos(a) * v + (wall?.x ?? 0) * 2.4, vy: 1.4 + R() * (1.6 + w), vz: Math.sin(a) * v + (wall?.z ?? 0) * 2.4, age: 0, life: 0.6 + R() * 0.5, size: 0.035 + R() * 0.045, cell: DISC, r: _c.r * k, g: _c.g * k, b: _c.b * k, a: 1, drag: 0.6, fall: 12, spin: (R() - 0.5) * 18, turn: R() * 6, tilt: R() * 6, kind: 'bit' });
@@ -172,7 +174,7 @@ export class Effects {
   }
 
   /** The ground gives under a great blow at `at`: it cracks, and its dust runs out over it for `far` metres. */
-  shock(at: Vec3, far: number, floor: (x: number, z: number) => number, hot = false) {
+  shock(at: Vec3, far: number, floor: (x: number, z: number) => number, hot = false, earth: Earth = GRASS) {
     const R = this.random, y = floor(at.x, at.z), quads: Crack['quads'] = [], branch = (x: number, z: number, way: number, r: number, end: number, wide: number, forks: number) => {
       const from = r;
       let h = floor(x, z);
@@ -187,11 +189,12 @@ export class Effects {
     const n = Math.round(6 + far * 0.6), turn = R() * 6.3;
     for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.09 + far * 0.016, 1); }
     if (this.cracks.length > 2) this.cracks.shift();
-    this.cracks.push({ quads, age: 0, hot });
+    _c.setHex(earth.under);
+    this.cracks.push({ quads, age: 0, hot, r: _c.r, g: _c.g, b: _c.b });
     const m = Math.round(14 + far * 3.4);
     for (let i = 0; i < m; i++) {
       const a = (i / m) * 6.283 + R() * 0.2, v = far * 4.5 * (0.72 + R() * 0.24);
-      this.puff(at.x + Math.cos(a) * 0.4, y + 0.16, at.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.5 + R() * 0.7, Math.sin(a) * v, 0.24 + far * 0.035 + R() * 0.16, 0xb8a67e, 0.55, 0.95);
+      this.puff(at.x + Math.cos(a) * 0.4, y + 0.16, at.z + Math.sin(a) * 0.4, Math.cos(a) * v, 0.5 + R() * 0.7, Math.sin(a) * v, 0.24 + far * 0.035 + R() * 0.16, earth.dust, 0.55, 0.95);
     }
   }
 
@@ -280,7 +283,7 @@ export class Effects {
         const open = Math.min(1, (c.age * 17 - q.from) * 1.6);
         if (open <= 0) continue;
         _a.set(q.ax, q.ay, q.az); _b.set(q.bx * open, 0, q.bz * open);
-        thing.add(q.x, q.y, q.z, _a, _b, STRAW, 0.055 * day, 0.038 * day, 0.026 * day, 0.9 * left);
+        thing.add(q.x, q.y, q.z, _a, _b, STRAW, c.r * day, c.g * day, c.b * day, 0.9 * left);
         if (glow > 0.02) light.add(q.x, q.y + 0.02, q.z, _a.multiplyScalar(1.5), _b.multiplyScalar(2.6), GLOW, 4 * glow, 1.3 * glow, 0.25 * glow, 1);
       }
     }
