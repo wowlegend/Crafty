@@ -1,5 +1,5 @@
-import { forwardRef } from 'react';
-import { cn } from './cn.js';
+import type { ComponentProps } from 'react';
+import { cn } from './cn.ts';
 
 // The button. Primary is a bar of ember, one to a screen; secondary is night stone that catches the light when you reach
 // it; ghost has no body until then. The look is theme/firelight.css `.btn`; here are only its names and sizes.
@@ -14,7 +14,8 @@ const SIZES = {
 };
 
 // `text` names a text colour in place of the variant's: `.btn` sets its colour in the components layer, so it wins.
-export const Button = forwardRef(function Button(
-  { variant = 'primary', size = 'md', text, className, type = 'button', ...props }, ref) {
-  return <button ref={ref} type={type} className={cn('btn cut', VARIANTS[variant] ?? VARIANTS.primary, SIZES[size], text, className)} {...props} />;
-});
+type ButtonProps = ComponentProps<'button'> & { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES | null; text?: string };
+
+export function Button({ variant = 'primary', size = 'md', text, className, type = 'button', ...props }: ButtonProps) {
+  return <button type={type} className={cn('btn cut', VARIANTS[variant] ?? VARIANTS.primary, size && SIZES[size], text, className)} {...props} />;
+}
