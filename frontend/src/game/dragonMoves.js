@@ -168,6 +168,9 @@ function canStart(name, rec, ctx, now) {
   if (!m.phases.includes(ctx.phase)) return false;
   if (!CORE_MOVES.includes(name) && !ctx.tricks.includes(name)) return false;
   if (now < (rec.cooldowns[name] || 0)) return false;
+  // The dive bites once it is down. Over ground lower than the player's (the Hearth's pad seen from below its terrace) it
+  // can reach the player's height while still out of a ground fighter's reach, so it flies on in until it is over ground.
+  if (name === 'diveBite' && rec.airborne) return false;
   if (name === 'bite' || name === 'diveBite') {
     return flat(rec, ctx.player) <= m.reach && Math.abs(ctx.player.y - rec.position.y) <= BITE_REACH_Y;
   }

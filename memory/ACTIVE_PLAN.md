@@ -73,12 +73,13 @@ night-1 pairs from opposite bearings, the dragon's decals on the ground, the roa
 `prepare`, lean and blind rules specs, stepped-time walks and climbs, the frame and CPU readouts, wave 1 at 1.6.
 **Landed, PR #152** (items 852 to 855): a quarter of flame after 9 marcher-seconds, J1's `pressure.brazierSec`, and
 the slow-CPU rerun reading a run cancelled at the cap and a log past its colour codes. J1 held both takes whole on
-three heads in a row (`j1-engaged-spread` closed). **Next for W3-A:** `REVIEW:first-night:flame-douse-margin` (one
-take fed the flame 33 of the 36 marcher-seconds that douse it); `REVIEW:ci:shard-headroom` (a blind page still reads
+three heads in a row (`j1-engaged-spread` closed). **Landed, PR #160** (decisions.d 2026-12-20-crosshair-names-the-click.md, 2026-12-20-flame-drain-stays.md): the crosshair names the
+click (a red X over a mob, a gold ring on a full chest, the outline aside over a mob); the flame's drain stays (ten takes
+held, the closest 33 of 36; `REVIEW:first-night:flame-douse-margin` closes when #158 lands). **Next for W3-A:** `REVIEW:ci:shard-headroom` (a blind page still reads
 76 to 82 % native time, so it is not drawing; #154 adds Chrome's split by script, style, layout and other, item 856:
 read it on the next slow retry); `REVIEW:v2:dragon-real-gpu-look` (#156's Mac frames, item 857: the dragon does not read on a
-dark sky in any pose, its red ground marks do; lighting the arena, `W3B:dragon-unit9-arena-stage-lit`, is an art call); QUEUE:Q45's second half (the worker's
-wander by seed, a node state-hash replay).
+dark sky in any pose, its red ground marks do; lighting the arena, `W3B:dragon-unit9-arena-stage-lit`, is the graphics thread's); `REVIEW:w3b:roar-ring-hidden-by-terrain` (the dragon's
+red rings on uneven ground, read on the dragon look frames).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
