@@ -24,18 +24,19 @@ const SURFACES = {
 } satisfies Record<string, Look>;
 export type SurfaceName = keyof typeof SURFACES;
 
-const loaded = new Map<string, THREE.Texture>();
-function picture(name: string, kind: 'color' | 'normal', srgb: boolean): THREE.Texture {
+interface Picture { of: THREE.Texture; copies: THREE.Texture[] }
+const loaded = new Map<string, Picture>();
+function picture(name: string, kind: 'color' | 'normal', srgb: boolean): Picture {
   const key = `${name}.${kind}`;
-  let t = loaded.get(key);
-  if (!t) {
-    t = new THREE.TextureLoader().load(files[`./textures/${key}.webp`]);
+  let p = loaded.get(key);
+  if (!p) {
+    const copies: THREE.Texture[] = [], t = new THREE.TextureLoader().load(files[`./textures/${key}.webp`], () => { for (const c of copies) c.needsUpdate = true; });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 4;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    loaded.set(key, t);
+    loaded.set(key, p = { of: t, copies });
   }
-  return t;
+  return p;
 }
 
 let around: THREE.DataTexture | null = null;
@@ -75,7 +76,15 @@ export function surface(name: SurfaceName, more: THREE.MeshStandardMaterialParam
   const [pic, tile, tint, roughness, metalness, bump] = SURFACES[name];
   const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more });
   // The repeat lives in the texture's matrix, so the pictures are cloned per surface and share one upload.
-  const own = (t: THREE.Texture) => { const c = t.clone(); c.repeat.set(1 / tile, 1 / tile); return c; };
+  const own = ({ of, copies }: Picture) => {
+    // Not of.clone(): that asks to be sent to the GPU at once, and until the picture has come WebGPU throws on it every frame.
+    const c = new THREE.Texture();
+    c.source = of.source;
+    c.wrapS = of.wrapS; c.wrapT = of.wrapT; c.anisotropy = of.anisotropy; c.colorSpace = of.colorSpace;
+    c.repeat.set(1 / tile, 1 / tile);
+    if (of.image) c.needsUpdate = true; else copies.push(c);
+    return c;
+  };
   const colour = picture(pic, 'color', true), normal = picture(pic, 'normal', false);
   m.map = own(colour);
   m.normalMap = own(normal);
