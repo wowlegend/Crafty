@@ -48,7 +48,7 @@ export const sunShadowFilter = Fn(({ depthTexture, shadowCoord, shadow }: { dept
   const radius: N = clamp(way.mul(SPREAD).div(texel), TIGHT, WIDE).toVar();
 
   // Only a wide edge is turned from pixel to pixel, and only by the width of one tap: it hides the taps, not the edge.
-  const turn: N = (interleavedGradientNoise as N)(screenCoordinate.xy).sub(0.5).mul(smoothstep(2.5, WIDE, radius)).mul(0.55).toVar();
+  const turn: N = (interleavedGradientNoise as N)(screenCoordinate.xy).sub(0.5).mul(smoothstep(2.5, WIDE, radius)).mul(0.3).toVar();
   const c: N = cos(turn).mul(radius).toVar(), s: N = sin(turn).mul(radius).toVar();
   const lit = float(0).toVar();
   for (const [x, y] of disk) {

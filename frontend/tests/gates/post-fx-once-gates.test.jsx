@@ -43,7 +43,7 @@ vi.mock('@react-three/fiber', async (orig) => ({
 const {
   postFxBuilds, useBloomOnce, useGodRaysOnce, applyPostTier, setGodRaysOn, setBloomMipmap, liveEffects, PostTierDriver,
 } = await import('../../src/render/postFx.jsx');
-const { BloomSpikeDriver } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BloomSpikeDriver, BLOOM_BASE } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -221,16 +221,16 @@ describe('the drivers follow the LIVE effects in the composer', () => {
   });
 
   it('a spike after the chain is rebuilt drives the NEW Bloom — the old driver latched the first one it found', () => {
-    const a = new BloomEffect({ intensity: 0.95 });
+    const a = new BloomEffect({ intensity: BLOOM_BASE });
     const composer = { passes: [{ effects: [a] }] };
     render(<EffectComposerContext.Provider value={{ composer }}><BloomSpikeDriver /></EffectComposerContext.Provider>);
     expect(frameCallbacks.length, 'SETUP: the driver registered no frame callback').toBe(1);
     frameCallbacks[0]();
-    const b = new BloomEffect({ intensity: 0.95 });
+    const b = new BloomEffect({ intensity: BLOOM_BASE });
     composer.passes = [{ effects: [b] }]; // a tier step rebuilt the chain
     useGameStore.setState({ bloomSpikeUntil: performance.now() + 60 });
     frameCallbacks[0]();
     expect(b.intensity, 'the spike went to the disposed Bloom').toBeGreaterThan(1.5);
-    expect(a.intensity, 'the dead Bloom was driven').toBe(0.95);
+    expect(a.intensity, 'the dead Bloom was driven').toBe(BLOOM_BASE);
   });
 });

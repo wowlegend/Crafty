@@ -67,7 +67,7 @@ const AUTHORED = {
   sunrise: {
     sun: { color: '#FFB478', intensity: 3.5 },
     moon: { color: '#B4C4FF', intensity: 0 },
-    ambient: { color: '#B4A8C0', intensity: 0.16 },
+    ambient: { color: '#E8BCA0', intensity: 0.3 },
     hemi: { sky: '#C9C4E6', ground: '#BC9078', intensity: 1.5 },
     fog: { color: '#E8C2A8', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#9AA8D0', horizon: '#FFB8A0' },
@@ -89,7 +89,7 @@ const AUTHORED = {
   sunset: {
     sun: { color: '#FFAA62', intensity: 3.7 },
     moon: { color: '#B4C4FF', intensity: 0 },
-    ambient: { color: '#B8A8BC', intensity: 0.16 },
+    ambient: { color: '#E8BC90', intensity: 0.34 },
     hemi: { sky: '#CDC2E0', ground: '#C08E64', intensity: 1.55 },
     fog: { color: '#E8C6A0', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#8FA8D0', horizon: '#FFC27A' },
