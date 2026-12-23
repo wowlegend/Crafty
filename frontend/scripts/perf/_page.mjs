@@ -178,8 +178,20 @@ export async function settle(p, most = 45000) {
 
 /** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
  *  `search`: more for the address, as '&powers=steel'. */
-export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', ...page }) {
-  const p = await openPage(browser, page);
+/** IN THE PAGE, before its scripts: it always has the mouse and the focus. One browser gives them to one page at a time, so of two
+ *  builds side by side the first in play lost its mouse to the second, opened its pause menu, and was timed at a menu's pace. */
+function neverLeft() {
+  Element.prototype.requestPointerLock = async function requestPointerLock() {
+    const to = this;
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => to });
+    document.dispatchEvent(new Event('pointerlockchange'));
+  };
+  document.hasFocus = () => true;
+  window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true);
+}
+
+export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', before = null, ...page }) {
+  const p = await openPage(browser, { ...page, before: [neverLeft, ...[before ?? []].flat()] });
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
   await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
@@ -205,12 +217,15 @@ export async function clocks(p) {
 /** The frames of the next `seconds`: { frames: [interval, main-thread ms][], long: ms[], sec, grown: bytes }. */
 export async function watch(p, seconds) {
   const before = await p.page.evaluate(() => {
+    const s = window.useGameStore?.getState();
+    if (s?.gameStarted && s.panelCovering) return { covered: true };
     window.__pp.frames = [];
     let last = performance.memory?.usedJSHeapSize ?? 0; let grown = 0;
     window.__pp.grown = 0;
     window.__pp.heap = setInterval(() => { const n = performance.memory?.usedJSHeapSize ?? 0; if (n > last) grown += n - last; last = n; window.__pp.grown = grown; }, 100);
     return { t: performance.now(), long: window.__pp.long.length };
   });
+  if (before.covered) throw new CouldNotMeasure('a menu covers the game, which draws less often behind one');
   await delay(seconds * 1000);
   return p.page.evaluate((b) => { clearInterval(window.__pp.heap); const frames = window.__pp.frames; window.__pp.frames = null; return { frames, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
 }
