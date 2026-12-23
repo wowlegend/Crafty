@@ -37,6 +37,13 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
   });
 
+  it('are staged once on a renderer, however often the post chain is built', () => {
+    const world = {}, three = fake(1);
+    const next = stageDraws(three.renderer, [world], three.now), wrapped = three.renderer._renderObjectDirect;
+    expect(stageDraws(three.renderer, [world], three.now)).toBe(next);
+    expect(three.renderer._renderObjectDirect).toBe(wrapped);
+  });
+
   it('leaves the full-screen passes and other scenes alone', () => {
     const three = fake(50);
     const next = stageDraws(three.renderer, [{}], three.now);
