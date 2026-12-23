@@ -236,6 +236,7 @@ export const useGameStore = create((set, get) => ({
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
+    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,

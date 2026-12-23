@@ -1,0 +1,78 @@
+{
+ "day": {
+  "text": "Peaceful open-world adventure game exploration music. Sparse warm felt piano, solo wooden flute melody, soft string swells, light harp, gentle marimba. Airy, hopeful, wide meadow at morning, lots of space between phrases. Acoustic, cinematic, high fidelity, instrumental, no vocals, no drums.",
+  "seconds": 96,
+  "bpm": 84,
+  "key": "D major",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "plays": 1,
+  "loudness": -14
+ },
+ "fight": {
+  "text": "Orchestral fantasy combat music for an adventure game. Fast staccato strings ostinato, driving taiko and frame drums, bold french horn melody, short brass stabs, plucked shamisen accents. Urgent, heroic, tight rhythm, cinematic, high fidelity, instrumental, no vocals.",
+  "seconds": 80,
+  "bpm": 144,
+  "key": "D minor",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "plays": 1,
+  "loudness": -12.5
+ },
+ "boss": {
+  "text": "Epic dragon boss battle music. Thundering low drums, menacing low brass, fast tremolo strings, wordless choir hits, bells, huge orchestral climax. Dark, dangerous, relentless, cinematic, high fidelity, instrumental, no lyrics.",
+  "seconds": 96,
+  "bpm": 150,
+  "key": "C minor",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "plays": 1,
+  "loudness": -11.5
+ },
+ "night": {
+  "text": "Quiet mysterious night ambience music for an adventure game. Slow celesta and music box, low cello drone, distant breathy flute, glassy pads, soft dissonant piano notes. Eerie but beautiful, starlight and danger, very sparse, cinematic, high fidelity, instrumental, no vocals, no drums.",
+  "seconds": 96,
+  "bpm": 66,
+  "key": "A minor",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "plays": 1,
+  "loudness": -14.5
+ },
+ "temple": {
+  "text": "Ancient sunken temple dungeon music for an adventure game. Slow deep bell tolls, echoing kalimba and hang drum pattern, water-like reverb, low choir pad, bowed metal, soft hand percussion. Mysterious, puzzle solving, hypnotic, cinematic, high fidelity, instrumental, no vocals.",
+  "seconds": 96,
+  "bpm": 76,
+  "key": "E minor",
+  "seeds": [
+   1,
+   2
+  ],
+  "plays": 1,
+  "loudness": -14
+ },
+ "pirate": {
+  "text": "Swashbuckling pirate sea adventure orchestral music. Bouncing accordion and fiddle reel, stomping drums, bold low brass, rolling snare, bright strings, heroic and playful, 6/8 sea shanty feel, cinematic, high fidelity, instrumental, no vocals.",
+  "seconds": 80,
+  "bpm": 120,
+  "key": "G minor",
+  "seeds": [
+   1,
+   2
+  ],
+  "plays": 1,
+  "loudness": -13
+ }
+}
