@@ -222,7 +222,7 @@ it('killed by a great blow, the player rises on steady feet', () => {
   playerFight.kit = { style: 'sword', moves: {} };
   standPlayer();
   playerFight.receive(60, 'slam', { x: 0, y: TOP, z: 2 }, 'hazard:1', 100);
-  expect(playerFight.me.reaction?.kind, 'SETUP: the blow did not stagger').toBe('stagger');
+  expect(playerFight.me.reaction?.kind, 'SETUP: the blow did not fell').toBe('knockdown');
   act(() => { useGameStore.setState({ isAlive: false }); });
   run(1);
   act(() => { useGameStore.setState({ isAlive: true }); setActive(true); });
