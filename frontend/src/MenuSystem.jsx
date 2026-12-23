@@ -1,4 +1,3 @@
-import { offered } from './net/invited.js';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
@@ -254,7 +253,7 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowWorldManager(true);
               }}
-              onOpenFriends={offered && gameState.gameStarted ? () => {
+              onOpenFriends={gameState.gameStarted ? () => {
                 gameState.setShowSettings(false);
                 gameState.setShowFriends(true);
               } : null}
