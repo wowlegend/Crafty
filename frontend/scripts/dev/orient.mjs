@@ -26,7 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readLanding, describeLanding } from './land.mjs';
+import { landingLines } from './land.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -211,7 +211,7 @@ export function prLine(pr) {
  */
 export function restPr(pull, checkRuns) {
   const newest = [...(checkRuns || [])].sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
-  const land = (pull.labels || []).map((l) => l.name).filter((n) => n.startsWith('land:'));
+  const land = (pull.labels || []).map((l) => l.name).filter((n) => n === 'land' || n.startsWith('land:') || n === 'broke-main');
   return {
     number: pull.number,
     title: land.length ? `${pull.title} [${land.join(', ')}]` : pull.title,
@@ -312,7 +312,7 @@ export async function report(root = ROOT) {
       const prs = pulls.data.map((p) => restPr(p, ghJson(['api', `repos/${slug}/commits/${p.head.sha}/check-runs?check_name=ci%20ok&per_page=20`], root).data?.check_runs));
       lines.push(`open PRs    ${prs.length}`, ...prs.map((pr) => `  ${prLine(pr)}`));
       try {
-        lines.push(...describeLanding(readLanding(slug)).map((l) => l.replace(/^lock {8}/, 'landing     lock ').replace(/^queue {7}/, '            queue ')));
+        lines.push(...landingLines());
       } catch (e) {
         lines.push(`landing     unknown: ${e.message.split('\n')[0]}`);
       }
