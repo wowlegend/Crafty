@@ -14,7 +14,7 @@ import { siteYaw } from '../sites.js';
 import { BEAM } from './site.ts';
 import { BOONS, boonNumber, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
-import { STONES, drift, island, markAt, stones } from './rock.ts';
+import { STONES, WALL_H, curtain, drift, island, markAt, stones, wall } from './rock.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 
 interface RunProps { run: RiftRun }
@@ -208,6 +208,7 @@ export function RiftScene({ run }: RunProps) {
         <RigidBody type="fixed" colliders={false}>
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
         </RigidBody>
+        <Wall run={run} />
         <Heart run={run} />
         <Embers run={run} />
         <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FF8A3A" />
@@ -215,6 +216,30 @@ export function RiftScene({ run }: RunProps) {
       </group>
       <Offers run={run} />
       <Vents run={run} />
+    </>
+  );
+}
+
+/** The wall of heat round the edge, for as long as a run lasts. */
+function Wall({ run }: RunProps) {
+  const [up, setUp] = useState(false), shown = useRef(0);
+  const [geometry, fire, sides] = useMemo(() => {
+    const pts = wall();
+    const s = pts.slice(1).map((b, i) => { const a = pts[i]; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, half: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.05, turn: -Math.atan2(b.z - a.z, b.x - a.x) }; });
+    return [curtain(3.4), light(kit().beam, { vertexColors: true, side: THREE.DoubleSide }), s] as const;
+  }, []);
+  useEffect(() => () => { geometry.dispose(); fire.dispose(); }, [geometry, fire]);
+  useFrame((_, delta) => {
+    const on = !!run.record().run;
+    if (on !== up) setUp(on);
+    shown.current += ((on ? 1 : 0) - shown.current) * Math.min(1, worldDelta(delta) * 3);
+    fire.color.setRGB(2.9, 0.95, 0.3).multiplyScalar(shown.current * (0.8 + 0.2 * pulse(worldNow(), 1500)));
+    fire.visible = shown.current > 0.01;
+  });
+  return (
+    <>
+      <mesh geometry={geometry} material={fire} renderOrder={5} dispose={null} />
+      {up && <RigidBody type="fixed" colliders={false}>{sides.map((s, i) => <CuboidCollider key={i} args={[s.half, WALL_H / 2, 0.12]} position={[s.x, WALL_H / 2 - 0.5, s.z]} rotation={[0, s.turn, 0]} />)}</RigidBody>}
     </>
   );
 }
@@ -277,7 +302,7 @@ function Embers({ run }: RunProps) {
   return <points ref={points} geometry={geometry} material={material} />;
 }
 
-const STONE_W = 1.72, STONE_H = 2.58;
+const STONE_W = 1.9, STONE_H = 2.85;
 /** A power's stone as it is written: its picture, its name, and what it would do to whoever takes it now. */
 function writing(o: Offer, have: number) {
   const { color } = BOONS[o.id], gold = isGold(o.id);
@@ -305,9 +330,9 @@ function writing(o: Offer, have: number) {
     const name = t(`rift.boon.${o.id}`);
     do { c.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (c.measureText(name).width > 440 && px > 30);
     c.fillText(name, 256, 462);
-    c.font = '500 41px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif';
-    c.fillStyle = '#E9DCCB';
-    lines(c, t(`rift.boon.${o.id}.text`, { n: boonNumber(o.id, have + 1) }), 430).slice(0, 5).forEach((line, i) => c.fillText(line, 256, 526 + i * 47));
+    c.font = '600 50px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.fillStyle = '#FBEFDD';
+    lines(c, t(`rift.boon.${o.id}.text`, { n: boonNumber(o.id, have + 1) }), 452).slice(0, 4).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
 }
@@ -337,7 +362,7 @@ function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   useFrame(() => {
     if (!root.current || !ring.current) return;
     const now = worldNow(), k = Math.min(1, Math.max(0, (now - born.current - i * 110) / 480)), e = 1 - (1 - k) ** 3;
-    root.current.position.set(o.x, o.y + 0.35 + STONE_H / 2 + (e - 1) * 3.4 + Math.sin(now / 700 + i) * 0.05, o.z);
+    root.current.position.set(o.x, o.y + 0.75 + STONE_H / 2 + (e - 1) * 3.4 + Math.sin(now / 700 + i) * 0.05, o.z);
     root.current.rotation.y = Math.atan2(camera.position.x - o.x, camera.position.z - o.z);
     root.current.scale.setScalar(1 + o.taking * 0.12);
     root.current.visible = k > 0;

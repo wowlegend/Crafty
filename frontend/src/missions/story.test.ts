@@ -13,6 +13,7 @@ describe('the order the missions are told in', () => {
     expect(dueIn('maps', { bell: { done: true } }, ['bell', 'mirror', 'maps'])).toBe(false);
   });
   it('every mission has its place in the story, once', () => {
-    expect(MISSIONS.map((m) => m.id)).toEqual(STORY.filter((id) => MISSIONS.some((m) => m.id === id)));
+    // The Ember Rift is no part of the story: it is open from the start.
+    expect(MISSIONS.map((m) => m.id).filter((id) => id !== 'rift')).toEqual(STORY.filter((id) => MISSIONS.some((m) => m.id === id)));
   });
 });

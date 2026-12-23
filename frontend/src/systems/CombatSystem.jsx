@@ -81,7 +81,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
-      const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
+      const purse = isPlayerSource(source) ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.4 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);

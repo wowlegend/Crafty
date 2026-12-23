@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rockShape } from '../pieces.tsx';
-import { LIP, edgeAt } from './site.ts';
+import { LIP, RADIUS, edgeAt } from './site.ts';
 
 /** The burning cracks' picture lies over this many metres (scripts/art/bake-rift.py). */
 export const CRACKS_M = 56;
@@ -16,6 +16,35 @@ function rim(a: number) {
   const s = Math.sin(a), c = Math.cos(a), r = edgeAt(s, c) + PAST;
   if (c <= 0) return r;
   return Math.max(r, Math.min((LIP.to + PAST) / c, (LIP.half + PAST) / Math.max(1e-6, Math.abs(s))));
+}
+/** The wall of heat that stands along the edge while a run is on, so nobody rolls off in the middle of a fight: its corners in
+ *  order, from one side of the lip's end round to the other. The end of the lip, where the beam is, stays open. */
+export const WALL_H = 7;
+export const wall = () => {
+  const out: { x: number; z: number }[] = [{ x: LIP.half - 0.3, z: LIP.to + 1.6 }];
+  const from = Math.asin((LIP.half - 0.3) / RADIUS), n = 40;
+  for (let i = 0; i <= n; i++) {
+    const a = from + (i / n) * (Math.PI * 2 - from * 2), r = edgeAt(Math.sin(a), Math.cos(a)) - 0.35;
+    out.push({ x: Math.sin(a) * r, z: Math.cos(a) * r });
+  }
+  out.push({ x: 0.3 - LIP.half, z: LIP.to + 1.6 });
+  return out;
+};
+/** The wall as it is drawn: `u` along it in steps of `every` metres, dark at its top. */
+export function curtain(h: number, every = 6) {
+  const pts = wall(), p: number[] = [], uv: number[] = [], c: number[] = [], index: number[] = [];
+  let along = 0;
+  pts.forEach((a, i) => {
+    if (i) along += Math.hypot(a.x - pts[i - 1].x, a.z - pts[i - 1].z);
+    [0, 0.35, 1].forEach((k) => { p.push(a.x, k * h, a.z); uv.push(along / every, k * 0.5); const v = (1 - k) ** 1.6; c.push(v, v, v); });
+    if (i) for (const k of [0, 1]) { const b = (i - 1) * 3 + k; index.push(b, b + 3, b + 4, b, b + 4, b + 1); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.setIndex(index);
+  return g;
 }
 const lump = (x: number, z: number) => Math.sin(x * 0.62 + 1) * Math.sin(z * 0.57 + 2) + 0.5 * Math.sin(x * 1.37 - z * 0.9) + 0.3 * Math.sin(z * 2.3 + x * 1.7);
 
