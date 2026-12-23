@@ -6,6 +6,7 @@ import { GameMethods } from '../GameMethods';
 import { SunFlash } from './SunFlash.tsx';
 import { CallStones } from './CallStones.tsx';
 import { Shot } from './Shot.tsx';
+import { Seals } from './mend/Seal.tsx';
 import { missionRuns } from './live.js';
 import { MISSIONS } from './list.ts';
 
@@ -24,6 +25,7 @@ export function MissionScene() {
       })}
       <PetScene />
       <Shot />
+      {GameMethods.mission?.mend && <Seals mend={GameMethods.mission.mend} />}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>

@@ -684,6 +684,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionHere: null,
     missionCard: null,
     missionShot: null, // a filmed moment (missions/shot.ts)
+    havens: [], // the places the missions have mended (missions/mend/mend.ts)
     callStone: null,
     dragonCalled: false,
     missionViews: null,
