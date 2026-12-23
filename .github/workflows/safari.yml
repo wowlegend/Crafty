@@ -25,7 +25,7 @@ jobs:
     name: play in Safari
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]')
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,8 +38,10 @@ jobs:
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
       # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
       - run: sudo safaridriver --enable || true
-      - name: Play
-        run: node scripts/visual/safari.mjs --minutes 4 --out safari-out
+      # Each has its own limit: a job that runs out of time loses its log, and with it what the other two found.
+      - { name: The Mac, if: always(), timeout-minutes: 7, run: node scripts/visual/safari.mjs --only mac --minutes 3 --out safari-out }
+      - { name: An iPhone, if: always(), timeout-minutes: 9, run: node scripts/visual/safari.mjs --only iphone --minutes 3 --out safari-out }
+      - { name: An iPad, if: always(), timeout-minutes: 9, run: node scripts/visual/safari.mjs --only ipad --minutes 3 --out safari-out }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
