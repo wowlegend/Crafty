@@ -68,7 +68,7 @@ import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 // WHAT THIS DOES NOT CHECK: the grab's second throw, the wider snare, the chained imbue, Apex Predator and the relics in
 // the running game (unit-proven at their reducers, src/game/{voidhand,elementZones,beasts,verbMods}.test.js and
 // tests/store/relicSlot.test.js); a relic dropping from a real kill; the pre-cut save's refund in a browser
-// (tests/store/preCutSave.test.js); touch.
+// (tests/saves/old-saves.test.jsx has it in jsdom); touch.
 //
 // Mutation-Proof: see the commit trailer. These cases need a browser, so CI runs them.
 

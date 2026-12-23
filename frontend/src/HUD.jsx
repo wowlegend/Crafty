@@ -99,6 +99,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The ship's own lines (ship/ShipHud.tsx): her wheel, and how she sails.
+function ShipHudSlot() {
+  const Hud = useGameStore((s) => (s.shipState ? s.shipViews?.Hud : null));
+  return Hud ? <Hud /> : null;
+}
+
 // How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
 function TravelHint({ live }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
@@ -109,6 +115,14 @@ function TravelHint({ live }) {
       {t(`kite.word.${word}`)}
     </div>
   ) : null;
+}
+
+// Fishing's words (fishing/hud.jsx): the offer to cast, the line's gauge, the catch.
+function FishingHudSlot({ live }) {
+  const views = useGameStore((s) => s.fishViews);
+  const near = useGameStore((s) => s.fishPrompt), out = useGameStore((s) => s.fishing), caught = useGameStore((s) => !!s.fishCard);
+  if (!views || !live) return null;
+  return <PanelBoundary>{near && !out && <views.Prompt />}{out && <views.Gauge />}{caught && <views.Card />}</PanelBoundary>;
 }
 
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
@@ -413,6 +427,7 @@ const PlacedMinimap = () => {
   return <RadialMinimap position="top-[164px] right-2" />;
 };
 
+/** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function HUD({
   isPointerLocked,
   isWorldBuilt,
@@ -491,7 +506,9 @@ export function HUD({
       <HoldBarSlot />
       <SpineCardSlot />
       <MissionCardSlot />
+      {isPointerLocked && gameSystems.isAlive && <ShipHudSlot />}
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
+      <FishingHudSlot live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

@@ -45,7 +45,6 @@ const MobModel = React.memo(({ entity }) => {
   const prevPos = useRef(null);
   const syncedOnce = useRef(false);
   const tossed = useRef(false);
-  const coverAuraRef = useRef();
   const modelRef = useRef();
   const hopRef = useRef();
 
@@ -83,13 +82,15 @@ const MobModel = React.memo(({ entity }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then, or if it fails, the box.
+  // loaded and its shaders are built; until then a shade of its size stands there. The box is for a kind with no body yet,
+  // and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!bodyModelUrl || bodyModel) return undefined;
     let live = true;
-    loadCharacterModel(bodyModelUrl).then((model) => { if (live && model) setBodyModel(model); });
+    loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; if (model) setBodyModel(model); else setFailed(true); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
   // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
@@ -175,7 +176,6 @@ const MobModel = React.memo(({ entity }) => {
     }
 
     // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
-    if (coverAuraRef.current) coverAuraRef.current.visible = !!entity.isCoverSeeking;
 
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
@@ -304,11 +304,11 @@ const MobModel = React.memo(({ entity }) => {
   );
 
   return (
-    // name and userData.entity: what the lookbook's frame() counts as a mob drawn in view, and the live mob it draws
-    // (render/lookbookSeam.js), matched by identity, not by where the two stand.
+    // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}>
-        {creature ? (
+        {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
+        {entity.missionBody ? null : creature ? (
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>
@@ -319,7 +319,13 @@ const MobModel = React.memo(({ entity }) => {
           {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
           {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
-        {!bodyReady && (<>
+        {!bodyReady && bodyModelUrl && !failed && (
+          <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
+            <capsuleGeometry args={[bodyW * 0.45, Math.max(0.1, bodyH + headH - bodyW * 0.5), 4, 12]} />
+            <meshBasicMaterial color="#1E1A34" transparent opacity={0.45} depthWrite={false} />
+          </mesh>
+        )}
+        {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
@@ -390,15 +396,6 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
-        {/* Dynamic cover-seeking shield aura — ALWAYS mounted, toggled transiently in useFrame.
-            Review-fix (4-lens convergent, 2026-06-10): isCoverSeeking is a worker-MUTATED entity
-            field; reading it in render JSX only worked pre-memo because every combat hit happened
-            to re-render the parent. Under React.memo the JSX read froze at mount value — the
-            transient .visible toggle is the GLI-correct, memo-proof path. */}
-        <mesh ref={coverAuraRef} visible={false} position={[0, bodyH / 2, 0]}>
-          <boxGeometry args={[bodyW * 1.5, bodyH * 1.5, bodyD * 1.5]} />
-          <meshBasicMaterial color="#06b6d4" transparent opacity={0.35} wireframe />
-        </mesh>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

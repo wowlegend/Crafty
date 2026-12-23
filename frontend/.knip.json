@@ -21,9 +21,6 @@
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": [
     "gcc",
-    "ffmpeg",
-    "ffprobe",
-    "ioreg",
     "magick"
   ],
   "ignoreDependencies": [

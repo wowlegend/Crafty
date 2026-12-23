@@ -3,12 +3,20 @@
  * for what that state cannot say: a field that starts null, empty or as a bare list, and what it holds afterwards. Give yours
  * a line there and every reader of it is checked, in JavaScript too.
  */
-import type { RefObject } from 'react';
+import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
+import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Crates } from '../game/crates.ts';
+import type { LandWorker } from '../world/landMessages.ts';
+import type { Tombstone } from '../game/saveSchema.ts';
+import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -16,13 +24,18 @@ export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
 /** 'x_z', the chunk a shrine stands in (world/shrines.js). */
 export type ShrineKey = string;
 
-export type NoticeKind = 'info' | 'success' | 'warning' | 'error' | 'quest' | 'reward' | 'achievement' | (string & {});
+/** What a notice is, for its colour and its glyph (QuestSystem.jsx NOTIF_STATUS, ui/CombatLog.jsx). */
+export const NOTICE_KINDS = ['info', 'success', 'warn', 'warning', 'danger', 'quest', 'reward', 'achievement', 'loot'] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export interface NoticeOptions {
   /** What the words need: `{ title }`, `{ n }`. */
   vars?: Record<string, unknown>;
   /** Show it even where the same one is still on screen. */
   each?: boolean;
-  [more: string]: unknown;
+  /** One of the dragon's own calls, which a single line shows first. */
+  boss?: boolean;
+  /** What it is a repeat of, where that is not its words. */
+  key?: string;
 }
 /** A dictionary key or plain words, as a toast. */
 export type AddNotification = (message: string, kind?: NoticeKind, options?: NoticeOptions) => void;
@@ -33,15 +46,15 @@ export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
-  source?: string;
+  source?: SpawnSource;
   group?: string | number | null;
   /** Merged onto the mob before it enters the world. */
   tag?: Record<string, unknown>;
-  onAdd?: (mob: any) => void;
+  onAdd?: (mob: Mob) => void;
   creatureOnly?: boolean;
 }
 export interface GroupOptions {
-  source: string;
+  source: SpawnSource;
   /** At most this many members this tick, and never more than the crowd's cap leaves. */
   tickLeft?: number;
   capFree?: number;
@@ -53,9 +66,11 @@ export interface Siege {
   halfAngles: number[];
   wave: number;
   captainId: number | null;
-  members: number[];
+  /** Everyone placed so far, and where each stood up. */
+  members: { id: number; wave: number; role: 'wave' | 'captain'; fallback: boolean; x: number; z: number }[];
   placing: boolean;
-  [more: string]: unknown;
+  /** Its captain fell: the rest flee and the night is won. */
+  broken?: boolean;
 }
 export interface ShrineHold {
   key: ShrineKey;
@@ -77,6 +92,8 @@ interface Filled {
   // The world's slot, and what the page that loaded it says of it
   _sessionWorldId: string | null;
   _slotSavedAt: string | null;
+  /** What the loaded save held that this build does not write (game/saveSchema.ts). */
+  _tombstone: Tombstone;
   _bootAttempt: string | null;
   _bootNotices: Parameters<AddNotification>[];
   slotConflict: { id: string } | null;
@@ -85,7 +102,7 @@ interface Filled {
   resumeSpawn: Point | null;
 
   // The ground
-  terrainWorker: Worker | null;
+  terrainWorker: LandWorker | null;
   worldBlocks: Map<string, number>;
   /** The loaded chunks' keys, 'x_z'. */
   getGeneratedChunks: Published<() => Set<string>>;
@@ -93,7 +110,8 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
-  debugChunks: any;
+  /** The loaded chunks by key, for the debug overlay. */
+  debugChunks: Record<string, unknown> | null;
 
   // The player
   playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
@@ -113,38 +131,53 @@ interface Filled {
   // What they carry and have learnt
   equipment: Record<Slot, string | null>;
   relicTiers: Record<string, number>;
+  crates: Crates;
+  /** How far each giant weapon is tempered. */
+  weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
-  unlockedTalents: Record<string, any>;
+  /** Ranks taken, by talent (game/talentTree.js). */
+  unlockedTalents: Record<string, number>;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
-  aspectHint: any;
+  aspectHint: ReturnType<typeof aspectUnlockHint>;
   abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   chests: Map<string, Chest>;
-  activeChestCoords: any;
-  selectedVillager: any;
-  treasureChestsList: { id: string; position: Triple | number[]; [more: string]: unknown }[];
+  activeChestCoords: Point | null;
+  selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
+  /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
+  treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  questState: any;
+  /** The Journal as it is saved (QuestSystem.jsx). */
+  questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: string; index: number; who?: string; at: number } | null;
-  spineTalk: Published<(...args: any[]) => unknown>;
-  spineViews: any;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
+  /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
+  spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
+  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
   litShrines: ShrineKey[];
   shrineHold: ShrineHold | null;
   holdShrine: Published<() => unknown>;
-  holdViews: any;
+  holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
-  missionViews: any;
+  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
+
+  /** The friendly battle, or null. */
+  duel: Duel | null;
+
+  // The player's ship (ship/ship.ts)
+  ship: { x: number; z: number; yaw: number } | null;
+  shipState: 'wheel' | 'near' | 'board' | null;
+  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 
   // The night
   siege: Siege | null;
@@ -158,29 +191,29 @@ interface Filled {
   // Monsters and the dragon
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
-  recentSpawns: any;
-  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
+  spawnEnemyProjectile: Published<(from: Place, at: Place) => void>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
-  damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
+  /** `mine` false: a friend's blow, already worth what their own gear makes it. */
+  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
-  creatureSpawn: Published<(...args: any[]) => any>;
-  creatureSkillStep: Published<(...args: any[]) => any>;
-  legendCrest: any;
+  /** The creature that turns up here now, or null; the roster's chunk brings these three. */
+  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
+  creatureSkillStep: Published<() => void>;
+  legendCrest: Published<(element: string, bound: string[] | undefined) => readonly object[] | null>;
 
   // Spells, sounds and effects
   castSpell: Published<(spell?: string) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
-  playSpatialSound: Published<(name: string, at: Place, rate?: number, distance?: number, jitter?: boolean) => void>;
-  playAttackSounds: Published<() => void>;
+  playSpatialSound: PlaySpatial | null;
+  playAttackSounds: Published<(heavy: boolean) => void>;
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
-  spawnDeterministicCast: Published<(options?: any) => void>;
-  endDeterministicCast: Published<() => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;
@@ -196,14 +229,125 @@ interface Filled {
   renderDistancePin: string | null;
 }
 
+/** A flag, or what turns the old one into it. */
+type Flag = [show: boolean | ((was: boolean) => boolean)];
+/** A number, or what turns the old one into it. */
+type Amount = [to: number | ((was: number) => number)];
+
+/** What each action takes; what it answers is read off the store. An action with no line here takes anything. */
+interface Takes {
+  setIsSpawnChunkLoaded: [loaded: boolean];
+  setCaptureMode: [on: boolean];
+  setHudHidden: [on: boolean];
+  setCaptureStudio: [on: boolean];
+  setQualityTier: [tier: string];
+  setDangerLevel: [level: number];
+  setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
+  setLocale: [locale: string];
+  setIsWebGLContextLost: [lost: boolean];
+  setTerrainWorker: [worker: LandWorker | null];
+  setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
+  setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
+  setGetMobFloor: [fn: Filled['getMobFloor']];
+  setPlayerPosition: [at: Point];
+
+  addCoins: [coins: number];
+  spendCoins: [coins: number];
+  sellToMerchant: [item: string];
+  setFrostCharge: [charge: number];
+  forgeGiant: [weapon: string];
+  sellSpareWeapon: [weapon: string];
+  equipItem: [slot: Slot, item: string];
+  unequipItem: [slot: Slot];
+  addToInventory: [item: string, quantity?: number];
+  removeFromInventory: [item: string, quantity?: number];
+  consumeForPlacement: [block: string];
+  transferItem: [chest: string, item: string, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+  spendTalentPoint: [talent: string];
+  grantXP: [xp: number, reason?: string];
+  gainEmber: [ember: number];
+  spendEmber: [ember: number];
+  grantDawnReward: [night: number];
+  noteCreatures: [seen: string[], bound: string[]];
+
+  /** `weight` 1 is a blow; (dirX, dirZ) is the way it throws the view. */
+  triggerCameraShake: [weight?: number, dirX?: number, dirZ?: number];
+  decayCameraShake: [seconds: number];
+  triggerHitstop: [ms: number];
+  triggerSlowMo: [at: number];
+  triggerBloomSpike: [ms?: number];
+  setFrameCap: [fps: number];
+  setJuiceIntensity: [share: number];
+  applyReducedMotion: [reduced: boolean];
+  setSfxVolume: [share: number];
+  setMusicVolume: [share: number];
+  setMasterMuted: [muted: boolean];
+  setLookSensitivity: [times: number];
+
+  reachShrine: [key: ShrineKey];
+  rewardShrine: [key: ShrineKey];
+  lightShrine: [key: ShrineKey];
+  setGameTime: Amount;
+  setTimeOfDay: [share: number];
+  setWorldBlocks: [blocks: Map<string, number>];
+
+  setBeastFormActive: [on: boolean, form?: Element | null];
+  setBeastCharging: [on: boolean];
+  enterBeastForm: [element: Element];
+  setVoidhandHeld: [on: boolean];
+  setHeldPhantom: [phantom: Filled['heldPhantom']];
+  setImbueArmed: [on: boolean];
+  setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
+  setTargetEntity: [target: Filled['targetEntity']];
+  setActiveSpell: [spell: string];
+  getSpellStats: [spell: string];
+  setBuildingMode: [mode: string];
+  setBuildSize: [size: number];
+  setSelectedBlock: [block: string];
+
+  setPlayerHealth: Amount;
+  setMaxHealth: [health: number];
+  setMana: Amount;
+  setMaxMana: [mana: number];
+  setIsAlive: [alive: boolean];
+  /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
+  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | number | null];
+  healPlayer: [amount: number];
+  restoreMana: [amount: number];
+  useMana: [amount: number];
+
+  setShowInventory: Flag;
+  setShowQuestLog: Flag;
+  setShowCrates: [show: boolean];
+  setShowForge: Flag;
+  setShowMagic: Flag;
+  setShowSettings: Flag;
+  setShowBuildingTools: Flag;
+  setShowWorldManager: Flag;
+  setShowFriends: [show: boolean];
+  setShowCredits: Flag;
+  setShowSpellUpgrades: Flag;
+  setShowAchievements: Flag;
+  setShowFieldGuide: Flag;
+  setShowTradingInterface: Flag;
+  setShowChestInterface: [show: boolean];
+  setShowControls: [show: boolean];
+  setShowPupName: [show: boolean];
+  addControlsCardMs: [ms: number];
+  saveActiveWorld: [at: Point | null];
+}
+
 type First = ReturnType<typeof firstState>;
 type OnlyIn<All, Part extends keyof All> = Part;
 /** A line of `Filled` that names no field of the store is a mistake, and stops here. */
 type Named = OnlyIn<First, keyof Filled>;
+type Acts = OnlyIn<First, keyof Takes>;
+type Answers<F> = F extends (...args: any[]) => infer R ? R : never;
 
 /** A first value that is frozen (`Object.freeze({ opened: 0 })`) is read as holding 0 for ever: this gives it back its kind. */
 type Widened<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean
   : T extends ((...args: never[]) => unknown) | readonly unknown[] | Map<unknown, unknown> | Set<unknown> ? T : T extends object ? { -readonly [K in keyof T]: Widened<T[K]> } : T;
 
-export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named>, Filled {}
+type Actions = { [K in Acts]: (...args: Takes[K]) => Answers<First[K]> };
+export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named | Acts>, Filled, Actions {}
 export type GameStore = UseBoundStore<StoreApi<GameState>>;

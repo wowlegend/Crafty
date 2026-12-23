@@ -11,7 +11,8 @@ export type EntityId = number | string;
 /** What a mission marks its monsters with; the mark crosses to a friend's browser (net/mobSync.js). */
 type Marks = { [mark: `quest${string}` | `mission${string}`]: string | number | boolean | undefined };
 
-export interface Mob extends Marks {
+/** What every body has, whoever it fights for. */
+interface Body extends Marks {
   id: EntityId;
   /** A key of MOB_TYPES (game/mobTypes.js), a hybrid's id, or 'villager'. */
   type: string;
@@ -23,17 +24,15 @@ export interface Mob extends Marks {
   maxHealth: number;
   speed: number;
   damage: number;
-  passive: boolean;
   isAggro: boolean;
   isMoving: boolean;
-  targetX: number;
-  targetZ: number;
-  moveTimer: number;
-  lastAttackTime: number;
   /** Last struck, now. */
   lastHit: number;
   /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
   knockback: Triple | null;
+  /** The rest of a struck body's slide, in metres; and its hop, from `at`, now (game/mobSlide.ts). */
+  slide?: { x: number; z: number } | null;
+  toss?: { at: number; h: number; ms: number };
 
   // Which list it is on: one of these three, never two (ecs/world.ts)
   isMob?: boolean;
@@ -46,8 +45,8 @@ export interface Mob extends Marks {
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
-  bodySize?: readonly number[];
-  headSize?: readonly number[];
+  bodySize?: Triple;
+  headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
@@ -59,6 +58,8 @@ export interface Mob extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  gripped?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
@@ -67,7 +68,22 @@ export interface Mob extends Marks {
   spellSlowUntil?: number;
   zoneSlowMult?: number;
   isCoverSeeking?: boolean;
+  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
+  chargeX?: number;
+  chargeZ?: number;
+  chargeAt?: number;
   chargeReadyAt?: number;
+  /** The player it goes for (game/mobPrey.ts). */
+  prey?: number;
+  /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */
+  pressed?: number;
+  pressedAt?: number;
+  firmUntil?: number;
+  /** Where it last stood on ground it could reach (game/localPath.ts). */
+  footX?: number;
+  footZ?: number;
+  /** When it last cried out (audio/voicePick.ts). */
+  criedAt?: number;
   wanderRoll?: number;
 
   // The night: where the siege sends it, and what the Hearth's light does to it
@@ -127,6 +143,20 @@ export interface Mob extends Marks {
   clangAt?: number;
 }
 
+/** What the wild, the night, the hub or a mission put here (game/mobTypes.js mobEntity). */
+export interface Mob extends Body {
+  id: number;
+  passive: boolean;
+  targetX: number;
+  targetZ: number;
+  moveTimer: number;
+  /** When it last began a blow, world. */
+  lastAttackTime: number;
+}
+
+/** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
+export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
+
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
@@ -154,4 +184,4 @@ export type XpOrb = {
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */
-export interface Entity extends Partial<Mob>, Partial<Omit<LootDrop, keyof Mob>>, Partial<Omit<XpOrb, keyof Mob | keyof LootDrop>> {}
+export interface Entity extends Partial<Omit<Mob, 'id'>>, Partial<Omit<LootDrop, keyof Mob>>, Partial<Omit<XpOrb, keyof Mob | keyof LootDrop>> { id?: EntityId }
