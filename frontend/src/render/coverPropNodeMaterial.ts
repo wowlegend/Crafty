@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {
-  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
 import { leafPaint } from './trees/treeNodeMaterial.ts';
+import { photograph } from './surface.ts';
 import { windAt, windTime } from './windNode.ts';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
 import type { CoverMap } from './coverMap.ts';
@@ -66,12 +67,20 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   const leaf = varying(attribute('aLeaf', 'vec3'), 'vCoverLeaf');
   const worn = leaf.z.greaterThan(-0.5);
   const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
+  // and it is a photographed rock, laid on from three sides (surface.ts), its hollows in its own relief.
+  const { world, fx, normal } = coverVaryings;
+  const up = normalize(normal), stony = fx.y.lessThan(-0.01), sharp = pow(abs(up), vec3(5)), facing = sharp.div(dot(sharp, vec3(1)));
+  const sides = [world.zy, world.xz.add(0.37), world.xy.add(0.71)].map((q) => q.div(1.7));
+  const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
+  const slope = relief.map((t) => t.xy.mul(2).sub(1).mul(1.5));
+  const carved = normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z)));
   const paint = Fn(([albedo]: [Vec3]) => {
     const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
-    const { world, fx } = coverVaryings;
-    If(fx.y.lessThan(-0.01), () => {
+    If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
+      const grain = photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)).mul(2);
+      c.mulAssign(mix(vec3(1), grain, 0.9));
       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
@@ -80,6 +89,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   });
 
   const material = new CoverNodeMaterial('cover props', place, paint);
+  material.normalNode = normalize(cameraViewMatrix.mul(vec4(select(stony, carved, up), 0)).xyz);
   material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
   material.userData = { eye, kinds, leafy: true };
   return material;
