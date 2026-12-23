@@ -13,7 +13,7 @@ const { useGameStore } = await import('../store/useGameStore');
 const { deeds } = await import('../game/playerDeeds.js');
 const { setActive } = await import('../input/inputState.js');
 const { fishPose } = await import('./fishPose.js');
-const { FISH_BY_ID } = await import('./fish.js');
+const { FISH_BY_ID, TIDEWYRM } = await import('./fish.js');
 const { SEA_LEVEL } = await import('../world/oceanProfile.js');
 
 const key = (type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyG' }));
@@ -67,6 +67,22 @@ describe('fishing by the key and the button, as the game drives it', () => {
     expect(first).toBe(40);
     play(byButton);
     expect(state().coins - first).toBeLessThan(10);
+  });
+  const wyrm = (c) => { if (c.phase === 'wait' && !c.prey.monster) c.prey = { id: 'tidewyrm', rarity: 'mythic', cm: 4000, coins: 250, fish: TIDEWYRM, monster: true }; };
+  it('the Tidewyrm is beaten the same way, hits whoever stands, and passes under a jump', () => {
+    const hurt = vi.fn();
+    useGameStore.setState({ damagePlayer: hurt });
+    let shown = false;
+    play({ ...byButton, each: (c) => { wyrm(c); deeds.grounded = true; shown ||= state().fishMonster; } });
+    expect(state().fishBook.tidewyrm?.n).toBe(1);
+    expect(shown).toBe(true);
+    expect(state().fishMonster).toBe(false);
+    expect(hurt.mock.calls.length).toBeGreaterThanOrEqual(2);
+    hurt.mockClear();
+    play({ ...byButton, each: (c) => { wyrm(c); deeds.grounded = !(c.rear > 0); } });
+    expect(hurt).not.toHaveBeenCalled();
+    expect(state().fishBook.tidewyrm.n).toBe(2);
+    deeds.grounded = true;
   });
   it('is not cast in the air', () => {
     deeds.grounded = false;
