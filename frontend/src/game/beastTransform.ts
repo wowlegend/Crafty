@@ -13,9 +13,6 @@
 export const ANTICIPATION_SEC = 0.45; // hold-roar charge window before the transform commits
 export const FORM_DURATION_SEC = 14;  // how long a beast form lasts before auto-exit
 export const COOLDOWN_SEC = 1.5;      // after exit, before roar can charge again
-// Each Primal Endurance rank lengthens the form by this much (its `mod` in game/talentTree.js); the form's length for
-// a build is game/verbMods.js roarSec, passed in as ctx.formDurationSec.
-export const ENDURANCE_SEC_PER_RANK = 3;
 
 /** The SM's own state (charge + timers), in seconds. The active/human truth lives in the store, not here. */
 export interface TransformState { charging: boolean; chargeStart: number; activeSince: number; cooldownUntil: number }

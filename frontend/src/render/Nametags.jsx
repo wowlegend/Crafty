@@ -47,7 +47,7 @@ function Tag({ entity }) {
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
     if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
-    const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac, said.current[2]);
+    const tag = nametagFor(entity, dist, said.current[2]);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;

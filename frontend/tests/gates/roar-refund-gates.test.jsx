@@ -92,7 +92,7 @@ afterEach(() => {
   resetInput();
   delete GameMethods.placedCells;
   useGameStore.setState({
-    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember, unlockedTalents: saved.unlockedTalents,
+    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
     activeSpell: saved.activeSpell, beastFormActive: false, activeBeastForm: null, beastCharging: false,
   });
 });
@@ -102,7 +102,7 @@ describe('a roar whose form loses its room between the commit and the swap gives
     render(<Player isWorldBuilt />);
     for (let i = 0; i < 30; i++) frame();
     expect(h.body.translation().y, 'SETUP: the player does not stand on the floor').toBeCloseTo(50.95, 1);
-    useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST, activeSpell: 'arcane' });
+    useGameStore.setState({ ember: ROAR_COST, activeSpell: 'arcane' });
     setActive(true);
     setIntent('roar', true);
     let committed = null;

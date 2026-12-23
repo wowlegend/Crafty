@@ -9,7 +9,7 @@ import { t } from '../../src/i18n/i18n.js';
 
 // THE INVENTORY'S INSPECTOR SAYS WHAT IS TRUE OF THE ITEM.
 //
-// A relic tempered at Mara's Forge counts its modifier once per tier (game/verbMods.js foldVerbMods), so words fixed at
+// A relic tempered at Mara's Forge counts its modifier once per tier (game/relics.js wornAdds), so words fixed at
 // tier I would tell a player holding a tier-III Ember Fang 4 s where the roar gains 12. An item that is not gear names
 // only a use the game gives it: a block the place verb puts down, a price the Forge takes, a consumable, a chest, or a
 // drop the merchant buys. Both halves are driven

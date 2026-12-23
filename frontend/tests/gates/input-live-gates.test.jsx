@@ -110,7 +110,7 @@ function resetWorld() {
   useGameStore.setState({
     ...closed, victoryPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
     selectedBlock: HOTBAR_BLOCKS[0], activeSpell: 'fireball', selectedVillager: null, activeChestCoords: null,
-    unlockedTalents: {}, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
+    hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
     gameCamera: { position: { x: 0, y: 0, z: 0 } }, requestPointerLock: null,
   });
   setActive(false);

@@ -2,10 +2,8 @@ import { create } from 'zustand';
 import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.js';
 import { mitigateDamage } from '../utils/combat';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
-import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
-import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
+import { normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
@@ -13,7 +11,7 @@ import { isBloodNight } from '../game/bloodMoon.js';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, talentsOf, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
@@ -92,21 +90,8 @@ const effectiveWith = (level, equipment) => computeEffective(levelAttributes(lev
 // A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
 const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 
-// getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
-// replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
-// caller shares it.
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
-let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
-/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
-function verbModsFor(unlockedTalents, relic, relicTiers) {
-  const k = _verbModsKey;
-  if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
-    const mods = Object.freeze(foldVerbMods(unlockedTalents, relic, relicTier(relicTiers, relic)));
-    _verbModsKey = { talents: unlockedTalents, relic, tiers: relicTiers, mods };
-  }
-  return _verbModsKey.mods;
-}
 
 // The terrain worker's `load_modifications` message for the store's block edits (`x_y_z` -> block id): one
 // [cx, cz, voxelIndex, blockType] per edit, and the world's seed. The worker REPLACES its edit table with this, so an
@@ -762,9 +747,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Dev-only: visual-fixture force-spawn for the boss-closeup state (set by useBossSystem).
     forceBossSpawn: null,
 
-    // Phase 23: Skill Talent Tree & Placeable Container Chests
-    talentPoints: 0,
-    unlockedTalents: {},
+    // Whether they can bind monsters: a gift of level 4 (arms/verbGifts.ts).
+    binds: false,
     // The powers (powers/book.ts): the elements, the runes found and worn, the Heart, and the choices still to make.
     runeBook: newBook(),
     wearRune: (place, rune) => set((s) => ({ runeBook: wearRune(s.runeBook, place, rune) })),
@@ -773,9 +757,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
     takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
     gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
-    // The Aspect verbs' numbers for the player's talents and equipped relic (game/verbMods.js). Every verb site reads it
-    // through getState(), so a talent or a relic changes a verb with no subscription in the frame loop.
-    getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment?.relic, get().relicTiers),
     // S2a: serializable mirror of useQuestSystem's persistable state (quest
     // progress + achievement counters). The gameplay hook owns the working
     // state; this is a JSON-safe snapshot for buildSaveData.
@@ -790,39 +771,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     showChestInterface: false,
     setShowChestInterface: (show) => set({ showChestInterface: show }),
     setActiveChestCoords: (coords) => set({ activeChestCoords: coords }),
-    // C4/Q24: a choice you cannot revisit is a one-way door, and the second-run problem is precisely
-    // that there is no build to come back and try differently. Refunds every rank; reuses the shape
-    // refundUnknownTalents already established.
-    respecTalentPoints: () => set((state) => {
-        const r = respecTalents(state.unlockedTalents, state.talentPoints);
-        return {
-            unlockedTalents: r.unlockedTalents,
-            talentPoints: r.talentPoints,
-            // R1.4: refunding a verb must also END what the verb is doing, or respec is a free exploit —
-            // hold a beast form or a grab through it and keep both. These are the same store flags each
-            // Aspect SM reads as its ACTIVE state, so clearing them IS the SM's own exit path (the form's
-            // collider swap is driven by activeBeastForm). The squad-cap half lives in SquadAISystem,
-            // because the store never touches the ECS world; the imbue stance is owned by its SM's ref,
-            // which disarms itself when the talent is no longer owned (game/elemancer.js `owned`).
-            beastFormActive: false, activeBeastForm: null, beastCharging: false,
-        };
-    }),
-
-    spendTalentPoint: (talentId) => set((state) => {
-        // C4/Q24: ONE authority for "may this rank be taken". This used to check points and limit only
-        // — it did NOT enforce `prereq`, so the store would happily rank a node whose prerequisite was
-        // untaken and the tree's own shape was advisory, held up by whatever the panel chose to grey
-        // out. `canUnlockTalent` enforces points, limit, prereq AND the new exclusivity in one place,
-        // which is also what stops `excludes` being a data field nothing reads.
-        if (!canUnlockTalent(talentId, state.unlockedTalents, state.talentPoints)) return {};
-        const currentVal = state.unlockedTalents[talentId] || 0;
-        
-        const newUnlocked = { ...state.unlockedTalents, [talentId]: currentVal + 1 };
-        return {
-            talentPoints: state.talentPoints - 1,
-            unlockedTalents: newUnlocked,
-        };
-    }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
         const chest = state.chests.get(coords);
         if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
@@ -1381,20 +1329,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
             const crates = liveCrates(prog ? prog.crates : state.crates);
             const weaponTemper = liveTempers(prog ? prog.weaponTemper : state.weaponTemper);
-            const talentPoints = prog?.talentPoints ?? state.talentPoints;
-            const unlockedTalents = prog?.unlockedTalents ?? state.unlockedTalents;
-            // Migrate pre-A4 saves: drop talent ids no longer in the trees + refund their ranks into points.
-            const _known = refundUnknownTalents(unlockedTalents, talentPoints);
-            // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
-            const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
-            const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             // A save from before the powers turns its talents into choices, once; the binding stays as it was.
-            const _book = liveRunes(prog?.runeBook);
-            const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
-            if (!_book && prog) {
-                _talentRefund.unlockedTalents = _talentRefund.unlockedTalents.soulbind_snare > 0 ? { soulbind_snare: 1 } : {};
-                _talentRefund.talentPoints = 0;
-            }
+            const had = prog && talentsOf(prog, owed);
+            const runeBook = liveRunes(prog?.runeBook) ?? (had ? fromOld(level, had.talents, had.points) : state.runeBook);
             const coins = prog?.coins ?? state.coins;
             const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
@@ -1477,8 +1414,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 cratesOut: 0,
                 bloodTally,
                 frostCharge: 0,
-                talentPoints: _talentRefund.talentPoints,
-                unlockedTalents: _talentRefund.unlockedTalents,
+                binds: had ? had.talents.soulbind_snare > 0 : state.binds,
                 runeBook,
                 coins,
                 nightCount,

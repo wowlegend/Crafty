@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
   captured = [];
   Element.prototype.setPointerCapture = function setPointerCapture(id) { captured.push({ el: this, id }); };
-  useGameStore.setState({ unlockedTalents: {}, ember: 0 });
+  useGameStore.setState({ binds: false, ember: 0 });
   setActive(true);
 });
 afterEach(() => {
@@ -122,7 +122,7 @@ describe('the binding', () => {
   it('has its button once it is had, and a tap holds the intent long enough for a frame to see', () => {
     const { rerender } = render(<TouchControls />);
     expect(screen.queryByTestId('touch-bind')).toBeNull();
-    act(() => useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } }));
+    act(() => useGameStore.setState({ binds: true }));
     rerender(<TouchControls />);
     expect(screen.getByTestId('touch-bind-glyph')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId('touch-bind'), { pointerId: 4 });

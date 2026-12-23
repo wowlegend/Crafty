@@ -40,7 +40,7 @@ function paintRing(el, deg, slot) {
  * listeners: the live layer (TouchControls.jsx) lays its hit-areas over these, from the same rectangles.
  */
 export default function TouchControlsSurface() {
-  const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
+  const binds = useGameStore((s) => s.binds);
   const hookAt = useHookButton();
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef(null);

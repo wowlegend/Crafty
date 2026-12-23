@@ -10,16 +10,12 @@ import type { EntityId } from '../ecs/entity.ts';
 export const SNARE_CHANNEL_SEC = 1.1;  // hold-to-bind window (Kevin-tunable)
 export const SNARE_COOLDOWN_SEC = 1.5; // after a completed bind (anti-spam; breaks are free)
 
-/**
- * Bound creatures you may hold with no talent or relic: the base of the verb. The live cap is game/verbMods.js
- * `squadCap` (Pack Warden and Warden Bulwark add to it), read by both the snare gate (Components) and the cap
- * ENFORCEMENT (SquadAISystem), so a respec that takes a slot away also releases the creature that held it.
- */
+/** Bound creatures you may hold, read by both the snare gate (Components) and the cap's enforcement (SquadAISystem). */
 export const BASE_SQUAD_CAP = 2;
 
-/** The snare's aim cone with no talent or relic, full arc. Wide Snare and Snare Knot each add one more, so each doubles it. */
+/** The snare's aim cone with no relic, full arc. Snare Knot adds one more a tier. */
 export const SNARE_ARC = Math.PI / 8;
-/** A hostile binds at or below this share of its health with no talent (Communion raises it; the nametag's jade tell). */
+/** A hostile binds at or below this share of its health (the nametag's jade tell). */
 export const SNARE_HP_FRAC = 0.3;
 
 /** The channels' clocks are in seconds. */

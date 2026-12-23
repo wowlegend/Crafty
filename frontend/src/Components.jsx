@@ -10,7 +10,7 @@ import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused 
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
-import { ANTICIPATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.js';
+import { ANTICIPATION_SEC, FORM_DURATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST } from './game/ember.js';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
@@ -51,7 +51,7 @@ import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick 
 import { isNewHit } from './game/hurtFeel.js';
 import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.js';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.js';
-import { makeSoulbindState, decideSoulbind, snareRest, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
+import { makeSoulbindState, decideSoulbind, snareRest, BASE_SQUAD_CAP, SNARE_ARC, SNARE_HP_FRAC, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
 
 // Whether the ember bar holds `cost` now.
 const barPays = (cost) => canAfford(useGameStore.getState().ember, cost);
@@ -118,7 +118,8 @@ import { installPrimaryMouse } from './input/compatMouse.js';
 import { installPrimaryInput } from './input/primaryInput.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
-import { VERB_LEVELS } from './arms/verbGifts.ts';
+import { BIND_LEVEL } from './arms/verbGifts.ts';
+import { wornAdds } from './game/relics.ts';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, rideNow, rideSight, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { landStands } from './world/loadedChunks.js';
@@ -354,7 +355,7 @@ export const Player = ({ isWorldBuilt }) => {
     const beastEl = store.beastFormActive ? store.activeBeastForm : null;
     if (opts?.heavy && beastEl) {
       const { damage: raw } = solveMeleeDamage(store.getEffectiveAttributes(), getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
-      const dealt = resolveFormMelee(raw, beastEl, store.getVerbMods?.().beastMeleeMult).dealt;
+      const dealt = resolveFormMelee(raw, beastEl).dealt;
       if (GameMethods.beastPower?.(beastEl, dealt, camera)) { lastAttackTime.current = now; setAttackType('melee'); endAttackAfter(400); }
       return;
     }
@@ -407,9 +408,8 @@ export const Player = ({ isWorldBuilt }) => {
     // M5: resolveFormMelee applies the form damage mult on TOP of getEffectiveAttributes() (derive-
     // never-bake; x1 for human) AND derives the spark from the LOCKED form element (beastEl ==
     // activeBeastForm) — NOT the live activeSpell, so spell-switching mid-form can't desync the spark
-    // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract). Apex Predator's
-    // beastMeleeMult (game/verbMods.js) scales a form's swing only.
-    const { dealt, sparkType } = resolveFormMelee(damage, beastEl, store.getVerbMods ? store.getVerbMods().beastMeleeMult : 1);
+    // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract).
+    const { dealt, sparkType } = resolveFormMelee(damage, beastEl);
     const blow = { moves, shape, heavy: heavy ? moves.heavy : null, dealt, isCrit, sparkType, last: true };
     // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
     // once or when its weight comes down (arms/strike.js).
@@ -479,7 +479,7 @@ export const Player = ({ isWorldBuilt }) => {
       // R wakes the Heart, and X binds a monster (powers/, game/soulbind.js).
       if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) {
         if (e.code === 'KeyR') GameMethods.powers?.awaken();
-        else if (e.code === 'KeyX' && !(useGameStore.getState().unlockedTalents?.soulbind_snare > 0)) notifyDenied('bind-shut', `${VERB_LEVELS[0][0]}`);
+        else if (e.code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
       }
       if (e.code === 'KeyX') setIntent('snare', true);
 
@@ -744,12 +744,10 @@ export const Player = ({ isWorldBuilt }) => {
         active: inputLive,
         alive: st.isAlive,
         now: verbNow,
-        // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
-        // start and its commit, and canPay is read this frame, so the spend below is covered.
+        // A full ember bar gates the charge's start and its commit; canPay is read this frame, so the spend below is covered.
         canEnter: !riding() && !GameMethods.ship?.aboard(),
         canPay: barPays(ROAR_COST),
-        // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
-        formDurationSec: st.getVerbMods().roarSec,
+        formDurationSec: FORM_DURATION_SEC + wornAdds(st, 'roarSec'), // Ember Fang
       });
       beastSMRef.current = sm;
       if (action === 'startCharge') {
@@ -801,7 +799,6 @@ export const Player = ({ isWorldBuilt }) => {
 
     {
       const stv = useGameStore.getState();
-      const vmods = stv.getVerbMods(); // the snare's numbers for this frame (talents and relic)
 
       // S2-B3-M4: the SOULBIND snare SM. Target validity is computed
       // PER FRAME (the mob keeps moving; holding aim IS the skill — design §2).
@@ -816,27 +813,26 @@ export const Player = ({ isWorldBuilt }) => {
         const sDir = new THREE.Vector3();
         camera.getWorldDirection(sDir); // unflattened — aim where you LOOK (the aimedMobDist precedent)
         const sFrom = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3());
-        // A wider snare (Wide Snare, Snare Knot) widens the aim cone; Communion raises the share of health a target binds at.
-        const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, vmods.snareArc) || [];
-        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile and bindable (no elite, no villager)
+        // Snare Knot widens the aim cone.
+        const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, SNARE_ARC + wornAdds(stv, 'snareArc')) || [];
+        // nearest snareable: weakened (at or under SNARE_HP_FRAC of its health), hostile and bindable (no elite, no villager)
         // The one the tether is on keeps it, however near another steps: a channel ends on its own creature or not at all.
         const bound = soulbindSMRef.current.channeling ? soulbindSMRef.current.targetId : null;
         let best = null, bestD = Infinity;
         for (const e of candidates) {
-          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
+          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > SNARE_HP_FRAC * e.maxHealth) continue;
           const dx = e.position.x - sFrom.x, dz = e.position.z - sFrom.z;
           const d = e.id === bound ? -1 : dx * dx + dz * dz;
           if (d < bestD) { bestD = d; best = e; }
         }
         if (best) { snareTargetId = best.id; snareTarget = best; }
       }
-      const squadCap = vmods.squadCap;
       const { sm: ssm, action: saction } = decideSoulbind(soulbindSMRef.current, {
         snareEdge,
         active: inputLive,
         alive: stv.isAlive,
         now: verbNow,
-        canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && alliesQuery.entities.length < squadCap,
+        canSnare: stv.binds && alliesQuery.entities.length < BASE_SQUAD_CAP,
         targetId: snareTargetId,
       });
       soulbindSMRef.current = ssm;

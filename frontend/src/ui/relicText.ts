@@ -1,8 +1,6 @@
-// relicText.ts — a relic's change in words at a given tier. The amount comes from foldVerbMods, the fold every verb site
-// reads (game/verbMods.js), folded over the relic alone: the words are the relic's own share and follow its tier and
-// modifier. They leave out a talent that moves the same key (Wide Snare adds to snareArc, game/talentTree.js).
+// relicText.ts — a relic's change in words at a given tier.
 import { relicByName } from '../game/relics.ts';
-import { foldVerbMods, VERB_BASE } from '../game/verbMods.ts';
+import { SNARE_ARC } from '../game/soulbind.ts';
 import type { Rune } from '../powers/runes.ts';
 import type { Vars } from '../i18n/i18n.ts';
 
@@ -27,9 +25,8 @@ export function relicEffectText(t: (key: string, vars?: Vars) => string, name: s
   if (relic?.rune) return t(RUNE_WORDS[relic.rune] ?? '', at(relic.n));
   if (!relic?.verb) return '';
   const words = WORDS[relic.verb];
-  const { key } = relic.mod;
-  const folded = foldVerbMods({}, name, tier)[key];
+  const adds = relic.mod.add * tier;
   // The snare's aim reads as a multiple of its base arc; every other verb as the amount the relic adds.
-  const n = Math.round(key === 'snareArc' ? folded / VERB_BASE.snareArc : folded - VERB_BASE[key]);
+  const n = Math.round(relic.verb === 'snare' ? 1 + adds / SNARE_ARC : adds);
   return t(words[n] || words.all, { n });
 }

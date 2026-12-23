@@ -47,7 +47,6 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     level: 1, currentXP: 0, totalXP: 0,
     attributes: { strength: 10, agility: 10, intellect: 10, armor: 0, attributePoints: 0 },
     equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null },
-    talentPoints: 0, unlockedTalents: {}, spellLevels: {},
     coins: 0, nightCount: 0, lastRewardedNight: 0,
     inventory: { blocks: {}, tools: {}, magic: {} },
   }));

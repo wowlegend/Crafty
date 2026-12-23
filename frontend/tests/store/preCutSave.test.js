@@ -211,15 +211,16 @@ describe('the attribute points a save holds', () => {
   });
 });
 
-// THE CUT'S RECORD, THE HELD GRAB AND THE NOTICE. A pre-Cut build writes `attributes` into every save it touches, so a
+// THE CUT'S RECORD AND THE NOTICE. A pre-Cut build writes `attributes` into every save it touches, so a
 // rollback makes a post-Cut save look pre-Cut to the next load here; only the record (talents.cut, written on every save
 // this build makes or loads) tells the two apart.
-describe('the Cut is recorded on every save, a load ends a held grab, and the notice counts what is spendable', () => {
+describe('the Cut is recorded on every save, and the notice counts what is spendable', () => {
   const PRE_CUT_DEFAULTS = { strength: 10, agility: 10, intellect: 10, armor: 0 };
   const postCut = () => {
-    useGameStore.setState({ level: 6, talentPoints: 1, unlockedTalents: { wildheart_roar: 1, wildheart_endurance: 2 } });
+    useGameStore.setState({ level: 6 });
     const blob = onDisk();
     delete blob.progression.runeBook; // written before the powers
+    Object.assign(blob.progression, { talentPoints: 1, unlockedTalents: { wildheart_roar: 1, wildheart_endurance: 2 } });
     useGameStore.setState(useGameStore.getInitialState(), true);
     return blob;
   };

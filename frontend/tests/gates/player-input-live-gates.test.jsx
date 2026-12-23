@@ -124,7 +124,7 @@ afterEach(() => {
   delete GameMethods.checkMobsInMeleeCone;
   useGameStore.setState({
     ...CLEAR, isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
-    unlockedTalents: saved.unlockedTalents, playerPosition: saved.playerPosition,
+    binds: saved.binds, playerPosition: saved.playerPosition,
   });
 });
 
@@ -137,7 +137,6 @@ function standPlayer() {
 
 // Each verb: what it needs beyond the raised gate, and what it did. A movement verb returns metres moved; an Aspect verb
 // returns whether it started.
-const TALENTS = { soulbind_snare: 1 };
 const VERBS = {
   walk: { min: 0.5, run: () => { const a = at(); setIntent('moveF', true); frames(20); setIntent('moveF', false); return planar(a, at()); } },
   jump: { min: 0.2, run: () => { const y0 = at().y; let top = y0; setIntent('jump', true); for (let i = 0; i < 12; i++) { frame(); top = Math.max(top, at().y); } return top - y0; } },
@@ -177,7 +176,7 @@ const SURFACES = [
 /** One mount: stand, raise the gate, put the surface up (or none), drive the verb. */
 function measure(verb, surface) {
   standPlayer();
-  act(() => { useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), ...TALENTS }, ember: EMBER_MAX }); });
+  act(() => { useGameStore.setState({ binds: true, ember: EMBER_MAX }); });
   setActive(true);
   if (surface) act(() => { useGameStore.setState(surface.write); });
   const gates = { active: getInput().active, inputLive: isInputLive(useGameStore.getState(), getInput().active), alive: useGameStore.getState().isAlive };
@@ -220,7 +219,7 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
 
   it('on touch, X typed into World Manager\'s name field, or pressed under VICTORY, raises no toast; in play it does', async () => {
     h.touch = true;
-    act(() => { useGameStore.setState({ unlockedTalents: {} }); });
+    act(() => { useGameStore.setState({ binds: false }); });
     render(<Player isWorldBuilt />);
     setActive(true); // touch play: MenuSystem's enterPlay raises the gate, and nothing on this path drops it
     const rows = {};

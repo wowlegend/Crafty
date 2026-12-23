@@ -37,8 +37,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   // told of it does; otherwise it keeps it for two or more. `stay`: with nothing to fight it does not go back to its post.
   const mind = { sight: 40, eager: false, stay: false };
   let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
-  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, throws: 0, imbues: 0 };
-  let nextVerb = 0, verbUntil = 0, throwAt = 0;
+  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0 };
 
   let from = null, fromAt = 0, pushed = false, sideUntil = 0, sideWay = 'moveL', stuck = 0;
   // Walking and getting nowhere: jump, then go round, further each time it fails. What anyone does at a ledge or a wall.
@@ -57,7 +56,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     }
     from = { x: p.x, z: p.z }; fromAt = nowMs;
   };
-  const release = () => { for (const i of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'roar', 'jump', 'grab', 'imbue']) setIntent(i, false); };
+  const release = () => { for (const i of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'roar', 'jump']) setIntent(i, false); };
   const targets = () => {
     const p = body();
     const out = [];
@@ -142,20 +141,10 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       return 'dodge';
     }
     const near = list.filter((t) => t.d < 9).length;
-    if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil + 4000) {
+    if (s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil + 4000) {
       roarUntil = nowMs + 1100; m.roars += 1;
     }
     setIntent('roar', nowMs < roarUntil);
-    // The other powers, on a pack, when the fire is not nearly a beast's worth: a monster lifted and thrown, or a spell imbued.
-    if (nowMs > verbUntil) { setIntent('grab', false); setIntent('imbue', false); }
-    if (k.verbs !== 0 && !s.beastFormActive && !s.voidhandHeld && !s.imbueArmed && near >= 2 && s.ember < 85 && nowMs > nextVerb) {
-      const has = (id, cost) => s.unlockedTalents?.[id] > 0 && s.ember >= cost;
-      const verb = has('elemancer_imbue', 30) && rng() < 0.5 ? 'imbue' : has('voidhand_grasp', 25) ? 'grab' : null;
-      nextVerb = nowMs + (verb ? 6000 : 1000);
-      if (verb) { setIntent(verb, true); verbUntil = nowMs + 90; m[verb === 'grab' ? 'throws' : 'imbues'] += 1; throwAt = nowMs + 1000 + k.reactMs; }
-    }
-    if (s.voidhandHeld && nowMs > throwAt) { throwAt = nowMs + 800; s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); return 'throw'; }
-    if (s.imbueArmed && nowMs > nextCast && list[0]?.d < 16) { nextCast = nowMs + 700; s.performVerb?.(2); m.casts += 1; }
     if (!list.length) {
       if (home && !mind.stay) {
         const d = Math.hypot(home.x - p.x, home.z - p.z);

@@ -7,10 +7,9 @@ import { SNARE_HP_FRAC } from './soulbind.js';
 const HOSTILE_RANGE = 30;
 const NPC_RANGE = 24;
 
-// `snareHpFrac` is the share of health a hostile binds at (game/verbMods.js; Communion raises it), so the jade tell below
-// marks exactly the hostiles the snare would take.
+// The jade tell below marks exactly the hostiles the snare would take.
 // `name` is what the one shown is called in the player's language (render/Nametags.jsx).
-export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC, name = '') {
+export function nametagFor(entity, dist, name = '') {
   if (!entity) return { visible: false };
   const cfg = MOB_TYPES[entity.type] || {};
   const isPassive = entity.passive ?? cfg.passive;
@@ -26,6 +25,6 @@ export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC, name = '')
   // S2-B3-M4 snareable tell (ported from the deleted MobModel plane bar): a hostile weak enough to bind reads soulbind
   // jade -- an honest "bindable" cue + the danger ladder's last rung. Else a white->gold ramp.
   // An elite never binds (game/allegiance.js canBind), so it never wears the tell.
-  const color = hpFrac <= snareHpFrac && !entity.elite ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
+  const color = hpFrac <= SNARE_HP_FRAC && !entity.elite ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
   return { visible, text, showBar: true, color, hpFrac };
 }

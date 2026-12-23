@@ -136,13 +136,11 @@ export function spellForElement(element: Worn): SpellName | null {
  * edit can't silently un-wire it (the M4 silently-dead-param lesson, one layer up). The spark derives
  * from the LOCKED form element, NOT the live activeSpell: spell-switching mid-form (Digit1-4 is not
  * gated in-form) must not desync the spark from the body. Human (null element) -> the identity:
- * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'. `beastMult` (game/verbMods.js
- * beastMeleeMult, Apex Predator) scales a form's swing on top of its element's multiplier and never a human swing.
+ * dealt = rawDamage (already an int from solveMeleeDamage), sparkType 'physical'.
  */
-export function resolveFormMelee(rawDamage: number, element: Worn, beastMult = 1): { dealt: number; sparkType: DamageKind } {
-  const extra = getBeastForm(element) && Number.isFinite(beastMult) && beastMult > 0 ? beastMult : 1;
+export function resolveFormMelee(rawDamage: number, element: Worn): { dealt: number; sparkType: DamageKind } {
   return {
-    dealt: Math.round(rawDamage * formDamageMult(element) * extra),
+    dealt: Math.round(rawDamage * formDamageMult(element)),
     sparkType: spellForElement(element) || 'physical',
   };
 }

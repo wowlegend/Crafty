@@ -168,8 +168,8 @@ interface Filled {
   /** How far each giant weapon is tempered. */
   weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
-  /** Ranks taken, by talent (game/talentTree.js). */
-  unlockedTalents: Record<string, number>;
+  /** Whether they can bind monsters (arms/verbGifts.ts). */
+  binds: boolean;
   runeBook: RuneBook;
   wearRune?: (place: RunePlace, rune: Rune | null) => void;
   wearHeart?: (heart: Heart) => void;
@@ -340,7 +340,6 @@ interface Takes {
   removeFromInventory: [item: string, quantity?: number];
   consumeForPlacement: [block: string];
   transferItem: [chest: string, item: string, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
-  spendTalentPoint: [talent: string];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
   spendEmber: [ember: number];
