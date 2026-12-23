@@ -1731,8 +1731,9 @@ export const Player = ({ isWorldBuilt }) => {
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
     // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
+    // While a mission turns the view over (missions/tower/run.ts) the roll is its own.
     const roll = viewRoll(store.juiceIntensity ?? 1);
-    if (roll !== 0 || camera.rotation.z !== 0) {
+    if (!camera.userData.rolling && (roll !== 0 || camera.rotation.z !== 0)) {
       camera.rotation.z += (roll - camera.rotation.z) * (1 - Math.exp(-7 * delta));
       if (roll === 0 && Math.abs(camera.rotation.z) < 1e-3) camera.rotation.z = 0;
     }

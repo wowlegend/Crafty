@@ -69,6 +69,7 @@ export function applyFusion(world, a, b) {
 /**
  * The hybrid ally entity for `def` at `position` (a THREE.Vector3): the one a fusion births, and the one a loaded squad
  * rebuilds (game/squadRoster.js).
+ * @returns {import('../ecs/entity.ts').Ally}
  */
 export function hybridAlly(def, id, position, rotation = 0) {
   return {
