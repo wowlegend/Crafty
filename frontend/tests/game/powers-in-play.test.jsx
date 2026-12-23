@@ -24,7 +24,7 @@ const { GameMethods } = await import('../../src/GameMethods.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive } = await import('../../src/input/inputState.ts');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
-const { EVENTS, on } = await import('../../src/game/eventBus.ts');
+const { EVENTS, emit, on } = await import('../../src/game/eventBus.ts');
 const { stepSlides } = await import('../../src/game/mobSlide.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
@@ -393,4 +393,13 @@ it('the Journal\'s two feats of magic can be earned: a monster thrown from the h
   for (const n of [FIRE, STORM]) { press(n); release(n); run(600); }
   expect(verbs).toEqual(['grab', 'imbue']);
   off();
+});
+
+it('a reward worth several levels teaches everything they bring, and a save opened at a high level teaches nothing again', () => {
+  const said = () => S().addNotification.mock.calls.map(([key]) => key);
+  act(() => useGameStore.setState({ level: 1 }));
+  act(() => { useGameStore.setState({ level: 4 }); emit(EVENTS.levelUp, 4); });
+  expect(said()).toEqual(['notice.element.frost', 'notice.element.storm', 'notice.bind']);
+  act(() => { useGameStore.setState((s) => ({ level: 20, worldLoadedAt: s.worldLoadedAt + 1 })); emit(EVENTS.levelUp, 20); });
+  expect(said()).toHaveLength(3);
 });

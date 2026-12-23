@@ -9,11 +9,19 @@ import { CAST, type Cast } from './elements.ts';
 const SAID: Partial<Record<Cast, string>> = { frost: 'notice.element.frost', storm: 'notice.element.storm', void: 'notice.element.void' };
 
 export function giveLessons() {
-  return on(EVENTS.levelUp, (level) => {
-    const s = useGameStore.getState();
-    const el = CAST.find((e) => ELEMENT_AT[e] === level && SAID[e]);
-    if (el) s.addNotification?.(SAID[el]!, 'success', { vars: { key: String(CAST.indexOf(el) + 1) } });
-    if (level === VERB_LEVELS[0][0]) s.addNotification?.('notice.bind', 'success', { vars: { key: 'X' } });
-    if (s.runeBook.owed.length) s.addNotification?.('notice.rune', 'reward', { vars: { key: 'K' } });
-  });
+  let taught = useGameStore.getState().level, loaded = useGameStore.getState().worldLoadedAt;
+  const offs = [
+    // Another save's levels were learnt when it was played.
+    useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loaded || s.level < taught) { loaded = s.worldLoadedAt; taught = s.level; } }),
+    on(EVENTS.levelUp, (level) => {
+      const s = useGameStore.getState(), from = taught;
+      // A big reward is worth two levels at once, and is told as one.
+      const came = (at: number) => at > from && at <= level;
+      taught = level;
+      for (const el of CAST) if (SAID[el] && came(ELEMENT_AT[el])) s.addNotification?.(SAID[el], 'success', { vars: { key: String(CAST.indexOf(el) + 1) } });
+      if (came(VERB_LEVELS[0][0])) s.addNotification?.('notice.bind', 'success', { vars: { key: 'X' } });
+      if (s.runeBook.owed.length) s.addNotification?.('notice.rune', 'reward', { vars: { key: 'K' } });
+    }),
+  ];
+  return () => { for (const off of offs) off(); };
 }
