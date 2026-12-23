@@ -1,0 +1,7 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (34 s played in 9 s) {"weapon":"Militia Sword"} {"steps":1027,"swings":25,"casts":10,"dodges":3,"roars":3,"jumps":1,"metres":193}
+ok   first errand (2 s played in 0 s) {"level":4,"coins":74,"at":"12","left":16} {"steps":69,"metres":16}
+ok   mine and forge (10 s played in 2 s) {"stone":16,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":298,"jumps":1,"metres":54}
+ok   watchtower (7 s played in 1 s) {"metres":27,"steps":66,"health":230} {"steps":221,"metres":62}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.3 min
