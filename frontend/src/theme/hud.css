@@ -15,6 +15,10 @@
 /* !important: the HUD fades in with an inline opacity, and a mark on the compass says for itself that it is visible */
 :root:has(.menu-frame, .counter-frame, .victory, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge) { opacity: 0 !important; visibility: hidden; }
 
+/* A player who stands and only looks has the view to themselves (ui/useHush.ts): it goes slowly and is back at a touch. */
+.hud > :is(.way, .vitals, .belt, .purse, .minimap), .sight { transition: opacity 140ms ease-out; }
+.hud[data-hush] > :is(.way, .vitals, .belt, .purse, .minimap), :root:has(.hud[data-hush]) .sight { opacity: 0; transition: opacity 1400ms ease-in; }
+
 .halo { text-shadow: 0 0 1px rgb(var(--ui-ink)), 0 0 3px rgb(var(--ui-ink) / 0.95), 0 1px 5px rgb(var(--ui-ink) / 0.8); }
 .halo svg, svg.halo { filter: drop-shadow(0 0 1px rgb(var(--ui-ink))) drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.85)); }
 .num { font-family: theme('fontFamily.display'); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -262,6 +266,10 @@ button.sea-map.cut { position: absolute; }
 .keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
 .keys-card > span { display: flex; align-items: center; gap: 7px; }
 .keys-card .keycap { font-size: 14px; }
+/* A key that has been used folds away and the line closes up. */
+.keys-card > span { max-width: 14em; transition: opacity 300ms 350ms, max-width 350ms 600ms, margin 350ms 600ms; }
+.keys-card > [data-used] { opacity: 0; max-width: 0; margin-left: -20px; overflow: hidden; }
+[data-calm] .keys-card > span { transition: none; }
 
 /* ── The sight ── */
 .sight { position: absolute; left: 50%; top: 50%; z-index: 30; width: 26px; height: 26px; margin: -13px; pointer-events: none; }
