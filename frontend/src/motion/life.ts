@@ -39,7 +39,7 @@ const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
 const _w = new Float32Array(4), _r = new Float32Array(4), _b = new Float32Array(3);
-const _hq = new Float32Array(4), _root = new Float32Array(3), _pl = new Float32Array(3), _pr = new Float32Array(3), _ql = new Float32Array(4), _qr = new Float32Array(4), _v = new Float32Array(3), _rel = new Float32Array(3);
+const _hq = new Float32Array(4), _root = new Float32Array(3), _pl = new Float32Array(3), _pr = new Float32Array(3), _ql = new Float32Array(4), _qr = new Float32Array(4), _v = new Float32Array(3), _rel = new Float32Array(3), _qh = new Float32Array(4);
 const LEVEL = new Float32Array([0, 0, 0, 1]);
 
 interface Leg {
@@ -57,7 +57,7 @@ interface Leg {
 }
 
 /** An arm on the chest: where its joints' turns are, and the way from each to the next. */
-interface Arm { arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array }
+interface Arm { arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array; /** How far the hand gets. */ long: number }
 
 export class LivingBody extends BodyMotion {
   /** Where it faces: the turn to give its root. */
@@ -100,7 +100,10 @@ export class LivingBody extends BodyMotion {
     this.size = size;
     const ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from((root.getObjectByName(n)?.position ?? { toArray: () => [0, 0, 0] }).toArray() as number[]);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
-    const arm = (s: string): Arm => ({ arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: off(`arm_${s}`), toFore: off(`fore_${s}`), toHand: off(`hand_${s}`) });
+    const arm = (s: string): Arm => {
+      const toFore = off(`fore_${s}`), toHand = off(`hand_${s}`);
+      return { arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: off(`arm_${s}`), toFore, toHand, long: (Math.hypot(...toFore) + Math.hypot(...toHand)) * 0.99 };
+    };
     const l = arm('L'), r = arm('R');
     this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
     for (const s of LEGS) {
@@ -375,6 +378,15 @@ export class LivingBody extends BodyMotion {
     times(_qr, _ql, 0);
     // And so it is to where the right hand really is.
     hand(q, R, _pr, _w); hand(q, L, _pl, _ql);
+    // Out of the left arm's reach, both hands come in by what is missing.
+    _v.set(_pr); carry(_v, _w, _rel);
+    const x = L.at[0] - _v[0], y = L.at[1] - _v[1], z = L.at[2] - _v[2], far = Math.hypot(x, y, z), over = (far - L.long) / far * k;
+    if (over > 0) {
+      _pr[0] += x * over; _pr[1] += y * over; _pr[2] += z * over;
+      _qh.set(_w);
+      limb(q, R.arm, R.fore, R.hand, LEVEL, R.at, R.toFore, R.toHand, _pr, _qh);
+      hand(q, R, _pr, _w);
+    }
     carry(_pr, _w, _rel);
     times(_w, _qr, 0);
     const near = _w[0] * _ql[0] + _w[1] * _ql[1] + _w[2] * _ql[2] + _w[3] * _ql[3] < 0 ? -1 : 1;
