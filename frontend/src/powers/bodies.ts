@@ -5,6 +5,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -25,8 +26,8 @@ interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; u
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 
-/** Whether it can leave the ground: not a guardian's body, or a captain. */
-const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && !e.dyingUntil;
+/** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift is built to have them thrown about. */
+const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift') && !e.dyingUntil;
 /** And whether it can be taken hold of here: not one another browser runs. */
 export const canLift = (e: Mob) => light(e) && !e.remote;
 
@@ -55,6 +56,13 @@ export function grip(e: Mob) {
   e.liftedUntil = worldNow() + 60000;
   return true;
 }
+const asked = new WeakMap<Mob, number>();
+/** For one another browser runs: it is asked for, and can be gripped once it is here. Whether it may come. */
+export function asks(e: Mob) {
+  if (!e.remote || !light(e) || !net.takes) return false;
+  if (worldNow() - (asked.get(e) ?? -Infinity) > 600) { asked.set(e, worldNow()); net.takes(e); }
+  return true;
+}
 export function heldAt(e: Mob, x: number, y: number, z: number, k: number) {
   const l = loose.get(e);
   if (!l?.inHand) return false;
@@ -62,6 +70,14 @@ export function heldAt(e: Mob, x: number, y: number, z: number, k: number) {
   e.position.y += (y - e.position.y) * k;
   e.position.z += (z - e.position.z) * k;
   return true;
+}
+
+/** The hand opens: it comes down where it is. */
+export function putDown(e: Mob) {
+  const l = loose.get(e);
+  if (!l?.inHand) return;
+  l.inHand = false;
+  l.until = worldNow();
 }
 
 /** Push a hanging one: it drifts. */
@@ -141,6 +157,7 @@ export function stepBodies(dt: number, w: World) {
   const now = worldNow();
   for (const l of [...loose.values()]) {
     const { e } = l;
+    if (e.remote) { loose.delete(e); e.gripped = false; continue; } // another browser runs it now, and says how it hangs
     if (e.dyingUntil || !mobsQuery.entities.includes(e)) { letGo(l); continue; }
     e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + 300);
     e.snapSync = true;
@@ -165,6 +182,8 @@ export function stepBodies(dt: number, w: World) {
       continue;
     }
     l.vy -= 9 * dt;
+    // A house or a tower is not ground, and stops it all the same.
+    if ((GameMethods.wallBetween?.(e.position, { x: e.position.x + l.vx * dt, y: e.position.y + l.vy * dt, z: e.position.z + l.vz * dt }) ?? null) !== null) { land(l, w, true); continue; }
     const steps = Math.max(1, Math.ceil((Math.hypot(l.vx, l.vy, l.vz) * dt) / 0.6));
     for (let i = 0; i < steps && loose.has(e); i++) {
       const nx = e.position.x + (l.vx * dt) / steps, nz = e.position.z + (l.vz * dt) / steps;

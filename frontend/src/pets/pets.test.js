@@ -3,6 +3,8 @@ import { checkName, NAME_IDEAS } from './names.ts';
 import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
 import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
 import { pet, resetPet, stepPet } from './petBrain.ts';
+import { PerspectiveCamera } from 'three';
+import { fightLook } from '../fight/fightView.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.js';
 import { floorInColumn } from '../game/mobFloor.js';
@@ -148,6 +150,21 @@ describe('keeping up with its player', () => {
     live(5, () => ({ x: 4, y: 2, z: 0 }));
     expect(pet.y).toBeCloseTo(2, 1);
     expect(Math.hypot(pet.x - 4, pet.z)).toBeLessThan(8);
+  });
+
+  it('full-grown, it runs and halts at the side of a player seen from behind, out of the picture\'s own eye', () => {
+    fightLook.out = 1;
+    try {
+      const gameCamera = new PerspectiveCamera();
+      gameCamera.rotation.set(0, Math.PI / 2, 0, 'YXZ'); // they look, and run, along -x
+      start({ pup: { ...newPup(), stage: 3 }, gameCamera });
+      live(1, () => ({ x: 0, y: 20, z: 0 }));
+      const beside = []; // how far off the line behind them, once it has caught up
+      live(4, (t) => { if (t > 2) beside.push(Math.abs(pet.z)); return { x: -9 * t, y: 20, z: 0 }; });
+      live(3, () => { beside.push(Math.abs(pet.z)); return { x: -36, y: 20, z: 0 }; });
+      expect(Math.min(...beside)).toBeGreaterThan(1.6);
+      expect(Math.hypot(pet.x + 36, pet.z)).toBeLessThan(3.5);
+    } finally { fightLook.out = 0; }
   });
 
   it('a rider who dies is out of the saddle whether or not the mount was ever drawn', () => {

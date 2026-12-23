@@ -1,0 +1,58 @@
+// kind.ts: what a kind of statue's secret is made of, and what they all share (secrets.ts gives it).
+import type { Cast } from '../../powers/elements.ts';
+import type { Line, Vars } from '../../i18n/i18n.ts';
+import type { VoiceName } from '../../audio/voiceNames.ts';
+import type { Flat, Point } from '../../types/place.ts';
+import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
+import type { Statue } from './statues.ts';
+
+/** A secret's record is a count: how many of its steps are done. From OPEN on it is out: OPEN gave a rune, OPEN + 1 coins. */
+export const OPEN = 4;
+/** A saved count, made safe. */
+export const foundOf = (raw: unknown): number => (Number.isInteger(raw) && (raw as number) >= 0 ? Math.min(raw as number, OPEN + 1) : 0);
+
+export interface Shared {
+  found(key: string): number;
+  /** Milliseconds since this browser saw the count of `key` last move; a very long time for one it loaded so. */
+  since(key: string): number;
+  /** The leader moves the count. */
+  move(key: string, n: number): void;
+  /** Ask the leader to: `step` says which of the kind's own steps. */
+  ask(s: Statue, step?: string): boolean;
+  /** The count a secret of this kind ends at: the first of its kind a world gives up holds a rune, those after it coins. */
+  last(kind: LandmarkKind): number;
+  away(p: Flat, q: Flat): number;
+  say(key: Line, vars?: Vars): void;
+  sound(name: VoiceName, at: Point, rate?: number, reach?: number): void;
+  /** Once until another world is loaded: true the first time it is asked of `what`. */
+  once(what: string): boolean;
+  /** `then` in `ms` of the world's clock. */
+  later(ms: number, then: () => void): void;
+  /** Dark enough for what wakes at night. */
+  night(): boolean;
+}
+
+export interface Kind {
+  readonly kind: LandmarkKind;
+  /** Four times a second for each in sight of this player. */
+  tick(s: Statue, away: number): void;
+  /** The same on the leader, for each with any player near it. */
+  lead?(s: Statue): void;
+  /** Its count moved; `here` is whether this player is about to see it. */
+  changed(s: Statue, n: number, here: boolean): void;
+  /** A player at `by` asked for `step`: the count it goes to, or null for no. */
+  asked(s: Statue, n: number, by: Flat, step: string | undefined): number | null;
+  /** How long after its secret is out the prize is given, ms. */
+  readonly prizeIn?: number;
+  readonly prize: { readonly rune: Line; readonly coins: Line };
+  use?(s: Statue): boolean;
+  offer?(s: Statue): Line | null;
+  /** This player cast `el` from `from` along `dir`. */
+  cast?(s: Statue, el: Cast, from: Point, dir: Point): void;
+}
+
+/** A place in a statue's own frame (x right, z front), in the world. */
+export function fromStatue({ x, z, yaw }: Statue, at: Flat): Flat {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return { x: x + at.x * c + at.z * s, z: z - at.x * s + at.z * c };
+}

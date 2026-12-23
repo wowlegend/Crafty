@@ -120,7 +120,7 @@ interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: 
 
 export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, onReady }: Props) => {
   const inst = useMemo(() => {
-    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; far?: boolean; unseen: number }; // finished below
+    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
     i.unseen = 0;
@@ -139,6 +139,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
+    if (!i.body.geometry.boundingBox) i.body.geometry.computeBoundingBox();
+    i.box = i.body.geometry.boundingBox!;
     if (entity) showsAs(entity, i.root, () => i.recorded?.body.clip?.name ?? null);
     return i;
   }, [gltf, motion, entity]);
@@ -163,8 +165,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
-    // One who stands in the picture's own eye, behind the hero, is not drawn.
-    if (built) root.visible = !(fightLook.out > 0.5 && far < 1.25);
+    // One whose body the picture's own eye stands in, behind the hero, is not drawn.
+    if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;

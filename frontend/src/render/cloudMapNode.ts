@@ -7,6 +7,7 @@ import { NodeMaterial, QuadMesh, type WebGPURenderer } from 'three/webgpu';
 import type { Tier } from './tierGovernor.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
+import { onGraphicsBack } from './graphicsBack.ts';
 import { WIND_DIR } from './wind.ts';
 import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
 
@@ -245,7 +246,10 @@ export class CloudMap {
   slideOld = uniform(new THREE.Vector3());
   slideNew = uniform(new THREE.Vector3());
   eyeY = uniform(60);
-  constructor() { this.blank.needsUpdate = true; }
+  constructor() {
+    this.blank.needsUpdate = true;
+    onGraphicsBack(() => { this.fresh = true; this.marching = false; });
+  }
 
   setTier(name: Tier) {
     const t = CLOUD_TIERS[name] ?? CLOUD_TIERS.med;
