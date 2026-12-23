@@ -12,7 +12,7 @@
  *   options: --pages 3 (browsers side by side)  --step 33 (ms of game time a step)  --level N --weapon "Iron Sword"
  *            --form fire|ice|lightning|arcane (a duel fought as that beast)
  *            --bot '{"cast":0}' (change the skill's numbers: _bot.js SKILLS)  --seconds N  --json out.json
- *            --url http://... (a server already up)  --quiet (the medians only)
+ *            --query '&fight' (the game behind a flag)  --url http://... (a server already up)  --quiet (the medians only)
  *
  * It prints one line a run and the medians, and exits 1 when the page threw. A run replays closely from its seed, not to
  * the frame. The numbers say what a player of that skill met. The bot knows where everything is and never stops to look
@@ -39,7 +39,7 @@ async function openGame(browser, url, { seed = 1, fresh = false } = {}) {
     window.__e2eLean = 'blind';
     if (!f) localStorage.setItem('crafty_onboarded', '1');
   }, fresh);
-  await page.goto(`${url}/?renderer=webgl&seed=${seed}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${url}/?renderer=webgl&seed=${seed}${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'low'));
   // The play clock starts here: the ground under the spawn, then the player standing on it.

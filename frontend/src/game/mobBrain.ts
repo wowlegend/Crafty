@@ -126,7 +126,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
   for (const k of minds) {
     if (!k.m.isAggro) continue;
     let ring = rings.get(k.foe.id);
-    if (!ring) rings.set(k.foe.id, (ring = new Ring(turns)));
+    if (!ring) rings.set(k.foe.id, (ring = new Ring(k.foe.low ? Math.max(1, turns - 1) : turns)));
     ring.round.push(k);
     const pool = poolIn(k);
     if (!pool) continue;
