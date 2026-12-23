@@ -1,0 +1,11 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (32 s played in 10 s) {"weapon":"Mason's Maul"} {"steps":969,"swings":21,"casts":8,"dodges":4,"roars":2,"jumps":4,"metres":130}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":65,"at":"10","left":17} {"steps":46,"metres":12}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":296,"metres":54}
+ok   powers (178 s played in 31 s) {"casts":4,"lit":1,"blows":1,"grown":1,"greats":1,"burst":1} {"steps":5399,"swings":2,"casts":6,"dodges":1,"metres":39}
+STOP watchtower (42 s played in 11 s) {} {"steps":1266,"swings":14,"casts":8,"dodges":9,"roars":2,"jumps":15,"falls":1,"metres":176}
+       314s fell: {"at":[-7.3,53,12.7],"health":"0/265","alive":false,"level":5,"coins":175,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.4 m","zombie 2.5 m","zombie 3.3 m","zombie 3.5 m"],"panel":[]}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-6.4,52.9,11.3],"health":"265/265","alive":true,"level":5,"coins":175,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.1 m","zombie 3.5 m","zombie 3.5 m","emberhusk 3.8 m"],"panel":[]}
+ok   watchtower (25 s played in 10 s) {"metres":19,"steps":61,"health":265} {"steps":755,"swings":14,"casts":5,"dodges":10,"jumps":5,"metres":135}
+
+robot (keys): 6 of 6 legs, 4 min of play in 1.0 min, "watchtower" at the second try
