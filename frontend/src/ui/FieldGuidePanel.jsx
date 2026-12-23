@@ -116,7 +116,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
   return (
     <Modal
       testId="field-guide-panel"
-      label="Field Guide"
+      label={t('panel.tab.creatures')}
       className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in"
       onClose={onClose}
     >

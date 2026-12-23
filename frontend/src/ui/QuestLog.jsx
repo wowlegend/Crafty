@@ -15,7 +15,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
     return (
         <Modal
             testId="quest-log-panel"
-            label="Quest Log"
+            label={t('panel.questLog')}
             className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in"
             onClose={onClose}
         >

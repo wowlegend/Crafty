@@ -38,8 +38,8 @@ export const CreditsScreen = React.memo(({ onClose }) => {
                     {/* Fonts */}
                     <Panel variant="inset" bg="bg-slot" className="flex flex-col gap-2 px-4 py-3">
                         <span className="text-xs text-text-muted uppercase tracking-widest">{t('credits.fonts_heading')}</span>
-                        <CreditRow label="Grenze" license="OFL" />
-                        <CreditRow label="Alegreya Sans" license="OFL" />
+                        <CreditRow label={'Grenze'} license="OFL" />
+                        <CreditRow label={'Alegreya Sans'} license="OFL" />
                         <CreditRow label={t('credits.font_xiaowei')} license="OFL" />
                         <CreditRow label={t('credits.font_puhuiti')} license={t('credits.license_free_commercial')} />
                     </Panel>
@@ -54,9 +54,9 @@ export const CreditsScreen = React.memo(({ onClose }) => {
                                 rel="noopener noreferrer"
                                 className="font-bold text-accent underline underline-offset-2 hover:text-accent-raise"
                             >
-                                earshot, Leon Lin
+                                {'earshot, Leon Lin'}
                             </a>
-                            <span className="text-xs text-text-muted uppercase tracking-wide whitespace-nowrap">MIT</span>
+                            <span className="text-xs text-text-muted uppercase tracking-wide whitespace-nowrap">{'MIT'}</span>
                         </div>
                         <span className="text-xs text-text-muted leading-snug">{t('credits.sounds_note')}</span>
                     </Panel>

@@ -120,6 +120,7 @@ export const ZH_STRINGS = {
   'ui.off': '关',
   'ui.respawn': '重生',
   'ui.keepExploring': '继续探索',
+  'overlay.died': '你倒下了', 'overlay.victory': '胜利', 'run.level': '等级', 'run.nights': '熬过的夜晚',
   'overlay.deathLine': '边境又带走了一位旅人。',
   'overlay.victoryLine': '凋敝之心已被粉碎，这片边境属于你了。',
   'panel.questLog': '任务日志',

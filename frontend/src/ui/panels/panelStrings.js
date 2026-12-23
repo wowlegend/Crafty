@@ -20,6 +20,37 @@ mergeStrings({
     'inspect.compared': 'Compared with the {item} you wear',
     'panel.slotsUsed': '{n} slots',
 
+    'panel.showStats': 'Show Stats (F3)',
+    'panel.howToPlay': 'How to Play',
+    'panel.manageWorlds': 'Manage Worlds',
+    'panel.resume': 'Resume Game',
+
+    'tool.single': 'Single Block', 'tool.single.desc': 'Place one block at a time',
+    'tool.wall': 'Wall Builder', 'tool.wall.desc': 'Build {n}-high walls',
+    'tool.floor': 'Floor Builder', 'tool.floor.desc': 'Create {n}x{n} floors',
+    'tool.cube': 'Cube Builder', 'tool.cube.desc': 'Build {n}x{n}x{n} cubes',
+    'tool.delete': 'Delete Tool', 'tool.delete.desc': 'Remove the blocks you placed, {n}x{n}x{n}',
+
+    'talent.locked': 'Locked',
+    'talent.prereq': 'Prerequisite: {name}',
+    'talent.rank': 'Rank {n}/{max}',
+
+    'feats.unlocked': '{n} / {total} unlocked',
+    'feats.feats': 'Feats', 'feats.milestones': 'Milestones', 'feats.stats': 'Stats',
+    'feats.kills': 'Kills', 'feats.chests': 'Chests', 'feats.built': 'Built', 'feats.mined': 'Mined', 'feats.deaths': 'Deaths',
+
+    'trade.merchant': 'Villager Merchant',
+    'trade.coins': 'Coins',
+    'trade.coinsTo': 'Coins to {item}',
+    'trade.cost': 'Cost: {cost} coins (Have: {have})',
+    'trade.trade': 'Trade',
+    'trade.short': 'Not enough coins: it costs {cost}.',
+    'trade.bought': 'Bought {n} {item} for {cost} coins!',
+
+    'chest.title': 'Chest',
+    'chest.moveIn': 'Put one {item} in the chest ({n} in your backpack)',
+    'chest.moveOut': 'Take one {item} to your backpack ({n} in the chest)',
+
     'ui.cancel': 'Cancel',
     'world.manager': 'World Manager',
     'world.save': 'Save Current World',
@@ -58,6 +89,37 @@ mergeStrings({
     'inspect.item': '物品',
     'inspect.compared': '与身上的 {item} 对比',
     'panel.slotsUsed': '{n} 格',
+
+    'panel.showStats': '显示性能数据（F3）',
+    'panel.howToPlay': '玩法提示',
+    'panel.manageWorlds': '管理世界',
+    'panel.resume': '继续游戏',
+
+    'tool.single': '单个方块', 'tool.single.desc': '一次放置一块',
+    'tool.wall': '建墙', 'tool.wall.desc': '建造 {n} 格高的墙',
+    'tool.floor': '铺地', 'tool.floor.desc': '铺设 {n}x{n} 的地面',
+    'tool.cube': '立方体', 'tool.cube.desc': '建造 {n}x{n}x{n} 的立方体',
+    'tool.delete': '拆除工具', 'tool.delete.desc': '拆除你放置的方块，{n}x{n}x{n}',
+
+    'talent.locked': '未解锁',
+    'talent.prereq': '前置天赋：{name}',
+    'talent.rank': '等级 {n}/{max}',
+
+    'feats.unlocked': '已解锁 {n} / {total}',
+    'feats.feats': '壮举', 'feats.milestones': '里程碑', 'feats.stats': '统计',
+    'feats.kills': '击败', 'feats.chests': '宝箱', 'feats.built': '建造', 'feats.mined': '挖掘', 'feats.deaths': '倒下',
+
+    'trade.merchant': '村民商人',
+    'trade.coins': '金币',
+    'trade.coinsTo': '用金币换 {item}',
+    'trade.cost': '花费 {cost} 金币（持有 {have}）',
+    'trade.trade': '交易',
+    'trade.short': '金币不够：需要 {cost}。',
+    'trade.bought': '花 {cost} 金币买下了 {n} 个 {item}！',
+
+    'chest.title': '箱子',
+    'chest.moveIn': '把一个 {item} 放进箱子（背包里有 {n} 个）',
+    'chest.moveOut': '取一个 {item} 到背包（箱子里有 {n} 个）',
 
     'ui.cancel': '取消',
     'world.manager': '世界管理',

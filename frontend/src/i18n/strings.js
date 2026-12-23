@@ -160,6 +160,7 @@ export const STRINGS = {
     // Death / victory overlays (GameSystems) and the quest log.
     'ui.respawn': 'Respawn',
     'ui.keepExploring': 'Keep exploring',
+    'overlay.died': 'YOU DIED', 'overlay.victory': 'VICTORY', 'run.level': 'Level', 'run.nights': 'Nights survived',
     'overlay.deathLine': 'The frontier claims another wanderer.',
     'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
     'panel.questLog': 'Quest Log',

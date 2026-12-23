@@ -29,7 +29,7 @@ const presses = [];
 
 async function setShowStats(on) {
   fireEvent.click(screen.getByTestId('hud-settings'));
-  const row = await screen.findByText('Show Stats (F3)');
+  const row = await screen.findByText(/^Show Stats/);
   const toggle = within(row.parentElement).getByRole('button');
   if ((seen.showStats === true) !== on) fireEvent.click(toggle);
   const closes = screen.getAllByRole('button', { name: 'Close' });
