@@ -29,14 +29,14 @@ export interface Move {
   /** A dash's or a hop's metres a second; a lob's time in the air is `air`. */
   speed?: number;
   air?: number;
-  /** A dash runs this far past the player, and a lob's fire burns this long. */
+  /** A dash runs this far past the player, or stops short of them where it is less than nothing; a lob's fire burns this long. */
   past?: number;
   burnMs?: number;
   /** How high a leap goes. */
   lift?: number;
   /** Aimed when the tell begins, with a lane on the ground to say where: for what is too big to dodge late. */
   lane?: boolean;
-  /** How much of the player's own motion it aims ahead by, 0 to 1. */
+  /** How much of the player's own motion, through the tell and the flight, it aims ahead by, 0 to 1. */
   lead?: number;
   weight?: number;
   /** A second blow that may follow at once, and how often. */
@@ -60,9 +60,9 @@ export interface Kind {
 const HUSK: Kind = {
   pool: 'melee', hold: 3.6, sway: 0.35, run: 3.1, near: 1.5,
   moves: {
-    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 540, rest: 520, cool: 800, weight: 3, then: ['swing', 0.4] },
-    slam: { how: 'swing', from: 0, to: 2.2, reach: 2.9, windup: 880, rest: 800, cool: 800, again: 5000, hurt: 1.7, weight: 1.4 },
-    lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.15, speed: 13, past: 0.6, windup: 700, rest: 850, cool: 1000, again: 3200, hurt: 1.2, lead: 0.4, weight: 4 },
+    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 540, rest: 480, cool: 600, weight: 3, then: ['swing', 0.4] },
+    slam: { how: 'swing', from: 0, to: 2.2, reach: 2.9, windup: 880, rest: 800, cool: 600, again: 4500, hurt: 1.7, weight: 1.4 },
+    lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.2, speed: 13, past: -0.5, windup: 700, rest: 800, cool: 700, again: 2600, hurt: 1.2, lead: 0.5, weight: 4 },
   },
 };
 
@@ -73,7 +73,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   emberhusk: {
     pool: 'melee', hold: 6.5, sway: 0.3, run: 2.8, near: 1.5,
     moves: {
-      lob: { how: 'lob', from: 4.5, to: 15, reach: 2.3, air: 950, burnMs: 3200, windup: 700, rest: 500, cool: 1200, again: 5200, lead: 0.5, weight: 3 },
+      lob: { how: 'lob', from: 4.5, to: 15, reach: 2.3, air: 950, burnMs: 3200, windup: 700, rest: 500, cool: 1200, again: 5200, lead: 0.4, weight: 3 },
       swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 460, rest: 420, cool: 900, then: ['swing', 0.55] },
     },
   },
@@ -82,7 +82,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   skeleton: {
     pool: 'ranged', hold: 10, sway: 0.4, run: 2.6, near: 1.7,
     moves: {
-      shoot: { how: 'shoot', from: 0, to: 17, windup: 680, rest: 260, cool: 1000, lead: 0.7 },
+      shoot: { how: 'shoot', from: 0, to: 17, windup: 680, rest: 260, cool: 1000, lead: 0.55 },
       hop: { how: 'hop', from: 0, to: 3.8, speed: 15, past: 6, lift: 0.7, windup: 130, rest: 120, cool: 150, again: 4200, weight: 6 },
     },
   },
@@ -91,7 +91,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   spider: {
     pool: 'melee', hold: 6, sway: 0.8, run: 3, near: 2,
     moves: {
-      leap: { how: 'dash', from: 3, to: 8, reach: 1.25, speed: 15, past: 0.2, lift: 1.5, windup: 480, rest: 420, cool: 1100, hurt: 1.3, lead: 0.5, weight: 3 },
+      leap: { how: 'dash', from: 3, to: 8, reach: 1.25, speed: 15, past: -0.4, lift: 1.5, windup: 480, rest: 420, cool: 1100, hurt: 1.3, lead: 0.5, weight: 3 },
       bite: { how: 'swing', from: 0, to: 2, reach: 2.3, windup: 340, rest: 260, cool: 700 },
     },
   },
@@ -109,7 +109,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   duskhound: {
     pool: 'melee', hold: 7, sway: 1.15, run: 3.3, near: 1.9,
     moves: {
-      rush: { how: 'dash', from: 3.6, to: 9.5, reach: 1.15, speed: 19, past: 5, windup: 430, rest: 260, cool: 1100, lead: 0.55, weight: 3 },
+      rush: { how: 'dash', from: 3.6, to: 9.5, reach: 1.15, speed: 19, past: 5, windup: 430, rest: 260, cool: 1100, lead: 0.45, weight: 3 },
       bite: { how: 'swing', from: 0, to: 2.1, reach: 2.5, windup: 330, rest: 300, cool: 700 },
     },
   },

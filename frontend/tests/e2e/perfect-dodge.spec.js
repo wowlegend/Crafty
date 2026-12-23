@@ -140,8 +140,12 @@ test.describe('perfect dodge', () => {
     const w0 = call('worldNow'), trace = [], r0 = performance.now();
     const staggerEnd = after?.staggerUntil || 0;
     const landed = () => strikes.some((x) => x.took > 0);
+    // A roll carries the player out of a swing's reach, and a swing only lands on who is there: for the control the player
+    // is put back where they stood, so that what decides is the stagger.
+    const body = store.getState().playerRigidBodyRef?.current, stood = body?.translation();
+    const stay = () => { if (phase === 'early' && stood) body.setTranslation(stood, true); };
     while (performance.now() - r0 < 20000 && (phase === 'perfect' ? call('worldNow') < staggerEnd : !landed())) {
-      await frame(); sample();
+      await frame(); sample(); stay();
       const m = zombie(), c = window.__threeCamera.position, t = call('worldNow');
       if (trace.length < 24) trace.push(m ? [Math.round(t - w0), Math.round(m.windupUntil ? m.windupUntil - t : 0), +Math.hypot(m.x - c.x, m.z - c.z).toFixed(1), store.getState().playerHealth] : 'gone');
     }
@@ -196,8 +200,7 @@ test.describe('perfect dodge', () => {
     expect(r.armed, `Shift did not arm the dodge — ${JSON.stringify(r)}`).toBe(true);
     expect(r.consumed, `the controller never consumed the Shift press — ${JSON.stringify(r)}`).toBe(true);
     expect(r.staggeredAtPress, `an EARLY press (${r.dueAtPress.toFixed(0)} ms of windup left) staggered the zombie`).toBe(false);
-    // PRESENCE CONTROL for the perfect case's "its strike never lands": unstaggered, under the same freeze (which
-    // holds the player's roll too, so distance cannot be why a strike misses), the same strike DOES land.
+    // PRESENCE CONTROL for the perfect case's "its strike never lands": unstaggered, with the player kept in its reach, it DOES.
     expect(r.landed, `the unstaggered strike never landed either — "the strike never lands" above proves nothing: ${JSON.stringify(r)}`).toBe(true);
   });
 });
