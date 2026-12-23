@@ -114,7 +114,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
-  const ally = !!entity?.isAlly;
+  const ally = !!(entity?.isAlly || entity?.isCompanion);
   return (
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>
