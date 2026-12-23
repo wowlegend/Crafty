@@ -87,7 +87,7 @@ function step() {
       const among = near(c, k.r);
       const e = among[Math.floor(Math.random() * among.length)];
       const to = e?.position ?? { x: c.x + (Math.random() - 0.5) * k.r, y: c.y, z: c.z + (Math.random() - 0.5) * k.r };
-      if (!e) rings({ x: to.x, y: to.y + 1, z: to.z });
+      if (!e && own) rings({ x: to.x, y: to.y + 1, z: to.z });
       show('bolt', 260, { x: to.x + (Math.random() - 0.5) * 3, y: c.y + 13, z: to.z + (Math.random() - 0.5) * 3, tx: to.x, ty: to.y + 0.3, tz: to.z, wide: 0.17, seed: Math.random() });
       const blow = Math.round(playerBlow(s) * k.mult);
       if (!own) { /* their page's */ } else if (e) { GameMethods.damageMob?.(e.id, blow, 'lightning', 'player-dot', false); if (e.health > 0) stagger(e, 350); }
@@ -105,7 +105,7 @@ function step() {
     if (age < k.ms) continue;
     sky.splice(i, 1);
     // It comes from over the tallest thing there, and lands on that.
-    ringsRound(c, c.kind === 'resonant' ? CATACLYSMS.resonant.burstR : k.r * 0.7, 12, GREAT);
+    if (own) ringsRound(c, c.kind === 'resonant' ? CATACLYSMS.resonant.burstR : k.r * 0.7, 12, GREAT);
     if (c.kind === 'burning') {
       s.triggerGPUSparks?.(new THREE.Vector3(c.x, c.y + 0.6, c.z), '#FF8A3A', 140, 'fireball');
       sound('slam', c, 0.6);

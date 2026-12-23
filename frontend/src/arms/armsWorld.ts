@@ -52,8 +52,8 @@ interface Looks {
   burst: { seed: number };
   bolt: { tx: number; ty: number; tz: number; seed: number; wide?: number };
   nova: { r: number };
-  /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust). */
-  quake: Ring & { seed: number; bare?: boolean };
+  /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust, and with `hot` the fire in them). */
+  quake: Ring & { seed: number; bare?: boolean; hot?: boolean };
   whirl: Ring;
   flash: Ring;
   gust: Ring & Way;
