@@ -3,6 +3,7 @@ import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub, outpostDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { seedClimate } from './climate.js';
 import { onLandmarkGround, landmarkFloors } from './landmarkGround.js';
+import { villageBare } from './villageWays.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { pickBiome, BIOME_ID, BIOME_TINT } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
@@ -311,6 +312,9 @@ const CAVE_UNDER = 1;
 function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
   const grass = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   for (let i = 0; i < grass.length; i++) grass[i] = topCodes[i] === GRASS_CODE ? 1 : 0;
+  for (let i = 0; i < grass.length; i++) {
+    if (grass[i] && villageBare(cx * CHUNK_SIZE + (i % CHUNK_SIZE) + 0.5, cz * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE) + 0.5)) grass[i] = 0;
+  }
   for (const f of landmarkFloors(cx, cz)) {
     for (let i = 0; i < grass.length; i++) {
       if (Math.hypot(cx * CHUNK_SIZE + (i % CHUNK_SIZE) + 0.5 - f.x, cz * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE) + 0.5 - f.z) < f.r) grass[i] = 0;

@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, attribute, varying, uniform, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, dot, mix, max, clamp, smoothstep, abs, length, normalize,
-  positionGeometry, positionLocal, positionViewDirection, normalView, modelWorldMatrix, cameraViewMatrix, cameraProjectionMatrix, time,
+  positionGeometry, positionLocal, positionViewDirection, cameraPosition, normalView, modelWorldMatrix, cameraViewMatrix, cameraProjectionMatrix, time,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.js';
@@ -9,7 +9,8 @@ import { windAt } from './windNode.js';
 import { hearthGlowRef } from './hearthGlow.js';
 
 // The Hearth's fire (WebGPU only; render/webgpuRenderer.js installs it): a flame that is a painted shape, not a spray of
-// sprites, the embers that leave it, and the smoke of every chimney in the village, which is how home is seen from far off.
+// sprites, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
+// far off, and the landmarks' lights on the skyline (render/LandmarkModels.jsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 const sunY = uniform(1).onFrameUpdate(() => sunDirRef.current.y);
@@ -120,4 +121,33 @@ function emberMaterial() {
   return m;
 }
 
-export const hearthFireNodes = Object.freeze({ flame: flameMaterial, smoke: smokeMaterial, embers: emberMaterial });
+/**
+ * The landmarks' lights from afar: `aBase` the light (world, vec3), `aPuff` (colour rgb, how bright by day). By night each
+ * burns at the same size in the eye however far off, so the skyline has lamps on it to walk to; near by, the model's own
+ * glow takes over and this fades.
+ */
+function starMaterial() {
+  const base = attribute('aBase', 'vec3');
+  const tint = attribute('aPuff', 'vec4');
+  const away = length(base.sub(cameraPosition));
+  const dark = float(1).sub(smoothstep(-0.06, 0.14, sunY));
+  const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  // Stood a little toward the eye, so the stone that holds a light does not hide it.
+  const front = base.add(normalize(cameraPosition.sub(base)).mul(14));
+  const pulse = sin(time.mul(0.9).add(base.x.mul(0.37))).mul(0.08).add(1);
+  m.vertexNode = billboard(front, away.mul(0.05).mul(pulse), float(0));
+  const vTint = varying(tint.xyz, 'vStarTint');
+  const vOn = varying(max(dark, tint.w).mul(smoothstep(90, 260, away)).mul(float(1).sub(smoothstep(2000, 2400, away))), 'vStarOn');
+  const q = uv().sub(0.5).mul(2);
+  const d = length(q);
+  const core = float(1).sub(smoothstep(0.03, 0.12, d));
+  const halo = max(float(1).sub(d), 0).pow(3).mul(0.32);
+  // Four faint rays, as a lamp has through wet lashes.
+  const rays = max(float(1).sub(abs(q.x.mul(q.y)).mul(90)), 0).mul(max(float(1).sub(d), 0).pow(2)).mul(0.22);
+  m.colorNode = vec4(mix(vTint, vec3(1), core.mul(0.6)).mul(core.mul(3).add(halo).add(rays)), 1);
+  m.opacityNode = vOn;
+  m.name = 'landmark lights (node)';
+  return m;
+}
+
+export const hearthFireNodes = Object.freeze({ flame: flameMaterial, smoke: smokeMaterial, embers: emberMaterial, star: starMaterial });

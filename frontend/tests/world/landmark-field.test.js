@@ -138,8 +138,10 @@ describe('what stands there', () => {
       if (near || surfaceBlockAt(s.worldX, s.worldZ).groundY < 34) continue;
       const r = isGreatLandmark(s) ? 18 : 6;
       const y = landmarkStanding(s).y;
+
       for (let a = 0; a < 8; a++) {
         const g = surfaceBlockAt(s.worldX + r * Math.cos((a * Math.PI) / 4), s.worldZ + r * Math.sin((a * Math.PI) / 4));
+        if (g.river.strength > 0) continue; // a river keeps its banks: the ground is not levelled there
         expect(Math.abs(g.groundY + 0.5 - y), `${keyOf(s)} ${landmarkStanding(s).kind}, ${r} m out`).toBeLessThan(0.6);
       }
       checked++;

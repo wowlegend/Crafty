@@ -11,15 +11,16 @@ export const GREAT_CELL = 48;
 /** A landmark stands on land at least this high: below it the tower would rise out of the seabed or the beach. */
 export const LANDMARK_MIN_SURFACE_Y = 32;
 /** Metres of level ground round a landmark's middle, and metres over which it eases to the land's own height. */
-export const LANDMARK_PAD = Object.freeze({ small: { flat: 7.5, blend: 9 }, great: { flat: 22, blend: 24 }, lair: { flat: 40, blend: 34 } });
+export const LANDMARK_PAD = Object.freeze({ small: { flat: 7.5, blend: 9 }, great: { flat: 27, blend: 34 }, lair: { flat: 40, blend: 34 } });
 /** Within this of the Blight Heart no other landmark stands: its ring of glass is there. */
 export const LAIR_CLEAR_M = 78;
+const RIVER_BANK_M = 14;
 const REACH_CHUNKS = Math.ceil((LANDMARK_PAD.great.flat + LANDMARK_PAD.great.blend + CHUNK) / CHUNK);
 
 const worlds = new WeakMap();
 
 /**
- * The baseHeight of `column` ({ baseHeight, continent, n }) at (x, z), eased toward each landmark's own ground near it.
+ * The baseHeight of `column` ({ baseHeight, continent, n, river }) at (x, z), eased toward each landmark's own ground near it.
  * `raw(x, z)` answers a column without this easing; `lair` is the Blight Heart's { x, z }.
  */
 export function landmarkGrade(noise2D, column, x, z, raw, lair) {
@@ -35,13 +36,16 @@ export function landmarkGrade(noise2D, column, x, z, raw, lair) {
   }
   if (near === null) return column.baseHeight;
   const land = groundOf(column);
+  // A river keeps its bed and its banks: the levelling fades out over the last metres to its water.
+  const { river } = column;
+  const dry = river.strength > 0 ? Math.min(1, Math.max(0, (river.dist - river.halfWidth - 2) / RIVER_BANK_M)) : 1;
   let best = 0;
   let out = land;
   // The nearest has the last word, so a landmark's own middle keeps exactly its height.
   for (const s of near) {
     const d = Math.hypot(x - s.x, z - s.z);
     const t = Math.min(1, Math.max(0, (s.pad.flat + s.pad.blend - d) / s.pad.blend));
-    const k = t * t * (3 - 2 * t);
+    const k = t * t * (3 - 2 * t) * dry;
     if (k <= 0) continue;
     const own = Math.max(0, 1 - d / 4);
     const share = Math.max(own, k * (1 - best));
