@@ -23,12 +23,13 @@ import { EMOTES } from './ui/emotes.js';
 import { createPlay, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { inSession, setNetRole } from './role.ts';
+import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
  *  else must agree is worked out from the game itself (net/sameGame.ts). */
-export const SPEAKS = 3;
+export const SPEAKS = 4;
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
@@ -67,7 +68,7 @@ function readWho(): string {
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent;
  *  'noanswer': nobody came to the door. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
+export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -277,6 +278,7 @@ export async function letIn(id: string) {
     for (const old of ghosts(p, k)) p.link(old.id)?.close();
     const first = !p.friends.length;
     const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
+      GameMethods.ship?.mark();
       const st = useGameStore.getState();
       const save = buildSaveData(st, { position: savePosition(st) });
       if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);

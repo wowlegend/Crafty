@@ -1,4 +1,5 @@
 // PetScene.jsx — the player's storm pup in the world, and whatever they ride: drawn from petBrain.js and ride.js each frame.
+import { eyeOf } from '../render/playerEye.ts';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
@@ -38,9 +39,9 @@ function Mount({ kind }: { kind: HoundKind }) {
       if (!riding()) return null;
       if (useGameStore.getState().isAlive === false) { dismount(); return null; }
       const r = rideNow(), { back } = MOUNTS[r.on!];
-      at.x = camera.position.x - Math.sin(r.heading) * back;
-      at.z = camera.position.z - Math.cos(r.heading) * back;
-      at.y = camera.position.y - EYE_HEIGHT_M - 0.9 - r.eye;
+      at.x = eyeOf(camera).position.x - Math.sin(r.heading) * back;
+      at.z = eyeOf(camera).position.z - Math.cos(r.heading) * back;
+      at.y = eyeOf(camera).position.y - EYE_HEIGHT_M - 0.9 - r.eye;
       at.yaw = r.heading + Math.PI;
       return at;
     };

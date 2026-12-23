@@ -4,8 +4,11 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
+import type { ItemName } from '../data/items.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import type { Line } from '../i18n/i18n.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
 
 export type EntityId = number | string;
 
@@ -52,6 +55,10 @@ interface Body extends Marks {
   snapSync?: boolean;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
   dyingUntil?: number;
+  /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/playerFight.ts). */
+  heldUntil?: number;
+  /** How the blow that killed it threw it: its body falls that way (fight/rag.ts). */
+  felled?: { dir: Point; away: Point; at: Point; force: number };
 
   // A fight
   hitDirection?: Vector3;
@@ -160,10 +167,10 @@ interface Body extends Marks {
   isNPC?: boolean;
   /** Keeps its post: no AI, no knockback. */
   isStatic?: boolean;
-  role?: string;
+  role?: NeighbourRole;
   npcName?: string;
   /** The line that says its own name in the player's language (game/creatureName.ts). */
-  nameKey?: string;
+  nameKey?: Line;
   glyph?: string;
   facing?: number;
   homeX?: number;
@@ -199,6 +206,8 @@ interface Body extends Marks {
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;
+  /** Its crust came off then, world: this browser's body of it saw it go, and reels (render/CharacterBody.tsx). */
+  crackedAt?: number;
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;
@@ -233,7 +242,7 @@ export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; 
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
-  item: string;
+  item: ItemName;
   xp: number;
   position: Vector3;
   velocity: Vector3;

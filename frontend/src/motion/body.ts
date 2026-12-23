@@ -35,7 +35,7 @@ export class BodyMotion {
   protected readonly bones: (Object3D | undefined)[];
   private readonly hips: Object3D | undefined;
   /** The loop it stands in. */
-  private rest: Clip;
+  protected rest: Clip;
   private readonly pose: Float32Array;
   private readonly over: Float32Array;
   private readonly shown: Float32Array;
@@ -51,7 +51,7 @@ export class BodyMotion {
   protected stretch = 1;
   /** How far through a stride it is: the left foot lands at 0. */
   protected phase = 0;
-  private idleMs = 0;
+  protected idleMs = 0;
   protected upper: Clip | null = null;
   protected upperMs = 0;
   private upperW = 0;
@@ -105,12 +105,16 @@ export class BodyMotion {
     if (!this.clip && this.live) { this.half = 0.05; this.began = true; }
   }
 
-  /** Lay `name` on the upper body while the legs do as they will; null takes it off. */
-  wear(name: string | null): void {
+  /** Lay `name` on the upper body while the legs do as they will; null takes it off. `whole`: it has it at once, as a clip has the body. */
+  wear(name: string | null, whole = false): void {
     const clip = name === null ? null : this.motion.clips.get(name) ?? null;
-    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; this.half = 0.03; this.began = this.upperW > 0.01; }
+    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; if (whole || this.upperW > 0.01) { if (!this.began) this.half = 0.03; this.began = true; } }
+    if (clip && whole) this.upperW = 1;
     this.upperWant = clip ? 1 : 0;
   }
+
+  /** What the upper body wears now. */
+  get worn(): string | null { return this.upperWant ? this.upper?.name ?? null : null; }
 
   /** The body feels a blow going (x, z) in its own space: its back gives that way and springs home. force 1 to 5. */
   jolt(x: number, z: number, force: number): void {

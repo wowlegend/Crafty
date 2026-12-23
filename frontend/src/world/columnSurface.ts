@@ -2,7 +2,7 @@
 // worker (which fills the voxels) and the main-thread climate sampler (footsteps, ambience, landmarks, the far field)
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.ts).
-import { pickBiome, type Biome } from './biomeTable.ts';
+import { BIOMES, pickBiome, type Biome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
 import { HOME_RING } from './hubLayout.ts';
@@ -57,7 +57,9 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   const snowCap = surfaceY >= BEACH_BAND_TOP && surfaceY >= wanderedLine(SNOW_LINE, n);
   // Above the snow line the air is cold whatever the lowland's climate: the column IS the snow biome (its tint, its
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
-  const biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
+  let biome = pickBiome(snowCap ? 0 : temperature, moisture, continent);
+  // The pirate sea's beaches are golden, on a rust coast too (biomeTable.ts groundBiomeId turns the rest).
+  if (block === SAND && biome.name === 'mesa') biome = { ...BIOMES.desert };
   let { surfaceBlock, secondaryBlock } = biome;
   if (block !== 0) {
     surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.ts)

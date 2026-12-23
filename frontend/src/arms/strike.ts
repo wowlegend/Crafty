@@ -14,10 +14,10 @@ import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { sparkFor } from '../game/mobHitFx.js';
-import { hitstopForHit } from '../game/hitstop.js';
-import { HITSTOP } from '../game/trauma.js';
+import { bossCombat, bossHitByCone, registerBossHeavy, BOSS_TARGET_ID } from '../game/bossCombat.ts';
+import { sparkFor } from '../game/mobHitFx.ts';
+import { hitstopForHit } from '../game/hitstop.ts';
+import { HITSTOP } from '../game/trauma.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { FROST, type Art, type Heavy, type Moves, type Shape } from '../game/weapons.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
@@ -52,6 +52,8 @@ export interface Strike {
   sparkType: DamageKind;
   /** The last blow of its swing: only a flurry has more than one. */
   last: boolean;
+  /** Told of each monster it struck, for a blow no blade lands (fight/playerFight.ts). */
+  felt?: (e: Mob, from: { x: number; z: number }) => void;
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
 }
@@ -176,8 +178,9 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   const hostile = isHostile(e);
   const way = { x: e.position.x - from.x, z: e.position.z - from.z };
   GameMethods.powers?.meets(e, way);
-  if (!GameMethods.damageMob?.(e.id, damage, s.sparkType)) return;
+  if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, s.felt ? 'player-blade' : 'player')) return;
   GameMethods.powers?.met(e, way);
+  s.felt?.(e, from);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
   if (staggerMs && e.health > 0) stagger(e, staggerMs);
@@ -231,7 +234,7 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
 }
 
 /** Land blow `s` now, from where the body stands and the view looks. */
-export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
+export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonsters = false) {
   if (!body) return;
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
@@ -279,7 +282,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
   // A heavy's ring goes out before its blow falls: the Toll cracks a guardian's crust, and the same swing cuts what is under it.
   if (h && reachesMore(s, wallAt)) landed = true;
   // A copy: a blow can shatter one and its shards break the next.
-  const mobs = [...found.mobs];
+  const mobs = noMonsters ? [] : [...found.mobs];
   for (const e of mobs) {
     if (e.health <= 0) continue; // the Toll, or a shard, got there first
     hitMob(s, e, damage, blow);
@@ -316,6 +319,32 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
     store.triggerHitstop?.(HITSTOP.heavy * juice);
     store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
   }
+}
+
+/** The player's own blade met `e` (fight/playerFight.ts): `base` of damage and the weapon's art. Says whether it could be hurt. */
+export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: { x: number; z: number }): boolean {
+  const damage = artDamage(s.moves.art, e, base), hostile = isHostile(e), store = useGameStore.getState();
+  echo(s, e.id, damage);
+  GameMethods.powers?.meets(e, way);
+  if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, 'player-blade')) return false;
+  GameMethods.powers?.met(e, way);
+  if (hostile && s.moves.art === 'freeze') store.setFrostCharge(Math.min(1, (store.frostCharge || 0) + FROST_A_HIT * (s.heavy ? 1.5 : 1)));
+  artOnHit(s, e, damage, big);
+  const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
+  if (ms && e.health > 0) stagger(e, ms);
+  if (big && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
+  return true;
+}
+
+/**
+ * Once a swing of the player's own blade, as its edge goes live: the dragon, a bell, a friend, and the arts that reach past the blade.
+ * True where the blow is none a blade could land, a thrown axe or a hammer's quake, and has landed whole here.
+ */
+export function bladeSwings(s: Strike, stance: Stance): boolean {
+  const kind = s.heavy?.kind;
+  if (kind === 'throw' || kind === 'quake' || kind === 'skewer') { landStrike(s, stance); return true; }
+  landStrike(s, stance, true);
+  return false;
 }
 
 const trailOf = (s: Strike) => s.moves.trail || '#EAF4FF';

@@ -30,8 +30,8 @@ export class FriendLife {
 
   constructor(root: Object3D, motion: Motion) { this.body = new LivingBody(root, motion, root.scale.x); }
 
-  /** One frame: their record, how fast it moved (Friends.jsx eases that), and where their soles are. */
-  step(f: FriendRecord, m: { vx: number; vy: number; vz: number }, feet: number, dt: number, now: number): void {
+  /** One frame: their record, how fast it moved (Friends.tsx eases that), where their soles are, and the ground there for one near enough to see how they stand on it. */
+  step(f: FriendRecord, m: { vx: number; vy: number; vz: number }, feet: number, dt: number, now: number, floor?: Told['floor']): void {
     const { body, told } = this, alive = f.alive !== false, fresh = (at = 0, was = 0) => at > 0 && at !== was && now - at < FRESH_MS;
     if (!alive && !this.down) { this.down = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
     if (alive && this.down) { this.down = false; body.play('rise', { blend: 260 }); }
@@ -50,7 +50,7 @@ export class FriendLife {
     }
     this.rolling = f.dodging === true;
     this.swing = f.swingAt ?? 0; this.cast = f.castAt ?? 0; this.hurt = f.hurtAt ?? 0;
-    told.x = num(f.x); told.y = feet; told.z = num(f.z);
+    told.x = num(f.x); told.y = feet; told.z = num(f.z); told.floor = floor;
     told.vx = alive ? m.vx : 0; told.vy = m.vy; told.vz = alive ? m.vz : 0;
     told.yaw = num(f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z
     told.look = alive ? num(f.pitch) : 0;
