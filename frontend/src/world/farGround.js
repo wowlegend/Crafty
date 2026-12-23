@@ -80,7 +80,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
   const turf0 = g.mul(turfDrift(g, broad, mid)).mul(mix(0.88, 1.1, fine.r));
   // Worn earth shows where the turf thins on a slope.
-  const soil = mix(c3('#94704E'), c3('#BE8A5E'), arid);
+  const soil = mix(c3('#987B61'), c3('#BE8A5E'), arid);
   const turf = mix(turf0, soil, smoothstep(0.075, 0.2, slope.add(fine.g.sub(0.5).mul(0.12))).mul(0.42).mul(float(1).sub(snow))).toVar('turf');
 
   // ROCK. Read on the two upright planes it faces, so nothing smears down a cliff: ledges level across the face, a few

@@ -97,7 +97,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8C7150'), dirt: c3('#94704E'), path: c3('#A98C70'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
+  litter: c3('#8E775B'), dirt: c3('#987B61'), path: c3('#A98C70'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
   grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#C88D60'), c3('#EDD0A2')],
 };
@@ -194,31 +194,34 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const sharp = pow(way, vec3(5)).toVar();
     const share0 = max(sharp.div(max(sharp.x.add(sharp.y).add(sharp.z), 1e-4)).sub(cut), 0).toVar();
     const share = share0.div(max(share0.x.add(share0.y).add(share0.z), 1e-4)).toVar();
+    // The earth on the wall of a hole is cut soil, read from the side as rock is.
+    const earth = smoothstep(0.35, 0.65, min(soil.add(grown), 1).mul(min(float(1).sub(open).mul(3), 1)).add(wander.mul(0.12))).toVar();
+    const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
     const close = float(1).sub(smoothstep(22, 46, far)).toVar();
-    const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N, small4: number) => If(on.greaterThan(0), () => {
+    const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
       const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
       If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
         const m = cliffMacro(uv, ux, uy);
-        mrel.assign(m.c.rgb.mul(4)); mlean.assign(m.d.xy.mul(2).sub(1)); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+        mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
       });
       If(close.greaterThan(0.01), () => {
         const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
-        const s = read(f(uv).add(0.31), f(ux), f(uy), small4);
+        const s = read(f(uv).add(0.31), f(ux), f(uy), grit);
         mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
         mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
         mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));
       });
       rel.addAssign(mrel.mul(on)); bent.addAssign(toWorld(mlean).mul(on)); r.addAssign(mrough.mul(on)); o.addAssign(mao.mul(on)); h.addAssign(mh.mul(on));
     });
-    face(share.x, p.zy, dx.zy, dy.zy, (s) => vec3(0, s.y, s.x), LAYER.crag);
-    face(share.z, p.xy, dx.xy, dy.xy, (s) => vec3(s.x, s.y, 0), LAYER.crag);
-    face(share.y, vec2(p.x, p.z.negate()), vec2(dx.x, dx.z.negate()), vec2(dy.x, dy.z.negate()), (s) => vec3(s.x, 0, s.y.negate()), LAYER.crag);
+    face(share.x, p.zy, dx.zy, dy.zy, (s) => vec3(0, s.y, s.x));
+    face(share.z, p.xy, dx.xy, dy.xy, (s) => vec3(s.x, s.y, 0));
+    face(share.y, vec2(p.x, p.z.negate()), vec2(dx.x, dx.z.negate()), vec2(dy.x, dy.z.negate()), (s) => vec3(s.x, 0, s.y.negate()));
     // What lies on the ledges: the turf or the snow above creeps over the stone that is flat enough to hold it.
     const up = normalize(n.add(bent.mul(1.2))).y;
     const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
     const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
-    const rock = rockColour(bed, arid).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).toVar();
+    const rock = mix(rockColour(bed, arid), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)), earth).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).toVar();
     // Moss on the kinder faces, lichen high on the bare ones.
     const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
     rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));

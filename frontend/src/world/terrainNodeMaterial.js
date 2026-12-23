@@ -72,11 +72,12 @@ export function createTerrainNodeMaterial() {
   const ground = () => {
     const at = worldRest.xz, block = vColor.x;
     const is = (id) => select(abs(block.sub(id)).lessThan(0.5), float(1), float(0));
-    const own = vec4(is(5), is(4), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), float(0)), is(2));
+    const own = vec4(is(5), is(4), select(abs(block.sub(3)).lessThan(0.5).or(block.greaterThan(9.5)), float(1), float(0)), is(2).add(is(1)));
     const shape = rd.shape(at), here = shape.x.add(shape.y).greaterThan(0.01);
     const nx = shape.x.mul(2).sub(1), nz = shape.y.mul(2).sub(1);
     const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
-    const under = select(here, smoothstep(0.7, 1.7, rd.height(at).sub(worldRest.y).mul(level)), float(1));
+    // Under the natural ground, or a wall cut where the land lay level: dug.
+    const under = select(here, max(smoothstep(0.7, 1.7, rd.height(at).sub(worldRest.y).mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))), float(1));
     const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
     const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
@@ -128,7 +129,7 @@ export function createTerrainNodeMaterial() {
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y));
-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: float(1), wet: max(rain.mul(vLand.x), wet) }, found);
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet) }, found);
       // A vein of ore stands in the rock it runs through.
       If(blockType.greaterThan(9.5).and(blockType.lessThan(13.5)), () => {
         const way = abs(n), side = way.x.greaterThan(way.z), top = way.y.greaterThan(0.7);
