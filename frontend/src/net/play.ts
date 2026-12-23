@@ -193,7 +193,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   /** What changes seldom goes over the sure channel, when it does. */
   function look() {
     const s = useGameStore.getState();
-    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : null };
+    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : GameMethods.powers?.body() ?? null };
     const text = JSON.stringify(l);
     if (text === lastLook) return;
     lastLook = text;
@@ -201,7 +201,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   }
   function wear(f: Friend, { w, l, b }: Heard<'look'>) {
     f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
-    f.beast = typeof b === 'string' && Object.hasOwn(BEAST_FORMS, b) ? b : null;
+    f.beast = typeof b === 'string' && (Object.hasOwn(BEAST_FORMS, b) || b === 'giant' || b === 'dragon') ? b : null;
     const level = isInt(l) && l > 0 && l < 1000 ? l : 1;
     if (level === f.level) return false;
     f.level = level;

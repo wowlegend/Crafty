@@ -34,21 +34,22 @@ export interface Wings { ahead: number; side: number; up: boolean }
 const FLY = { mps: 17, climb: 10, hover: 3.2, top: 42, eases: 3.4, sinks: 9 };
 /**
  * One frame of the dragon's flight: the way they look is the way they go, up and down with it; the jump key climbs; let alone it hangs a
- * little over the ground. `under` is how far down the ground is, or null where none is known. `tires`: its time is nearly up, and it sinks.
+ * little over the ground. `under` is how far down the ground is, or null where none is known. `tires`: its time is nearly up, and it sinks; `wet`: it is in the water, and beats its way out.
  */
-export function flight(w: Wings, yaw: number, pitch: number, under: number | null, tires: boolean, dt: number): Point & Flat {
+export function flight(w: Wings, yaw: number, pitch: number, under: number | null, o: { tires: boolean; wet: boolean }, dt: number): Point & Flat {
   const c = Math.cos(pitch), s = Math.sin(pitch), n = Math.max(1, Math.hypot(w.ahead, w.side));
   const ahead = w.ahead / n, side = w.side / n;
   // A look a little down is a look at the monsters, not a dive.
   const steep = s < 0 ? Math.min(0, s + 0.3) : s;
   let vy = ahead * steep * FLY.mps + (w.up ? FLY.climb : 0);
   if (under !== null) {
-    if (tires) vy = under > 1.2 ? -FLY.sinks : 0;
+    if (o.tires) vy = under > 1.2 ? -FLY.sinks : 0;
     else {
       if (under < FLY.hover) vy = Math.max(vy, (FLY.hover - under) * 3);
       if (under > FLY.top) vy = Math.min(vy, FLY.top - under);
     }
   }
+  if (o.wet && !o.tires) vy = Math.max(vy, 7);
   const vx = (-Math.sin(yaw) * ahead * Math.max(0.35, c) + Math.cos(yaw) * side) * FLY.mps, vz = (-Math.cos(yaw) * ahead * Math.max(0.35, c) - Math.sin(yaw) * side) * FLY.mps;
   const k = 1 - Math.exp(-dt * FLY.eases);
   form.vx += (vx - form.vx) * k; form.vy += (vy - form.vy) * k; form.vz += (vz - form.vz) * k;

@@ -8,9 +8,10 @@ import { dragonModel, loadDragonModel } from '../../render/dragonModel.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
 import { WINGS } from '../form.ts';
+import { breaths } from '../titan.ts';
 
 /** What there is to know of it this frame: where its middle is, the way it looks (a camera's yaw), how fast it goes, and what its jaws do. */
-export interface Flown { on: number; x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; breathes: boolean; threwAt: number }
+export interface Flown { on: number; x: number; y: number; z: number; yaw: number; pitch?: number; vx: number; vy: number; vz: number; breathes: boolean; threwAt: number }
 
 const EDGE = '#C89BFF';
 const _v = new THREE.Vector3();
@@ -39,6 +40,12 @@ export function WornDragon({ read, mouth }: { read: () => Flown | null; mouth?: 
     g.scale.setScalar(WINGS * (0.25 + 0.75 * f.on));
     head.current ??= g.getObjectByName('head') ?? g.getObjectByName('jaw') ?? null;
     if (mouth && head.current) { g.updateMatrixWorld(true); head.current.getWorldPosition(_v); mouth({ x: _v.x, y: _v.y, z: _v.z }); }
+    // The player's own is aimed by the powers; a friend's goes the way they look.
+    if (!mouth && f.breathes && head.current) {
+      g.updateMatrixWorld(true);
+      const c = Math.cos(f.pitch ?? 0);
+      breaths.push({ from: head.current.getWorldPosition(new THREE.Vector3()), dir: new THREE.Vector3(-Math.sin(f.yaw) * c, Math.sin(f.pitch ?? 0), -Math.cos(f.yaw) * c) });
+    }
   });
 
   const poses = useMemo(() => (dt: number, out: DragonPose) => {

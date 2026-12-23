@@ -23,6 +23,11 @@ import { pounds, slash, sound } from './weight.ts';
 const under = (p: Point) => { const g = floorAt(p.x, p.z, p.y); return g === null ? null : p.y - 0.9 - g; };
 
 // ---- the giant
+/** How high the roof is over the feet: 99 under the sky, and under a tree, which hides no more than one side. */
+function roofOver(p: Point) {
+  const hits = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].map(([x, z]) => GameMethods.castWorldRay?.({ x: p.x + x, y: p.y + 0.5, z: p.z + z }, { x: 0, y: 1, z: 0 }, TALL * 1.9)?.toi ?? Infinity).sort((a, b) => a - b);
+  return hits[3] < Infinity ? hits[0] + 1.4 : 99;
+}
 const STRIDE_M = 4.6, REACH_M = 10, OVER_M = 2.1;
 let walked = 0, foot = 1, fell = 0, lastX = 0, lastZ = 0, room = 99, looked = 0;
 /** A foot comes down at `at`: `k` 1 for a step, 3 for a landing. */
@@ -50,7 +55,7 @@ export const giant: Deed & { wakes?(): void } = {
     // From a leap it comes down on them.
     if (up > 1.6) fell = Math.max(fell, up); else if (up < 0.4 && fell) { if (form.tall > 2) stamp(onFloor(p), 3); fell = 0; }
     // Under a roof it stands as tall as the roof lets it.
-    if (now > looked) { looked = now + 250; const hit = GameMethods.castWorldRay?.({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: 1, z: 0 }, TALL * 1.9); room = hit ? hit.toi + 1.4 : 99; }
+    if (now > looked) { looked = now + 250; room = roofOver(p); }
   },
   /** The blade goes round at the height of their chests; a great one comes down, and the ground opens before it. */
   down(b: Blow) {
@@ -103,6 +108,8 @@ let burnt = 0;
 const _way = new THREE.Vector3(), _to = new THREE.Vector3(), _c = new THREE.Vector3(), _mouth = new THREE.Vector3();
 /** The breath as it is drawn (fx/held.ts): out of the mouth, the way of the look. */
 export const breath = { on: false, from: _mouth, dir: _way };
+/** And those of friends, said anew each frame by whoever draws one (fx/WornDragon.tsx). */
+export const breaths: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
 /** The mouth, and from it to where the look ends. */
 function aim() {
   const p = me();
@@ -167,11 +174,11 @@ export function strikes(heavy: boolean): boolean {
 }
 
 /** Whether the dragon has the player in the air, and the way it carries them this frame, m/s. */
-export function flies(yaw: number, pitch: number, live: boolean, dt: number): Point | null {
+export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, dt: number): Point | null {
   const p = woken('dragon') ? me() : null;
   if (!p) return null;
   const i = getInput(), on = live ? 1 : 0;
-  return flight({ ahead: on * (+i.moveF - +i.moveB), side: on * (+i.moveR - +i.moveL), up: live && i.kite }, yaw, pitch, under(p), awake.until - worldNow() < 1500, dt);
+  return flight({ ahead: on * (+i.moveF - +i.moveB), side: on * (+i.moveR - +i.moveL), up: live && i.kite }, yaw, pitch, under(p), { tires: awake.until - worldNow() < 1500, wet }, dt);
 }
 
 /** The body goes to what the Heart makes of it, and comes back. */

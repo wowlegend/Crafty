@@ -26,6 +26,7 @@ import { teach } from './lessons.ts';
 import { clearForm, stepForm } from './titan.ts';
 import { dropWard, stepWard } from './ward.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { dismount, riding } from '../pets/ride.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 
 const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
@@ -122,6 +123,8 @@ export function awaken(): boolean {
   if (woken()) return false;
   if (becomesBeast(build.heart)) return GameMethods.roar!();
   if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
+  // Neither is anybody's rider.
+  if ((build.heart === 'dragon' || build.heart === 'giant') && riding()) dismount();
   const ms = awakeMs(build.heart);
   Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + ms });
   setWoken(awake.until);
