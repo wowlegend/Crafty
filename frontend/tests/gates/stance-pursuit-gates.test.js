@@ -1,4 +1,4 @@
-// stance-pursuit-gates.test.js — what the REAL ai.worker.js does to a chasing mob, measured, never the formula.
+// stance-pursuit-gates.test.js — what the REAL ai.worker.ts does to a chasing mob, measured, never the formula.
 //
 // The combat stance (game/combatStance.js, Tasks 2-4 of docs/superpowers/plans/2026-10-27-crafty-combat-stance.md)
 // derives its retreat cap from the chase multiplier. That derivation is only as good as the claim that the
@@ -11,7 +11,7 @@
 // function (a worker keeping its own spider multiplier would step the literal under a mutant of it).
 //
 // WHAT THIS DOES NOT CHECK: terrain. heightGrid is null, so no wall, slope or A* detour enters the step; a mob
-// parked by a wall (ai.worker.js clampMove) is the stance's stall rule's business, unit-proven in
+// parked by a wall (ai.worker.ts clampMove) is the stance's stall rule's business, unit-proven in
 // src/game/combatStance.test.js. The calm multiplier: every mob here is aggro'd (src/game/mobMovement.test.js has
 // it). RETREAT_FLOOR (tests/gates/stance-roster-gates.test.js has it) and the strafe cap, which nothing here measures
 // (src/game/combatStance.test.js has it).
@@ -25,7 +25,7 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
 /** A fresh aggro'd mob of `type` at (x, 50.5, 0), at full health, with no state carried. */

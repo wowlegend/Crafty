@@ -17,7 +17,8 @@ import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
 import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
-import { missionRuns, setMissionRuns } from './live.js';
+import { missionRuns, rematches, setMissionRuns } from './live.js';
+import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
@@ -35,6 +36,8 @@ export function makeMissions(deps) {
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
   const sunstone = makeSunstone(deps, () => all);
+  const again = makeRematches(deps, () => all);
+  rematches.beaten = again.beaten;
 
   const here = () => {
     const p = getState().playerPosition;
@@ -71,23 +74,43 @@ export function makeMissions(deps) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
-    use: () => all.some((run) => run.use?.()) || touchPet(),
+    use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
+    stones: again.stones,
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
     mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
+    /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
+     *  have heard of and not done. `at` is null while it means the player to find their own way. */
+    road() {
+      for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) {
+        const r = run.record?.();
+        if (r && !r.done && (r.heard || r.seen)) return { id: run.id, at: run.mark?.() ?? null };
+      }
+      return null;
+    },
   };
 
-  /** A chest an old save left where a mission now stands gives its things back: nobody could reach it. */
-  const freeChests = () => {
+  /**
+   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. A block that was
+   * built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player built, and it
+   * took the wall.
+   */
+  const clearGround = () => {
     const s = getState();
-    if (!s.chests?.size) return;
-    const kept = new Map(s.chests);
-    for (const [key, chest] of s.chests) {
-      if (!takenByMission(...key.split('_').map(Number))) continue;
-      for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-      kept.delete(key);
+    const cell = (key) => key.split('_').map(Number);
+    if (s.chests?.size) {
+      const kept = new Map(s.chests);
+      for (const [key, chest] of s.chests) {
+        if (!takenByMission(...cell(key))) continue;
+        for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
+        kept.delete(key);
+      }
+      if (kept.size !== s.chests.size) setState({ chests: kept });
     }
-    if (kept.size !== s.chests.size) setState({ chests: kept });
+    if (s.worldBlocks?.size) {
+      const kept = new Map([...s.worldBlocks].filter(([key]) => wardHere(...cell(key)) !== 'stone'));
+      if (kept.size !== s.worldBlocks.size) s.setWorldBlocks(kept);
+    }
   };
 
   const tick = () => {
@@ -95,8 +118,9 @@ export function makeMissions(deps) {
     const was = getState().missionHere;
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
+    again.tick();
   };
-  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */
@@ -120,7 +144,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!s.callStone || !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

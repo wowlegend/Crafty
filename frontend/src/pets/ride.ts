@@ -5,10 +5,11 @@
 // needs a stretch to reach a gallop and another to stop. It jumps far. Everything a sword or a spell does, it does from
 // the saddle.
 
-/** What each mount is like: its gallop, m/s, how high it seats the eye over the walking eye, m, and its spring. */
+/** What each mount is like: its gallop, m/s, how high it seats the eye over the walking eye, m, its spring, and how
+ *  far behind the eye it stands, so the neck and head run on ahead of the rider. */
 export const MOUNTS = Object.freeze({
-  mother: Object.freeze({ top: 25, eye: 2.35, jump: 1.5, scale: 2.5 }),
-  pup: Object.freeze({ top: 21, eye: 1.35, jump: 1.4, scale: 1.7 }),
+  mother: Object.freeze({ top: 25, eye: 2.35, jump: 1.5, back: 0.3 }),
+  pup: Object.freeze({ top: 21, eye: 1.35, jump: 1.4, back: 0.2 }),
 });
 const GO = 15, BRAKE = 30, COAST = 11, BACK = -4;
 

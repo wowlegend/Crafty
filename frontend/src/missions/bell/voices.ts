@@ -3,7 +3,7 @@ import { makePhaseAccumulator } from '../../audio/phase.js';
 import type { Voices } from '../types.ts';
 
 /** The Sunken Bell's voices, `(ctx) => AudioBuffer`, by name. */
-export const VOICES: Voices = {
+export const VOICES = {
   tideBell: (ctx) => synth(ctx, 2.6, (t, k) => bell(392, t, 1.5) * 0.5 * (1 - k)),
   greatBell: (ctx) => synth(ctx, 6, (t, k) => (bell(98, t, 0.5) + 0.4 * Math.sin(TAU * 49 * t) * Math.exp(-t * 0.6)) * 0.6 * (1 - k)),
   // The Toll in the player's hand: the same bell, struck and thrown outward.
@@ -25,4 +25,4 @@ export const VOICES: Voices = {
       return (lp * 3.2 + 0.12 * Math.sin(deep(38 + 6 * Math.sin(3 * t)))) * Math.sin(Math.PI * Math.min(1, k * 1.05)) ** 0.7 * 0.6;
     });
   },
-};
+} satisfies Voices;

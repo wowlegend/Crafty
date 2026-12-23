@@ -3,7 +3,7 @@ import { makePhaseAccumulator } from '../../audio/phase.js';
 import type { Voices } from '../types.ts';
 
 /** The Mirror Shrine's voices, `(ctx) => AudioBuffer`, by name. */
-export const VOICES: Voices = {
+export const VOICES = {
   // A stone mirror ground round on its foot, and the ring of its glass as it settles.
   mirrorTurn: (ctx) => {
     let lp = 0;
@@ -31,4 +31,4 @@ export const VOICES: Voices = {
   },
   // The sunstone thrown: a bright chord that opens all at once and hangs in the air.
   sunFlash: (ctx) => synth(ctx, 1.3, (t, k) => (bell(659, t, 3.2) * 0.3 + bell(988, t, 4) * 0.28 + bell(1319, t, 5) * 0.2 + noise() * 0.5 * Math.exp(-t * 26)) * Math.min(1, t * 240) * (1 - k)),
-};
+} satisfies Voices;

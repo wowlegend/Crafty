@@ -4,6 +4,7 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
+import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
@@ -30,6 +31,9 @@ interface Body extends Marks {
   lastHit: number;
   /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
   knockback: Triple | null;
+  /** The rest of a struck body's slide, in metres; and its hop, from `at`, now (game/mobSlide.ts). */
+  slide?: { x: number; z: number } | null;
+  toss?: { at: number; h: number; ms: number };
 
   // Which list it is on: one of these three, never two (ecs/world.ts)
   isMob?: boolean;
@@ -37,13 +41,13 @@ interface Body extends Marks {
   isCompanion?: boolean;
 
   // How it looks
-  /** The rank of an elite (game/eliteRanks), or none. */
-  elite?: string | null;
+  /** The rank of an elite, or none. */
+  elite?: EliteRank | null;
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
-  bodySize?: readonly number[];
-  headSize?: readonly number[];
+  bodySize?: Triple;
+  headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
@@ -55,6 +59,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  gripped?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
@@ -63,7 +69,22 @@ interface Body extends Marks {
   spellSlowUntil?: number;
   zoneSlowMult?: number;
   isCoverSeeking?: boolean;
+  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
+  chargeX?: number;
+  chargeZ?: number;
+  chargeAt?: number;
   chargeReadyAt?: number;
+  /** The player it goes for (game/mobPrey.ts). */
+  prey?: number;
+  /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */
+  pressed?: number;
+  pressedAt?: number;
+  firmUntil?: number;
+  /** Where it last stood on ground it could reach (game/localPath.ts). */
+  footX?: number;
+  footZ?: number;
+  /** When it last cried out (audio/voicePick.ts). */
+  criedAt?: number;
   wanderRoll?: number;
 
   // The night: where the siege sends it, and what the Hearth's light does to it
@@ -115,6 +136,8 @@ interface Body extends Marks {
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;
+  /** Called back (missions/rematch.ts), for the how-manieth time. */
+  again?: number;
   stampAt?: number;
   warnAt?: number;
   waveAt?: number;
