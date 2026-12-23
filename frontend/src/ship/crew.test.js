@@ -194,6 +194,17 @@ describe('one ship, two browsers', () => {
     expect(host.ship.steering()).toBe(true);
   });
 
+  it('a leader whose page stops for six seconds has not taken the wheel from them', () => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    guest.keys = { moveF: true };
+    run(1);
+    for (let i = 0; i < 360; i++) { clock += FRAME; net.deliver(); guest.frame(clock, FRAME / 1000); }
+    run(1);
+    expect([host.store.getState().helm, guest.ship.steering()]).toEqual([1, true]);
+    expect(apart()).toBeLessThan(7);
+  });
+
   it('a friend\'s shot is seen by both and breaks what it hits once, for the world', () => {
     const blasts = { host: 0, guest: 0 };
     host.onBlast(() => { blasts.host++; });

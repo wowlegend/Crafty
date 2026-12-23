@@ -12,10 +12,10 @@ import { shareVessel, type VesselPose } from '../net/vessels.ts';
 import type { Hull, Way } from './sail.ts';
 
 export const NOBODY = -1;
-/** A friend at the wheel who has said nothing for this long has lost it, ms. */
-const SILENT_MS = 4000;
 /** A pose older than this says nothing of where she is, seconds: she lies to until the next. */
 const LOST_S = 2.5;
+/** A friend at the wheel who has said nothing for this long has lost it, ms. */
+const SILENT_MS = 4000;
 /** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
 const REACH_M = 40;
 
@@ -39,14 +39,19 @@ export const told = {
   gunYaw: 0, gunPitch: 0, shot: { x: 0, y: 0, z: 0 }, leaps: 0, bumps: 0, shots: 0,
 };
 
-let heardAt = -Infinity, held = { by: NOBODY, at: 0 };
+// How long the one at the wheel has said nothing, in this page's own steps: a page that stops for some seconds has not
+// listened, and they have not been silent.
+let quiet = 0, mindedAt = 0, heldBy = NOBODY;
+const STEP_MS = 1000;
 /** The leader's eye on whoever has her wheel, so nobody who is gone can keep it. */
 export function mindTheWheel() {
   const by = helm(), now = performance.now();
-  if (by !== held.by) held = { by, at: now };
+  quiet = by === heldBy ? quiet + Math.min(STEP_MS, now - mindedAt) : 0;
+  heldBy = by;
+  mindedAt = now;
   if (by <= 0 || !leadsWorld()) return;
   const who = players().find((p) => p.id === by && !p.self);
-  if (!who || !who.alive || who.away || now - Math.max(held.at, heardAt) > SILENT_MS) setHelm(NOBODY);
+  if (!who || !who.alive || who.away || quiet > SILENT_MS) setHelm(NOBODY);
 }
 
 interface Gun { yaw: number; pitch: number }
@@ -60,8 +65,8 @@ export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly:
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, lastShot.x, lastShot.y, lastShot.z, ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
-      heardAt = performance.now() - age * 1000;
       if (age > LOST_S) return;
+      quiet = 0;
       WAY.forEach((k, i) => { told.way[k] = pose[i]; });
       const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
       told.gunYaw = yaw; told.gunPitch = pitch;
@@ -69,12 +74,11 @@ export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly:
       COUNTS.forEach((k, i) => { told[k] = counts[i]; });
       told.fresh = true;
     },
-    // Asked at each step of the session, a hidden page's too, where no frame would look after her.
-    pilot: () => {
+    pilot,
+    tend() {
       mindTheWheel();
       // The leader looked away with the wheel in hand: she stops, and a friend may take it.
       if (helm() === 0 && inSession() && leadsWorld() && document.visibilityState === 'hidden') { setHelm(NOBODY); Object.assign(hull, { vx: 0, vz: 0, spin: 0, gust: 0, set: 0 }); }
-      return pilot();
     },
   });
   onAct('ship.helm', (args: { take?: unknown } | null, by) => {
