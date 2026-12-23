@@ -6,6 +6,7 @@
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
+import type { ItemName } from '../data/items.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
@@ -45,7 +46,7 @@ export interface FirstFightDeps {
   /** Lights the Hearth. */
   kindle: () => void;
   /** Leaves a pickup in the world. */
-  drop: (item: string, at: Triple) => void;
+  drop: (item: ItemName, at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null) => void;
 }
@@ -111,7 +112,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     crate() {
       const s = getState();
-      if (!(s.inventory?.blocks?.[CRATE] > 0)) { if (s.crates.opened > 0) go('after'); return; }
+      if (!((s.inventory?.blocks?.[CRATE] ?? 0) > 0)) { if (s.crates.opened > 0) go('after'); return; }
       const p = player();
       if (mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
@@ -129,13 +130,13 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return 'coach.brute';
-    return stage === 'crate' && !(s.inventory?.blocks?.[CRATE] > 0) ? 'coach.crate' : null;
+    return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
   };
 
   return {
     stage: () => stage,
     /** Where the husk's fire is now, for whoever draws it, or null. */
-    sparkAt() {
+    sparkAt(): Triple | null {
       if (!spark) return null;
       const u = Math.min(1, (now() - spark.since) / SPARK_MS), k = u * u * (3 - 2 * u);
       return [

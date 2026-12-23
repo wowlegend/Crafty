@@ -5,7 +5,9 @@ import { readTrack } from './track.ts';
 
 /** A round-ended rod of a body, in its body space: from, to, and how thick. */
 export interface Capsule { a: readonly [number, number, number]; b: readonly [number, number, number]; r: number; part: 'body' | 'head' | 'legs' }
-export interface Stand { x: number; y: number; z: number; yaw: number }
+/** Where one stands and faces. `tilt`: its arms are aimed this far up (+) or down, radians, about the shoulders. */
+export interface Stand { x: number; y: number; z: number; yaw: number; tilt?: number }
+export const SHOULDER_M = 1.22;
 
 /** Where an edge met a body. `at` is on the skin, `dir` the way the edge was going there, both world; `along` metres up the weapon from the grip. */
 export interface Meeting { ms: number; at: Vec3; dir: Vec3; along: number; part: Capsule['part'] }
@@ -19,9 +21,10 @@ export function edgeAt(path: Path, edge: readonly [number, number], ms: number, 
   readTrack(path, ms, _k);
   const n = 1 / Math.hypot(_k[3], _k[4], _k[5]);
   const c = Math.cos(s.yaw), n2 = Math.sin(s.yaw);
+  const t = s.tilt ?? 0, ct = Math.cos(t), st = Math.sin(t);
   for (let e = 0; e < 2; e++) {
     const l = edge[e] * n;
-    const x = _k[0] + _k[3] * l, y = _k[1] + _k[4] * l, z = _k[2] + _k[5] * l;
+    const x = _k[0] + _k[3] * l, up = _k[1] + _k[4] * l - SHOULDER_M, on = _k[2] + _k[5] * l, y = SHOULDER_M + up * ct + on * st, z = on * ct - up * st;
     out[e * 3] = s.x + x * c + z * n2;
     out[e * 3 + 1] = s.y + y;
     out[e * 3 + 2] = s.z - x * n2 + z * c;
@@ -58,7 +61,7 @@ const _e = [0, 0, 0, 0, 0, 0], _was = [0, 0, 0, 0, 0, 0], _q = [0, 0, 0, 0, 0, 0
  */
 export function sweep(path: Path, edge: readonly [number, number], from: number, to: number, s0: Stand, s1: Stand, body: readonly Capsule[], at: Stand, kind = 0.1, deep = 1): Meeting | null {
   const steps = Math.max(1, Math.ceil((to - from) / STEP_MS));
-  const stand = { x: 0, y: 0, z: 0, yaw: 0 };
+  const stand: Stand = { x: 0, y: 0, z: 0, yaw: 0, tilt: s1.tilt };
   const c = Math.cos(at.yaw), n = Math.sin(at.yaw);
   for (let i = 0; i <= steps; i++) {
     const u = i / steps, ms = from + (to - from) * u;

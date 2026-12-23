@@ -78,7 +78,10 @@ describe('what a new player is told waits for play', () => {
     await grant();
     await wait(50);
     expect(said.now).toEqual(['First thing owed']);
-    await wait(4000);
+    await act(async () => { setActive(false); }); // a menu, before the rest has been told: nothing is told behind it
+    await wait(20000);
+    await grant();
+    await wait(50);
     expect(said.now).toEqual(['Second thing owed']);
     await wait(4000);
     expect(said.now).toEqual(['Dusk is near']);

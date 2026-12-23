@@ -1,3 +1,4 @@
+import { castPoint } from './fight/fightView.ts';
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
@@ -260,6 +261,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       // Two metres out, or this side of a wall nearer than that: its flight then meets the wall instead of starting past it.
       const wall = GameMethods.castWorldRay?.(camera.position, direction, 2);
       const startPos = camera.position.clone().addScaledVector(direction, wall ? Math.max(0, wall.toi - 0.2) : 2);
+      // From the hero's own hand, to where the sight stands.
+      if (!wall && castPoint('L', startPos)) { const aim = camera.position.clone().addScaledVector(direction, 24); direction.copy(aim.sub(startPos)).normalize(); startPos.addScaledVector(direction, 0.5); }
 
       // S1-D-M2: telegraph the cast at the muzzle (cast-start rune-circle), oriented to
       // face the cast direction. Per-element hue. Gameplay-inert (purely cosmetic).

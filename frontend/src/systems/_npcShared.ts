@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import * as THREE from 'three';
 import type { Query } from 'miniplex';
 import type { Triple } from '../types/place.ts';
+import type { ItemName } from '../data/items.ts';
 import { ecs } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
@@ -18,7 +19,7 @@ let _spawnId = 0;
 const DROP_POP = simStream('drop-pop');
 export const nextSpawnId = () => _spawnId++;
 
-export const spawnLootDrop = (item: string, xp: number, pos: Triple | null) => {
+export const spawnLootDrop = (item: ItemName, xp: number, pos: Triple | null) => {
   // Capture-determinism: in capture mode the LootSystem physics loop is frozen, so the
   // drop never moves -> a zero velocity keeps the drop pinned exactly at its spawn pos
   // (no reliance on Math.random in the capture path). Gameplay keeps the random pop arc.

@@ -2,7 +2,10 @@
 // leads the quest tracker's line while the player is on a mission's ground. Both mount through the boot chunk's slots.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT, type Line } from '../i18n/i18n.js';
+import { useT, type Line } from '../i18n/i18n.ts';
+import { Icon, Key } from '../ui/primitives/index.ts';
+import { useHudMode } from '../ui/hudLayout.ts';
+import { onTap } from '../input/touchTap.ts';
 import { missionRuns } from './live.ts';
 import { RiftFlash } from './rift/hud.tsx';
 import type { CardId } from './types.ts';
@@ -57,5 +60,16 @@ export function MissionObjective() {
   if (!id || !line) return null;
   return (
     <span data-testid="mission-objective" data-mission-goal={line}>{t(line)}</span>
+  );
+}
+
+/** The way to the pirate's map on his sea (ui/SeaMapPanel.tsx): the key that opens it, or on touch a button that does. */
+export function SeaMapButton() {
+  const t = useT();
+  if (useHudMode() === 'keys') return <div data-testid="sea-map-open" className="sea-map halo"><Key>M</Key>{t('maps.chart.open')}</div>;
+  return (
+    <button type="button" data-touch-btn data-testid="sea-map-open" className="sea-map cut" aria-label={t('maps.chart.title')} {...onTap(() => useGameStore.getState().setShowSeaMap(true))}>
+      <Icon name="map" size={22} />{t('maps.chart.open')}
+    </button>
   );
 }

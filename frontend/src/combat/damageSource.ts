@@ -17,12 +17,18 @@ import type { DamageSource } from '../GameMethods.ts';
 
 /** Did this damage come from the player at all — the ATTRIBUTION question (XP, quest counts, banking). */
 export function isPlayerSource(source: DamageSource | null | undefined) {
-  return source === 'player' || source === 'player-dot';
+  return source === 'player' || source === 'player-dot' || source === 'player-blade';
 }
 
 /** Was it the player's input THIS INSTANT — the FEEL question (hitstop, camera shake, impact ring). */
 export function isDirectPlayerHit(source: DamageSource | null | undefined) {
   return source === 'player';
+}
+
+/** Was it a blow of the player's own, thrown now? A blade's (fight/playerFight.ts) shows and sounds its own contact, so it is no direct hit
+ *  for the feel above, and wears poise, breaks ice and is cried out at all the same. */
+export function isPlayersBlow(source: DamageSource | null | undefined) {
+  return source === 'player' || source === 'player-blade';
 }
 
 /**
