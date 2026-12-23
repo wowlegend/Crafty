@@ -28,7 +28,7 @@ const CARS = 3; // side by side. The account's machines are shared with every PR
 const SEATS = 8;
 const TICK = Number(process.env.TRAIN_TICK || 20) * 1000; // GitHub gives this token a thousand calls an hour
 const GAP = 3 * TICK; // between two departures, so PRs that come together share a car
-const HOLD = 36 * TICK; // the longest a PR that lands by hand is waited for
+const HOLD = 6 * TICK; // how long a PR that lands by hand is waited for while its session does nothing
 const log = (s) => console.log(`[train] ${new Date().toISOString().slice(11, 19)} ${s}`);
 const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
@@ -92,7 +92,7 @@ const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclu
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 const seats = new Map(); // PR number: how many may share its car, after a red one
 const asked = new Set(); // heads whose whole check this run started
-const byHand = new Map(); // sha: since when it is waited for
+const since = new Map(); // what a PR that lands by hand is waited for: since when
 let departed = 0;
 let refused = 0;
 
@@ -266,11 +266,8 @@ async function round() {
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
-  const hand = open.filter((p) => has(p, BY_HAND)).find((p) => {
-    if (!byHand.has(p.head.sha)) byHand.set(p.head.sha, Date.now());
-    return Date.now() - byHand.get(p.head.sha) < HOLD;
-  });
-  if (!labelled.size && !line.length && !hand) return false;
+  const byHand = open.filter((p) => has(p, BY_HAND));
+  if (!labelled.size && !line.length && !byHand.length) return false;
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
   // Main moved by another hand: a car it holds has landed, and one that lacks it checks something that will never be main.
   while (line.length && tryGit('merge-base', '--is-ancestor', line[0].sha, 'origin/main') !== null) drop(0, 'main has it');
@@ -279,11 +276,22 @@ async function round() {
   const left = line.findIndex((c) => c.riders.some((p) => !labelled.has(p.number)));
   if (left >= 0) drop(left, 'a PR got off');
   if (judge(labelled)) return true;
+  // One that lands by hand closes the line while its check runs, and for a moment before and after, in which its session
+  // takes the last car in or moves main. A session that does neither holds no one.
+  const hand = byHand.find((p) => {
+    const run = runOf(p.head.sha, CAR);
+    if (run && run.status !== 'completed') return true;
+    const what = `${p.head.sha} ${run ? 'done' : line.at(-1)?.sha || 'main'}`;
+    if (!since.has(what)) since.set(what, Date.now());
+    return Date.now() - since.get(what) < HOLD;
+  });
+  if (!hand && !labelled.size && !line.length) return false;
   if (hand) {
-    // The line is empty and it holds main: its whole check, which only this token may start. Its session reads the answer.
-    if (!line.length && !runOf(hand.head.sha, CAR) && !asked.has(hand.head.sha)) {
+    // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session
+    // reads the answer (land.mjs).
+    if (!asked.has(hand.head.sha) && !runOf(hand.head.sha, CAR)) {
       git('fetch', '--quiet', 'origin', hand.head.sha);
-      if (tryGit('merge-base', '--is-ancestor', 'origin/main', hand.head.sha) !== null) {
+      if (tryGit('merge-base', '--is-ancestor', line.at(-1)?.sha || 'origin/main', hand.head.sha) !== null) {
         log(`#${hand.number} lands from its session: its check is started`);
         dispatch('ci.yml', hand.head.ref);
         asked.add(hand.head.sha);
