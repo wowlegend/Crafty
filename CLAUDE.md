@@ -17,7 +17,8 @@ something a player would notice is a cost: delete it.
 ## Landing: a PR, then one command
 
 1. Branch, commit, push, open a PR. Its own checks (`ci.yml`) take about two minutes: lint, types, the build, the shipped
-   bundle booting, and the logic tests. The play specs run once, on the car that lands it.
+   bundle booting, and the logic tests. The car that lands it also boots, plays, saves and loads the game; every other play
+   spec runs on main, minutes after.
 2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
    moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
