@@ -43,10 +43,11 @@
  * @returns {number[]} a unit-length direction
  */
 export const SUN_ARC_SWING = Math.PI / 2; // 90 degrees each side of the noon azimuth
+const UP = Object.freeze([0, 1, 0]);
 
 export function sunArcDirection(noon, fraction, out = [0, 0, 0]) {
-  const v = Array.isArray(noon) && noon.length === 3 && noon.every(Number.isFinite) ? noon : [0, 1, 0];
-  const len = Math.hypot(v[0], v[1], v[2]) || 1;
+  const v = Number.isFinite(noon?.[0]) && Number.isFinite(noon[1]) && Number.isFinite(noon[2]) ? noon : UP;
+  const len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; // Math.hypot allocates, and this runs three times a frame
   const nx = v[0] / len, ny = v[1] / len, nz = v[2] / len;
 
   const f = Number.isFinite(fraction) ? ((fraction % 1) + 1) % 1 : 0.25; // NaN -> noon, never a dead sun
