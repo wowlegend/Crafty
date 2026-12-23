@@ -24,6 +24,7 @@ import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
+import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
@@ -683,6 +684,14 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
     travelHint: null,
+    // Fishing (fishing/fishing.js): the player's catches, saved; and what the chunk shows, not saved: a line in the water,
+    // water in reach of a cast, the catch on its card, and what it draws, null until it installs.
+    fishBook: {},
+    fishing: false,
+    fishMonster: false,
+    fishPrompt: false,
+    fishCard: null,
+    fishViews: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -1389,6 +1398,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
             const missions = liveMissions(saveData.game_state?.missions);
+            const fishBook = liveBook(prog?.fishBook);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1456,6 +1466,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
+                fishBook,
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
