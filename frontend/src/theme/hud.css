@@ -211,7 +211,7 @@
 .news .notice > span { color: rgb(var(--ui-text)); }
 .hud[data-hud='tall'] .news { top: calc(var(--t) + 118px); max-width: 300px; }
 @media (max-width: 900px) { .hud[data-hud='tall'] .news { min-width: 0; max-width: calc(50vw - 172px); } }
-.hud[data-hud='short'] .news { top: calc(var(--t) + 74px); max-width: 238px; }
+.hud[data-hud='short'] .news { top: calc(var(--t) + 74px); max-width: calc(222px + var(--l)); } /* its words begin past a notch, and keep their width */
 .hud:is([data-hud='phone'], [data-hud='short']) .notice { font-size: 15px; padding-block: 6px; }
 .hud[data-hud='short'] .news .notice { padding-right: 20px; padding-block: 5px; line-height: 1.2; }
 .hud[data-hud='phone'] .news { position: static; max-width: 100%; align-self: flex-start; margin-left: -14px; }
@@ -226,8 +226,8 @@ button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; 
 .hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 196px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
 
 /* Under the hero and foe, between the stick and the belt. */
-.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 62px); max-width: calc(100vw - 208px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
-@media (max-height: 700px) { .hud[data-hud='phone'] button.act { bottom: calc(var(--b) + 48px); } }
+.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 74px); max-width: calc(100vw - 208px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
+@media (max-height: 700px) { .hud[data-hud='phone'] button.act { bottom: calc(var(--b) + 60px); } }
 button.act.cut { position: absolute; }
 .act[data-away], button.act[data-away] { opacity: 0.86; }
 /* at her wheel the ship herself is behind it: it goes down to the belt, small */
@@ -292,6 +292,7 @@ button.sea-map.cut { position: absolute; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
 .earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
+.hud[data-hud='phone'] .earned { top: max(25%, calc(var(--t) + 192px)); } /* under the Map button */
 .hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
 
 /* ── First steps: the keys a new player needs, once ── */
