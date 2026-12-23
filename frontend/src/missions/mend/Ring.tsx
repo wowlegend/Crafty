@@ -82,7 +82,8 @@ function Piece({ id, age, solid }: { id: Part; age: () => number; solid: boolean
 /** The sign on each stone that leads away: gold once its place can be gone to. */
 function Ways({ ring }: { ring: HomeRing }) {
   const [open, setOpen] = useState(''), metal = goldLook();
-  useFrame(() => { const now = PARTS.slice(0, 5).filter((id) => ring.done(id)).join(); if (now !== open) setOpen(now); });
+  const asked = useRef(0);
+  useFrame(() => { if (asked.current++ % 20) return; const now = PARTS.slice(0, 5).filter((id) => ring.done(id)).join(); if (now !== open) setOpen(now); });
   return (
     <>
       <mesh geometry={ways()} material={surface('worn', { color: COLOURS.step })} receiveShadow dispose={null} />

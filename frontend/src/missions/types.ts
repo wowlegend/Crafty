@@ -151,6 +151,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   mend: Mend;
   /** The great ring at the Hearth, and the ways between mended places. */
   ring: HomeRing;
+  /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
+  stepsAt(x: number, z: number): number | null;
   mark(): CompassMark | null;
   road(): { id: string; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */

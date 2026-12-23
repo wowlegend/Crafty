@@ -16,6 +16,7 @@ import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
 import { film } from '../shot.ts';
+import { stepHeight } from './shards.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
 export const STONE = Object.freeze({ r: 2.35, deep: 0.62, ends: Object.freeze([4.1, 3.35, 2.6]), rise: 0.27 });
@@ -94,6 +95,16 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
 
   return {
     places, age,
+    /** What a monster stands on or is stopped by here (missions.ts stepsAt): asked for every column a crowd looks at. */
+    stepsAt(x: number, z: number) {
+      for (const { place: p } of known) {
+        const dx = x - p.x, dz = z - p.z, r = Math.hypot(dx, dz);
+        if (r > STONE.ends[0]) continue;
+        const lx = Math.cos(p.yaw) * dx - Math.sin(p.yaw) * dz, lz = Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz;
+        return Math.abs(lz) < 0.7 && Math.abs(lx) < 2 ? Infinity : p.y + stepHeight(r, STONE.ends, STONE.rise);
+      }
+      return null;
+    },
     /** Where someone who comes to a stone from far off stands, and which way they look, or null for one this world is without. */
     front(id: string) {
       const p = places().find((k) => k.id === id);

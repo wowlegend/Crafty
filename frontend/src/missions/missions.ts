@@ -30,7 +30,7 @@ import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { ringShapes } from './mend/Ring.tsx';
 import { hasPower } from './powers.ts';
-import { MissionCard, MissionObjective } from './hud.tsx';
+import { Journey, MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
@@ -109,10 +109,11 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => all.some((run) => run.use?.()) || again.use() || ring.use() || touchPet(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return ring.offer() ?? petOffer(); },
+    use: () => all.some((run) => run.use?.()) || again.use() || touchPet() || ring.use(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer() ?? ring.offer(); },
     stones: again.stones,
     mend, ring,
+    stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
@@ -193,7 +194,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
