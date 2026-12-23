@@ -9,7 +9,7 @@
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
 // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
 import {
-  If, abs, array, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
+  If, abs, array, cameraPosition, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import SheetWorker from './groundSheets.worker.ts?worker';
@@ -99,7 +99,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 export const SURFACE = {
   litter: c3('#8E775B'), dirt: c3('#987B61'), path: c3('#A98C70'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
-  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#C88D60'), c3('#EDD0A2')],
+  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#D9A87C'), c3('#F0DAB4')],
 };
 /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
@@ -235,7 +235,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const cap = snow.mul(smoothstep(0.52, 0.7, up.add(h.sub(0.5).mul(0.25)))).toVar();
     rock.assign(mix(rock, SURFACE.snow, cap));
     albedo.assign(mix(albedo, rock, over));
-    lean.assign(mix(lean, bent.mul(mix(float(1.5), float(0.6), cap)), over));
+    lean.assign(mix(lean, bent.mul(mix(float(1.2), float(0.6), cap)), over));
     rough.assign(mix(rough, r, over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
@@ -254,7 +254,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const crystal = vec3(fract(spark.mul(917)).sub(0.5), 0, fract(spark.mul(5113)).sub(0.5)).mul(1.4);
 
   out.albedo.assign(min(albedo, vec3(0.94, 0.95, 0.99)));
-  out.normal.assign(normalize(n.add(lean.mul(laid).mul(lying)).add(crystal.mul(glint))));
+  // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
+  const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(crystal.mul(glint))).toVar();
+  out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
   out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
 }
