@@ -1,0 +1,6 @@
+{
+  // The JavaScript, read loosely: a value whose type nobody wrote is `any`, so what is reported is what cannot be right.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": false, "checkJs": true, "noImplicitOverride": false },
+  "exclude": ["src/**/*.test.*"]
+}

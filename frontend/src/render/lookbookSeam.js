@@ -318,6 +318,11 @@ export function installLookbookSeam(win, {
       }
       return store.getState().activeBeastForm ?? null;
     },
+    /** Put a weapon in the player's hand by the bag's name for it (render/heldItems.js), or the wand (null). */
+    hold: (weapon) => {
+      store.setState({ equipment: { ...store.getState().equipment, weapon } });
+      return store.getState().equipment.weapon;
+    },
     /** Hold the first-person hands in a pose (checkHandPose), or let the clock drive them again (null). */
     handPose: (p) => {
       const held = checkHandPose(p);

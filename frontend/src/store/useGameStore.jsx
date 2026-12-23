@@ -8,6 +8,8 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
+import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
@@ -50,6 +52,7 @@ export const EQUIPMENT_STATS = {
     'Stone Sword': { strength: 4, agility: 2 },
     'Iron Sword': { strength: 8, agility: 4 },
     'Diamond Sword': { strength: 15, agility: 8 },
+    ...Object.fromEntries(ALL_WEAPONS.map((w) => [w.name, w.stats])),
     // Shields / Off-hands
     'Wooden Shield': { armor: 5, strength: 1 },
     'Iron Shield': { armor: 15, strength: 3 },
@@ -237,6 +240,7 @@ export const useGameStore = create((set, get) => ({
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
+    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
@@ -265,7 +269,7 @@ export const useGameStore = create((set, get) => ({
     
     getMobGroundLevel: null,
     setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
-    // (x, z, feet) -> the floor a mob at those feet stands on (world/mobFloorProbe.js); the column TOP above is
+    // (x, z, feet) -> the floor a mob at those feet stands on (world/groundIndex.js); the column TOP above is
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
@@ -330,6 +334,58 @@ export const useGameStore = create((set, get) => ({
         const r = sellLoot({ inventory: state.inventory, coins: state.coins }, item);
         if (r.ok) set({ inventory: r.state.inventory, coins: r.state.coins });
         return r.ok;
+    },
+    // The weapon crates (game/crates.js): the player's own record of what they have opened, and how far each giant weapon
+    // has been tempered.
+    crates: EMPTY_CRATES,
+    weaponTemper: {},
+    // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
+    frostCharge: 0,
+    setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
+    // The merchant's first crate is a present; every one after it costs CRATE_PRICE coins. True when one went in the bag.
+    buyCrate: () => {
+        const { crates, coins } = get();
+        const price = crates.gift ? 0 : CRATE_PRICE;
+        if (coins < price) return false;
+        set((s) => ({ crates: { ...s.crates, gift: false }, coins: s.coins - price }));
+        get().addToInventory(CRATE);
+        return true;
+    },
+    // Open a crate from the bag. The weapon is in the bag before the reel turns, so nothing that stops the reel loses it.
+    // Returns { weapon, isNew, copies } (copies counts this one), or null with no crate.
+    openCrate: () => {
+        const s = get();
+        const have = Math.floor(s.inventory.blocks[CRATE] || 0);
+        if (have < 1) return null;
+        const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
+        const had = copiesOf(s, weapon.name);
+        const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
+        const { [CRATE]: _one, ...blocks } = s.inventory.blocks;
+        if (have > 1) blocks[CRATE] = have - 1;
+        set({ crates, inventory: { ...s.inventory, blocks } });
+        get().addToInventory(weapon.name);
+        emit(EVENTS.crateOpened, weapon.name, weapon.rarity);
+        return { weapon, isNew, copies: had + 1 };
+    },
+    // Mara forges two of `name` into its giant, or a spare into the giant already owned (game/crates.js forgeCopies).
+    // Returns what was made, or null.
+    forgeGiant: (name) => {
+        const state = get();
+        const r = forgeCopies(state, name);
+        if (!r) return null;
+        const patch = { inventory: r.inventory, equipment: r.equipment, weaponTemper: r.weaponTemper };
+        if (r.equipment !== state.equipment) {
+            const { maxHealth, maxMana } = deriveMaxStats(state.level, effectiveWith(state.level, r.equipment));
+            Object.assign(patch, { maxHealth, maxMana, playerHealth: Math.min(state.playerHealth, maxHealth), mana: Math.min(state.mana, maxMana) });
+        }
+        set(patch);
+        emit(EVENTS.forgeBought);
+        return r.offer;
+    },
+    sellSpareWeapon: (name) => {
+        const r = sellSpare(get(), name);
+        if (r) set(r);
+        return !!r;
     },
     isPlayerInvincible: () => false,
 
@@ -879,6 +935,8 @@ export const useGameStore = create((set, get) => ({
     setShowQuestLog: (show) => set((state) => ({ showQuestLog: typeof show === 'function' ? show(state.showQuestLog) : show })),
 
     // Mara's Forge (ui/panels/ForgePanel.jsx), opened by talking to her (input/talk.js).
+    showCrates: false,
+    setShowCrates: (show) => set({ showCrates: !!show }),
     showForge: false,
     setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),
 
@@ -1275,6 +1333,8 @@ export const useGameStore = create((set, get) => ({
             // A save from before the Forge has tempered nothing; one with no progression slice keeps the session's, as the
             // equipment above does.
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
+            const crates = liveCrates(prog ? prog.crates : state.crates);
+            const weaponTemper = liveTempers(prog ? prog.weaponTemper : state.weaponTemper);
             const talentPoints = prog?.talentPoints ?? state.talentPoints;
             const unlockedTalents = prog?.unlockedTalents ?? state.unlockedTalents;
             // Migrate pre-A4 saves: drop talent ids no longer in the trees + refund their ranks into points.
@@ -1350,6 +1410,9 @@ export const useGameStore = create((set, get) => ({
                 totalXP,
                 equipment,
                 relicTiers,
+                crates,
+                weaponTemper,
+                frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
                 coins,
