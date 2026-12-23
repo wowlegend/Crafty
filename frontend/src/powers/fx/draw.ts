@@ -9,10 +9,11 @@ import { bodyRadius } from '../../game/mobSlide.ts';
 import { LIGHT, type Tint } from '../elements.ts';
 import { heightOf } from '../bodies.ts';
 import { flights, fresh, patches, pictures, type Picture, middle, type Flight } from '../stage.ts';
-import { holes, idols, mantle, orbs, pillars } from '../fields.ts';
+import { holes, idols, mantle, orbit, orbs, pillars } from '../fields.ts';
 import { floorAt, hand, playerBody } from '../spells.ts';
 import { eye as hands } from '../eye.ts';
 import { seeds } from '../runes/wild.ts';
+import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
 import { burning, charged, hanging, sizeOf, wet } from '../states.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 
@@ -414,23 +415,32 @@ export function makeFx(looks: Looks) {
       bead(d.el, d.x, d.y + 1.95 * on + Math.sin(now * 0.003) * 0.06, d.z, 1.35 * on, now, dt, h1(d.from));
       ring({ x: d.x, y: d.y + 0.03, z: d.z }, 1.7, ((now - d.from) / 1600) % 1, TINT[d.el].glow, RING.wave, h1(d.from));
     }
+    const cloak = (b: Point, el: Tint) => {
+      const c = TINT[el], R = 1.5;
+      for (let i = 0; i < 3; i++) { const a = now * 0.0045 + i * TAU / 3; bead(el, b.x + Math.cos(a) * R, b.y - 0.35 + 0.35 * Math.sin(now * 0.003 + i), b.z + Math.sin(a) * R, 0.7, now, dt, i / 3); }
+      if (chance(4, dt)) ring({ x: b.x, y: b.y - 0.87, z: b.z }, 2.6, rand(0.2, 0.6), c.glow, el === 'fire' ? RING.burn : el === 'frost' ? RING.frost : el === 'storm' ? RING.crackle : RING.pull, Math.random());
+    };
     const b = playerBody()?.translation();
-    if (b && mantle.el) {
-      const c = TINT[mantle.el], R = 1.5;
-      for (let i = 0; i < 3; i++) { const a = now * 0.0045 + i * TAU / 3; bead(mantle.el, b.x + Math.cos(a) * R, b.y - 0.35 + 0.35 * Math.sin(now * 0.003 + i), b.z + Math.sin(a) * R, 0.7, now, dt, i / 3); }
-      if (chance(4, dt)) ring({ x: b.x, y: b.y - 0.87, z: b.z }, 2.6, rand(0.2, 0.6), c.glow, mantle.el === 'fire' ? RING.burn : mantle.el === 'frost' ? RING.frost : mantle.el === 'storm' ? RING.crackle : RING.pull, Math.random());
-    }
+    if (b && mantle.el) cloak(b, mantle.el);
     for (const [e, l] of seeds) l.forEach((sd, i) => { const a = i * 2.4 + 0.5, k = 0.8 + 0.2 * Math.sin(now * 0.012 + i); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].glow, 0.34 * k, 0.05); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].core, 0.14 * k, 0.05); });
     // The hand's hold: three strands from the palm round what it has.
-    const e = hand.mob ?? hand.wants, to = e ? middle(e, heightOf(e)) : hand.rock;
-    if (to) {
-      const from = hands.hand;
+    const holds = (from: Point, to: Point) => {
       for (let i = 0; i < 3; i++) {
         pts.length = 0;
         for (let k = 0; k <= 8; k++) { const u = k / 8, w = Math.sin(u * Math.PI) * 0.34, a = now * 0.006 + i * TAU / 3 + u * 5; pts.push(from.x + (to.x - from.x) * u + Math.cos(a) * w, from.y + (to.y - from.y) * u + Math.sin(a) * w, from.z + (to.z - from.z) * u + Math.sin(a) * w * 0.6); }
         ribbon((u) => 0.025 + 0.05 * u, (u) => 0.5 + 0.6 * u, TINT.void.glow);
       }
       if (chance(30, dt)) { const a = Math.random() * TAU, R = 0.9; mote(MOTE.spark, to.x + Math.cos(a) * R, to.y + rand(-0.7, 0.7), to.z + Math.sin(a) * R, -Math.sin(a) * 3, rand(-0.5, 1), Math.cos(a) * 3, TINT.void.glow, rand(0.05, 0.1), rand(0.3, 0.6), 0, 0.4); }
+    };
+    const e = hand.mob ?? hand.wants, to = e ? middle(e, heightOf(e)) : hand.rock;
+    if (to) holds(hands.hand, to);
+    for (const [id, w] of theirs) {
+      const at = bearer(id);
+      if (!at) continue;
+      w.orbs.forEach((o, i) => { const q = orbit(at.body, i, w.orbs.length, o.since, now); if (!o.rock) bead(o.el, q.x, q.y, q.z, 1, now, dt, h1(o.since)); });
+      if (w.mantle && now < w.mantle.until) cloak(at.body, w.mantle.el);
+      const m = inHandOf(w);
+      if (m) holds(at.hand, middle(m, heightOf(m))); else if (w.held?.rock) holds(at.hand, stoneOf(at));
     }
   };
 
@@ -445,7 +455,7 @@ export function makeFx(looks: Looks) {
       const now = worldNow(), sp = huge ? 0.1 : 0.12;
       for (; toStream >= 1; toStream -= 1) {
         const s = huge ? rand(27, 34) : rand(15, 21);
-        if (stream.length > (huge ? 210 : 90)) stream.shift();
+        if (stream.length > 210) stream.shift();
         stream.push({ x: from.x + dir.x * 0.3, y: from.y, z: from.z + dir.z * 0.3, vx: (dir.x + rand(-sp, sp)) * s, vy: (dir.y + rand(-sp, sp) * 0.7) * s, vz: (dir.z + rand(-sp, sp)) * s, at: now, life: huge ? rand(900, 1250) : rand(380, 560), seed: Math.random(), r: rand(0.8, 1.25) * k, slow: huge ? 0.55 : 1.1, left: lands });
         if (Math.random() < 0.7) mote(MOTE.ember, from.x + dir.x, from.y + dir.y, from.z + dir.z, dir.x * s * rand(0.5, 1) + rand(-2, 2), dir.y * s * 0.8 + rand(-1, 2.5), dir.z * s * rand(0.5, 1) + rand(-2, 2), TINT.fire.glow, rand(0.05, 0.1) * (huge ? 1.8 : 1), rand(0.4, 1.1), -1, 1.4);
         if (Math.random() < 0.55) mote(MOTE.glow, from.x + dir.x * 0.4, from.y + dir.y * 0.4, from.z + dir.z * 0.4, dir.x * s * 0.8, dir.y * s * 0.8, dir.z * s * 0.8, TINT.fire.deep, rand(0.7, 1.1) * k, rand(0.3, 0.45), 0, 1.2);

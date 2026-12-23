@@ -1,0 +1,92 @@
+// late.ts: the parts of the game that come after the first picture, each its own download. Every one goes through here, since a
+// bare React.lazy keeps its failure for good: one lost request took a player's magic away until they reloaded the page.
+//   lazySlot      a piece of the world or the screen: `const Trees = lazySlot(() => import('./Trees.tsx'))`
+//   surely        a part with no picture of its own, installed when it comes
+//   onceRetrying  what somebody asks for at the moment they need it
+import { lazy, createElement, Component, Suspense, useEffect, useState, type ComponentProps, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from 'react';
+
+/**
+ * `load`, run at most once while it is pending or has succeeded; a REJECTED load is forgotten, so the next call
+ * tries again (offline, a CDN hiccup) instead of every panel failing for the rest of the session.
+ */
+export function onceRetrying<M>(load: () => Promise<M>): () => Promise<M> {
+  let pending: Promise<M> | null = null;
+  return () => {
+    if (!pending) {
+      pending = load().catch((err) => {
+        pending = null;
+        throw err;
+      });
+    }
+    return pending;
+  };
+}
+
+/** `load`, asked for again until it comes: at `wait`, doubling to a minute. For a part nothing else would ask for twice. */
+export function surely<M>(load: () => Promise<M>, wait = 4000): () => Promise<unknown> {
+  const ask = (ms: number): Promise<unknown> => load().catch(() => { setTimeout(() => ask(Math.min(60_000, ms * 2)), ms); });
+  return () => ask(wait);
+}
+
+/**
+ * One panel's failure stays in that panel (QUEUE R9.1). A rejected React.lazy rethrows its error on every render,
+ * and the nearest boundary used to be the app-wide one: a panel opened while its chunk failed — offline, or a tab
+ * left open across a deploy, whose old hashed chunk now 404s — replaced the whole game with the reload screen. This
+ * renders nothing instead, and tells the panel to drop its failed lazy so the next open builds a fresh one.
+ *
+ * And it GIVES THE GAME BACK (review #8 #1, ultrareview U2, 2026-10-27): rendering null left the panel's open flag set,
+ * and the onClose that clears it (and re-enters play) lives in the panel UI that never rendered — the player sat in
+ * panel-open mode with nothing on screen, worst on touch. So it calls the panel's own onClose and tells the player.
+ * Every error it sees is a LOAD failure: a panel that suspended on mount is re-mounted on the loaded path once the
+ * chunk resolves, so a render bug never meets this boundary (pinned in lazy-panels-render-gates).
+ */
+interface BoundaryProps { onFail?: () => void; onChunkFail?: (() => void) | undefined; onClose?: (() => void) | undefined; children?: ReactNode }
+
+export class PanelBoundary extends Component<BoundaryProps, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override componentDidCatch() {
+    this.props.onFail?.();
+    this.props.onChunkFail?.();
+    this.props.onClose?.();
+  }
+  override render() { return this.state.failed ? null : this.props.children; }
+}
+
+/** After a failed load a slot asks again this many times, SLOT_RETRY_MS after the failure and doubling. */
+export const SLOT_RETRIES = 4;
+export const SLOT_RETRY_MS = 4000;
+
+/**
+ * A piece of the world or the HUD that loads as its own chunk: `load` answers { default: Component }. While it loads, and
+ * after it failed, `fallback` stands in its place. One failed fetch at boot (flaky Wi-Fi) drops the piece for some seconds
+ * and never the game; the retries are bounded, so a tab left open across a deploy, whose hashed chunk now 404s, stops
+ * asking. The count is the piece's and not each mounted copy's: the meadow mounts one a chunk, and a player who walked on in
+ * such a tab asked five times more for every chunk they came to. After the last try only a copy mounted later asks again, at
+ * most once a wait. A React.lazy keeps its rejection for good, so each try mounts a fresh one.
+ */
+export function lazySlot<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, fallback: ReactNode = null): FunctionComponent<ComponentProps<C>> {
+  const loadOnce = onceRetrying(load);
+  let Lazy: LazyExoticComponent<C> | null = null, lost = 0, due = 0; // the tries lost in a row, and when the next may be made
+  return function Slot(props: ComponentProps<C>) {
+    const [failed, setFailed] = useState(() => performance.now() < due);
+    useEffect(() => {
+      if (!failed || lost > SLOT_RETRIES) return undefined;
+      const timer = setTimeout(() => setFailed(false), due - performance.now());
+      return () => clearTimeout(timer);
+    }, [failed]);
+    if (failed) return fallback;
+    // oxlint-disable-next-line crafty/never -- the one place that asks again
+    const Piece = (Lazy ??= lazy(loadOnce));
+    const onFail = () => {
+      if (Lazy === Piece) {
+        Lazy = null;
+        due = performance.now() + SLOT_RETRY_MS * 2 ** Math.min(lost, SLOT_RETRIES);
+        lost += 1;
+      }
+      setFailed(true);
+    };
+    return createElement(PanelBoundary, { onFail },
+      createElement(Suspense, { fallback }, createElement(Piece, props)));
+  };
+}

@@ -360,7 +360,7 @@ function aim(reach: number) {
 
 const quakeOf = (s: Strike, radius: number) => radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
 function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
-  show('quake', 700, { x, y, z, r: r * 0.7, color: '#E8DCC2', seed: Math.random(), bare: true });
+  show('quake', 700, { x, y, z, r: r * 0.7, color: '#E8DCC2', seed: Math.random(), bare: true, hot: s.moves.art === 'upheaval' });
   thud({ at: { x, y, z }, weight: 3, rolls: r, hot: s.moves.art === 'upheaval' });
   useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
 }

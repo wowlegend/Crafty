@@ -133,10 +133,12 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     return () => { slams.hear = null; };
   }, []);
 
-  useEffect(() => registerTestHook('readFight', () => {
-    const { me } = playerFight, { move } = me;
-    return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
-  }), []);
+  useEffect(() => { // in braces: an arrow that gives the call back keeps it in the shipped game
+    registerTestHook('readFight', () => {
+      const { me } = playerFight, { move } = me;
+      return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
+    });
+  }, []);
 
   useFrame((state, frameDelta) => {
     const g = group.current, rb = body.current, rec = moving.current, st = useGameStore.getState();

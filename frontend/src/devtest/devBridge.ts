@@ -32,7 +32,7 @@ export function installDevBridge() {
   registerTestHook('readIntents', () => ({ ...getInput() }));
   // The live mobs from the ECS, not the damped render group. A copy, so a spec cannot change one through it.
   registerTestHook('readMobs', () => mobsQuery.entities.map((e) => ({
-    id: e.id, type: e.type, role: e.role ?? null, remote: !!e.remote, health: e.health, passive: !!e.passive, x: e.position.x, y: e.position.y, z: e.position.z,
+    id: e.id, type: e.type, role: e.role ?? null, remote: !!e.remote, health: e.health, passive: !!e.passive, mission: e.mission ?? null, x: e.position.x, y: e.position.y, z: e.position.z,
     knockback: !!e.knockback, windupUntil: e.windupUntil || 0, staggerUntil: e.staggerUntil || 0,
   })));
   // The light string (game/meleeString.js): a spec judges a buffered fire by its state (lastSwingAt / lastSwingStep), not
