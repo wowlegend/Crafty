@@ -20,7 +20,7 @@ import { Worn } from '../pieces.tsx';
 import { GlowLamp } from '../props.jsx';
 import { DIGS, HOARDS, BLOWS, joined, sanitize } from './rules.ts';
 import { FLIGHT_S, SHIP_HIT_M } from './helm.ts';
-import { skullFace } from './skull.ts';
+import { face, solid } from './skull.ts';
 import { Blast } from './Blast.tsx';
 import type { MapsRun } from './run.ts';
 import type { Flat, Places, Stand } from './places.ts';
@@ -62,15 +62,13 @@ function Captain({ run, at }: RunProps & { at: Places }) {
 // ---- Skull Rock ------------------------------------------------------------------------------------------------------------
 
 function Face() {
-  const { face, points, faces } = useMemo(() => {
-    const g = skullFace(0.5), rough = skullFace(1);
-    const made = { face: g, points: rough.getAttribute('position').array as Float32Array, faces: rough.index!.array as Uint32Array };
-    return { ...made, faces: new Uint32Array(made.faces) };
+  const { points, faces } = useMemo(() => {
+    const g = solid.whole();
+    return { points: g.getAttribute('position').array as Float32Array, faces: new Uint32Array(g.index!.array) };
   }, []);
-  useEffect(() => () => face.dispose(), [face]);
   return (
     <>
-      <Worn geometry={face} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4 }} />
+      <Worn geometry={face.whole()} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4 }} />
       <RigidBody type="fixed" colliders={false}><TrimeshCollider args={[points, faces]} /></RigidBody>
     </>
   );

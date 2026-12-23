@@ -367,7 +367,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
         return true;
       }
       // A breath of safety where they land (store damagePlayer reads the same stamp after a spawn).
-      setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false, voidhandHeld: false, heldPhantom: null });
+      setState({ playerHealth: Math.round(s.maxHealth * 0.6), _spawnTime: Date.now(), beastCharging: false });
       s.exitBeastForm?.();
       finish('fell');
       thrown = true;

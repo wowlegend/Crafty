@@ -1,10 +1,16 @@
 // The player's fight as the controller and the store use it: who is struck, how often, and what a guard keeps out.
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { damageBy } from '../../src/arms/bladeBooks.ts';
 import { ecs } from '../../src/ecs/world.ts';
-import { PlayerFight } from '../../src/fight/playerFight.ts';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { PlayerFight, onBlow, playerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
+import { lightsOf } from '../../src/fight/moves/shapes.ts';
+import type { Vec3 } from '../../src/fight/types.ts';
+import { deeds } from '../../src/game/playerDeeds.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { onThud } from '../../src/fight/thuds.ts';
@@ -26,11 +32,20 @@ beforeEach(() => { mobs = []; });
 afterEach(() => { for (const e of mobs) ecs.remove(e); });
 
 describe('a full charge', () => {
+  it.each(STYLES)('let go the moment the %s is ready is thrown, whatever blow it was held through', (style) => {
+    const { f, run } = fighter(style);
+    husk(1.5);
+    for (let n = 1; n < lightsOf(style); n++) { f.press('light'); do run(1 / 60); while (f.me.move && f.me.ms < f.me.move.next); }
+    f.press('light'); run(0.24); f.charge(true); run(0.47); f.charge(false); f.press('heavy');
+    let thrown = false;
+    for (let i = 0; i < 60 && !thrown; i++) { run(1 / 60); thrown = f.me.move?.clip === 'charged'; }
+    expect(thrown).toBe(true);
+  });
   it.each(STYLES)('of the %s strikes whom it meets once, at any frame rate, and is over after that and not before', (style) => {
-    const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw' || kind === 'quake' || kind === 'skewer';
+    const e = husk(1.15), kind = weaponMoves(NAMED[style]).heavy.kind, whole = kind === 'throw';
     for (const fps of [5, 15, 30, 60, 120]) {
       const { f, struck, run } = fighter(style);
-      // The weapon's own great blow lands whole by itself, as arms/strike.ts does it.
+      // An axe is thrown, and what it meets is the flight's own (arms/armsWorld.ts).
       const metBy: number[] = [];
       let on = false;
       f.books = { ...f.books!, swung: () => { on = true; if (whole) struck.push(e.id as number); return whole; }, over: () => { if (on) metBy.push(struck.length); on = false; } };
@@ -39,6 +54,32 @@ describe('a full charge', () => {
       expect([fps, struck.length, metBy]).toEqual([fps, 1, [1]]);
     }
   });
+});
+
+describe('what runs on past the blade', () => {
+  it.each([['spear', false], ['hammer', true]] as const)('of the %s meets each of those further off once, the nearer first, and the blow is over after the last', (style, ring) => {
+    const at = [1.1, 3, 4.4].map((z) => husk(z).id as number);
+    for (const fps of [5, 30, 60, 120]) {
+      const { f, struck, run } = fighter(style), shares: number[] = [];
+      let over = 0;
+      f.books = { ...f.books!, hurt: (e, share) => { struck.push(e.id as number); shares.push(share); return null; }, runs: () => ({ ring, far: 5, wide: 1.5, share: 0.5, toss: 0 }), over: () => { over = struck.length; } };
+      f.press('heavy');
+      run(2.5, fps);
+      expect([fps, struck, over]).toEqual([fps, at, 3]);
+      expect(shares[1]).toBeLessThan(shares[0]);
+    }
+  });
+});
+
+it('a friend is told of the blows that go, each by its place in the string, and not of the clicks', () => {
+  const { f, run } = fighter(), told: [number, boolean][] = [];
+  let had = deeds.swings;
+  const look = () => { if (deeds.swings !== had) { had = deeds.swings; told.push([deeds.step, deeds.heavy]); } };
+  for (let i = 0; i < 100; i++) { if (i % 6 === 0) f.press('light'); run(1 / 60); look(); }
+  expect(told.slice(0, 4)).toEqual([[1, false], [2, false], [3, false], [1, false]]);
+  run(2); look(); told.length = 0;
+  f.press('heavy'); run(0.1); look();
+  expect(told.map(([, heavy]) => heavy)).toEqual([true]);
 });
 
 describe('a press made as a blow lands', () => {
@@ -97,9 +138,23 @@ describe('a guard', () => {
     expect(e.staggerUntil).toBeGreaterThan(worldNow() + 1000);
     expect(blow(guarding(0.05).f, 'projectile', 'mob:7')).toBe(0);
   });
+  it('that turned one blow away still stands for the next, and may be raised anew for it', () => {
+    const a = husk(1.8), b = husk(1.8);
+    a.position.x = -0.5; b.position.x = 0.5;
+    const held = guarding(0.05);
+    expect(blow(held.f, 'melee', `mob:${a.id}`)).toBe(0);
+    held.run(0.45);
+    expect(blow(held.f, 'melee', `mob:${b.id}`)).toBeCloseTo(0.15);
+    const again = guarding(0.05);
+    blow(again.f, 'melee', `mob:${a.id}`);
+    again.run(0.2); again.f.guard(false); again.run(0.05); again.f.guard(true); again.run(0.05);
+    expect(blow(again.f, 'melee', `mob:${b.id}`)).toBe(0);
+  });
   it('breaks under what is too great for it, and has no say in what seeps', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
+    const { f } = guarding(0.05); // the dragon's breath burns on for a second and more: no blade turns that away
+    expect([blow(f, 'Shadow Dragon Fire', 'Shadow Dragon Fire'), f.me.guard.up, f.me.reaction]).toEqual([null, true, null]);
   });
   it.each([30, 60, 75, 120, 144])('goes up again after a dodge, at %i frames a second', (fps) => {
     husk(1.8);
@@ -138,6 +193,19 @@ describe('a guard', () => {
 });
 
 describe('a blade', () => {
+  it.each(STYLES)('of the %s reaches down to a small one with every blow of its string', (style) => {
+    for (const z of [1, 1.4, 1.8]) {
+      const e = husk(z, { type: 'skitterling' }), { f, struck } = fighter(style), at = { ...HERE }, landed: number[] = [];
+      for (let n = 0; n < lightsOf(style); n++) {
+        const had = struck.length;
+        f.press('light');
+        do { const o = f.step(1 / 60, at, 0, 0, 0, 0); at.x += o.x; at.z += o.z; } while (f.me.move);
+        landed.push(struck.length - had);
+      }
+      expect([z, ...landed]).toEqual([z, ...landed.map(() => 1)]);
+      ecs.remove(e);
+    }
+  });
   it('passes by who cannot be harmed', () => {
     husk(1.3, { type: 'villager', isNPC: true, passive: true } as Partial<Mob>);
     const { f, struck, run } = fighter();
@@ -158,12 +226,52 @@ describe('a blade', () => {
     f.press('light'); run(0.05);
     expect(f.me.target).toBeNull();
   });
-  it('does not go through a wall', () => {
-    husk(1.4);
+  it('goes past an ox that stands on its way to a foe, and is for the ox where nobody else is', () => {
+    const ox = husk(1.2, { type: 'cow', passive: true }), foe = husk(2.2);
+    ox.position.x = 0.4;
     const { f, struck, run } = fighter();
-    f.books = { ...f.books!, reaches: () => false };
+    f.press('light'); run(1);
+    expect(struck).toEqual([foe.id]);
+    ecs.remove(foe); ox.position.x = 0; run(1);
+    f.press('light'); run(1);
+    expect(struck).toEqual([foe.id, ox.id]);
+  });
+  it('does not go through a wall, nor turn to who stands behind it', () => {
+    const out = husk(-1.4), { f, struck, run } = fighter();
+    f.books = { ...f.books!, reaches: (e) => e !== out };
+    f.behind = true;
+    f.press('light'); run(0.05);
+    expect(f.me.target).toBeNull();
+    out.position.z = 1.4; run(1);
     f.press('light'); run(1);
     expect([struck, f.faces(3)]).toEqual([[], false]);
+    const by = husk(2.2); run(0.05);
+    f.press('light'); run(0.05);
+    expect(f.me.target?.id).toBe(by.id);
+  });
+  it('comes back off a crust: no hold, no push, and it is told as what it is', () => {
+    const e = husk(1.4, { crusted: true }), { f, run } = fighter('hammer'), told: string[] = [];
+    f.books = damageBy({ current: null }, () => 0);
+    GameMethods.damageMob = () => null; // as the game answers for a keeper in its crust
+    const off = onBlow((l) => { told.push(l.answer); expect(l.hold).toBeLessThan(100); });
+    f.press('light'); run(1);
+    off(); delete GameMethods.damageMob;
+    expect([told, e.slide]).toEqual([['immune'], undefined]);
+  });
+  it('is not for one in the cave below or behind the wall, and nor are the hero\'s eyes, until there is a way to them', () => {
+    const e = husk(2.4), { f, run } = fighter();
+    let wall = true;
+    f.behind = true;
+    f.books = { ...f.books!, reaches: () => !wall };
+    ecs.remove(e); run(0.05); ecs.add(e); run(1);
+    f.press('light'); run(0.05);
+    expect([f.target, f.focus(), f.me.target]).toEqual([null, null, null]);
+    run(1.5); wall = false; run(0.3);
+    expect(f.focus()?.id).toBe(e.id);
+    wall = true; run(0.4); // a trunk between them for a moment
+    expect(f.focus()?.id).toBe(e.id);
+    run(1);
+    expect(f.focus()).toBeNull();
   });
   it('is wanted only for a foe before the eye, on the same floor', () => {
     const e = husk(1.6), { f, run } = fighter();
@@ -173,6 +281,45 @@ describe('a blade', () => {
     expect(f.faces(3.4)).toBe(false);
     e.position.set(0, 0.55, -1.6); run(0.05);
     expect(f.faces(3.4)).toBe(false);
+  });
+});
+
+describe('with the game\'s own books', () => {
+  const was = useGameStore.getState(), ahead = new PerspectiveCamera();
+  ahead.rotation.y = Math.PI; ahead.updateMatrixWorld(); // the view goes along +z
+  afterEach(() => { useGameStore.setState(was, true); playerFight.behind = false; delete GameMethods.damageMob; delete GameMethods.mission; });
+  /** The game's own fighter and books, the hero running along yaw `goes` while the view looks along +z. */
+  const blow = (style: Style, act: 'light' | 'heavy', goes: number | null, weapon = NAMED[style]) => {
+    const f = playerFight, struck: number[] = [], bolts: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
+    GameMethods.damageMob = (id, _n, kind) => { (kind === 'lightning' ? bolts : struck).push(id as number); return mobs.find((e) => e.id === id); };
+    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon } } as never);
+    f.kit = { style, moves: KITS[style] } as unknown as Kit;
+    f.books = damageBy({ current: { translation: () => ({ x: 0, y: 0.95, z: 0 }) } } as never, (_way, reach) => reach);
+    f.afoot(false); f.afoot(true); f.behind = true;
+    const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) f.step(1 / 60, HERE, 0, 0, v[0], v[1]); };
+    run(0.05); f.press(act); run(1.5);
+    return { struck, bolts };
+  };
+
+  it('Stormcaller\'s lightning leaps on once a blow, however many the blade goes through', () => {
+    for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) husk(0).position.set(Math.sin(a) * 1.7, 0.55, Math.cos(a) * 1.7);
+    const { struck, bolts } = blow(weaponMoves('Stormcaller').style, 'heavy', null, 'Stormcaller');
+    expect(new Set(struck).size, 'SETUP: it met one').toBeGreaterThan(1);
+    expect(bolts).toHaveLength(4);
+  });
+  it('seen from behind, the spear\'s great thrust and the hammer\'s ring go at whom the hero turned to', () => {
+    for (const style of ['spear', 'hammer'] as const) for (const off of [0, 60, 110, 180]) {
+      const a = (off * Math.PI) / 180, e = husk(0);
+      e.position.set(Math.sin(a) * 2.4, 0.55, Math.cos(a) * 2.4);
+      expect([style, off, blow(style, 'heavy', null).struck]).toEqual([style, off, [e.id]]);
+      ecs.remove(e);
+    }
+  });
+  it('seen from behind, a mission is told which way the hero has turned', () => {
+    const tried: number[][] = [];
+    GameMethods.mission = { swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
+    blow('sword', 'light', Math.PI / 2);
+    expect(tried).toEqual([[1, 1]]);
   });
 });
 

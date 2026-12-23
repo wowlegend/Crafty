@@ -1,0 +1,39 @@
+import * as THREE from 'three';
+import { afterEach, expect, it, vi } from 'vitest';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { clearStage, flights, show } from '../stage.ts';
+import { makeFx } from './draw.ts';
+import type { Looks } from './looks.ts';
+
+afterEach(() => { clearStage(); vi.useRealTimers(); });
+
+/** The renderers' materials, as far as the drawing writes to them. */
+const plain = () => Object.assign(new THREE.MeshBasicMaterial(), { uTime: { value: 0 } });
+const looks = { motes: plain, flames: plain, rings: plain, beams: plain, star: plain } as unknown as Looks;
+
+it('a ball of fire in the air while the clock stands grows no brighter, however long the menu is up', () => {
+  vi.useFakeTimers();
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), motes = (fx.group.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+  const drawn = (dt: number, frames: number) => { for (let i = 0; i < frames; i++) { fx.step(eye, dt, []); fx.send(); } return motes.instanceCount; };
+  flights.push({ kind: 'ball', el: 'fire', x: 0, y: 2, z: -5, vx: 0, vy: 0, vz: -30, born: 0, life: 1e9, r: 0.5, hit: new Set(), worth: 1, by: 'player', size: 1 });
+  const flying = drawn(0.016, 5);
+  expect(flying).toBeGreaterThan(5);
+  expect(drawn(0, 300)).toBe(flying);
+  expect(drawn(0.016, 5)).toBeGreaterThan(flying);
+  fx.dispose();
+});
+
+it('a ring on a hillside lies on it, and one in the air or on the flat lies level', () => {
+  const was = useGameStore.getState(), hill = (x: number, z: number) => (x > 100 ? 0 : 0.2 * x - 0.1 * z);
+  useGameStore.setState({ getMobFloor: hill, getMobGroundLevel: hill } as never);
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), how = ((fx.group.children[2] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).getAttribute('aHow');
+  show('ring', 'fire', { x: 5, y: 1, z: 0 }, 500, 5);
+  show('ring', 'fire', { x: 5, y: 4, z: 0 }, 500, 5);
+  show('ring', 'fire', { x: 200, y: 0, z: 0 }, 500, 5);
+  fx.step(eye, 0.016, []);
+  // The shaders raise a corner at (x, z) by -(x * y + z * z) of these. The last shown is drawn first.
+  const lean = [2, 1, 0].map((i) => [how.getY(i), how.getZ(i)].map((v) => Math.round(v * 100) / 100 + 0));
+  expect(lean).toEqual([[-0.2, 0.1], [0, 0], [0, 0]]);
+  useGameStore.setState({ getMobFloor: was.getMobFloor, getMobGroundLevel: was.getMobGroundLevel });
+  fx.dispose();
+});

@@ -226,8 +226,7 @@ button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; 
 .hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 196px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
 
 /* Under the hero and foe, between the stick and the belt. */
-.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 74px); max-width: calc(100vw - 208px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
-@media (max-height: 700px) { .hud[data-hud='phone'] button.act { bottom: calc(var(--b) + 60px); } }
+.hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 54px); max-width: calc(100vw - 212px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
 button.act.cut { position: absolute; }
 .act[data-away], button.act[data-away] { opacity: 0.86; }
 /* at her wheel the ship herself is behind it: it goes down to the belt, small */
@@ -258,11 +257,15 @@ button.act.cut { position: absolute; }
 .sea-map .keycap { font-size: 15px; }
 button.sea-map { bottom: auto; min-width: 0; min-height: 44px; padding: 8px 15px 8px 11px; gap: 7px; font-size: 17px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; --edge: rgb(var(--ui-accent) / 0.8); --fill: rgb(var(--ui-ink) / 0.72); }
 button.sea-map.cut { position: absolute; }
-.hud[data-hud='tall'] .sea-map { top: calc(var(--t) + 206px); }
-.hud[data-hud='phone'] .sea-map { top: calc(var(--t) + 146px); }
-/* a phone on its side has its room on the left, between the vitals and the news */
-.hud[data-hud='short'] .sea-map { top: calc(var(--t) + 45px); right: auto; left: var(--l); min-height: 40px; font-size: 16px; }
-.hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 94px); }
+/* beside the button of the view (ui/thumbCluster.ts), which stands under the small map there */
+.hud[data-hud='tall'] .sea-map { top: calc(var(--t) + 207px); right: calc(var(--r) + 98px); }
+.hud[data-hud='phone'] .sea-map { top: calc(var(--t) + 143px); right: calc(var(--r) + 70px); }
+/* a phone on its side has its room between the vitals and the compass, and a small one under the powers */
+.hud[data-hud='short'] .sea-map { top: calc(var(--t) - 4px); right: auto; left: calc(var(--l) + 194px); min-height: 40px; font-size: 16px; }
+@media (max-width: 780px) {
+  .hud[data-hud='short'] .sea-map { top: calc(var(--t) + 76px); left: var(--l); }
+  .hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 122px); }
+}
 @media (max-width: 1020px) { .hud[data-hud='keys'] .sea-map { bottom: calc(var(--b) + 234px); } }
 
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
@@ -314,8 +317,6 @@ button.sea-map.cut { position: absolute; }
 .sight-cross > i:nth-child(3) { margin-left: -10px; } .sight-cross > i:nth-child(4) { margin-left: 4px; }
 .sight-cross > i:nth-child(5) { width: 2px; height: 2px; margin: -1px; }
 .sight-ring { position: absolute; inset: 0; border: 2px solid var(--sight); border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--ui-ink) / 0.5), inset 0 0 0 1px rgb(var(--ui-ink) / 0.5); display: none; }
-.sight-armed { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid rgb(var(--ui-resonance)); box-shadow: 0 0 14px rgb(var(--ui-resonance) / 0.8), inset 0 0 10px rgb(var(--ui-resonance) / 0.4); animation: armed 1.6s ease-in-out infinite; }
-@keyframes armed { 50% { transform: scale(1.12); opacity: 0.7; } }
 
 /* ── A level gained; a little experience gained ── */
 .levelup { position: absolute; left: 0; right: 0; top: 24%; text-align: center; }
@@ -345,7 +346,7 @@ button.sea-map.cut { position: absolute; }
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
-[data-calm] :is(.vital-low .vital-track, .minimap-orb, .sight-armed, .act, .purse-pop, .catch, .earned) { animation: none !important; }
+[data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned) { animation: none !important; }
 [data-calm] .belt-name { display: none; }
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .fp) { transition: none; }
 .objective > span { display: inline-block; }

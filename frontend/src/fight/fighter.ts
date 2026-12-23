@@ -1,6 +1,6 @@
 // fighter.ts: one who fights, from frame to frame: the clock of its own that a blow holds, the move it is in, where that carries it, and
 // what its edge meets on the way. Nothing here knows whether it is the hero, a friend or a husk.
-import { sweep, type Capsule, type Meeting, type Stand } from './contact.ts';
+import { SHOULDER_M, sweep, type Capsule, type Meeting, type Stand } from './contact.ts';
 import { readOne } from './track.ts';
 import type { FighterId, Material, Move, Reaction, Vec3 } from './types.ts';
 
@@ -97,12 +97,14 @@ export function begin(f: Fighter, m: Move, target: Fighter | null = f.target) {
 /** How much longer than it was performed a step may be, and how far the body is carried on top of that before it strikes, m. */
 const STRETCH = 2.6, LUNGE_M = 1.5;
 
-/** How near a move likes to have its target when it lands: where its edge is furthest ahead, well into the near side of them. */
-function reachOf(m: Move, t: Fighter) {
+/** How near a move likes to have its target when it lands: where its edge is furthest ahead, well into the near side of them.
+ *  Leaned down at a low one (`tilt`) it goes less far, and a short blade hardly ahead of the feet. */
+function reachOf(m: Move, t: Fighter, tilt = 0) {
   let ahead = 0;
-  const from = m.live[0][0], to = m.live[m.live.length - 1][1], on = m.edge[0] + (m.edge[1] - m.edge[0]) * 0.65;
-  for (const k of m.path) if (k[0] >= from && k[0] <= to) ahead = Math.max(ahead, k[3] + k[6] * on);
-  return Math.max(0.55, ahead) + (t.shape[0]?.r ?? 0.3) * 0.45;
+  const down = Math.min(0, tilt);
+  const from = m.live[0][0], to = m.live[m.live.length - 1][1], on = m.edge[0] + (m.edge[1] - m.edge[0]) * 0.65, c = Math.cos(down), s = Math.sin(down);
+  for (const k of m.path) if (k[0] >= from && k[0] <= to) ahead = Math.max(ahead, (k[3] + k[6] * on) * c - (k[2] + k[5] * on - SHOULDER_M) * s);
+  return Math.max(0.55 + down * 0.4, ahead) + (t.shape[0]?.r ?? 0.3) * 0.45;
 }
 
 const _was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -134,7 +136,7 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   // The step: as far as the move goes, but never through the target, and further to one just out of reach.
   let go = readOne(m.step, to) - readOne(m.step, from);
   if (t && m.live.length) {
-    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t);
+    const gap = Math.hypot(t.x - f.x, t.z - f.z), lands = m.live[m.live.length - 1]?.[1] ?? m.end, left = readOne(m.step, lands) - readOne(m.step, from), want = gap - reachOf(m, t, f.tilt);
     if (go > 0) go *= left > 1e-3 ? Math.max(want < 0 ? 0 : 0.15, Math.min(from < lands ? STRETCH : 1, want / left)) : want < 0 ? 0 : 1;
     const short = want - Math.max(0, left) * STRETCH;
     if (short > 0 && from < live0) go += Math.min(short, LUNGE_M) * Math.min(1, (to - from) / (live0 - from));
@@ -142,12 +144,14 @@ export function stepFighter(f: Fighter, dt: number, others: readonly Fighter[], 
   const side = m.aside ? readOne(m.aside, to) - readOne(m.aside, from) : 0;
   f.x += Math.sin(f.yaw) * go + Math.cos(f.yaw) * side; f.z += Math.cos(f.yaw) * go - Math.sin(f.yaw) * side;
   f.ms = to;
+  // A swing leaned down at a small one is told by eye no nearer than this, whichever hero's arms are longer.
+  const kind = 0.1 + Math.max(0, -(f.tilt ?? 0) - 0.4) * 0.2;
   for (const [a, b] of m.live) {
     if (to < a || from >= b) continue;
     let first: { hit: Meeting; who: Fighter } | null = null;
     for (const o of others) {
       if (o === f || o.side === f.side || o.dead || f.met.has(o.id)) continue;
-      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, 0.1, deep);
+      const at = { x: o.x, y: o.y + o.up, z: o.z, yaw: o.yaw }, meets = (deep: number) => sweep(m.path, m.edge, Math.max(a, from), Math.min(b, to), _was, f, o.shape, at, kind, deep);
       const hit = meets(BITE);
       if (hit && (!first || hit.ms < first.hit.ms)) first = { hit, who: o };
       else if (!hit && !f.brushed) { const skin = meets(1); if (skin) f.brushed = { hit: skin, who: o }; }
