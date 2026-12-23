@@ -22,7 +22,7 @@ import { findPupSite } from './pup/where.ts';
 import { MISSION_STRINGS } from './strings.ts';
 import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
-import type { MissionDeps, MissionDoor, MissionRun } from './types.ts';
+import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
@@ -132,7 +132,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of hereFirst()) {
-        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id, at: run.mark?.() ?? null };
+        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id as MissionId, at: run.mark?.() ?? null };
       }
       return null;
     },

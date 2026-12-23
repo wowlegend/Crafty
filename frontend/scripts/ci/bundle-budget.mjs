@@ -260,7 +260,7 @@ const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
@@ -339,7 +339,7 @@ const ON_DEMAND_MARKERS = [
   // the mesh name only its module carries.
   { module: 'world/FarField.tsx', marker: 'far-field' },
 ];
-const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
+const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);

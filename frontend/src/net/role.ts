@@ -13,6 +13,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { me } from './players.ts';
 import type { Player } from './players.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
 /** The player who acted: whoever pressed, at this browser or a friend's. */
@@ -78,7 +79,7 @@ interface Session {
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
   retire(mob: Mob): void;
   /** Show the leader's notice on every friend's screen too. */
-  tell(key: string, kind: string): void;
+  tell(key: Line, kind: string): void;
   /** Whether a friend stands near (x, z), so a mob placed there has someone to walk it though the ground is not loaded here. */
   groundFor(x: number, z: number): boolean;
   /** Whether this browser fills the land round its player with mobs. */

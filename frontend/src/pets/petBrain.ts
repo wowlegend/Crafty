@@ -4,6 +4,7 @@
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
+import type { Line } from '../i18n/i18n.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';
@@ -42,9 +43,9 @@ const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
 export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0 };
-const GREW: Record<number, string> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
+const GREW: Record<number, Line | undefined> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
 /** What its film is called. */
-const GROWN: Record<number, string> = { 2: 'pup.grew.title.2', 3: 'pup.grew.title.3' };
+const GROWN: Record<number, Line | undefined> = { 2: 'pup.grew.title.2', 3: 'pup.grew.title.3' };
 let biteAt = 0, howlAt = 0;
 /** It has earned its next age and waits for a quiet moment to be seen growing: since when, and when its body turns. */
 let grows: { since: number; turns: number } | null = null;
@@ -147,7 +148,7 @@ function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy
   pet.happyUntil = now + 2500;
   if (pet.stage >= 3) { pet.howlUntil = now + 1500; s.playSpatialSound?.('stormHowl', [pet.x, pet.y + 1, pet.z], 1, 60); }
   s.playSpatialSound?.('pupGrew', [pet.x, pet.y + 1, pet.z], 1, 40);
-  s.addNotification?.(GREW[pet.stage], 'reward', { vars: { name: s.pup!.name || { key: 'pup.unnamed' } } });
+  s.addNotification?.(GREW[pet.stage]!, 'reward', { vars: { name: s.pup!.name || { key: 'pup.unnamed' } } });
   for (let i = 0; i < 3; i++) s.triggerGPUSparks?.({ x: pet.x + Math.sin(i * 2.1) * 0.5, y: pet.y + 0.5 + i * 0.4, z: pet.z + Math.cos(i * 2.1) * 0.5 }, '#8FD8FF', 50, 'lightning');
 }
 
@@ -193,7 +194,7 @@ function petAtHand(s: PetGame) {
 const petCarries = (s: PetGame) => !!s.pup && s.pup.stage >= 3 && !!s.pup.name && !s.beastFormActive;
 
 /** The line for what touchPet would do from here, or null. */
-export function petOffer() {
+export function petOffer(): Line | null {
   if (riding()) return 'act.dismount';
   const s: PetGame = useGameStore.getState();
   return petAtHand(s) ? (petCarries(s) ? 'act.climb' : 'act.pat') : null;
