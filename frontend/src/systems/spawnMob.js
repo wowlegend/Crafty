@@ -13,6 +13,7 @@
 // - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
 //   only passives within KINDLE_CALM_M of the brazier, so the first minute is the player's to walk to it. The kindle's
 //   own two husks come through the `kindle` source.
+// - A mission's guardians (`mission`) are placed whole, past the budget and the cap: a boss refused is a door that never opens.
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
@@ -39,7 +40,7 @@ export function homeCalm({ hearthLit, hearthFlame, isDay }) {
 }
 const LOG_SIZE = 64;
 const NATURAL = new Set(['ambient', 'boot']);
-const UNBUDGETED = new Set(['boot']);
+const UNBUDGETED = new Set(['boot', 'mission']);
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 
@@ -71,6 +72,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       refill();
       if (tokens < 1) return true;
     }
+    if (source === 'mission') return false; // a mission's own few, for a player who has come for them (missions/)
     const p = player();
     const tier = zoneTier(p.x, p.z);
     const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);

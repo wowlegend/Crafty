@@ -328,6 +328,8 @@ export const STRINGS = {
     'deny.deleteRule': 'The Delete Tool takes back only blocks you placed, never a chest',
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
+    'deny.oldStone': 'Old stone. No pick will mark it.',
+    'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'talent.points': 'Talent Points',
     'talent.respec': 'Respec',
     'talent.respecHint': 'Refund every talent point you have spent and start the build again.',

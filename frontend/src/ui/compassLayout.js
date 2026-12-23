@@ -8,7 +8,7 @@
 // threat behind the player still says which way to turn.
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
-export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
+export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'mission', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
 /** Kinds kept on the strip when out of view, pinned to the nearer edge. */
 export const PINNED_KINDS = Object.freeze(new Set(['siege', 'hearth']));
 /** How far in from the edge a pinned pip's centre sits, px: the pip is 6 px wide, so it stays whole on the strip. */
