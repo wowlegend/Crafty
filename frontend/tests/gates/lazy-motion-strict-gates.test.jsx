@@ -12,6 +12,7 @@ import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import DamageDirection, { DamageFlash } from '../../src/ui/DamageDirection.jsx';
 import LowHealthVignette from '../../src/ui/LowHealthVignette.jsx';
+import { setActive } from '../../src/input/inputState.js';
 
 // EVERY ANIMATED PANEL RENDERS `m`, UNDER THE APP'S OWN STRICT LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30).
 //
@@ -72,7 +73,7 @@ const ROWS = [
   { file: 'ui/DamageDirection.jsx', name: 'DamageFlash', marker: () => screen.getByTestId('hit-flash'),
     ui: () => { useGameStore.setState({ damageFlash: true, screenShake: 1 }); return <DamageFlash />; } },
   { file: 'ui/LowHealthVignette.jsx', name: 'LowHealthVignette', marker: () => screen.getByTestId('low-health'),
-    ui: () => { useGameStore.setState({ playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } },
+    ui: () => { setActive(true); useGameStore.setState({ gameStarted: true, playerHealth: 5, maxHealth: 100 }); return <LowHealthVignette />; } },
 ];
 
 const INITIAL = useGameStore.getInitialState();

@@ -17,6 +17,9 @@ export const solveMeleeDamage = (attackerStats, baseWeaponDmg = 5) => {
     };
 };
 
+/** What a spell of base damage `base` hits for before a crit, at the caster's intellect. */
+export const spellHit = (stats, base) => Math.round(base * (1.0 + (stats.intellect || 10) * 0.02));
+
 /** What the light blow of the player of store state `s` is worth now with no critical: what a power scales with. */
 export const playerBlow = (s) => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
 
@@ -24,10 +27,8 @@ export const playerBlow = (s) => getWeaponBaseDamage(s.equipment?.weapon, s.weap
 // positionally, and its only reader was the element-colour ladder removed with the dead `color` field.
 // Dropping the parameter would silently change the arity of a call site that still supplies three args.
 export const solveSpellDamage = (attackerStats, baseSpellDmg = 20, _spellType = 'fireball') => {
-    const intellect = attackerStats.intellect || 10;
     const agility = attackerStats.agility || 10;
-    const intellectMultiplier = 1.0 + (intellect * 0.02);
-    const finalDmg = Math.round(baseSpellDmg * intellectMultiplier);
+    const finalDmg = spellHit(attackerStats, baseSpellDmg);
     const critChance = Math.min(0.50, 0.05 + (agility * 0.003));
     const isCrit = CRIT() < critChance;
     
