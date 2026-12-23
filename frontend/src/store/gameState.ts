@@ -3,7 +3,7 @@
  * for what that state cannot say: a field that starts null, empty or as a bare list, and what it holds afterwards. Give yours
  * a line there and every reader of it is checked, in JavaScript too.
  */
-import type { RefObject } from 'react';
+import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
@@ -163,6 +163,11 @@ interface Filled {
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+
+  // The player's ship (ship/ship.ts)
+  ship: { x: number; z: number; yaw: number } | null;
+  shipState: 'wheel' | 'near' | 'board' | null;
+  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 
   // The night
   siege: Siege | null;
