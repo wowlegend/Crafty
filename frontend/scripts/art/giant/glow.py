@@ -216,7 +216,7 @@ def druse(atlas, petals, radius):
         R = np.stack([x, d, np.cross(x, d)], -1)
         return tuple(q @ R.T + p for q in (lo, hi, tip))
     for k in range(petals):
-        m = (k + 0.5) / petals * 2 * np.pi
+        m = k / petals * 2 * np.pi
         s = []
         for i in range(5):
             r, a = rng.uniform(0.9, 2.3), m + rng.uniform(-0.30, 0.30)

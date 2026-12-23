@@ -294,7 +294,7 @@ def petals(atlas):
     parts = []
     uv = lambda px_, py_: [(x + W * px_) / atlas.W, (y + H * py_) / atlas.H]
     for k in range(PETALS):
-        mid = (k + 0.5) / PETALS * 2 * np.pi
+        mid = k / PETALS * 2 * np.pi
         half = np.pi / PETALS
         V, N, U, T = [], [], [], []
 
