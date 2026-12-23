@@ -50,14 +50,28 @@ function noise(x: number, y: number): number {
   return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
 }
 
+/** Pixels painted at a time: two to four milliseconds. */
+const STROKE = 12 * PX;
+/** Sails being painted: `more`, asked once a frame, paints a little and says whether they are done. Whole they stop the game for
+ *  a third of a second. Until they are done `cloth` is clear. */
+export interface Painting { cloth: THREE.Texture; more(): boolean }
+
 /** Take the picture apart into cloth, dye and ink, and put it together from others. `keep` answers how much of a pixel is left. */
-function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): PaintedTexture {
-  const out = new PaintedTexture(PX, PX), g = out.ctx;
-  if (!g) return out;
+function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): Painting {
+  const cloth = new PaintedTexture(PX, PX), work = strokes(cloth, picture, dye, keep);
+  cloth.anisotropy = 8; cloth.wrapS = THREE.RepeatWrapping;
+  let done = false;
+  return { cloth, more: () => (done ||= !!work.next().done) };
+}
+function* strokes(out: PaintedTexture, picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): Generator<void, void> {
+  const g = out.ctx;
+  if (!g) return;
+  let wet = 0;
   g.drawImage(picture.image as CanvasImageSource, 0, 0, PX, PX);
   const im = g.getImageData(0, 0, PX, PX), d = im.data;
   for (const [x0, y0, x1, y1, loss] of CLOTHS) for (let y = y0; y < y1; y++) {
     const t = (y - y0) / (y1 - y0);
+    if ((wet += x1 - x0) > STROKE) { wet = 0; yield; }
     for (let x = x0; x < x1; x++) {
       const o = (y * PX + x) * 4, r = d[o], top = Math.max(r, d[o + 1], d[o + 2], 1), red = ease(0.2, 0.55, (r - d[o + 1]) / top), dark = clamp((165 - top) / 80) * (1 - red);
       const cloth = dye.cloth(t, (x - x0) / (x1 - x0)), shade = Math.min(1.08, top / 246), dyed = Math.min(1.15, r / 198);
@@ -67,25 +81,23 @@ function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number,
   }
   g.putImageData(im, 0, 0);
   dye.more?.(g);
-  out.anisotropy = 8; out.wrapS = THREE.RepeatWrapping;
   out.take(true);
-  return out;
 }
 
-const suits = new WeakMap<THREE.Texture, Map<number, THREE.Texture>>();
-/** The suit of sails `n` (SAILS), painted the first time it is worn. */
-export function sailSuit(picture: THREE.Texture, n: number): THREE.Texture {
+const suits = new WeakMap<THREE.Texture, Map<number, Painting>>();
+/** The suit of sails `n` (SAILS), painted the first time it is worn: null while it is, so ask again each frame. */
+export function sailSuit(picture: THREE.Texture, n: number): THREE.Texture | null {
   const dye = DYES[n];
   if (!dye) return picture;
   let mine = suits.get(picture);
   if (!mine) suits.set(picture, mine = new Map());
   let t = mine.get(n);
   if (!t) mine.set(n, t = repaint(picture, dye, null));
-  return t;
+  return t.more() ? t.cloth : null;
 }
 
 /** A ghost's sails: the same cloth and the same mark, gone the green of deep water, holed, and torn away at the foot. */
-export function ghostSails(picture: THREE.Texture): THREE.Texture {
+export function ghostSails(picture: THREE.Texture): Painting {
   const pale = hex('#d6fff0'), low = hex('#6fe0c2');
   return repaint(picture, { cloth: (t) => mix(pale, low, t), stripe: hex('#5fcfb4'), ink: hex('#0e5a56') }, (x, y, t, loss) => {
     const foot = 0.98 - loss * (0.1 + 0.42 * noise(x / 58, 3) ** 1.4 + 0.12 * noise(x / 13, 7)), n = 0.65 * noise(x / 52, y / 52) + 0.35 * noise(x / 19, y / 19), rip = noise(x / 11, y / 190 + 40);

@@ -35,6 +35,8 @@ export interface Flight extends Point {
   weapon?: string | null;
   /** `mob` is null for the dragon. */
   onHit(mob: Mob | null, flight: Flight): void;
+  /** An axe is as far out as it goes. */
+  onTurn?(): void;
 }
 export const flights: Flight[] = [];
 /** Blows due later on the world clock. */
@@ -104,7 +106,7 @@ export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
 export const axeAway = () => flights.some((f) => f.kind === 'axe');
 /** The hand wants its axe: it comes home at once, and fast. */
 export function callAxe() {
-  for (const f of flights) if (f.kind === 'axe') { if (!f.back) { f.back = true; f.hit.clear(); } f.speed = 75; }
+  for (const f of flights) if (f.kind === 'axe') { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }
 }
 
 /** The shards of a monster that broke at `at` ({ x, y, z }): everything near takes some, and the frozen break in turn. */
@@ -152,7 +154,7 @@ function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['ge
   for (const e of reached(f.x, f.y - 0.5, f.z, f.width)) if (!f.hit.has(e.id) && reachesMob(floorAt, f, e)) { f.hit.add(e.id); f.onHit(e, f); }
   if (!f.hit.has(BOSS_TARGET_ID) && dragonOnLine(f.x, f.y, f.z, f.dx, f.dz, 0, f.width) && reachesDragon(floorAt, f)) { f.hit.add(BOSS_TARGET_ID); f.onHit(null, f); }
   if (f.gone < f.reach) return false;
-  if (f.kind === 'axe' && !f.back) { f.back = true; f.hit.clear(); return false; }
+  if (f.kind === 'axe' && !f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); return false; }
   return !f.back;
 }
 
