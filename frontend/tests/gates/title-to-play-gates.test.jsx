@@ -33,7 +33,7 @@ beforeAll(async () => {
   await (await import('../../src/ui/panels/lazyPanels.js')).loadPanels();
 }, 60000);
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
   localStorage.removeItem('crafty_onboarded');
   document.exitPointerLock = vi.fn();
   asks = vi.fn();
