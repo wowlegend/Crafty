@@ -12,7 +12,7 @@
 //
 //   node scripts/perf/speed.mjs [--accept] [--self]                    in the workflow. --self: this build against itself, the noise
 //   node scripts/perf/speed.mjs --find <good>..<slow> --tiers med --scenes walk    which landing between the two made that scene slower;
-//        by hand on the Mac: `gh api -X POST repos/{owner}/{repo}/actions/workflows/speed.yml/dispatches -f ref=<branch> -f 'inputs[find]=<good>..<slow>'`
+//        on the Mac: push a commit to a claude/ branch that touches this folder and says [find <good>..<slow> walk med]
 //   node scripts/perf/speed.mjs --was <build> --now <build>            two builds that are already there; tells nobody
 //        [--tiers high,med] [--scenes walk,night] [--pairs 4] [--seconds 2.5] [--size 1280x800] [--no-card] [--large 2560x1600,3840x2400] [--allow-software] [--chromium <path>]
 //   On a machine with no card, --undrawn: nothing is sent to be drawn, and the page's own work is what is compared.
@@ -31,6 +31,8 @@ import { DRAWN, SLOWER, compare, fails, marginOf, middle, nameOf, narrow, sortFi
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes(k);
+const asked = /\[find (\S+\.\.\S+) (\w+) (\w+)\]/.exec(process.env.SAID ?? '');
+if (asked) process.argv.push('--find', asked[1], '--scenes', asked[2], '--tiers', asked[3]);
 const list = (k, d) => arg(k, d).split(',');
 const TIERS = list('--tiers', 'high,med'), WANT = list('--scenes', 'village,walk,storm,night,rift');
 const SECONDS = Number(arg('--seconds', '2.5')), PAIRS = Number(arg('--pairs', '4'));
