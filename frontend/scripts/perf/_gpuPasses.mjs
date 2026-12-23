@@ -88,8 +88,8 @@ export function stampPasses() {
 }
 
 /** The passes that cost most, in milliseconds a frame: [what, ms, draws]. */
-export function passTable({ by, frames, why, how = 'by its timestamps' }, top = 24) {
+export function passTable({ by, frames, why, wall = 0, how = 'by its timestamps' }, top = 24) {
   if (!frames) return { why: why ?? 'no frame was stamped' };
   const rows = Object.entries(by).map(([what, b]) => [what, +(b.ms / frames).toFixed(2), +(b.draws / frames).toFixed(1)]).sort((a, b) => b[1] - a[1]);
-  return { how, frames, totalMs: +rows.reduce((a, r) => a + r[1], 0).toFixed(1), rows: rows.slice(0, top) };
+  return { how, frames, aloneMs: +(wall / frames).toFixed(1), totalMs: +rows.reduce((a, r) => a + r[1], 0).toFixed(1), rows: rows.slice(0, top) };
 }
