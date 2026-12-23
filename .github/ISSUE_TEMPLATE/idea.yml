@@ -1,0 +1,18 @@
+name: An idea
+description: A creature, a place, a power, or a small thing that would make a day in Crafty better.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you add or change?
+      description: Tell it as it would happen in the game. A drawing is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What made you think of it?
+      description: The moment in the game where you missed it, or the game that did it well.
+    validations:
+      required: false
