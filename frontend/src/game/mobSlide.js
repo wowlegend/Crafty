@@ -17,7 +17,7 @@ export const bodySizeOf = (e) => e.bodySize || MOB_TYPES[e.type]?.bodySize || MA
 export function heft(e) {
   const [w, h, d] = bodySizeOf(e);
   const size = Math.cbrt(w * h * d);
-  const rank = e.elite === 'captain' ? 0.45 : e.elite ? 0.75 : 1;
+  const rank = e.elite === 'captain' || e.elite === 'bloodlord' ? 0.45 : e.elite ? 0.75 : 1;
   return rank * Math.min(1.5, Math.max(0.35, 0.85 / size));
 }
 
