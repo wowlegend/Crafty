@@ -9,6 +9,7 @@ import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';
+import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
 import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
 import { dragonMounted } from '../../src/render/dragonLoader.js';
 import { bossCombat } from '../../src/game/bossCombat.js';
@@ -101,8 +102,21 @@ describe('the kill', () => {
     expect(dragonMounted(s), 'the slain dragon is unmounted at the kill').toBe(true);
     expect(s.slowMoStart, 'the kill took no slow motion').toBeGreaterThan(0);
     expect(s.slowMoStart).toBeGreaterThanOrEqual(s.hitstopUntil);
-    act(() => { vi.advanceTimersByTime(HITSTOP.boss + SLOWMO.ms + 100); });
-    expect(useGameStore.getState().dragonDying, 'the dying dragon outlived its slow motion').toBe(false);
+    // It dies where it is seen: its whole death clip on the world's clock, with no VICTORY over it, which would pause it.
+    let died = 0;
+    let gone = false;
+    let last = null;
+    for (let ms = 0; ms < 5000 && !gone; ms += 20) {
+      act(() => { vi.advanceTimersByTime(20); });
+      tickWorldClock(performance.now());
+      if (last !== null) died += worldNow() - last;
+      last = worldNow();
+      gone = !useGameStore.getState().dragonDying;
+      if (!gone) expect(useGameStore.getState().victoryPending, `VICTORY came ${ms} ms into its death`).toBe(false);
+    }
+    expect(died, 'the slain dragon was taken away before its death had played').toBeGreaterThan(DRAGON_CLIP_S.death * 1000);
+    expect(gone, 'the slain dragon was never taken away').toBe(true);
+    expect(useGameStore.getState().victoryPending, 'the first kill raised no VICTORY').toBe(true);
     expect(dragonMounted(useGameStore.getState())).toBe(false);
   });
 
