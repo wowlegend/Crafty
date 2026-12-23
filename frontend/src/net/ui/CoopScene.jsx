@@ -1,6 +1,6 @@
 // CoopScene.jsx — the friends' part of the world: their bodies, the places they point out, and the session's own step
 // each frame. Mounted inside the canvas by GameScene with CoopLayer, its own chunk.
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { currentPlay, useCoop } from '../session.js';
@@ -18,10 +18,8 @@ function Ping({ at, colour, born }) {
   const ring = useRef();
   const geo = useMemo(() => ({ beam: new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1, true).translate(0, 0.5, 0), ring: new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2) }), []);
   useFrame(({ camera }) => {
-    const age = performance.now() - born;
+    const age = Math.min(performance.now() - born, PING_MS);
     const g = root.current;
-    g.visible = age < PING_MS;
-    if (!g.visible) return;
     const far = _p.set(at[0], at[1], at[2]).distanceTo(camera.position);
     const s = Math.max(1, far * 0.05);
     const fade = Math.min(1, (PING_MS - age) / 800);
@@ -30,7 +28,6 @@ function Ping({ at, colour, born }) {
     const beat = (age % 900) / 900;
     ring.current.scale.set(s * (1 + beat), 1, s * (1 + beat));
     ring.current.material.opacity = (1 - beat) * fade;
-    ring.current.visible = true;
   });
   const mat = <meshBasicMaterial color={colour} transparent depthWrite={false} depthTest={false} toneMapped={false} fog={false} side={THREE.DoubleSide} />;
   return (
@@ -44,16 +41,18 @@ function Ping({ at, colour, born }) {
 export function CoopScene() {
   const version = useCoop((s) => s.version);
   const news = useCoop((s) => s.news);
-  const pings = useRef([]);
-  if (news?.kind === 'ping' && pings.current.at(-1)?.id !== news.id) {
-    pings.current = [...pings.current.slice(-3), { id: news.id, at: news.at, colour: news.colour, born: performance.now() }];
-  }
+  const [pings, setPings] = useState([]);
+  useEffect(() => {
+    if (news?.kind !== 'ping') return;
+    setPings((up) => [...up.slice(-3), { ...news, born: performance.now() }]);
+    setTimeout(() => setPings((up) => up.filter((p) => p.id !== news.id)), PING_MS);
+  }, [news]);
   useFrame(() => { currentPlay()?.tick(); }, PRIORITY);
   return (
     <>
       <Friends friends={() => (currentPlay()?.friends ?? []).filter((f) => f.seen)} version={version} />
       <DuelRing />
-      {pings.current.map((p) => <Ping key={p.id} at={p.at} colour={p.colour} born={p.born} />)}
+      {pings.map((p) => <Ping key={p.id} at={p.at} colour={p.colour} born={p.born} />)}
     </>
   );
 }

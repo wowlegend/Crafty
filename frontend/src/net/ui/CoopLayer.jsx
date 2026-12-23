@@ -7,7 +7,8 @@ import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button } from '../../ui/primitives/index.js';
 import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
-import { getInput } from '../../input/inputState';
+import { PARTY_ROW, friendButtonsPlace, partyPlace, useHudMode } from '../../ui/hudLayout.js';
+import { getInput, takeDigits } from '../../input/inputState';
 import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
 import { isTouchDevice } from '../../input/touchDevice';
@@ -24,7 +25,7 @@ import { me } from '../players.js';
 
 mergeStrings(COOP_STRINGS);
 
-const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed' };
+const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', version: 'coop.news.version' };
 
 const EmoteIcon = ({ kind, size = 40 }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
@@ -59,15 +60,18 @@ function Party() {
     }, 250);
     return () => clearInterval(timer);
   }, [version]);
+  const mode = useHudMode();
+  const small = mode.short || mode.phone;
+  const row = small ? PARTY_ROW.small : PARTY_ROW.full;
   return (
-    <div className="pointer-events-none absolute left-4 top-1/3 z-30 flex flex-col gap-3" data-testid="coop-party">
+    <div className="pointer-events-none absolute z-30 flex flex-col" style={{ gap: row.gap, ...(mode.touch ? partyPlace(mode) : { left: 16, top: '33.333%' }) }} data-testid="coop-party">
       {friends.filter((f) => f.here).map((f) => (
-        <div key={f.id} className="w-36">
-          <div className="flex items-center gap-2 text-sm font-semibold text-text" style={ON_WORLD_TEXT}>
-            <span className="h-3 w-3 flex-none rotate-45 border-2 border-ink" style={{ background: colourHex(f.colour) }} />
+        <div key={f.id} style={{ width: row.w }}>
+          <div className={`flex items-center font-semibold text-text ${small ? 'gap-1 text-[11px] leading-none' : 'gap-2 text-sm'}`} style={ON_WORLD_TEXT}>
+            <span className={`flex-none rotate-45 border-ink ${small ? 'h-2 w-2 border' : 'h-3 w-3 border-2'}`} style={{ background: colourHex(f.colour) }} />
             <span className="truncate">{nameText(f.name, locale)}</span>
           </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-sm border-2 border-ink bg-track">
+          <div className={`overflow-hidden rounded-sm border-ink bg-track ${small ? 'mt-0.5 h-1' : 'mt-1 h-2.5 border-2'}`}>
             <div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} className="h-full" style={{ width: '100%', background: colourHex(f.colour) }} />
           </div>
         </div>
@@ -79,9 +83,10 @@ function Party() {
 function EmoteBar({ onPick }) {
   const t = useT();
   const fighting = useGameStore((s) => s.sparring);
+  const { touch, phone } = useHudMode();
   return (
-    <div className="absolute inset-x-0 bottom-36 z-40 flex justify-center" data-testid="coop-emotes">
-      <div className="grid grid-cols-4 gap-2 rounded-lg border-chrome border-ink bg-panel p-3 md:grid-cols-9">
+    <div className="absolute inset-x-0 bottom-36 z-50 flex justify-center" data-testid="coop-emotes">
+      <div className={`grid gap-2 rounded-lg border-chrome border-ink bg-panel p-3 ${touch && !phone ? 'grid-cols-5' : 'grid-cols-4'} ${touch ? '' : 'md:grid-cols-9'}`}>
         {EMOTE_KINDS.map((k, i) => (
           <button key={k} type="button" onClick={() => onPick(k)} className="flex w-16 flex-col items-center gap-1 rounded-md bg-slot p-1.5 text-xs text-text">
             <EmoteIcon kind={k} />
@@ -94,14 +99,21 @@ function EmoteBar({ onPick }) {
           <span className="text-center leading-tight">{fighting ? t('coop.duel.quit') : t('coop.duel')}</span>
           {!isTouchDevice() && <span className="font-display text-text-muted">9</span>}
         </button>
+        {isTouchDevice() && (
+          <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="flex w-16 flex-col items-center gap-1 rounded-md bg-slot p-1.5 text-xs text-accent">
+            <Icon name="eye" size={40} />
+            <span className="text-center leading-tight">{t('coop.point')}</span>
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-/** What the bar's tiles do: a greeting, or the friendly battle, begun or given up. */
+/** What the bar's tiles do: a greeting, a place pointed out, or the friendly battle, begun or given up. */
 function pick(k) {
-  if (k !== 'duel') emote(k);
+  if (k === 'point') pointAhead();
+  else if (k !== 'duel') emote(k);
   else if (useGameStore.getState().sparring) act('duel.quit', null, me());
   else askForDuel();
 }
@@ -113,6 +125,7 @@ export function CoopLayer() {
   const started = useGameStore((s) => s.gameStarted);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
   const active = useActiveInput();
+  const mode = useHudMode();
   const open = useGameStore((s) => s.setShowFriends);
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState(null);
@@ -135,13 +148,14 @@ export function CoopLayer() {
     return () => clearTimeout(timer);
   }, [news]);
 
-  // Before the game's own keys (its digits pick a spell), and only while the player's input is the world's.
+  useEffect(() => { takeDigits(picking && together); return () => takeDigits(false); }, [picking, together]);
+  // Only while the player's input is the world's.
   useEffect(() => {
     if (!together) return undefined;
     const down = (e) => {
       if (e.repeat || !isInputLive(useGameStore.getState(), getInput().active)) return;
       const digit = /^Digit([1-9])$/.exec(e.code);
-      if (picking && digit) { pick(EMOTE_KINDS[digit[1] - 1] ?? 'duel'); setPicking(false); e.stopImmediatePropagation(); }
+      if (picking && digit) { pick(EMOTE_KINDS[digit[1] - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);
       else if (e.code === 'KeyN') pointAhead();
       else if (knock && e.code === 'KeyO') letIn(knock.id);
@@ -162,13 +176,23 @@ export function CoopLayer() {
     );
   }
   const touch = isTouchDevice();
+  const no = knock?.again ? t('coop.block') : t('coop.notNow');
   return (
     <>
-      {/* The title and the pause panel each have their own line for it; on touch it stands in the open too. */}
+      {/* The title and the pause panel each have their own line for it; on touch it stands in the open too. The greetings
+          have no other way there. */}
       {started && touch && active && (
-        <Button variant="secondary" size="sm" data-testid="coop-button" onClick={() => open(true)} className="fixed left-4 top-1/4 z-50">
-          {t('coop.title')}{friends.length > 0 && ` (${friends.length + 1})`}
-        </Button>
+        <div className="fixed z-50 flex gap-2" style={friendButtonsPlace(mode)}>
+          <Button variant="secondary" size="icon" data-testid="coop-button" aria-label={t('coop.title')} onClick={() => open(true)} className="h-[46px] w-[46px]">
+            <Icon name="heart" size={24} />
+            {friends.length > 0 && <span className="absolute -right-1 -top-1 rounded-sm bg-ink px-1 text-xs font-bold tabular-nums text-text">{friends.length + 1}</span>}
+          </Button>
+          {together && (
+            <Button variant="secondary" size="icon" data-testid="coop-say" aria-label={t('coop.emotes')} onClick={() => setPicking((v) => !v)} className="h-[46px] w-[46px]">
+              <Icon name="talk" size={24} />
+            </Button>
+          )}
+        </div>
       )}
       {together && active && (
         <>
@@ -180,13 +204,12 @@ export function CoopLayer() {
                 <span className="h-4 w-4 rotate-45 border-2 border-ink" style={{ background: colourHex(knock.colour) }} />
                 <span className="font-semibold">{t('coop.wants', { name: nameText(knock.name, locale) })}</span>
                 <Button size="sm" onClick={() => letIn(knock.id)}>{!touch && '[O] '}{t('coop.letIn')}</Button>
-                <Button size="sm" variant="secondary" onClick={() => turnAway(knock.id)}>{!touch && '[P] '}{t('coop.notNow')}</Button>
+                <Button size="sm" variant="secondary" onClick={() => turnAway(knock.id)}>{!touch && '[P] '}{no}</Button>
               </div>
             </div>
           )}
           {picking && <EmoteBar onPick={(k) => { pick(k); setPicking(false); }} />}
           {own && <div className="absolute inset-x-0 bottom-40 z-30 flex justify-center"><span className="rounded-2xl border-chrome border-ink bg-text p-2"><EmoteIcon kind={own} size={48} /></span></div>}
-          {touch && <Button size="sm" variant="secondary" className="absolute left-4 top-[calc(25%+3rem)] z-40" onClick={() => setPicking((v) => !v)}>{t('coop.emotes')}</Button>}
         </>
       )}
     </>
