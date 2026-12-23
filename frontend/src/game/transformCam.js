@@ -17,9 +17,9 @@ export const TRANSFORM_CAM_SEC = 1.2;  // total window: anticipation pull-back -
 
 // The f=0 pose is the first-person follow's own eye (Components.jsx: body + EYE_HEIGHT_M), so the window opens and
 // closes where the view already is.
-const REVEAL_Y = 2.2;   // third-person camera height over the rigidbody translation at the reveal hold
+const REVEAL_Y = 2.6;   // third-person camera height over the rigidbody translation at the reveal hold
 const BODY_Y = 0.6;     // third-person look-at height (mid-body)
-const MAX_DIST = 4.5;   // how far behind the player the third-person camera sits
+const MAX_DIST = 5.6;   // how far behind the player the third-person camera sits
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const smooth = (t) => { const x = clamp01(t); return x * x * (3 - 2 * x); }; // smoothstep
