@@ -188,7 +188,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     };
     // With its back to something the eye goes up over it and looks down at the hero, before it gives up and goes into their head.
     const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
-    if (level >= needs + (wantClimb ? 0.3 : 0) || form.dragon > 0 || size > 1.1) wantClimb = 0;
+    if (level >= needs + (wantClimb ? 0.3 : 0) || dives || form.dragon > 0 || size > 1.1) wantClimb = 0;
     else if (!wantClimb || far(wantClimb) < needs) wantClimb = CLIMBS.find((u) => far(u) >= needs) ?? 0;
     climb += (wantClimb - climb) * (1 - Math.exp(-dt * 9));
     if (climb < 0.004 && !wantClimb) climb = 0;

@@ -22,7 +22,14 @@ interface RenderObject { drawRange?: object; group?: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** The renderers that stage already, and how to let one draw a whole frame. */
-const staging = new WeakMap<StagedRenderer, { next: () => void; whole: () => void }>();
+const staging = new WeakMap<StagedRenderer, { next: () => void; whole: () => void; over: () => void }>();
+
+/** Stages `renderer` again after its own drawing was put back. Its next frame is whole: nothing is on the card yet. */
+export function restage(renderer: StagedRenderer) {
+  const already = staging.get(renderer);
+  already?.over();
+  already?.whole();
+}
 
 /**
  * Holds back new objects of `scenes` from now on. Call the result once before each frame of play; a frame it was not called
@@ -32,11 +39,11 @@ const staging = new WeakMap<StagedRenderer, { next: () => void; whole: () => voi
 export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () => performance.now()): () => void {
   const already = staging.get(renderer);
   if (already) { already.whole(); return already.next; }
-  const direct = renderer._renderObjectDirect;
+  let direct = renderer._renderObjectDirect;
   const staged = new WeakSet(scenes);
   const drawn = new WeakMap<object, WeakSet<object>>(); // by where it draws: the world's target, each shadow map
   let left = Infinity;
-  renderer._renderObjectDirect = function drawOrStage(...draw) {
+  function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
     if (staged.has(scene) && this._currentRenderBundle === null) {
       let here = drawn.get(this._currentRenderContext);
@@ -60,8 +67,10 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
       }
     }
     direct.apply(this, draw);
-  };
+  }
+  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; };
+  over();
   const next = () => { left = BUILD_MS; };
-  staging.set(renderer, { next, whole: () => { left = Infinity; } });
+  staging.set(renderer, { next, whole: () => { left = Infinity; }, over });
   return next;
 }

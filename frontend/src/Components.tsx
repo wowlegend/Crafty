@@ -576,7 +576,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       });
       let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
       // With someone at arm's length a click is a blow, wherever the ground is.
-      if (verb === 'mine' && playerFight.ready && playerFight.faces(3.4)) verb = 'attack';
+      if (verb === 'mine' && playerFight.ready && (playerFight.faces(3.4) || playerFight.throws())) verb = 'attack';
       // Neither a giant nor a dragon digs.
       if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
       // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.

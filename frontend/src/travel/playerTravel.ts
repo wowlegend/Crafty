@@ -246,7 +246,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   frame.fx = -Math.sin(frame.yaw); frame.fz = -Math.cos(frame.yaw);
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
-  frame.updraft = updraftAt(pos.x, pos.y, pos.z, s.litShrines);
+  frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0);
   frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;
