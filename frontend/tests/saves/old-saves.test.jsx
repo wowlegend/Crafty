@@ -228,8 +228,10 @@ describe.each(SAVES)('%s', (name, save) => {
       if (wall) { walled.push(run.id); p.pick(wall); }
       expect(S().worldBlocks, `${run.id}: a pick took its stone`).toBe(before);
       p.goTo(run.middle());
-      expect(S().missionHere).toBe(run.id);
-      expect(run.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${run.id}\\.`));
+      // The giant's island is the pirates' till their map has been followed to it.
+      const has = run.id === 'giant' ? missionRuns().maps : run;
+      expect(S().missionHere).toBe(has.id);
+      expect(has.goal(), `${run.id} asks nothing`).toMatch(new RegExp(`^mission\\.${has.id}\\.`));
     }
     expect(walled).toEqual(expect.arrayContaining(['bell', 'mirror']));
   });
