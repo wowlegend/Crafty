@@ -73,7 +73,7 @@ export function useHeldPowers(looks: Looks) {
 
     for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
     breaths.length = 0;
-    if (breath.on) fx.pour(breath.from, breath.dir, dt, 3);
+    if (breath.on) fx.pour(breath.from, breath.dir, dt, 3, breath.lands);
 
     // ---- the great spell in the hand
     if (held.el) {
