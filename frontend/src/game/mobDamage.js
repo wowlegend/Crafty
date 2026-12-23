@@ -11,9 +11,6 @@
  * reverting the argument leaves the entire suite green (the producer/consumer split — what proves the
  * CONSUMER handles a key says nothing about whether the PRODUCER emits one). Pulling the mapping out makes
  * the producer drivable, which is the point of the extraction rather than tidiness.
- *
- * WHAT THIS DOES NOT CHECK: that AIWorkerSystem calls it. That is one line of wiring and no pure module can
- * see it; `runtime-reach.mjs` is the instrument that would notice this module going unreached.
  */
 
 /** The lockout key for one attacking mob. Entity-scoped: two mobs of the SAME type must not share it. */

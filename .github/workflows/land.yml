@@ -1,0 +1,46 @@
+name: land
+
+# THE LANDING TRAIN (frontend/scripts/ci/train.mjs). A PR labelled `land` is merged onto main with every other one
+# waiting, checked once and landed. The label is put on by `node scripts/dev/land.mjs go`.
+#
+# pull_request_target, so main's copy of the train runs, never the PR's. The train merges only this repository's own
+# branches, and only someone who can write here can label one.
+on:
+  pull_request_target:
+    types: [labeled]
+  schedule:
+    - cron: '*/20 * * * *' # a label whose run GitHub dropped
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # starts ci.yml on the train, and the full suite after a landing
+  checks: read
+  statuses: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: train
+    if: github.event_name != 'pull_request_target' || github.event.label.name == 'land'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'crafty train'
+          git config user.email 'actions@users.noreply.github.com'
+          node frontend/scripts/ci/train.mjs

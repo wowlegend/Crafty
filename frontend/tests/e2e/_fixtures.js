@@ -1,33 +1,20 @@
-// The extended `test` every e2e spec imports, so V8 coverage wraps the REAL playthrough.
-//
-// WHY A FIXTURE AND NOT A HELPER CALL. Coverage has to start BEFORE `page.goto` (module-load code runs
-// during navigation and would otherwise be invisible) and stop while the page is still ALIVE. An `auto`
-// fixture is the only hook Playwright gives that brackets a test on both sides without every spec
-// remembering to. A spec that forgets is a spec that silently contributes nothing, which is the
-// denominator failure this repo keeps shipping — so the wiring must not be opt-in per test.
+// The extended `test` every e2e spec imports: the canvas cap, the player profile, the renderer and the readouts printed
+// for every test. `auto`, so no spec has to remember them.
 //
 // Specs import `test` from HERE rather than from '@playwright/test'. `expect` is re-exported so the
 // import line is a one-for-one swap and nothing else in a spec changes.
 import { test as base, expect } from '@playwright/test';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
-import { slimCoverage } from './_coverage.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = resolve(ROOT, 'test-results/coverage');
 // The page a test loaded is the game when it requested this: the module script index.html names.
 const GAME_ENTRY = gameEntryOf(readFileSync(resolve(ROOT, 'index.html'), 'utf8'));
-
-// Set COVERAGE=0 to skip collection. Deliberately opt-OUT: the default has to be the collecting one, or
-// the instrument quietly stops running the moment someone forgets a flag, and reports nothing forever.
-const ENABLED = process.env.COVERAGE !== '0';
-
-let seq = 0;
 
 // THE SUITE'S PIXEL-RATIO CAP (src/devtest/e2eDpr.js; numbers in the note atop playwright.config.js). Written on the page
 // before any of its scripts run, so both R3F canvases are created under it; a spec that needs the canvas at its own
@@ -172,17 +159,6 @@ export const test = base.extend({
     const isolated = isolatedFailureTracker(GAME_ENTRY);
     page.on('console', (message) => isolated.onConsole(message.type(), message.text()));
     page.on('request', (request) => isolated.onRequest(request.url()));
-    let started = false;
-    if (ENABLED) {
-      try {
-        // resetOnNavigation:false — the boot sequence navigates, and resetting there would discard
-        // exactly the module-load execution that proves a subsystem was constructed at all.
-        await page.coverage.startJSCoverage({ resetOnNavigation: false });
-        started = true;
-      } catch {
-        // Chromium-only API. A non-Chromium project must not fail the test over an instrument.
-      }
-    }
 
     // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
     const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
@@ -227,29 +203,12 @@ export const test = base.extend({
     }
 
     // The verdict on what was collected, after the canvas read above (a round trip to the page, which the console events
-    // it sent before are ahead of). Printed for every test, the denominator; raised after the coverage is written, so a
-    // failing test still leaves its coverage file. An unread game page fails as well as a counted failure.
+    // it sent before are ahead of). Printed for every test, the denominator; an unread game page fails as well as a counted failure.
     const verdict = isolated.verdict(testInfo.title);
     console.log(verdict.line);
 
-    if (started) {
-      await writeCoverage(page, testInfo);
-    }
     if (verdict.problem) throw new Error(verdict.problem);
   },
 });
-
-async function writeCoverage(page, testInfo) {
-  try {
-    // The url, and each function's name and counts (tests/e2e/_coverage.js says why each is kept or dropped).
-    const slim = slimCoverage(await page.coverage.stopJSCoverage());
-    mkdirSync(OUT, { recursive: true }); // FIRST — writeFileSync into a missing dir throws
-    const safe = `${testInfo.title}-${seq++}`.replace(/[^a-z0-9-]+/gi, '_').slice(0, 80);
-    writeFileSync(resolve(OUT, `${safe}.json`), JSON.stringify(slim));
-  } catch {
-    // A page that already crashed cannot report coverage. Never let the instrument fail the test it
-    // is only observing — the test's own verdict is the thing that matters.
-  }
-}
 
 export { expect };
