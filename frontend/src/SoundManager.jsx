@@ -8,7 +8,7 @@ import { useGameStore } from './store/useGameStore';
 import { ambienceAt } from './audio/biomeAmbience.js';
 import { subscribeEventSounds } from './audio/soundEvents.js';
 import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
-import { pickVoice, breakVoice, placeVoice } from './audio/voicePick.js';
+import { pickVoice, breakVoice, placeVoice, roomFor } from './audio/voicePick.js';
 import { isCaptureMode } from './devtest/captureMode';
 
 const SoundContext = createContext();
@@ -207,7 +207,7 @@ export const SoundProvider = ({ children }) => {
   // reader looking for those generators found paragraphs promising them.
 
   const playSound = (soundName, playbackRate = 1) => {
-    const voice = soundEnabled && canSound(audioContext.current) ? pickVoice(sounds.current, soundName) : null;
+    const voice = soundEnabled && canSound(audioContext.current) && roomFor(soundName) ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;
 
     try {

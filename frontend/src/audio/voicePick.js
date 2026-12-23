@@ -34,6 +34,17 @@ export function pickVoice(bank, name, random = Math.random) {
   return fallback && { buffer: fallback.buffer, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };
 }
 
+/** One blow through a pack starts the same sound at every body at once, and a pile of motes chimes as one. Past three
+ *  copies nothing is louder to the ear; only the limiter bites, and takes every other sound down with it. */
+const AT_ONCE = 3, ONCE_MS = 60;
+const bursts = new Map();
+/** Whether `name` may start at `now` (ms), counting it when it may. */
+export function roomFor(name, now = performance.now()) {
+  const b = bursts.get(name);
+  if (!b || now - b.at >= ONCE_MS) { bursts.set(name, { at: now, n: 1 }); return true; }
+  return b.n < AT_ONCE && !!++b.n;
+}
+
 const BONE = new Set(['skeleton', 'spider', 'skitterling']);
 /** What a mob is made of, to the ear: bone and shell crack, the brute's hide is rock, the rest is flesh. */
 export const hitVoice = (mobType) => `hit:${BONE.has(mobType) ? 'bone' : mobType === 'moss_brute' ? 'stone' : 'flesh'}`;

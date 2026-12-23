@@ -387,6 +387,24 @@ describe('a page nobody sees makes no sound', () => {
   });
 });
 
+describe('the soundtrack on a bad line', () => {
+  it('a track whose download broke off plays again once the line is back', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const tracks = bootGame('iphone');
+    act(() => ios.tap(screen.getByRole('button', { name: /start adventure/i })));
+    await advance(2000);
+    const day = track(tracks, 'day.mp3');
+    expect(ios.audible(day), `SETUP: ${state(tracks)}`).toBeGreaterThan(0);
+    act(() => day.breakOff());
+    await advance(1000);
+    expect(ios.audible(day), 'SETUP: the broken track still sounds').toBe(0);
+    await advance(20000);
+    expect(ios.audible(day), `the music is gone until a reload: ${state(tracks)}`).toBeGreaterThan(0);
+    expect(playing(tracks)).toEqual(['day.mp3']);
+    vi.restoreAllMocks();
+  });
+});
+
 describe('capture mode holds the soundtrack silent on the gesture path too', () => {
   it('in capture mode a tap starts no track and pauses one already playing; out of it the same tap starts the day track', async () => {
     const tracks = bootGame('iphone');

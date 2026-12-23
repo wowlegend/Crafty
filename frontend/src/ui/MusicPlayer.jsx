@@ -50,6 +50,16 @@ export default function MusicPlayer() {
       gain.gain.value = 0;
       source.connect(gain); gain.connect(audioContext.destination);
       tracks[key] = { el, source, gain, target: 0, primed: false };
+      // An element whose download broke off is silent for good, and does not say it is paused, until it is loaded anew.
+      let wait = 4000;
+      el.onerror = () => {
+        setTimeout(() => {
+          if (tracksRef.current !== tracks) return;
+          el.load();
+          if (wantRef.current === key && tracks[key].target > 0 && canSound(audioContext)) playTrack(tracks[key]);
+        }, wait);
+        wait = Math.min(60000, wait * 2);
+      };
     }
     tracksRef.current = tracks;
     // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next one, the
