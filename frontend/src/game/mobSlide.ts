@@ -8,7 +8,6 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import { shoveAgainstWalls } from './captureRest.ts';
 import type { FloorAt } from './mobFloor.ts';
-import { CLIMBERS } from './localPath.ts';
 import { isFrozen } from './frost.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 
@@ -70,7 +69,7 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     const tx = e.position.x + mx, tz = e.position.z + mz;
-    if (floorAt && !CLIMBERS.has(e.type)) shoveAgainstWalls(e.position, tx, tz, floorAt);
+    if (floorAt) shoveAgainstWalls(e.position, tx, tz, floorAt); // a spider too: who is thrown does not climb
     else { e.position.x = tx; e.position.z = tz; }
     e.snapSync = true;
     s.x -= mx;
