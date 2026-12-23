@@ -543,8 +543,6 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
 
 /** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
 const WARM_MS = 10, UNSEEN_MS = 500;
-/** How long after the land stands the picture may keep a player who pressed Start waiting. */
-const LONGEST_WARM_MS = 20_000;
 
 /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
 function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
@@ -559,7 +557,6 @@ function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline
 }
 
 type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean };
-let stoodAt = 0;
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
@@ -569,10 +566,7 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   pipeline.render();
   const st = useGameStore.getState(), left = stage.waiting().size > 0;
   if (left) markShadowWorldChanged(); // the shadow maps draw nothing they are not due to
-  if (!st.worldDrawn && st.isSpawnChunkLoaded) {
-    stoodAt ||= performance.now();
-    if (built() || performance.now() - stoodAt > LONGEST_WARM_MS) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
-  }
+  if (!st.worldDrawn && st.isSpawnChunkLoaded && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
   if (!left || chain.again) return;
   chain.again = true;
   setTimeout(() => {

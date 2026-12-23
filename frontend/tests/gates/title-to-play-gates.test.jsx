@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); act(() => setActive(false)); vi.useRealTimers(); })
 
 const mount = async () => { await act(async () => { render(<App />); }); };
 const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-const build = () => act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+const build = () => act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
 const press = (id) => act(async () => { fireEvent.click(screen.getByTestId(id)); });
 const grant = () => act(async () => { setActive(true); });
 const key = (code) => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true })); });
@@ -97,10 +97,13 @@ describe('the title is left by its own buttons', () => {
     await wait(200);
     expect(asks, 'the game began by itself').not.toHaveBeenCalled();
     cleanup();
-    useGameStore.setState({ isSpawnChunkLoaded: false });
+    useGameStore.setState({ isSpawnChunkLoaded: false, worldDrawn: false });
     await mount();
     await press('title-start');
     asks.mockClear();
+    await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+    await wait(200);
+    expect(asks, 'the land stood, but its picture was still being built').not.toHaveBeenCalled();
     await build();
     await wait(200);
     expect(asks, 'Start pressed early was forgotten').toHaveBeenCalledTimes(1);
