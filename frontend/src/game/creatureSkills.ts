@@ -17,7 +17,7 @@ import type { Ally, EntityId, LootDrop, Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
 import type { CreatureId } from './creatureIds.ts';
 import { ENGAGE_RADIUS, type Target } from './squadAI.ts';
-import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.js';
+import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.ts';
 
 type Burn = readonly [seconds: number, damageASecond: number];
 type Slow = readonly [speed: number, seconds: number];

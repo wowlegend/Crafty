@@ -11,7 +11,7 @@ import { emit, EVENTS } from '../game/eventBus.ts';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
 import { surfaceBlockAt, surfaceBlockUnderfoot } from '../world/climate.js';
 import { isWorldFrozen } from '../game/worldClock.ts';
-import { moveVector } from '../game/locomotion.js';
+import { moveVector } from '../game/locomotion.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { hasPower } from './powers.ts';
 import { makeLadder, stepLadder, nearLadder, type Climber } from './ladder.ts';

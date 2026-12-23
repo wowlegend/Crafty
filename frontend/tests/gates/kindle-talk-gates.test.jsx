@@ -6,7 +6,7 @@ import { ecs } from '../../src/ecs/world.ts';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { worldNow } from '../../src/game/worldClock.ts';
-import { CALM_REGEN_MS } from '../../src/game/vitality.js';
+import { CALM_REGEN_MS } from '../../src/game/vitality.ts';
 
 // THE TALK VERB AT A COLD HEARTH, AND THE HEALER WHEN CALM (W3-A D2). G or Talk within KINDLE_RANGE of the cold brazier
 // kindles it, ahead of a villager and a chest; the beat lives in the night chunk, so the verb awaits it, and a press

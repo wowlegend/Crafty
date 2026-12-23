@@ -39,7 +39,7 @@ const { followSkyClock, makeSkyClock, SKY_CLOCK_SNAP } = await import('../../src
 const { moodRef, skyFrameRef, sampleMood } = await import('../../src/render/mood.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GAME_UNITS_PER_SECOND, DAWN_RUSH_UNITS_PER_SECOND } = await import('../../src/game/dayNight.ts');
-const { cycleFraction } = await import('../../src/game/dayPhase.js');
+const { cycleFraction } = await import('../../src/game/dayPhase.ts');
 const { exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
 const { TIERS } = await import('../../src/render/quality.js');
 

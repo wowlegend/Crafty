@@ -2,10 +2,10 @@
 // it. Lazy (ui/panels/lazyPanels.js): fetched with the first fight.
 import React, { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.ts';
-import { bossNameKey } from '../game/bossTier.js';
-import { bossCombat, strainNow } from '../game/bossCombat.js';
+import { bossNameKey } from '../game/bossTier.ts';
+import { bossCombat, strainNow } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { BOSS_CONFIG } from '../game/bossConfig.js';
+import { BOSS_CONFIG } from '../game/bossConfig.ts';
 
 const PHASE_AT = BOSS_CONFIG.phases.map((p) => p.hpPercent).filter((at) => at < 1);
 

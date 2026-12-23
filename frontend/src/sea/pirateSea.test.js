@@ -7,7 +7,7 @@ import { landmarkAt } from '../world/shrines.js';
 import { missionSites, missionPlan, MISSION_SITES } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { BLOCK_ID } from '../world/blockIds.js';
-import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.js';
+import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.ts';
 import { palmSpots, pirateSea, seaAt, seaKeepsWhole, seaToWorld, seaTreeless, worldToSea } from './pirateSea.js';
 import { ISLANDS, SLEEPER_SHELF, islandAt } from './seaLand.js';
 import { isPlayableSeed } from '../world/worldMint.ts';

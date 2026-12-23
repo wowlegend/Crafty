@@ -7,7 +7,7 @@ import hawkUrl from './models/form-hawk.glb?url';
 import golemUrl from './models/form-golem.glb?url';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { BEAST_FORMS } from '../game/beasts.ts';
-import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
+import { CONTROLLER_OFFSET } from '../game/kinematicMove.ts';
 import type { LayerPose } from './clipLayers.ts';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';

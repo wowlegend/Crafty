@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
+import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');

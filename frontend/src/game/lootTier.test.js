@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tierRarityBonus, tierLootChance, RARITY_BONUS_CAP } from './lootTier.js';
+import { tierRarityBonus, tierLootChance, RARITY_BONUS_CAP } from './lootTier.ts';
 
 // Pure S7 loot-ramp math (the Ember-Frontier reward lever, Kevin-tunable). Locks the contract:
 // non-common drops get rarer-the-farther-out, common staples are untouched, tier 0 == legacy, all capped.

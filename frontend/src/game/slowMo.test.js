@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SLOWMO, slowMoScale, slowMoLost, slowMoAllowed, slowMoBlocksHitstop, dragonCollapse } from './slowMo.js';
+import { SLOWMO, slowMoScale, slowMoLost, slowMoAllowed, slowMoBlocksHitstop, dragonCollapse } from './slowMo.ts';
 
 describe('slowMo', () => {
   it('scale: 1 before, the floor at the start, halfway at mid, 1 at the end', () => {

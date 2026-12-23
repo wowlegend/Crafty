@@ -13,7 +13,7 @@ import { castNumbers } from '../../utils/spellCast.js';
 import { spellLabelKey } from '../../input/spellPicker';
 import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.js';
-import { isConsumable, consumeEffect } from '../../game/consumables.js';
+import { isConsumable, consumeEffect } from '../../game/consumables.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { ItemLook } from './ItemLook.jsx';
 import { itemName } from './names.js';

@@ -26,7 +26,7 @@
  */
 import type { GameMethods } from '../GameMethods.ts';
 import type { GameState, PressSource, Pressed } from '../store/gameState.ts';
-import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.js';
+import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 interface Deps {
   /** What a click of the mouse's `button` does here (Components.jsx). */

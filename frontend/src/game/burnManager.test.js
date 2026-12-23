@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { makeBurnManager } from './burnManager.js';
+import { makeBurnManager } from './burnManager.ts';
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState';
 import { tickWorldClock } from './worldClock.ts';

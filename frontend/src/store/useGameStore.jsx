@@ -1,37 +1,38 @@
 import { create } from 'zustand';
 import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.ts';
 import { mitigateDamage } from '../utils/combat';
-import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
+import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
-import { spellStatsAt } from '../game/spellTiers.js';
-import { foldVerbMods } from '../game/verbMods.js';
+import { spellStatsAt } from '../game/spellTiers.ts';
+import { foldVerbMods } from '../game/verbMods.ts';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
-import { sellLoot } from '../game/merchant.js';
+import { sellLoot } from '../game/merchant.ts';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.ts';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.ts';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.ts';
 import { resolvePlacement } from '../world/placementEconomy.js';
-import { motionIntensity } from '../game/a11y.js';
-import { teleportPlayer } from '../game/stanceState.js';
-import { addShake, decayShake } from '../game/cameraShakeChannel.js';
+import { motionIntensity } from '../game/a11y.ts';
+import { teleportPlayer } from '../game/stanceState.ts';
+import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.ts';
 import { formHide, getBeastForm } from '../game/beasts.ts';
-import { BOSS_CONFIG } from '../game/bossConfig.js';
-import { hydrateBossState } from '../game/bossPersistence.js';
+import { BOSS_CONFIG } from '../game/bossConfig.ts';
+import { hydrateBossState } from '../game/bossPersistence.ts';
 import { liveSquad } from '../game/squadRoster.ts';
 import { liveGear } from '../travel/gear.ts';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.ts';
 import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.ts';
-import { hitDirection } from '../game/damageDirection.js';
-import { hurtStopMs } from '../game/hurtFeel.js';
+import { hitDirection } from '../game/damageDirection.ts';
+import { playerPoint } from '../game/playerPoint.ts';
+import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.ts';
-import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
+import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
@@ -42,7 +43,7 @@ import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
-import { rewardParts } from '../game/rewardNotice.js';
+import { rewardParts } from '../game/rewardNotice.ts';
 import { net } from '../net/role.ts';
 import { invitedTo } from '../net/invited.ts';
 
@@ -912,6 +913,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -1262,7 +1264,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so

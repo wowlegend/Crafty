@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hexToRgbChannels, CSS_VAR_MAP, applyThemeVars, TW_COLORS, TW_SCALES } from '../../src/theme/cssVars.js';
+import { hexToRgbChannels, CSS_VAR_MAP, applyThemeVars, TW_COLORS, TW_SCALES } from '../../src/theme/cssVars.ts';
 import { UI } from '../../src/theme/tokens.js';
 
 describe('cssVars', () => {

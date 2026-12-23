@@ -4,7 +4,7 @@ import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.ts';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.ts';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.ts';
-import { MAX_SPAN_MS } from '../../src/game/vitality.js';
+import { MAX_SPAN_MS } from '../../src/game/vitality.ts';
 import { planNight } from '../../src/night/siegeDirector.ts';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
 import { marches, READINGS } from './_firstNightMarch.js';

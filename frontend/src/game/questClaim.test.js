@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { reduceClaim, MAX_ACTIVE_QUESTS } from './questClaim.js';
+import { reduceClaim, MAX_ACTIVE_QUESTS } from './questClaim.ts';
 
 const q = (id, over = {}) => ({ id, title: id, completed: false, claimed: false, ...over });
 

@@ -44,7 +44,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
 
 const WORLD = 'local_skyhold';
 let clock = Date.parse('2026-10-30T12:00:00Z');
@@ -136,7 +136,7 @@ describe('the stale tab is told when the other tab writes, not at its own next s
   it('B saves the world: A, which has not saved since, shows the conflict at once; a write that is not the slot\'s tells it nothing', async () => {
     await seed();
     const A = await openTab();
-    const { installAutosave } = await import('../../src/game/autosave.js');
+    const { installAutosave } = await import('../../src/game/autosave.ts');
     const uninstallA = installAutosave(A.store, { save: () => {} });
     const deliver = (key) => act(() => { window.dispatchEvent(new StorageEvent('storage', { key })); });
     tick(); act(() => { A.S().addCoins(5); });

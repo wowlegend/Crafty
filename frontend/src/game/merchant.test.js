@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LOOT_BUY_PRICE, sellable, sellLoot } from './merchant.js';
+import { LOOT_BUY_PRICE, sellable, sellLoot } from './merchant.ts';
 
 const state = (blocks, coins = 0) => ({ inventory: { blocks, tools: {}, magic: {} }, coins });
 

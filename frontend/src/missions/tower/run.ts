@@ -19,16 +19,16 @@ import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
-import { placeBody } from '../../game/kinematicMove.js';
+import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;
 /** The tortoise as the mob it is. */
 export type Keeper = Mob;
-interface Body { translation(): Xyz }
+interface Body { translation(): Xyz; setTranslation(to: Xyz, wakeUp: boolean): void }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
-export interface Stage { camera: Camera; world: object; body: Body | null }
+export interface Stage { camera: Camera; world: PhysicsWorld; body: Body | null }
 
 export const REWARD = Object.freeze({ library: { xp: 100 }, works: { xp: 140 }, keeper: { xp: 260 }, treasure: { xp: 450, coins: 300 } });
 /** How long the sand runs before the tower turns again: a moment, and longer over the tortoise's hall so a blow is worth more

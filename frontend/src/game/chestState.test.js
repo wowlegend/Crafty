@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chestHasItems } from './chestState.js';
+import { chestHasItems } from './chestState.ts';
 
 // This predicate decides whether a left-click can destroy a chest, so its FALSE cases are the dangerous
 // ones: every false here is a chest the router will let you mine.

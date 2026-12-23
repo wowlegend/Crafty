@@ -1,7 +1,7 @@
 // The Journal's feats: what the player has shown they can do (game/feats.js), the milestones, and the run in numbers.
 import React from 'react';
 import { useT } from '../i18n/i18n.ts';
-import { progressOf } from '../game/feats.js';
+import { progressOf } from '../game/feats.ts';
 import { Icon } from './primitives/index.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 

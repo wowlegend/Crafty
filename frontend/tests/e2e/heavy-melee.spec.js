@@ -1,8 +1,8 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT } from '../../src/game/heavyAttack.js';
+import { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT } from '../../src/game/heavyAttack.ts';
 import { COOLDOWN_SEC } from '../../src/game/beastTransform.ts';
-import { foldVerbMods } from '../../src/game/verbMods.js';
+import { foldVerbMods } from '../../src/game/verbMods.ts';
 import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 import { TRANSFORM_CAM_SEC, BOOM_DIST_M, BOOM_AIM_Y } from '../../src/game/transformCam.ts';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
@@ -11,7 +11,7 @@ import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 test.use({ lean: 'blind' });
 
 // The game's charge module as the dev server serves it to the page (a URL there, not a path here).
-const CHARGE_MODULE_URL = '/src/game/heavyAttack.js';
+const CHARGE_MODULE_URL = '/src/game/heavyAttack.ts';
 
 // HEAVY MELEE THROUGH A REAL MOUSE HOLD (plan 2026-09-23-crafty-heavy-melee, Task 4).
 //

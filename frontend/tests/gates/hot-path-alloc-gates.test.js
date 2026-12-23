@@ -4,12 +4,12 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { youngBytesPerCall, NO_ALLOCATION_BYTES } from './_youngGrowth.js';
 import { chargePose, swingPose, castPose } from '../../src/render/handPose.js';
 import { playerSensePoint } from '../../src/systems/playerSensePoint.ts';
-import { stanceFrame } from '../../src/game/combatStance.js';
-import { stance } from '../../src/game/stanceState.js';
+import { stanceFrame } from '../../src/game/combatStance.ts';
+import { stance } from '../../src/game/stanceState.ts';
 import { useGameStore } from '../../src/store/useGameStore';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
-import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
-import { createBossCombat } from '../../src/game/bossCombat.js';
+import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.ts';
+import { createBossCombat } from '../../src/game/bossCombat.ts';
 
 /**
  * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).

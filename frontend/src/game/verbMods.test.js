@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { VERB_BASE, foldVerbMods } from './verbMods.js';
+import { VERB_BASE, foldVerbMods } from './verbMods.ts';
 import { ASPECT_TREES } from './talentTree.js';
 import { RELICS } from './relics.ts';
 import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.ts';
-import { MAX_HOLD_SEC } from './voidhand.js';
-import { SLAM_RADIUS } from './hurl.js';
+import { MAX_HOLD_SEC } from './voidhand.ts';
+import { SLAM_RADIUS } from './hurl.ts';
 import { BASE_SQUAD_CAP } from './soulbind.ts';
 
 // One vocabulary for talents and relics (DECISIONS 2026-10-28 W1-H item 6): the fold over no talent and no relic is the

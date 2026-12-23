@@ -11,7 +11,7 @@ import { renderHook } from '@testing-library/react';
 // NOT CHECKED HERE: HUD.jsx's mounting of the card off touch (no jsdom harness for the HUD; the e2e
 // tests/e2e/panels.spec.js boots a fresh profile in a browser and reloads it).
 vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.js';
+import { KEY_MAP, KEY_GROUPS } from '../../src/game/keyMap.ts';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { ControlsCard, ControlsCardUntilSeen, CARD_ON_SCREEN_MS } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';

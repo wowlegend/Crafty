@@ -3,7 +3,7 @@
 // or a touch.
 import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
 import { missionRuns } from './missions/live.ts';
-import { bossCombat } from './game/bossCombat.js';
+import { bossCombat } from './game/bossCombat.ts';
 import { worldNow } from './game/worldClock.ts';
 
 export const robotEyes = Object.freeze({ mobs: mobsQuery, loot: lootDropsQuery, missions: missionRuns, boss: bossCombat, now: worldNow });

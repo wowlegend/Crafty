@@ -17,7 +17,7 @@ import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
 import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
-import { BootSettle } from './systems/BootSettle.jsx';
+import { BootSettle } from './systems/BootSettle.tsx';
 import { MinecraftWorld } from './world/Terrain';
 import { EnhancedMagicSystem } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
@@ -27,7 +27,7 @@ import { Nametags } from './render/Nametags';
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.ts';
-import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
+import { WorldClockTicker } from './systems/WorldClockTicker.tsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
@@ -46,7 +46,7 @@ import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.js';
-import { onContextLost, onContextRestored } from './game/contextRecovery.js';
+import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
 import { inSession } from './net/role.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.

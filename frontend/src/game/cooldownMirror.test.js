@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCooldownMirror } from './cooldownMirror.js';
+import { buildCooldownMirror } from './cooldownMirror.ts';
 
 // Pure HUD ability-bar model (Game-Loop-Isolation: Components mirrors this into the store). Locks:
 // unowned verbs -> null, remaining/ready derived from cooldownUntil - now, per-verb durations, imbue

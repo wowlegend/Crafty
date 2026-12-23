@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { isPlayerSource, isDirectPlayerHit, attributionSource } from './damageSource.ts';
-import { makeBurnManager } from '../game/burnManager.js';
+import { makeBurnManager } from '../game/burnManager.ts';
 import { tickWorldClock } from '../game/worldClock.ts';
 
 // THE GAME SHOOK BECAUSE SOMETHING WAS QUIETLY ON FIRE.

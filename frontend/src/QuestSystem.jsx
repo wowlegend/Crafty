@@ -1,8 +1,8 @@
 import { useGameStore } from './store/useGameStore';
 import { subscribeMobKill } from './game/mobKillBus.ts';
 import { EVENTS, emit, on } from './game/eventBus.ts';
-import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.js';
-import { questMatches } from './game/questMatch.js';
+import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.ts';
+import { questMatches } from './game/questMatch.ts';
 import { killXP } from './game/killReward.ts';
 import { GameMethods } from './GameMethods';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -10,15 +10,15 @@ import { isCaptureMode } from './devtest/captureMode';
 import { isWorldFrozenNow } from './game/worldClock.ts';
 import { tIn } from './i18n/i18n.ts';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';
-import { rewardParts } from './game/rewardNotice.js';
-import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
+import { rewardParts } from './game/rewardNotice.ts';
+import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.ts';
 import { zoneTier } from './world/zoneTier.ts';
 import { nearestLandmark } from './world/shrines.js';
-import { loreFor, themedDescription } from './game/questLore.js';
+import { loreFor, themedDescription } from './game/questLore.ts';
 import { getItemRarity } from './data/items.js';
-import { tierLootChance } from './game/lootTier.js';
-import { questRewards } from './game/questRewards.js';
-import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
+import { tierLootChance } from './game/lootTier.ts';
+import { questRewards } from './game/questRewards.ts';
+import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.ts';
 import { resolveChestHeights } from './game/captureRest.ts';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.ts';
 import { toNotification, admits, TOAST_MS } from './ui/notifications.js';
@@ -96,6 +96,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
+/** @type {readonly import('./game/feats.ts').Mark[]} */
 const MILESTONES = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },

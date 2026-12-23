@@ -18,7 +18,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.ts';
 import { MOB_TYPES } from '../../src/game/mobTypes.ts';
-import { STANCE_CAPS, MIN_CLOSING_RATE, pursuers } from '../../src/game/combatStance.js';
+import { STANCE_CAPS, MIN_CLOSING_RATE, pursuers } from '../../src/game/combatStance.ts';
 
 const PLAYER = [0, 50.5, 0];
 const posted = [];

@@ -41,7 +41,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads += 1; } }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads += 1; } }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
 const PLAYED = 'local_played';
@@ -62,7 +62,7 @@ async function page() {
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const boot = await import('../../src/game/worldBoot.js');
-  const recovery = await import('../../src/game/contextRecovery.js');
+  const recovery = await import('../../src/game/contextRecovery.ts');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
   await act(async () => { await Promise.resolve(); });

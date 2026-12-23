@@ -11,7 +11,7 @@ import { nearestLandmark } from '../world/shrines.js';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { dayPhase } from '../game/dayPhase.js';
+import { dayPhase } from '../game/dayPhase.ts';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { Icon } from './primitives/index.ts';
 import { GLYPHS } from './primitives/glyphs.ts';

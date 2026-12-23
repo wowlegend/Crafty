@@ -3,7 +3,7 @@ import { solveMeleeDamage, solveSpellDamage } from '../../src/utils/combat.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { levelAttributes } from '../../src/game/progression.js';
+import { levelAttributes } from '../../src/game/progression.ts';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rarityBeam, RARITY_TIERS } from './lootJuice.js';
+import { rarityBeam, RARITY_TIERS } from './lootJuice.ts';
 import { RARITY_FILL } from '../theme/tokens.js';
 
 // M3c-T1: pure rarity -> drop-beam look. The beam is the only across-the-map

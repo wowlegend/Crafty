@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loreFor, themedDescription, loreQuestIds } from '../../src/game/questLore.js';
+import { loreFor, themedDescription, loreQuestIds } from '../../src/game/questLore.ts';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
 
 describe('quest lore chain', () => {

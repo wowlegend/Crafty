@@ -6,7 +6,7 @@
 // change nothing a later frame reads.
 //
 // The seed is the page's `?seed=<n>` (0 to 4294967295), else a fresh random one, so a player's runs still differ.
-import { makeSeededRandom } from './seededRandom.js';
+import { makeSeededRandom } from './seededRandom.ts';
 
 const MAX_SEED = 0xffffffff;
 

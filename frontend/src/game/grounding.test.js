@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './grounding.js';
-import { moveKinematic } from './kinematicMove.js';
-import { GLUE_VELOCITY, applyGravity } from './locomotion.js';
+import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './grounding.ts';
+import { moveKinematic } from './kinematicMove.ts';
+import { GLUE_VELOCITY, applyGravity } from './locomotion.ts';
 import { BASE_CAPSULE } from './beasts.ts';
 import { generateMesh } from '../world/mesher.js';
 import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } from '../world/chunkLayout.js';

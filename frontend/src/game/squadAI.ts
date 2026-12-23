@@ -10,7 +10,7 @@
  */
 import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
-import { bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.js';
+import { bossTargets, ON_THE_GROUND, type createBossCombat } from './bossCombat.ts';
 
 /** What the squad fights: a mob, or the dragon's record (game/bossCombat.js), whose body reaches `bodyRadius` from its middle. */
 export interface Target { id: EntityId; position: Flat; health: number; passive?: boolean; maxHealth?: number; bodyRadius?: number }

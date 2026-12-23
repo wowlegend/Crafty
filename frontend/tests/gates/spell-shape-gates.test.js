@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 // v7-S3.4: fire is an upward TEARDROP (spellGeometry.buildFireTeardrop), not a symmetric icosahedron ball.
-import { ENERGY_PROFILE } from '../../src/game/spellVisualProfiles.js';
+import { ENERGY_PROFILE } from '../../src/game/spellVisualProfiles.ts';
 describe('v7-S3.4 fire teardrop silhouette', () => {
   it("fireball declares shape 'teardrop' (was 'sphere')", () => {
     expect(ENERGY_PROFILE.fireball.shape).toBe('teardrop');

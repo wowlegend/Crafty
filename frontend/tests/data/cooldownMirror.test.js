@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCooldownMirror } from '../../src/game/cooldownMirror.js';
+import { buildCooldownMirror } from '../../src/game/cooldownMirror.ts';
 
 // The 4 Aspect SMs expose `cooldownUntil` (seconds, game-clock `now`); dodge ref uses
 // `lastDodgeTime` + `cooldown`. buildCooldownMirror maps them to a JSON-safe HUD model.

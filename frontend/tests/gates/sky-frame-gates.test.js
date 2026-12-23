@@ -6,7 +6,7 @@ import {
 import { sampleScript, makeScriptFrame } from '../../src/render/colourScript.js';
 import { resolveKeyLight, makeKeyLight, moonArcDirection, MOON_NOON } from '../../src/render/keyLight.js';
 import { sunArcDirection } from '../../src/render/sunArc.js';
-import { WEATHER } from '../../src/game/weather.js';
+import { WEATHER } from '../../src/game/weather.ts';
 import { aoFloorColor } from '../../src/world/biomeTable.js';
 import { PALETTE } from '../../src/theme/tokens.js';
 import { oklch, displayed, stoneFaceUnder } from './_lightModel.js';

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createAutosave } from './autosave.js';
+import { createAutosave } from './autosave.ts';
 
 describe('createAutosave', () => {
   beforeEach(() => vi.useFakeTimers());

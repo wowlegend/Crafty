@@ -4,9 +4,9 @@
  * literals (store.saveGame + WorldManager x3). Pure: takes a state snapshot, returns a
  * JSON-safe object (Maps -> entry arrays). No store/React/axios imports.
  */
-import { normalizeInventoryKeys } from './invNormalize.js';
-import { serializeBossState } from './bossPersistence.js';
-import { questRewards } from './questRewards.js';
+import { normalizeInventoryKeys } from './invNormalize.ts';
+import { serializeBossState } from './bossPersistence.ts';
+import { questRewards } from './questRewards.ts';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.ts';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';

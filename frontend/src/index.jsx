@@ -55,7 +55,7 @@ import './theme/firelight.css'; // before index.css, so a Tailwind utility on an
 import './index.css';
 import './theme/fonts.css';
 import './theme/cjkFonts.css';
-import { applyThemeVars } from './theme/cssVars.js';
+import { applyThemeVars } from './theme/cssVars.ts';
 import { startGame } from './startGame.jsx';
 import { startTerrain } from './world/terrainStream.js';
 import { useGameStore } from './store/useGameStore';

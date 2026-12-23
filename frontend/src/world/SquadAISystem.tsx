@@ -6,7 +6,7 @@ import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { releaseOverCap } from '../game/allegiance.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
-import { bossCombat } from '../game/bossCombat.js';
+import { bossCombat } from '../game/bossCombat.ts';
 import type { Flat } from '../types/place.ts';
 import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.ts';

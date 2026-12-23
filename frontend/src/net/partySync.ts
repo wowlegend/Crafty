@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ecs, alliesQuery } from '../ecs/world.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
+import type { SpellId } from '../game/spells.ts';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Triple } from '../types/place.ts';
@@ -17,7 +18,7 @@ import { net } from './role.ts';
 const EVERY_MS = 100;
 const MAX_PACK = 6;
 const JUMP_M = 12;
-const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
+const SPELLS: readonly SpellId[] = ['fireball', 'iceball', 'lightning', 'arcane'];
 const CASTS_PER_S = 12;
 
 /** One of a friend's squad as it is drawn here. */

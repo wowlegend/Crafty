@@ -11,7 +11,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { BEAST_FORMS, resolveFormMelee, formMeleeCooldownMult } from '../game/beasts.ts';
-import { SWING_COOLDOWN_MS } from '../game/meleeString.js';
+import { SWING_COOLDOWN_MS } from '../game/meleeString.ts';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.

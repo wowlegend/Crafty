@@ -46,13 +46,13 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
 const { resetInput } = await import('../../src/input/inputState');
-const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
+const { _resetShake } = await import('../../src/game/cameraShakeChannel.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

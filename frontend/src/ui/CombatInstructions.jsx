@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { KEY_MAP } from '../game/keyMap.js';
+import { KEY_MAP } from '../game/keyMap.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore';
 import { Icon, Key } from './primitives/index.ts';

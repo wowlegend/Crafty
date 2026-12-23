@@ -48,7 +48,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
@@ -60,7 +60,7 @@ const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await im
 const { playerPoint } = await import('../../src/game/playerPoint.ts');
 const { BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
-const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
+const { _resetShake } = await import('../../src/game/cameraShakeChannel.ts');
 const { ROAR_COST } = await import('../../src/game/ember.ts');
 const seamMod = await import('../../src/render/lookbookSeam.js');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');

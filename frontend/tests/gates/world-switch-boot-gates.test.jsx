@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { BOSS_HIDE } from '../../src/game/bossCombat.ts';
 import React from 'react';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
-import { bossTierStats } from '../../src/game/bossTier.js';
+import { bossTierStats } from '../../src/game/bossTier.ts';
 
 /**
  * EVERY WORLD SWITCH IS A BOOT (deep audit 2026-10-30, seam S1 and lane L2; DECISIONS 2026-10-30 items 200-203).
@@ -59,7 +59,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({
+vi.mock('../../src/game/pageReload.ts', () => ({
   reloadPage: () => {
     const disk = {};
     for (let i = 0; i < localStorage.length; i++) disk[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));

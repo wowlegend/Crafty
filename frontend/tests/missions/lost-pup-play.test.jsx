@@ -31,7 +31,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { LAST, LEGS } = await import('../../src/missions/pup/rules.ts');
@@ -39,7 +39,7 @@ const { stonesOf } = await import('../../src/missions/pup/trail.ts');
 const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.ts');
 const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');
-const { placeBody } = await import('../../src/game/kinematicMove.js');
+const { placeBody } = await import('../../src/game/kinematicMove.ts');
 const { buildSaveData } = await import('../../src/game/saveSchema.ts');
 
 const near = (s) => { const d = Math.hypot(s.x, s.z); return { x: -(s.x / d) * 24, z: -(s.z / d) * 24 }; }; // the Hearth's side of the den

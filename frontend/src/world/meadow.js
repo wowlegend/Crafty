@@ -6,7 +6,7 @@
 // whole chunk, and the renderer thins the meadow with distance by drawing fewer layers, with no sort and no gaps.
 // Within a column the clumps follow a two-dimensional golden-ratio sequence (R2) from a hashed start, so any first k of
 // them are spread over the square metre rather than piled in one corner.
-import { hash01 } from '../game/grassVariation.js';
+import { hash01 } from '../game/grassVariation.ts';
 
 /** Clumps per grass column (a square metre) at full density. A tier draws this many layers or fewer. */
 export const MEADOW_LAYERS = 12;
