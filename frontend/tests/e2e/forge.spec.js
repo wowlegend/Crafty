@@ -38,8 +38,8 @@ test.use({ lean: 'blind' });
 // Mara's post. By day she walks a small circle around it (game/npcRoutine.js), so every distance below is read from her
 // live entity (the readMobs hook's `role`), and the post only places the start of the walk.
 const MARA_POST = HUB_NPC_ANCHORS.find((a) => a.role === 'smith').pos;
-// Straight south of her post, clear of the forge behind her and of the Hearth at the origin.
-const START = { x: MARA_POST[0], z: MARA_POST[1] + 11 };
+// On the square before her open front: the straight walk to her passes no wall (world/hubLayout.js).
+const START = { x: 3, z: -1.5 };
 
 /** In the page: every living hostile within `r` m of the camera killed, so nothing fights the player between steps. */
 function clearHostiles(r) {

@@ -29,7 +29,7 @@ export const LANDMARK_DESIGNS = Object.freeze({
   beacon: { top: 66, reach: 15, floor: 5.5, light: 55.4, near: 260, great: true },
   bridge: { top: 45, reach: 46, floor: 5.1, light: null, near: 260, great: true },
   guardian: { top: 49, reach: 32, floor: 3.3, light: 9.6, near: 240, great: true },
-  temple: { top: 50, reach: 36, floor: 5.5, light: null, near: 240, great: true },
+  temple: { top: 50, reach: 44, floor: 5.5, light: null, near: 240, great: true },
   lair: { top: 95, reach: 56, floor: 24, light: 80, near: 320, great: true },
 });
 

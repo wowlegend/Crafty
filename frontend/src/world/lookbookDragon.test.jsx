@@ -70,7 +70,7 @@ describe('the lookbook spawn exists only on a ?lookbook=1 page', () => {
     expect([woke.position[0], woke.position[2]]).toEqual([sx, sz]);
     expect(woke.position[1], 'over the ground at its spot, in the air where its first phase flies').toBeGreaterThan(41 + 8);
     expect(woke.position[1]).toBeLessThan(41 + 16);
-    // Clear of the lair's monolith (9 m across, world/landmarkShapes.js monolithBoxes), on the side the player walks in from.
+    // Clear of the lair's monolith (its middle), on the side the player walks in from.
     const off = Math.hypot(sx - lair.x, sz - lair.z);
     expect(off, 'inside or against the lair\'s monolith').toBeGreaterThan(9);
     expect(off).toBeLessThan(24);

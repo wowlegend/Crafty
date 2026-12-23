@@ -163,7 +163,7 @@ export const AIWorkerSystem = () => {
     let i = 0;
     for (const e of mobsQuery.entities) {
       if (!e || !e.isNPC) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, gameTime, isDay);
+      routinePositionInto(_npcTarget, e.homeX, e.homeZ, gameTime, isDay, e.roam);
       if (capture) {
         e.position.x = _npcTarget.x;
         e.position.z = _npcTarget.z;

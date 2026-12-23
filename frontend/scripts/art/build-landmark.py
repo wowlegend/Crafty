@@ -542,7 +542,7 @@ def temple(k):
     """A round temple with its dome broken open by the tree that grew inside it."""
     top = dais(k, 5.6, steps=2)
     altar(k, top)
-    C = (0, 15.5, 0)
+    C = (0, 25.0, 0)
 
     def base():
         with k.frame(C):
@@ -597,8 +597,8 @@ def temple(k):
             r = 10.0
             k.tube([(math.cos(a) * 5.5, math.sin(a) * 5.5, 30), (math.cos(a) * r, math.sin(a) * r, 24.5), (math.cos(a) * (r + 0.8), math.sin(a) * (r + 0.8), 17), (math.cos(a) * (r + 1.0), math.sin(a) * (r + 1.0), 9 + 4 * rnd(i, 7))], [0.7, 0.75, 0.6, 0.25], TIMBER, seg=6)
             ivy(k, [(math.cos(a + 0.2) * r, math.sin(a + 0.2) * r, 26), (math.cos(a + 0.2) * (r + 0.5), math.sin(a + 0.2) * (r + 0.5), 11 + 7 * rnd(i, 8))], 1.3, i)
-    k.ball((0, 6.4, 8.6), 1.2, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
-    rubble(k, 8, 27, 24, (0.9, 3.0), keep=lambda x, y: abs(x) > 5.5 or y > 34)
+    k.ball((0, 16.0, 8.6), 1.2, EMBER, sub=1, squash=(0.9, 0.9, 1.2), crease=20)
+    rubble(k, 8, 30, 26, (0.9, 3.0), keep=lambda x, y: (abs(x) > 5.5 or y < -9) and math.hypot(x, y - 25) > 18.5)
 
 
 def gate(k):

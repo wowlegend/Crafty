@@ -4,14 +4,15 @@ import { landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import {
-  landmarksInSight, fillLandmarkBoxes, isGreatLandmark, BOX_VERTS, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
+  landmarksInSight, landmarkStanding, isGreatLandmark, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
 } from '../../src/world/landmarkField.js';
-import { landmarkBoxes } from '../../src/world/landmarkShapes.js';
+import { LANDMARK_DESIGNS, placeLandmark, removeLandmark } from '../../src/world/landmarkDesigns.js';
+import { surfaceBlockAt } from '../../src/world/climate.js';
+import { onLandmarkGround, landmarkFloors } from '../../src/world/landmarkGround.js';
 
 // Landmarks seen from afar (REVIEW:world-w1:landmarks-afar). "A landmark 1 km away shows on the horizon as a silhouette
-// that the real one replaces without a pop on approach." Every landmark is drawn from one list of boxes wherever the
-// player stands (world/LandmarkField.jsx), so the questions are: which landmarks are in sight, at what fade, and is what
-// is drawn of a landmark the same at 2 km as at its foot.
+// that the real one replaces without a pop on approach." The questions here: which landmarks are in sight, at what fade,
+// built to which design, and standing on what ground.
 // NOT CHECKED here: the pixels (the lookbook frames judge the look on a real GPU).
 
 seedClimate(12345);
@@ -21,10 +22,6 @@ const CENTRES = [];
 for (let z = -3000; z <= 3000; z += 1500) for (let x = -3000; x <= 3000; x += 1500) CENTRES.push([x, z]);
 const sightOf = new Map(CENTRES.map(([x, z]) => [`${x},${z}`, landmarksInSight(x, z)]));
 const keyOf = (s) => `${s.cx}_${s.cz}`;
-const toLinear = () => [0.5, 0.25, 0.125];
-const buffers = (boxes) => ({
-  positions: new Float32Array(boxes * BOX_VERTS * 3), normals: new Float32Array(boxes * BOX_VERTS * 3), colors: new Float32Array(boxes * BOX_VERTS * 4),
-});
 
 function landmarksWithin(x, z, radius) {
   const out = [];
@@ -53,7 +50,7 @@ describe('which landmarks stand in sight', () => {
   it('a great landmark 1 km away shows at full strength, and each great cell shows at most one far off', () => {
     let atKm = 0;
     for (const [x, z] of CENTRES) {
-      const far = sightOf.get(`${x},${z}`).filter((m) => m.kind !== 'monolith' && Math.hypot(m.x - x, m.z - z) > NEAR_REACH);
+      const far = sightOf.get(`${x},${z}`).filter((m) => m.kind !== 'lair' && Math.hypot(m.x - x, m.z - z) > NEAR_REACH);
       const cells = new Map();
       for (const m of far) {
         const [cx, cz] = m.key.split('_').map(Number);
@@ -102,89 +99,67 @@ describe('which landmarks stand in sight', () => {
     expect(lit?.fade).toBe(1);
     expect(lit?.lit).toBe(true);
     const bh = blightHeartSite();
-    const heart = sightOf.get('0,0').find((m) => m.kind === 'monolith');
+    const heart = sightOf.get('0,0').find((m) => m.kind === 'lair');
     expect(Math.hypot(bh.x, bh.z), 'SETUP: the lair is about a kilometre out').toBeGreaterThan(1000);
     expect(heart?.fade).toBe(1);
   });
 });
 
-describe('approach: nothing is swapped on the way in', () => {
-  // Walk straight at a landmark from past its reach to its foot: what is drawn of it is the same boxes at every step,
-  // and its fade only rises, to 1 well before the near distance where the chunk loads.
-  function walk(site, from) {
-    const dx = (site.worldX - from[0]), dz = (site.worldZ - from[1]);
-    const len = Math.hypot(dx, dz);
-    const steps = [];
-    let first = null;
-    for (let d = len; d >= 0; d -= 8) {
-      const t = 1 - d / len;
-      const px = from[0] + dx * t, pz = from[1] + dz * t;
-      const m = landmarksInSight(px, pz).find((q) => q.key === keyOf(site));
-      if (!m) { steps.push({ d, fade: 0 }); continue; }
-      const body = buffers(64), glow = buffers(8);
-      const n = fillLandmarkBoxes([m], body, glow, toLinear);
-      const positions = Array.from(body.positions.subarray(0, n.body * BOX_VERTS * 3));
-      if (!first) first = positions;
-      steps.push({ d, fade: m.fade, same: positions.every((v, i) => v === first[i]) && positions.length === first.length });
-    }
-    return steps;
-  }
-
-  it('a great landmark walked to from 2.6 km: fade only rises, is 1 inside its fade band, and its boxes never change', () => {
-    const great = landmarkAt(...sightOf.get('0,0').filter((m) => m.kind !== 'monolith' && Math.hypot(m.x, m.z) > 1500)[0].key.split('_').map(Number));
-    expect(great && isGreatLandmark(great), 'SETUP: a great landmark 1.5 km out').toBe(true);
-    const dir = Math.atan2(great.worldZ, great.worldX);
-    const from = [great.worldX - Math.cos(dir) * 2600, great.worldZ - Math.sin(dir) * 2600];
-    const steps = walk(great, from);
-    for (let i = 1; i < steps.length; i++) expect(steps[i].fade, `step ${i} at ${steps[i].d.toFixed(0)} m`).toBeGreaterThanOrEqual(steps[i - 1].fade);
-    for (const s of steps) {
-      if (s.d < FAR_REACH - FAR_FADE) expect(s.fade, `at ${s.d.toFixed(0)} m`).toBe(1);
-      if (s.fade > 0) expect(s.same, `the boxes drawn at ${s.d.toFixed(0)} m differ from those first drawn`).toBe(true);
-    }
-    expect(steps[0].fade, 'SETUP: the walk starts past its reach').toBe(0);
-  });
-
-  it('a near-reach landmark: it fades in by its near band, then stays drawn, the same boxes, to its foot', () => {
-    const plain = landmarksWithin(0, 0, 900).find((s) => !isGreatLandmark(s) && Math.hypot(s.worldX, s.worldZ) > NEAR_REACH + 50);
-    expect(plain, 'SETUP: a landmark that is not its cell\'s great one').toBeTruthy();
-    const steps = walk(plain, [0, 0]);
-    for (let i = 1; i < steps.length; i++) expect(steps[i].fade).toBeGreaterThanOrEqual(steps[i - 1].fade);
-    for (const s of steps) {
-      if (s.d < NEAR_REACH - NEAR_FADE) expect(s.fade, `at ${s.d.toFixed(0)} m`).toBe(1);
-      if (s.fade > 0) expect(s.same, `at ${s.d.toFixed(0)} m`).toBe(true);
+describe('on the way in', () => {
+  it('a great landmark walked to from 2.6 km: its fade only rises, and is 1 inside its fade band', () => {
+    const m = sightOf.get('0,0').find((q) => q.kind !== 'lair' && Math.hypot(q.x, q.z) > 1500);
+    let last = 0;
+    for (let d = 2600; d >= 0; d -= 40) {
+      const fade = landmarksInSight(m.x - d, m.z).find((q) => q.key === m.key)?.fade ?? 0;
+      expect(fade, `at ${d} m`).toBeGreaterThanOrEqual(last);
+      if (d < FAR_REACH - FAR_FADE) expect(fade, `at ${d} m`).toBe(1);
+      last = fade;
     }
   });
 });
 
-describe('the boxes', () => {
-  const mark = { key: 'k', kind: 'shrine', x: 100, z: -40, baseY: 60, lit: false, fade: 0.5 };
+describe('what stands there', () => {
+  const sites = landmarksWithin(0, 0, 3000);
 
-  it('stand where the landmark stands, with unit normals, its fade as alpha, and lights scaled past 1', () => {
-    const body = buffers(64), glow = buffers(8);
-    const n = fillLandmarkBoxes([mark], body, glow, toLinear);
-    const boxes = landmarkBoxes('shrine', 60, false);
-    expect(n.body + n.glow).toBe(boxes.length);
-    for (let v = 0; v < n.body * BOX_VERTS; v++) {
-      expect(Math.hypot(body.normals[v * 3], body.normals[v * 3 + 1], body.normals[v * 3 + 2])).toBe(1);
-      expect(body.colors[v * 4 + 3]).toBe(0.5);
-      expect(Math.abs(body.positions[v * 3] - 100)).toBeLessThanOrEqual(6);
-      expect(Math.abs(body.positions[v * 3 + 2] + 40)).toBeLessThanOrEqual(6);
+  it('six great designs and more on the horizon, and a great one built great', () => {
+    const great = sites.filter(isGreatLandmark).map((s) => landmarkStanding(s).kind);
+    expect(new Set(great).size, [...new Set(great)].join(' ')).toBeGreaterThanOrEqual(6);
+    for (const s of sites) expect(LANDMARK_DESIGNS[landmarkStanding(s).kind].great, `${keyOf(s)}`).toBe(isGreatLandmark(s));
+  });
+
+  it('a shrine the player can relight is always a design with a light in it', () => {
+    for (const s of sites.filter((q) => q.type === 0)) expect(LANDMARK_DESIGNS[landmarkStanding(s).kind].light, keyOf(s)).toBeGreaterThan(0);
+  });
+
+  it('level ground under each: none hangs off its hill or lies buried in it', () => {
+    let checked = 0;
+    for (const s of sites) {
+      const near = sites.some((q) => q !== s && Math.hypot(q.worldX - s.worldX, q.worldZ - s.worldZ) < 60);
+      if (near || surfaceBlockAt(s.worldX, s.worldZ).groundY < 34) continue;
+      const r = isGreatLandmark(s) ? 18 : 6;
+      const y = landmarkStanding(s).y;
+      for (let a = 0; a < 8; a++) {
+        const g = surfaceBlockAt(s.worldX + r * Math.cos((a * Math.PI) / 4), s.worldZ + r * Math.sin((a * Math.PI) / 4));
+        expect(Math.abs(g.groundY + 0.5 - y), `${keyOf(s)} ${landmarkStanding(s).kind}, ${r} m out`).toBeLessThan(0.6);
+      }
+      checked++;
     }
-    expect(glow.colors[0], 'the crystal\'s light is its colour times its intensity').toBeCloseTo(0.5 * 0.9, 6);
+    expect(checked, 'SETUP: landmarks checked').toBeGreaterThan(100);
   });
 
-  it('capture frames leave out the crystals and the lair\'s light, and keep the arch\'s beacon', () => {
-    const marks = [mark, { ...mark, key: 'a', kind: 'arch' }, { ...mark, key: 'm', kind: 'monolith' }];
-    const live = fillLandmarkBoxes(marks, buffers(64), buffers(8), toLinear);
-    const capture = fillLandmarkBoxes(marks, buffers(64), buffers(8), toLinear, true);
-    expect(live.glow).toBe(3);
-    expect(capture.glow).toBe(1);
-    expect(capture.body).toBe(live.body);
+  it('no tree stands in one and no grass grows through its floor', () => {
+    const s = sites.find((q) => landmarkStanding(q).kind === 'shrine');
+    expect(onLandmarkGround(s.worldX + 6, s.worldZ)).toBe(true);
+    expect(landmarkFloors(s.cx, s.cz).some((f) => f.x === s.worldX && f.z === s.worldZ && f.r > 3)).toBe(true);
+    expect(onLandmarkGround(0, 0)).toBe(false);
   });
 
-  it('stop at a layer\'s capacity rather than writing past it', () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ ...mark, key: `k${i}` }));
-    const n = fillLandmarkBoxes(many, buffers(20), buffers(3), toLinear);
-    expect(n).toEqual({ body: 20, glow: 3 });
+  it('one placed by hand is in sight like the rest until it is taken away', () => {
+    placeLandmark({ key: 'mine', kind: 'head', x: 60, z: 300 });
+    expect(landmarksInSight(60, 250).find((m) => m.key === 'mine')).toMatchObject({ kind: 'head', fade: 1 });
+    expect(landmarksInSight(60, 900).some((m) => m.key === 'mine')).toBe(false);
+    removeLandmark('mine');
+    expect(landmarksInSight(60, 250).some((m) => m.key === 'mine')).toBe(false);
+    expect(() => placeLandmark({ key: 'x', kind: 'obelisk', x: 0, z: 0 })).toThrow(/no design/);
   });
 });

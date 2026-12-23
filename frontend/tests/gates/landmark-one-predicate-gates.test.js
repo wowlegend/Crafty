@@ -29,7 +29,8 @@ const centre = (c) => c * 16 + 8;
 
 const standsOnLand = (cx, cz) => {
   const s = surfaceBlockAt(centre(cx), centre(cz));
-  return !s.isWater && s.surfaceY >= 32;
+  // None stands in the Blight Heart's lair either: its own ring fills the ground 78 m round (725, 725).
+  return !s.isWater && s.surfaceY >= 32 && Math.hypot(centre(cx) - 725, centre(cz) - 725) >= 78;
 };
 
 const hashed = [];

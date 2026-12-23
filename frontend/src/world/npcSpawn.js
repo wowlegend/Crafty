@@ -35,7 +35,7 @@ export function makeNpcEntity(npc, id, groundY) {
     speed: 0, passive: true, damage: 0,
     rotation: a.facing,
     targetX: a.pos[0], targetZ: a.pos[1], // shape parity with spawnMob (unused while isStatic)
-    homeX: a.pos[0], homeZ: a.pos[1],
+    homeX: a.pos[0], homeZ: a.pos[1], roam: a.roam,
     moveTimer: 0, isMoving: false, isAggro: false, lastAttackTime: 0, knockback: null, lastHit: 0,
   };
 }

@@ -47,6 +47,10 @@ vi.mock('./nodePostFx.jsx', () => ({ NodePostFX: NodePostStub }));
 const createHeightFogNodeStub = () => ({ name: 'height fog (node)' });
 vi.mock('./heightFogNode.js', () => ({ createHeightFogNode: createHeightFogNodeStub }));
 
+const createPlaceNode = () => ({ name: 'place (node)' });
+vi.mock('./placeNodeMaterial.js', () => ({ createPlaceNodeMaterial: createPlaceNode }));
+vi.mock('./hearthFireNode.js', () => ({ hearthFireNodes: {} }));
+
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
 const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('../world/FarField.jsx');

@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive, holdActive } from './_boot.js';
-import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
@@ -80,7 +80,7 @@ const ATTEMPTS = 200;
 const DAY_TICKS = 6; // (e): the captain's kill brings day within 6 s, 6 of the day clock's 1 s ticks
 const RUSH_UNITS_PER_SEC = 60; // the task script's N6a: the dawn rush steps the clock 60 units a 1 s tick
 
-const BRAZIER = [2.4, HEARTH_Y + 0.5, 2.4]; // Terrain.jsx HomeAnchorRender: the brazier group on the plinth
+const BRAZIER = [HEARTH_BRAZIER.x, HEARTH_Y + 1, HEARTH_BRAZIER.z]; // render/HubRender.jsx: the fire on the square's stone
 const BRAZIER_FIRE = [BRAZIER[0], BRAZIER[1] + HEARTH_FIRE.height, BRAZIER[2]];
 // Where (f) and (g) stand to place the lantern, inside the ground streamed around the spawn (two chunks at the suite's low
 // tier; a stand at 52 m east found none loaded). The placement lands about 1.5 m north of it; that place is the stand-in.

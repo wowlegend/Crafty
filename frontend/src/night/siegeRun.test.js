@@ -4,6 +4,10 @@ import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './si
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { wayToFire } from '../world/villageWays.js';
+
+/** A marcher on its way to the Hearth heads for the next turn of the way between the houses, or the fire in sight. */
+const onItsWay = (e) => { const w = wayToFire(e.position.x, e.position.z); return [w.x, w.z]; };
 import { recordPlaced } from '../world/blockRecord.js';
 
 // THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz
@@ -222,7 +226,7 @@ describe('the march', () => {
     const w = world({ player: { x: 80, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
-    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual(onItsWay(e));
   });
 
   it('a rise at a light routs the marchers within its ward for 8 s, away from it, and then they march again (W3-A N8)', () => {
@@ -231,6 +235,7 @@ describe('the march', () => {
     w.at(0);
     const [near, far] = siegeMobs(w);
     const light = { x: 40, z: 0 };
+    const marching = onItsWay(far); // its last march, before it is stood here
     near.position = { x: light.x + 6, y: 50, z: 0 };
     far.position = { x: light.x + ROUT.radiusM + 1, y: 50, z: 0 };
     expect(w.director.rout(light.x, light.z), 'routed other than the one marcher inside the ward').toBe(1);
@@ -238,13 +243,13 @@ describe('the march', () => {
     expect([near.marchX, near.marchZ], 'the routed marcher does not run straight away from the light').toEqual(away);
     expect(near.routed).toBe(true);
     expect(far.routed, 'a marcher outside the ward was routed').toBeUndefined();
-    expect([far.marchX, far.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    expect([far.marchX, far.marchZ]).toEqual(marching);
     // 400 ms a unit: unit 19 is 7.6 s into the rout, unit 20 its end.
     w.at(19);
     expect([near.marchX, near.marchZ], 'the rout ended before its 8 s').toEqual(away);
     w.at(20);
     expect(near.routed, 'the rout outlived its 8 s').toBeUndefined();
-    expect([near.marchX, near.marchZ], 'the marcher did not march on the Hearth again').toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    expect([near.marchX, near.marchZ], 'the marcher did not march on the Hearth again').toEqual(onItsWay(near));
   });
 
   it('a rise with no siege routs nothing, and a broken siege still ends a rout', () => {
@@ -266,11 +271,11 @@ describe('the march', () => {
     const w = world({ player });
     w.director.nightfall(1);
     w.at(0);
-    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ], 'no build yet').toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ], 'no build yet').toEqual(onItsWay(e));
     // Six blocks in a row at x 30..35, z 4: read at the next wave's launch, not before it.
     w.state.worldBlocks = recordPlaced(w.state.worldBlocks, Array.from({ length: 6 }, (_, i) => `${30 + i}_10_4`), 3);
     w.at(1);
-    for (const e of siegeMobs(w)) expect(e.marchX, 'the build was read between launches').toBe(HEARTH_BRAZIER.x);
+    for (const e of siegeMobs(w)) expect(e.marchX, 'the build was read between launches').toBe(onItsWay(e)[0]);
     // The next wave's members are new marchers, so their first step is straight at the objective the launch read.
     w.at(WAVE_UNITS[1]);
     const second = siegeMobs(w).filter((e) => e.siegeWave === 1);

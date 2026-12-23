@@ -1,22 +1,25 @@
 import { isLandmarkChunk, landmarkTypeAt } from './landmarks.js';
 import { surfaceBlockAt, getClimateSeed } from './climate.js';
-import { LANDMARK_MIN_SURFACE_Y } from './landmarkGrade.js';
+import { LANDMARK_MIN_SURFACE_Y, LAIR_CLEAR_M } from './landmarkGrade.js';
+import { blightHeartSite } from './blightHeart.js';
 
 const CHUNK = 16;
 
 // Landmark chunks come from a hash (landmarks.js) and the sea from the seed, so whether a hashed chunk really holds a
 // landmark depends on the world. Keyed by chunk and cleared when the climate sampler changes seed; most chunks fail the
 // hash and never reach it. FarBeacon asks for a 33x33 chunk window every frame.
+const LAIR = blightHeartSite();
 const siteCache = new Map();
 let siteCacheSeed = null;
 
 /**
  * THE landmark that exists in chunk (cx, cz), or null: { cx, cz, worldX, worldZ, type, surfaceY }. A hashed chunk holds
- * one only on land (the climate sampler's column at the chunk centre). LandmarkField.jsx draws exactly these, and the
+ * one only on land (the climate sampler's column at the chunk centre), and none in the Blight Heart's lair. LandmarkField.jsx draws exactly these, and the
  * finder below, and so the beam, compass, minimap, objective and reward chest, lead to exactly these.
  */
 export function landmarkAt(cx, cz) {
   if (!isLandmarkChunk(cx, cz)) return null;
+  if (Math.hypot(cx * CHUNK + CHUNK / 2 - LAIR.x, cz * CHUNK + CHUNK / 2 - LAIR.z) < LAIR_CLEAR_M) return null;
   const seed = getClimateSeed();
   if (seed !== siteCacheSeed) { siteCache.clear(); siteCacheSeed = seed; }
   const key = `${cx}_${cz}`;
