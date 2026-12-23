@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createShadowSchedule, shadowDue, SHADOW_MAX_HZ, SUN_STEP_DEG, markShadowWorldChanged, shadowWorldEpoch,
+  cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, SUN_STEP_DEG, markShadowWorldChanged, shadowWorldEpoch,
 } from '../../src/render/shadowSchedule.js';
 import { resetShadowForConfig } from '../../src/render/shadowReset.js';
 import { sunArcDirection, MOOD_SCALARS } from '../../src/render/mood.js';
@@ -126,5 +126,49 @@ describe('a tier change still forces a render', () => {
     expect(disposed).toBe(1);
     expect(shadow.map).toBeNull();
     expect(shadow.needsUpdate, 'a tier change left the new map unrendered').toBe(true);
+  });
+});
+
+describe('cascadesDue', () => {
+  const play = (fps, seconds, o = {}) => {
+    const c = createCascadeSchedule(3);
+    cascadesDue(c, () => frame({ now: 0 })); // each cascade's first
+    cascadesDue(c, () => frame({ now: 1 }));
+    cascadesDue(c, () => frame({ now: 2 }));
+    const drawn = [0, 0, 0];
+    let most = 0;
+    for (let t = 1000 / fps; t < seconds * 1000; t += 1000 / fps) {
+      const due = cascadesDue(c, () => frame({ now: t, dynamic: true, ...o }));
+      most = Math.max(most, due.length);
+      for (const i of due) drawn[i] += 1;
+    }
+    return { most, hz: drawn.map((n) => Math.round(n / seconds)) };
+  };
+
+  it('at 60 fps a frame draws one cascade, the nearest most often', () => {
+    const { most, hz } = play(60, 10);
+    expect(most).toBe(1);
+    expect(hz[0]).toBeGreaterThanOrEqual(24);
+    expect(hz[1]).toBeGreaterThanOrEqual(10);
+    expect(hz[2]).toBeGreaterThanOrEqual(7);
+  });
+
+  it('when frames come slowly the nearest is drawn in every one, and no far one starves', () => {
+    const { most, hz } = play(15, 10);
+    expect(most).toBe(2);
+    expect(hz[0]).toBeGreaterThanOrEqual(14);
+    expect(Math.min(hz[1], hz[2])).toBeGreaterThanOrEqual(5);
+  });
+
+  it('a placed block casts in the nearest at once, and in the others within a few frames', () => {
+    const c = createCascadeSchedule(3);
+    for (let t = 0; t < 200; t += 16) cascadesDue(c, () => frame({ now: t }));
+    expect(cascadesDue(c, () => frame({ now: 210, worldEpoch: 1 }))).toEqual([0]);
+    const rest = [226, 242, 258].flatMap((now) => cascadesDue(c, () => frame({ now, worldEpoch: 1 }), []));
+    expect(rest.sort()).toEqual([1, 2]);
+  });
+
+  it('a still, empty scene draws none', () => {
+    expect(play(60, 5, { dynamic: false }).hz).toEqual([0, 0, 0]);
   });
 });

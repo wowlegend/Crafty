@@ -30,7 +30,7 @@ const spring = (t) => (t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.po
 export function wingGeometry() {
   const w = buildWing();
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(w.positions, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(w.positions, 3));
   g.setAttribute('color', new THREE.BufferAttribute(w.colors, 3));
   g.setIndex(new THREE.BufferAttribute(w.index, 1));
   g.computeVertexNormals();

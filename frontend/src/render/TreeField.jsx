@@ -96,15 +96,15 @@ export function drawKind(mesh, kind, camera, keyDir, cull) {
   if (cull.out.length < kind.matrices.length) cull.out = new Float32Array(kind.matrices.length);
   cull.frustum.setFromProjectionMatrix(cull.m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix));
   const { count, sig } = cullKind(kind, cull.frustum, cull.bound, cull.key, cull.out);
+  const changed = sig !== cull.sig; // the kind's version is in it
+  cull.sig = sig;
   if (mesh.instanceMatrix.array !== cull.out) {
-    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(cull.out, 16).setUsage(THREE.DynamicDrawUsage);
-  }
+    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(cull.out, 16);
+  } else if (!changed) return false;
   mesh.count = count;
   mesh.instanceMatrix.clearUpdateRanges();
   mesh.instanceMatrix.addUpdateRange(0, count * 16);
   mesh.instanceMatrix.needsUpdate = true;
-  const changed = sig !== cull.sig;
-  cull.sig = sig;
   return changed;
 }
 
