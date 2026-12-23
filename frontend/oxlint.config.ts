@@ -45,6 +45,11 @@ const GAME = [
     selector: "AssignmentExpression[left.property.name='fragmentNode'], Property[key.name='fragmentNode']",
     message: 'set colorNode (and opacityNode): a material with a fragmentNode is not drawn under WebGPU',
   },
+  // To WebGPURenderer this is no hint: it uploads the whole attribute every frame, changed or not. It sent 2.4 MB a frame.
+  {
+    selector: "MemberExpression[property.name='DynamicDrawUsage']",
+    message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
+  },
 ];
 
 // Git exports GIT_DIR to every hook, and the commit hook runs tests: a test that shells out to git with it works on the

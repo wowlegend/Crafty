@@ -23,8 +23,8 @@ import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNi
 import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
-import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
-import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
+import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
+import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { WorldPointLight } from './lightPool.jsx';
@@ -202,6 +202,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     resetShadowForConfig(sunRef.current?.shadow, gl);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   const cascadesRef = useRef(null);
+  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
+  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
+  const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
     const make = sunCascadeFactory();
     const sun = sunRef.current;
@@ -209,7 +212,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const live = { splits: cascadeSplits };
     const node = make(sun, live);
     sun.shadow.shadowNode = node;
-    cascadesRef.current = { node, live, view: new THREE.Matrix4() };
+    const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
+    cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; disposeCascades(node); };
   }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
   useLayoutEffect(() => {
@@ -220,9 +224,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     for (const l of c.node.lights) { l.shadow.mapSize.set(mapW, mapH); l.shadow.needsUpdate = true; }
     if (c.node.camera) c.node.updateFrustums();
   }, [cascadeSplits, mapW, mapH, cascaded]);
-  // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
-  // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
-  const shadowSched = useMemo(createShadowSchedule, []);
   // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
   const castersDrawnRef = useRef(-1);
   const sunUnit = useMemo(() => [0, 0, 0], []);
@@ -566,15 +567,17 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
           || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
-        const viewMoved = !!cascades && !cascades.view.equals(camera.matrixWorld);
-        if (shadowDue(shadowSched, { now: performance.now(), sunDir: sunUnit, centre: shadowCentreRef.current, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
-          sh.needsUpdate = true;
-          castersDrawnRef.current = casters;
-          if (cascades) {
-            cascades.view.copy(camera.matrixWorld);
-            for (const l of cascades.node.lights) l.shadow.needsUpdate = true;
+        const frame = { now: performance.now(), sunDir: sunUnit, centre: shadowCentreRef.current, worldEpoch: shadowWorldEpoch(), dynamic };
+        if (cascades) {
+          const { node, views, schedules, due } = cascades;
+          cascadesDue(schedules, (i) => { frame.dynamic = dynamic || !views[i].equals(camera.matrixWorld); return frame; }, due);
+          for (const i of due) {
+            views[i].copy(camera.matrixWorld);
+            if (node.lights[i]) node.lights[i].shadow.needsUpdate = true;
           }
-        }
+          if (due.length) sh.needsUpdate = true;
+        } else if (shadowDue(shadowSched, frame)) sh.needsUpdate = true;
+        if (sh.needsUpdate) castersDrawnRef.current = casters;
       }
     }
     if (fillRef.current) {

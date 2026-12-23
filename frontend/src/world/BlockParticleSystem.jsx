@@ -20,7 +20,6 @@ export const BlockParticleSystem = ({ worker }) => {
         const colour = new THREE.Color(0x000000);
         // The colour buffer is there from the start: one added at the first burst would be another shader program.
         for (let i = 0; i < DEBRIS_CAP; i++) mesh.setColorAt(i, colour);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
         const handleMessage = (e) => {
             for (const block of debrisBursts(e.data)) {

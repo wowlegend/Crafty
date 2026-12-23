@@ -28,9 +28,9 @@ const LIT_BEAM_M = 160;
 function boxGeometry(boxes) {
   const g = new THREE.BufferGeometry();
   const n = boxes * BOX_VERTS;
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
   g.setIndex(new THREE.BufferAttribute(boxIndex(boxes), 1));
   g.setDrawRange(0, 0);
   return g;

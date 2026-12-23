@@ -27,6 +27,7 @@ import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
+import { installUniformArena } from './uniformArena.js';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setSunCascadeFactory } from './sunCascades.js';
 
@@ -41,6 +42,8 @@ export async function createWebGPURenderer(defaults, options) {
   const ready = renderer.init();
   terrainTextures(); // built while the browser opens the device, not after
   await ready;
+  const backend = /** @type {any} */ (renderer.backend);
+  if (backend?.isWebGPUBackend) installUniformArena(backend);
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarFieldMaterialFactory(createFarFieldNodeMaterial);
   setOceanMaterialFactory(createOceanNodeMaterial);
