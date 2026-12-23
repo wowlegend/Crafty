@@ -1,0 +1,10 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+  drawn by WebGPU
+  ... title, 74 s: 1 steps, {"at":[0,53.2,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP title (0 s played in 74 s) {} {"steps":2}
+       5s land asked for and not come in 8 s: -1_1 -2_1 1_-1, standing in chunk 0_0
+::error title=The robot stopped at "title" (keys)::this leg ran out of real time | {"at":[0,53.2,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  no picture: page.evaluate: this leg ran out of real time | {"at":[0,53.2,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 0 of 5 legs, 0 min of play in 1.2 min; stopped at "title"
