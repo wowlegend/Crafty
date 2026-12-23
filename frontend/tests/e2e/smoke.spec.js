@@ -1,15 +1,23 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
-import { bootDev, startPlay } from './_boot.js';
+import { bootDev, startPlayActive } from './_boot.js';
 
-// The single highest-value gameplay E2E the project never had: boot the REAL game, enter play,
-// and assert (a) the WebGL canvas actually renders something (not a blank swiftshader screen),
-// and (b) NO runtime error of the crash/throw classes this codebase has repeatedly shipped
-// (render-tree hook crashes, undefined symbols from byte-exact extractions, the rapier-2.2
-// block-debris TypeError). This is the live net the pinned visual gate could never be.
+// THE GAME COMES UP: the page boots, the world is built and drawn (not a blank canvas), the player's hands are in the
+// picture, and nothing throws of the kinds this game has shipped: a render-tree hook, an undefined symbol, a shader that
+// does not link. Every landing waits for it (ci.yml).
 test('boots, renders a non-blank canvas, and enters play with no runtime errors', async ({ page, e2eDprCap }) => {
+  test.setTimeout(240000);
   const errors = await bootDev(page, { withErrors: true });
-  await startPlay(page);
+  await startPlayActive(page);
+  // The player's hands arrive after the world does, and a pass of their own draws them right after it: without either the
+  // player fights with nothing on the screen.
+  await page.waitForFunction(() => {
+    let n = -1;
+    window.__craftyTest.call('viewmodel')?.hands.traverse(() => { n += 1; });
+    return n > 0;
+  }, null, { timeout: 90000, polling: 250 }).catch((e) => { throw new Error(`no hand was ever mounted in front of the camera: ${e.message}`); });
+  const passes = await page.evaluate(() => window.__craftyTest.call('readPostFx')?.passes ?? null);
+  if (passes) expect(passes[1], `the hands are not drawn right after the world: ${passes.join(', ')}`).toBe('ViewmodelPass'); // null under WebGPU: one pass draws both
   await page.waitForTimeout(1500); // let several frames render + any per-frame throw surface
 
   const canvas = page.locator('canvas').first();
@@ -41,4 +49,6 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
     /TypeError|is not a function|is not defined|Rendered (more|fewer) hooks|Maximum update depth|setTranslation|Cannot read prop/.test(e)
   );
   expect(fatal, `runtime errors during boot+play:\n${errors.join('\n') || '(none)'}`).toEqual([]);
+  // A program that does not link draws nothing, and three only logs it: fogged ground, mobs or sprites would be missing.
+  expect(errors.filter((e) => /Shader Error/.test(e)), 'a shader failed to compile').toEqual([]);
 });

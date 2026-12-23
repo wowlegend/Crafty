@@ -16,7 +16,7 @@ import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { damageArgsForAttack } from '../game/mobDamage.ts';
+import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
@@ -60,12 +60,12 @@ const isTime: Check = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo: number, hi: number): Check => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS: { [K in keyof Mob]?: Check } = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
-  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isAlong, marchZ: isAlong,
+  siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
+  warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
-const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];
+const LED = ['siegeRole', 'siegeWave', 'hunts', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'] as const satisfies (keyof Mob)[];
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
 const TIMES = ['warnAt', 'waveAt'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
@@ -331,7 +331,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         if (r.health > 0) n.health = r.health;
         r.entity = n;
         ecs.add(n);
-      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null))) {
+      } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null || e.mission != null))) {
         dropEntity(e);
         r.entity = null;
       }
@@ -502,11 +502,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q }) {
-      if (!isPlace(p) || !isPlace(q) || !may(from)) return;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q });
+    arrow(from, { p, q, i, d }) {
+      if (!isPlace(p) || !isPlace(q) || !isInt(i) || !isNumber(d) || !(d > 0) || !may(from)) return;
+      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, i, d });
       const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q);
+      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: Math.min(d, 500), key: mobLockoutKey({ id: i }) });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
@@ -544,7 +544,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q }); else send(0, { t: 'arrow', p, q }); };
+  net.arrow = (p, q, i, d) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q, i, d }); else send(0, { t: 'arrow', p, q, i, d }); };
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });

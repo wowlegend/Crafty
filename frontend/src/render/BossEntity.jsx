@@ -138,15 +138,16 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
     // per-frame one.
     const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built; the
-    // box draws until then, and stays if the load fails.
+    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built. Until then only
+    // its eyes are there in the dark; the box is for a load that failed.
     const [model, setModel] = useState(dragonModel);
     const [bodyReady, setBodyReady] = useState(() => !!model && shadersBuiltBefore(model.gltf));
     const markBodyReady = useCallback(() => setBodyReady(true), []);
+    const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (model) return undefined;
         let live = true;
-        loadDragonModel().then((m) => { if (live && m) setModel(m); });
+        loadDragonModel().then((m) => { if (!live) return; if (m) setModel(m); else setFailed(true); });
         return () => { live = false; };
     }, [model]);
 
@@ -190,7 +191,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         mesh.visible = true;
     };
 
-    // DEV: what the e2e reads of the fight (tests/e2e/dragon-fight.spec.js): the record, where the dragon is, the decal a
+    // DEV: what a spec reads of the fight (tests/e2e/coop.spec.js): the record, where the dragon is, the decal a
     // windup shows, the fireballs in flight and where the last ones burst. Registered while the dragon is mounted.
     const burstsRef = useRef({ count: 0, log: [] });
     useEffect(() => {
@@ -211,37 +212,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
             };
         });
-        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs, or a
-        // move named in `allow`, which keeps the cooldown it has.
-        registerTestHook('pinDragon', ({ pinned = true, calm = false, allow = [] } = {}) => {
-            bossCombat.pinned = pinned;
-            // `allow: ['swoop']` starts the sky's programme at its swoop.
-            if (calm) { bossCombat.nextAt = allow.length ? worldNow() + 1500 : Infinity; if (allow.includes('swoop')) bossCombat.step = 2; for (const k of Object.keys(DRAGON_MOVES)) if (!allow.includes(k)) bossCombat.cooldowns[k] = Infinity; }
-        });
-        // Stagger it for `ms` world ms from now, as a perfect dodge would, without the press: a case that reads what the
-        // stagger does to the flight needs it longer than a loaded runner's frame.
-        registerTestHook('plantDragonStagger', (ms) => {
-            bossCombat.staggerUntil = worldNow() + ms;
-            return bossCombat.staggerUntil - worldNow();
-        });
-        // Wind up `move` due `dueMs` world ms from now through the machine's own windUp (no cooldown charged), aimed at
-        // the player's feet or at `at` ([x, z] on the player's level): its until, its aim and its decal.
-        registerTestHook('plantDragonMove', (move, dueMs, { at } = {}) => {
-            const m = DRAGON_MOVES[move];
-            if (!m) throw new TypeError(`plantDragonMove: no move ${JSON.stringify(move)}`);
-            const c = camera.position;
-            const aim = { x: at ? at[0] : c.x, y: c.y - PLAYER_EYE_M, z: at ? at[1] : c.z };
-            const until = worldNow() + dueMs;
-            const ev = windUp(move, bossCombat, aim, until, worldNow());
-            showDecal(decalFor(ev, bossCombat.position), until, m.windupMs);
-            return until - worldNow();
-        });
-        return () => {
-            registerTestHook('readDragon', () => null);
-            registerTestHook('pinDragon', () => null);
-            registerTestHook('plantDragonStagger', () => null);
-            registerTestHook('plantDragonMove', () => null);
-        };
+        return () => registerTestHook('readDragon', () => null);
     }, []);
 
     // High-performance bullet references to bypass React overhead
@@ -669,18 +640,22 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 {model && (
                     <model.Body
                         gltf={model.gltf}
-                        outline={!!charOutline}
                         flashing={isFlashing}
                         edgeColor={edgeColor}
                         bossPhase={bossPhase}
-                        glowColor={BOSS_CONFIG.secondaryColor}
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}
                         holdRamp={HOLD_RAMP}
                         onReady={markBodyReady}
                     />
                 )}
-                {!bodyReady && (
+                {!bodyReady && !failed && [-0.3, 0.3].map((x) => (
+                    <mesh key={x} position={[x, 3.5, 3.1]}>
+                        <sphereGeometry args={[0.11, 10, 8]} />
+                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
+                    </mesh>
+                ))}
+                {!bodyReady && failed && (
                     <>
                     {/* Torso */}
                     <mesh castShadow receiveShadow>

@@ -1,5 +1,15 @@
 import React from 'react';
 
+// Where GameScene mounts the frame's post chain. Each renderer has its own, in a chunk only its pages fetch, which installs
+// the chain here before the Canvas mounts; a slot whose chunk was not fetched draws nothing.
+let Chain = null;
+/** render/postChain.jsx installs the WebGL chain as it loads. */
+export function setPostFx(C) { Chain = C; }
+export function PostFxSlot(props) {
+  const C = Chain;
+  return C ? <C {...props} /> : null;
+}
+
 // Where GameScene mounts the post chain of three's WebGPURenderer, which pmndrs `postprocessing` (WebGL only) cannot
 // be. Empty unless render/webgpuRenderer.js installs render/nodePostFx.jsx's, so three's node build stays out of boot.
 let Impl = null;

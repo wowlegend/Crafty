@@ -279,8 +279,8 @@ async function win(w, p, id, limit = 30) {
 
 /** The findings that keep a case red, by mission, and the words it is red with. */
 const KNOWN = {
-  alone: { bell: ['P3-2, P7-2, P8-1', /the friend sees them/], mirror: ['P3-2, P7-2, P8-1', /the friend sees them/] },
-  beaten: { bell: ['P3-2, P8-10', /stand round|left alive/], mirror: ['P3-2, P3-3, P7-3, P8-2', /stand round|"court":true/], pup: ['not in the findings: won without a blow, the root is P3-2', /left alive/] },
+  alone: {},
+  beaten: {},
   beside: {},
   afar: { bell: ['P7-12, P8-14', /moved it/], mirror: ['P7-12, P8-14', /moved it/], pup: ['P7-12', /moved it/], tower: ['P7-12', /moved it/] },
 };
@@ -357,7 +357,10 @@ describe('a power in a friend\'s hand', () => {
 });
 
 describe('two in a mission together', () => {
-  it('every mission in the game is played here', () => { expect(Object.keys(FIGHTS)).toEqual(Object.keys(w.host.game.live.missionRuns())); });
+  it('every mission in the game is played here', () => {
+    // The Ember Rift has no end to win: its waves are src/missions/rift/rift.test.ts's.
+    expect(Object.keys(FIGHTS)).toEqual(Object.keys(w.host.game.live.missionRuns()).filter((id) => id !== 'rift'));
+  });
 
   each('beside', 'the friend wins it as the host would, and ends it; both are paid, each thing once', async (id) => {
     visit(w, id, true);
@@ -694,7 +697,7 @@ describe('one crowd of monsters', () => {
     here.position.x = 88;
     await w.seconds(1.5);
     expect(friend.mob(id)).toMatchObject({ mission: 'bell', warden: true, crusted: true });
-    Object.assign(here, { crusted: false, waveAt: host.game.clock.worldNow(), waveX: 88, waveZ: 0 });
+    Object.assign(here, { crusted: false, crustBackAt: Infinity, waveAt: host.game.clock.worldNow(), waveX: 88, waveZ: 0 });
     await w.seconds(1);
     expect(friend.mob(id).crusted).toBe(false);
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);

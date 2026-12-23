@@ -15,6 +15,9 @@ import { heldSky } from './heldLook.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { worldDelta } from '../game/worldClock.js';
 
+// Of the 64 rows of the sky a weapon mirrors, how many a frame repaints.
+const SKY_ROWS = 8;
+
 export function ViewmodelLayer({ children }) {
   const vm = getViewmodel();
   const { rapier, world } = useRapier();
@@ -28,7 +31,7 @@ export function ViewmodelLayer({ children }) {
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/viewmodel.spec.js reads the live viewmodel in the page.
+    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/smoke.spec.js reads the live viewmodel in the page.
     registerTestHook('viewmodel', getViewmodel);
   }, []);
   useFrame((state, delta) => {
@@ -57,7 +60,7 @@ export function ViewmodelLayer({ children }) {
     shade.visibility = easeKeyVisibility(shade.visibility, shade.open, dt);
     mirrorSkyLight(f, q, vm.rig, shade.visibility, lightningFlashRef.current);
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
-    sky.paint(f);
+    sky.paint(f, SKY_ROWS);
     vm.scene.environmentRotation.setFromQuaternion(q.invert());
   });
   return createPortal(children, vm.hands);

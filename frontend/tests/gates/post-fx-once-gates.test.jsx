@@ -17,7 +17,7 @@ import { renderHook, render } from '@testing-library/react';
  * Now each effect is built once per mount and disposed on unmount, GameScene keeps them mounted, and a per-frame driver
  * toggles the LIVE instances in place. This drives the REAL postprocessing classes; nothing here models them.
  * BLIND SPOT: that GameScene's PostFX no longer re-renders on a tier step (its props) is the e2e's
- * (tests/e2e/post-fx-once.spec.js, construction counts across 20 tier steps).
+ * (tests/e2e/quality-tiers.spec.js, construction counts across tier steps).
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/render/postFx.jsx and src/render/BloomSpikeDriver.jsx, receipts in
  * the commit:
@@ -209,15 +209,15 @@ describe('the drivers follow the LIVE effects in the composer', () => {
 
   it('PostTierDriver keeps the composer to one depth copy a frame: the world\'s pass leaves it to the hands\' pass', async () => {
     const { RenderPass } = await import('postprocessing');
-    const { getViewmodel } = await import('../../src/render/viewmodel.js');
+    const { viewmodelPass } = await import('../../src/render/viewmodelPass.js');
     const world = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-    const composer = { passes: [world, getViewmodel().pass, ...composerOf(built()).passes] };
+    const composer = { passes: [world, viewmodelPass(), ...composerOf(built()).passes] };
     render(<EffectComposerContext.Provider value={{ composer }}><PostTierDriver /></EffectComposerContext.Provider>);
     expect(frameCallbacks.length, 'SETUP: the driver registered no frame callback').toBe(1);
     expect(world.needsDepthBlit, 'SETUP: a RenderPass copies depth by default').toBe(true);
     frameCallbacks[0]();
     expect(world.needsDepthBlit, 'the world copied its depth and the hands\' pass copied over it').toBe(false);
-    expect(getViewmodel().pass.needsDepthBlit).toBe(true);
+    expect(viewmodelPass().needsDepthBlit).toBe(true);
   });
 
   it('a spike after the chain is rebuilt drives the NEW Bloom — the old driver latched the first one it found', () => {
