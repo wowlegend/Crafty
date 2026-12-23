@@ -5,6 +5,7 @@
  * What is sent is typed whole. What arrives is `Heard`: it came from another player's browser, so each part is unknown until
  * the handler has looked at it, and one that is used unlooked at does not compile.
  */
+import type { DamageKind } from '../GameMethods.ts';
 import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
@@ -64,12 +65,13 @@ export interface Messages {
   lead: { id: number; f: Record<string, unknown> };
   retire: { id: number };
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
-  hit: { id: number; d: number; y: string; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
   /** It died: `b` killed it, -1 for nobody. */
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
   strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
-  arrow: { p: Triple; q: Triple };
+  /** Archer `i` looses from `p` at `q`, for `d`. */
+  arrow: { p: Triple; q: Triple; i: number; d: number };
   bound: { id: number };
 }
 

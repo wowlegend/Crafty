@@ -1,17 +1,16 @@
-// CoopLayer.jsx — the friends' part of the screen: the button that opens their panel, who is at the door, how each friend
-// is doing, and the emotes. Mounted by App once the player asks for
-// friends or comes by an invite (the store's withFriends), its own chunk.
+// CoopLayer.jsx — the friends' part of the screen: who is at the door, how each friend is doing, and what they say
+// (theme/friends.css). Mounted by App once the player asks for friends or comes by an invite (the store's withFriends), its
+// own chunk.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { Button } from '../../ui/primitives/index.js';
-import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
-import { PARTY_ROW, friendButtonsPlace, partyPlace, useHudMode } from '../../ui/hudLayout.js';
+import { Icon, Key } from '../../ui/primitives/index.js';
+import { Standstill } from '../../ui/Standstill.jsx';
+import { useHudMode } from '../../ui/hudLayout.js';
 import { getInput, takeDigits } from '../../input/inputState';
 import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
-import { isTouchDevice } from '../../input/touchDevice';
 import { GameMethods } from '../../GameMethods';
 import { useGameSounds } from '../../SoundManager';
 import { colourHex, nameText } from '../names.js';
@@ -19,13 +18,14 @@ import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } fr
 import { EMOTES, EMOTE_KINDS } from './emotes.js';
 import { COOP_STRINGS } from './coopStrings.js';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.jsx';
-import { Icon } from '../../ui/primitives/Icon.jsx';
+import { Asks } from './Asks.jsx';
+import { Gem } from './CardPicker.jsx';
 import { act } from '../role.js';
 import { me } from '../players.js';
 
 mergeStrings(COOP_STRINGS);
 
-const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', version: 'coop.news.version' };
+const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
 
 const EmoteIcon = ({ kind, size = 40 }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
@@ -60,52 +60,32 @@ function Party() {
     }, 250);
     return () => clearInterval(timer);
   }, [version]);
-  const mode = useHudMode();
-  const small = mode.short || mode.phone;
-  const row = small ? PARTY_ROW.small : PARTY_ROW.full;
   return (
-    <div className="pointer-events-none absolute z-30 flex flex-col" style={{ gap: row.gap, ...(mode.touch ? partyPlace(mode) : { left: 16, top: '33.333%' }) }} data-testid="coop-party">
+    <div className="party halo" data-testid="coop-party">
       {friends.filter((f) => f.here).map((f) => (
-        <div key={f.id} style={{ width: row.w }}>
-          <div className={`flex items-center font-semibold text-text ${small ? 'gap-1 text-[11px] leading-none' : 'gap-2 text-sm'}`} style={ON_WORLD_TEXT}>
-            <span className={`flex-none rotate-45 border-ink ${small ? 'h-2 w-2 border' : 'h-3 w-3 border-2'}`} style={{ background: colourHex(f.colour) }} />
-            <span className="truncate">{nameText(f.name, locale)}</span>
-          </div>
-          <div className={`overflow-hidden rounded-sm border-ink bg-track ${small ? 'mt-0.5 h-1' : 'mt-1 h-2.5 border-2'}`}>
-            <div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} className="h-full" style={{ width: '100%', background: colourHex(f.colour) }} />
-          </div>
+        <div key={f.id} className="mate" style={{ '--who': colourHex(f.colour) }}>
+          <div className="mate-name"><Gem colour={f.colour} /><span>{nameText(f.name, locale)}</span></div>
+          <div className="mate-line"><div ref={(el) => { if (el) bars.current.set(f.id, el); else bars.current.delete(f.id); }} style={{ width: '100%' }} /></div>
         </div>
       ))}
     </div>
   );
 }
 
-function EmoteBar({ onPick }) {
+function EmoteBar({ keys, onPick }) {
   const t = useT();
   const fighting = useGameStore((s) => s.sparring);
-  const { touch, phone } = useHudMode();
   return (
-    <div className="absolute inset-x-0 bottom-36 z-50 flex justify-center" data-testid="coop-emotes">
-      <div className={`grid gap-2 rounded-lg border-chrome border-ink bg-panel p-3 ${touch && !phone ? 'grid-cols-5' : 'grid-cols-4'} ${touch ? '' : 'md:grid-cols-9'}`}>
-        {EMOTE_KINDS.map((k, i) => (
-          <button key={k} type="button" onClick={() => onPick(k)} className="flex w-16 flex-col items-center gap-1 rounded-md bg-slot p-1.5 text-xs text-text">
-            <EmoteIcon kind={k} />
-            <span>{t(`coop.emote.${k}`)}</span>
-            {!isTouchDevice() && <span className="font-display text-text-muted">{i + 1}</span>}
-          </button>
-        ))}
-        <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="flex w-16 flex-col items-center gap-1 rounded-md bg-slot p-1.5 text-xs text-accent">
-          <Icon name="sword" size={40} />
-          <span className="text-center leading-tight">{fighting ? t('coop.duel.quit') : t('coop.duel')}</span>
-          {!isTouchDevice() && <span className="font-display text-text-muted">9</span>}
+    <div className="emotes" data-testid="coop-emotes">
+      {EMOTE_KINDS.map((k, i) => (
+        <button key={k} type="button" onClick={() => onPick(k)} className="emote cut">
+          {keys && <Key>{i + 1}</Key>}<EmoteIcon kind={k} size={44} />{t(`coop.emote.${k}`)}
         </button>
-        {isTouchDevice() && (
-          <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="flex w-16 flex-col items-center gap-1 rounded-md bg-slot p-1.5 text-xs text-accent">
-            <Icon name="eye" size={40} />
-            <span className="text-center leading-tight">{t('coop.point')}</span>
-          </button>
-        )}
-      </div>
+      ))}
+      <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
+        {keys && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
+      </button>
+      {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
   );
 }
@@ -120,13 +100,12 @@ function pick(k) {
 
 export function CoopLayer() {
   const t = useT();
-  const { role, status, problem, requests, friends, news } = useCoop();
+  const { role, status, problem, requests, news } = useCoop();
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
   const active = useActiveInput();
   const mode = useHudMode();
-  const open = useGameStore((s) => s.setShowFriends);
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState(null);
   const knock = requests[0] ?? null;
@@ -167,51 +146,21 @@ export function CoopLayer() {
   }, [together, picking, knock]);
 
   if (status === 'ended') {
-    return (
-      <div role="alertdialog" aria-modal="true" data-testid="coop-ended" className="fixed inset-0 flex flex-col items-center justify-center gap-5 bg-ink/90 p-6 text-center" style={{ zIndex: 10002 }}>
-        <h2 className="font-display text-3xl text-text">{t('coop.ended')}</h2>
-        <p className="max-w-sm text-lg text-text">{t(`coop.why.${problem}`)} {t('coop.ended.body')}</p>
-        <Button size="lg" onClick={goHome} data-testid="coop-home">{t('coop.leave')}</Button>
-      </div>
-    );
+    return <Standstill solid role="alertdialog" testId="coop-ended" actionTestId="coop-home" title={t('coop.ended')} text={`${t(`coop.why.${problem}`)} ${t('coop.ended.body')}`} action={t('coop.leave')} onAction={goHome} />;
   }
-  const touch = isTouchDevice();
-  const no = knock?.refused ? t('coop.block') : t('coop.notNow');
+  if (!together || !active) return null;
+  const keys = mode === 'keys';
   return (
-    <>
-      {/* The title and the pause panel each have their own line for it; on touch it stands in the open too. The greetings
-          have no other way there. */}
-      {started && touch && active && (
-        <div className="fixed z-50 flex gap-2" style={friendButtonsPlace(mode)}>
-          <Button variant="secondary" size="icon" data-testid="coop-button" aria-label={t('coop.title')} onClick={() => open(true)} className="h-[46px] w-[46px]">
-            <Icon name="heart" size={24} />
-            {friends.length > 0 && <span className="absolute -right-1 -top-1 rounded-sm bg-ink px-1 text-xs font-bold tabular-nums text-text">{friends.length + 1}</span>}
-          </Button>
-          {together && (
-            <Button variant="secondary" size="icon" data-testid="coop-say" aria-label={t('coop.emotes')} onClick={() => setPicking((v) => !v)} className="h-[46px] w-[46px]">
-              <Icon name="talk" size={24} />
-            </Button>
-          )}
-        </div>
+    <div className="hud coop" data-hud={mode}>
+      <Party />
+      <DuelHud keys={keys} />
+      {knock && (
+        <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
+          yes={t('coop.letIn')} no={t(knock.refused ? 'coop.block' : 'coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />
       )}
-      {together && active && (
-        <>
-          <Party />
-          <DuelHud />
-          {knock && (
-            <div className="absolute inset-x-0 top-24 z-40 flex justify-center" data-testid="coop-knock">
-              <div className="flex items-center gap-3 rounded-lg border-chrome border-accent bg-panel px-4 py-2 text-text">
-                <span className="h-4 w-4 rotate-45 border-2 border-ink" style={{ background: colourHex(knock.colour) }} />
-                <span className="font-semibold">{t('coop.wants', { name: nameText(knock.name, locale) })}</span>
-                <Button size="sm" onClick={() => letIn(knock.id)}>{!touch && '[O] '}{t('coop.letIn')}</Button>
-                <Button size="sm" variant="secondary" onClick={() => turnAway(knock.id)}>{!touch && '[P] '}{no}</Button>
-              </div>
-            </div>
-          )}
-          {picking && <EmoteBar onPick={(k) => { pick(k); setPicking(false); }} />}
-          {own && <div className="absolute inset-x-0 bottom-40 z-30 flex justify-center"><span className="rounded-2xl border-chrome border-ink bg-text p-2"><EmoteIcon kind={own} size={48} /></span></div>}
-        </>
-      )}
-    </>
+      {picking && <EmoteBar keys={keys} onPick={(k) => { pick(k); setPicking(false); }} />}
+      {own && <div className="emote-own"><EmoteIcon kind={own} /></div>}
+      {!keys && <button type="button" data-touch-btn className="tb coop-say" aria-label={t('coop.emotes')} aria-expanded={picking} onClick={() => setPicking((v) => !v)}><Icon name="talk" size={24} /></button>}
+    </div>
   );
 }

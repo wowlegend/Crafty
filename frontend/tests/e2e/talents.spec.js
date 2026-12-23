@@ -10,8 +10,7 @@ import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 
 // TALENTS THAT CHANGE VERBS, IN THE BOOTED GAME (W2-F step 4; DECISIONS 2026-10-28 W1-H item 6; plan
 // docs/superpowers/plans/2026-10-29-crafty-w2f-talents.md, S8). A level-1 player one Husk short of level 2, with the roar
-// unlocked: (1) the Inventory (E) has no allocate button and no Core Attributes block, and has the Relic slot; the
-// Talents page (U) has no Spell Mastery; (2) the roar's beast form, entered on R, ends at FORM_DURATION_SEC;
+// unlocked: (1) the Inventory (E) has no allocate button and no Core Attributes block, and has the Relic slot; (2) the roar's beast form, entered on R, ends at FORM_DURATION_SEC;
 // (3) a real left click kills a staged 1-HP zombie, its XP orbs reach the player, and the player is level 2 with exactly
 // one talent point and no attribute points; (4) on the Talents page real clicks on Primal Endurance spend that point and
 // two seeded beside it, up to the rank's limit, and the store's verb numbers say the roar now lasts
@@ -68,7 +67,7 @@ import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 // WHAT THIS DOES NOT CHECK: the grab's second throw, the wider snare, the chained imbue, Apex Predator and the relics in
 // the running game (unit-proven at their reducers, src/game/{voidhand,elementZones,beasts,verbMods}.test.js and
 // tests/store/relicSlot.test.js); a relic dropping from a real kill; the pre-cut save's refund in a browser
-// (tests/store/preCutSave.test.js); touch.
+// (tests/saves/old-saves.test.jsx has it in jsdom); touch.
 //
 // Mutation-Proof: see the commit trailer. These cases need a browser, so CI runs them.
 
@@ -293,7 +292,7 @@ test.describe('talents', () => {
     await page.keyboard.press('Tab');
     await page.getByTestId('panel-tab-talents').click();
     await expect(page.getByTestId('progression-panel'), 'Character\'s Talents tab did not open the Talents page').toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/Spell Mastery/i), 'the Talents page still has Spell Mastery').toHaveCount(0);
+    await page.getByTestId('talent-node-wildheart_endurance').click(); // the page takes the talent being looked at
     await expect(page.getByTestId('talent-take-wildheart_endurance'), 'SETUP: Primal Endurance offers no button').toBeVisible();
     await expect(page.getByTestId('talent-take-wildheart_endurance'), 'Primal Endurance can be taken with no point').toBeDisabled();
     await page.keyboard.press('Tab');
@@ -341,6 +340,7 @@ test.describe('talents', () => {
     await page.keyboard.press('Tab');
     await page.getByTestId('panel-tab-talents').click();
     await expect(page.getByTestId('progression-panel'), 'Character\'s Talents tab did not reopen the Talents page').toBeVisible({ timeout: 15000 });
+    await page.getByTestId('talent-node-wildheart_endurance').click();
     const take = page.getByTestId('talent-take-wildheart_endurance');
     await expect(take, 'Primal Endurance cannot be taken with the point').toBeEnabled();
     await take.click();

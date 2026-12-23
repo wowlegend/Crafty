@@ -56,7 +56,7 @@ it('a finger can point at a place, as the N key does', async () => {
   gameCamera.position.set(1, 40, 2);
   useGameStore.setState({ gameCamera });
   await mount();
-  await act(async () => { at('coop-say').click(); });
+  await act(async () => { document.querySelector('.coop-say').click(); });
   await act(async () => { at('coop-point').click(); });
   expect(pointed).toEqual([[1, 40, -5]]);
   expect(at('coop-emotes')).toBe(null);

@@ -1,6 +1,6 @@
 // CoopScene.jsx — the friends' part of the world: their bodies, the places they point out, and the session's own step
 // each frame. Mounted inside the canvas by GameScene with CoopLayer, its own chunk.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { currentPlay, useCoop } from '../session.js';
@@ -11,12 +11,13 @@ import { DuelRing } from './DuelRing.jsx';
 const PRIORITY = -9000;
 const PING_MS = 6000;
 const _p = new THREE.Vector3();
+const BEAM = new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1, true).translate(0, 0.5, 0);
+const RING = new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2);
 
 /** A beam and a falling ring where a friend points, for six seconds. */
 function Ping({ at, colour, born }) {
   const root = useRef();
   const ring = useRef();
-  const geo = useMemo(() => ({ beam: new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1, true).translate(0, 0.5, 0), ring: new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2) }), []);
   useFrame(({ camera }) => {
     const age = Math.min(performance.now() - born, PING_MS);
     const g = root.current;
@@ -32,8 +33,8 @@ function Ping({ at, colour, born }) {
   const mat = <meshBasicMaterial color={colour} transparent depthWrite={false} depthTest={false} toneMapped={false} fog={false} side={THREE.DoubleSide} />;
   return (
     <group position={at}>
-      <group ref={root}><mesh geometry={geo.beam} renderOrder={8}>{mat}</mesh></group>
-      <mesh ref={ring} geometry={geo.ring} position={[0, 0.15, 0]} renderOrder={8}>{mat}</mesh>
+      <group ref={root}><mesh geometry={BEAM} renderOrder={8}>{mat}</mesh></group>
+      <mesh ref={ring} geometry={RING} position={[0, 0.15, 0]} renderOrder={8}>{mat}</mesh>
     </group>
   );
 }

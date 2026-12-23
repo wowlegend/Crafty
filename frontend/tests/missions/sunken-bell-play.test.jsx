@@ -64,8 +64,9 @@ describe('the Sunken Bell, start to finish', () => {
       digs(0.5, step + 0.2, z); digs(-0.5, step + 1.2, z); digs(0.5, step + 1.6, z - 1);
       walkTo(0.5, z + 1.2, { limit: 1.5 });
     }
-    expect(clicks, `${clicks} picks`).toBeLessThan(40);
-    expect(clicks).toBeGreaterThan(5);
+    // The arch is choked two metres deep; the stair behind it stands open.
+    expect(clicks, `${clicks} picks`).toBeLessThan(12);
+    expect(clicks).toBeGreaterThan(1);
     goTo(0.5, -13.5, { limit: 10 });
     expect(bodyAt().h).toBeGreaterThan(9.5);
     seconds(0.5);
@@ -160,7 +161,7 @@ describe('the Sunken Bell, start to finish', () => {
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {
     const warden = p.mobs().find((e) => e.warden);
-    goTo(3, -22.5, { limit: 10 });
+    goTo(-1, -21.5, { limit: 14 });
     expect(p.methods.damageMob(warden.id, 50)).toBe(null);
     // Its wave: standing takes it, a jump does not.
     warden.stampAt = p.worldNow();
@@ -205,6 +206,22 @@ describe('the Sunken Bell, start to finish', () => {
     expect(bodyAt().h, 'up the well').toBeGreaterThan(plan.WELL_FACE - 1.4);
     goTo(0.5, -47, { limit: 8 });
     expect(bodyAt().h).toBeGreaterThan(22);
+  });
+
+  it('once the game is won the hall has a stone that calls the Warden back, stronger', () => {
+    p.act(() => { p.store.setState({ gameWon: true }); });
+    p.teleport(at(1.8, 1.5, -17.5));
+    seconds(1);
+    expect(S().callStone).toMatchObject({ id: 'bell', tier: 1 });
+    expect(p.methods.mission.use()).toBe(true);
+    const warden = p.mobs().find((e) => e.warden);
+    expect(warden).toMatchObject({ crusted: true, again: 1 });
+    expect(warden.maxHealth).toBe(Math.round((340 + 26 * S().level) * 1.5));
+    p.act(() => { warden.crusted = false; p.methods.damageMob(warden.id, 99999); });
+    seconds(0.5);
+    expect(S().missions.rematch).toMatchObject({ bell: 1 });
+    expect(record().done).toBe(true);
+    p.act(() => { p.store.setState({ gameWon: false }); });
   });
 
   it('a player who falls into the well from the grass floats, before the mission and after', () => {

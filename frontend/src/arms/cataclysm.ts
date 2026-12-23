@@ -16,6 +16,7 @@ import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../utils/combat.js';
 import { reached, dragonOnLine, show } from './armsWorld.ts';
+import { freezeSea } from './iceWalk.ts';
 import { stagger } from './strike.ts';
 
 /** `mult` on the player's light blow, `r` its reach in metres, `ms` how long it takes. */
@@ -102,6 +103,7 @@ export function stepCataclysms(dt: number) {
       blast(c, CATACLYSMS.resonant.burstR, k.mult, { shove: 3, toss: 2, color: '#B36BFF' });
     } else if (c.kind === 'frozen') {
       show('nova', 1000, { x: c.x, y: c.y + 0.1, z: c.z, r: k.r });
+      freezeSea(c.x, c.z, k.r);
       s.triggerCameraShake?.(1.3);
       const blow = Math.round(playerBlow(s) * k.mult);
       for (const e of near(c, k.r)) {

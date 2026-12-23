@@ -10,8 +10,8 @@ import { installWorldHold } from './_worldHold.js';
 // this proves them in the HUD a player sees, through the real save path and a real kill.
 //
 // A save written before the change (the frozen pre-cut fixture, its quest state replaced by Zombie Slayer at 9 of 10
-// under its old words, nine zombies in the kill counter) is loaded the way the World Manager loads it. The HUD's quest
-// tracker must read "Husk Slayer" and "Defeat 10 Husks" with the 9/10 kept; a real left click on a staged 1-HP zombie,
+// under its old words, nine zombies in the kill counter) is loaded the way the World Manager loads it. The HUD's objective
+// line must read "Defeat 10 Husks" with the 9/10 kept; a real left click on a staged 1-HP zombie,
 // aimed on the click's own mousedown, must finish the hunt; in zh-CN the tracker must read the Chinese; and the
 // autosave's blob must hold the hunt complete under the same id with kills_by_type.zombie one higher.
 //
@@ -38,7 +38,7 @@ function preChangeSave() {
     stats: { kills: 9, kills_by_type: { zombie: 9 }, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 5 },
     unlockedAchievements: ['first_step'],
     // Pike's story told (night/questSpine.js BEATS, six beats): an untold story leads the tracker's line
-    // (QuestSystem.jsx QuestTracker), and this spec reads the hunt there.
+    // (ui/hud/Way.jsx), and this spec reads the hunt there.
     spine: { index: 6, accepted: false, done: false },
   };
   return save;
@@ -69,16 +69,14 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
   // 1. THE SAVE FROM BEFORE THE CHANGE LOADS, AND THE TRACKER NAMES THE HUSK.
   const level = await page.evaluate((save) => { window.useGameStore.getState().loadWorldData(save); return window.useGameStore.getState().level; }, preChangeSave());
   expect(level, 'SETUP: the save did not load').toBe(5);
-  const tracker = page.getByTestId('quest-tracker');
-  await expect(tracker, 'SETUP: the HUD quest tracker never rendered').toBeVisible();
+  const tracker = page.getByTestId('objective-line');
+  await expect(tracker, 'SETUP: the HUD has no objective line, it never rendered').toBeVisible();
   await expect(tracker, 'the tracker does not show the saved hunt\'s nine kills').toContainText('9/10');
-  await expect(tracker, 'the tracker does not name the hunt by the Husk').toContainText('Husk Slayer');
   await expect(tracker, 'the tracker\'s objective does not read "Defeat 10 Husks"').toContainText('Defeat 10 Husks');
   expect(await tracker.textContent(), 'the saved words reached the tracker').not.toMatch(/Zombie Slayer|zombies/);
   // zh-CN, read while the hunt is still on the tracker (once finished it claims itself and leaves it).
   await page.evaluate(() => window.useGameStore.getState().setLocale('zh-CN'));
   await expect(tracker, 'the tracker\'s zh-CN objective is not "击败 10 个尸傀"').toContainText('击败 10 个尸傀');
-  await expect(tracker, 'the tracker\'s zh-CN title is not "尸傀杀手"').toContainText('尸傀杀手');
   await page.evaluate(() => window.useGameStore.getState().setLocale('en'));
   // A load wipes the live chunks and re-streams them with the save's edits (tests/e2e/world-rebuild-after-load.spec.js),
   // so until the chunks around the player and their colliders are back the player can fall into the void and there is
