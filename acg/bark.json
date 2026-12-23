@@ -1,0 +1,2899 @@
+{
+    "searchQuery": {
+        "forceSpecificAssetId": false,
+        "category": [],
+        "assetId": [],
+        "dataType": [
+            "Material"
+        ],
+        "creationMethod": null,
+        "queryString": "bark",
+        "sort": "Popular",
+        "createdUsingAssetId": null,
+        "basedOnAssetId": null,
+        "variationsOfAssetId": null,
+        "limit": 24,
+        "offset": 0
+    },
+    "numberOfResults": 16,
+    "currentPageHttp": "https://ambientcg.com/api/v2/full_json?type=material&q=bark&sort=popular&limit=24&include=statisticsData%2ClabelData%2CpreviewData%2CtechnicalData%2CfileData",
+    "foundAssets": [
+        {
+            "assetId": "Bark016",
+            "releaseDate": "2026-11-02 20:00:00",
+            "earlyReleaseDate": "2026-10-10 15:30:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 20698,
+            "downloadCountMonth": 14926,
+            "downloadCountWeek": 4272,
+            "popularityScore": 204.37960578591705,
+            "tags": [
+                "016",
+                "16",
+                "bark",
+                "bark016",
+                "mossy"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 016",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark016",
+            "dimensionX": 80,
+            "dimensionY": 80,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_1K-JPG.zip",
+                                    "fileName": "Bark016_1K-JPG.zip",
+                                    "size": 9445720,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_2K-JPG.zip",
+                                    "fileName": "Bark016_2K-JPG.zip",
+                                    "size": 30184849,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_4K-JPG.zip",
+                                    "fileName": "Bark016_4K-JPG.zip",
+                                    "size": 99601417,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_8K-JPG.zip",
+                                    "fileName": "Bark016_8K-JPG.zip",
+                                    "size": 335663880,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_1K-PNG.zip",
+                                    "fileName": "Bark016_1K-PNG.zip",
+                                    "size": 19772894,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_2K-PNG.zip",
+                                    "fileName": "Bark016_2K-PNG.zip",
+                                    "size": 71644189,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_4K-PNG.zip",
+                                    "fileName": "Bark016_4K-PNG.zip",
+                                    "size": 266712161,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark016_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark016_8K-PNG.zip",
+                                    "fileName": "Bark016_8K-PNG.zip",
+                                    "size": 982247144,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Color.jpg?20738&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Displacement.jpg?51671&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_NormalDX.jpg?66863&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Roughness.jpg?93544&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_AmbientOcclusion.jpg?91494",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Color.jpg?37527,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Displacement.jpg?637,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_NormalDX.jpg?44179,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_Roughness.jpg?52979,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark016/Bark016_SQ_AmbientOcclusion.jpg?18402&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark016.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark016.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark016.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark016.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark016.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark016.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark016.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark016.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark016.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark016.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark016.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark016.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark016.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark016.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark016.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark016.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark016.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark016.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark016.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark016.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark016.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark016.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark016.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark016.webp"
+            }
+        },
+        {
+            "assetId": "Bark014",
+            "releaseDate": "2024-02-23 12:00:00",
+            "earlyReleaseDate": "2024-01-28 21:40:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 137347,
+            "downloadCountMonth": 28872,
+            "downloadCountWeek": 9080,
+            "popularityScore": 27.59526880706638,
+            "tags": [
+                "14",
+                "bark",
+                "brown",
+                "fir",
+                "forest",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 014",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark014",
+            "dimensionX": 120,
+            "dimensionY": 120,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_1K-JPG.zip",
+                                    "fileName": "Bark014_1K-JPG.zip",
+                                    "size": 8700607,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_2K-JPG.zip",
+                                    "fileName": "Bark014_2K-JPG.zip",
+                                    "size": 29750598,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_4K-JPG.zip",
+                                    "fileName": "Bark014_4K-JPG.zip",
+                                    "size": 109951227,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_8K-JPG.zip",
+                                    "fileName": "Bark014_8K-JPG.zip",
+                                    "size": 440144593,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_1K-PNG.zip",
+                                    "fileName": "Bark014_1K-PNG.zip",
+                                    "size": 17756190,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_2K-PNG.zip",
+                                    "fileName": "Bark014_2K-PNG.zip",
+                                    "size": 65596585,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_4K-PNG.zip",
+                                    "fileName": "Bark014_4K-PNG.zip",
+                                    "size": 251926393,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark014_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark014_8K-PNG.zip",
+                                    "fileName": "Bark014_8K-PNG.zip",
+                                    "size": 992649854,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Color.jpg?11135&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Displacement.jpg?57015&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_NormalDX.jpg?23230&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Roughness.jpg?90033&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_AmbientOcclusion.jpg?75021",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Color.jpg?11450,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Displacement.jpg?306,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_NormalDX.jpg?42179,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_Roughness.jpg?12503,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark014/Bark014_SQ_AmbientOcclusion.jpg?91773&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark014.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark014.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark014.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark014.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark014.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark014.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark014.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark014.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark014.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark014.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark014.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark014.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark014.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark014.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark014.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark014.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark014.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark014.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark014.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark014.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark014.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark014.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark014.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark014.webp"
+            }
+        },
+        {
+            "assetId": "Bark015",
+            "releaseDate": "2025-10-02 13:00:00",
+            "earlyReleaseDate": "2025-09-23 15:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 25781,
+            "downloadCountMonth": 8099,
+            "downloadCountWeek": 2601,
+            "popularityScore": 15.859146825493255,
+            "tags": [
+                "015",
+                "15",
+                "bark",
+                "beige",
+                "brown",
+                "damaged",
+                "forest",
+                "layered",
+                "natural",
+                "old",
+                "organic",
+                "outdoor",
+                "rough",
+                "rustic",
+                "striped",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 015",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark015",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_1K-JPG.zip",
+                                    "fileName": "Bark015_1K-JPG.zip",
+                                    "size": 9728825,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_2K-JPG.zip",
+                                    "fileName": "Bark015_2K-JPG.zip",
+                                    "size": 33896591,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_4K-JPG.zip",
+                                    "fileName": "Bark015_4K-JPG.zip",
+                                    "size": 122949263,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_8K-JPG.zip",
+                                    "fileName": "Bark015_8K-JPG.zip",
+                                    "size": 444276858,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_1K-PNG.zip",
+                                    "fileName": "Bark015_1K-PNG.zip",
+                                    "size": 18739217,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_2K-PNG.zip",
+                                    "fileName": "Bark015_2K-PNG.zip",
+                                    "size": 69715674,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_4K-PNG.zip",
+                                    "fileName": "Bark015_4K-PNG.zip",
+                                    "size": 267341725,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark015_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark015_8K-PNG.zip",
+                                    "fileName": "Bark015_8K-PNG.zip",
+                                    "size": 1025550854,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Color.jpg?79889&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Displacement.jpg?30402&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_NormalDX.jpg?90152&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Roughness.jpg?39334&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_AmbientOcclusion.jpg?58150",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Color.jpg?33224,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Displacement.jpg?68549,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_NormalDX.jpg?74390,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_Roughness.jpg?74338,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark015/Bark015_SQ_AmbientOcclusion.jpg?3391&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark015.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark015.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark015.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark015.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark015.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark015.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark015.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark015.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark015.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark015.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark015.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark015.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark015.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark015.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark015.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark015.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark015.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark015.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark015.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark015.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark015.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark015.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark015.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark015.webp"
+            }
+        },
+        {
+            "assetId": "Bark012",
+            "releaseDate": "2022-08-07 00:00:00",
+            "earlyReleaseDate": "2022-07-07 20:37:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 114394,
+            "downloadCountMonth": 25921,
+            "downloadCountWeek": 8596,
+            "popularityScore": 13.561380315170585,
+            "tags": [
+                "12",
+                "bark",
+                "brown",
+                "oak",
+                "tree"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 012",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark012",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_1K-JPG.zip",
+                                    "fileName": "Bark012_1K-JPG.zip",
+                                    "size": 10336310,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_2K-JPG.zip",
+                                    "fileName": "Bark012_2K-JPG.zip",
+                                    "size": 33676387,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_4K-JPG.zip",
+                                    "fileName": "Bark012_4K-JPG.zip",
+                                    "size": 108316890,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_8K-JPG.zip",
+                                    "fileName": "Bark012_8K-JPG.zip",
+                                    "size": 342182981,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_1K-PNG.zip",
+                                    "fileName": "Bark012_1K-PNG.zip",
+                                    "size": 19153778,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_2K-PNG.zip",
+                                    "fileName": "Bark012_2K-PNG.zip",
+                                    "size": 69768713,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_4K-PNG.zip",
+                                    "fileName": "Bark012_4K-PNG.zip",
+                                    "size": 257881170,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark012_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark012_8K-PNG.zip",
+                                    "fileName": "Bark012_8K-PNG.zip",
+                                    "size": 932349252,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Color.jpg?76842&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Displacement.jpg?71811&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_NormalDX.jpg?31058&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Roughness.jpg?97615&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_AmbientOcclusion.jpg?25358",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Color.jpg?52048,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Displacement.jpg?79598,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_NormalDX.jpg?64290,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_Roughness.jpg?96925,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark012/Bark012_SQ_AmbientOcclusion.jpg?59010&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark012.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark012.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark012.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark012.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark012.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark012.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark012.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark012.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark012.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark012.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark012.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark012.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark012.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark012.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark012.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark012.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark012.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark012.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark012.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark012.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark012.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark012.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark012.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark012.webp"
+            }
+        },
+        {
+            "assetId": "Bark001",
+            "releaseDate": "2018-01-15 12:00:00",
+            "earlyReleaseDate": "2018-01-15 12:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 144250,
+            "downloadCountMonth": 16605,
+            "downloadCountWeek": 5667,
+            "popularityScore": 7.26627221573284,
+            "tags": [
+                "1",
+                "bark",
+                "forest",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 001",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark001",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_1K-JPG.zip",
+                                    "fileName": "Bark001_1K-JPG.zip",
+                                    "size": 5744336,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_2K-JPG.zip",
+                                    "fileName": "Bark001_2K-JPG.zip",
+                                    "size": 18138376,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_4K-JPG.zip",
+                                    "fileName": "Bark001_4K-JPG.zip",
+                                    "size": 59717788,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_1K-PNG.zip",
+                                    "fileName": "Bark001_1K-PNG.zip",
+                                    "size": 10212060,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_2K-PNG.zip",
+                                    "fileName": "Bark001_2K-PNG.zip",
+                                    "size": 35669404,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark001_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark001_4K-PNG.zip",
+                                    "fileName": "Bark001_4K-PNG.zip",
+                                    "size": 65731358,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Color.jpg?15656&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Displacement.jpg?43537&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_NormalDX.jpg?12676&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Roughness.jpg?87735",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Color.jpg?45886,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Displacement.jpg?64405,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_NormalDX.jpg?92260,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark001/Bark001_SQ_Roughness.jpg?89415&texture_name=Color,Displacement,Normal,Roughness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark001.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark001.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark001.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark001.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark001.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark001.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark001.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark001.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark001.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark001.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark001.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark001.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark001.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark001.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark001.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark001.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark001.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark001.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark001.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark001.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark001.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark001.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark001.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark001.webp"
+            }
+        },
+        {
+            "assetId": "Bark013",
+            "releaseDate": "2023-06-16 10:00:00",
+            "earlyReleaseDate": "2023-06-04 19:33:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 27128,
+            "downloadCountMonth": 5454,
+            "downloadCountWeek": 1745,
+            "popularityScore": 4.955515389385075,
+            "tags": [
+                "13",
+                "bark",
+                "green",
+                "mossy",
+                "tree"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 013",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark013",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_1K-JPG.zip",
+                                    "fileName": "Bark013_1K-JPG.zip",
+                                    "size": 9635454,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_2K-JPG.zip",
+                                    "fileName": "Bark013_2K-JPG.zip",
+                                    "size": 33526224,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_4K-JPG.zip",
+                                    "fileName": "Bark013_4K-JPG.zip",
+                                    "size": 126368264,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_8K-JPG.zip",
+                                    "fileName": "Bark013_8K-JPG.zip",
+                                    "size": 457866858,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_1K-PNG.zip",
+                                    "fileName": "Bark013_1K-PNG.zip",
+                                    "size": 18554930,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_2K-PNG.zip",
+                                    "fileName": "Bark013_2K-PNG.zip",
+                                    "size": 69110579,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_4K-PNG.zip",
+                                    "fileName": "Bark013_4K-PNG.zip",
+                                    "size": 267331692,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark013_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark013_8K-PNG.zip",
+                                    "fileName": "Bark013_8K-PNG.zip",
+                                    "size": 1016453543,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Color.jpg?90816&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Displacement.jpg?5693&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_NormalDX.jpg?77084&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Roughness.jpg?72225&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_AmbientOcclusion.jpg?51922",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Color.jpg?32318,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Displacement.jpg?68062,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_NormalDX.jpg?52056,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_Roughness.jpg?60151,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark013/Bark013_SQ_AmbientOcclusion.jpg?60234&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark013.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark013.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark013.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark013.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark013.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark013.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark013.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark013.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark013.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark013.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark013.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark013.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark013.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark013.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark013.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark013.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark013.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark013.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark013.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark013.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark013.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark013.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark013.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark013.webp"
+            }
+        },
+        {
+            "assetId": "Bark006",
+            "releaseDate": "2019-03-29 00:00:00",
+            "earlyReleaseDate": "2019-03-29 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 63978,
+            "downloadCountMonth": 8688,
+            "downloadCountWeek": 2746,
+            "popularityScore": 4.35106072186642,
+            "tags": [
+                "6",
+                "bark",
+                "brown",
+                "dark",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 006",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark006",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_1K-JPG.zip",
+                                    "fileName": "Bark006_1K-JPG.zip",
+                                    "size": 9549383,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_2K-JPG.zip",
+                                    "fileName": "Bark006_2K-JPG.zip",
+                                    "size": 29185375,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_4K-JPG.zip",
+                                    "fileName": "Bark006_4K-JPG.zip",
+                                    "size": 89310762,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_8K-JPG.zip",
+                                    "fileName": "Bark006_8K-JPG.zip",
+                                    "size": 323506544,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_1K-PNG.zip",
+                                    "fileName": "Bark006_1K-PNG.zip",
+                                    "size": 18465290,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_2K-PNG.zip",
+                                    "fileName": "Bark006_2K-PNG.zip",
+                                    "size": 66072916,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_4K-PNG.zip",
+                                    "fileName": "Bark006_4K-PNG.zip",
+                                    "size": 240837176,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark006_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark006_8K-PNG.zip",
+                                    "fileName": "Bark006_8K-PNG.zip",
+                                    "size": 586046394,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Color.jpg?71191&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Displacement.jpg?28578&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_NormalDX.jpg?67437&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Roughness.jpg?42825&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_AmbientOcclusion.jpg?29516",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Color.jpg?42667,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Displacement.jpg?95787,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_NormalDX.jpg?43469,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_Roughness.jpg?72772,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark006/Bark006_SQ_AmbientOcclusion.jpg?93699&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark006.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark006.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark006.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark006.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark006.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark006.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark006.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark006.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark006.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark006.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark006.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark006.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark006.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark006.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark006.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark006.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark006.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark006.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark006.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark006.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark006.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark006.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark006.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark006.webp"
+            }
+        },
+        {
+            "assetId": "Bark007",
+            "releaseDate": "2019-05-29 00:00:00",
+            "earlyReleaseDate": "2019-05-29 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 57184,
+            "downloadCountMonth": 11272,
+            "downloadCountWeek": 4382,
+            "popularityScore": 4.081379545156331,
+            "tags": [
+                "7",
+                "bark",
+                "brown",
+                "light",
+                "rough",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 007",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark007",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_1K-JPG.zip",
+                                    "fileName": "Bark007_1K-JPG.zip",
+                                    "size": 10003533,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_2K-JPG.zip",
+                                    "fileName": "Bark007_2K-JPG.zip",
+                                    "size": 31663646,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_4K-JPG.zip",
+                                    "fileName": "Bark007_4K-JPG.zip",
+                                    "size": 101787731,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_8K-JPG.zip",
+                                    "fileName": "Bark007_8K-JPG.zip",
+                                    "size": 340216595,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_1K-PNG.zip",
+                                    "fileName": "Bark007_1K-PNG.zip",
+                                    "size": 18875507,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_2K-PNG.zip",
+                                    "fileName": "Bark007_2K-PNG.zip",
+                                    "size": 68299751,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_4K-PNG.zip",
+                                    "fileName": "Bark007_4K-PNG.zip",
+                                    "size": 252517843,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark007_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark007_8K-PNG.zip",
+                                    "fileName": "Bark007_8K-PNG.zip",
+                                    "size": 933932632,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Color.jpg?38579&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Displacement.jpg?3992&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_NormalDX.jpg?2724&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Roughness.jpg?13809&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_AmbientOcclusion.jpg?53208",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Color.jpg?95571,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Displacement.jpg?29516,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_NormalDX.jpg?65951,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_Roughness.jpg?58739,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark007/Bark007_SQ_AmbientOcclusion.jpg?68131&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark007.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark007.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark007.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark007.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark007.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark007.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark007.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark007.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark007.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark007.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark007.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark007.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark007.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark007.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark007.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark007.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark007.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark007.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark007.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark007.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark007.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark007.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark007.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark007.webp"
+            }
+        },
+        {
+            "assetId": "Bark008",
+            "releaseDate": "2019-08-26 00:00:00",
+            "earlyReleaseDate": "2019-08-26 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 36908,
+            "downloadCountMonth": 4528,
+            "downloadCountWeek": 1486,
+            "popularityScore": 3.0752059948030586,
+            "tags": [
+                "8",
+                "bark",
+                "brown",
+                "green",
+                "moss",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 008",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark008",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_1K-JPG.zip",
+                                    "fileName": "Bark008_1K-JPG.zip",
+                                    "size": 5581977,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_2K-JPG.zip",
+                                    "fileName": "Bark008_2K-JPG.zip",
+                                    "size": 15550612,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_4K-JPG.zip",
+                                    "fileName": "Bark008_4K-JPG.zip",
+                                    "size": 49279525,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_8K-JPG.zip",
+                                    "fileName": "Bark008_8K-JPG.zip",
+                                    "size": 174160290,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_1K-PNG.zip",
+                                    "fileName": "Bark008_1K-PNG.zip",
+                                    "size": 9948589,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_2K-PNG.zip",
+                                    "fileName": "Bark008_2K-PNG.zip",
+                                    "size": 33783529,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_4K-PNG.zip",
+                                    "fileName": "Bark008_4K-PNG.zip",
+                                    "size": 124199355,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark008_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark008_8K-PNG.zip",
+                                    "fileName": "Bark008_8K-PNG.zip",
+                                    "size": 468070144,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Color.jpg?48860&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Displacement.jpg?52247&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_NormalDX.jpg?68430&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Roughness.jpg?56745&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_AmbientOcclusion.jpg?57207",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Color.jpg?2371,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Displacement.jpg?16751,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_NormalDX.jpg?71765,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_Roughness.jpg?25889,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark008/Bark008_SQ_AmbientOcclusion.jpg?81380&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark008.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark008.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark008.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark008.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark008.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark008.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark008.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark008.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark008.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark008.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark008.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark008.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark008.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark008.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark008.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark008.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark008.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark008.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark008.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark008.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark008.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark008.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark008.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark008.webp"
+            }
+        },
+        {
+            "assetId": "Bark004",
+            "releaseDate": "2018-04-07 00:00:00",
+            "earlyReleaseDate": "2018-04-07 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 45091,
+            "downloadCountMonth": 7824,
+            "downloadCountWeek": 2671,
+            "popularityScore": 3.0242337846315035,
+            "tags": [
+                "4",
+                "bark",
+                "forest",
+                "light",
+                "smooth",
+                "tree"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 004",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark004",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_1K-JPG.zip",
+                                    "fileName": "Bark004_1K-JPG.zip",
+                                    "size": 9360504,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_2K-JPG.zip",
+                                    "fileName": "Bark004_2K-JPG.zip",
+                                    "size": 28326950,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_4K-JPG.zip",
+                                    "fileName": "Bark004_4K-JPG.zip",
+                                    "size": 89276126,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_8K-JPG.zip",
+                                    "fileName": "Bark004_8K-JPG.zip",
+                                    "size": 348012735,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_1K-PNG.zip",
+                                    "fileName": "Bark004_1K-PNG.zip",
+                                    "size": 10180346,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_2K-PNG.zip",
+                                    "fileName": "Bark004_2K-PNG.zip",
+                                    "size": 34174683,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_4K-PNG.zip",
+                                    "fileName": "Bark004_4K-PNG.zip",
+                                    "size": 122819356,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark004_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark004_8K-PNG.zip",
+                                    "fileName": "Bark004_8K-PNG.zip",
+                                    "size": 243079079,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Color.jpg?65009&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Displacement.jpg?44654&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_NormalDX.jpg?50692&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Roughness.jpg?83419&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_AmbientOcclusion.jpg?81372",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Color.jpg?23147,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Displacement.jpg?8244,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_NormalDX.jpg?71097,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_Roughness.jpg?16613,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark004/Bark004_SQ_AmbientOcclusion.jpg?12377&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark004.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark004.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark004.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark004.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark004.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark004.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark004.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark004.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark004.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark004.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark004.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark004.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark004.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark004.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark004.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark004.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark004.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark004.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark004.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark004.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark004.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark004.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark004.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark004.webp"
+            }
+        },
+        {
+            "assetId": "Bark009",
+            "releaseDate": "2020-04-05 00:00:00",
+            "earlyReleaseDate": "2020-04-05 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 29619,
+            "downloadCountMonth": 6123,
+            "downloadCountWeek": 2360,
+            "popularityScore": 2.86479642418104,
+            "tags": [
+                "9",
+                "bark",
+                "smooth"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 009",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark009",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_1K-JPG.zip",
+                                    "fileName": "Bark009_1K-JPG.zip",
+                                    "size": 8749639,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_2K-JPG.zip",
+                                    "fileName": "Bark009_2K-JPG.zip",
+                                    "size": 29790483,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_4K-JPG.zip",
+                                    "fileName": "Bark009_4K-JPG.zip",
+                                    "size": 100918622,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_8K-JPG.zip",
+                                    "fileName": "Bark009_8K-JPG.zip",
+                                    "size": 345516247,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_1K-PNG.zip",
+                                    "fileName": "Bark009_1K-PNG.zip",
+                                    "size": 17584922,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_2K-PNG.zip",
+                                    "fileName": "Bark009_2K-PNG.zip",
+                                    "size": 64941267,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_4K-PNG.zip",
+                                    "fileName": "Bark009_4K-PNG.zip",
+                                    "size": 242046184,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark009_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark009_8K-PNG.zip",
+                                    "fileName": "Bark009_8K-PNG.zip",
+                                    "size": 768121442,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Color.jpg?8572&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Displacement.jpg?57082&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_NormalDX.jpg?38351&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Roughness.jpg?32927&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_AmbientOcclusion.jpg?98416",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Color.jpg?35027,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Displacement.jpg?57934,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_NormalDX.jpg?87708,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_Roughness.jpg?67083,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark009/Bark009_SQ_AmbientOcclusion.jpg?74290&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark009.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark009.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark009.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark009.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark009.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark009.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark009.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark009.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark009.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark009.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark009.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark009.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark009.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark009.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark009.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark009.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark009.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark009.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark009.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark009.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark009.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark009.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark009.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark009.webp"
+            }
+        },
+        {
+            "assetId": "Bark011",
+            "releaseDate": "2020-11-01 00:00:00",
+            "earlyReleaseDate": "2020-11-01 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 25199,
+            "downloadCountMonth": 4417,
+            "downloadCountWeek": 1517,
+            "popularityScore": 2.7822462638037386,
+            "tags": [
+                "11",
+                "bark",
+                "green",
+                "grey",
+                "moss"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 011",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark011",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_1K-JPG.zip",
+                                    "fileName": "Bark011_1K-JPG.zip",
+                                    "size": 5562769,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_2K-JPG.zip",
+                                    "fileName": "Bark011_2K-JPG.zip",
+                                    "size": 16511483,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_4K-JPG.zip",
+                                    "fileName": "Bark011_4K-JPG.zip",
+                                    "size": 53020601,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_8K-JPG.zip",
+                                    "fileName": "Bark011_8K-JPG.zip",
+                                    "size": 189197483,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_1K-PNG.zip",
+                                    "fileName": "Bark011_1K-PNG.zip",
+                                    "size": 9847499,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_2K-PNG.zip",
+                                    "fileName": "Bark011_2K-PNG.zip",
+                                    "size": 34143696,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_4K-PNG.zip",
+                                    "fileName": "Bark011_4K-PNG.zip",
+                                    "size": 126285644,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark011_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark011_8K-PNG.zip",
+                                    "fileName": "Bark011_8K-PNG.zip",
+                                    "size": 445222467,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Color.jpg?65884&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Displacement.jpg?46018&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_NormalDX.jpg?4198&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Roughness.jpg?25969&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_AmbientOcclusion.jpg?88282",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Color.jpg?56741,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Displacement.jpg?66672,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_NormalDX.jpg?19724,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_Roughness.jpg?6691,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark011/Bark011_SQ_AmbientOcclusion.jpg?17&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark011.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark011.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark011.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark011.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark011.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark011.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark011.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark011.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark011.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark011.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark011.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark011.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark011.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark011.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark011.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark011.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark011.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark011.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark011.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark011.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark011.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark011.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark011.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark011.webp"
+            }
+        },
+        {
+            "assetId": "Bark002",
+            "releaseDate": "2018-02-20 00:00:00",
+            "earlyReleaseDate": "2018-02-20 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 38832,
+            "downloadCountMonth": 5041,
+            "downloadCountWeek": 1767,
+            "popularityScore": 2.7110308389095428,
+            "tags": [
+                "2",
+                "bark",
+                "dark",
+                "smooth",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 002",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark002",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_1K-JPG.zip",
+                                    "fileName": "Bark002_1K-JPG.zip",
+                                    "size": 9557694,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_2K-JPG.zip",
+                                    "fileName": "Bark002_2K-JPG.zip",
+                                    "size": 29026498,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_4K-JPG.zip",
+                                    "fileName": "Bark002_4K-JPG.zip",
+                                    "size": 91231328,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_1K-PNG.zip",
+                                    "fileName": "Bark002_1K-PNG.zip",
+                                    "size": 18396942,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_2K-PNG.zip",
+                                    "fileName": "Bark002_2K-PNG.zip",
+                                    "size": 65398875,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark002_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark002_4K-PNG.zip",
+                                    "fileName": "Bark002_4K-PNG.zip",
+                                    "size": 240393495,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Color.jpg?73128&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Displacement.jpg?94651&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_NormalDX.jpg?94864&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Roughness.jpg?14042&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_AmbientOcclusion.jpg?47309",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Color.jpg?91346,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Displacement.jpg?58679,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_NormalDX.jpg?67434,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_Roughness.jpg?17809,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark002/Bark002_SQ_AmbientOcclusion.jpg?98826&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark002.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark002.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark002.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark002.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark002.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark002.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark002.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark002.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark002.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark002.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark002.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark002.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark002.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark002.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark002.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark002.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark002.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark002.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark002.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark002.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark002.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark002.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark002.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark002.webp"
+            }
+        },
+        {
+            "assetId": "Bark003",
+            "releaseDate": "2018-03-09 00:00:00",
+            "earlyReleaseDate": "2018-03-09 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 37001,
+            "downloadCountMonth": 4319,
+            "downloadCountWeek": 1490,
+            "popularityScore": 2.6415816730801063,
+            "tags": [
+                "3",
+                "bark",
+                "dark",
+                "smooth",
+                "tree",
+                "wood"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 003",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark003",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_1K-JPG.zip",
+                                    "fileName": "Bark003_1K-JPG.zip",
+                                    "size": 9517498,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_2K-JPG.zip",
+                                    "fileName": "Bark003_2K-JPG.zip",
+                                    "size": 29711192,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_4K-JPG.zip",
+                                    "fileName": "Bark003_4K-JPG.zip",
+                                    "size": 100050746,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_8K-JPG.zip",
+                                    "fileName": "Bark003_8K-JPG.zip",
+                                    "size": 419344369,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_1K-PNG.zip",
+                                    "fileName": "Bark003_1K-PNG.zip",
+                                    "size": 18036276,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_2K-PNG.zip",
+                                    "fileName": "Bark003_2K-PNG.zip",
+                                    "size": 65404428,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_4K-PNG.zip",
+                                    "fileName": "Bark003_4K-PNG.zip",
+                                    "size": 245536102,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark003_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark003_8K-PNG.zip",
+                                    "fileName": "Bark003_8K-PNG.zip",
+                                    "size": 368790416,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Color.jpg?61000&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Displacement.jpg?42061&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_NormalDX.jpg?98582&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Roughness.jpg?29784&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_AmbientOcclusion.jpg?96050",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Color.jpg?76379,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Displacement.jpg?30729,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_NormalDX.jpg?48626,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_Roughness.jpg?23166,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark003/Bark003_SQ_AmbientOcclusion.jpg?52641&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark003.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark003.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark003.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark003.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark003.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark003.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark003.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark003.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark003.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark003.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark003.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark003.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark003.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark003.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark003.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark003.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark003.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark003.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark003.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark003.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark003.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark003.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark003.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark003.webp"
+            }
+        },
+        {
+            "assetId": "Bark010",
+            "releaseDate": "2020-04-12 00:00:00",
+            "earlyReleaseDate": "2020-04-12 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 24711,
+            "downloadCountMonth": 4177,
+            "downloadCountWeek": 1478,
+            "popularityScore": 2.561581359518576,
+            "tags": [
+                "10",
+                "bark",
+                "brown",
+                "green",
+                "rough"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 010",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark010",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_1K-JPG.zip",
+                                    "fileName": "Bark010_1K-JPG.zip",
+                                    "size": 7679398,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_2K-JPG.zip",
+                                    "fileName": "Bark010_2K-JPG.zip",
+                                    "size": 26007790,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_4K-JPG.zip",
+                                    "fileName": "Bark010_4K-JPG.zip",
+                                    "size": 98547630,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_8K-JPG.zip",
+                                    "fileName": "Bark010_8K-JPG.zip",
+                                    "size": 440871204,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_1K-PNG.zip",
+                                    "fileName": "Bark010_1K-PNG.zip",
+                                    "size": 16802764,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_2K-PNG.zip",
+                                    "fileName": "Bark010_2K-PNG.zip",
+                                    "size": 62449835,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_4K-PNG.zip",
+                                    "fileName": "Bark010_4K-PNG.zip",
+                                    "size": 243168226,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark010_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark010_8K-PNG.zip",
+                                    "fileName": "Bark010_8K-PNG.zip",
+                                    "size": 487908685,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Color.jpg?9942&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Displacement.jpg?66295&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_NormalDX.jpg?36283&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Roughness.jpg?88457",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Color.jpg?32134,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Displacement.jpg?42934,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_NormalDX.jpg?54744,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark010/Bark010_SQ_Roughness.jpg?12497&texture_name=Color,Displacement,Normal,Roughness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark010.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark010.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark010.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark010.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark010.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark010.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark010.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark010.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark010.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark010.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark010.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark010.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark010.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark010.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark010.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark010.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark010.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark010.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark010.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark010.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark010.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark010.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark010.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark010.webp"
+            }
+        },
+        {
+            "assetId": "Bark005",
+            "releaseDate": "2018-07-04 00:00:00",
+            "earlyReleaseDate": "2018-07-04 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 33124,
+            "downloadCountMonth": 5617,
+            "downloadCountWeek": 1982,
+            "popularityScore": 2.542219330096745,
+            "tags": [
+                "5",
+                "bark",
+                "light",
+                "smooth"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Bark 005",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Bark",
+            "shortLink": "https://ambientcg.com/a/Bark005",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_1K-JPG.zip",
+                                    "fileName": "Bark005_1K-JPG.zip",
+                                    "size": 4295962,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_2K-JPG.zip",
+                                    "fileName": "Bark005_2K-JPG.zip",
+                                    "size": 12299180,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_4K-JPG.zip",
+                                    "fileName": "Bark005_4K-JPG.zip",
+                                    "size": 41387594,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_8K-JPG.zip",
+                                    "fileName": "Bark005_8K-JPG.zip",
+                                    "size": 175308044,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_1K-PNG.zip",
+                                    "fileName": "Bark005_1K-PNG.zip",
+                                    "size": 8746920,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_2K-PNG.zip",
+                                    "fileName": "Bark005_2K-PNG.zip",
+                                    "size": 30187035,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_4K-PNG.zip",
+                                    "fileName": "Bark005_4K-PNG.zip",
+                                    "size": 113143984,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Bark005_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Bark005_8K-PNG.zip",
+                                    "fileName": "Bark005_8K-PNG.zip",
+                                    "size": 440192457,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Color.jpg?38296&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Displacement.jpg?46749&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_NormalDX.jpg?82790&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Roughness.jpg?62870&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_AmbientOcclusion.jpg?17720",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Color.jpg?79718,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Displacement.jpg?88967,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_NormalDX.jpg?59604,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_Roughness.jpg?27904,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Bark005/Bark005_SQ_AmbientOcclusion.jpg?72192&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Bark005.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Bark005.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark005.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Bark005.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Bark005.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Bark005.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Bark005.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Bark005.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Bark005.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Bark005.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Bark005.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Bark005.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Bark005.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Bark005.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Bark005.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Bark005.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Bark005.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Bark005.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Bark005.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Bark005.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Bark005.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Bark005.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Bark005.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Bark005.webp"
+            }
+        }
+    ]
+}

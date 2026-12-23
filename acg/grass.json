@@ -1,0 +1,2762 @@
+{
+    "searchQuery": {
+        "forceSpecificAssetId": false,
+        "category": [],
+        "assetId": [],
+        "dataType": [
+            "Material"
+        ],
+        "creationMethod": null,
+        "queryString": "grass",
+        "sort": "Popular",
+        "createdUsingAssetId": null,
+        "basedOnAssetId": null,
+        "variationsOfAssetId": null,
+        "limit": 24,
+        "offset": 0
+    },
+    "numberOfResults": 15,
+    "currentPageHttp": "https://ambientcg.com/api/v2/full_json?type=material&q=grass&sort=popular&limit=24&include=statisticsData%2ClabelData%2CpreviewData%2CtechnicalData%2CfileData",
+    "foundAssets": [
+        {
+            "assetId": "Grass005",
+            "releaseDate": "2025-02-02 12:00:00",
+            "earlyReleaseDate": "2025-01-26 21:15:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 222909,
+            "downloadCountMonth": 42766,
+            "downloadCountWeek": 12893,
+            "popularityScore": 74.17671237064782,
+            "tags": [
+                "5",
+                "clean",
+                "grass",
+                "green",
+                "lawn",
+                "short"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 005",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass005",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_1K-JPG.zip",
+                                    "fileName": "Grass005_1K-JPG.zip",
+                                    "size": 10442657,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_2K-JPG.zip",
+                                    "fileName": "Grass005_2K-JPG.zip",
+                                    "size": 39523019,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_4K-JPG.zip",
+                                    "fileName": "Grass005_4K-JPG.zip",
+                                    "size": 157029833,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_8K-JPG.zip",
+                                    "fileName": "Grass005_8K-JPG.zip",
+                                    "size": 650370891,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_1K-PNG.zip",
+                                    "fileName": "Grass005_1K-PNG.zip",
+                                    "size": 19315715,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_2K-PNG.zip",
+                                    "fileName": "Grass005_2K-PNG.zip",
+                                    "size": 73828852,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_4K-PNG.zip",
+                                    "fileName": "Grass005_4K-PNG.zip",
+                                    "size": 289746975,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass005_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass005_8K-PNG.zip",
+                                    "fileName": "Grass005_8K-PNG.zip",
+                                    "size": 1113527418,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Color.jpg?36951&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Displacement.jpg?67813&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_NormalDX.jpg?35804&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Roughness.jpg?28162&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_AmbientOcclusion.jpg?84186",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Color.jpg?31258,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Displacement.jpg?69304,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_NormalDX.jpg?44383,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_Roughness.jpg?77997,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass005/Grass005_SQ_AmbientOcclusion.jpg?41546&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass005.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass005.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass005.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass005.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass005.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass005.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass005.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass005.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass005.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass005.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass005.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass005.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass005.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass005.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass005.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass005.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass005.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass005.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass005.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass005.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass005.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass005.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass005.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass005.webp"
+            }
+        },
+        {
+            "assetId": "Grass004",
+            "releaseDate": "2021-03-28 00:00:00",
+            "earlyReleaseDate": "2021-03-28 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 610604,
+            "downloadCountMonth": 147897,
+            "downloadCountWeek": 37642,
+            "popularityScore": 48.163826433858965,
+            "tags": [
+                "004",
+                "4",
+                "dense",
+                "garden",
+                "grass",
+                "grass004",
+                "green",
+                "ground",
+                "lawn",
+                "lush",
+                "natural",
+                "park",
+                "short",
+                "soft",
+                "suburban"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 004",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass004",
+            "dimensionX": 140,
+            "dimensionY": 140,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+                                    "fileName": "Grass004_1K-JPG.zip",
+                                    "size": 11003149,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_2K-JPG.zip",
+                                    "fileName": "Grass004_2K-JPG.zip",
+                                    "size": 39900302,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_4K-JPG.zip",
+                                    "fileName": "Grass004_4K-JPG.zip",
+                                    "size": 151897993,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_8K-JPG.zip",
+                                    "fileName": "Grass004_8K-JPG.zip",
+                                    "size": 591693405,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_1K-PNG.zip",
+                                    "fileName": "Grass004_1K-PNG.zip",
+                                    "size": 19597533,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_2K-PNG.zip",
+                                    "fileName": "Grass004_2K-PNG.zip",
+                                    "size": 73253261,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_4K-PNG.zip",
+                                    "fileName": "Grass004_4K-PNG.zip",
+                                    "size": 278909442,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass004_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass004_8K-PNG.zip",
+                                    "fileName": "Grass004_8K-PNG.zip",
+                                    "size": 987942546,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Color.jpg?88155&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Displacement.jpg?7487&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_NormalDX.jpg?60605&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Roughness.jpg?6347&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_AmbientOcclusion.jpg?94884",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Color.jpg?69111,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Displacement.jpg?97138,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_NormalDX.jpg?18670,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_Roughness.jpg?39329,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass004/Grass004_SQ_AmbientOcclusion.jpg?11312&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass004.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass004.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass004.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass004.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass004.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass004.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass004.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass004.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass004.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass004.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass004.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass004.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass004.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass004.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass004.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass004.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass004.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass004.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass004.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass004.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass004.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass004.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass004.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass004.webp"
+            }
+        },
+        {
+            "assetId": "Grass001",
+            "releaseDate": "2021-03-28 00:00:00",
+            "earlyReleaseDate": "2021-03-28 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 489810,
+            "downloadCountMonth": 57065,
+            "downloadCountWeek": 18865,
+            "popularityScore": 38.83354485979204,
+            "tags": [
+                "001",
+                "1",
+                "cover",
+                "dark",
+                "dense",
+                "fresh",
+                "garden",
+                "grass",
+                "grass001",
+                "green",
+                "ground",
+                "lawn",
+                "natural",
+                "park",
+                "short",
+                "soft"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 001",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass001",
+            "dimensionX": 140,
+            "dimensionY": 140,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_1K-JPG.zip",
+                                    "fileName": "Grass001_1K-JPG.zip",
+                                    "size": 10710313,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_2K-JPG.zip",
+                                    "fileName": "Grass001_2K-JPG.zip",
+                                    "size": 38930280,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_4K-JPG.zip",
+                                    "fileName": "Grass001_4K-JPG.zip",
+                                    "size": 148824729,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_8K-JPG.zip",
+                                    "fileName": "Grass001_8K-JPG.zip",
+                                    "size": 583290774,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_1K-PNG.zip",
+                                    "fileName": "Grass001_1K-PNG.zip",
+                                    "size": 19229149,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_2K-PNG.zip",
+                                    "fileName": "Grass001_2K-PNG.zip",
+                                    "size": 72206077,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_4K-PNG.zip",
+                                    "fileName": "Grass001_4K-PNG.zip",
+                                    "size": 276813431,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass001_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass001_8K-PNG.zip",
+                                    "fileName": "Grass001_8K-PNG.zip",
+                                    "size": 995264599,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Color.jpg?5825&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Displacement.jpg?43261&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_NormalDX.jpg?86641&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Roughness.jpg?65665&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_AmbientOcclusion.jpg?47750",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Color.jpg?75039,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Displacement.jpg?90380,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_NormalDX.jpg?22746,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_Roughness.jpg?98338,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass001/Grass001_SQ_AmbientOcclusion.jpg?80047&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass001.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass001.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass001.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass001.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass001.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass001.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass001.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass001.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass001.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass001.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass001.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass001.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass001.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass001.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass001.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass001.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass001.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass001.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass001.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass001.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass001.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass001.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass001.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass001.webp"
+            }
+        },
+        {
+            "assetId": "Ground037",
+            "releaseDate": "2020-02-02 00:00:00",
+            "earlyReleaseDate": "2020-02-02 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 613818,
+            "downloadCountMonth": 93179,
+            "downloadCountWeek": 25761,
+            "popularityScore": 38.39254985153476,
+            "tags": [
+                "037",
+                "37",
+                "damp",
+                "earth",
+                "forest",
+                "grass",
+                "green",
+                "ground",
+                "moss",
+                "natural",
+                "overgrown",
+                "rough",
+                "woodland"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 037",
+            "customDisplayName": "",
+            "description": "The color map of this material was re-processed for better tiling on Jan 24th 2021.",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground037",
+            "dimensionX": 210,
+            "dimensionY": 210,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+                                    "fileName": "Ground037_1K-JPG.zip",
+                                    "size": 10574958,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip",
+                                    "fileName": "Ground037_2K-JPG.zip",
+                                    "size": 37874033,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_4K-JPG.zip",
+                                    "fileName": "Ground037_4K-JPG.zip",
+                                    "size": 139672777,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_8K-JPG.zip",
+                                    "fileName": "Ground037_8K-JPG.zip",
+                                    "size": 507043675,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+                                    "fileName": "Ground037_1K-PNG.zip",
+                                    "size": 19321308,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_2K-PNG.zip",
+                                    "fileName": "Ground037_2K-PNG.zip",
+                                    "size": 72439572,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_4K-PNG.zip",
+                                    "fileName": "Ground037_4K-PNG.zip",
+                                    "size": 279834917,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground037_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground037_8K-PNG.zip",
+                                    "fileName": "Ground037_8K-PNG.zip",
+                                    "size": 1054960265,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Color.jpg?71396&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Displacement.jpg?72221&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_NormalDX.jpg?14583&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Roughness.jpg?83042&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_AmbientOcclusion.jpg?10662",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Color.jpg?91857,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Displacement.jpg?54488,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_NormalDX.jpg?51554,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_Roughness.jpg?53125,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground037/Ground037_SQ_AmbientOcclusion.jpg?8746&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground037.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground037.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground037.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground037.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground037.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground037.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground037.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground037.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground037.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground037.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground037.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground037.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground037.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground037.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground037.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground037.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground037.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground037.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground037.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground037.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground037.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground037.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground037.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground037.webp"
+            }
+        },
+        {
+            "assetId": "Snow015",
+            "releaseDate": "2026-02-08 10:00:00",
+            "earlyReleaseDate": "2026-02-01 10:30:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 34650,
+            "downloadCountMonth": 11386,
+            "downloadCountWeek": 3465,
+            "popularityScore": 32.0863225751592,
+            "tags": [
+                "015",
+                "15",
+                "brown",
+                "cold",
+                "dirty",
+                "frozen",
+                "grass",
+                "green",
+                "ground",
+                "icy",
+                "melting",
+                "natural",
+                "outdoor",
+                "rough",
+                "snow",
+                "wet",
+                "white",
+                "winter"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Snow 015",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Snow",
+            "shortLink": "https://ambientcg.com/a/Snow015",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_1K-JPG.zip",
+                                    "fileName": "Snow015_1K-JPG.zip",
+                                    "size": 9787035,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_2K-JPG.zip",
+                                    "fileName": "Snow015_2K-JPG.zip",
+                                    "size": 34446340,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_4K-JPG.zip",
+                                    "fileName": "Snow015_4K-JPG.zip",
+                                    "size": 128834427,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_8K-JPG.zip",
+                                    "fileName": "Snow015_8K-JPG.zip",
+                                    "size": 492148481,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_1K-PNG.zip",
+                                    "fileName": "Snow015_1K-PNG.zip",
+                                    "size": 20452501,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_2K-PNG.zip",
+                                    "fileName": "Snow015_2K-PNG.zip",
+                                    "size": 76678065,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_4K-PNG.zip",
+                                    "fileName": "Snow015_4K-PNG.zip",
+                                    "size": 296701240,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Snow015_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Snow015_8K-PNG.zip",
+                                    "fileName": "Snow015_8K-PNG.zip",
+                                    "size": 1154222627,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Color.jpg?43749&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Displacement.jpg?97128&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_NormalDX.jpg?94454&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Roughness.jpg?11165&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_AmbientOcclusion.jpg?63113",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Color.jpg?85760,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Displacement.jpg?42828,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_NormalDX.jpg?15734,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_Roughness.jpg?41895,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Snow015/Snow015_SQ_AmbientOcclusion.jpg?50849&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Snow015.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Snow015.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow015.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Snow015.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Snow015.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Snow015.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Snow015.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Snow015.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Snow015.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Snow015.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Snow015.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Snow015.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Snow015.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Snow015.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Snow015.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Snow015.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Snow015.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Snow015.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Snow015.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Snow015.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Snow015.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Snow015.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Snow015.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Snow015.webp"
+            }
+        },
+        {
+            "assetId": "Grass008",
+            "releaseDate": "2025-02-02 12:00:00",
+            "earlyReleaseDate": "2025-01-26 21:15:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 58159,
+            "downloadCountMonth": 10336,
+            "downloadCountWeek": 3546,
+            "popularityScore": 20.092474573770044,
+            "tags": [
+                "8",
+                "grass",
+                "lawn"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 008",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass008",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_1K-JPG.zip",
+                                    "fileName": "Grass008_1K-JPG.zip",
+                                    "size": 10048006,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_2K-JPG.zip",
+                                    "fileName": "Grass008_2K-JPG.zip",
+                                    "size": 38917154,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_4K-JPG.zip",
+                                    "fileName": "Grass008_4K-JPG.zip",
+                                    "size": 160876314,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_8K-JPG.zip",
+                                    "fileName": "Grass008_8K-JPG.zip",
+                                    "size": 694426585,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_1K-PNG.zip",
+                                    "fileName": "Grass008_1K-PNG.zip",
+                                    "size": 19075048,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_2K-PNG.zip",
+                                    "fileName": "Grass008_2K-PNG.zip",
+                                    "size": 73650693,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_4K-PNG.zip",
+                                    "fileName": "Grass008_4K-PNG.zip",
+                                    "size": 293912678,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass008_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass008_8K-PNG.zip",
+                                    "fileName": "Grass008_8K-PNG.zip",
+                                    "size": 1172365610,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Color.jpg?44370&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Displacement.jpg?4824&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_NormalDX.jpg?97315&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Roughness.jpg?68308&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_AmbientOcclusion.jpg?57826",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Color.jpg?41995,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Displacement.jpg?78883,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_NormalDX.jpg?5463,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_Roughness.jpg?37379,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass008/Grass008_SQ_AmbientOcclusion.jpg?43638&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass008.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass008.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass008.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass008.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass008.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass008.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass008.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass008.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass008.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass008.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass008.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass008.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass008.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass008.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass008.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass008.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass008.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass008.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass008.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass008.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass008.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass008.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass008.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass008.webp"
+            }
+        },
+        {
+            "assetId": "Grass007",
+            "releaseDate": "2025-02-02 12:00:00",
+            "earlyReleaseDate": "2025-01-26 21:15:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 52147,
+            "downloadCountMonth": 11346,
+            "downloadCountWeek": 3527,
+            "popularityScore": 18.118851280083675,
+            "tags": [
+                "7",
+                "grass",
+                "lawn",
+                "moss",
+                "weeds"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 007",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass007",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_1K-JPG.zip",
+                                    "fileName": "Grass007_1K-JPG.zip",
+                                    "size": 10168661,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_2K-JPG.zip",
+                                    "fileName": "Grass007_2K-JPG.zip",
+                                    "size": 36116983,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_4K-JPG.zip",
+                                    "fileName": "Grass007_4K-JPG.zip",
+                                    "size": 136155173,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_8K-JPG.zip",
+                                    "fileName": "Grass007_8K-JPG.zip",
+                                    "size": 543100965,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_1K-PNG.zip",
+                                    "fileName": "Grass007_1K-PNG.zip",
+                                    "size": 18756443,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_2K-PNG.zip",
+                                    "fileName": "Grass007_2K-PNG.zip",
+                                    "size": 69839094,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_4K-PNG.zip",
+                                    "fileName": "Grass007_4K-PNG.zip",
+                                    "size": 268243385,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass007_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass007_8K-PNG.zip",
+                                    "fileName": "Grass007_8K-PNG.zip",
+                                    "size": 1017102053,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Color.jpg?12156&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Displacement.jpg?79417&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_NormalDX.jpg?61402&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Roughness.jpg?81111&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_AmbientOcclusion.jpg?3994",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Color.jpg?27326,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Displacement.jpg?29897,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_NormalDX.jpg?46204,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_Roughness.jpg?56138,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass007/Grass007_SQ_AmbientOcclusion.jpg?26615&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass007.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass007.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass007.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass007.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass007.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass007.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass007.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass007.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass007.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass007.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass007.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass007.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass007.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass007.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass007.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass007.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass007.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass007.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass007.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass007.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass007.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass007.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass007.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass007.webp"
+            }
+        },
+        {
+            "assetId": "Grass006",
+            "releaseDate": "2025-02-02 12:00:00",
+            "earlyReleaseDate": "2025-01-26 21:15:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 52123,
+            "downloadCountMonth": 9132,
+            "downloadCountWeek": 2880,
+            "popularityScore": 18.11097254438034,
+            "tags": [
+                "6",
+                "grass",
+                "lawn"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 006",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass006",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_1K-JPG.zip",
+                                    "fileName": "Grass006_1K-JPG.zip",
+                                    "size": 10402007,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_2K-JPG.zip",
+                                    "fileName": "Grass006_2K-JPG.zip",
+                                    "size": 37859872,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_4K-JPG.zip",
+                                    "fileName": "Grass006_4K-JPG.zip",
+                                    "size": 146133840,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_8K-JPG.zip",
+                                    "fileName": "Grass006_8K-JPG.zip",
+                                    "size": 593853491,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_1K-PNG.zip",
+                                    "fileName": "Grass006_1K-PNG.zip",
+                                    "size": 19075760,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_2K-PNG.zip",
+                                    "fileName": "Grass006_2K-PNG.zip",
+                                    "size": 71779618,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_4K-PNG.zip",
+                                    "fileName": "Grass006_4K-PNG.zip",
+                                    "size": 278112723,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass006_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass006_8K-PNG.zip",
+                                    "fileName": "Grass006_8K-PNG.zip",
+                                    "size": 1054204656,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Color.jpg?42618&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Displacement.jpg?52666&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_NormalDX.jpg?3172&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Roughness.jpg?2595&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_AmbientOcclusion.jpg?86320",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Color.jpg?59662,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Displacement.jpg?28990,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_NormalDX.jpg?99965,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_Roughness.jpg?96343,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass006/Grass006_SQ_AmbientOcclusion.jpg?48171&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass006.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass006.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass006.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass006.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass006.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass006.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass006.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass006.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass006.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass006.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass006.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass006.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass006.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass006.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass006.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass006.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass006.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass006.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass006.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass006.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass006.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass006.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass006.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass006.webp"
+            }
+        },
+        {
+            "assetId": "Grass003",
+            "releaseDate": "2021-03-28 00:00:00",
+            "earlyReleaseDate": "2021-03-28 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 152902,
+            "downloadCountMonth": 11201,
+            "downloadCountWeek": 3904,
+            "popularityScore": 12.81034416641539,
+            "tags": [
+                "3",
+                "grass",
+                "green",
+                "ground"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 003",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass003",
+            "dimensionX": 140,
+            "dimensionY": 140,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_1K-JPG.zip",
+                                    "fileName": "Grass003_1K-JPG.zip",
+                                    "size": 10727999,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_2K-JPG.zip",
+                                    "fileName": "Grass003_2K-JPG.zip",
+                                    "size": 38990849,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_4K-JPG.zip",
+                                    "fileName": "Grass003_4K-JPG.zip",
+                                    "size": 148688298,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_8K-JPG.zip",
+                                    "fileName": "Grass003_8K-JPG.zip",
+                                    "size": 579651683,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_1K-PNG.zip",
+                                    "fileName": "Grass003_1K-PNG.zip",
+                                    "size": 19279900,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_2K-PNG.zip",
+                                    "fileName": "Grass003_2K-PNG.zip",
+                                    "size": 72229299,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_4K-PNG.zip",
+                                    "fileName": "Grass003_4K-PNG.zip",
+                                    "size": 275311457,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass003_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass003_8K-PNG.zip",
+                                    "fileName": "Grass003_8K-PNG.zip",
+                                    "size": 977159981,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Color.jpg?35442&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Displacement.jpg?23362&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_NormalDX.jpg?36429&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Roughness.jpg?11075&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_AmbientOcclusion.jpg?4492",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Color.jpg?29375,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Displacement.jpg?55528,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_NormalDX.jpg?30661,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_Roughness.jpg?33502,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass003/Grass003_SQ_AmbientOcclusion.jpg?84813&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass003.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass003.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass003.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass003.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass003.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass003.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass003.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass003.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass003.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass003.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass003.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass003.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass003.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass003.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass003.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass003.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass003.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass003.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass003.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass003.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass003.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass003.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass003.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass003.webp"
+            }
+        },
+        {
+            "assetId": "Grass002",
+            "releaseDate": "2021-03-28 00:00:00",
+            "earlyReleaseDate": "2021-03-28 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 122358,
+            "downloadCountMonth": 10941,
+            "downloadCountWeek": 3634,
+            "popularityScore": 10.451086915241492,
+            "tags": [
+                "2",
+                "grass",
+                "green",
+                "ground"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Grass 002",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Grass",
+            "shortLink": "https://ambientcg.com/a/Grass002",
+            "dimensionX": 140,
+            "dimensionY": 140,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_1K-JPG.zip",
+                                    "fileName": "Grass002_1K-JPG.zip",
+                                    "size": 10641927,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_2K-JPG.zip",
+                                    "fileName": "Grass002_2K-JPG.zip",
+                                    "size": 38599292,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_4K-JPG.zip",
+                                    "fileName": "Grass002_4K-JPG.zip",
+                                    "size": 147166700,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_8K-JPG.zip",
+                                    "fileName": "Grass002_8K-JPG.zip",
+                                    "size": 574243688,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_1K-PNG.zip",
+                                    "fileName": "Grass002_1K-PNG.zip",
+                                    "size": 19218319,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_2K-PNG.zip",
+                                    "fileName": "Grass002_2K-PNG.zip",
+                                    "size": 72005039,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_4K-PNG.zip",
+                                    "fileName": "Grass002_4K-PNG.zip",
+                                    "size": 275073169,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Grass002_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Grass002_8K-PNG.zip",
+                                    "fileName": "Grass002_8K-PNG.zip",
+                                    "size": 983708643,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Color.jpg?84973&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Displacement.jpg?16788&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_NormalDX.jpg?54469&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Roughness.jpg?99607&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_AmbientOcclusion.jpg?51608",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Color.jpg?91197,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Displacement.jpg?31443,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_NormalDX.jpg?2215,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_Roughness.jpg?9971,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Grass002/Grass002_SQ_AmbientOcclusion.jpg?98097&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Grass002.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Grass002.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass002.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Grass002.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Grass002.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Grass002.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Grass002.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Grass002.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Grass002.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Grass002.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Grass002.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Grass002.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Grass002.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Grass002.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Grass002.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Grass002.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Grass002.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Grass002.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Grass002.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Grass002.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Grass002.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Grass002.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Grass002.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Grass002.webp"
+            }
+        },
+        {
+            "assetId": "Ground075",
+            "releaseDate": "2024-04-22 12:00:00",
+            "earlyReleaseDate": "2024-04-20 10:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 31572,
+            "downloadCountMonth": 4189,
+            "downloadCountWeek": 1251,
+            "popularityScore": 7.598819709476411,
+            "tags": [
+                "75",
+                "floor",
+                "frames",
+                "grass",
+                "ground",
+                "moss",
+                "parking",
+                "pattern",
+                "reinforced"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 075",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground075",
+            "dimensionX": 90,
+            "dimensionY": 90,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_1K-JPG.zip",
+                                    "fileName": "Ground075_1K-JPG.zip",
+                                    "size": 10066007,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_2K-JPG.zip",
+                                    "fileName": "Ground075_2K-JPG.zip",
+                                    "size": 35971254,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_4K-JPG.zip",
+                                    "fileName": "Ground075_4K-JPG.zip",
+                                    "size": 133201226,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_8K-JPG.zip",
+                                    "fileName": "Ground075_8K-JPG.zip",
+                                    "size": 486703747,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_1K-PNG.zip",
+                                    "fileName": "Ground075_1K-PNG.zip",
+                                    "size": 18896237,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_2K-PNG.zip",
+                                    "fileName": "Ground075_2K-PNG.zip",
+                                    "size": 70626238,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_4K-PNG.zip",
+                                    "fileName": "Ground075_4K-PNG.zip",
+                                    "size": 273049270,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground075_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground075_8K-PNG.zip",
+                                    "fileName": "Ground075_8K-PNG.zip",
+                                    "size": 1042440816,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Color.jpg?7440&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Displacement.jpg?69348&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_NormalDX.jpg?75392&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Roughness.jpg?58868&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_AmbientOcclusion.jpg?66663",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Color.jpg?27962,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Displacement.jpg?69139,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_NormalDX.jpg?11330,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_Roughness.jpg?70727,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground075/Ground075_SQ_AmbientOcclusion.jpg?69754&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground075.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground075.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground075.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground075.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground075.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground075.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground075.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground075.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground075.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground075.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground075.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground075.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground075.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground075.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground075.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground075.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground075.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground075.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground075.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground075.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground075.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground075.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground075.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground075.webp"
+            }
+        },
+        {
+            "assetId": "Ground003",
+            "releaseDate": "2018-02-10 00:00:00",
+            "earlyReleaseDate": "2018-02-10 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 127398,
+            "downloadCountMonth": 8419,
+            "downloadCountWeek": 2797,
+            "popularityScore": 6.590935852966695,
+            "tags": [
+                "3",
+                "dirt",
+                "grass",
+                "green",
+                "ground"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 003",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground003",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_1K-JPG.zip",
+                                    "fileName": "Ground003_1K-JPG.zip",
+                                    "size": 9900163,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_2K-JPG.zip",
+                                    "fileName": "Ground003_2K-JPG.zip",
+                                    "size": 33039085,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_4K-JPG.zip",
+                                    "fileName": "Ground003_4K-JPG.zip",
+                                    "size": 113138322,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+                                    "fileName": "Ground003_1K-PNG.zip",
+                                    "size": 18608777,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_2K-PNG.zip",
+                                    "fileName": "Ground003_2K-PNG.zip",
+                                    "size": 68272267,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground003_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground003_4K-PNG.zip",
+                                    "fileName": "Ground003_4K-PNG.zip",
+                                    "size": 181345535,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Color.jpg?76034&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Displacement.jpg?63995&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_NormalDX.jpg?86731&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Roughness.jpg?89128",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Color.jpg?47399,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Displacement.jpg?92624,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_NormalDX.jpg?47277,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground003/Ground003_SQ_Roughness.jpg?41817&texture_name=Color,Displacement,Normal,Roughness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground003.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground003.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground003.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground003.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground003.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground003.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground003.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground003.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground003.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground003.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground003.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground003.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground003.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground003.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground003.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground003.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground003.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground003.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground003.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground003.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground003.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground003.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground003.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground003.webp"
+            }
+        },
+        {
+            "assetId": "Ground030",
+            "releaseDate": "2019-09-15 00:00:00",
+            "earlyReleaseDate": "2019-09-15 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 43247,
+            "downloadCountMonth": 4902,
+            "downloadCountWeek": 1465,
+            "popularityScore": 3.455453648839181,
+            "tags": [
+                "30",
+                "dirt",
+                "grass",
+                "ground",
+                "path",
+                "pathway",
+                "pebbles"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 030",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground030",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_1K-JPG.zip",
+                                    "fileName": "Ground030_1K-JPG.zip",
+                                    "size": 9236229,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_2K-JPG.zip",
+                                    "fileName": "Ground030_2K-JPG.zip",
+                                    "size": 33140759,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_4K-JPG.zip",
+                                    "fileName": "Ground030_4K-JPG.zip",
+                                    "size": 125346951,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_8K-JPG.zip",
+                                    "fileName": "Ground030_8K-JPG.zip",
+                                    "size": 453231419,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_1K-PNG.zip",
+                                    "fileName": "Ground030_1K-PNG.zip",
+                                    "size": 17973237,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_2K-PNG.zip",
+                                    "fileName": "Ground030_2K-PNG.zip",
+                                    "size": 67924917,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_4K-PNG.zip",
+                                    "fileName": "Ground030_4K-PNG.zip",
+                                    "size": 265764521,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground030_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground030_8K-PNG.zip",
+                                    "fileName": "Ground030_8K-PNG.zip",
+                                    "size": 978677287,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Color.jpg?81940&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Displacement.jpg?55923&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_NormalDX.jpg?98207&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Roughness.jpg?12305&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_AmbientOcclusion.jpg?47605",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Color.jpg?87356,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Displacement.jpg?6661,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_NormalDX.jpg?14555,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_Roughness.jpg?3193,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground030/Ground030_SQ_AmbientOcclusion.jpg?36050&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground030.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground030.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground030.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground030.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground030.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground030.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground030.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground030.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground030.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground030.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground030.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground030.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground030.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground030.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground030.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground030.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground030.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground030.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground030.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground030.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground030.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground030.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground030.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground030.webp"
+            }
+        },
+        {
+            "assetId": "Ground020",
+            "releaseDate": "2018-11-15 00:00:00",
+            "earlyReleaseDate": "2018-11-15 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRPhotogrammetry",
+            "category": null,
+            "downloadCount": 46576,
+            "downloadCountMonth": 4294,
+            "downloadCountWeek": 1287,
+            "popularityScore": 3.296998264938319,
+            "tags": [
+                "20",
+                "dirt",
+                "forest",
+                "grass",
+                "ground",
+                "leaves"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 020",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground020",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_1K-JPG.zip",
+                                    "fileName": "Ground020_1K-JPG.zip",
+                                    "size": 9983261,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_2K-JPG.zip",
+                                    "fileName": "Ground020_2K-JPG.zip",
+                                    "size": 35589422,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_4K-JPG.zip",
+                                    "fileName": "Ground020_4K-JPG.zip",
+                                    "size": 132011823,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_8K-JPG.zip",
+                                    "fileName": "Ground020_8K-JPG.zip",
+                                    "size": 474992767,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_1K-PNG.zip",
+                                    "fileName": "Ground020_1K-PNG.zip",
+                                    "size": 19283169,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_2K-PNG.zip",
+                                    "fileName": "Ground020_2K-PNG.zip",
+                                    "size": 72444215,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_4K-PNG.zip",
+                                    "fileName": "Ground020_4K-PNG.zip",
+                                    "size": 280351520,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground020_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground020_8K-PNG.zip",
+                                    "fileName": "Ground020_8K-PNG.zip",
+                                    "size": 1079576967,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Color.jpg?69344&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Displacement.jpg?25928&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_NormalDX.jpg?60572&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Roughness.jpg?76619&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_AmbientOcclusion.jpg?53726",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Color.jpg?56161,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Displacement.jpg?11265,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_NormalDX.jpg?9214,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_Roughness.jpg?9700,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground020/Ground020_SQ_AmbientOcclusion.jpg?17142&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground020.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground020.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground020.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground020.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground020.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground020.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground020.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground020.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground020.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground020.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground020.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground020.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground020.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground020.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground020.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground020.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground020.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground020.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground020.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground020.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground020.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground020.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground020.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground020.webp"
+            }
+        },
+        {
+            "assetId": "Ground013",
+            "releaseDate": "2018-06-10 00:00:00",
+            "earlyReleaseDate": "2018-06-10 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRApproximated",
+            "category": null,
+            "downloadCount": 46543,
+            "downloadCountMonth": 4759,
+            "downloadCountWeek": 1376,
+            "popularityScore": 3.145337125693775,
+            "tags": [
+                "13",
+                "dirt",
+                "grass",
+                "green",
+                "ground"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Ground 013",
+            "customDisplayName": "",
+            "description": "",
+            "displayCategory": "Ground",
+            "shortLink": "https://ambientcg.com/a/Ground013",
+            "dimensionX": 0,
+            "dimensionY": 0,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_1K-JPG.zip",
+                                    "fileName": "Ground013_1K-JPG.zip",
+                                    "size": 10412773,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_2K-JPG.zip",
+                                    "fileName": "Ground013_2K-JPG.zip",
+                                    "size": 35069713,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_4K-JPG.zip",
+                                    "fileName": "Ground013_4K-JPG.zip",
+                                    "size": 118889817,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_8K-JPG.zip",
+                                    "fileName": "Ground013_8K-JPG.zip",
+                                    "size": 449259783,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_1K-PNG.zip",
+                                    "fileName": "Ground013_1K-PNG.zip",
+                                    "size": 19128697,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_2K-PNG.zip",
+                                    "fileName": "Ground013_2K-PNG.zip",
+                                    "size": 70692228,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_4K-PNG.zip",
+                                    "fileName": "Ground013_4K-PNG.zip",
+                                    "size": 265423358,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Ground013_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Ground013_8K-PNG.zip",
+                                    "fileName": "Ground013_8K-PNG.zip",
+                                    "size": 512476288,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Color.jpg?62405&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Displacement.jpg?1874&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_NormalDX.jpg?63744&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Roughness.jpg?23524&ambientocclusion_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_AmbientOcclusion.jpg?97737",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Color.jpg?899,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Displacement.jpg?26951,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_NormalDX.jpg?14025,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_Roughness.jpg?35674,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Ground013/Ground013_SQ_AmbientOcclusion.jpg?14215&texture_name=Color,Displacement,Normal,Roughness,Ambient Occlusion",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "ambient-occlusion"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Ground013.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Ground013.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground013.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Ground013.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Ground013.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Ground013.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Ground013.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Ground013.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Ground013.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Ground013.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Ground013.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Ground013.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Ground013.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Ground013.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Ground013.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Ground013.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Ground013.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Ground013.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Ground013.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Ground013.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Ground013.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Ground013.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Ground013.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Ground013.webp"
+            }
+        }
+    ]
+}

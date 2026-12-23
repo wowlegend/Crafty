@@ -1,0 +1,583 @@
+{
+    "searchQuery": {
+        "forceSpecificAssetId": false,
+        "category": [],
+        "assetId": [],
+        "dataType": [
+            "Material"
+        ],
+        "creationMethod": null,
+        "queryString": "bone",
+        "sort": "Popular",
+        "createdUsingAssetId": null,
+        "basedOnAssetId": null,
+        "variationsOfAssetId": null,
+        "limit": 24,
+        "offset": 0
+    },
+    "numberOfResults": 3,
+    "currentPageHttp": "https://ambientcg.com/api/v2/full_json?type=material&q=bone&sort=popular&limit=24&include=statisticsData%2ClabelData%2CpreviewData%2CtechnicalData%2CfileData",
+    "foundAssets": [
+        {
+            "assetId": "Sign003",
+            "releaseDate": "2020-04-19 00:00:00",
+            "earlyReleaseDate": "2020-04-19 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 17550,
+            "downloadCountMonth": 2309,
+            "downloadCountWeek": 663,
+            "popularityScore": 2.113190006376125,
+            "tags": [
+                "3",
+                "black",
+                "bone",
+                "bones",
+                "danger",
+                "sign",
+                "skull",
+                "skulls",
+                "warning",
+                "yellow"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Sign 003",
+            "customDisplayName": "",
+            "description": "Design from <a href=\"https://pixabay.com/vectors/warnings-hazards-danger-symbols-28709/\">Pixabay</a> (CC0)",
+            "displayCategory": "Sign",
+            "shortLink": "https://ambientcg.com/a/Sign003",
+            "dimensionX": 25,
+            "dimensionY": 25,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_1K-JPG.zip",
+                                    "fileName": "Sign003_1K-JPG.zip",
+                                    "size": 3973423,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_2K-JPG.zip",
+                                    "fileName": "Sign003_2K-JPG.zip",
+                                    "size": 10234476,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_4K-JPG.zip",
+                                    "fileName": "Sign003_4K-JPG.zip",
+                                    "size": 31098475,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_8K-JPG.zip",
+                                    "fileName": "Sign003_8K-JPG.zip",
+                                    "size": 111661255,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_1K-PNG.zip",
+                                    "fileName": "Sign003_1K-PNG.zip",
+                                    "size": 8066527,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_2K-PNG.zip",
+                                    "fileName": "Sign003_2K-PNG.zip",
+                                    "size": 26676827,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_4K-PNG.zip",
+                                    "fileName": "Sign003_4K-PNG.zip",
+                                    "size": 96363404,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign003_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign003_8K-PNG.zip",
+                                    "fileName": "Sign003_8K-PNG.zip",
+                                    "size": 337407329,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Color.jpg?6070&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Displacement.jpg?4797&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_NormalDX.jpg?80210&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Roughness.jpg?2031&opacity_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Opacity.jpg?17019&metalness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Metalness.jpg?68820",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Color.jpg?5634,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Displacement.jpg?4246,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_NormalDX.jpg?98274,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Roughness.jpg?28630,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Opacity.jpg?47741,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign003/Sign003_SQ_Metalness.jpg?45675&texture_name=Color,Displacement,Normal,Roughness,Opacity,Metalness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "opacity",
+                "metalness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Sign003.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Sign003.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Sign003.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Sign003.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Sign003.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Sign003.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Sign003.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Sign003.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Sign003.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Sign003.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Sign003.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Sign003.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Sign003.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Sign003.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Sign003.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Sign003.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Sign003.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Sign003.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Sign003.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Sign003.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Sign003.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Sign003.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Sign003.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Sign003.webp"
+            }
+        },
+        {
+            "assetId": "Sign025",
+            "releaseDate": "2020-04-19 00:00:00",
+            "earlyReleaseDate": "2020-04-19 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 15232,
+            "downloadCountMonth": 2047,
+            "downloadCountWeek": 617,
+            "popularityScore": 1.9661601240524864,
+            "tags": [
+                "25",
+                "black",
+                "bone",
+                "bones",
+                "danger",
+                "orange",
+                "sign",
+                "skull",
+                "skulls",
+                "warning"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Sign 025",
+            "customDisplayName": "",
+            "description": "Design from <a href=\"https://pixabay.com/vectors/warnings-hazards-danger-symbols-28709/\">Pixabay</a> (CC0)",
+            "displayCategory": "Sign",
+            "shortLink": "https://ambientcg.com/a/Sign025",
+            "dimensionX": 25,
+            "dimensionY": 25,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_1K-JPG.zip",
+                                    "fileName": "Sign025_1K-JPG.zip",
+                                    "size": 3644047,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_2K-JPG.zip",
+                                    "fileName": "Sign025_2K-JPG.zip",
+                                    "size": 9482049,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_4K-JPG.zip",
+                                    "fileName": "Sign025_4K-JPG.zip",
+                                    "size": 28980591,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_8K-JPG.zip",
+                                    "fileName": "Sign025_8K-JPG.zip",
+                                    "size": 101616973,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_1K-PNG.zip",
+                                    "fileName": "Sign025_1K-PNG.zip",
+                                    "size": 7588979,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_2K-PNG.zip",
+                                    "fileName": "Sign025_2K-PNG.zip",
+                                    "size": 25386743,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_4K-PNG.zip",
+                                    "fileName": "Sign025_4K-PNG.zip",
+                                    "size": 92421518,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign025_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign025_8K-PNG.zip",
+                                    "fileName": "Sign025_8K-PNG.zip",
+                                    "size": 312126767,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Color.jpg?4971&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Displacement.jpg?83409&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_NormalDX.jpg?94213&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Roughness.jpg?73220&opacity_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Opacity.jpg?17404&metalness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Metalness.jpg?9995",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Color.jpg?93424,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Displacement.jpg?30522,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_NormalDX.jpg?97410,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Roughness.jpg?31582,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Opacity.jpg?38104,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign025/Sign025_SQ_Metalness.jpg?8401&texture_name=Color,Displacement,Normal,Roughness,Opacity,Metalness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "opacity",
+                "metalness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Sign025.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Sign025.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Sign025.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Sign025.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Sign025.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Sign025.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Sign025.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Sign025.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Sign025.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Sign025.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Sign025.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Sign025.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Sign025.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Sign025.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Sign025.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Sign025.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Sign025.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Sign025.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Sign025.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Sign025.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Sign025.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Sign025.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Sign025.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Sign025.webp"
+            }
+        },
+        {
+            "assetId": "Sign022",
+            "releaseDate": "2020-04-19 00:00:00",
+            "earlyReleaseDate": "2020-04-19 00:00:00",
+            "dataType": "Material",
+            "creationMethod": "PBRProcedural",
+            "category": null,
+            "downloadCount": 15165,
+            "downloadCountMonth": 2024,
+            "downloadCountWeek": 584,
+            "popularityScore": 1.9619103388429595,
+            "tags": [
+                "22",
+                "bone",
+                "bones",
+                "danger",
+                "red",
+                "sign",
+                "skull",
+                "skulls",
+                "warning",
+                "white"
+            ],
+            "dataTypeName": "Material",
+            "dataTypeDescription": "A photo texture with PBR maps.",
+            "creationMethodName": "Height field photogrammetry",
+            "creationMethodDescription": "Displacement generated using photogrammetry.",
+            "displayName": "Sign 022",
+            "customDisplayName": "",
+            "description": "Design from <a href=\"https://pixabay.com/vectors/warnings-hazards-danger-symbols-28709/\">Pixabay</a> (CC0)",
+            "displayCategory": "Sign",
+            "shortLink": "https://ambientcg.com/a/Sign022",
+            "dimensionX": 25,
+            "dimensionY": 25,
+            "dimensionZ": 0,
+            "createdUsing": [],
+            "basedOnThis": [],
+            "variations": [],
+            "nextVariationAssetId": null,
+            "previousVariationAssetId": null,
+            "nextAssetId": null,
+            "previousAssetId": null,
+            "downloadFolders": {
+                "default": {
+                    "title": "default",
+                    "downloadFiletypeCategories": {
+                        "zip": {
+                            "title": "zip",
+                            "downloads": [
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_1K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_1K-JPG.zip",
+                                    "fileName": "Sign022_1K-JPG.zip",
+                                    "size": 4422445,
+                                    "filetype": "zip",
+                                    "attribute": "1K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_2K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_2K-JPG.zip",
+                                    "fileName": "Sign022_2K-JPG.zip",
+                                    "size": 12446730,
+                                    "filetype": "zip",
+                                    "attribute": "2K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_4K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_4K-JPG.zip",
+                                    "fileName": "Sign022_4K-JPG.zip",
+                                    "size": 40867089,
+                                    "filetype": "zip",
+                                    "attribute": "4K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_8K-JPG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_8K-JPG.zip",
+                                    "fileName": "Sign022_8K-JPG.zip",
+                                    "size": 153822212,
+                                    "filetype": "zip",
+                                    "attribute": "8K-JPG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_1K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_1K-PNG.zip",
+                                    "fileName": "Sign022_1K-PNG.zip",
+                                    "size": 8520709,
+                                    "filetype": "zip",
+                                    "attribute": "1K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_2K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_2K-PNG.zip",
+                                    "fileName": "Sign022_2K-PNG.zip",
+                                    "size": 28947609,
+                                    "filetype": "zip",
+                                    "attribute": "2K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_4K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_4K-PNG.zip",
+                                    "fileName": "Sign022_4K-PNG.zip",
+                                    "size": 107023048,
+                                    "filetype": "zip",
+                                    "attribute": "4K-PNG",
+                                    "zipContent": []
+                                },
+                                {
+                                    "fullDownloadPath": "https://ambientcg.com/get?file=Sign022_8K-PNG.zip",
+                                    "downloadLink": "https://ambientcg.com/get?file=Sign022_8K-PNG.zip",
+                                    "fileName": "Sign022_8K-PNG.zip",
+                                    "size": 388855946,
+                                    "filetype": "zip",
+                                    "attribute": "8K-PNG",
+                                    "zipContent": []
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "previewLinks": [
+                {
+                    "url": "https://releases.pbr.one/main/material-shading.html#normal_type=directx&color_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Color.jpg?76627&displacement_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Displacement.jpg?27&normal_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_NormalDX.jpg?22688&roughness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Roughness.jpg?46811&opacity_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Opacity.jpg?4998&metalness_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Metalness.jpg?64833",
+                    "name": {
+                        "id": 4,
+                        "slug": "pbr-one-material-shading",
+                        "title": "3D Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                },
+                {
+                    "url": "https://releases.pbr.one/main/texture-tiling.html#texture_url=https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Color.jpg?41195,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Displacement.jpg?32814,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_NormalDX.jpg?50212,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Roughness.jpg?35433,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Opacity.jpg?35796,https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/Sign022/Sign022_SQ_Metalness.jpg?51117&texture_name=Color,Displacement,Normal,Roughness,Opacity,Metalness",
+                    "name": {
+                        "id": 3,
+                        "slug": "pbr-one-material-maps",
+                        "title": "Tiling Preview",
+                        "description": "description"
+                    },
+                    "displayName": "",
+                    "iconName": ""
+                }
+            ],
+            "previewType": "Default",
+            "maps": [
+                "color",
+                "displacement",
+                "normal",
+                "roughness",
+                "opacity",
+                "metalness"
+            ],
+            "hasUsd": false,
+            "previewImage": {
+                "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/Sign022.png",
+                "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/Sign022.png",
+                "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Sign022.png",
+                "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/Sign022.png",
+                "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/Sign022.png",
+                "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/Sign022.png",
+                "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/Sign022.jpg",
+                "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/Sign022.jpg",
+                "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/Sign022.jpg",
+                "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/Sign022.jpg",
+                "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/Sign022.jpg",
+                "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/Sign022.jpg",
+                "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/Sign022.jpg",
+                "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/Sign022.jpg",
+                "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/Sign022.jpg",
+                "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/Sign022.jpg",
+                "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/Sign022.jpg",
+                "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/Sign022.jpg",
+                "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/Sign022.webp",
+                "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/Sign022.webp",
+                "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/Sign022.webp",
+                "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/Sign022.webp",
+                "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/Sign022.webp",
+                "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/Sign022.webp"
+            }
+        }
+    ]
+}

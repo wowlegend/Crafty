@@ -1,0 +1,131 @@
+{
+ "files": [
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=bark",
+   "to": "acg/bark.json",
+   "sha256": "bbd58f389299e177d06b3bab24d9556c0f2430ff04de472035842f1270c77c03",
+   "bytes": 192009
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=bone",
+   "to": "acg/bone.json",
+   "sha256": "2e3bc0743c7ab9d3898f5dcac4542dde4987a1482378e080de5e0ae4f7dfccbf",
+   "bytes": 38342
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=brick",
+   "to": "acg/brick.json",
+   "sha256": "bb800ec22294f385d980555ea95c20f31819a48707b642d3661516f44519bd77",
+   "bytes": 306785
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=fabric",
+   "to": "acg/fabric.json",
+   "sha256": "52e9c88ca0f53a69438283186abab9a310e29481e37f65bc01e6377a05bffb8b",
+   "bytes": 292617
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=forest%20ground",
+   "to": "acg/forest-ground.json",
+   "sha256": "bf86c25c73854a8eeef9c2365b8e340bbc609689aa48690b281cf6ac03bf1c5b",
+   "bytes": 302172
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=fur",
+   "to": "acg/fur.json",
+   "sha256": "c6ff339639a96a16bff9a73216c1f28715a88a45ac9ac13178af71a13ac00291",
+   "bytes": 12984
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=gold",
+   "to": "acg/gold.json",
+   "sha256": "bd11bda127d5d92e6f934c0ac45cce2fb229c016769ff82e9fc33b8e2cae57d5",
+   "bytes": 124410
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=grass",
+   "to": "acg/grass.json",
+   "sha256": "89a586e450e063702be086ff285573fef0863727873ae0be0a0c9696466f7b4e",
+   "bytes": 183559
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=gravel",
+   "to": "acg/gravel.json",
+   "sha256": "5572db130be60f179ecc604e5bf5c27ecd4aecf08b7fa730d05469539f51d290",
+   "bytes": 308640
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=iron",
+   "to": "acg/iron.json",
+   "sha256": "e1729bdbc7db634cf453a7bc68c16063c4df3f4232a68b9a1666ffadfcfe2b55",
+   "bytes": 220475
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=leather",
+   "to": "acg/leather.json",
+   "sha256": "0a2eca4998e18eb1d09b221b1d414a677f2372b13645449afbcb9dbc00d173bd",
+   "bytes": 289934
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=moss",
+   "to": "acg/moss.json",
+   "sha256": "ab8879e1cb21d4a8a505b0898fde64852c62002d58d16a39eb6a7bcb582ea7d8",
+   "bytes": 298080
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=path",
+   "to": "acg/path.json",
+   "sha256": "5f7084e474e6a6d8380a23ba0131c07e01f3631da47dfe9ed633e2509d464fb3",
+   "bytes": 143957
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=planks",
+   "to": "acg/planks.json",
+   "sha256": "d4d81af58d759e8ad950f0d9f5667a5f1cc18bf286bd0bcb7fca2ea4ad10fcc6",
+   "bytes": 306893
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=rock",
+   "to": "acg/rock.json",
+   "sha256": "26b9c8aa53fc342c08c3341e90e954871de53f8fa6d716ba97b0d456af921db5",
+   "bytes": 297559
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=roof%20tiles",
+   "to": "acg/roof-tiles.json",
+   "sha256": "1e8806200117fc9b02d752d0ae90eb52425afdf0df9ab3909b8bf461c7bf3589",
+   "bytes": 236037
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=sand",
+   "to": "acg/sand.json",
+   "sha256": "b693f368dc7126c949728c9f1b91606aaa19d9e974ccddbaa6f0efd0e6fd5e1f",
+   "bytes": 303906
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=snow",
+   "to": "acg/snow.json",
+   "sha256": "e69dd7a7ff9a4138b0aa48c854612b18345581f5268691cccdf1b3513abb27b2",
+   "bytes": 292740
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=stone%20wall",
+   "to": "acg/stone-wall.json",
+   "sha256": "d6413e27f5e8e0246826daa712bcd9f22e9dcb4f066a147a117ac767e4fcb4e4",
+   "bytes": 303133
+  },
+  {
+   "url": "https://ambientcg.com/api/v2/full_json?type=Material&sort=Popular&limit=24&include=displayData,previewData,downloadData&q=wood%20beam",
+   "to": "acg/wood-beam.json",
+   "sha256": "174d392d17f76ac5a18587af0e0da126a6d72609f8c6ffab08fa5f756ded5ac9",
+   "bytes": 652
+  },
+  {
+   "url": "https://api.polyhaven.com/assets?t=textures",
+   "to": "ph.json",
+   "sha256": "362ee231c01ca73bf73affbe4f91272edd5547b910cee7ce25a96b6930c62e1e",
+   "bytes": 863132
+  }
+ ],
+ "failed": []
+}
