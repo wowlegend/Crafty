@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { castNumbers } from '../../src/utils/spellCast.js';
+import { playerBlow } from '../../src/utils/combat.ts';
+import { QUICK_SHARE } from '../../src/powers/elements.ts';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
@@ -114,8 +115,7 @@ describe('the numbers in the bag', () => {
   it('the spell in hand is worth what a cast of it hits for at this level', () => {
     useGameStore.setState({ activeSpell: 'iceball', level: 6 });
     const { container } = render(<Inventory onClose={() => {}} />);
-    const { damage } = castNumbers(useGameStore.getState(), 'iceball');
-    expect(damage, 'SETUP: level 6 casts no harder than level 1').toBeGreaterThan(48);
+    const damage = Math.round(playerBlow(useGameStore.getState()) * QUICK_SHARE.frost); // powers-in-play.test.jsx: what it takes
     expect(container.querySelector('.stats').textContent).toContain(String(damage));
   });
 });

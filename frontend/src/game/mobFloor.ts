@@ -101,6 +101,10 @@ export function floorUnderPoint(getFloor: Maybe<FloorAt>, getTop: Maybe<TopAt>, 
   return floor === Infinity && getTop ? getTop(x, z) : floor;
 }
 
+/** The floor where `steps` stand on the land (GameMethods.mission.stepsAt), for whoever is over them or can step up. */
+export const floorWithSteps = (land: number | null, steps: number | null, feet: number): number | null =>
+  (steps !== null && (steps === Infinity || (steps > (land ?? -Infinity) && steps - feet < 3)) ? steps : land);
+
 /** How deep the solid under a column's top must run for it to be GROUND a mob may spawn on, not an overhang. */
 export const SPAWN_SOLID_DEPTH = 4;
 
