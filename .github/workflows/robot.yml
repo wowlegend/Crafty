@@ -9,7 +9,7 @@ name: robot player
 # touched that leg's ground, or fix the leg when the game changed on purpose.
 on:
   push:
-    branches: [main, claude/test-rebuild-7uqgd9]
+    branches: [main]
     paths: ['frontend/**', '.github/workflows/robot.yml']
   pull_request:
     paths: ['frontend/src/**', 'frontend/tests/robot/**', '.github/workflows/robot.yml']
@@ -64,7 +64,7 @@ jobs:
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going --profile --pictures ${{ matrix.hands == 'keys' && 'all' || 'stops' }} ${LEGS:+--legs "$LEGS"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
+          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
           tail -n +1 -F --pid=$robot "$RUNNER_TEMP/log.txt" &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?
