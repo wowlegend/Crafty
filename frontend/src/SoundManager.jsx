@@ -336,7 +336,9 @@ export const useGameSounds = () => {
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
     playSwing: (heavy) => {
-      if (fightLine.hear) fightLine.hear.swing(weaponMoves(useGameStore.getState().equipment?.weapon).style, heavy ? 'charged' : 'light');
+      const moves = weaponMoves(useGameStore.getState().equipment?.weapon);
+      const landsIn = heavy ? moves.heavy.landMs : moves.landMs;
+      if (fightLine.hear) fightLine.hear.swing(moves.style, heavy ? 'charged' : 'light', null, landsIn || null);
       else playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14);
     },
     playHit: () => playSound('hit:flesh', 0.93 + Math.random() * 0.14),
