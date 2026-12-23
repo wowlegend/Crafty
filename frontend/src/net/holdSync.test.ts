@@ -6,6 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { worldNow } from '../game/worldClock.ts';
 import * as THREE from 'three';
 import { createHoldSync } from './holdSync.ts';
+import { setFriends } from './players.ts';
 import type { Message } from './messages.ts';
 import { net } from './role.ts';
 
@@ -25,18 +26,18 @@ it('what a monster takes up here is told to everyone once, and again only when i
   expect(out).toEqual([]);
   e.wetUntil = worldNow() + 14000;
   sync.step(false);
-  expect(out).toEqual([1, 2].map((to) => ({ to, msg: { t: 'holds', id: 7, h: [0, 0, 14000, 0, 0], z: 1, f: null } })));
+  expect(out).toEqual([1, 2].map((to) => ({ to, msg: { t: 'holds', id: 7, h: [0, 0, 14000, 0, 0, 0], z: 1, f: null } })));
   sync.step(false);
   sync.step(true);
   expect(out).toHaveLength(2);
   e.wetUntil = 0;
   sync.step(false);
-  expect(out.slice(2).map((m) => m.msg)).toEqual([1, 2].map(() => ({ t: 'holds', id: 7, h: [0, 0, 0, 0, 0], z: 1, f: null })));
+  expect(out.slice(2).map((m) => m.msg)).toEqual([1, 2].map(() => ({ t: 'holds', id: 7, h: [0, 0, 0, 0, 0, 0], z: 1, f: null })));
 });
 
 it('a friend\'s charge is on it here, passed on to the others and not told back; their fire wounds only on their screen', () => {
   const { sync, out } = side([1, 2]), e = husk(8);
-  sync.heard(1, { id: 8, h: [5000, 9000, 0, 0, 0], z: 2, f: null });
+  sync.heard(1, { id: 8, h: [5000, 9000, 0, 0, 0, 0], z: 2, f: null });
   expect([Math.round(e.chargedUntil! - worldNow()), e.stateSize, e.burnBy]).toEqual([9000, 2, 'friend']);
   expect(out.map((m) => m.to)).toEqual([2]);
   sync.step(true);
@@ -47,9 +48,9 @@ it('one that a friend lifts or throws is lifted and thrown by the browser that r
   const hung = vi.fn(), flung = vi.fn();
   GameMethods.powers = { hung, flung } as unknown as typeof GameMethods.powers;
   const { sync } = side([1]), mine = husk(9), theirs = husk(10, true);
-  for (const id of [9, 10]) sync.heard(1, { id, h: [0, 0, 0, 0, 2700], z: 1, f: null });
+  for (const id of [9, 10]) sync.heard(1, { id, h: [0, 0, 0, 0, 2700, 0], z: 1, f: null });
   expect(hung.mock.calls).toEqual([[mine, 2700]]);
-  for (const id of [9, 10]) sync.heard(1, { id, h: [0, 0, 0, 0, 0], z: 1, f: [1, 0, 9] });
+  for (const id of [9, 10]) sync.heard(1, { id, h: [0, 0, 0, 0, 0, 0], z: 1, f: [1, 0, 9] });
   expect(flung.mock.calls).toEqual([[mine, { x: 1, z: 0 }, 3]]);
   expect(theirs.liftedUntil).toBe(0);
 });
@@ -59,14 +60,22 @@ it('a throw from here says which way', () => {
   e.liftedUntil = worldNow() + 2000;
   sync.step(false);
   net.throws!(e, { x: 0, z: -1 }, 2);
-  expect(out.at(-1)!.msg).toMatchObject({ h: [0, 0, 0, 0, 0], f: [0, -1, 2] });
+  expect(out.at(-1)!.msg).toMatchObject({ h: [0, 0, 0, 0, 0, 0], f: [0, -1, 2] });
   sync.stop();
   expect(net.throws).toBeNull();
 });
 
 it('words that are not a holding change nothing', () => {
   const { sync, out } = side([1, 2]), e = husk(12);
-  for (const bad of [{ id: 12 }, { id: 12, h: [1, 2] }, { id: 12, h: ['x', 0, 0, 0, 0] }, { id: 12, h: [-1, 0, 0, 0, 0] }, { id: 999, h: [1, 0, 0, 0, 0] }]) sync.heard(1, bad);
+  for (const bad of [{ id: 12 }, { id: 12, h: [1, 2] }, { id: 12, h: ['x', 0, 0, 0, 0, 0] }, { id: 12, h: [-1, 0, 0, 0, 0, 0] }, { id: 999, h: [1, 0, 0, 0, 0, 0] }]) sync.heard(1, bad);
   expect(e.burnUntil ?? 0).toBe(0);
   expect(out).toEqual([]);
+});
+
+it("a friend's decoy stands where they stood, for whoever runs the monster", () => {
+  const { sync } = side([2]), e = husk(20);
+  setFriends([{ id: 1, self: false, alive: true, x: 7, y: 11, z: 3 }]);
+  sync.heard(1, { id: 20, h: [0, 0, 0, 0, 0, 1500], z: 1, f: null });
+  expect(e.lureAt).toEqual({ x: 7, y: 11, z: 3 });
+  setFriends([]);
 });
