@@ -197,6 +197,8 @@ interface Filled {
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
   missionShot: import('../missions/shot.ts').MissionShot | null;
+  /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
+  coach: string | null;
   /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
   havens: readonly { x: number; y: number; z: number }[];
   riftPowers: RiftPowers | null;
