@@ -27,6 +27,8 @@ export function pickVoice(bank, name, random = Math.random) {
   if (own) return { buffer: own, rate: 1 };
   const base = name.split(':')[0];
   if (base === name) return null;
+  const cry = base === 'death' && pickVoice({ hurt: bank?.[`hurt:${name.slice(6)}`] }, 'hurt', random); // no last breath of its own: its cry, lower
+  if (cry) return { ...cry, rate: 0.8 };
   const synth = SYNTH_BASE[base] ?? base;
   const fallback = pickVoice(bank, synth, random);
   return fallback && { buffer: fallback.buffer, rate: SYNTH_RATE[name] ?? (base === 'land' ? 0.85 : 1) };

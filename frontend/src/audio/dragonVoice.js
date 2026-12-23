@@ -16,7 +16,7 @@ const LANDED = { bite: ['attack', 0.75], diveBomb: ['slam', 0.8], tailSweep: ['s
 export function dragonVoice({ type, move }) {
   if (type === 'windup') return WINDUP[move] ?? null;
   if (type === 'release') return ['dragonBreath', 1];
-  if (type === 'fall') return ['hurt:dragon', 0.8];
+  if (type === 'fall') return ['death:dragon', 1.3];
   if (type === 'launch') return ['ignite', 0.7];
   if (type === 'strike' || type === 'whiff') return LANDED[move] ?? null;
   return null;

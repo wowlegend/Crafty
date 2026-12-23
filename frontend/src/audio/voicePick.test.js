@@ -33,9 +33,15 @@ describe('the recorded bank answers for what the game asks', () => {
   });
   it('every mob in its own voice: seeing you, hurt, falling', () => {
     for (const [type, { passive }] of Object.entries(MOB_TYPES)) {
-      if (!passive) { has(noticeVoice(type)); has(`death:${type}`); }
+      if (!passive) has(noticeVoice(type));
       has(`hurt:${type}`);
     }
+    const bank = Object.fromEntries(Object.keys(manifest.voices).map((name) => [name, { takes: [name] }]));
+    const last = (type) => pickVoice(bank, painVoice({ type, health: 0 }, 0));
+    for (const type of Object.keys(MOB_TYPES)) expect(last(type), `${type} falls without a sound`).toBeTruthy();
+    expect(last('zombie')).toEqual({ buffer: 'death:zombie', rate: 1 });
+    expect(last('villager'), 'a settler has no last breath of its own').toEqual({ buffer: 'hurt:villager', rate: 0.8 });
+    expect(last('mothling'), 'a creature with no voice is silent').toBeNull();
     const mob = { type: 'zombie', health: 50 };
     expect([painVoice(mob, 0), painVoice(mob, 300), painVoice(mob, 600)]).toEqual(['hurt:zombie', null, 'hurt:zombie']);
     expect(painVoice({ ...mob, health: 0 }, 610)).toBe('death:zombie');
