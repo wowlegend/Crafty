@@ -11,7 +11,8 @@
 // Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
 // world's seed through worldNoise.ts.
 
-import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.ts';
+import { HEARTH_Y, HEARTH_BLEND, outpostDistance, ringAhead, RING_BLEND } from './homeAnchor.ts';
+import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade } from './landmarkGrade.js';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
@@ -153,13 +154,16 @@ export const FOOTHILL_AMP = 18;
  * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
  * smooth surface (its ground + 0.5) meets their stone tops flush; out from them the ground eases to the land's own height
  * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
- * and more over smooth land beside them, a wall to a marcher (game/localPath.ts STEP_UP).
+ * and more over smooth land beside them, a wall to a marcher (game/localPath.ts STEP_UP). The great ring's ground is level
+ * too: `ring` is where it stands, or null for the land without it.
  */
-export function hearthGrade(land: number, worldX: number, worldZ: number) {
-  const d = outpostDistance(worldX, worldZ);
-  if (d >= HEARTH_BLEND) return land;
-  const pad = HEARTH_Y + 0.5;
-  return pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
+export function hearthGrade(land: number, worldX: number, worldZ: number, ring: Readonly<{ x: number; y: number; z: number }> | null = HOME_RING) {
+  const ahead = ring !== null && ringAhead(ring.x, ring.z);
+  const d = outpostDistance(worldX, worldZ, ahead ? ring : null), pad = HEARTH_Y + 0.5;
+  const y = d >= HEARTH_BLEND ? land : pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
+  if (ring === null || ahead) return y;
+  const out = Math.hypot(worldX + 0.5 - ring.x, worldZ + 0.5 - ring.z) - HOME_RING.level, level = ring.y - RING_AHEAD.over;
+  return out >= RING_BLEND ? y : level + (y - level) * smooth01(0, RING_BLEND, Math.max(0, out));
 }
 
 /** The relief the wild lands add to a column: 0 wherever wildness is 0, so the home valley's heights are untouched. */

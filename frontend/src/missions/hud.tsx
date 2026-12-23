@@ -39,7 +39,7 @@ export function MissionCard() {
     <>
       <RiftFlash />
       <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
-        {shown.over && <small>{t(shown.over)}</small>}
+        {shown.over && <small>{t(shown.over, shown.vars)}</small>}
         <h3>{t(shown.title ?? shown.id, shown.vars)}</h3>
         <p>{t(shown.text ?? `${shown.id}.text`, shown.vars)}</p>
       </div>
