@@ -23,8 +23,8 @@ export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {
   // Coming in and going out
-  /** The friend's: what it speaks. */
-  hello: { v: number };
+  /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
+  hello: { v: number; g: string };
   welcome: { v: number; id: PlayerId; colour: number; players: ({ id: PlayerId } & Card)[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number };
   no: { why: 'version' | 'full' };
   /** Their world stands and they are in it. */

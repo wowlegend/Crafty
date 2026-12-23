@@ -5,7 +5,7 @@ import { HOTBAR_BLOCKS } from './world/Blocks';
 // REQUIRES InputManager to import it, so the centralized active gate stays declared at this seam
 // (Components.jsx remains the authoritative writer). Deleting it pleases the linter and breaks the gate.
 // oxlint-disable-next-line no-unused-vars
-import { getInput, setActive } from './input/inputState';
+import { getInput, setActive, digitsTaken } from './input/inputState';
 import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.js';
 import { isInputLive } from './input/inputLive.js';
 import { talk } from './input/talk.js';
@@ -120,7 +120,7 @@ export function useInputManager(gameState, gameSystems) {
         }
       }
 
-      if (live) {
+      if (live && !digitsTaken()) {
         if (event.code === 'Digit1') state.setActiveSpell('fireball');
         if (event.code === 'Digit2') state.setActiveSpell('iceball');
         if (event.code === 'Digit3') state.setActiveSpell('lightning');
