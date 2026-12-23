@@ -15,3 +15,5 @@ player met. 36 duels take about 40 seconds on a four-core cloud machine, six nig
 - **What it does not say.** Whether it is fun. The bot knows where everything is and never reads or looks about, so its
   times are the least a player needs, and its deaths are fewer.
 - **No test of its own.** Its numbers are its check; nothing a player sees depends on it.
+- **Our Vite servers pass `--bypass-lock`** (`scripts/visual/_serve.mjs`). Vite 8.4 allows one server a project and checks
+  by PID; a server killed in a container stays a zombie that still answers, so every second run failed to start.
