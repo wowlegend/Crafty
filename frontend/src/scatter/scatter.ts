@@ -30,6 +30,8 @@ const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / 
 const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Vector3();
 const FIRE = [1.3, 0.36, 0.05], SPRAY = [0.8, 0.92, 0.97], SMOKE = [0.2, 0.18, 0.17], JADE: Tint = [0.12, 1.25, 0.6], PALE_JADE: Tint = [0.9, 1.7, 1.3], SOOT: [number, number, number] = [0, 0, 0];
+/** Dust in the air is paler than what it came off. */
+const dusty = (colour: THREE.ColorRepresentation) => { _c.set(colour); const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; return [_c.r + (l - _c.r) * 0.35, _c.g + (l - _c.g) * 0.35, _c.b + (l - _c.b) * 0.35]; };
 const _hot: [number, number, number] = [0, 0, 0], _cold: [number, number, number] = [0, 0, 0];
 
 export class Scatter {
@@ -116,8 +118,7 @@ export class Scatter {
   /** Dust rolling out over the ground from (x, y, z): `size` 0.2 under a running foot, 1 under a crate. */
   dust(x: number, y: number, z: number, colour: THREE.ColorRepresentation, size: number, many: number, thick = 0.42, from = size * 0.3) {
     const R = this.random, turn = R() * TAU, n = Math.ceil(many * this.much);
-    _c.set(colour);
-    const c = [_c.r, _c.g, _c.b];
+    const c = dusty(colour);
     for (let i = 0; i < n; i++) {
       const a = turn + (i / n) * TAU + R() * 0.5, v = size * (2.1 + R() * 1.7), s = size * (0.34 + R() * 0.24);
       this.bit(PUFF, x + Math.cos(a) * from, y + s * 0.6, z + Math.sin(a) * from, Math.cos(a) * v, 0.25 + R() * 0.5 * size, Math.sin(a) * v, 0.55 + size * 0.35 + R() * 0.3, s, 4.2, -0.15, c, thick);
@@ -143,8 +144,7 @@ export class Scatter {
   breakUp(block: number, colour: string, x: number, y: number, z: number, share = 1) {
     const s = stuffOf(block, colour), R = this.random;
     this.chips.burst(s, x + 0.5, y + 0.5, z + 0.5, Math.max(3, Math.round(s.pieces * share)));
-    _c.set(s.dust);
-    const c = [_c.r, _c.g, _c.b], n = Math.ceil(s.puffs * share * this.much);
+    const c = dusty(s.dust), n = Math.ceil(s.puffs * share * this.much);
     for (let i = 0; i < n; i++) this.bit(PUFF, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, z + 0.2 + R() * 0.6, (R() - 0.5) * 3.4, 0.3 + R() * 0.8, (R() - 0.5) * 3.4, 0.8 + R() * 0.5, 0.24 + R() * 0.18, 2.6, -0.1, c, 0.5);
     if (!s.gleam) return;
     _c.set(s.gleam);
