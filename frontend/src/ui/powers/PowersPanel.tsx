@@ -28,7 +28,7 @@ export function PowersPanel({ onClose }: { onClose: () => void }) {
   return (
     <>
       <HeartPage key={offer ? 'choosing' : 'page'} view={view} acts={{ wear: (p, r) => act.wearRune?.(p, r), wake: (h) => act.wearHeart?.(h) }} onClose={onClose} />
-      {offer && <RuneChoice key={offer.join()} offer={offer} owned={book.owned} onTake={(r) => act.takeRune?.(r)} />}
+      {offer && <RuneChoice key={offer.join()} offer={offer} owned={book.owned} onTake={(r) => act.takeRune?.(r)} onLater={onClose} />}
     </>
   );
 }

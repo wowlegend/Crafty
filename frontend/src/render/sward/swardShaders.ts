@@ -1,0 +1,162 @@
+import { WIND_DIR } from '../wind.ts';
+import { COVER_SIZE } from '../coverMap.ts';
+import { BEND_SLOTS } from '../../game/grassBend.ts';
+import { WAKE } from '../grassPatch.ts';
+
+/** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
+ *  field of wider tufts further apart. */
+export const CELL = 0.36, FAR_CELL = 0.9, SIDE = 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;
+/** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
+export const WORDS = 25, GROUP = 256, ROOM = 1 << 17, MOST = 12288;
+/** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
+export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
+export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
+export const TUFTS = 14;
+const BODIES = BEND_SLOTS + WAKE;
+
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4;
+export const FRAME = /* wgsl */ `
+struct Frame {
+  viewProj: mat4x4f,
+  eye: vec4f,                 // w: points a metre covers a metre off
+  planes: array<vec4f, 4>,
+  how: vec4f,                 // least points across a blade, where the field ends, the wind's time, how strong it blows
+  size: vec4f,                // the picture's, and where the far field ends
+  grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
+  wine: vec4f,                // what a red moon's night leaves of the leaves' colour
+  bodies: array<vec4f, ${BODIES}>,
+};
+@group(0) @binding(0) var<uniform> F: Frame;
+struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32 };
+`;
+export const HASH = /* wgsl */ `
+fn dice(p: vec3u) -> vec4f { var v = vec4u(p, p.x ^ (p.y << 7u)) * 1664525u + 1013904223u; v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; v ^= v >> vec4u(16u); v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; return vec4f(v & vec4u(65535u)) / 65536.; }
+`;
+/** render/windNode.ts, the same sums. */
+export const WIND = /* wgsl */ `
+fn windAt(xz: vec2f) -> vec3f {
+  let dir = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); let along = dot(xz, dir); let across = dot(xz, vec2f(-dir.y, dir.x)); let t = F.how.z;
+  let front = sin(along * .21 - t * 1.7 + sin(across * .09 + t * .23) * 1.6); let lull = sin(along * .031 - t * .31 + across * .017); let gust = smoothstep(-.7, 1., front * .7 + lull * .5); let turn = sin(across * .05 + t * .4) * .35;
+  return vec3f(dir.x - dir.y * turn, dir.y + dir.x * turn, mix(.25, 1., gust) * F.how.w);
+}
+`;
+
+/** Which tufts stand in sight, and how many of each one's blades. */
+export const CHOOSE = FRAME + HASH + WIND + /* wgsl */ `
+struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Tuft> };
+@group(0) @binding(1) var<storage, read_write> near: Near;
+@group(0) @binding(2) var<storage, read> tufts: array<u32>;
+@group(0) @binding(3) var heights: texture_2d<f32>;
+@group(0) @binding(4) var shapes: texture_2d<f32>;
+@group(0) @binding(5) var tips: texture_2d<f32>;
+@group(0) @binding(6) var roots: texture_2d<f32>;
+@group(0) @binding(7) var smooth_: sampler;
+fn high(c: vec2i) -> f32 { return textureLoad(heights, c & vec2i(${COVER_SIZE - 1}), 0).r; }
+fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f = fract(p); return mix(mix(high(c), high(c + vec2i(1, 0)), f.x), mix(high(c + vec2i(0, 1)), high(c + vec2i(1, 1)), f.x), f.y); }
+@compute @workgroup_size(8, 8, 3) fn choose(@builtin(global_invocation_id) g: vec3u) {
+  let far = g.z == 2u; let apart = select(${CELL}, ${FAR_CELL.toFixed(1)}, far); let slot = vec2i(g.xy); let lo = select(F.grid.xy, vec2i(floor(F.eye.xz / ${FAR_CELL.toFixed(1)})) - ${SIDE / 2}, far); let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * apart;
+  let away = length(xz - F.eye.xz); let end = select(F.how.y, F.size.z, far); if (away > end || (far && away < F.how.y * .68) || (g.z == 1u && away > F.how.y * .55)) { return; }
+  let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
+  // where the ground is dry or cold whole tufts are missing
+  if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
+  // the field sinks at its end into the plainer grass beyond
+  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); if (tall < .02) { return; } }
+  var kind = u32(e.z * 3.999); if (tall > .42) { kind = 8u + u32(e.z * 2.999); } else if (tall > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && tall > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
+  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let up = clamp(tall / own, .35, 2.2); let wide = clamp(mix(up, 1.25, .55), .8, 1.7) * select(1., 2.5, far); let y = groundAt(xz); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
+  for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
+  let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
+  let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;
+  var pressed = 0u; for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; if (length(at.xz - b.xz) < 1.5 + wide && b.w > 0.) { pressed = 1u; } } let gust = windAt(at.xz);
+  let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z));
+}
+`;
+
+export const BLADES = /* wgsl */ `
+struct Now { n: u32, a: u32, b: u32, c: u32, at: array<Tuft> };
+`;
+/** What is drawn piece by piece: tufts of blades, twigs of leaves. `words` of bits each holds, `most` of them in sight, `room` pieces a level of detail,
+ *  `shift` bits for which piece of its bunch one is. */
+export interface Kind { words: number; most: number; room: number; slots: number; shift: number; lods: readonly (readonly [number, number, number])[] }
+export const GRASS: Kind = { words: WORDS, most: MOST, room: ROOM, slots: SLOTS, shift: 10, lods: LODS };
+/** Of those, the pieces that could be seen in the last few pictures, and an eighth of the rest in turn, to find what has come into sight. */
+export const expandShader = ({ words: WORDS, most: MOST, room: ROOM, shift, lods: LODS }: Kind) => FRAME + BLADES + /* wgsl */ `
+@group(0) @binding(1) var<storage, read_write> near: Now;
+@group(0) @binding(2) var<storage, read_write> bitsNow: array<atomic<u32>>;
+@group(0) @binding(3) var<storage, read> bitsPast: array<u32>;
+@group(0) @binding(4) var<storage, read_write> last: array<u32>;
+@group(0) @binding(5) var<storage, read_write> list: array<u32>;
+@group(0) @binding(6) var<storage, read_write> counts: array<atomic<u32>, ${LODS.length}>;
+@group(0) @binding(7) var<storage, read_write> args: array<u32>;
+const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r, a)}u`).join(', ')});
+@compute @workgroup_size(1) fn count() { args[0] = min(near.n, ${MOST - 1}u); args[1] = 1u; args[2] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
+@compute @workgroup_size(${WORDS}) fn expand(@builtin(workgroup_id) g: vec3u, @builtin(local_invocation_index) w: u32) {
+  let me = near.at[g.x]; let k = me.own * ${WORDS}u + w; let first = w * 32u; let most = u32(ceil(me.many)); if (first >= most) { return; } let frame = u32(F.grid.z);
+  var mask = select((1u << ((most - first) & 31u)) - 1u, 0xffffffffu, most - first >= 32u); let known = frame - last[me.own] < 16u;
+  if (known && F.grid.w == 0) { mask &= atomicLoad(&bitsNow[k]) | bitsPast[k] | (0x01010101u << ((frame + me.own + w * 3u) & 7u)); }
+  let n = countOneBits(mask); if (n == 0u) { return; } var at = atomicAdd(&counts[me.lod], n); let lane = me.lod * ${ROOM}u;
+  for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g.x << ${shift}u) | (first + firstTrailingBit(mask)); } at++; }
+}
+@compute @workgroup_size(1) fn finish() {
+  for (var i = 0u; i < min(near.n, ${MOST - 1}u); i++) { last[near.at[i].own] = u32(F.grid.z); }
+  for (var i = 0u; i < ${LODS.length}u; i++) { let n = min(atomicLoad(&counts[i]), ${ROOM}u); let o = 4u + i * 5u; args[o] = ${GROUP}u * TRIS[i] * 3u; args[o + 1u] = (n + ${GROUP - 1}u) / ${GROUP}u; args[o + 2u] = 0u; args[o + 3u] = 0u; args[o + 4u] = 0u; }
+}
+`;
+
+/** What the last picture showed of either kind: one point in eight, the others in the seven pictures after. What stood behind a hill or a wall was not seen. */
+export const markShader = (a: Kind, b: Kind) => FRAME + BLADES + /* wgsl */ `
+@group(0) @binding(1) var<storage, read> near0: Now;
+@group(0) @binding(2) var<storage, read_write> bits0: array<atomic<u32>>;
+@group(0) @binding(3) var<storage, read> near1: Now;
+@group(0) @binding(4) var<storage, read_write> bits1: array<atomic<u32>>;
+@group(1) @binding(0) var ids: texture_2d<u32>;
+@group(1) @binding(1) var ours: texture_depth_2d;
+@group(1) @binding(2) var worlds: texture_depth_2d;
+const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u(3u, 0u), vec2u(1u, 0u), vec2u(3u, 1u), vec2u(0u, 1u), vec2u(2u, 0u));
+@compute @workgroup_size(8, 8) fn mark(@builtin(global_invocation_id) g: vec3u) {
+  let at = g.xy * vec2u(4u, 2u) + TURNS[(u32(F.grid.z) + g.y * 3u) & 7u]; let size = textureDimensions(ids); if (at.x >= size.x || at.y >= size.y) { return; } let told = textureLoad(ids, at, 0).r; if (told == 0u) { return; }
+  if (all(textureDimensions(worlds) == size) && textureLoad(worlds, at, 0) < textureLoad(ours, at, 0) - 1e-6) { return; }
+  let i = (told & 0x7fffffffu) - 1u;
+  if ((told >> 31u) == 0u) { let k = i & ${(1 << a.shift) - 1}u; let w = near0.at[i >> ${a.shift}u].own * ${a.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits0[w]) & bit) == 0u) { atomicOr(&bits0[w], bit); } }
+  else { let k = i & ${(1 << b.shift) - 1}u; let w = near1.at[i >> ${b.shift}u].own * ${b.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits1[w]) & bit) == 0u) { atomicOr(&bits1[w], bit); } }
+}
+`;
+
+const rowsOf = (rows: number) => Array.from({ length: rows + 1 }, (_, i) => i / rows).map((t) => `vec4f(${[t ** 1.7, t ** 3.2, 1.7 * Math.max(t, 0.001) ** 0.7, 3.2 * Math.max(t, 0.001) ** 2.2].map((v) => v.toFixed(5)).join(', ')})`).join(', ');
+/** One level's blades, each as it grew in its tuft: bent, twisted, folded near the eye. What is known of each point is kept for the light (swardMaterial.ts). */
+export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod]; return FRAME + BLADES + /* wgsl */ `
+@group(0) @binding(1) var<storage, read> near: Now;
+@group(0) @binding(2) var<storage, read> tufts: array<u32>;
+@group(0) @binding(3) var<storage, read> list: array<u32>;
+@group(0) @binding(4) var<storage, read> counts: array<u32>;
+const ROW = array<vec4f, ${rows + 1}>(${rowsOf(rows)});
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32 };
+fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u);
+/** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. */
+const JUNE = vec3f(.25, .43, .047);
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
+  let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${ROOM}u)) { return NONE; } let entry = list[${lod * ROOM}u + which]; let me = near.at[entry >> 10u]; let k = entry & 1023u; let v = vi % per; let tip = v == per - 1u;
+  let head = (me.kind & 255u) * 4u; let count = f32(tufts[head + 1u]); let o = ${TUFTS * 4}u + (tufts[head] + k) * 7u;
+  let rt = unpack2x16snorm(tufts[o]); let hw = unpack2x16float(tufts[o + 1u]); let f = unpack4x8unorm(tufts[o + 2u]); let g = unpack4x8unorm(tufts[o + 3u]);
+  let h = hw.x * me.high; let az = f.x * 6.2584; let tw = f.y * 6.2584; let cs = unpack2x16snorm(me.turn); let lean = f.z * 2.; let droop = f.w; let fold = ${across === 3 ? 'g.x' : '0.'}; let taper = g.y * 4.;
+  let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let ha = vec2f(cos(az), -sin(az)); let sa = vec2f(-sin(az + tw), -cos(az + tw)); let H = vec3f(ha.x * cs.x + ha.y * cs.y, 0., ha.y * cs.x - ha.x * cs.y); let S = vec3f(sa.x * cs.x + sa.y * cs.y, 0., sa.y * cs.x - sa.x * cs.y); let q = ROW[select(row, ${rows}u, tip)];
+  let x = lean * h * q.x; let y = h * (t - droop * q.y); let T = normalize(H * lean * h * q.z + vec3f(0., h * (1. - droop * q.w), 0.)); var N = normalize(cross(S, T)); let left = clamp(me.many - f32(k), 0., 1.);
+  let foot = vec2f(rt.x * cs.x + rt.y * cs.y, rt.y * cs.x - rt.x * cs.y) * me.scale;
+  let off_ = distance(me.at + vec3f(foot.x, y, foot.y) + H * x, F.eye.xyz); let w = smoothstep(.35, .75, off_) * max(select(.75, 0., tip) * off_ / F.eye.w, hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.)) * left; let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+  var P = me.at + vec3f(foot.x, -dot(foot, me.tilt) - .012, foot.y) + H * x + vec3f(0., y, 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
+  // the wind lays it over, and so does whoever walks through it
+  let wind = unpack2x16float(me.wind); let own = g.z; let flutter = sin(F.how.z * 5.5 + own * 31. - dot(me.at.xz, wind) * 1.4); var push = wind * .56 + vec2f(-wind.y, wind.x) * flutter * .12;
+  if ((me.kind >> 8u) != 0u) { for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; let off = P.xz - b.xz; let far = length(off); let p = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - me.at.y))) * b.w; push += off / max(far, .05) * p * p * 2.4; } }
+  // it bends as a blade does, in an arc that keeps its length
+  let up = max(y, 0.); let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; P += vec3f(dir.x * arc.x, arc.y - up, dir.y * arc.x);
+  let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
+  var c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
+  let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
+  c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
+  let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
+  return V(F.viewProj * vec4f(P, 1.), normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * ground.w), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u);
+}
+struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32 };
+fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
+@fragment fn told(i: V) -> Told { return Told(i.col, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id); }
+`; };

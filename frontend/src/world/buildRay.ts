@@ -13,7 +13,7 @@
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
 import { LAND_ONLY } from './structureColliders.ts';
-import { carrierOf } from '../game/movingGround.ts';
+import { movesAbout } from '../game/movingGround.ts';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
@@ -97,7 +97,7 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
 
   // EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris (world/BlockParticleSystem.jsx).
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
-  if (!hit || carrierOf(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
+  if (!hit || movesAbout(hit.collider)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
   const toi = hit.timeOfImpact;
