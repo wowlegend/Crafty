@@ -7,7 +7,7 @@
 // noise drifts over it, so no tile is ever seen.
 //
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
-// faces. At med: rock 2 a side, and the second surface brings its colour alone.
+// faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
 import {
   If, abs, array, clamp, dot, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
@@ -199,15 +199,21 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const grit = select(earth.greaterThan(0.5), float(LAYER.dirt), float(LAYER.crag)).toVar();
     const rel = vec3(0).toVar(), bent = vec3(0).toVar(), r = float(0).toVar(), o = float(0).toVar(), h = float(0).toVar();
     const close = float(1).sub(smoothstep(22, 46, far)).toVar();
+    // The grain bends with the slow noise, so its tile never lines up with itself.
+    const warp = vec2(broad.r, broad.a).mul(0.55).toVar();
     const face = (on: N, uv: N, ux: N, uy: N, toWorld: (s: N) => N) => If(on.greaterThan(0), () => {
       const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
       If(fine.greaterThan(0.5).or(close.lessThan(0.99)), () => {
         const m = cliffMacro(uv, ux, uy);
         mrel.assign(mix(m.c.rgb.mul(4), vec3(1), earth.mul(0.8))); mlean.assign(m.d.xy.mul(2).sub(1).mul(float(1).sub(earth.mul(0.7)))); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
+      }).Else(() => {
+        const at = vec2(uv.x, uv.y.negate()).mul(MACRO), flip = vec2(MACRO, -MACRO);
+        const m = colours.sample(at).depth(LAYER.cliff).grad(ux.mul(flip), uy.mul(flip)).toVar();
+        mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
       });
       If(close.greaterThan(0.01), () => {
         const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
-        const s = read(f(uv).add(0.31), f(ux), f(uy), grit);
+        const s = read(f(uv).add(warp), f(ux), f(uy), grit);
         mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
         mlean.addAssign(s.d.xy.mul(2).sub(1).mul(close));
         mrough.assign(mix(mrough, s.d.z, close.mul(0.6))); mao.mulAssign(mix(float(1), s.d.w, close)); mh.assign(mix(mh, s.c.w, close.mul(0.6)));

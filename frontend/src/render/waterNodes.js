@@ -1,5 +1,5 @@
 import {
-  Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, luminance, positionWorld,
+  Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, luminance,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
