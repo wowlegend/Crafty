@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
+  toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -339,10 +339,6 @@ export function makeNodePostUniforms() {
   };
 }
 
-const TRY = new URLSearchParams(globalThis.location?.search ?? '').get('tone');
-const pickTone = (c) => (TRY === 'agx' ? toneMapping(THREE.AgXToneMapping, float(1.27), c).rgb
-  : TRY === 'aces' ? toneMapping(THREE.ACESFilmicToneMapping, float(1), c).rgb : TRY === 'neutral' ? toneMapping(THREE.NeutralToneMapping, float(1), c).rgb : toneCurveNode(c));
-
 /** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
  *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. With `temporal`, the frame is
  *  anti-aliased and upscaled over time (three's TAAU: a jittered camera, the world's velocity and depth, a clamped
@@ -391,7 +387,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
-  const mapped = pickTone((resolved ? composed : smaa(composed)).rgb.mul(toneMappingExposure));
+  const mapped = toneCurveNode((resolved ? composed : smaa(composed)).rgb.mul(toneMappingExposure));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
 }

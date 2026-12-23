@@ -13,10 +13,10 @@ const TO_WHITE = 0.06;
 const BURN = 0.7;
 
 /**
- * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, its hue kept and its colour let go
- * a little as it nears white. Picked by eye against AgX (its greens went to olive and its sky to milk), ACES (its shade
- * went black and its skin orange) and Khronos Neutral, whose toe takes away up to 0.04 of a dark colour: that is most of
- * the light there is in open shade, and it was why the shade in this game was black.
+ * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, most of its hue kept and its colour
+ * let go a little as it nears white. Picked by eye on one noon frame of the Hearth: AgX drew the sky and the grass as milk,
+ * ACES paled the sky and the leaves but had the best fire, and Khronos Neutral kept the colours, turned fire pink and took
+ * up to 0.04 off every dark colour, which is most of what open shade holds.
  */
 export const toneCurveNode: N = Fn(([color]: [N]) => {
   const c: N = max(color, 0).toVar();
@@ -24,7 +24,8 @@ export const toneCurveNode: N = Fn(([color]: [N]) => {
   const room = 1 - SHOULDER;
   const bent = select(peak.greaterThan(SHOULDER), float(1).sub(exp(peak.sub(SHOULDER).div(-room)).mul(room)), peak).toVar();
   const held = c.mul(bent.div(max(peak, 1e-5)));
-  const own = select(c.greaterThan(SHOULDER), vec3(1).sub(exp(c.sub(SHOULDER).div(-room)).mul(room)), c);
+  const hot = c.add(vec3(0, 0.16, 0.02).mul(max(c.r.sub(1), 0))).toVar();
+  const own = select(hot.greaterThan(SHOULDER), vec3(1).sub(exp(hot.sub(SHOULDER).div(-room)).mul(room)), hot);
   const white = float(1).sub(float(1).div(peak.sub(bent).mul(TO_WHITE).add(1)));
   return mix(mix(held, own, BURN), vec3(bent), white);
 });
