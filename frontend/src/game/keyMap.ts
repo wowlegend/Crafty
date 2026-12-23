@@ -14,6 +14,7 @@
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
 // `labelKey` is what the controls panel shows, through t(); `label` is the English the gates and the source read.
 import type { Line } from '../i18n/i18n.ts';
+import type { TalentId } from './talentTree.ts';
 
 export type KeyGroup = 'Move' | 'Combat' | 'Aspects' | 'Panels';
 export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
@@ -25,7 +26,7 @@ export interface KeyRow {
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook';
   readonly verb?: AspectVerb;
-  readonly talent?: string;
+  readonly talent?: TalentId;
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }

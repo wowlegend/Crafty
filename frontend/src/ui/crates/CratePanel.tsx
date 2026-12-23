@@ -123,7 +123,7 @@ function Reveal({ won }: { won: Won }) {
   const { weapon, isNew, copies } = won;
   const step = RARITY_ORDER.indexOf(weapon.rarity);
   const giant = giantOf(weapon.name);
-  const hasGiant = useGameStore((s) => giant !== null && (s.equipment.weapon === giant || s.inventory.blocks[giant] > 0));
+  const hasGiant = useGameStore((s) => giant !== null && (s.equipment.weapon === giant || !!s.inventory.blocks[giant]));
   const tempered = useGameStore((s) => giant !== null && (s.weaponTemper?.[giant] ?? 0) >= TEMPER_MAX);
   const note = isNew ? t('crate.new') : hasGiant && !tempered ? t('crate.temper') : copies === 2 && !hasGiant ? t('crate.pair') : t('crate.spare', { n: copies, price: weapon.resale });
   return (
