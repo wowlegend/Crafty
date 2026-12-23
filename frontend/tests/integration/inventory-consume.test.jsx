@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { castNumbers } from '../../src/utils/spellCast.js';
+import { playerBlow } from '../../src/utils/combat.ts';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
 // "consumable Use -> heal/destroy never E2E'd". This renders the REAL
@@ -111,11 +111,12 @@ describe('a tap on a bag tile acts on what the item is', () => {
 });
 
 describe('the numbers in the bag', () => {
-  it('the spell in hand is worth what a cast of it hits for at this level', () => {
+  it('the spell in hand hits as hard as the blade, and a fifth harder under a Golden Crown', () => {
+    const says = () => { const { container, unmount } = render(<Inventory onClose={() => {}} />); const n = [...container.querySelectorAll('.stats b')].map((b) => b.textContent); unmount(); return Number(n[1]); };
     useGameStore.setState({ activeSpell: 'iceball', level: 6 });
-    const { container } = render(<Inventory onClose={() => {}} />);
-    const { damage } = castNumbers(useGameStore.getState(), 'iceball');
-    expect(damage, 'SETUP: level 6 casts no harder than level 1').toBeGreaterThan(48);
-    expect(container.querySelector('.stats').textContent).toContain(String(damage));
+    const blow = playerBlow(useGameStore.getState());
+    expect(says()).toBe(Math.round(blow));
+    useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, helmet: 'Golden Crown' } });
+    expect(says()).toBe(Math.round(blow * 1.2));
   });
 });
