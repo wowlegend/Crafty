@@ -31,8 +31,8 @@ positions allowed to wait in it, a link that lost one packet in twenty ran five 
 a battle did not arrive in fifteen. Now a state is skipped while the last one has not left (`WAITING` in net/link.js).
 
 **Some pairs of networks cannot meet without a relay.** The live check (`coop-live.mjs`) plays the live site from two
-machines: a Mac and a Linux one linked straight and stood in one world; two Windows ones, and Linux ones on a strict
-network, could not. Most homes can, some phones and offices cannot, and those friends are told that their networks would
+machines on two networks: two Macs linked straight and saw each other in one world, and so did a Mac and a Linux one; two
+Windows ones, and Linux ones on a strict network, could not. Most homes can, some phones and offices cannot, and those friends are told that their networks would
 not connect. The invite service hands out a relay once `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set (api/_coop/rooms.js).
 
 **A silent friend is gone only when their browser is.** A slow computer building the world says nothing for longer than the

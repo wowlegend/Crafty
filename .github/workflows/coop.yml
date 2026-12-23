@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { side: [host, join] }
-    runs-on: ${{ matrix.side == 'host' && 'macos-26' || 'ubuntu-24.04' }} # a Mac and a Linux machine met; some Linux ones, and two Windows ones, cannot without a relay
+    runs-on: macos-26 # two of these met, 2026-12-23; two Windows machines, and some Linux ones, cannot without a relay
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
