@@ -5,7 +5,7 @@ export const WORDS: Words = {
   en: {
     'compass.mirror': 'MIRROR SHRINE {m}m',
     'mission.mirror.title': 'The Mirror Shrine',
-    'mission.mirror.heard': 'A great mirror stands on a mountaintop. Follow MIRROR SHRINE on the compass.',
+    'mission.mirror.heard': 'A great mirror stands on a mountaintop. Follow the scroll on the compass.',
     'mission.mirror.go.climb': 'climb the mountain to the shrine on its top',
     'mission.mirror.go.one': 'hit the mirror to turn it, and send the light into the eye over the door',
     'mission.mirror.go.three': 'turn three mirrors and lead the light round the pillar, to the eye in the east wall',
@@ -27,7 +27,7 @@ export const WORDS: Words = {
   'zh-CN': {
     'compass.mirror': '镜之祠 {m}米',
     'mission.mirror.title': '镜之祠',
-    'mission.mirror.heard': '山顶上立着一面大镜子。跟着罗盘上的“镜之祠”走。',
+    'mission.mirror.heard': '山顶上立着一面大镜子。跟着罗盘上的卷轴走。',
     'mission.mirror.go.climb': '爬上山，去山顶的祠堂',
     'mission.mirror.go.one': '敲一下镜子让它转动，把光送进门上的眼睛',
     'mission.mirror.go.three': '转动三面镜子，让光绕过柱子，照进东墙上的眼睛',
