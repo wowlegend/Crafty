@@ -571,7 +571,7 @@ function Friend({ f }: { f: Known }) {
       } else if (l.now) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
-        const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
+        const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
         if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow);
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow);
         hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
@@ -580,6 +580,7 @@ function Friend({ f }: { f: Known }) {
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
+    fight.rest();
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;

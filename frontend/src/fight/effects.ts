@@ -141,6 +141,8 @@ export class Effects {
   private flashes: Flash[] = [];
   private cracks: Crack[] = [];
   private trails = new Map<Fighter, Trail>();
+  /** Whose blade is not drawn as a hero's just now. */
+  without: Fighter | null = null;
   /** The ground under whoever is struck or strikes: what is thrown there comes down on it. */
   private ground = 0;
   /** The flash's light: a wish, which the game's pool of lights grants (render/lightPool.jsx), since a light of its own would come and go. */
@@ -325,7 +327,7 @@ export class Effects {
     camera.matrixWorld.extractBasis(_r, _u, _f);
     this.lamp.intensity *= Math.exp(-dt * 17);
     if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
-    for (const [f, t] of this.trails) this.shed(f, t, dt, f === this.shown.of ? this.shown.space : null);
+    for (const [f, t] of this.trails) if (f !== this.without) this.shed(f, t, dt, f === this.shown.of ? this.shown.space : null);
     camera.matrixWorld.extractBasis(_r, _u, _f);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const s = this.flashes[i];
@@ -399,7 +401,7 @@ export class Effects {
       }
     }
     light.done(); thing.done();
-    for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
+    for (const [f, t] of this.trails) { const own = f === this.shown.of; t.update(f, dt, own ? this.shown.space : null); if (f === this.without) t.mesh.visible = false; if (own && !this.shown.space) t.mesh.position.set(this.shown.x, this.shown.y, this.shown.z); }
   }
 }
 

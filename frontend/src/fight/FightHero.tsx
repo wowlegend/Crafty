@@ -155,7 +155,8 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
     const { staged } = fightLook, eye = rb.nextTranslation(), away = staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
-    fx.group.visible = (shows || st.beastFormActive) && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
+    fx.group.visible = !st.missionShot && !st.isCaptureMode && !titleViewOn();
+    fx.without = size < 1.1 && form.dragon < 0.5 ? null : playerFight.me; // a giant's blows are drawn by the powers (powers/titan.ts), a friend's beside it here
     g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
