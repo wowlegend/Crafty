@@ -129,7 +129,9 @@ function GameApp({ experienceSystem }) {
         // Dev capture mode: keep the menu overlay visible by NOT auto-locking the pointer;
         // the harness drives the menu->explore transition explicitly via the `start` hook.
         if (state.isCaptureMode) return;
-        requestGameLock(state);
+        // Only for a player who pressed Start while the land was still being made. At the title nobody has, and a lock taken
+        // there (a press on it is gesture enough) would begin the game by itself.
+        if (state.gameStarted) requestGameLock(state);
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
