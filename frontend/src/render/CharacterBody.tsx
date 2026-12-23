@@ -12,6 +12,7 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
+import { WHOLE_M, wantPictures } from './packPictures.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { FlatBones } from './flatBones.ts';
@@ -168,6 +169,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    if (far < WHOLE_M) wantPictures(gltf);
     // One whose body the picture's own eye stands in, behind the hero, is not drawn.
     if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
     if (own) {

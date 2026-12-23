@@ -15,7 +15,7 @@ import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { MobToonMaterial } from './MobToonMaterial.tsx';
 import { OUTLINE } from './characterStyle.ts';
@@ -88,7 +88,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then it is out of the picture and out of the fight, and then it rises out of the
+  // loaded and its shaders are built; until then it is not drawn and does nothing, and then it rises out of the
   // ground. The box is for a kind with no body yet, and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
@@ -103,7 +103,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
   const markBodyReady = useCallback(() => setBodyReady(true), []);
   const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
-  const risen = useRef(unmade ? 0 : 1); // of the way up, once its body is here
+  const risen = useRef(unmade && !bodyModel ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   if (bodyModel?.crawls) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), so it is simply there
   const riseRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
@@ -157,7 +157,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     }
 
     if (risen.current < 1 && !unmade && riseRef.current) {
-      risen.current = isCaptureMode() ? 1 : Math.min(1, risen.current + delta / RISE_S);
+      risen.current = isCaptureMode() ? 1 : Math.min(1, risen.current + realDelta(frameDelta) / RISE_S);
       const left = (1 - risen.current) ** 2;
       riseRef.current.position.y = -left * (bodyH + headH + 0.4);
     }
