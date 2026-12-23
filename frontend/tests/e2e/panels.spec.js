@@ -4,19 +4,25 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// THREE PANELS, THE CONTROLS PANEL AND THE TRAY, BY REAL INPUT (the HUD lane, DECISIONS 2026-10-29 item 96).
+// THREE PANELS, THE CONTROLS PANEL AND THE TRAY, BY REAL INPUT. Every landing waits for it (ci.yml).
 //   desktop: Tab opens Character on its gear tab, its strip reaches spells and talents, Tab closes it; J opens the
 //     Journal on its quests, its strip reaches the feats, J closes it; B opens Build; H opens the controls panel; E, M,
 //     U, L and Q open nothing. A fresh profile shows the controls card (the "H Controls" hint it folds to after 30 s
-//     on screen is gated in controls-panel-gates); once H has opened the panel, a reload shows neither (STATUS C1/c).
-//   phone 390x844: the tray's Character and Journal buttons, by real taps, open the gear and the quest log.
-//   phone 390x664: a real tap on the tray's Build row opens Build and leaves the build mode on a single block, though a
-//     Build control lies under the finger once the panel is up (the tap's click lands before the panel opens).
-// NOT RUN LOCALLY (no local e2e); its browser mutants are argued from tests/gates/panel-groups-gates and
-// controls-panel-gates.
+//     on screen is gated in controls-panel-gates); once H has opened the panel, a reload shows neither.
+//   phone 390x664: by real taps, the tray's Character opens the gear, and its Build row opens Build and leaves the build
+//     mode on a single block, though a Build control lies under the finger once the panel is up (the tap's click lands
+//     before the panel opens).
+// Whether each panel fits the screens it opens on: panel-fit.spec.js.
 
 const shown = (page, id) => page.getByTestId(id);
 const press = async (page, key) => { await startPlayActive(page); await page.keyboard.press(key); };
+/** Playwright calls an element at opacity 0 visible, and a panel whose entrance never ran is exactly that: the motion
+ *  features load after the first frame (ui/motionFeatures). So the opacity down the whole tree is read. */
+const drawn = (page, id, why) => expect.poll(() => shown(page, id).evaluate((el) => {
+  let o = 1;
+  for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+  return o;
+}), { message: `${why}: it is in the page and never faded in`, timeout: 15000 }).toBeGreaterThan(0.95);
 
 test.describe('desktop', () => {
   test('Tab, J, B and H open their panels; the strips switch tabs; the old keys open nothing; the controls hint clears', async ({ page }) => {
@@ -53,17 +59,20 @@ test.describe('desktop', () => {
 
     await press(page, 'Tab');
     await expect(shown(page, 'inventory-modal'), 'Tab did not open Character on its gear tab').toBeVisible({ timeout: 15000 });
+    await drawn(page, 'inventory-modal', 'Character');
     await expect(shown(page, 'panel-tab-gear')).toHaveAttribute('aria-selected', 'true');
     await shown(page, 'panel-tab-spells').click();
     await expect(shown(page, 'magic-panel'), 'the spells tab did not open the spells').toBeVisible();
     await expect(shown(page, 'inventory-modal')).toHaveCount(0);
     await shown(page, 'panel-tab-talents').click();
     await expect(shown(page, 'progression-panel'), 'the talents tab did not open the talents').toBeVisible();
+    await drawn(page, 'progression-panel', 'the talents');
     await page.keyboard.press('Tab');
     await expect(shown(page, 'panel-tabs-character'), 'Tab did not close Character from its talents tab').toHaveCount(0);
 
     await press(page, 'j');
     await expect(shown(page, 'quest-log-panel'), 'J did not open the Journal on its quests').toBeVisible({ timeout: 15000 });
+    await drawn(page, 'quest-log-panel', 'the Journal');
     await shown(page, 'panel-tab-feats').click();
     await expect(shown(page, 'achievements-panel'), 'the feats tab did not open the feats').toBeVisible();
     await page.keyboard.press('j');
@@ -89,43 +98,34 @@ test.describe('desktop', () => {
   });
 });
 
-test.describe('phone 390x844', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('the tray offers Character, Talk, Build and Journal; Character and Journal open by real taps', async ({ page }) => {
+test.describe('phone 390x664', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  test('the tray offers Character, Talk, Build and Journal; Character opens the gear and Build opens Build, a single block still in hand', async ({ page }) => {
     test.setTimeout(240000);
     await bootDev(page);
     await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
-    let ready = false;
-    for (let i = 0; i < 25 && !ready; i++) {
-      await page.evaluate(() => window.__craftyTest.call('forcePlay'));
-      await page.waitForTimeout(600);
-      ready = await page.evaluate(() => !!document.querySelector('[data-testid="touch-panels"]'));
-    }
-    expect(ready, 'SETUP: the touch overlay never showed its tray button').toBe(true);
+    const play = async (when) => {
+      let ready = false;
+      for (let i = 0; i < 25 && !ready; i++) {
+        await page.evaluate(() => window.__craftyTest.call('forcePlay'));
+        await page.waitForTimeout(600);
+        ready = await page.evaluate(() => !!document.querySelector('[data-testid="touch-panels"]'));
+      }
+      expect(ready, `SETUP: the touch overlay never showed its tray button ${when}`).toBe(true);
+    };
+    await play('at the start');
     await shown(page, 'touch-panels').tap();
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="touch-tray-"]')].map((el) => el.getAttribute('data-testid')));
     expect(ids).toEqual(['touch-tray-character', 'touch-tray-talk', 'touch-tray-build', 'touch-tray-journal']);
     await shown(page, 'touch-tray-character').tap();
     await expect(shown(page, 'inventory-modal'), 'the tray\'s Character did not open the gear').toBeVisible({ timeout: 15000 });
     await expect(shown(page, 'panel-tabs-character')).toBeVisible();
-  });
-});
+    await page.evaluate(() => window.useGameStore.getState().setShowInventory(false));
+    await expect(shown(page, 'inventory-modal')).toHaveCount(0);
 
-test.describe('phone 390x664', () => {
-  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
-  test('a tap on the tray\'s Build row opens Build and leaves the build mode on a single block', async ({ page }) => {
-    test.setTimeout(240000);
-    await bootDev(page);
-    await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
-    let ready = false;
-    for (let i = 0; i < 25 && !ready; i++) {
-      await page.evaluate(() => window.__craftyTest.call('forcePlay'));
-      await page.waitForTimeout(600);
-      ready = await page.evaluate(() => !!document.querySelector('[data-testid="touch-panels"]'));
-    }
-    expect(ready, 'SETUP: the touch overlay never showed its tray button').toBe(true);
+    await play('after Character closed');
     await page.evaluate(() => window.useGameStore.setState({ buildingMode: 'single' }));
-    await shown(page, 'touch-panels').tap();
+    if (!await shown(page, 'touch-tray-build').count()) await shown(page, 'touch-panels').tap();
     const row = await shown(page, 'touch-tray-build').boundingBox();
     expect(row, 'SETUP: the Build row has no box').not.toBeNull();
     await shown(page, 'touch-tray-build').tap();

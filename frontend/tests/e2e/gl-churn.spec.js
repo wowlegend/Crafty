@@ -1,52 +1,125 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
-// IDLE PLAY ALLOCATES NOTHING ON THE GPU (plan 2026-09-23-crafty-perf-heat-ipad, Tasks 1-2).
+// THE GPU'S MEMORY AND SHADERS HOLD STILL WHILE THE GAME IS PLAYED. Two faults a player feels as heat and as stutters:
+//   standing still, a store change that re-renders the scene rebuilt the post-processing chain, once a mana tick: an M3 Max
+//     laptop ran its fans flat out and an iPad's picture broke;
+//   a cast or a chest that mounted a light of its own changed three's light count, and every lit shader re-linked for it.
 //
-// Kevin, on the live site: an M3 Max "heating up the laptop and turning the fans up into overdrive"; an iPad's visuals
-// "very buggy / broken". Read in source first (the plan's "Verified so far"): @react-three/postprocessing rebuilds
-// every EffectPass whenever its <EffectComposer>'s children re-render, so a composer inline in GameScene rebuilds on
-// every store change that re-renders it, the mana tick (1 s while regenerating) among them — each rebuild deleting and
-// re-creating the composer's depth textures and depth render target, and constructing new passes.
+// STANDING STILL. The WebGL2 calls that ALLOCATE are wrapped before the page loads and counted across TRIGGERS mana
+// changes, each followed by a frame the renderer actually DREW (three sets up a render target's storage the first time it
+// is bound for a render, so a rebuilt chain allocates on the next drawn frame, not at the commit). An update of an existing
+// texture is no allocation and is not counted. Presence: the same counters moved during the boot, and every mana write
+// reads back. The mana is written, not waited for, so the count is set by construction and not by the machine's speed.
 //
-// The instrument reads what the GPU is actually asked to do: the WebGL2 calls that ALLOCATE (createTexture,
-// createFramebuffer, createRenderbuffer, texStorage2D) are wrapped before the page loads and counted while the player
-// stands still in play through TRIGGERS mana changes, each one followed by a frame the renderer actually DREW. A
-// texture UPDATE (texImage2D / texSubImage2D on an existing texture — the minimap, a canvas label) is not an
-// allocation and is not counted. PRESENCE CONTROL: every mana write must read back and be followed by a drawn frame
-// (the re-render trigger ran and reached the GPU), and the same counters must be seen to move during the boot (the
-// wrap is live).
-//
-// THE TRIGGER IS WRITTEN AND COUNTED, NOT WAITED FOR (CI run 40503389065, shard 2/3, red on all three attempts). The
-// first version leaned on the game's own regeneration — a page setInterval of 1 s (GameSystems.jsx) — and sampled it
-// from the test side once a second for 12 s, needing 4 changes. On CI's software renderer at this 1280x800 viewport a
-// frame is a multi-second main-thread task (the frame-cap spec drew 0.8-3.2 fps in that same run at 480x270, an eighth
-// of these pixels). A page timer fires at most once per gap between tasks, and each sample queues behind a frame: the
-// three attempts got 3, 2 and 3 samples in 12 s (manaSeen [50,50,60], [50,60], [40,50,70]) — 1, 1 and 2 changes. The
-// property was never reached; the window was a wall-clock guess about a renderer this spec does not control.
-// So the spec writes mana itself, through the same setMana the regeneration calls (the store change re-renders
-// GameApp, GameScene's parent — the path that rebuilt the chain), alternating 0 / 50 so every write is a change
-// whatever the regeneration did meanwhile, and after each write waits for R3F to DRAW a frame (FrameCap's DEV hook
-// readFrameloop counts frames drawn): three.js sets up a render target's GL storage the first time it is bound for a
-// render (WebGLRenderer.setRenderTarget -> setupRenderTarget), so a rebuilt chain allocates on the next drawn frame,
-// not at the commit. The count is set by construction; the window lasts as long as the renderer needs; a renderer
-// that draws nothing for FRAME_WAIT_MS after a write fails as SETUP, named. The regeneration keeps ticking alongside —
-// more re-renders, never fewer — and the in-page change count is printed beside the delta.
-// WHAT IT DOES NOT CHECK: a tier step by the governor inside the window is a legitimate rebuild and is not told apart
-// (the tier at both ends is printed); and textures are counted, not asserted.
-//
-// Mutation-Proof: by hand (cp backup, cmp-verified restore), observed RED:
-//   P1 the pre-fix GameScene.jsx and App.jsx restored whole (composer inline, GameScene un-memoised) -> depth 37
-//      (2026-09-23, on the first version's 12 s window)
-//   P2 (2026-10-27, this version) React.memo removed from BOTH PostFX and GameScene -> "allocated 40 DEPTH textures
-//      across 5 drawn mana re-renders" (framebuffers 80, 19 frames in 27.9 s); the unmutated tree in the same session
-//      -> depth 0, framebuffers 0 (21 frames in 54 s, ~0.4 fps at a load of ~150 — a software renderer as slow as CI's)
-const TRIGGERS = 5; // the "after" measurement below saw 5 mana ticks; each rebuild costs several depth allocations
+// CASTS AND CHESTS. The version of the lights state lit materials are drawn under (readPostFx litLightsVersion,
+// render/litStateVersion.js) moves exactly when lit shaders re-link for a light count and never moves back, so a raw light
+// that mounted between two reads still shows; and the spec mounts one raw light itself at the end to see it move. Under
+// WebGPU, which keeps no such record, renderer.info.programs is the instrument. The tier is settled first: the pool's size
+// is the tier's, and a step mid-run would change the count for a reason this is not about.
+const TRIGGERS = 5; // each rebuild costs several depth allocations
 const FRAME_WAIT_MS = 60000;
-test.describe('gl churn', () => {
-  test.setTimeout(300000);
+const CASTS = 6;
+/** Real casts (the F key) with chests added and removed through the list TreasureChestsRender draws: the scene's point
+ *  lights and the lit shaders stay what they were. */
+async function castsAndChests(page) {
+  await page.evaluate(() => {
+    const call = (...a) => window.__craftyTest.call(...a);
+    call('setQualityTier', 'high'); call('governorSignal', 'decline'); call('governorSignal', 'decline');
+  });
+  const gov = await page.evaluate(() => window.__craftyTest.call('readGovernor'));
+  expect(gov.settled, `SETUP: the governor did not settle, so the tier could move mid-run: ${JSON.stringify(gov)}`).toBe(true);
 
-  test('standing still in play, five mana re-renders — each one drawn — rebuild no post-processing chain (depth allocations <= 4, framebuffers <= 20)', async ({ page }) => {
+  const read = () => page.evaluate(() => {
+    let lights = 0;
+    window.__threeScene.traverse((o) => { if (o.isPointLight) lights += 1; });
+    const { programs, litLightsVersion } = window.__craftyTest.call('readPostFx');
+    return { lights, programs, litV: litLightsVersion ?? null };
+  });
+  const chests = (n) => page.evaluate((count) => {
+    const p = window.useGameStore.getState().playerPosition;
+    const list = Array.from({ length: count }, (_, i) => ({ id: `e2e-chest-${i}`, position: [p.x + 3 + i, p.y, p.z + 3], opened: false }));
+    window.useGameStore.setState({ treasureChestsList: list });
+  }, n);
+  // `ms` of wall time AND `frames` drawn: a mount or a link happens on a drawn frame, and a slow one can outlast the time.
+  const settle = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
+    const t0 = performance.now();
+    let n = 0;
+    while (n < frames || performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); n++; }
+  }, { ms, frames });
+  // One cast, found by its id in the live list OR the spent record: a fireball that meets the ground can burst inside its
+  // first frame. The lights are read in the page two drawn frames after it is seen, so its own has been asked of the pool.
+  const castAndRead = async () => {
+    const before = await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      s.setMana(s.maxMana);
+      return Math.max(-1, ...[...window.__craftyTest.call('readProjectiles'), ...window.__craftyTest.call('readSpentProjectiles')].map((p) => p.id));
+    });
+    await page.keyboard.press('KeyF');
+    const cast = await page.evaluate(async ({ before, seekFrames }) => {
+      const call = (n) => window.__craftyTest.call(n);
+      const out = () => [...call('readProjectiles'), ...call('readSpentProjectiles')].some((p) => p.id > before);
+      const t0 = performance.now();
+      let frames = 0;
+      let seenOn = out() ? 0 : null;
+      let requests = call('readLightPool').requests;
+      while ((seenOn === null && frames < seekFrames) || (seenOn !== null && frames < seenOn + 2) || performance.now() - t0 < 700) {
+        await new Promise((r) => requestAnimationFrame(r));
+        frames++;
+        if (seenOn === null && out()) seenOn = frames;
+        requests = Math.max(requests, call('readLightPool').requests);
+      }
+      return { seen: seenOn !== null, requests };
+    }, { before, seekFrames: 10 });
+    return { ...cast, ...await read() };
+  };
+
+  // One of everything first, so every first-use program has linked.
+  await castAndRead();
+  await chests(3);
+  await settle(1500, 5);
+  await chests(0);
+  await settle(1500, 5);
+  const start = await read();
+  expect(start.programs, 'SETUP: readPostFx reports no program count').toBeGreaterThan(0);
+
+  const casts = [];
+  for (let i = 0; i < CASTS; i++) {
+    if (i % 2 === 0) await chests(i % 4 === 0 ? 4 : 0);
+    casts.push(await castAndRead());
+  }
+  await chests(0);
+  await settle(1500, 5);
+  const end = await read();
+  const raw = start.litV === null ? null : await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const scene = window.__threeScene;
+    let Ctor = null;
+    scene.traverse((o) => { if (!Ctor && o.isPointLight) Ctor = o.constructor; });
+    const light = new Ctor(0xffffff, 0, 1);
+    scene.add(light);
+    for (let i = 0; i < 3; i++) await frame();
+    const v = window.__craftyTest.call('readPostFx').litLightsVersion ?? null;
+    scene.remove(light);
+    return v;
+  });
+  const where = JSON.stringify({ start, end, raw, casts });
+  console.log(`[gl-churn] casts and chests: ${where}`);
+  expect(casts.some((c) => c.seen), `SETUP: no cast produced a projectile, so the F key never cast: ${where}`).toBe(true);
+  expect(Math.max(...casts.map((c) => c.requests)), `SETUP: no light was ever asked of the pool: ${where}`).toBeGreaterThan(0);
+  expect(casts.every((c) => c.lights === start.lights) && end.lights === start.lights, `the point-light count changed during play: ${where}`).toBe(true);
+  if (start.litV === null) {
+    expect(end.programs, `the program count changed across the casts and chests: ${where}`).toBe(start.programs);
+  } else {
+    expect(raw !== null && raw !== end.litV, `INSTRUMENT: a raw point light did not move the lights-state version, so a steady one proves nothing: ${where}`).toBe(true);
+    expect(casts.every((c) => c.litV === start.litV) && end.litV === start.litV, `the lit shaders re-linked for a light-count change: ${where}`).toBe(true);
+  }
+}
+
+test.describe('gl churn', () => {
+  test.setTimeout(360000);
+
+  test('standing still, five drawn re-renders rebuild no post-processing chain; casts and chests change no light count and re-link no lit shader', async ({ page }) => {
     await page.addInitScript(() => {
       const c = { createTexture: 0, createFramebuffer: 0, createRenderbuffer: 0, texStorage2D: 0, texStorage3D: 0, linkProgram: 0, depthAlloc: 0 };
       window.__glc = c;
@@ -132,5 +205,7 @@ test.describe('gl churn', () => {
     // leave room for one legitimate rebuild — a tier step by the governor — and none for a rebuild per re-render.
     expect(d.depthAlloc, `idle play allocated ${d.depthAlloc} DEPTH textures across ${TRIGGERS} drawn mana re-renders — the post-processing chain is being rebuilt: ${where}`).toBeLessThanOrEqual(4);
     expect(d.createFramebuffer, `idle play created ${d.createFramebuffer} framebuffers across ${TRIGGERS} drawn mana re-renders: ${where}`).toBeLessThanOrEqual(20);
+
+    await test.step(`${CASTS} casts and the chests around them`, () => castsAndChests(page));
   });
 });

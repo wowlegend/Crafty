@@ -18,7 +18,7 @@ import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';
 import { GameUI } from '../../src/ui/GameHud.jsx';
 import DamageDirection from '../../src/ui/DamageDirection.jsx';
 import LowHealthVignette from '../../src/ui/LowHealthVignette.jsx';
-import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
+import { slowPageClock, restorePageClock } from '../_support/slowPageClock.js';
 
 // EVERY ANIMATED PANEL RENDERS `m`, UNDER THE APP'S OWN STRICT LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30).
 //
@@ -41,7 +41,7 @@ import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 // WHAT THIS DOES NOT CHECK: a `motion.*` in a module this table lacks, or in a branch the mount does not reach (a
 // conditional element behind an unopened state). The shipped artifact is held by scripts/ci/bundle-budget.mjs, which
 // reads every built chunk for the drag and projection code only a full `motion` brings (the lazy panel chunk included,
-// where the index ceiling is blind), and tests/e2e/lazy-motion.spec.js watches a real panel animate in the running
+// where the index ceiling is blind), and tests/e2e/panels.spec.js sees each panel reach full opacity in the running
 // game; tests/gates/lazy-motion-exit-gates.test.jsx closes a panel. A second React root rendering `m` outside the
 // provider is not seen either: today `src/index.jsx` has the only `createRoot`.
 //

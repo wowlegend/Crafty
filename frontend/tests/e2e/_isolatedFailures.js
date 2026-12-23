@@ -10,7 +10,7 @@
 // (CI run 41226199357, music-bus.spec.js, when this helper armed through a binding).
 // Isolation exists so one throwing sound or quest reactor cannot strand the rest; the count is what keeps that from also
 // hiding the throw from every test (AUDIT:debt:isolation-swallows-errors, lane L12).
-// Its verdict is tested in tests/gates/spec-verdicts.test.js, since a Playwright fixture cannot run in the unit suite.
+// Its verdict is tested in tests/gates/isolated-failures-gates.test.jsx, since a Playwright fixture cannot run in the unit suite.
 
 /** What src/game/isolatedEffects.js prints first on a failure's console.error line. */
 export const ISOLATED_PREFIX = 'isolated failure in ';

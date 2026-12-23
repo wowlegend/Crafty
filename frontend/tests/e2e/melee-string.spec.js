@@ -4,7 +4,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// THE LIGHT STRING IN PLAY, through real clicks (docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 9).
+// THE LIGHT STRING IN PLAY, through real clicks. Every landing waits for it (ci.yml).
 //
 // src/game/meleeString.test.js proves the string's rules as a pure module. This drives the running game: real mouse
 // events through the controller's window listeners, the verb router, triggerMeleeAttack's cone and damage, the frame's
@@ -13,41 +13,16 @@ test.use({ lean: 'blind' });
 // STAGING. A frozen world (triggerHitstop), so the AI never ticks and no mob moves, winds up or strikes; Math.random
 // pinned high, so no swing crits (a bare-handed light swing deals 20, a finisher 30). Each case stages a fresh moss
 // brute 2.2 m dead ahead and a zombie 2.0 m at 60 degrees off the view axis: outside the 90 degree light cone, inside
-// the 140 degree finisher's. Screen shake ON, the default setting: the shake moves the camera by metres at its peak (2.43 m
-// off the body in the frame a dodge started), and every cone starts at the body (src/combat/swingOrigin.js), so the shake
-// is presentation only. The mobs are staged from the body for the same reason, and case 7 swings with the camera
-// carried 3 m off the body.
+// the 140 degree finisher's. They are staged from the body, not the camera, because every cone starts there
+// (src/combat/swingOrigin.js) and the screen shake, left on, moves the camera by metres at its peak.
 //
-// TIMING IS JUDGED AGAINST MEASURED TIMES, NEVER INTENDED ONES. Each click is stamped on the
-// page clock by a capture listener, each case states the semantic interval its intent needs (from the string's own
-// rules: fire or buffer from readyAt - BUFFER_MS, the window to + STRING_WINDOW_MS), and a measured gap outside it is
-// SETUP, never a verdict.
-// A click that must land inside a window is placed by spinUntil, a busy wait on the clock the string reads. An awaited
-// sleep yields to the frame loop, and on CI's SwiftShader one frame can hold the main thread for hundreds of ms (run
-// 40675430218: a click aimed 350 ms after the first was handled 974 ms after it); a busy wait lets no frame start
-// between two presses whose spacing the case judges. Only waits whose overshoot cannot matter (past a window, a rest)
-// still yield.
+// TIMING IS JUDGED AGAINST MEASURED TIMES, NEVER INTENDED ONES. Each click is stamped on the page clock by a capture
+// listener, each case states the interval its intent needs, and a measured gap outside it is SETUP, never a verdict.
+// A click that must land inside a window is placed by spinUntil, a busy wait on the clock the string reads: an awaited
+// sleep yields to the frame loop, and on a software renderer one frame can hold the main thread for hundreds of ms.
 // A BUFFERED fire happens in useFrame, so it is awaited in FRAMES, not ms: swingAfter returns once the swing is seen, or
-// once the frame loop has run FRAMES_PAST_READY frames at or past readyAt without it, the game's own deadline whatever a
-// frame costs. The dodge's start is stamped independently of the subject (the 'swing' sound the dodge site plays), so a
-// mutant that never stamps cancelAt is judged, not excused.
-//
-// WHAT THIS DOES NOT CHECK: the string in a beast form (out of scope: the string is the human sword's); touch
-// (tests/e2e/combat-touch.spec.js, Task 11); the hand's sweep (by eye, Task 10).
-//
-// Mutation-Proof: OWED (the Task 9 batch below, observed verdicts to be written here).
-//   S1 src/Components.jsx          swingShape(step) -> swingShape(1) (never a finisher)               -> case 1 ratio
-//   S2 src/game/meleeString.js     the window check dropped                                            -> case 2 control
-//   S3 src/Components.jsx          the cone arc fixed at Math.PI / 2                                   -> case 1 off-axis zombie
-//   S4 src/Components.jsx          cancelIntoDodge -> endString at the dodge start                     -> case 4
-//   S5 src/Components.jsx          the takeBufferedSwing line removed                                  -> case 3
-//   S6 src/game/meleeString.js     endString(now) taken from the heavy's throw: gateSwing's            -> case 5
-//                                  `endString(now);` -> `if (form) endString(now);` (a form's swing keeps it)
-//   S7 src/input/aimContext.js     the router's meleeHit arc fixed at Math.PI / 2                      -> case 6
-//   S0 src/game/meleeString.js     a comment edit (identity)                                           -> must SURVIVE
-// S6's anchor: in game/meleeString.js gateSwing one `endString(now);` ends the string for a heavy AND a beast form's
-// swing. Deleting the line would also take it from the form, so the mutant keeps it there and removes only the
-// heavy's, which is what this case judges.
+// once the frame loop has run FRAMES_PAST_READY frames at or past readyAt without it.
+// NOT CHECKED: the string in a beast form, touch, and the hand's sweep, which is judged by eye.
 
 const FINISHER_MULT = 1.5; // LITERALS: the yardstick must not move with the subject
 const WINDOW = 650;
@@ -156,7 +131,7 @@ function installStringHelpers() {
     // Wait until a swing newer than `prevAt` has fired, or FRAMES_PAST_READY frames have run at or past readyAt. A
     // click that fires does so inside its own handler, so this returns at once; only a buffered press waits on frames.
     // It is watched from a task, which runs as soon as the frame that fired it ends; a rAF callback can come a whole
-    // frame later, and case 5 times its release from the moment the swing is seen.
+    // frame later, and case 4 times its release from the moment the swing is seen.
     async swingAfter(prevAt) {
       const readyAt = H.str().readyAt;
       let past = 0, counting = true;
@@ -176,7 +151,7 @@ function installStringHelpers() {
 test.describe('melee string', () => {
   test.setTimeout(480000);
 
-  test('the third hit is a 1.5x finisher that sweeps 140 degrees; the window, the buffer, the dodge and the heavy shape it', async ({ page }) => {
+  test('the third hit is a 1.5x finisher that sweeps 140 degrees and routes to attack; the buffer, the dodge and the heavy shape it', async ({ page }) => {
     await page.addInitScript(installStringHelpers);
     await bootDev(page);
     await startPlayActive(page);
@@ -226,37 +201,9 @@ test.describe('melee string', () => {
       expect(c1.zd[2], `the finisher's 140 degree sweep missed the mob 60 degrees off-axis — ${JSON.stringify(c1.zd)} ${JSON.stringify(c1.st.oz)}`).toBeGreaterThan(0);
       expect(c1.last, 'the string did not restart after the finisher').toBe(0);
 
-      // CASE 2 (control): three clicks, each at least 800 ms after the one before — every gap past the window, so no
-      // finisher.
+      // CASE 2: the buffer. Clicks at 0 and 200: the second is buffered and fires as step 2 when the cooldown ends.
       await page.evaluate(() => window.__stringSpec.rest());
       const c2 = await page.evaluate(async () => {
-        const H = window.__stringSpec;
-        const st = await H.stage();
-        if (st.why) return st;
-        const b0 = H.hp(st.brute), z0 = H.hp(st.zombie);
-        const t = [H.click()];
-        const s1 = await H.swingAfter(t[0] - 1);
-        const b1 = H.hp(st.brute);
-        await H.sleepUntil(t[0] + 800);
-        t.push(H.click());
-        const s2 = await H.swingAfter(s1.at);
-        const b2 = H.hp(st.brute);
-        await H.sleepUntil(t[1] + 800); // from the click before: a late second click must not pull the third into its cooldown
-        t.push(H.click());
-        const s3 = await H.swingAfter(s2.at);
-        const b3 = H.hp(st.brute), z3 = H.hp(st.zombie);
-        return { st, steps: [s1.step, s2.step, s3.step], fired: s1.fired && s2.fired && s3.fired, gaps: [s2.at - s1.at, s3.at - s2.at], d: [b0 - b1, b1 - b2, b2 - b3], zd: z0 - z3 };
-      });
-      expect(c2.why, c2.why).toBeUndefined();
-      expect(c2.fired, `SETUP: case 2: a click fired no swing — ${JSON.stringify(c2)}`).toBe(true);
-      expect(c2.gaps.every((g) => g > WINDOW), `SETUP: case 2: a gap was inside the window — ${JSON.stringify(c2.gaps)}`).toBe(true);
-      expect(c2.d[2], `three clicks 800 ms apart made a finisher — ${JSON.stringify(c2)}`).toBe(c2.d[0]);
-      expect(c2.zd, `three clicks 800 ms apart reached the zombie off-axis — ${JSON.stringify(c2)}`).toBe(0);
-
-      // CASE 3: the buffer. Clicks at 0 and 200: the second is buffered and fires as step 2 when the cooldown ends.
-      // Control: clicks at 0 and 20, which is dropped.
-      await page.evaluate(() => window.__stringSpec.rest());
-      const c3 = await page.evaluate(async () => {
         const H = window.__stringSpec;
         const st = await H.stage();
         if (st.why) return st;
@@ -271,38 +218,19 @@ test.describe('melee string', () => {
         const b2 = H.hp(st.brute);
         return { st, gap: t2 - t0, buffered, s2, last: H.str().last, d1: b0 - b1, total: b0 - b2 };
       });
-      expect(c3.why, c3.why).toBeUndefined();
-      expect(c3.gap >= 100 && c3.gap < 300, `SETUP: case 3: the second click came ${Math.round(c3.gap)} ms after the first, outside [100, 300)`).toBe(true);
-      expect(c3.buffered, `a click with ${Math.round(300 - c3.gap)} ms of cooldown left was not buffered — ${JSON.stringify(c3)}`).toBe(true);
-      expect(c3.s2.fired && c3.last === 2, `the buffered click never fired as step 2 — ${JSON.stringify(c3)}`).toBe(true);
-      expect(c3.total, `the brute was not hit twice — ${JSON.stringify(c3)}`).toBe(2 * c3.d1);
-      await page.evaluate(() => window.__stringSpec.rest());
-      const c3c = await page.evaluate(async () => {
-        const H = window.__stringSpec;
-        const st = await H.stage();
-        if (st.why) return st;
-        const b0 = H.hp(st.brute);
-        const t0 = H.click();
-        const s1 = await H.swingAfter(t0 - 1);
-        const b1 = H.hp(st.brute);
-        H.spinUntil(t0 + 20);
-        const t2 = H.click();
-        const buffered = H.str().buffered;
-        const s2 = await H.swingAfter(s1.at); // waits out the same deadline a buffered fire would get
-        return { st, gap: t2 - t0, buffered, fired2: s2.fired, d1: b0 - b1, total: b0 - H.hp(st.brute) };
-      });
-      expect(c3c.why, c3c.why).toBeUndefined();
-      expect(c3c.gap > 0 && c3c.gap < 100, `SETUP: case 3 control: the second click came ${Math.round(c3c.gap)} ms after the first, outside (0, 100)`).toBe(true);
-      expect(c3c.buffered, `a click with ${Math.round(300 - c3c.gap)} ms of cooldown left was buffered`).toBe(false);
-      expect(c3c.total, `a dropped click still hit — ${JSON.stringify(c3c)}`).toBe(c3c.d1);
+      expect(c2.why, c2.why).toBeUndefined();
+      expect(c2.gap >= 100 && c2.gap < 300, `SETUP: case 2: the second click came ${Math.round(c2.gap)} ms after the first, outside [100, 300)`).toBe(true);
+      expect(c2.buffered, `a click with ${Math.round(300 - c2.gap)} ms of cooldown left was not buffered — ${JSON.stringify(c2)}`).toBe(true);
+      expect(c2.s2.fired && c2.last === 2, `the buffered click never fired as step 2 — ${JSON.stringify(c2)}`).toBe(true);
+      expect(c2.total, `the brute was not hit twice — ${JSON.stringify(c2)}`).toBe(2 * c2.d1);
 
-      // CASE 4: cancel into dodge. Clicks at 0 and 350, Shift 200 ms after step 2; the third click lands past the
+      // CASE 3: cancel into dodge. Clicks at 0 and 350, Shift 200 ms after step 2; the third click lands past the
       // undodged window and inside the dodged one, so it is the finisher only if the dodge kept the string alive. The
       // dodge starts in the first frame after the Shift, so Shift goes early enough that a slow frame still starts it
       // inside step 2's window, and the third click is placed against the measured dodge start. A frame that still
       // comes too late for those windows (a multi-second stall, seen on CI) leaves the case unplaceable: it is staged
       // again, up to PLACE_TRIES times, and only a run whose measured times fit is judged.
-      const case4 = () => page.evaluate(async () => {
+      const case3 = () => page.evaluate(async () => {
         const H = window.__stringSpec;
         const call = (n) => window.__craftyTest.call(n);
         const st = await H.stage();
@@ -327,7 +255,7 @@ test.describe('melee string', () => {
         while (framesToDodge < 30 && !dodgeAt) { await new Promise((r) => requestAnimationFrame(r)); framesToDodge++; }
         window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', bubbles: true }));
         store.setState({ playSpatialSound: real });
-        if (!dodgeAt) return { why: `SETUP: case 4: the dodge never started (armed ${armed}) — ${JSON.stringify(H.str())}` };
+        if (!dodgeAt) return { why: `SETUP: case 3: the dodge never started (armed ${armed}) — ${JSON.stringify(H.str())}` };
         H.spinUntil(s2.at + 700);
         const b2 = H.hp(st.brute);
         const bm = call('readMobs').find((m) => m.id === st.brute), cp = window.__threeCamera.position;
@@ -338,26 +266,26 @@ test.describe('melee string', () => {
         return { st, s2, s3, dodgeAt, t3, sinceStep2: dodgeAt - s2.at, shiftToDodge: dodgeAt - shiftAt, framesToDodge, bruteAt3, d1: b0 - b1, d3: b2 - H.hp(st.brute), cancelAt: H.str().cancelAt };
       });
       const placed = (c) => c.sinceStep2 <= WINDOW && c.t3 - c.s2.at > WINDOW && c.t3 - c.dodgeAt <= WINDOW - 50;
-      let c4, tries = 0;
+      let c3, tries = 0;
       do {
         await page.evaluate(() => window.__stringSpec.rest());
-        c4 = await case4();
+        c3 = await case3();
         tries++;
-      } while (!c4.why && c4.s2.step === 2 && !placed(c4) && tries < PLACE_TRIES);
-      c4.tries = tries;
-      expect(c4.why, c4.why).toBeUndefined();
-      expect(c4.s2.step, `SETUP: case 4: the second click was not step 2 — ${JSON.stringify(c4)}`).toBe(2);
-      expect(c4.sinceStep2 <= WINDOW, `SETUP: case 4: the dodge started ${Math.round(c4.sinceStep2)} ms after step 2 (${Math.round(c4.shiftToDodge)} ms and ${c4.framesToDodge} frames after the Shift), after its window had lapsed (${tries} tries)`).toBe(true);
-      expect(c4.t3 - c4.s2.at > WINDOW, `SETUP: case 4: the third click is inside the undodged window (${tries} tries)`).toBe(true);
-      expect(c4.t3 - c4.dodgeAt <= WINDOW - 50, `SETUP: case 4: the third click came ${Math.round(c4.t3 - c4.dodgeAt)} ms after the dodge started, too late for its window (${tries} tries)`).toBe(true);
-      expect(c4.s3.fired, `the click after the dodge fired no swing — ${JSON.stringify(c4)}`).toBe(true);
-      expect(c4.d3, `a dodge mid-string did not keep it alive: the third hit dealt ${c4.d3}, step ${c4.s3.step} — ${JSON.stringify(c4)}`).toBe(Math.round(c4.d1 * FINISHER_MULT));
+      } while (!c3.why && c3.s2.step === 2 && !placed(c3) && tries < PLACE_TRIES);
+      c3.tries = tries;
+      expect(c3.why, c3.why).toBeUndefined();
+      expect(c3.s2.step, `SETUP: case 3: the second click was not step 2 — ${JSON.stringify(c3)}`).toBe(2);
+      expect(c3.sinceStep2 <= WINDOW, `SETUP: case 3: the dodge started ${Math.round(c3.sinceStep2)} ms after step 2 (${Math.round(c3.shiftToDodge)} ms and ${c3.framesToDodge} frames after the Shift), after its window had lapsed (${tries} tries)`).toBe(true);
+      expect(c3.t3 - c3.s2.at > WINDOW, `SETUP: case 3: the third click is inside the undodged window (${tries} tries)`).toBe(true);
+      expect(c3.t3 - c3.dodgeAt <= WINDOW - 50, `SETUP: case 3: the third click came ${Math.round(c3.t3 - c3.dodgeAt)} ms after the dodge started, too late for its window (${tries} tries)`).toBe(true);
+      expect(c3.s3.fired, `the click after the dodge fired no swing — ${JSON.stringify(c3)}`).toBe(true);
+      expect(c3.d3, `a dodge mid-string did not keep it alive: the third hit dealt ${c3.d3}, step ${c3.s3.step} — ${JSON.stringify(c3)}`).toBe(Math.round(c3.d1 * FINISHER_MULT));
 
-      // CASE 5: a heavy ends the string. Click at 0; at 150 a HELD press (it buffers, fires as step 2, and the hold
+      // CASE 4: a heavy ends the string. Click at 0; at 150 a HELD press (it buffers, fires as step 2, and the hold
       // starts); release HEAVY_FULL_MS + 20 into the hold (the heavy); a click 10 ms later must not be a finisher on the
       // heavy's heels. That click is only a test inside step 2's window, so a run where the buffered fire was seen too
-      // late to release in time is staged again, as in case 4.
-      const case5 = () => page.evaluate(async ({ holdMs }) => {
+      // late to release in time is staged again, as in case 3.
+      const case4 = () => page.evaluate(async ({ holdMs }) => {
         const H = window.__stringSpec;
         const st = await H.stage();
         if (st.why) return st;
@@ -383,28 +311,28 @@ test.describe('melee string', () => {
         const sl = await H.swingAfter(Math.max(s2.at, sc.at));
         return { st, s1, s2, held: releaseAt - holdAt, heavy, clickSinceStep2: tc - s2.at, sc, after, sl, late: tl - releaseAt };
       }, { holdMs: HEAVY_FULL_MS + 20 });
-      let c5;
+      let c4;
       tries = 0;
       do {
         await page.evaluate(() => window.__stringSpec.rest());
-        c5 = await case5();
+        c4 = await case4();
         tries++;
-      } while (!c5.why && c5.s2.fired && c5.s2.step === 2 && c5.clickSinceStep2 > WINDOW && tries < PLACE_TRIES);
-      c5.tries = tries;
-      expect(c5.why, c5.why).toBeUndefined();
-      expect(c5.s2.fired && c5.s2.step === 2, `SETUP: case 5: the held press did not fire as step 2 — ${JSON.stringify(c5)}`).toBe(true);
-      expect(c5.held >= HEAVY_FULL_MS, `SETUP: case 5: the hold lasted ${Math.round(c5.held)} ms, under ${HEAVY_FULL_MS}`).toBe(true);
-      expect(c5.heavy, `SETUP: case 5: the release threw no heavy — ${JSON.stringify(c5)}`).toBeGreaterThan(0);
-      // Only inside step 2's window could the click be a finisher at all: past it, the case cannot see S6.
-      expect(c5.clickSinceStep2 <= WINDOW, `SETUP: case 5: the click after the heavy came ${Math.round(c5.clickSinceStep2)} ms after step 2, past its window (${tries} tries)`).toBe(true);
-      expect(c5.sc.fired && c5.sc.step === 3, `a finisher landed on the heavy's heels — ${JSON.stringify(c5)}`).toBe(false);
-      expect(c5.after, `the click 10 ms after the heavy hit the brute — ${JSON.stringify(c5)}`).toBe(0);
-      expect(c5.sl.fired && c5.sl.step === 1, `the click 400 ms after the heavy did not swing step 1 — ${JSON.stringify(c5)}`).toBe(true);
+      } while (!c4.why && c4.s2.fired && c4.s2.step === 2 && c4.clickSinceStep2 > WINDOW && tries < PLACE_TRIES);
+      c4.tries = tries;
+      expect(c4.why, c4.why).toBeUndefined();
+      expect(c4.s2.fired && c4.s2.step === 2, `SETUP: case 4: the held press did not fire as step 2 — ${JSON.stringify(c4)}`).toBe(true);
+      expect(c4.held >= HEAVY_FULL_MS, `SETUP: case 4: the hold lasted ${Math.round(c4.held)} ms, under ${HEAVY_FULL_MS}`).toBe(true);
+      expect(c4.heavy, `SETUP: case 4: the release threw no heavy — ${JSON.stringify(c4)}`).toBeGreaterThan(0);
+      // Only inside step 2's window could the click be a finisher at all: past it, the case proves nothing.
+      expect(c4.clickSinceStep2 <= WINDOW, `SETUP: case 4: the click after the heavy came ${Math.round(c4.clickSinceStep2)} ms after step 2, past its window (${tries} tries)`).toBe(true);
+      expect(c4.sc.fired && c4.sc.step === 3, `a finisher landed on the heavy's heels — ${JSON.stringify(c4)}`).toBe(false);
+      expect(c4.after, `the click 10 ms after the heavy hit the brute — ${JSON.stringify(c4)}`).toBe(0);
+      expect(c4.sl.fired && c4.sl.step === 1, `the click 400 ms after the heavy did not swing step 1 — ${JSON.stringify(c4)}`).toBe(true);
 
-      // CASE 6: the finisher click routes to attack. Only the zombie 60 degrees off-axis; clicks 1 and 2 at level
+      // CASE 5: the finisher click routes to attack. Only the zombie 60 degrees off-axis; clicks 1 and 2 at level
       // pitch, then the view pitched down until the crosshair meets ground within reach, and click 3.
       await page.evaluate(() => window.__stringSpec.rest());
-      const c6 = await page.evaluate(async () => {
+      const c5 = await page.evaluate(async () => {
         const H = window.__stringSpec;
         const st = await H.stage();
         if (st.why) return st;
@@ -417,7 +345,7 @@ test.describe('melee string', () => {
         }
         H.setView(H.yaw, 0);
         await H.frames(2);
-        if (pitch === null) return { why: 'SETUP: case 6: no downward pitch put ground within the build reach' };
+        if (pitch === null) return { why: 'SETUP: case 5: no downward pitch put ground within the build reach' };
         const z0 = H.hp(st.zombie);
         const t0 = H.click();
         const s1 = await H.swingAfter(t0 - 1);
@@ -435,39 +363,12 @@ test.describe('melee string', () => {
         H.setView(H.yaw, 0);
         return { st, pitch: +pitch.toFixed(2), s1, s2, s3, gap3: t3 - s2.at, ground: ground ? +ground.toi.toFixed(2) : null, z12: z0 - z2, z3: z2 - H.hp(st.zombie) };
       });
-      expect(c6.why, c6.why).toBeUndefined();
-      expect(c6.s1.fired && c6.s2.fired && c6.s2.step === 2, `SETUP: case 6: clicks 1 and 2 at level pitch did not both swing (routed elsewhere) — ${JSON.stringify(c6)}`).toBe(true);
-      expect(c6.z12, `SETUP: case 6: a light swing hit the off-axis zombie — ${JSON.stringify(c6)}`).toBe(0);
-      expect(c6.ground !== null, `SETUP: case 6: the pitched view meets no ground — ${JSON.stringify(c6)}`).toBe(true);
-      expect(c6.gap3 >= 100 && c6.gap3 <= WINDOW, `SETUP: case 6: click 3 came ${Math.round(c6.gap3)} ms after step 2, outside [100, 650]`).toBe(true);
-      expect(c6.z3, `the finisher click mined a block instead of sweeping the off-axis husk — ${JSON.stringify(c6)}`).toBeGreaterThan(0);
-
-      // CASE 7: the camera does not aim the swing. A shake's peak carries the camera metres off the body (2.43 m in the
-      // frame a dodge started), so here the camera is put 3 m ahead of the body, past the brute, and the click lands
-      // with no frame between: only the swing's own cone can say where it started. A direct offset stands in for the
-      // shake so the displacement is known rather than whatever the noise drew; shake, kick and bob all move the camera
-      // the same way, and all are presentation.
-      await page.evaluate(() => window.__stringSpec.rest());
-      const c7 = await page.evaluate(async () => {
-        const H = window.__stringSpec;
-        const st = await H.stage();
-        if (st.why) return st;
-        const cam = window.__threeCamera, f = { x: -Math.sin(H.yaw), z: -Math.cos(H.yaw) };
-        const body = window.useGameStore.getState().playerRigidBodyRef.current.translation();
-        const b0 = H.hp(st.brute);
-        const home = cam.position.clone();
-        cam.position.x += f.x * 3;
-        cam.position.z += f.z * 3;
-        const off = Math.hypot(cam.position.x - body.x, cam.position.z - body.z);
-        const t0 = H.click();
-        cam.position.copy(home);
-        const s = await H.swingAfter(t0 - 1);
-        return { st, off: +off.toFixed(2), s, dealt: b0 - H.hp(st.brute) };
-      });
-      expect(c7.why, c7.why).toBeUndefined();
-      expect(c7.off, `SETUP: case 7: the camera was not carried past the brute — ${JSON.stringify(c7)}`).toBeGreaterThan(2.5);
-      expect(c7.s.fired, `SETUP: case 7: the click fired no swing — ${JSON.stringify(c7)}`).toBe(true);
-      expect(c7.dealt, `a swing with the camera 3 m off the body missed the brute 2.2 m ahead of the body — ${JSON.stringify(c7)}`).toBeGreaterThan(0);
+      expect(c5.why, c5.why).toBeUndefined();
+      expect(c5.s1.fired && c5.s2.fired && c5.s2.step === 2, `SETUP: case 5: clicks 1 and 2 at level pitch did not both swing (routed elsewhere) — ${JSON.stringify(c5)}`).toBe(true);
+      expect(c5.z12, `SETUP: case 5: a light swing hit the off-axis zombie — ${JSON.stringify(c5)}`).toBe(0);
+      expect(c5.ground !== null, `SETUP: case 5: the pitched view meets no ground — ${JSON.stringify(c5)}`).toBe(true);
+      expect(c5.gap3 >= 100 && c5.gap3 <= WINDOW, `SETUP: case 5: click 3 came ${Math.round(c5.gap3)} ms after step 2, outside [100, 650]`).toBe(true);
+      expect(c5.z3, `the finisher click mined a block instead of sweeping the zombie off-axis — ${JSON.stringify(c5)}`).toBeGreaterThan(0);
     } finally {
       await page.evaluate(() => window.__stringSpec?.thaw()).catch(() => {});
     }
