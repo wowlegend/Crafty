@@ -38,6 +38,15 @@ export const HUB_PROPS = [
     .map((at, i) => ({ kind: i % 3 ? 'step' : 'step2', at, yaw: i * 1.7 })),
 ];
 
+/** The trodden ways, earth and gravel between the stones: { way: [x, z] from point to point, wide }, metres. The first is the road out. */
+export const HUB_LANES = [
+  { way: [[0.5, 7.6], [0.35, 10.2], [0.55, 13.2], [1.1, 16.6], [2.0, 20.4], [2.7, 25], [2.2, 30]], wide: 1.9 },
+  { way: [[0.5, -6.6], [0.5, -8.0], [0.5, -9.4]], wide: 3.4 },
+  { way: [[7.2, -4.7], [8.4, -5.6], [9.8, -6.6]], wide: 2.6 }, { way: [[-6.4, -4.2], [-7.6, -4.9], [-9.0, -5.7]], wide: 2.6 },
+  { way: [[7.6, 1.5], [8.6, 1.5], [9.6, 1.5]], wide: 2.4 }, { way: [[-6.8, 2.2], [-7.8, 2.4], [-8.8, 2.5]], wide: 2.4 },
+  { way: [[6.6, 6.6], [7.6, 7.9], [8.9, 9.3]], wide: 2.2 }, { way: [[-5.6, 6.6], [-6.7, 7.9], [-7.8, 9.2]], wide: 2.4 },
+];
+
 /**
  * What stops a body, in each building's own frame: boxes { at: [x, y, z] (their middle), half: [x, y, z], yaw? }, y from
  * the terrace's top. Open sheds and awnings have only their posts, hearth and counter: a roof you can walk under is air.

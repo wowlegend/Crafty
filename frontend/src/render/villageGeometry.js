@@ -2,6 +2,7 @@
 // of its lanterns and its fire painted onto them. Pure but for three's math: the models and the ground are handed in.
 import * as THREE from 'three';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, standsAt } from '../world/hubLayout.js';
+import { villageGround } from './villageGround.ts';
 import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE } from '../world/hubDressing.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -111,7 +112,7 @@ export function mergeVillage(parts, lights, fire) {
 }
 
 /**
- * The village's geometries: { near, floor, far, smoke }. `models` is { kind: { near, far? } } with every prop under its
+ * The village's geometries: { near, floor, far, smoke }, and `ways`, which makes the lanes. `models` is { kind: { near, far? } } with every prop under its
  * own name as { near }; a kind that failed to load is left out. `far` is the houses alone, simply; `smoke` the chimney
  * mouths, [{ p, size }].
  */
@@ -122,6 +123,8 @@ export function buildVillage(models, ground, top) {
   const pick = (want, detail) => things.filter((t) => models[t.kind]?.[detail] && want(t)).map((t) => ({ geometry: models[t.kind][detail], matrix: t.matrix }));
   const smoke = things.filter((t) => HUB_SMOKE[t.kind] && models[t.kind]).map((t) => ({ p: new THREE.Vector3(...HUB_SMOKE[t.kind].at).applyMatrix4(t.matrix), size: HUB_SMOKE[t.kind].size }));
   return {
+    /** The trodden ways, once the land they lie on is in: `drawn(x, z)` its own height. */
+    ways: (drawn) => mergeVillage(villageGround(drawn), lights, fire),
     near: mergeVillage(pick((t) => !FLAT.has(t.kind), 'near'), lights, fire),
     floor: mergeVillage(pick((t) => FLAT.has(t.kind), 'near'), lights, fire),
     far: mergeVillage(pick((t) => !!models[t.kind].far, 'far'), lights, fire),

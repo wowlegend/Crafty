@@ -214,7 +214,7 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
-    e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.22).add(0.05)));
+    e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.13).add(0.03)));
     if (lamps && !loose) {
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);

@@ -3,7 +3,7 @@
 // version of the houses for a player far off. With them come the walls, the fire, its sparks and the chimneys' smoke.
 // One lazy chunk with three's GLTFLoader (HubRender). A model that fails leaves only its own place empty.
 //
-// COST near: 2 draws (about 150,000 triangles), 5 with the fire and the smoke; the houses again into the sun's shadow.
+// COST near: 3 draws (about 190,000 triangles), 6 with the fire and the smoke; the houses again into the sun's shadow.
 // Past FAR_M: one draw of about 5,600 triangles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { surfaceBlockAt } from '../world/climate.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
 import { HUB_FIRE, HUB_BUILDINGS, WATCHTOWER } from '../world/hubLayout.js';
+import { HUB_LANES } from '../world/hubDressing.js';
+import { useGameStore } from '../store/useGameStore';
 import { loadPlace } from './placeModels.js';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.js';
 import { hearthGlowRef } from './hearthGlow.js';
@@ -105,6 +107,7 @@ function Fire({ smoke }) {
 
 export default function HubModels({ load = loadVillageModels }) {
   const [village, setVillage] = useState(null);
+  const [ways, setWays] = useState(null);
   const { world, rapier } = useRapier();
   const paint = useMemo(() => makePlaceMaterial({ lamps: true }), []);
   const near = useRef(null), far = useRef(null);
@@ -139,6 +142,21 @@ export default function HubModels({ load = loadVillageModels }) {
       village.near.dispose(); village.floor.dispose(); village.far.dispose();
     };
   }, [village, world, rapier]);
+  // The ways lie on the land as it is drawn, so they wait for its chunks.
+  useEffect(() => {
+    if (!village) return undefined;
+    let made = null;
+    const lay = () => {
+      const level = useGameStore.getState().getMobGroundLevel;
+      if (!level || !HUB_LANES.every(({ way }) => way.every(([x, z]) => Number.isFinite(level(x, z))))) return;
+      clearInterval(timer);
+      made = paint.prepare(village.ways((x, z) => { const y = level(x, z); return Number.isFinite(y) ? y : ground(x, z); }));
+      setWays(made);
+    };
+    const timer = setInterval(lay, 400);
+    lay();
+    return () => { clearInterval(timer); setWays(null); made?.dispose(); };
+  }, [village, paint]);
   useEffect(() => () => paint.material.dispose(), [paint]);
   useFrame(({ camera }) => {
     if (!near.current) return;
@@ -154,6 +172,7 @@ export default function HubModels({ load = loadVillageModels }) {
       <group ref={near}>
         <mesh name="village" geometry={village.near} material={paint.material} userData={wear} castShadow receiveShadow />
         <mesh name="village-floor" geometry={village.floor} material={paint.material} userData={wear} receiveShadow />
+        {ways && <mesh name="village-ways" geometry={ways} material={paint.material} userData={wear} receiveShadow />}
         <Fire smoke={village.smoke} />
       </group>
       <mesh ref={far} name="village-far" geometry={village.far} material={paint.material} userData={wear} visible={false} />

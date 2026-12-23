@@ -9,6 +9,7 @@ import { climateFields } from './heightAt.js';
 import { outpostDistance } from './homeAnchor.js';
 import { SEA_LEVEL } from './oceanProfile.js';
 import { builtClear } from './coverClear.js';
+import { trodden } from './villageWays.js';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.js';
 
 export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
@@ -16,6 +17,8 @@ export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
 export const GRASS_MAX = 1.6;
 
 const STONE = 3;
+/** The village's trodden ways (sRGB), as render/villageGround.ts lays them. */
+const EARTH = [0.62, 0.49, 0.35];
 const byte = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
 
 /** The ground's height at apron column (x, z): what the smooth surface passes through at the column's centre. */
@@ -66,6 +69,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       const shore = 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
+      const worn = trodden(wx + 0.5, wz + 0.5) * 0.85;
+      if (worn > 0) for (let k = 0; k < 3; k++) g.ground[k] += (EARTH[k] - g.ground[k]) * worn;
       for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
