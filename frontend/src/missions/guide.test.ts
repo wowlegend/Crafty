@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeGuide, STUCK_MS } from './guide.ts';
-import { cutAt, lengthOf } from './shot.ts';
+import { cutAt, lengthOf } from './shotFrames.ts';
 
 it('help comes only once the same step has stood too long, and goes when it moves on', () => {
   let t = 0;

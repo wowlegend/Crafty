@@ -30,7 +30,7 @@ import type { CatchId } from '../fishing/fish.ts';
 import type { Rarity } from '../game/weapons.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
-import type { LookoutWord } from '../travel/lookout.ts';
+import type { LookoutWord } from '../travel/lookoutSpot.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -201,7 +201,7 @@ interface Filled {
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
-  missionShot: import('../missions/shot.ts').MissionShot | null;
+  missionShot: import('../missions/shotFrames.ts').MissionShot | null;
   /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
   coach: string | null;
   /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
@@ -209,7 +209,7 @@ interface Filled {
   riftPowers: RiftPowers | null;
   /** Three powers stand before the player: the hands are out of the way. */
   riftChoosing: boolean;
-  /** The place the player is on their way to between mended places (missions/mend/ring.ts), its name and since when. */
+  /** The place the player is on their way to between mended places (missions/mend/ringStone.ts), its name and since when. */
   journey: { to: string; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;

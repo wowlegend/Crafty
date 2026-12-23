@@ -8,7 +8,7 @@ import { RiftFlash } from './rift/hud.tsx';
 
 const CARD_MS = 9000;
 
-/** The light a player goes through between two mended places (mend/ring.ts), with the name of where they are going. */
+/** The light a player goes through between two mended places (mend/ringStone.ts), with the name of where they are going. */
 export function Journey() {
   const t = useT();
   const to = useGameStore((s) => s.journey?.to);

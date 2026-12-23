@@ -5,7 +5,7 @@ import {
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
   farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT, FAR_RINGS, FAR_SECTORS,
   HORIZON_RINGS, HORIZON_SECTORS, seamRadius,
-} from '../../src/world/farField.ts';
+} from '../../src/world/farRings.ts';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
@@ -26,7 +26,7 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
  * Driven with SYNTHETIC worlds (the column sampler is injected), so each property is known by construction:
  * a tilted plane, a patch of sea, a forest.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh against src/world/farField.js, each observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh against src/world/farRings.ts, each observed RED:
  *   M1 plausible-wrong: land still sunk 2 m (the retired design)   M2 water not sunk
  *   M2b plausible-wrong: the water sink ignores the waves (a fixed 1 m, above the deepest trough)
  *   M3 the inner radius ignores the centre slack (a gap on one side)
@@ -370,7 +370,7 @@ describe('which way the ring faces', () => {
 /**
  * SMOOTH FAR HILLS. The far ring carried flat facets: its material derived each triangle's normal from screen-space
  * derivatives, so at 60 to 100 m a hill showed triangles tens of metres across beside smooth near ground. The ring now
- * builds a smooth normal per vertex (farField.js ringNormals) and the material shades with it.
+ * builds a smooth normal per vertex (farRings.ts ringNormals) and the material shades with it.
  */
 describe('smooth far hills', () => {
   const H = (x, z) => 60 + 25 * Math.sin(x / 180) * Math.cos(z / 220);

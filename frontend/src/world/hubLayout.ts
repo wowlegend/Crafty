@@ -40,7 +40,7 @@ export const HUB_BUILDINGS: readonly Building[] = [
 /** A building's middle in the world. */
 export const standsAt = (b: Pick<Building, 'pos' | 'off'>) => ({ x: b.pos[0] + (b.off ?? 0.5), z: b.pos[1] + (b.off ?? 0.5) });
 
-/** The great broken ring (missions/mend/ring.ts) before the pad, straight ahead of where a player starts: its middle and
+/** The great broken ring (missions/mend/ringStone.ts) before the pad, straight ahead of where a player starts: its middle and
  *  foot, the foot `over` the level ground it stands on. */
 export const RING_AHEAD = Object.freeze({ x: 0, y: HUB_FOOT_Y + 0.55, z: -17, over: 0.55 });
 /** Where it stands in this world, and how far out from it the ground is level and is bare earth. Moved only by
