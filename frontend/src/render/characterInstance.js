@@ -19,17 +19,18 @@ const RELEASE_RATE = 9;
 // The flinch after a hit, where the model's own hit clip does not say.
 export const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
-const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death'];
-// The clips a friendly body plays of its own accord while it stands: a greeting, its trade.
-const FOLK_CLIPS = ['wave', 'work'];
+const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'];
+// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
+const FOLK_CLIPS = ['wave', 'work', 'joy', 'howl'];
 
 /**
  * The combat clip a mob's body takes this frame and how far through it (0 to 1), from the stamps the mob render reads:
  * the death (`dyingUntil`, wall clock: the fall, then the dissolve) wins, then the flinch after a hit (`lastHit`, wall clock), then the
  * windup (`windupUntil`, world clock), then the strike, for `strikeMs` after the worker's `lastAttackTime` (world clock).
+ * A body with clips of its own for a mission's stamps (`clips`, its combat actions) plays those ahead of a blow.
  * `out` is filled and returned; null means none, and idle and walk play. Allocates nothing.
  */
-export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS) {
+export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS, clips = null) {
   if (!entity) return null;
   if (entity.dyingUntil) {
     out.clip = 'death';
@@ -41,6 +42,10 @@ export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS) {
     out.clip = 'hit';
     out.t = sinceHit / hitMs;
     return out;
+  }
+  if (clips) {
+    const t = guardianPose(entity, wnow, clips, out);
+    if (t) return t;
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
     out.clip = 'windup';
@@ -57,18 +62,64 @@ export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS) {
 }
 
 /**
+ * A baked model carries each mesh twice on the same vertices: as sculpted, and `*-far` with a fifth of the triangles. Both
+ * lists go into one index buffer, so a body picks one with its geometry's draw range at each draw (drawAs) and is still
+ * one mesh with one material. Done once for a loaded model.
+ */
+export function foldFar(gltf) {
+  const byName = new Map();
+  gltf.scene.traverse((o) => { if (o.isSkinnedMesh) byName.set(o.name, o); });
+  for (const [name, far] of byName) {
+    const mesh = /-far$/.test(name) && byName.get(name.slice(0, -4));
+    if (!mesh) continue;
+    const a = mesh.geometry.index.array, b = far.geometry.index.array;
+    const both = new a.constructor(a.length + b.length);
+    both.set(a); both.set(b, a.length);
+    mesh.geometry.setIndex(new THREE.BufferAttribute(both, 1));
+    mesh.geometry.userData.ranges = { near: [0, a.length], far: [a.length, b.length] };
+    mesh.geometry.setDrawRange(0, a.length);
+    far.removeFromParent();
+  }
+  return gltf;
+}
+
+/** Draw `geometry` next as its sculpted self or its far copy, where it has one. */
+export function drawAs(geometry, which) {
+  const r = geometry.userData.ranges?.[which];
+  if (r) geometry.setDrawRange(r[0], r[1]);
+}
+
+/** The Silt Warden's own moves (missions/bell/warden.js): reeling once its crust is cracked off or a dodge staggers it, the
+ *  stamp it warns of, and the stamp. */
+function guardianPose(e, wnow, clips, out) {
+  const { stagger, stampup, stamp } = clips;
+  const span = (clip, name, since) => {
+    const ms = clip ? clip.getClip().duration * 1000 : 0;
+    if (!(since >= 0 && since < ms)) return null;
+    out.clip = name;
+    out.t = since / ms;
+    return out;
+  };
+  return (e.crackedAt && span(stagger, 'stagger', wnow - e.crackedAt))
+    || (e.warnAt && span(stampup, 'stampup', wnow - e.warnAt))
+    || (e.waveAt && span(stamp, 'stamp', wnow - e.waveAt)) || null;
+}
+
+/**
  * One drawable copy of a loaded model: its own bones and skinned meshes (render/cloneSkinned.js, so two characters never
  * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
  * mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not, nor does the
- * `glow` (`*-glow`, drawn unlit: eyes, embers).
+ * `glow` (`*-glow`, drawn unlit: eyes, embers). A `crust` (`*-crust`) is worn only while its entity is `crusted`. `real`:
+ * the mesh has baked maps and wears the realistic material, with no ink.
  */
 export function makeCharacterInstance(gltf) {
   const root = cloneSkinned(gltf.scene);
   const meshes = [];
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
-    const part = /-face$/.test(o.name) ? 'face' : /-glow$/.test(o.name) ? 'glow' : 'body';
-    meshes.push({ mesh: o, part, outline: part === 'body' });
+    const part = /-face$/.test(o.name) ? 'face' : /-glow$/.test(o.name) ? 'glow' : /-crust$/.test(o.name) ? 'crust' : 'body';
+    const real = !!(/** @type {THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (o)).material?.normalMap;
+    meshes.push({ mesh: o, part, real, outline: part === 'body' });
   });
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);

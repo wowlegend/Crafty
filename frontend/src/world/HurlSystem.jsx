@@ -19,7 +19,7 @@ import { skipWhileHidden } from '../render/matrixWalk.js';
  * (spec §3c: mid-hold spell-switch can't desync; activeSpell IS the spark-type string) — plus the entity.knockback
  * nudge (consumed by the NPC main loop). Render = a pool of MAX_FLIGHTS meshes, always mounted, shown, moved and tinted
  * by transient writes (Game-Loop-Isolation: no setState). Capture-safe: requests can't be produced in capture (clicks
- * never route) and the stepper is also hard-gated below. NO voxel/worker seams — gated by voidhand-noremesh-gates.
+ * never route) and the stepper is also hard-gated below. NO voxel/worker seams: a combat grab never re-meshes.
  */
 const FLASH_SEC = 0.18; // M7: the one-shot white-hot impact core (the SpellProjectileCore recipe)
 const BLOCK_COLOR = '#A9966E';
