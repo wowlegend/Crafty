@@ -9,6 +9,7 @@
  *   node tests/robot/run.mjs --hands touch         the same on a tablet
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
+ *   --profile says after each leg where the page's processor time went
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -45,6 +46,26 @@ export async function bundleRobot() {
     build: { write: false, minify: false, target: 'esnext', lib: { entry: join(HERE, 'page/index.js'), formats: ['iife'], name: 'CraftyRobot' } },
   });
   return [out].flat()[0].output.find((o) => o.type === 'chunk').code;
+}
+
+/** The page's processor time from now on; the function it returns answers with where most of it went. */
+async function startProfile(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+  await cdp.send('Profiler.start');
+  return async () => {
+    const { profile } = await cdp.send('Profiler.stop');
+    await cdp.detach();
+    const at = new Map(profile.nodes.map((n) => [n.id, n])), self = new Map(), parent = new Map();
+    for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+    profile.samples.forEach((id, i) => {
+      const n = at.get(id), up = at.get(parent.get(id)), name = (x) => (x ? `${x.callFrame.functionName || '(anonymous)'} ${x.callFrame.url.split('/').pop()}:${x.callFrame.lineNumber + 1}:${x.callFrame.columnNumber + 1}` : '');
+      const k = `${name(n)} < ${name(up)}`;
+      self.set(k, (self.get(k) ?? 0) + profile.timeDeltas[i] / 1000);
+    });
+    return [...self].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, ms]) => `${ms.toFixed(0)} ms ${k}`);
+  };
 }
 
 async function main() {
@@ -121,8 +142,10 @@ async function main() {
       const guard = new Promise((_, no) => { setTimeout(() => no(new Error(`the page stopped answering during "${leg.name}"`)), (leg.limit + 60) * 1000).unref(); });
       const since = Date.now();
       const pulse = setInterval(() => page.evaluate(() => window.__robot.pulse()).then((s) => console.log(`  ... ${leg.name}, ${((Date.now() - since) / 1000).toFixed(0)} s: ${s}`), () => {}), 45000);
+      const slow = has('profile') && await startProfile(page);
       const r = await Promise.race([leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
       clearInterval(pulse);
+      if (slow) for (const line of await slow()) console.log(`       ${line}`);
       results.push(r);
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
