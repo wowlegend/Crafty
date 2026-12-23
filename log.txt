@@ -1,0 +1,15 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (32 s played in 7 s) {"weapon":"Tidepiercer"} {"steps":960,"swings":20,"casts":13,"dodges":3,"roars":2,"jumps":1,"metres":175}
+ok   first errand (63 s played in 1 s) {"level":3,"coins":65,"at":"10","left":16} {"steps":76,"metres":6}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (13 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Tidepiercer"} {"steps":408,"casts":1,"metres":65}
+  ... works, 45 s: 3214 steps, {"at":[21.9,54.3,-7.5],"health":"265/265","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 76 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":3,"broken":3} {"steps":656,"jumps":1,"metres":31}
+::warning title=A known fault (touch)::159s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (11 s played in 3 s) {"metres":30,"steps":63,"health":265} {"steps":343,"jumps":3,"metres":81}
+ok   first night (173 s played in 27 s) {"night":1,"level":6,"flameLow":0.75,"lit":true} {"steps":5241,"swings":92,"casts":24,"dodges":24,"roars":3,"jumps":8,"metres":386}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[8.9,53,8.8],"health":"0/305","alive":false,"level":6,"coins":248,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1404 s played in 22 s) {"casts":11,"lit":3,"blows":1,"grown":2,"greats":3,"burst":1} {"steps":6167,"casts":11,"metres":35}
+       1412s put away for 20 minutes in a fight, and all stood as it was left
