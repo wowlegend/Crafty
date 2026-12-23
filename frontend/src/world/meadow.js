@@ -61,10 +61,11 @@ export function meadowClumps({ grass, size, originX, originZ, groundAt, biomeIds
       // A clump whose ground is unknown (beside an edit: a hollow or a hump the blend does not know) keeps its slot, so
       // every layer stays one clump a grass column, and never grows: its layer is past any tier's.
       const ok = Number.isFinite(y);
-      origins.set([wx + u, ok ? y : 0, wz + v, ok ? k : HIDDEN_LAYER], at * ORIGIN_STRIDE);
+      const o = at * ORIGIN_STRIDE, t = at * TINT_STRIDE;
+      origins[o] = wx + u; origins[o + 1] = ok ? y : 0; origins[o + 2] = wz + v; origins[o + 3] = ok ? k : HIDDEN_LAYER;
       const value = (hash01(wx, wz, 50 + 2 * k) * 2 - 1) * TINT_VALUE;
       const hue = (hash01(wx, wz, 51 + 2 * k) * 2 - 1) * TINT_HUE;
-      tints.set([mr * (1 + value + hue), mg * (1 + value), mb * (1 + value - hue)], at * TINT_STRIDE);
+      tints[t] = mr * (1 + value + hue); tints[t + 1] = mg * (1 + value); tints[t + 2] = mb * (1 + value - hue);
     }
   }
   return { origins, tints, count: n * layers, columns: n, layers };
@@ -84,56 +85,107 @@ export function blendedGround(heightOf, lx, lz) {
   return (1 - v) * ((1 - u) * heightOf(x0, z0) + u * heightOf(x0 + 1, z0)) + v * ((1 - u) * heightOf(x0, z0 + 1) + u * heightOf(x0 + 1, z0 + 1));
 }
 
+// A mesh height this far under the blended column centres is not the ground's surface (natural ground parts from the
+// blend by centimetres, the Hearth's eased ground by an eighth of a metre).
+const CAVE_UNDER = 1;
+/** Buckets a metre: the triangles are sorted into cells of half a metre, where a lookup tests a handful of them (a
+ *  one-metre bucket scanned about fifty). */
+const SUB = 2;
+
+// meshGround's tables, as long-lived as the worker: they double when a chunk needs more.
+/** Floats a triangle: its barycentric form (nine) and its highest corner. */
+const FORM = 10;
+let forms = new Float64Array(4096 * FORM), spans = new Int32Array(4096 * 4), listed = new Int32Array(16384);
+
+/**
+ * The ground's height under a clump at chunk-local (lx, lz) on the smooth ground: the chunk's own mesh where it lies over
+ * the clump, hollows and humps included, else the blended column centres (`heightOf`, as blendedGround reads it), as along
+ * the seam where only the neighbour's mesh does. Within half a cell of the chunk's edge its own surface may stop short
+ * while a cave's floor or roof runs on under it, metres down: the highest triangle there is the cave's, and the blend is
+ * the ground.
+ */
+export function standingGround(mesh, heightOf, size) {
+  // Each column centre once, one column of apron round the chunk included.
+  const W = size + 2, heights = new Float64Array(W * W);
+  for (let z = -1; z <= size; z++) for (let x = -1; x <= size; x++) heights[(z + 1) * W + x + 1] = heightOf(x, z);
+  const at = (x, z) => heights[(z + 1) * W + x + 1];
+  // Under a column's lowest blend by more than CAVE_UNDER a triangle is never the answer, so a cave's (four in five of a
+  // chunk's) are left out of the search. By an edited column, whose height is NaN, whatever is there is.
+  const floor = new Float64Array(size * size);
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      let low = Infinity;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const h = at(x + dx, z + dz);
+          low = Number.isNaN(h) ? -Infinity : Math.min(low, h);
+        }
+      }
+      floor[z * size + x] = low - CAVE_UNDER - 0.01;
+    }
+  }
+  const onMesh = meshGround(mesh, size, floor);
+  return (lx, lz) => {
+    const y = onMesh(lx, lz), blend = blendedGround(at, lx, lz);
+    return Number.isFinite(y) && !(y < blend - CAVE_UNDER) ? y : blend;
+  };
+}
+
 /**
  * The highest smooth-ground triangle over chunk-local (lx, lz) in a chunk's mesh, or NaN where none lies over it: where
- * a clump stands exactly, hollows and humps included. `smooth(t)` says whether the triangle starting at index t is the
- * smooth ground's. A chunk asks this about three thousand times inside the worker's build, so each triangle's
- * barycentric form is solved once and triangles are bucketed by the half-metre cells their footprint touches: a lookup
- * tests a handful of rows of six numbers (a one-metre bucket scanned about fifty triangles a lookup).
+ * a clump stands exactly. A triangle wholly under `floor` (by column, x + z * size) is not looked for there. A chunk asks
+ * this about three thousand times inside the worker's build, so each triangle's barycentric form is solved once and
+ * triangles are bucketed by the half-metre cells their footprint touches.
  */
-const SUB = 2;
-export function meshGround({ positions: p, indices: ix }, smooth, size) {
-  const n = size * SUB, kept = [];
-  for (let t = 0; t < ix.length; t += 3) {
-    if (!smooth(t)) continue;
-    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
-    const d = (p[b + 2] - p[c + 2]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
-    if (Math.abs(d) >= 1e-12) kept.push(t);
-  }
-  // Per kept triangle: l1 = A1 x + B1 z + C1, l2 = A2 x + B2 z + C2, y = Y0 + l1 (ya - Y0) + l2 (yb - Y0) with Y0 = yc.
-  const tri = new Float64Array(kept.length * 9);
-  const spans = new Int32Array(kept.length * 4);
+function meshGround({ positions: p, indices: ix, colors }, size, floor) {
+  const n = size * SUB;
   const counts = new Int32Array(n * n + 1);
-  for (let k = 0; k < kept.length; k++) {
-    const t = kept[k], a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+  let lowest = Infinity;
+  for (let c = 0; c < floor.length; c++) if (floor[c] < lowest) lowest = floor[c];
+  const wanted = (x, z, top) => top >= floor[(z >> 1) * size + (x >> 1)];
+  let kept = 0;
+  // Per kept triangle: l1 = A1 x + B1 z + C1, l2 = A2 x + B2 z + C2, y = Y0 + l1 (ya - Y0) + l2 (yb - Y0) with Y0 = yc.
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+    const top = Math.max(p[a + 1], p[b + 1], p[c + 1]);
+    // The smooth ground's triangles carry 1 in their colour's third channel (world/smoothMesher.js).
+    if (top < lowest || colors[a + 2] !== 1) continue;
     const ax = p[a], az = p[a + 2], bx = p[b], bz = p[b + 2], qx = p[c], qz = p[c + 2];
     const d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
+    if (Math.abs(d) < 1e-12) continue;
+    if ((kept + 1) * FORM > forms.length) { forms = doubled(forms); spans = doubled(spans); }
     const A1 = (bz - qz) / d, B1 = (qx - bx) / d, A2 = (qz - az) / d, B2 = (ax - qx) / d;
-    const o = k * 9;
-    tri[o] = A1; tri[o + 1] = B1; tri[o + 2] = -A1 * qx - B1 * qz;
-    tri[o + 3] = A2; tri[o + 4] = B2; tri[o + 5] = -A2 * qx - B2 * qz;
-    tri[o + 6] = p[a + 1] - p[c + 1]; tri[o + 7] = p[b + 1] - p[c + 1]; tri[o + 8] = p[c + 1];
+    const o = kept * FORM;
+    forms[o] = A1; forms[o + 1] = B1; forms[o + 2] = -A1 * qx - B1 * qz;
+    forms[o + 3] = A2; forms[o + 4] = B2; forms[o + 5] = -A2 * qx - B2 * qz;
+    forms[o + 6] = p[a + 1] - p[c + 1]; forms[o + 7] = p[b + 1] - p[c + 1]; forms[o + 8] = p[c + 1]; forms[o + 9] = top;
     const x0 = Math.max(0, Math.floor(Math.min(ax, bx, qx) * SUB)), x1 = Math.min(n - 1, Math.floor(Math.max(ax, bx, qx) * SUB));
     const z0 = Math.max(0, Math.floor(Math.min(az, bz, qz) * SUB)), z1 = Math.min(n - 1, Math.floor(Math.max(az, bz, qz) * SUB));
-    spans[k * 4] = x0; spans[k * 4 + 1] = x1; spans[k * 4 + 2] = z0; spans[k * 4 + 3] = z1;
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) counts[x + z * n + 1]++;
+    const s = kept * 4;
+    spans[s] = x0; spans[s + 1] = x1; spans[s + 2] = z0; spans[s + 3] = z1;
+    let any = false;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (wanted(x, z, top)) { counts[x + z * n]++; any = true; }
+    if (any) kept++;
   }
-  for (let i = 1; i < counts.length; i++) counts[i] += counts[i - 1];
-  const fill = counts.slice(0, n * n), cells = new Int32Array(counts[n * n]);
-  for (let k = 0; k < kept.length; k++) {
-    for (let z = spans[k * 4 + 2]; z <= spans[k * 4 + 3]; z++) for (let x = spans[k * 4]; x <= spans[k * 4 + 1]; x++) cells[fill[x + z * n]++] = k;
+  // Each bucket's end, then its start as it is filled from the back.
+  for (let i = 1; i <= n * n; i++) counts[i] += counts[i - 1];
+  while (listed.length < counts[n * n]) listed = doubled(listed);
+  for (let k = 0; k < kept; k++) {
+    const s = k * 4, top = forms[k * FORM + 9];
+    for (let z = spans[s + 2]; z <= spans[s + 3]; z++) for (let x = spans[s]; x <= spans[s + 1]; x++) if (wanted(x, z, top)) listed[--counts[x + z * n]] = k;
   }
   return (x, z) => {
     const sx = Math.floor(x * SUB), sz = Math.floor(z * SUB);
     if (sx < 0 || sz < 0 || sx >= n || sz >= n) return NaN;
     let best = -Infinity;
     for (let i = counts[sx + sz * n], end = counts[sx + sz * n + 1]; i < end; i++) {
-      const o = cells[i] * 9;
-      const l1 = tri[o] * x + tri[o + 1] * z + tri[o + 2], l2 = tri[o + 3] * x + tri[o + 4] * z + tri[o + 5];
+      const o = listed[i] * FORM;
+      const l1 = forms[o] * x + forms[o + 1] * z + forms[o + 2], l2 = forms[o + 3] * x + forms[o + 4] * z + forms[o + 5];
       if (l1 < -1e-9 || l2 < -1e-9 || 1 - l1 - l2 < -1e-9) continue;
-      const y = tri[o + 8] + l1 * tri[o + 6] + l2 * tri[o + 7];
+      const y = forms[o + 8] + l1 * forms[o + 6] + l2 * forms[o + 7];
       if (y > best) best = y;
     }
     return best === -Infinity ? NaN : best;
   };
 }
+const doubled = (buf) => { const out = new buf.constructor(buf.length * 2); out.set(buf); return out; };

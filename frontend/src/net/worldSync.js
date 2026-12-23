@@ -10,6 +10,7 @@ import { CHUNK_HEIGHT } from '../world/chunkLayout.js';
 import { EVENTS, emit, on } from '../game/eventBus.js';
 import { act, net } from './role.js';
 import { STRINGS } from '../i18n/strings.js';
+import { isDuel } from './duel.js';
 import { SHARED_STATE, SHARED_MOMENTS } from './shared.js';
 
 /** How far from a friend a block they change may be: the build ray's 8 m, the widest footprint, and the way they have run
@@ -205,7 +206,7 @@ export function createWorldSync({ host, send, friends }) {
     world(from, { v }) {
       if (!v || typeof v !== 'object') return;
       const next = {};
-      for (const k of SHARED_STATE) if (Object.hasOwn(v, k) && fits(v[k], first[k])) next[k] = v[k];
+      for (const k of SHARED_STATE) if (Object.hasOwn(v, k) && fits(v[k], first[k]) && (k !== 'duel' || isDuel(v[k]))) next[k] = v[k];
       store.setState(next);
     },
     notice(from, { k, y }) {

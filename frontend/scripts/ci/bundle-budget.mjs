@@ -412,7 +412,7 @@ const MIN_HOOK_NAMES = 30; // the DEV bridge alone registers 36; fewer means the
 const hookNames = new Set();
 const computedHooks = [];
 for (const rel of readdirSync(SRC_DIR, { recursive: true })) {
-  if (!/\.jsx?$/.test(rel) || /\.test\.jsx?$/.test(rel)) continue;
+  if (!/\.[jt]sx?$/.test(rel) || /\.(test\.[jt]sx?|d\.ts)$/.test(rel)) continue;
   const text = readFileSync(join(SRC_DIR, rel), 'utf8');
   for (const m of text.matchAll(/(?<!function )\bregisterTestHook\(\s*([^,)]*)/g)) {
     const literal = /^(['"`])([\w$]+)\1$/.exec(m[1].trim());

@@ -90,10 +90,12 @@ function tricksOf(tier, shrinesLit) {
 }
 
 /** The context a step reads, written into `out` (a frame loop hands the same object every frame). */
-export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, playerAlive, invincible, groundY, damage }, out = {}) {
+export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = player, follows = false, playerAlive, invincible, groundY, damage }, out = {}) {
   out.phase = phase;
   out.tricks = tricksOf(bossTier, shrinesLit);
-  out.player = player;
+  out.player = player; // the player at this browser: what lands is judged against them
+  out.prey = prey; // whoever it hunts, a friend perhaps: what it starts is aimed at them
+  out.follows = follows; // another browser flies it, and starts its moves
   out.playerAlive = playerAlive;
   out.invincible = invincible;
   out.groundY = groundY;
@@ -172,10 +174,10 @@ function canStart(name, rec, ctx, now) {
   // can reach the player's height while still out of a ground fighter's reach, so it flies on in until it is over ground.
   if (name === 'diveBite' && rec.airborne) return false;
   if (name === 'bite' || name === 'diveBite') {
-    return flat(rec, ctx.player) <= m.reach && Math.abs(ctx.player.y - rec.position.y) <= BITE_REACH_Y;
+    return flat(rec, (ctx.prey ?? ctx.player)) <= m.reach && Math.abs((ctx.prey ?? ctx.player).y - rec.position.y) <= BITE_REACH_Y;
   }
-  if (name === 'roar') return roarFalloff(flat(rec, ctx.player)) > 0;
-  if (name === 'tailSweep') return flat(rec, ctx.player) <= m.radius && Math.abs(ctx.player.y - rec.position.y) <= BITE_REACH_Y;
+  if (name === 'roar') return roarFalloff(flat(rec, (ctx.prey ?? ctx.player))) > 0;
+  if (name === 'tailSweep') return flat(rec, (ctx.prey ?? ctx.player)) <= m.radius && Math.abs((ctx.prey ?? ctx.player).y - rec.position.y) <= BITE_REACH_Y;
   return true;
 }
 
@@ -218,8 +220,8 @@ export function windUp(name, rec, aim, until) {
 function start(name, rec, ctx, now) {
   const m = DRAGON_MOVES[name];
   rec.cooldowns[name] = now + m.cooldownMs;
-  const ev = windUp(name, rec, ctx.player, now + m.windupMs);
-  if (m.placeAtStart) return [ev, { type: 'lava', at: { x: ctx.player.x, z: ctx.player.z } }];
+  const ev = windUp(name, rec, (ctx.prey ?? ctx.player), now + m.windupMs);
+  if (m.placeAtStart) return [ev, { type: 'lava', at: { x: (ctx.prey ?? ctx.player).x, z: (ctx.prey ?? ctx.player).z } }];
   return [ev];
 }
 
@@ -273,7 +275,7 @@ function resolve(name, rec, ctx) {
   if (name === 'summon') {
     // Either side of the dragon, across its line to the player.
     const p = rec.position;
-    const a = Math.atan2(ctx.player.z - p.z, ctx.player.x - p.x) + Math.PI / 2;
+    const a = Math.atan2((ctx.prey ?? ctx.player).z - p.z, (ctx.prey ?? ctx.player).x - p.x) + Math.PI / 2;
     const r = DRAGON_MOVES.summon.radius;
     return [{ type: 'summon', at: [{ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, { x: p.x - Math.cos(a) * r, z: p.z - Math.sin(a) * r }] }];
   }
@@ -318,6 +320,7 @@ export function stepDragon(rec, ctx, now) {
     rec.released = name; rec.releasedAt = now;
     return resolve(name, rec, ctx);
   }
+  if (ctx.follows) return NO_EVENTS;
   for (const name of PRIORITY) if (canStart(name, rec, ctx, now)) return start(name, rec, ctx, now);
   return NO_EVENTS;
 }

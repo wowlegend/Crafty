@@ -33,6 +33,7 @@ import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
+import { net } from './net/role.js';
 import { bossCombat, withBossTarget, bossHitByCone, registerBossHeavy } from './game/bossCombat.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { deeds, noteSwing } from './game/playerDeeds.js';
@@ -447,6 +448,7 @@ export const Player = ({ isWorldBuilt }) => {
 
       // A mission's bells, and the Toll a heavy becomes once its power is won (missions/missions.js).
       if (GameMethods.mission?.swing(playerPos, camera.getWorldDirection(new THREE.Vector3()), heavy)) hitSomething = true;
+      if (net.swing?.(playerPos, lookDir, range, angleRad, heavy ? 'heavy' : shape.finisher ? 'finisher' : 'light')) hitSomething = true;
 
       if (hitSomething && isCrit && store.triggerCameraShake) {
         store.triggerCameraShake(1.6); // Visceral Crit camera shake
@@ -517,6 +519,9 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyS') setIntent('moveB', true);
       else if (e.code === 'KeyA') setIntent('moveL', true);
       else if (e.code === 'KeyD') setIntent('moveR', true);
+
+      // The hook: a press throws it, and holding the key past the bite lets go at the release (src/travel/hook.js).
+      if (e.code === 'KeyQ' && !e.repeat) setIntent('hook', true);
 
       if (e.code === 'Space') {
         if (!e.repeat) setIntent('kite', true);
@@ -609,6 +614,7 @@ export const Player = ({ isWorldBuilt }) => {
       }
 
       if (e.code === 'KeyC') setIntent('forcePlace', false);
+      if (e.code === 'KeyQ') setIntent('hook', false);
 
       // Shift was the ONE held key with no release branch. Releasing it must clear the intent even if the
       // press was refused above, so a Shift held across a panel open/close cannot arrive as a queued roll.
@@ -1483,7 +1489,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
     const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
+      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
@@ -1602,10 +1608,10 @@ export const Player = ({ isWorldBuilt }) => {
     if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
-      const asked = Math.hypot(displacement.x + due.x - was.x, displacement.z + due.z - was.z);
+      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
-      if (trip?.on && asked > 1e-4) movedTravel(travelRef.current, Math.min(1, Math.hypot(moved.x, moved.z) / asked), delta);
+      if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing
