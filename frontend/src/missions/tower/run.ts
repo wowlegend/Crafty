@@ -92,7 +92,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let sand = SAND_MS;
   const sandMs = () => (keeper() ? sand : SAND_MS);
 
-  // The great moments, filmed for whoever is here (missions/shotFrames.ts), each once the view has come upright again.
+  // The great moments, filmed for whoever is here (missions/shot.ts), each once the view has come upright again.
   const later = (ms: number, roll: () => void) => { if (kit.here()) films.push({ at: now() + ms, roll }); };
   interface Seen { from: Own; to: Own; look: Own; lookTo?: Own; ms: number; title?: string }
   /** Film `cuts`, given in the tower's own frame, in the copy this browser's player is in. */

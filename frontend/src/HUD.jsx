@@ -95,7 +95,7 @@ function ShipHudSlot() {
   return Hud ? <Hud /> : null;
 }
 
-// How to reach the kite on the watchtower, and how to fly it (travel/lookoutSpot.ts), one short line while it is wanted.
+// How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
 function TravelHint({ live }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
   const t = useT();

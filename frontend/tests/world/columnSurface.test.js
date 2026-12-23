@@ -5,7 +5,7 @@ import {
 } from '../../src/world/columnSurface.js';
 import { computeHeight } from '../../src/world/heightAt.js';
 import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
-import { farColumn, layerMeanLinear, FAR_CANOPY_HEIGHT } from '../../src/world/farRings.ts';
+import { farColumn, layerMeanLinear, FAR_CANOPY_HEIGHT } from '../../src/world/farField.ts';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 

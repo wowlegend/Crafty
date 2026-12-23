@@ -46,8 +46,12 @@ export function seconds(reports) {
 /** What the last full suite cost. Every machine must read the same one, or their pieces differ: one that cannot is no machine. */
 function lastCost() {
   for (let left = 3; ; ) try {
-    const last = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=20`).workflow_runs.find((r) => ['success', 'failure'].includes(r.conclusion) && r.id < Number(process.env.GITHUB_RUN_ID));
-    return last ? seconds(fullReports(last.id)) : new Map();
+    const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&status=completed&per_page=40`).workflow_runs.filter((r) => ['success', 'failure'].includes(r.conclusion) && r.id < Number(process.env.GITHUB_RUN_ID));
+    for (const run of runs) {
+      const took = seconds(fullReports(run.id));
+      if (took.size) return took; // one that tested nothing has no times
+    }
+    return new Map();
   } catch (e) {
     if (!--left) throw e;
   }
@@ -63,7 +67,12 @@ async function main() {
   const old = refs().filter((r) => !r.startsWith(`${mine}/`));
   if (old.length) tryGit('push', '--quiet', 'origin', '--delete', ...old);
 
-  if (spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: 'inherit' }).status !== 0) throw new Error('the e2e build failed');
+  const built = spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--logLevel', 'warn'], { stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8' });
+  process.stderr.write(built.stderr);
+  if (built.status !== 0) {
+    writeFileSync(`${OUT}/stopped`, built.stderr.slice(0, 4000)); // the guard finds the landing that did it
+    throw new Error('the e2e build failed');
+  }
   // Not through npx, and with no share in this step's output: a server that outlives its parent holds the step open.
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--mode', 'e2e', '--outDir', 'build-e2e', '--port', PORT, '--strictPort', '--no-open'], { stdio: 'ignore' });
   for (let i = 0; !(await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)); i++) {
