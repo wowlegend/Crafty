@@ -4,19 +4,25 @@
 // has heard of (missions/missions.js road), and with none the shrines, then the Blight Heart until its dragon falls.
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
-import { nearestLandmark } from '../world/shrines.js';
+import { nearestShrine } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { dragonFell } from '../missions/story.ts';
 
-const SCAN_MS = 750; // nearestLandmark scans a chunk grid; nobody outruns a shrine in under a second
+const SCAN_MS = 750; // nearestShrine scans a chunk grid; nobody outruns a shrine in under a second
 
-function shrineNear(pp, cache) {
-  const now = performance.now();
-  if (cache.at === undefined || now - cache.at > SCAN_MS) {
+/** The nearest shrine still dark, or null: where every guide leads. `cache` is the caller's, kept between calls. */
+export function darkShrine(state, pp, cache) {
+  const now = performance.now(), lit = state.litShrines;
+  if (cache.at === undefined || cache.lit !== lit || now - cache.at > SCAN_MS) {
     cache.at = now;
-    cache.shrine = nearestLandmark(pp.x, pp.z);
+    cache.lit = lit;
+    cache.shrine = nearestShrine(pp.x, pp.z, 16, (key) => !!lit?.includes(key));
   }
-  return cache.shrine ? { kind: 'shrine', x: cache.shrine.worldX, z: cache.shrine.worldZ } : null;
+  return cache.shrine;
+}
+function shrineNear(state, pp, cache) {
+  const s = darkShrine(state, pp, cache);
+  return s && { kind: 'shrine', x: s.worldX, z: s.worldZ };
 }
 const blight = () => { const s = blightHeartSite(); return { kind: 'blight', x: s.x, z: s.z }; };
 
@@ -30,7 +36,7 @@ export function followed(state, pp, cache) {
   if (untold(state)) return storyPlace(state, pp, cache) ?? missionMark();
   const road = GameMethods.mission?.road?.();
   if (road) return road.at ? { kind: 'mission', x: road.at.x, z: road.at.z } : null; // on a trail the eyes are for the prints
-  if (!reachedOne(state)) return shrineNear(pp, cache) ?? blight();
+  if (!reachedOne(state)) return shrineNear(state, pp, cache) ?? blight();
   return dragonFell(state) ? null : blight();
 }
 
@@ -40,7 +46,7 @@ const untold = (state) => !!state.spineViews?.target && !!state.spineViews.open?
 function storyPlace(state, pp, cache) {
   const to = state.spineViews.target(state.questSpine);
   if (!to) return null;
-  if (to.shrine) return shrineNear(pp, cache);
+  if (to.shrine) return shrineNear(state, pp, cache);
   if (to.dragon) return blight();
   for (const e of mobsQuery.entities) {
     if (e.type === 'villager' && e.role === to.villager && e.health > 0) return { kind: 'npc', x: e.position.x, z: e.position.z };

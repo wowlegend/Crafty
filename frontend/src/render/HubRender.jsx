@@ -8,16 +8,15 @@ import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { WorldPointLight } from './lightPool.jsx';
 import { hearthGlowRef } from './hearthGlow.js';
 import { worldDelta } from '../game/worldClock.ts';
+import { lazySlot } from '../ui/panels/lazyPanels.js';
 
-const HubModels = React.lazy(() => import('./HubModels.jsx').catch((err) => {
-  console.warn('[hub] the village did not load', err);
-  return { default: () => null };
-}));
+const HubModels = lazySlot(() => import('./HubModels.jsx'));
 
 /** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.js). */
 export const hearthFlameOf = (s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
 
-export const HubRender = React.memo(() => {
+/** `index`: the ground as monsters read it (world/groundIndex.js), which the houses are walls in. */
+export const HubRender = React.memo(({ index }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
   const flame = useGameStore(hearthFlameOf);
   useFrame((_, delta) => {
@@ -28,7 +27,7 @@ export const HubRender = React.memo(() => {
   return (
     <>
       <WorldPointLight position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
-      <React.Suspense fallback={null}><HubModels /></React.Suspense>
+      <HubModels index={index} />
     </>
   );
 });

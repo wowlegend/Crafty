@@ -19,6 +19,7 @@ import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.ts';
 import type { Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
@@ -399,6 +400,7 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
+const SHADOW_M = 80; // past the sun's shadow at any tier
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture<Args extends unknown[]>(width: number, height: number, draw: (ctx: CanvasRenderingContext2D, ...args: Args) => void) {
@@ -522,6 +524,9 @@ const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Textur
   );
 });
 
+/** A friend who struck this lately still swings, and their shadow with them, ms. */
+const SWING_MS = 700;
+
 function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
   const name = cleanName(f.name);
@@ -587,6 +592,7 @@ function Friend({ f }: { f: Known }) {
       root.current.quaternion.premultiply(_tilt);
     }
     root.current.visible = dist < DRAW_BODY_M;
+    if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
 
     const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];

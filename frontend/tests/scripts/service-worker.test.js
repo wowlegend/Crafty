@@ -33,6 +33,7 @@ function cacheStorage({ full = false } = {}) {
           return hidden ? undefined : held?.clone();
         },
         delete: async (req) => m.delete(abs(req)),
+        keys: async () => [...m.keys()].map((url) => ({ url })),
         put: async (req, res) => {
           if (full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
           m.set(abs(req), res);
@@ -55,7 +56,7 @@ function cacheStorage({ full = false } = {}) {
 }
 
 // A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
-function worker({ version = 'v2', precache = ['/'], files = {}, headers = {}, caches = cacheStorage() } = {}) {
+function worker({ version = 'v2', precache = ['/'], models = [], files = {}, headers = {}, caches = cacheStorage() } = {}) {
   const listeners = {};
   const online = { up: true, fetched: [], modes: {} };
   const fetch = async (req, init) => {
@@ -66,7 +67,7 @@ function worker({ version = 'v2', precache = ['/'], files = {}, headers = {}, ca
     return path in files ? new Response(files[path], { status: 200, headers }) : new Response('missing', { status: 404 });
   };
   const self = {
-    __CRAFTY_SW__: { version, precache },
+    __CRAFTY_SW__: { version, precache, models },
     location: { origin: ORIGIN },
     addEventListener: (type, fn) => { listeners[type] = fn; },
   };
@@ -140,7 +141,25 @@ describe('service worker — install and activate', () => {
     const w = worker({ precache, files, caches });
     await w.lifecycle('install');
     await w.lifecycle('activate');
-    expect([...caches.stores.keys()].sort()).toEqual(['crafty-precache-v2', 'crafty-runtime']);
+    expect([...caches.stores.keys()].sort()).toEqual(['crafty-models', 'crafty-precache-v2', 'crafty-runtime']);
+  });
+
+  it('a model is kept once it is met, by whichever version, until no version draws it; none is fetched ahead', async () => {
+    const caches = cacheStorage();
+    const old = await caches.open('crafty-precache-v1'); // a version that fetched every model
+    for (const f of ['/assets/husk-a.glb', '/assets/boar-b.glb']) await old.put(f, new Response(f));
+    const models = ['/assets/husk-a.glb', '/assets/ox-c.glb'];
+    const w = worker({ precache, models, files: { ...files, '/assets/ox-c.glb': 'ox', '/assets/dragon-d.glb': 'dragon' }, caches });
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    expect(w.online.fetched.filter((f) => f.endsWith('.glb'))).toEqual([]);
+    expect(await text(await w.request('/assets/ox-c.glb'))).toBe('ox');
+    const next = worker({ version: 'v3', precache, models: [...models, '/assets/dragon-d.glb'], files, caches });
+    await next.lifecycle('install');
+    await next.lifecycle('activate');
+    next.online.up = false;
+    expect([await text(await next.request('/assets/husk-a.glb')), await text(await next.request('/assets/ox-c.glb'))]).toEqual(['/assets/husk-a.glb', 'ox']);
+    expect([...caches.stores.get('crafty-models').entries.keys()].map((u) => new URL(u).pathname).sort()).toEqual(models);
   });
 
   it("an older version's runtime copy of a precached icon does not hide the one this version installed", async () => {
@@ -266,6 +285,12 @@ describe('service worker — what a build precaches', () => {
     for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache).toContain(`/${f}`);
     expect(precache).toContain('/manifest.webmanifest');
     expect(precache).not.toContain('/index.html');
+  });
+
+  it('lists the models apart from what a first visit fetches', () => {
+    const { precache, models } = emit([...BUILT, 'assets/husk-k.glb']);
+    expect(precache).not.toContain('/assets/husk-k.glb');
+    expect(models).toEqual(['/assets/husk-k.glb']);
   });
 
   // Which renderer draws is known only once the browser has answered for its GPU, offline as online.

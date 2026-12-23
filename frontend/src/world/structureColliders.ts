@@ -1,6 +1,6 @@
 // structureColliders.js: what makes a landmark or a house of the village solid.
 //
-// They are drawn models, not terrain. These colliders are the player's (and the hook's, an arrow's, a sound's): they
+// They are drawn models, not terrain. These colliders are the player's (and the hook's, a spell's, an arrow's, a sound's): they
 // stand in their own Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So
 // rain, loot, chests, spawns and a mob's footing keep to the land under a building, and the pick and the block in hand
 // reach past it. render/LandmarkModels.jsx and render/HubModels.jsx stand them up beside the models they draw.
@@ -58,4 +58,33 @@ export function inStone(geometry: BufferGeometry, pos: Triple, rot: number, p: P
     if (a[i + 1] + (a[j + 1] - a[i + 1]) * u + (a[k + 1] - a[i + 1]) * v > y) over += Math.sign(area);
   }
   return over > 0;
+}
+
+/** The ground columns whose middle stands inside one of `walls` between the heights `foot` and `top`, [[x, z]]: what a
+ *  monster walks round (world/groundIndex.js setWalls). */
+export function wallColumns(walls: readonly Wall[], foot: number, top: number): [number, number][] {
+  const out = new Map<string, [number, number]>();
+  for (const { p, q, half } of walls) {
+    if (p.y - half[1] > foot || p.y + half[1] < top) continue;
+    const c = 1 - 2 * q.y * q.y, s = 2 * q.y * q.w, reach = Math.hypot(half[0], half[2]);
+    for (let x = Math.floor(p.x - reach); x <= p.x + reach; x++) for (let z = Math.floor(p.z - reach); z <= p.z + reach; z++) {
+      const dx = x + 0.5 - p.x, dz = z + 0.5 - p.z;
+      if (Math.abs(dx * c - dz * s) < half[0] && Math.abs(dx * s + dz * c) < half[2]) out.set(`${x} ${z}`, [x, z]);
+    }
+  }
+  return [...out.values()];
+}
+
+/** (a, b) -> how far from `a` a landmark or a house stands on the way to `b`, metres, or null: what stops a spell
+ *  the land does not (EnhancedMagicSystem.jsx). */
+export function makeStructureProbe(world: RAPIER.World, rapier: typeof RAPIER) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const structure = (c: RAPIER.Collider) => c.collisionGroups() === STRUCTURE_GROUPS;
+  return (a: Point, b: Point): number | null => {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+    if (!(len > 1e-6)) return null;
+    Object.assign(ray.origin, { x: a.x, y: a.y, z: a.z });
+    Object.assign(ray.dir, { x: dx / len, y: dy / len, z: dz / len });
+    return world.castRay(ray, len, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, undefined, structure)?.timeOfImpact ?? null;
+  };
 }
