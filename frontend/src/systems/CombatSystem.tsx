@@ -1,47 +1,56 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import * as THREE from 'three';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
-import { ecs, mobsQuery } from '../ecs/world';
-import { GameMethods } from '../GameMethods';
-import { convertMobToAlly } from '../game/allegiance';
-import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.js';
-import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/damageSource.js';
-import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx';
-import { emitMobKill } from '../game/mobKillBus.js';
-import { killXP } from '../game/killReward.js';
-import { killCoins } from '../game/killCoins.js';
-import { isFrozen, shatter } from '../game/frost.js';
-import { throwShards } from '../arms/armsWorld.js';
-import { provokeCreature } from '../game/mobTypes.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
-import { hitstopForHit } from '../game/hitstop.js';
-import { riposteDamage } from '../game/perfectDodge.js';
-import { glassDealt } from '../game/relics.js';
-import { worldNow } from '../game/worldClock.js';
-import { nextSpawnId } from './_npcShared';
-import { playerSensePoint } from './playerSensePoint.js';
+import { ecs, mobsQuery } from '../ecs/world.ts';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Point, Triple } from '../types/place.ts';
+import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
+import { convertMobToAlly } from '../game/allegiance.ts';
+import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
+import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/damageSource.ts';
+import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx.ts';
+import { emitMobKill } from '../game/mobKillBus.ts';
+import { killXP } from '../game/killReward.ts';
+import { killCoins } from '../game/killCoins.ts';
+import { isFrozen, shatter } from '../game/frost.ts';
+import { throwShards } from '../arms/armsWorld.ts';
+import { provokeCreature } from '../game/mobTypes.ts';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
+import { hitstopForHit } from '../game/hitstop.ts';
+import { riposteDamage } from '../game/perfectDodge.ts';
+import { glassDealt } from '../game/relics.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { nextSpawnId } from './_npcShared.ts';
+import { playerSensePoint } from './playerSensePoint.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { simStream } from '../game/simRandom.js';
-import { net } from '../net/role.js';
-import { hitVoice, painVoice } from '../audio/voicePick.js';
-import { pressPoise } from '../game/poise.js';
-import { HITSTOP } from '../game/trauma.js';
+import { simStream } from '../game/simRandom.ts';
+import { net } from '../net/role.ts';
+import { hitVoice, painVoice } from '../audio/voicePick.ts';
+import { pressPoise } from '../game/poise.ts';
+import { HITSTOP } from '../game/trauma.ts';
 
 const DROP_POP = simStream('drop-pop');
 
 const _from = { x: 0, y: 0, z: 0 };
 
-// CombatSystem -- registers damageMob / captureMob / checkMobCollision / checkMobsInMeleeCone on the
-// store + GameMethods (the melee/spell hit-resolution + death/XP-drop + capture seam). Extracted VERBATIM
-// from SimplifiedNPCSystem.jsx (v6 de-monolith A1.8); behavior unchanged. Keeps its orchestrator props
-// (setDamageNumbers/setShockwaves/damageId). XP-orb spawn uses nextSpawnId() from ./_npcShared (A1.5).
-export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
+/** A number, or a word, that rises off what was struck. */
+export interface DamageNumber {
+  id: number; damage: number; position: Triple; type?: DamageKind | 'coin'; big?: boolean;
+  isXP?: boolean; isAnvil?: boolean; isPerfect?: boolean; isCounter?: boolean;
+}
+/** The ring a direct blow leaves. */
+export interface Shockwave { id: number; type: DamageKind; big: boolean; position: Triple }
+interface Shown { setDamageNumbers: Dispatch<SetStateAction<DamageNumber[]>>; setShockwaves: Dispatch<SetStateAction<Shockwave[]>>; damageId: RefObject<number> }
+
+/** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
+ *  hit tests on GameMethods. */
+export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Shown) => {
   const counterSaidAt = useRef(-Infinity); // one word for a blow that countered several
   const { playHit } = useGameSounds();
   useEffect(() => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
-    const killMob = (entity, source) => {
+    const killMob = (entity: Mob, source: DamageSource = 'player') => {
       const store = useGameStore.getState();
 
       // Spawn warm-gold XP motes (recoloured from the old garish green). XP drops only on YOUR kills
@@ -93,7 +102,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
     };
 
-    const damageMob = (id, damage = 25, type = 'physical', source = 'player', spawnRing = true) => {
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', spawnRing = true) => {
       // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): hurl and its slam, the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
@@ -191,7 +200,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (isDirectPlayerHit(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
         const reels = pressPoise(entity, damage, worldNow());
         if (reels) {
-          const at = [entity.position.x, entity.position.y + 0.6, entity.position.z];
+          const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
           store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
           store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
@@ -238,7 +247,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
     // A hit on the dragon: its damage through damageBoss (the riposte for the player's sources, world/bossSystem.js), and
     // the player-feel effects a mob's hit gets: a direct hit's freeze, the hit sound and sparks at its body. Returns the
     // record while the dragon fights, else null, so a burn on a dead dragon stops (game/burnManager.js).
-    const hitDragon = (damage, type, source) => {
+    const hitDragon = (damage: number, type: DamageKind, source: DamageSource) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
       store.damageBoss(damage, source);
@@ -253,7 +262,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
     };
 
     // S2-B3-M3: capture a mob into the squad — the SNARE bind's apply-path (M4 calls this).
-    const captureMob = (id) => {
+    const captureMob = (id: EntityId) => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
       const ally = convertMobToAlly(ecs, entity);
@@ -270,22 +279,15 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
     // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
     // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
     // instead of detonating on her face.
-    const checkMobCollision = (pos, range = 3, excludeIds = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds);
+    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
     // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
     // feature; deleting the merchant is not.
-    const checkMobsInMeleeCone = (playerPos, lookDir, range = 4.5, angleRad = Math.PI / 2) =>
+    const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>
       damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad);
 
-    // The zustand MIRROR of these was deleted 2026-08-11: it was write-only. All eleven live consumers
-    // read the GameMethods singleton (Components, EnhancedMagicSystem, App, SquadAISystem, HurlSystem,
-    // ElementZoneSystem), the store's own setDamageMob / setCheckMobCollision had zero call sites, and
-    // checkMobsInMeleeCone was setState'd here without ever being declared in the initial state -- so it
-    // was not even a slot, just a key appearing at runtime. Two publication mechanisms where one is read
-    // is worse than one: the next author has to determine which is authoritative, and the answer was
-    // "the one that looks less official".
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;
   }, [setDamageNumbers, setShockwaves]);

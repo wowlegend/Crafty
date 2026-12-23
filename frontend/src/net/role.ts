@@ -69,7 +69,8 @@ interface Session {
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
-  arrow(from: Triple, to: Triple): void;
+  /** Archer `id` looses at `to`, for `damage`. */
+  arrow(from: Triple, to: Triple, id: number, damage: number): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A mob was bound into this player's squad. */
