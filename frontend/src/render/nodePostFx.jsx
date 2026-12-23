@@ -15,11 +15,13 @@ import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
-import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
+import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.js';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
+import { compileWorld, createWarmGate } from './warmWorld.js';
+import { stageDraws } from './stagedDraws.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -75,8 +77,18 @@ export class WorldAndHandsPassNode extends PassNode {
   }
 
   updateBefore(frame) {
-    super.updateBefore(frame);
-    if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+    // three works out where everything in a scene stands at the start of every render of it, and this frame renders the
+    // world's twice and each shadow map from it. Nothing moves in between, so once is enough.
+    const { scene: world } = this;
+    const auto = world.matrixWorldAutoUpdate;
+    if (auto) world.updateMatrixWorld();
+    world.matrixWorldAutoUpdate = false;
+    try {
+      super.updateBefore(frame);
+      if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+    } finally {
+      world.matrixWorldAutoUpdate = auto;
+    }
     const { hands, scene, camera } = this.viewmodel;
     if (hands.children.length === 0) return;
     const { renderer } = frame;
@@ -479,7 +491,11 @@ function NodePostChain({ sun, budgetDpr }) {
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
-    return { ...c, pipeline };
+    // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
+    const warm = gl.compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
+    const three = /** @type {any} */ (gl);
+    const stage = three._renderObjectDirect ? stageDraws(three, [scene, c.world.viewmodel.scene]) : null;
+    return { ...c, pipeline, warm, stage };
   });
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
@@ -501,7 +517,9 @@ function NodePostChain({ sun, budgetDpr }) {
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
+    if (chain.warm?.hold(st.titleCovering)) return;
     chain.pipeline.render();
+    chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
   }, 1);
   return null;
 }

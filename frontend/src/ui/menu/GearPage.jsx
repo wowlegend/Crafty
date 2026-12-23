@@ -1,0 +1,161 @@
+import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { GameMethods } from '../../GameMethods';
+import { useGameStore } from '../../store/useGameStore';
+import { useT } from '../../i18n/i18n.js';
+import { isTouchDevice } from '../../input/touchDevice';
+import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index.js';
+import { ItemIcon } from '../panels/itemUi';
+import { getItemRarity, CURRENCY_KEYS } from '../../data/items.js';
+import { RARITY_ORDER } from '../../theme/tokens.js';
+import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.js';
+import { castNumbers } from '../../utils/spellCast.js';
+import { spellLabelKey } from '../../input/spellPicker';
+import { CRATE } from '../../game/crates.js';
+import { idForBlock } from '../../world/blockIds.js';
+import { isConsumable, consumeEffect } from '../../game/consumables.js';
+import { MenuPage, Heading } from './MenuPage.jsx';
+import { ItemLook } from './ItemLook.jsx';
+import { itemName } from './names.js';
+
+const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic', 'pendant']];
+
+/** What a thing is, for its shelf in the bag. */
+const shelfOf = (name) => (getItemSlot(name) ? 'gear' : name === CRATE ? 'use' : isConsumable(name) ? 'use' : idForBlock(name) !== null ? 'block' : 'part');
+const SHELVES = ['gear', 'use', 'part', 'block'];
+
+/** A potion whose every effect the cap would clamp away now: it is kept, not spent for nothing. */
+const wasted = (item) => {
+  const fx = consumeEffect(item);
+  const s = useGameStore.getState();
+  return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
+};
+
+/** Drink, eat or cash in one of `item`. */
+function consume(item) {
+  const fx = consumeEffect(item);
+  if (!fx || wasted(item)) return;
+  const s = useGameStore.getState();
+  if (fx.heal) s.healPlayer?.(fx.heal);
+  if (fx.mana) s.restoreMana?.(fx.mana);
+  if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
+  s.removeFromInventory(item, 1);
+}
+
+const openCrates = () => { const s = useGameStore.getState(); s.setShowInventory(false); s.setShowCrates(true); };
+
+/** What the player's fight comes to with what they wear. */
+function Fighter({ equipment }) {
+  const t = useT();
+  // Read again when the level, and with it the attributes, changes; what is worn arrives as a prop.
+  const level = useGameStore((s) => s.level);
+  const temper = useGameStore((s) => s.weaponTemper);
+  const spell = useGameStore((s) => s.activeSpell);
+  const a = useGameStore.getState().getEffectiveAttributes?.() ?? { strength: 10, agility: 10, intellect: 10, armor: 0 };
+  const rows = /** @type {[import('../primitives/Icon.tsx').IconName, string, string, string | number][]} */ ([
+    ['sword', 'text-stat-atk', 'stat.physicalHit', Math.round(getWeaponBaseDamage(equipment.weapon, temper) + a.strength * 1.5)],
+    ['magic', 'text-spell-arcane', spellLabelKey(spell), castNumbers(useGameStore.getState(), spell).damage],
+    ['force', 'text-stat-crit', 'stat.critStrike', `${Math.min(75, Math.round((0.05 + a.agility * 0.005) * 100))}%`],
+    ['shield', 'text-stat-def', 'stat.mitigation', `${Math.round((a.armor / (a.armor + 100)) * 100)}%`],
+  ]);
+  return (
+    <div className="fighter menu-col">
+      <Heading note={t('ui.level', { n: level ?? 1 })}>{t('gear.fight')}</Heading>
+      <div className="stats">
+        {rows.map(([icon, tone, key, v]) => <div key={key}><Icon name={icon} size={18} className={tone} /><span>{t(key)}</span><b>{v}</b></div>)}
+      </div>
+    </div>
+  );
+}
+
+/** The bag, what is worn, and the one thing being looked at. A mouse looks by pointing and acts by pressing; a finger looks
+ *  with the first tap and acts from the card, or with a second tap. */
+export const Inventory = ({ onClose }) => {
+  const t = useT();
+  const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
+  const [look, setLook] = React.useState(null);
+  const touch = isTouchDevice();
+
+  const worn = (name) => name && equipment[getItemSlot(name)] === name;
+  const wear = (name) => useGameStore.getState().equipItem?.(getItemSlot(name), name);
+  const takeOff = (slot) => useGameStore.getState().unequipItem?.(slot);
+  const build = (name) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
+  // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
+  const actOn = (name) => {
+    if (name === CRATE) return { label: t('crate.open'), run: openCrates };
+    if (getItemSlot(name)) return { label: t('gear.wear'), run: () => wear(name) };
+    // The refusal is the button's own words: a notice would wait under the menu until it closed.
+    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
+    if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name) };
+    return null;
+  };
+
+  const have = Object.entries(blocks).filter(([name, n]) => n > 0 && !CURRENCY_KEYS.includes(name));
+  const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
+    .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))]).filter(([, items]) => items.length);
+  const shown = look && (worn(look) || blocks[look] > 0) ? look : null;
+  const act = shown && (worn(shown) && !(blocks[shown] > 0 && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)), off: true } : actOn(shown));
+  // A crown can be worn or cashed in: the card offers the second as well.
+  const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] > 0 ? { label: t('gear.use'), run: () => consume(shown) } : null;
+
+  return (
+    <MenuPage testId="inventory-modal" label={t('ui.inventory')} onClose={onClose}>
+      <div className="menu-cols gear">
+        <div className="menu-col">
+          <Heading className="worn-h">{t('gear.worn')}</Heading>
+          <div className="worn">
+            {WORN.map(([slot, icon]) => {
+              const name = equipment[slot];
+              return (
+                <button key={slot} type="button" className="worn-row" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
+                  aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)}
+                  onClick={() => (touch && shown !== name ? setLook(name) : takeOff(slot))}>
+                  <Slot rarity={name ? getItemRarity(name) : undefined}>
+                    {name ? <ItemIcon itemName={name} size={32} /> : <Icon name={icon} size={26} className="opacity-25" />}
+                  </Slot>
+                  <span><b className={name ? '' : 'text-text-muted'}>{name ? itemName(t, name) : t('gear.empty')}</b><small>{t(`slot.${slot}`)}</small></span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="menu-col">
+          <div className="menu-scroll menu-col" style={{ gap: 20 }}>
+            {shelves.length === 0 && <p className="menu-key">{t('gear.bagEmpty')}</p>}
+            {shelves.map(([id, items]) => (
+              <section key={id} className="menu-col" style={{ minHeight: 'auto' }}>
+                <Heading note={items.length}>{t(`gear.shelf.${id}`)}</Heading>
+                <div className="bag">
+                  {items.map(([name, n]) => (
+                    <button key={name} type="button" className="bag-item" title={itemName(t, name)} aria-label={`${itemName(t, name)}${n > 1 ? `, ${n}` : ''}`} data-item={name} aria-current={shown === name}
+                      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)}
+                      onClick={() => { if (touch && shown !== name) setLook(name); else (actOn(name)?.run ?? (() => setLook(name)))(); }}>
+                      <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
+                      {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}
+                      {n > 1 && <span className="bag-n">{n}</span>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+
+        <div className="menu-col">
+          <div className="menu-col" style={{ flex: '1 1 auto', minHeight: 0 }}>
+            {shown ? (
+              <ItemLook name={shown} equipment={equipment}>
+                {act && <Button variant={act.off ? 'secondary' : 'primary'} className="w-full mt-1" data-testid="item-act" onClick={act.run}>{act.label}</Button>}
+                {also && <Button variant="secondary" className="w-full" onClick={also.run}>{also.label}</Button>}
+              </ItemLook>
+            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t(touch ? 'gear.hintTouch' : 'gear.hint')}</p></Panel>}
+          </div>
+          <Fighter equipment={equipment} />
+          <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
+        </div>
+      </div>
+    </MenuPage>
+  );
+};

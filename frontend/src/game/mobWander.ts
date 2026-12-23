@@ -4,7 +4,7 @@ import { makeSeededRandom } from './seededRandom.js';
 /**
  * mobWander.js — the idle wander re-roll, as a pure function.
  *
- * EXTRACTED SO IT CAN BE TESTED AT ALL. It lived inline in `ai.worker.js`, which assigns `self.onmessage`
+ * EXTRACTED SO IT CAN BE TESTED AT ALL. It lived inline in `ai.worker.ts`, which assigns `self.onmessage`
  * at module scope, so importing it under vitest throws — the same reason the greedy mesher was pulled out
  * of `terrain.worker.js`. Every claim about this logic rested on reading it, and the claim was wrong.
  *

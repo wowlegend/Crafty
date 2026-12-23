@@ -104,7 +104,7 @@ export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
 const PRICE: Record<AspectVerb, number> = { grab: GRAB_COST, imbue: IMBUE_COST, snare: SNARE_COST, roar: ROAR_COST };
 
 /**
- * The price marks the bar draws (ui/EmberBar.jsx): one per Aspect verb unlocked, in ascending price. Which talent
+ * What the fire can pay for (ui/hud/Vitals.jsx): one per Aspect verb unlocked, in ascending price. Which talent
  * unlocks a verb is KEY_MAP's (its verb rows); the fuse rides the snare's key and talent.
  */
 export function emberMarks(unlockedTalents: Ranks) {

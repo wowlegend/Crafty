@@ -4,7 +4,7 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { buildSaveData, asRespawned } from '../game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
-import { takeBootNote, visitorsWorld } from '../game/worldBoot.js';
+import { forgetLoad, takeBootNote, visitorsWorld } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 import { readPrologueEligible } from '../game/prologueFlags.js';
 import { joinedSave, homeSave } from './guestSave.js';
@@ -67,7 +67,7 @@ export function joinFromInvite(root, code, go) {
       store.getState().loadWorldData(joinedSave(home.data, found.world, found.at, found.slot));
     } catch (err) {
       console.error('coop: the world did not load', err);
-      store.setState(store.getInitialState(), true);
+      forgetLoad(store);
       found.leave();
       failJoin('version');
       return;

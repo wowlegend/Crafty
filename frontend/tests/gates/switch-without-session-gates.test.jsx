@@ -104,7 +104,7 @@ describe('a world switch whose note sessionStorage refuses', () => {
   it('control: with sessionStorage, the World Manager\'s Load reloads into the world it names', async () => {
     await page();
     await openWorldManager();
-    fireEvent.click(screen.getAllByText('Load')[1]);
+    fireEvent.click(screen.getByTestId(`world-load-${OTHER}`));
     expect({ reloads: globalThis.__reloads, note: JSON.parse(sessionStorage.getItem('crafty.boot')) }, 'SETUP: Load did not switch')
       .toEqual({ reloads: 1, note: { world: OTHER } });
   }, 30000);
@@ -114,7 +114,7 @@ describe('a world switch whose note sessionStorage refuses', () => {
     fireEvent.click(screen.getByTestId('title-continue'));
     await openWorldManager();
     refuse = true;
-    fireEvent.click(screen.getAllByText('Load')[1]);
+    fireEvent.click(screen.getByTestId(`world-load-${OTHER}`));
     expect(globalThis.__reloads, 'the page reloaded with no note: a plain visit back into the world it left').toBe(0);
     expect(notices, 'the refused switch said nothing').toContain('save.switchRefused');
     expect(screen.queryByText(STRINGS.en['save.switchRefused']), 'the World Manager does not say why nothing happened').not.toBeNull();
@@ -140,7 +140,7 @@ describe('a world switch whose note sessionStorage refuses', () => {
     fireEvent.click(screen.getByTestId('world-create-new'));
     await act(async () => { await Promise.resolve(); });
     fireEvent.change(screen.getByTestId('world-name-field'), { target: { value: 'Probe Keep' } });
-    fireEvent.click(screen.getByText('Create'));
+    fireEvent.click(screen.getByTestId('world-name-done'));
     await act(async () => { await Promise.resolve(); });
     const after = JSON.parse(localStorage.getItem('crafty_world_saves'));
     expect({ reloads: globalThis.__reloads, told: notices.includes('save.switchRefused') }, 'SETUP: the refused Create switched, or said nothing')
@@ -158,7 +158,7 @@ describe('a world switch whose note sessionStorage refuses', () => {
     fireEvent.click(screen.getByTestId('world-create-new'));
     await act(async () => { await Promise.resolve(); });
     fireEvent.change(screen.getByTestId('world-name-field'), { target: { value: 'Probe Keep' } });
-    fireEvent.click(screen.getByText('Create'));
+    fireEvent.click(screen.getByTestId('world-name-done'));
     await act(async () => { await Promise.resolve(); });
     const made = JSON.parse(localStorage.getItem('crafty_world_saves')).find((w) => w.name === 'Probe Keep');
     expect({ reloads: globalThis.__reloads, note: JSON.parse(sessionStorage.getItem('crafty.boot')) }, 'SETUP: Create did not switch')
