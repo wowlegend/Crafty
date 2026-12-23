@@ -17,7 +17,7 @@ export const SHARD_SHARE = 0.25;
 /** A frozen neighbour a shard reaches breaks this long after, so a crowd goes one after another. */
 export const SHARD_DELAY_MS = 110;
 
-export const isFrozen = (e: Mob | null | undefined, now: number) => !!e && (e.frozenUntil ?? 0) > now;
+export const isFrozen = (e: Pick<Mob, 'frozenUntil'> | null | undefined, now: number) => !!e && (e.frozenUntil ?? 0) > now;
 
 /** Freeze `e` for `ms` from world time `now`; a longer hold it is already under stays. False for what does not freeze. */
 export function freezeMob(e: Mob, now: number, ms: number): boolean {
