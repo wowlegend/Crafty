@@ -20,7 +20,7 @@ import type { Point, Triple } from '../types/place.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { makePlaceMaterial, hearthFireMaterials } from './placeMaterial.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { buildVillage, villageColumns, villageWalls, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
+import { buildVillage, villageColumns, villageRoofs, villageWalls, WALL_FOOT_M, WALL_TOP_M, type Models } from './villageGeometry.ts';
 import { modelCollider, wallCollider, inWall, inStone } from '../world/structureColliders.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { me } from '../net/players.ts';
@@ -110,7 +110,7 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
 }
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
-type Village = ReturnType<typeof buildVillage> & { tower?: THREE.BufferGeometry };
+type Village = ReturnType<typeof buildVillage> & { tower?: THREE.BufferGeometry; roofs: THREE.BufferGeometry | null };
 export default function HubModels({ index, load = loadVillageModels }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null; load?: () => Promise<Models> }) {
   const [village, setVillage] = useState<Village | null>(null);
   const [ways, setWays] = useState<THREE.BufferGeometry | null>(null);
@@ -123,17 +123,18 @@ export default function HubModels({ index, load = loadVillageModels }: { index?:
       if (!live) return;
       const v = buildVillage(models, ground, PAD_TOP);
       for (const g of [v.near, v.floor, v.far]) paint.prepare(g);
-      setVillage({ ...v, tower: models.watchtower?.solid });
+      setVillage({ ...v, tower: models.watchtower?.solid, roofs: villageRoofs(models, ground, PAD_TOP) });
       markShadowWorldChanged();
     });
     return () => { live = false; };
   }, [load, paint]);
   useEffect(() => {
     if (!village) return undefined;
-    const { tower } = village, at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
+    const { tower, roofs } = village, at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
     // Each waits for a player it would close on.
     let waiting = isCaptureMode() ? [] : villageWalls(ground, PAD_TOP).map((w) => ({ in: (p: Point) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
     if (tower && !isCaptureMode()) waiting.push({ in: (p: Point) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0) });
+    if (roofs && !isCaptureMode()) waiting.push({ in: () => false, make: () => modelCollider(world, rapier, roofs, [0, 0, 0], 0) });
     if (!isCaptureMode()) index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
     const walls: RAPIER.Collider[] = [];
     const close = () => {
