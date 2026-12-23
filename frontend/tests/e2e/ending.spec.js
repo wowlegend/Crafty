@@ -43,10 +43,10 @@ test('keep exploring, play again and a new world', async ({ page }) => {
   const mine = await world(page);
   expect(mine.slot, 'SETUP: the world in play owns no slot').toBeTruthy();
 
-  // Keep exploring: the screen goes, and the world is the one it covered.
+  // Keep exploring, by Esc (a click on it is input-live.spec.js): the screen goes, and the world is the one it covered.
   await win(page);
   await awake(page);
-  await page.getByTestId('ending-stay').click();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('ending-screen')).toHaveCount(0, { timeout: 30000 });
   expect(await world(page)).toEqual({ ...mine, won: true, ending: false });
 
