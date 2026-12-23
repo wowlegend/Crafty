@@ -49,6 +49,13 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
       tickWorldClock(clock);
       await act(async () => { advance(clock / 1000, true, store.getState()); });
     },
+    /** A twentieth of a second with the page out of sight: no frame is drawn, and the session's own beat steps it (net/heartbeat.ts). */
+    beat: async () => {
+      const { whileAway } = await import('../../src/net/heartbeat.ts');
+      clock += 50;
+      tickWorldClock(clock);
+      for (const f of whileAway) f(0.05);
+    },
     unmount: async () => { await act(async () => { root.unmount(); }); },
   };
 }
