@@ -24,7 +24,6 @@ import { Cube, Emissive } from '../render/mascots/voxelKit';
 import { blightHeartSite } from './blightHeart.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
-import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
@@ -36,12 +35,14 @@ import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js'
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
-import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
+import { createGroundIndex } from './groundIndex.js';
 import { groundMode } from './groundMode.js';
 import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
+import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
+const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
@@ -51,8 +52,12 @@ const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) =>
 const FOLLOW_MS = 100;
 const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
+/** How many layers of the meadow a tier draws: the worker builds no more. */
+const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
+
 const worker = new TerrainWorker();
-worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
+let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
+worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
@@ -63,7 +68,7 @@ const breakHeard = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 
-const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells }) => {
+const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCells, ground }) => {
     // Rules-of-Hooks: do NOT early-return before the hooks below. An empty<->non-empty meshData
     // change (now reachable by mining ocean/water-adjacent columns, since Ocean owns the water
     // surface) would change the hook count and HARD-CRASH the render tree. Compute the flag, keep
@@ -96,7 +101,8 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
         opaqueGeom.setAttribute('color', new THREE.BufferAttribute(meshData.colors, 3));
         opaqueGeom.setAttribute('aAO', new THREE.BufferAttribute(meshData.ao, 1)); // S1 vertex AO
         opaqueGeom.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-        opaqueGeom.computeBoundingSphere();
+        const [x, y, z, r] = meshData.sphere; // the worker's (world/chunkPayload.js)
+        opaqueGeom.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
         return opaqueGeom;
     }, [meshData, empty]);
 
@@ -118,17 +124,22 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
     const trimeshRef = useRef(null);
     React.useEffect(() => {
         placedCells?.landed(cx, cz, meshData?.editSeq ?? 0, empty ? null : trimeshRef.current);
-    }, [placedCells, cx, cz, meshData, empty]);
-    React.useEffect(() => () => placedCells?.dropChunk(cx, cz), [placedCells, cx, cz]);
+        ground?.setChunk(cx, cz, meshData);
+    }, [placedCells, ground, cx, cz, meshData, empty]);
+    React.useEffect(() => () => {
+        placedCells?.dropChunk(cx, cz);
+        ground?.dropChunk(cx, cz);
+    }, [placedCells, ground, cx, cz]);
     // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
-    // the worker took their cells out of it, so the field and the mesh change in the same commit.
+    // the worker took their cells out of it, so the field and the mesh change in the same commit. An edit that touches no
+    // tree keeps the array (world/chunkStreamer.js keepUnchanged), and the field keeps its trees.
+    const trees = meshData?.trees;
     React.useLayoutEffect(() => {
-        const trees = meshData?.trees;
         if (!trees || trees.length === 0) return undefined;
         const key = `${cx}_${cz}`;
         loadedTrees.set(key, trees);
         return () => loadedTrees.delete(key);
-    }, [cx, cz, meshData]);
+    }, [cx, cz, trees]);
 
     if (empty) return null;
 
@@ -409,9 +420,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     const { rapier, world } = useRapier();
     const { playBlockPlace, playBlockBreak } = useGameSounds();
 
+    // Where every column's ground is, for whatever asks (world/groundIndex.js): the chunks and the placed cells below feed it.
+    const ground = React.useMemo(() => createGroundIndex(), []);
     // Each placed cell is solid from the click: a stand-in collider until its chunk's trimesh is indexed
     // (world/placedCellColliders.js). The Player loop reads the colliders its sweep cannot see yet through GameMethods.
-    const placedCells = React.useMemo(() => createPlacedCellColliders(world, rapier, nextEditSeq), [world, rapier]);
+    const placedCells = React.useMemo(() => createPlacedCellColliders(world, rapier, nextEditSeq, ground), [world, rapier, ground]);
     useEffect(() => {
         GameMethods.placedCells = placedCells;
         return () => {
@@ -529,6 +542,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                 const st = useGameStore.getState();
                 streamer.arrived(payload, { hold: st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible' });
                 markSpawnReady();
+            } else if (type === 'chunk_meadow') {
+                streamer.regrown(payload);
             } else if (type === 'load_modifications_done') {
                 // Wipe the live world so the worker can re-stream it with the save's block edits applied.
                 // The loaded-chunk registry empties itself as each ChunkMesh unmounts (its layout-effect cleanup),
@@ -554,30 +569,21 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     useFrame(() => streamer.landFrame());
 
-    // Provide ground level approximation for NPCs via top-down physics raycast
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
 
-        // Both probes also read the colliders made since the last world step, so a chunk re-meshed between steps still
-        // has ground (world/mobFloorProbe.js).
-        const unindexed = () => placedCells.unindexed();
-        useGameStore.getState().setGetMobGroundLevel(makeMobGroundProbe(rapier, world, unindexed, () => useGameStore.getState().playerRigidBodyRef?.current));
+        useGameStore.getState().setGetMobGroundLevel(ground.topAt);
 
-        // The mob FLOOR probe beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
+        // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
-        useGameStore.getState().setGetMobFloor(makeMobFloorProbe(rapier, world, unindexed));
-
-        // The `checkCollision` registration that stood here was DELETED 2026-08-11. It built a filtered
-        // downward Rapier ray and published it to the store, and NOTHING ever read it -- a wire to nowhere
-        // that the next author has to trace before they can rule it out. The live ground probe every
-        // system actually uses is getMobGroundLevel, registered directly above.
+        useGameStore.getState().setGetMobFloor(ground.floorAt);
 
         return () => {
             useGameStore.getState().setGetGeneratedChunks(null);
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
         };
-    }, [rapier, world, placedCells]);
+    }, [ground]);
 
     // The streamer follows the eye, or a load's place until the player stands there (so a far save streams once, round the
     // save, and never the origin first). The tier's radius is read here each tick, not subscribed (Game-Loop Isolation); on
@@ -587,6 +593,10 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const leadOut = { x: 0, z: 0 };
         const tick = () => {
             const tier = useGameStore.getState().qualityTier;
+            if (meadowLayersFor(tier) !== meadowLayers) {
+                meadowLayers = meadowLayersFor(tier);
+                worker.postMessage({ type: 'meadow_layers', payload: { layers: meadowLayers } });
+            }
             const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
@@ -676,6 +686,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                         onMount={handleMount}
                         onUnmount={handleUnmount}
                         placedCells={placedCells}
+                        ground={ground}
                     />
                 </React.Fragment>
             ))}
@@ -694,7 +705,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreasureChestsRender />
             <HomeAnchorRender />
             <HubRender />
-            <LandmarkField />
+            <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
             <HoldRingSlot />
             <MissionSlot />
             <FarBeacon />

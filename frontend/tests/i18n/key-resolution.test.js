@@ -36,12 +36,12 @@ mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 // regex requires a quoted literal — so this is a floor, not a proof of total coverage.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, '../..');
-const ALL_SRC = globSync('src/**/*.{js,jsx}', { cwd: APP }).sort();
-const IS_TEST = (p) => /\.test\.jsx?$/.test(p);
+const ALL_SRC = globSync('src/**/*.{js,jsx,ts,tsx}', { cwd: APP }).sort();
+const IS_TEST = (p) => /\.test\.[jt]sx?$/.test(p);
 // A colocated *.test.js under src/ is TEST corpus, not source — counting it as source would mark every
 // test-only fixture reachable and hide the exact case near-miss #4 exists for.
 const SRC_FILES = ALL_SRC.filter((p) => !IS_TEST(p));
-const TEST_FILES = globSync('tests/**/*.{js,jsx}', { cwd: APP }).sort().concat(ALL_SRC.filter(IS_TEST));
+const TEST_FILES = globSync('tests/**/*.{js,jsx,ts,tsx}', { cwd: APP }).sort().concat(ALL_SRC.filter(IS_TEST));
 
 // `t('key')` / `t("key")`, with a preceding non-identifier char so `someOtherT('x')` cannot match.
 const CALL = /(?<![A-Za-z0-9_$])t\(\s*['"]([^'"]+)['"]/g;

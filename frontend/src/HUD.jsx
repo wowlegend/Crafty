@@ -27,7 +27,6 @@ import LowHealthVignette from './ui/LowHealthVignette';
 import HeartbeatAudio from './ui/HeartbeatAudio';
 import DayNightAudio from './ui/DayNightAudio';
 import DuskWarning from './ui/DuskWarning';
-import MusicPlayer from './ui/MusicPlayer';
 import UISounds from './ui/UISounds';
 import AspectHintToast from './ui/AspectHintToast';
 import { AbilityBar } from './ui/AbilityBar';
@@ -46,6 +45,9 @@ import { lineNotification } from './ui/notifications.js';
 import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 import { PanelBoundary, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.js';
 import { requestGameLock } from './input/pointerLock.js';
+
+// The music waits for the player's first press anyway.
+const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.jsx'));
 
 // The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
@@ -465,7 +467,7 @@ export function HUD({
       <HeartbeatAudio />
       <DayNightAudio />
       <DuskWarning />
-      <MusicPlayer />
+      <PanelBoundary><React.Suspense fallback={null}><MusicPlayer /></React.Suspense></PanelBoundary>
       <DamageDirection />
       <HoldBarSlot />
       <SpineCardSlot />

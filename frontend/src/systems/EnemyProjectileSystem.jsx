@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { stepEnemyProjectiles, arrowLaunch } from '../game/enemyProjectiles.js';
 import { worldDelta } from '../game/worldClock.js';
 import { playerSensePoint } from './playerSensePoint.js';
-import { makeSegmentProbe } from '../world/mobFloorProbe.js';
+import { makeSegmentProbe } from '../world/segmentProbe.js';
 
 const _hitPoint = { x: 0, y: 0, z: 0 };
 

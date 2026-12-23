@@ -36,7 +36,7 @@ const _collision = {}; // computedCollision's out: Rapier's binding sets its fie
  *   flags     the sweep's filterFlags (Rapier QueryFilterFlags): the debris the sweep passes through is no ground either
  */
 export function supportedGround(kcc, world, body, collider, filter = undefined, flags = undefined) {
-  // eslint-disable-next-line no-restricted-syntax -- the one place that reads it
+  // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return false;
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);

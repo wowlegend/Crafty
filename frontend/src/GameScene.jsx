@@ -31,7 +31,6 @@ import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
 import { isPerfProbe } from './devtest/perfProbe';
 import { PROBE_DPR } from './devtest/perfScenarios';
 import { e2eDpr } from './devtest/e2eDpr.js';
@@ -62,7 +61,8 @@ import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 import { COOP } from './net/coopFlag.js';
 import { inSession } from './net/role.js';
 
-// Rain waits for the world, as the arms' pictures do.
+// Rain and the element zones wait for the world, as the arms' pictures do.
+const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
 const CoopScene = COOP ? React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene }))) : null;
 
@@ -512,7 +512,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <GPUSparkSystem />
-          <ElementZoneRenderSystem />
+          <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
             {import.meta.env.DEV && <PerfProbeSystem />}
             <SpatialAudioController />

@@ -8,7 +8,7 @@ import { mineTarget } from '../../src/world/buildTarget.js';
 import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { makeMobGroundProbe, makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
 import { seedClimate } from '../../src/world/climate.js';
 
 // MINING, PLACING AND MOB FLOORS ON SMOOTH GROUND (World W2 U4; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md).
@@ -16,7 +16,7 @@ import { seedClimate } from '../../src/world/climate.js';
 // rays cast as the build ray casts them (castRayAndGetNormal, solid) meet the ground. The cell mineTarget names, the one
 // the click mines and the outline frames, must be a ground cell, and the cell placeAtHit sends the worker must be air:
 // on smooth ground a step of a hundredth past the hit can land in the air above the ground, or before it in the ground.
-// And the mob floor probe's walk down a column (game/mobFloor.js) must find the smooth ground under a tree's canopy.
+// And the ground index's walk down a column (game/mobFloor.js) must find the smooth ground under a tree's canopy.
 //
 // WHAT THIS DOES NOT CHECK: the build ray's own cast (world/buildRay.js; tests/e2e/the-cut.spec.js mines through a real
 // click) and the worker's edit (smooth-ground-worker-gates digs and places through it).
@@ -191,8 +191,9 @@ describe('on cube ground the hit rules are the cubes\' own', () => {
 
 describe('a mob on smooth ground', () => {
   it('stands on the ground in the open and under a canopy, not on the canopy', () => {
-    const top = makeMobGroundProbe(RAPIER, world);
-    const floor = makeMobFloorProbe(RAPIER, world);
+    const index = createGroundIndex();
+    index.setChunk(CX, CZ, mesh);
+    const { topAt: top, floorAt: floor } = index;
     let open = 0, canopy = 0;
     const wrong = [];
     for (let z = 2; z < CHUNK_SIZE - 2; z++) {
