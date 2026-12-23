@@ -1,4 +1,4 @@
-# Browser specs: 18 files, one a theme (2026-12-23)
+# Browser specs: 19 files, one a theme (2026-12-23)
 
 79 spec files booted the world 150 times and took an hour of three Macs after every landing, while some 200 real faults
 were live with every one of them green. Most asked the running game what a logic test asks in milliseconds, or booted it
