@@ -4,6 +4,7 @@
 // script runs; until it is here a picture of a few dots, carried in this file, holds its colours.
 // On the title it comes alive once it stands there (living.ts): leaves, clouds and gold move over it, from the still itself on.
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import wide from './meadow-wide.avif';
 import tall from './meadow-tall.avif';
 import { DOTS } from './meadowDots.ts';
@@ -16,26 +17,26 @@ function Alive() {
   const [up, setUp] = useState(false);
   const [turns, setTurns] = useState(0);
   useEffect(() => {
-    let gone = false, stop: (() => void) | undefined;
+    const left = new AbortController();
     const still = canvas.current.parentElement!.querySelector('img')!;
     const wake = async () => {
       await still.decode();
       const [{ living }, { WIDE, TALL }] = await Promise.all([import('./living.ts'), import('./meadowShots.ts')]);
-      if (gone) return;
+      if (left.signal.aborted) return;
       const shape = matchMedia(TALLER), turned = () => { setUp(false); setTurns((n) => n + 1); };
-      shape.addEventListener('change', turned, { once: true });
-      stop = () => shape.removeEventListener('change', turned);
-      const alive = await living(canvas.current, shape.matches ? TALL : WIDE, () => { if (!gone) setUp(true); });
-      if (gone) alive.stop(); else stop = () => { shape.removeEventListener('change', turned); alive.stop(); };
+      shape.addEventListener('change', turned, { signal: left.signal });
+      const stop = await living(canvas.current, shape.matches ? TALL : WIDE, () => { if (!left.signal.aborted) setUp(true); }, () => { if (!left.signal.aborted) setUp(false); });
+      if (left.signal.aborted) stop(); else left.signal.addEventListener('abort', stop);
     };
     wake().catch(() => {});
-    return () => { gone = true; stop?.(); };
+    return () => left.abort();
   }, [turns]);
   // a canvas whose drawing was given back cannot draw again, so a turned screen gets a new one
   return <canvas key={turns} ref={canvas} className="meadow-alive" data-up={up || undefined} />;
 }
 
 export function TitleBackdrop({ className = '', style, alive = false }: { className?: string; style?: CSSProperties; alive?: boolean }) {
+  const calm = useGameStore((s) => s.reducedMotion);
   return (
     <div className={`meadow ${className}`} style={style} aria-hidden>
       <div className="meadow-land">
@@ -43,7 +44,7 @@ export function TitleBackdrop({ className = '', style, alive = false }: { classN
           <source media={TALLER} srcSet={tall} />
           <img src={wide} alt="" draggable={false} decoding="async" style={{ backgroundImage: `url(${DOTS})` }} />
         </picture>
-        {alive && !document.documentElement.hasAttribute('data-calm') && <Alive />}
+        {alive && !calm && <Alive />}
       </div>
     </div>
   );

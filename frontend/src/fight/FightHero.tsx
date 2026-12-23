@@ -5,26 +5,32 @@ import { useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { materialOf, sizeOf } from '../audio/bodies.ts';
+import { sizeOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import { bossCombat } from '../game/bossCombat.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
+import { getWeaponBaseDamage } from '../game/equipment.ts';
+import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { weaponMoves, type Moves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../net/ui/heroBody.tsx';
+import { drawAs } from '../render/characterInstance.ts';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { registerPooledLight } from '../render/lightPool.jsx';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
+import { form } from '../powers/form.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { dragonFoe } from './dragonFoe.ts';
 import { Effects } from './effects.ts';
 import { fightLook, grip, handsAt, handsNow, stepOutBetweenFrames } from './fightView.ts';
 import { HeroLife } from './heroLife.ts';
@@ -40,9 +46,9 @@ import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
 
-const COLOUR = '#2F93A8'; // the teal of the player's own sleeves (ship/Sailor.tsx)
-const SKY = 0.42;
 const HELD_SIZE = 1.15;
+/** How long before the dragon's blow lands its glint shows, ms: it is a heavy one. */
+const DRAGON_GLINT_MS = 420;
 /** The soles are this far under the body's middle, and the eye this far over them. */
 const SOLES_M = 0.95, EYE_M = SOLES_M + EYE_HEIGHT_M;
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _e = new THREE.Vector3();
@@ -50,22 +56,22 @@ const IDENTITY = new THREE.Matrix4();
 
 interface Props { body: React.RefObject<RapierRigidBody | null>; wallAt: Stance['wallAt'] }
 export default function FightHero({ body, wallAt }: Props) {
-  const gltf = useHero(0);
-  return gltf && <Traveller gltf={gltf} body={body} wallAt={wallAt} />;
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own);
+  return gltf && <Traveller key={gltf.scene.uuid} colour={HEROES[own].cloth} gltf={gltf} body={body} wallAt={wallAt} />;
 }
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike with the longest reach there is. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.2 : 1);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
 
-function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
-  const hero = useMemo(() => makeHero(gltf, COLOUR), [gltf]);
+function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour: string }) {
+  const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = useMemo(() => { const f = new Effects(); f.trailOf(playerFight.me); return f; }, []);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), arms = useRef<THREE.SkinnedMesh>(null);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false, open: 0 });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, x: 0, z: 0, vx: 0, vz: 0, turn: NaN, thrown: false });
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
 
   // The moves of what is in hand.
@@ -75,7 +81,10 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       if (!on) return;
       moving.current = new HeroLife(hero.root, kit.motion, playerFight.bend);
       playerFight.kit = kit;
-      playerFight.books = damageBy(body, wallAt);
+      const books = damageBy(body, wallAt);
+      playerFight.books = books;
+      dragonFoe.hurt = books.dragon;
+      if (!playerFight.greats.includes(dragonFoe)) playerFight.greats.push(dragonFoe);
       playerFight.me.answers = kit.moves;
       playerFight.me.move = null;
     }, (e: unknown) => console.warn('[fight] no moves', e));
@@ -91,7 +100,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const hear = fightLine.hear, { at, kind, force } = l.blow, place: [number, number, number] = [at.x, at.y, at.z], mine = l.to === playerFight.me;
     if (!hear || (mine && (l.answer === 'hit' || l.answer === 'broke'))) return; // the hurt itself is the store's to sound
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
-    hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
+    hear.contact({ kind, force }, mine ? 'metal' : l.to.material, l.answer, place, mob ? sizeOf(mob.type) : l.to.mass > 3 ? 2.6 : 1);
   }), [fx]);
 
   // What comes down heavily throws up the ground, and who stands near feels it.
@@ -106,9 +115,12 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     slams.hear = (e, left, way) => {
       const h = bodySizeOf(e)[1], at = { x: e.position.x + way.x * 0.4, y: e.position.y - 0.55 + h * 0.6, z: e.position.z + way.z * 0.4 };
       thud({ at, weight: Math.min(2.6, 0.7 + left * 0.7), wall: { x: -way.x, y: 0, z: -way.z }, loud: true });
-      if (!(e.health > 0) || e.remote) return;
-      e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1100);
-      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(e.maxHealth * Math.min(0.14, 0.05 + left * 0.05))), 'physical', 'player-blade', false);
+      const wnow = worldNow(), st = useGameStore.getState();
+      if (!(e.health > 0) || e.remote || wnow - (e.slammedAt ?? -1e9) < 900) return;
+      e.slammedAt = wnow;
+      // As much as a good cut of the weapon in hand, and never much of a small one's life: a boss is no weaker for the wall behind it.
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade', false);
+      e.staggerUntil = Math.max(e.staggerUntil ?? 0, wnow + 1100);
     };
     return () => { slams.hear = null; };
   }, []);
@@ -125,10 +137,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const now = weaponNow(), m = weaponMoves(now);
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
-    const shows = !st.beastFormActive && !st.missionShot && !st.isCaptureMode && !titleViewOn();
+    const size = form.tall, shows = !st.beastFormActive && form.dragon < 0.5 && !st.missionShot && !st.isCaptureMode && !titleViewOn();
     const outside = fightLook.out > 0.35, alive = st.isAlive !== false;
     g.visible = shows && (outside || (playerFight.ready && alive)); // off its own feet, in its own eyes, the old hands hold the weapon
-    fx.group.visible = shows;
+    fx.group.visible = shows && size < 1.1; // a giant's blows are drawn by the powers (powers/titan.ts)
+    g.scale.setScalar(size);
     fx.lit.level = Math.max(0.16, skyLevel.value);
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null;
@@ -150,16 +163,14 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
     say.x = p.x; say.y = soles; say.z = p.z; say.yaw = w.turn;
-    say.vx = outside ? w.vx : 0; say.vz = outside ? w.vz : 0; say.vy = playerFight.rises;
+    say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
     say.fight = !outside || fights || playerFight.clock - playerFight.busy < 4;
     say.look = !outside ? 0 : foe ? Math.atan2(foe.y + foe.shape[1].b[1] - soles - 1.5, Math.hypot(foe.x - p.x, foe.z - p.z)) : Math.max(-0.5, Math.min(0.6, camera.rotation.x));
-    say.floor = outside ? groundAt : undefined;
+    say.floor = outside && size < 1.1 ? groundAt : undefined;
     say.face = playerFight.pool === null ? seaFaceAt : inPool;
 
     // The pose, on its own clock: a hold stops this body and no other.
-    w.open += ((OPEN.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
-    hero.ready(w.open, rec.body.clasping);
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
     const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
@@ -191,9 +202,9 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.fistL.getWorldPosition(handsNow.L);
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)
-    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9);
+    handsNow.blade.copy(handsNow.R).addScaledVector(_v, 0.9 * size);
     stepLoose(hero, own_dt);
-    for (const r of [whole, arms]) (r.current!.material as THREE.MeshStandardMaterial).envMapIntensity = skyLevel.value * SKY;
+    for (const r of [whole, arms]) lightHero(r.current!.material);
 
     // A blow on its way glints on the hand that will land it.
     for (const e of mobsQuery.entities as readonly Mob[]) {
@@ -205,6 +216,14 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
       const heavy = clip === 'slam' || sizeOf(e.type) > 1.4;
       fx.glint(_v.x, _v.y, _v.z, heavy ? 1.4 : 1);
       fightLine.hear?.tell(heavy ? 'heavy' : 'quick', [_v.x, _v.y, _v.z]);
+    }
+    // The dragon's on its head, for the blows that can be turned or dodged through.
+    const due = bossCombat.active ? bossCombat.windupUntil - wnow : 0;
+    if (due > 60 && due < DRAGON_GLINT_MS && dragonTold.current !== bossCombat.windupUntil) {
+      dragonTold.current = bossCombat.windupUntil;
+      const { position: b, aimHeading: way } = bossCombat;
+      fx.glint(b.x + Math.sin(way) * 2.2, b.y + 0.9, b.z + Math.cos(way) * 2.2, 2.6);
+      fightLine.hear?.tell('heavy', [b.x, b.y, b.z]);
     }
     const floor = soles;
     fx.update(real, camera, () => floor);
@@ -228,14 +247,13 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 /** Whether the player is walking it somewhere, and it is not only being moved. */
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
-/** What it does with an open hand. */
-const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
 function Skin({ of, geometry, at, shadow = false }: { of: Hero; geometry: THREE.BufferGeometry; at: React.RefObject<THREE.SkinnedMesh | null>; shadow?: boolean }) {
   return (
-    <skinnedMesh ref={at} geometry={geometry} skeleton={of.skeleton} castShadow={shadow} receiveShadow frustumCulled={false} onUpdate={(m) => m.bind(of.skeleton, IDENTITY)}>
+    <skinnedMesh ref={at} geometry={geometry} skeleton={of.skeleton} castShadow={shadow} receiveShadow frustumCulled={false} onUpdate={(m) => m.bind(of.skeleton, IDENTITY)}
+      onBeforeRender={shadow ? () => drawAs(geometry, 'near') : undefined} onBeforeShadow={shadow ? () => drawAs(geometry, 'far') : undefined}>
       <MobRealMaterial like={of.like} vertexColors emissiveIntensity={of.glow} />
     </skinnedMesh>
   );

@@ -41,6 +41,46 @@ describe('a full charge', () => {
   });
 });
 
+describe('a press made as a blow lands', () => {
+  it.each(STYLES)('is the next cut of the string with the %s, however slow the machine and however long the blow holds', (style) => {
+    for (const fps of [1, 2, 5, 12, 30, 60, 120]) {
+      const e = husk(1.15, { health: 1e6, maxHealth: 1e6 }), { f, struck, run } = fighter(style), seen: string[] = [];
+      const landed = (n: number) => { for (let i = 0; i < 6 * fps + 12 && struck.length < n; i++) { run(0.5 / fps, fps); const c = f.me.move?.clip; if (c && c !== seen.at(-1)) seen.push(c); } };
+      f.press('light'); landed(1);
+      f.press('light'); landed(2);
+      expect([fps, seen.at(-1)]).toEqual([fps, 'light2']);
+      ecs.remove(e);
+    }
+  });
+});
+
+describe('a great blow of a monster', () => {
+  const brute = () => husk(2, { type: 'moss_brute', act: 'charge', actPhase: 'go' } as Partial<Mob>);
+  it('bowls the hero over, nobody strikes them while they lie, and a roll gets them up', () => {
+    const e = brute(), { f, run } = fighter();
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(1);
+    expect(f.me.reaction?.kind).toBe('knockdown');
+    run(0.4);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, 'mob:7', 100)).toBe(0);
+    f.dodge(1, 0);
+    expect(f.me.reaction).toBeNull();
+  });
+  it('held on a guard breaks it, and nobody falls who stood', () => {
+    const e = brute(), { f, run } = fighter();
+    f.guard(true); run(0.5);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(0.5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { run(0.05); seen.add(f.me.move?.clip ?? ''); }
+    expect(seen).toContain('guardBreak');
+    expect(seen).not.toContain('rise');
+  });
+  it('is no more than a sting where the move is a quick one', () => {
+    const e = husk(1.5, { act: 'swing' } as Partial<Mob>), { f } = fighter();
+    f.receive(6, 'melee', { x: 0, y: 1, z: 1.5 }, `mob:${e.id}`, 100);
+    expect(f.me.reaction?.kind).toBe('flinch');
+  });
+});
+
 describe('a guard', () => {
   const blow = (f: PlayerFight, source: string, key: string, from = { x: 0, y: 1, z: 2 }, damage = 6) => f.receive(damage, source, from, key, 100);
   const guarding = (since: number) => { const all = fighter(); all.f.guard(true); all.run(since); return all; };
@@ -60,6 +100,15 @@ describe('a guard', () => {
   it('breaks under what is too great for it, and has no say in what seeps', () => {
     expect(blow(guarding(0.5).f, 'slam', 'hazard:3')).toBe(0.5);
     expect(blow(guarding(0.5).f, 'fire', 'hazard:3')).toBeNull();
+  });
+  it.each([30, 60, 75, 120, 144])('goes up again after a dodge, at %i frames a second', (fps) => {
+    husk(1.8);
+    const { f, run } = fighter();
+    f.dodge(0, -1);
+    run(3, fps);
+    f.guard(true);
+    run(0.5, fps);
+    expect(blow(f, 'projectile', 'mob:7')).toBeCloseTo(0.15);
   });
   it('gives way to a blow asked for behind it, and only a fresh press turns blows away', () => {
     const e = husk(1.4), { f, struck, run } = guarding(0.5);

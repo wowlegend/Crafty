@@ -21,12 +21,13 @@ float soft(vec2 p) { return lump(p) * .55 + lump(p * 2.1 + 7.) * .3 + lump(p * 4
 vec3 ray(vec2 s) { return on + ((s.x - .5 + slide.x) * right + ((.5 - s.y) * tall + slide.y) * up) / lens; }
 /** The wind: gusts that roll over the land, and the flutter of what they pass through. */
 vec2 gust(vec2 P, vec2 s, float z) {
-  float a = dot(P, vec2(.84, .54)), b = dot(P, vec2(-.54, .84)), swell = sin(a * .42 - t * 1.25 + 1.7 * sin(b * .23 + t * .21)), ripple = sin(a * 1.35 - t * 2.7 + b * .7 + 1.3 * swell), side = sin(a * .8 + b * 1.1 - t * 1.9);
-  vec2 own = vec2(lump(s * 46. + vec2(t * 1.7, t * .6)), lump(s * 46. + vec2(9. - t * .7, t * 1.9))) - .5; float calm = 1. / (1. + z * z / 900.); return vec2(.40 + .46 * swell * calm + .20 * ripple / (1. + z * z / 90.), .22 * side * calm) + own * (.7 + .5 * swell);
+  float a = dot(P, vec2(.84, .20)), b = dot(P, vec2(-.54, .32)), swell = sin(a * .42 - t * 1.25 + 1.7 * sin(b * .23 + t * .21)), ripple = sin(a * 1.35 - t * 2.7 + b * .7 + 1.3 * swell), side = sin(a * .8 + b * 1.1 - t * 1.9);
+  // a stem goes as one: what flutters across it changes slowly along it, and hardly lifts it, or a grass head curls up like smoke
+  vec2 own = vec2(lump(s * vec2(40., 9.) + vec2(t * 1.7, t * .4)), lump(s * 14. + vec2(9. - t * .7, t * .9))) - .5; float calm = 1. / (1. + z * z / 900.); return vec2(.40 + .46 * swell * calm + .20 * ripple / (1. + z * z / 90.), .22 * side * calm) + own * vec2(.6, .3) * (.8 + .3 * swell);
 }
 /** How far the point that was at s has come. */
 vec2 went(vec2 s) {
-  vec4 m = texture(map, s); float w = m.r * m.r, z = near / max(w, .04); vec3 P = eye + ray(s) * z; vec2 g = gust(P.xy, s * vec2(1., tall), z) * m.g * m.g * .03, by = vec2(g.x, -.12 * abs(g.x) + .5 * g.y);
+  vec4 m = texture(map, s); float w = m.r * m.r, z = near / max(w, .04); vec3 P = eye + ray(s) * z; vec2 g = gust(P.xy, s * vec2(1., tall), z) * m.g * m.g * .023, by = vec2(g.x, -.12 * abs(g.x) + .5 * g.y);
   // the two breathe
   vec3 w0 = P - wolf - vec3(.05, .1, .75); by += vec2(w0.x, w0.z) * exp(-dot(w0, w0) * 5.) * .022 * sin(t * 1.9) * lens / z; vec3 g0 = P - giant - vec3(0., 0., 2.1); by += vec2(g0.x * .5, g0.z) * exp(-dot(g0, g0) * .7) * .014 * sin(t * .8 + 1.) * lens / z;
   return (by - lean * lens / z) * vec2(1., -1. / tall) * live;
@@ -59,34 +60,158 @@ void main() {
 const MOTE_FS = `#version 300 es
 precision highp float; in float lit; out vec4 o; void main() { vec2 p = gl_PointCoord * 2. - 1.; float a = exp(-dot(p, p) * 3.5) * lit; o = vec4(vec3(1., .93, .72) * a * .8, 0.); }`;
 
-/**
- * Draws into the canvas until stopped. `first` is called when its first frame, the still itself, stands there; `stop` gives back all
- * it holds. It rests while the page is hidden, slows after half a minute with nobody there and stands still after five. `load` draws
- * each frame that many times over and waits for it, so that `last` tells what one weighs.
- */
-export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, fps = 30, load = 1): Promise<{ stop(): void; last(): number }> {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) throw new Error('no WebGL 2');
-  const open = async (url: string, opt?: ImageBitmapOptions) => createImageBitmap(await (await fetch(url)).blob(), opt), raw: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
-  const [pic, map, sky] = await Promise.all([open(shot.picture), open(shot.map, raw), open(shot.sky)]);
-  const program = (vs: string, fs: string) => { const p = gl.createProgram()!; for (const [kind, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? 'shader'); } gl.linkProgram(p); return p; };
-  const texture = (unit: number, from: TexImageSource | [number, number], least: number = gl.LINEAR) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); if (Array.isArray(from)) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, from[0], from[1]); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, from); if (least !== gl.LINEAR) gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, least], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-  gl.bindVertexArray(gl.createVertexArray());
-  const grey = texture(2, map), join = program(VS, JOIN), size: [number, number] = [map.width, map.height / 4], joined = texture(1, size), into = gl.createFramebuffer(); gl.useProgram(join); gl.uniform1i(gl.getUniformLocation(join, 'map'), 2); gl.bindFramebuffer(gl.FRAMEBUFFER, into); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, joined, 0); gl.viewport(0, 0, ...size); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(into); gl.deleteTexture(grey);
-  texture(0, pic, gl.LINEAR_MIPMAP_LINEAR); texture(2, sky); const [pw, ph] = [pic.width, pic.height]; for (const b of [pic, map, sky]) b.close();
-  const main = program(VS, FS), motes = program(MOTE_VS, MOTE_FS), at = new Map<string, WebGLUniformLocation | null>(), put = (p: WebGLProgram, name: string, ...v: number[]) => { const key = `${p === main}${name}`; if (!at.has(key)) at.set(key, gl.getUniformLocation(p, name)); const l = at.get(key)!; if (v.length === 1) gl.uniform1f(l, v[0]); else if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]); };
-  for (const p of [main, motes]) { gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'pic'), 0); gl.uniform1i(gl.getUniformLocation(p, 'map'), 1); gl.uniform1i(gl.getUniformLocation(p, 'sky'), 2); put(p, 'lens', shot.lens); put(p, 'near', shot.near); put(p, 'tall', ph / pw); put(p, 'slide', ...shot.shift); put(p, 'eye', ...shot.eye); put(p, 'right', ...shot.right); put(p, 'up', ...shot.up); put(p, 'on', ...shot.on); put(p, 'giant', ...shot.giant); put(p, 'wolf', ...shot.wolf); }
-  gl.blendFunc(gl.ONE, gl.ONE); let raf = 0, last = -1e9, begun = 0, told = false, stopped = false, took = 0, seen = performance.now(); const aim = [0, 0], lean = [0, 0];
-  const move = (e: PointerEvent) => { seen = performance.now(); if (e.pointerType === 'mouse') { aim[0] = e.clientX / innerWidth - 0.5; aim[1] = 0.5 - e.clientY / innerHeight; } }, wake = () => { seen = performance.now(); };
-  const frame = (now: number) => {
-    raf = requestAnimationFrame(frame); const away = fps > 30 ? 0 : now - seen, every = 1000 / (away > 30000 ? 12 : fps); if (away > 300000 || now - last < every - 3) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; const now0 = performance.now();
-    const k = Math.min(2, devicePixelRatio, 2048 / canvas.clientWidth), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k); if (!w || !h) return; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    // the part of the picture that shows, as the still is fitted
-    const cover = Math.max(w / pw, h / ph), cw = w / pw / cover, ch = h / ph / cover, cut = [(1 - cw) * shot.fit[0], (1 - ch) * shot.fit[1], cw, ch]; if (!begun) begun = now; const time = (now - begun) / 1000, live = Math.min(1, time / 2.5), ease = live * live * (3 - 2 * live);
-    for (const i of [0, 1]) lean[i] += (aim[i] * 0.03 + 0.008 * Math.sin(time * 0.31 + i * 2) - lean[i]) * Math.min(1, dt * 2.2);
-    gl.viewport(0, 0, w, h); for (const p of [main, motes]) { gl.useProgram(p); put(p, 't', time); put(p, 'live', ease); put(p, 'small', cover < .85 ? 1 : 0); put(p, 'cut', ...cut); put(p, 'lean', lean[0], lean[1]); if (p === motes) { put(p, 'px', w); gl.enable(gl.BLEND); gl.drawArrays(gl.POINTS, 0, 70); gl.disable(gl.BLEND); } else for (let i = 0; i < load; i++) gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    if (load > 1) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); took = performance.now() - now0;
-    if (!told) { told = true; first(); }
+/** The sizes the canvas is drawn at: no wider than this, however sharp the screen. */
+const WIDEST = 2048;
+const FPS = 30, IDLE_FPS = 12, IDLE_MS = 30_000, STILL_MS = 300_000;
+/** A machine that takes more than twice the time it is given, through this many pictures or this long, keeps the still. */
+const JUDGED = 24, JUDGED_MS = 3000;
+
+type Names = Record<string, WebGLUniformLocation | null>;
+
+function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
+  const made = gl.createProgram();
+  for (const [kind, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+    const part = gl.createShader(kind)!;
+    gl.shaderSource(part, code);
+    gl.compileShader(part);
+    gl.attachShader(made, part);
+    if (!gl.getShaderParameter(part, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(part) ?? 'shader');
+  }
+  gl.linkProgram(made);
+  const at: Names = {};
+  const put = (name: string, ...v: number[]) => {
+    if (!(name in at)) at[name] = gl.getUniformLocation(made, name);
+    const to = at[name];
+    if (v.length === 1) gl.uniform1f(to, v[0]);
+    else if (v.length === 2) gl.uniform2fv(to, v);
+    else if (v.length === 3) gl.uniform3fv(to, v);
+    else gl.uniform4fv(to, v);
   };
-  const stop = () => { if (stopped) return; stopped = true; cancelAnimationFrame(raf); removeEventListener('pointermove', move); removeEventListener('keydown', wake); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; };
-  canvas.addEventListener('webglcontextlost', stop); addEventListener('pointermove', move, { passive: true }); addEventListener('keydown', wake); raf = requestAnimationFrame(frame); return { stop, last: () => took };
+  const reads = (name: string, unit: number) => gl.uniform1i(gl.getUniformLocation(made, name), unit);
+  return { use: () => gl.useProgram(made), put, reads };
+}
+
+function texture(gl: WebGL2RenderingContext, unit: number, from: ImageBitmap | [number, number], least: number = gl.LINEAR) {
+  const made = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, made);
+  if (Array.isArray(from)) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, from[0], from[1]);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, from);
+  if (least !== gl.LINEAR) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, least);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return made;
+}
+
+// After the player's own world, which loads behind the title.
+const open = async (url: string, opt?: ImageBitmapOptions) => createImageBitmap(await (await fetch(url, { priority: 'low' })).blob(), opt);
+const RAW: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+
+/**
+ * Draws into the canvas until the function it answers with is called, which gives back all it holds. `first` is called when its
+ * first frame, the still itself, stands there; `tired` when this machine is too slow for it, or its card was lost. It rests while
+ * the page is hidden, slows after half a minute with nobody there and stands still after five.
+ */
+export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void): Promise<() => void> {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  if (!gl) throw new Error('no graphics card');
+  const [pic, map, sky] = await Promise.all([open(shot.picture), open(shot.map, RAW), open(shot.sky)]);
+  gl.bindVertexArray(gl.createVertexArray());
+
+  const grey = texture(gl, 2, map), size: [number, number] = [map.width, map.height / 4], joined = texture(gl, 1, size), into = gl.createFramebuffer();
+  const join = program(gl, VS, JOIN);
+  join.use();
+  join.reads('map', 2);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, joined, 0);
+  gl.viewport(0, 0, ...size);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(into);
+  gl.deleteTexture(grey);
+
+  texture(gl, 0, pic, gl.LINEAR_MIPMAP_LINEAR);
+  texture(gl, 2, sky);
+  const [pw, ph] = [pic.width, pic.height];
+  for (const b of [pic, map, sky]) b.close();
+
+  const land = program(gl, VS, FS), motes = program(gl, MOTE_VS, MOTE_FS);
+  for (const p of [land, motes]) {
+    p.use();
+    p.reads('pic', 0);
+    p.reads('map', 1);
+    p.reads('sky', 2);
+    p.put('lens', shot.lens);
+    p.put('near', shot.near);
+    p.put('tall', ph / pw);
+    p.put('slide', ...shot.shift);
+    for (const name of ['eye', 'right', 'up', 'on', 'giant', 'wolf'] as const) p.put(name, ...shot[name]);
+  }
+  gl.blendFunc(gl.ONE, gl.ONE);
+
+  let raf = 0, last = 0, begun = 0, stopped = false, judged = false, seen = performance.now();
+  const aim = [0, 0], lean = [0, 0], late: number[] = [];
+  const wake = () => { seen = performance.now(); };
+  const move = (e: PointerEvent) => {
+    wake();
+    if (e.pointerType !== 'mouse') return;
+    aim[0] = e.clientX / innerWidth - 0.5;
+    aim[1] = 0.5 - e.clientY / innerHeight;
+  };
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerdown', wake);
+    removeEventListener('keydown', wake);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    canvas.width = canvas.height = 1;
+  };
+  const giveUp = () => { if (!stopped) { stop(); tired(); } };
+
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    const away = now - seen, every = 1000 / (away > IDLE_MS ? IDLE_FPS : FPS);
+    if (away > STILL_MS || now - last < every - 3) return;
+    const k = Math.min(2, devicePixelRatio, WIDEST / canvas.clientWidth), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
+    if (!w || !h) return;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (!begun) begun = last = now;
+    else if (!judged) {
+      late.push(now - last);
+      judged = late.length === JUDGED || (late.length > 4 && late.reduce((sum, ms) => sum + Math.min(ms, 1000), 0) > JUDGED_MS);
+      if (judged && late.toSorted((a, b) => a - b)[late.length >> 1] > every * 2) { giveUp(); return; }
+    }
+    const dt = Math.min(0.1, (now - last) / 1000), time = (now - begun) / 1000, live = Math.min(1, time / 2.5);
+    last = now;
+    // the part of the picture that shows, as the still is fitted
+    const cover = Math.max(w / pw, h / ph), cw = w / pw / cover, ch = h / ph / cover;
+    for (const i of [0, 1]) lean[i] += (aim[i] * 0.03 + 0.008 * Math.sin(time * 0.31 + i * 2) - lean[i]) * Math.min(1, dt * 2.2);
+    gl.viewport(0, 0, w, h);
+    for (const p of [land, motes]) {
+      p.use();
+      p.put('t', time);
+      p.put('live', live * live * (3 - 2 * live));
+      p.put('cut', (1 - cw) * shot.fit[0], (1 - ch) * shot.fit[1], cw, ch);
+      p.put('lean', ...lean);
+    }
+    motes.put('px', w);
+    land.use();
+    land.put('small', cover < 0.85 ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    motes.use();
+    gl.enable(gl.BLEND);
+    gl.drawArrays(gl.POINTS, 0, 70);
+    gl.disable(gl.BLEND);
+    if (time === 0) first();
+  };
+  canvas.addEventListener('webglcontextlost', giveUp);
+  addEventListener('pointermove', move, { passive: true });
+  addEventListener('pointerdown', wake, { passive: true });
+  addEventListener('keydown', wake);
+  raf = requestAnimationFrame(frame);
+  return stop;
 }

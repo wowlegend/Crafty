@@ -93,7 +93,7 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       const { x, z } = camera.position, seed = getClimateSeed();
       if (changed || !looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) {
         looked = { x, z, seed };
-        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT), TREE_KIND.great);
+        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
       }
       const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
       let grew = false;

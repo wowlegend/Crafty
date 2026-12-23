@@ -4,6 +4,7 @@
 //
 // Every browser holds the same giant from that state and the clock, and answers for its own player only: what strikes them,
 // what throws them, what they hit. A blow is a request (net/role.ts).
+import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Vector3 } from 'three';
 import { FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
@@ -448,7 +449,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (won('heard') && !after.seen) getState().addNotification?.('mission.giant.heard', 'quest');
     if (won('seen') && !after.woke) kit.card('mission.giant.card.seen');
     if (after.broken > before.broken && !after.open && kit.here()) { kit.pay({ xp: 120 }); kit.say(`mission.giant.said.left.${(3 - after.broken) as 0 | 1 | 2}`); }
-    if (won('open')) { kit.pay({ xp: 300 }); if (kit.here()) setState({ missionCard: { id: 'mission.giant.card.won', at: now(), grand: true } }); }
+    if (won('open')) { kit.pay({ xp: 300 }); if (kit.here()) { GameMethods.powers?.won('giant'); setState({ missionCard: { id: 'mission.giant.card.won', at: now(), grand: true } }); } }
     if (before.open && !after.open) {
       // The first is the game's own treasure; the rest are a rematch's prize.
       const { reward } = giantTier(after.beaten - 1);
@@ -456,6 +457,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       for (const [item, n] of reward.items) for (let i = 0; i < n; i++) kit.pay({ item });
       sound('missionWon', { x: 0, y: 16, z: 0 }, 1, 80);
       feel.taken(bodyWorld({ x: 0, y: 15.6, z: 0 }));
+      kit.unveil({ x: 0, h: 14.72, z: 0 }, 'mission.giant.treasure', Math.PI / 2); // from behind whoever took it, it rose in the lens
       if (won('done')) { if (leadsWorld() && !kit.here()) getState().markGameWon?.(); for (const item of ['Star Fragment', 'Diamond', 'Diamond'] as const) kit.pay({ item }); if (kit.here()) winAt = now() + 4400; } else kit.say('mission.giant.said.again');
     }
   }

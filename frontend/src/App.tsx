@@ -31,7 +31,7 @@ import { readPrologueEligible } from './game/prologueFlags.ts';
 import { loadNight } from './night/nightLoader.ts';
 import { ContextLossPanel } from './ui/ContextLossPanel.tsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.tsx';
-import { selectTier, readDeviceSignals } from './render/quality.ts';
+import { askDevice } from './render/askDevice.ts';
 import { installAutosave } from './game/autosave.ts';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.ts';
 import { sessionStore } from './game/worldSwitch.ts';
@@ -181,14 +181,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
     }
   }, [isPointerLocked, showPowers, showAchievements]);
 
-  // Select the device quality tier once at startup (runs in prod + dev). On a coarse pointer the render distance is
-  // pinned to this boot tier: a runtime step there must not re-stream the world (render/tierGovernor.js).
-  useEffect(() => {
-    const signals = readDeviceSignals();
-    const tier = selectTier(signals);
-    useGameStore.getState().setQualityTier(tier);
-    useGameStore.setState({ renderDistancePin: signals.coarsePointer ? tier : null });
-  }, []);
+  // The quality tier this device opens on (render/deviceTier.ts).
+  useEffect(() => { askDevice(); }, []);
 
   // M6 settings-persistence: hydrate audio/feedback/look prefs from localStorage + persist on change.
   // ITS OWN EFFECT, and that is the fix. This call used to be the last statement of the DEV-only

@@ -36,7 +36,7 @@ const { MobModel } = await import('../../src/render/MobModel.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity, MOB_TYPES } = await import('../../src/game/mobTypes.js');
 const { mobTones } = await import('../../src/render/mobTones.js');
-const { FLASH_MS, SQUASH_MS, CONTACT } = await import('../../src/render/feedbackGrammar.js');
+const { FLASH_MS, FLASH_SHARE, SQUASH_MS, CONTACT } = await import('../../src/render/feedbackGrammar.js');
 const { OUTLINE } = await import('../../src/render/characterStyle.js');
 const { WINDUP_MS } = await import('../../src/game/attackTelegraph.js');
 const { DEATH_DISSOLVE_MS } = await import('../../src/game/deathFx.js');
@@ -89,7 +89,7 @@ describe('the mounted MobModel wears the contact sequence', () => {
     expect(hulls.length, 'the denominator: ink hulls mounted').toBe(parts.length);
     entity.lastHit = T;
     await h.step(1);
-    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'a part\'s lit-band flash on contact').toBe(1);
+    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'a part\'s lit-band flash on contact').toBe(FLASH_SHARE);
     for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'an ink hull on contact').toBe(hex(CONTACT));
     T += FLASH_MS + SQUASH_MS + 100;
     await h.step(3);
@@ -132,7 +132,7 @@ describe('the mounted MobModel wears the contact sequence', () => {
     entity.health = 0;
     entity.dyingUntil = T + DEATH_DISSOLVE_MS;
     await h.step(1);
-    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the killing blow\'s lit-band flash').toBe(1);
+    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the killing blow\'s lit-band flash').toBe(FLASH_SHARE);
     for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the killing blow\'s white edge').toBe(hex(CONTACT));
     T += FLASH_MS + SQUASH_MS + 20;
     expect(T < entity.dyingUntil && T < entity.windupUntil, 'still dissolving, the windup not yet due').toBe(true);

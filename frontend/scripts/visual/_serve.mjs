@@ -94,9 +94,11 @@ export const PROBE_PORTS = Object.freeze({
   'look-e2e.mjs': 4212,
   'lookbook.mjs': 4213,
   'media.mjs': 4218,
+  'media-art.mjs': 4219,
   'local-eyes.mjs': 4220,
   'play-perf.mjs': 4221,
   'ui-eyes.mjs': 4222,
+  'safari.mjs': 4223,
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */

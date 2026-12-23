@@ -6,6 +6,7 @@
 // gives it in the game and a test gives it in a test.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
+import { iceShareOf } from '../game/frost.ts';
 import { bornOf, isMighty, yields, type Element } from './elements.ts';
 
 /** Who is behind it: a world's fire pays nobody. */
@@ -259,7 +260,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     e.frozenUntil = 0;
     e.staggerUntil = 0;
     w.show('burst:frost', e, { r, size: n, by });
-    const share = e.iceShare ?? 1;
+    const share = iceShareOf(e);
     e.iceShare = undefined;
     w.hurt(e, (e.maxHealth || 60) * share * (0.8 + 0.2 * n) + blow * 0.6, { el: 'frost', by, force: 4 });
     if (e.health <= 0) e.inPieces = true; // the shards are the body

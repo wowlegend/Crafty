@@ -3,7 +3,7 @@ import type { View } from './engine.ts';
 import { loadPack } from './load.ts';
 import { need, Stage } from './stage.ts';
 import { Walker, PLACES } from './walk.ts';
-import { bench, film, titleBench } from './bench.ts';
+import { bench, film } from './bench.ts';
 
 /** The page round the vista: brings the files, walks, and puts Blender's own picture of a place one key away. */
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -22,7 +22,6 @@ async function get(name: string): Promise<ArrayBuffer> {
 }
 
 async function start() {
-  if (ask.get('bench') === 'title') { words.textContent = 'Timing the title'; await titleBench(); return; }
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) { words.textContent = 'This needs a browser with WebGPU: a current Chrome, Edge or Safari on a computer.'; return; }
   const device = await adapter.requestDevice(need(adapter)); void device.lost.then((l) => { if (l.reason !== 'destroyed') { console.error(`the card stopped: ${l.reason} ${l.message}`); Object.assign(window, { __bench: { failed: l.message || l.reason } }); words.textContent = 'The graphics card stopped. Reload the page to go back in.'; say.hidden = false; } });
   const wrong: string[] = []; device.addEventListener('uncapturederror', (e) => { if (wrong.push(e.error.message) < 5) console.error(e.error.message); });
