@@ -1,5 +1,5 @@
 // light.ts: everything about a drop that is light and not matter: a wisp and its tail, the glint on a thing, the beam over a rare one, the
-// flash as it reaches the hand. All of it is quads in one draw with one picture, laid out here each frame, so it costs the same on
+// flash as it reaches the hand; and everything the world scatters (scatter/scatter.ts), dust too. All of it is quads in one draw with one picture, laid out here each frame, so it costs the same on
 // either renderer and a dozen of them cost what one did. The picture is painted here: nothing is fetched for it.
 //
 // Colours are light already weighed: what a quad gives is added to what is behind it, and `cover` says how much of that it hides first. A
@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import type { Point } from '../types/place.ts';
 
-export const GLOW = 0, HEART = 1, STAR = 2, RING = 3, TAIL = 4, BEAM = 5, HAZE = 6;
-const CELL = 128, CELLS = 7;
+export const GLOW = 0, HEART = 1, STAR = 2, RING = 3, TAIL = 4, BEAM = 5, HAZE = 6, PUFF = 7, FLAME = 8;
+const CELL = 128, CELLS = 9;
 
 const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Clouds that repeat every `n` along y. */
@@ -30,6 +30,13 @@ function brightness(cell: number, x: number, y: number): number {
     case TAIL: return Math.max(0, 1 - Math.abs(x)) ** 1.8 * 0.75 + Math.exp(-((x / 0.16) ** 2)) * 0.4;
     // Threads of light running up, thick in the middle. It repeats along y, so it can be run for ever.
     case BEAM: { const t = (y + 1) * 4; return Math.max(0, 1 - Math.abs(x)) ** 1.7 * (0.35 + 0.9 * cloud(x * 5 + 9, t * 0.5, 4) * cloud(x * 11 + 3, t, 8) + 0.25 * cloud(x * 17, t * 2, 16)); }
+    // A lump of dust, thin in places and with no edge of its own.
+    case PUFF: return Math.min(1, edge ** 0.8 * Math.max(0, (0.6 * cloud(x * 2.3 + 14, y * 2.3 + 5, 64) + 0.4 * cloud(x * 5.3 + 3, y * 5.3 + 8, 64)) * 2 - 0.3 - r * 0.4));
+    // A tongue of fire, its root at the bottom: eaten into from above.
+    case FLAME: {
+      const h = (y + 1) / 2, wide = 0.62 * Math.max(0, 1 - h) ** 0.75 * Math.min(1, h * 5 + 0.35), sway = 0.16 * Math.sin(h * 5.5) * h, eaten = cloud(x * 2.6 + 21, y * 2.1 + 4, 64) * h * 1.15;
+      return Math.max(0, Math.min(1, (wide - Math.abs(x - sway)) * 4.5)) * Math.min(1, h * 6) * Math.max(0, 1 - eaten);
+    }
     default: return edge ** 1.3 * (0.45 + 0.75 * cloud(x * 2.2 + 7, y * 2.2 + 9, 64));
   }
 }
