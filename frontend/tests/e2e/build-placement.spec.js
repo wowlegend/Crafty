@@ -1,5 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlay, startPlayActive } from './_boot.js';
+// Reads the store and the DOM, never a pixel: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // NO E2E EVER PLACED A BLOCK — in a voxel BUILDING game whose core loop is "build by day, survive by
 // night". That gap is why the Building Tools panel could sit inert, advertised on four entry surfaces,
