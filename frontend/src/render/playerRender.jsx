@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { SPELL_COLORS } from '../GameSystems';
 import { fillRibbonIndices } from '../combat/ribbonIndices.js';
 import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
-import { BLOCK_TYPES } from '../world/Blocks';
+import { HeldBlock } from './HeldBlock.tsx';
 import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
@@ -18,7 +18,7 @@ import { heavyChargeLevel } from '../game/heavyAttack.js';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
-import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
+import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, stepFormTint } from './viewmodel.js';
 import { WAND, heldBlade } from './heldItems.js';
 import { makeSway, stepSway } from './handSway.js';
 import handRightUrl from './models/hand-right.glb?url';
@@ -176,19 +176,6 @@ function slashGeometry() {
   _slash.setIndex(index);
   return _slash;
 }
-
-const HeldBlock = ({ blockId }) => {
-  const color = BLOCK_TYPES[blockId]?.color || '#567C35';
-  const material = useMemo(() => makeHeldMaterial(color), [color]);
-  useEffect(() => () => material.dispose(), [material]);
-  return (
-    <group position={[0, 0.14, -0.06]} scale={[0.13, 0.13, 0.13]}>
-      <mesh material={material}>
-        <boxGeometry args={[1, 1, 1]} />
-      </mesh>
-    </group>
-  );
-};
 
 // The cast orb is an HDR colour so the composer's bloom gives it its glow.
 const ORB_GAIN = 2.5;

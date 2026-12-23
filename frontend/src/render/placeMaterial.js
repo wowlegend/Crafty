@@ -10,10 +10,13 @@ export function setPlaceMaterialFactory(make) { node = make; }
 /** The place material for `variant` ({ lamps, loose }; `loose` for a thing of the village that stands elsewhere, with no lamplight baked on it): { material, prepare(geometry) }. */
 export function makePlaceMaterial(variant = {}) {
   if (node) return { material: node(variant), prepare: (g) => g };
-  return {
-    material: new THREE.MeshLambertMaterial({ vertexColors: true, side: variant.side ?? THREE.FrontSide }),
-    prepare: classicColours,
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: variant.side ?? THREE.FrontSide });
+  // What gives light (fx.y: lanterns, crystals, marks) is seen in the dark there too.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 fx; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = fx.y;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * 1.6;');
   };
+  return { material, prepare: classicColours };
 }
 
 let fire = null;
