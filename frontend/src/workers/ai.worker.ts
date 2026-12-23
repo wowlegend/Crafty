@@ -1,40 +1,21 @@
-// Web Worker for AI Pathfinding and Aggro Logic
-//
-// THIS WORKER IMPORTS. It used to hand-maintain inline COPIES of three pure modules, each justified by a
-// comment saying "this classic Worker cannot import", with regex "sync gates" pinning the copies to the
-// originals. The premise was false: src/world/terrain.worker.js imports ten modules and has since the
-// world spec-ladder. The only real difference was the construction site — Terrain used Vite's `?worker`
-// import while AIWorkerSystem used `new Worker(new URL(...))`. Vite bundles the worker either way.
-//
-// Worse than unnecessary, the mirrors were unguarded: the sync gates asserted that certain regexes were
-// PRESENT in each file, never that the two implementations AGREE. A differential fuzz against a
-// deliberately-drifted copy produced 21,655 behavioural mismatches out of 200,000 randomized grids and
-// all four gate assertions stayed green. A mirror whose guard cannot see drift is strictly worse than no
-// mirror: it carries the maintenance cost AND the false assurance.
-//
-// So the copies are gone and the modules are imported directly. The pure modules keep their behavioural
-// tests; the gates now assert the IMPORT (a syntactic anchor gate-shape.mjs can verify is not merely
-// satisfied by a comment) rather than pinning duplicated source text.
-import { hasLineOfSight } from '../game/mobLineOfSight.js';
-import { attackPhase } from '../game/attackTelegraph.js';
-import { steerGoalCell } from '../game/mobSteering.js';
-import { rollWander } from '../game/mobWander.js';
-import { findLocalPath, clampMove, CLIMBERS, gridOrigin, cellOf, cellCentre } from '../game/localPath.js';
-import { isStaggered } from '../game/perfectDodge.js';
-import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.js';
-import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
-import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.js';
-import { pickPrey } from '../game/mobPrey.js';
+// ai.worker.ts: every mob's mind, 15 times a second. It is given each mob as it stands (game/mobStateSync.ts), decides who it
+// is after, where it walks and whether it strikes, and answers with a list of each. It keeps nothing between ticks: what a
+// mob must remember goes back with it and comes again next time. Its rules are the pure modules below, which the tests and
+// the main thread read too.
+import type { MindReply, MindTick, MobAttack } from '../game/mobStateSync.ts';
+import type { Prey } from '../game/mobPrey.ts';
+import { hasLineOfSight } from '../game/mobLineOfSight.ts';
+import { attackPhase } from '../game/attackTelegraph.ts';
+import { steerGoalCell } from '../game/mobSteering.ts';
+import { rollWander } from '../game/mobWander.ts';
+import { findLocalPath, clampMove, CLIMBERS, gridOrigin, cellOf, cellCentre } from '../game/localPath.ts';
+import { isStaggered } from '../game/perfectDodge.ts';
+import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.ts';
+import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.ts';
+import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.ts';
+import { pickPrey } from '../game/mobPrey.ts';
 
-// PURE per-key stream factory only. Importing the module's FLAG would be meaningless here: a worker is
-// its own module realm, so isCaptureMode() would read a separate binding that is permanently false.
-
-// The local 9x9 A* lives in game/localPath.js (findLocalPath), with the step rule Step 4 enforces (QUEUE P1).
-
-// 2D Line-Of-Sight height check on a local 9x9 height grid
-// hasLineOfSight now IMPORTS game/mobLineOfSight.js (see the header) instead of mirroring it.
-
-self.onmessage = function(e) {
+self.onmessage = (e: MessageEvent<MindTick>) => {
   if (e.data.type === 'TICK') {
     const { playerPos, now, delta, mobs } = e.data;
     // The run's seed comes by message (systems/AIWorkerSystem.jsx): this realm has its own copy of every module, so
@@ -44,7 +25,7 @@ self.onmessage = function(e) {
     // "the mob brain reasons on the XZ plane only" — which is exactly why pillaring up, walling in or going
     // underground gave zero protection and building was strategically pointless.
     // With friends in the world each mob goes for one of them (game/mobPrey.js); alone, `playerPos` is the one there is.
-    const players = e.data.players || [{ id: 0, x: playerPos[0], y: playerPos[1], z: playerPos[2] }];
+    const players: Prey[] = e.data.players || [{ id: 0, x: playerPos[0], y: playerPos[1], z: playerPos[2] }];
     
     // E3: aggro / melee / cooldown / leash are now PER-TYPE (game/mobArchetypes.js), resolved inside the
     // mob loop below. The defaults in that table are these exact numbers, so an undesigned type plays
@@ -52,8 +33,8 @@ self.onmessage = function(e) {
     const ARCHERY_RANGE = 12;
     const PACK_ALERT_RADIUS_SQ = 144; // 12 units squared
     
-    const updates = [];
-    const attacks = [];
+    const updates: MindReply['updates'] = [];
+    const attacks: MobAttack[] = [];
     
     // --- Step 1: Pack Alert Mechanics ---
     // If any mob is actively aggroed on the player, trigger nearby pack mobs within 12 units
@@ -85,7 +66,7 @@ self.onmessage = function(e) {
       } = entity;
       let charging = false; // the shoulder charge is under way this tick (game/mobMovement.js)
       const staggered = isStaggered(entity, now);
-      let pendingAttack = null; // M2 #4: what this mob WOULD strike this tick (gated through the windup below)
+      let pendingAttack: Omit<MobAttack, 'prey'> | null = null; // M2 #4: what this mob WOULD strike this tick (gated through the windup below)
 
       const { id: prey, x: playerX, y: playerY, z: playerZ } = pickPrey(entity, players);
       const dx = playerX - x;
@@ -208,7 +189,7 @@ self.onmessage = function(e) {
             // Stop and shoot arrows
             isMoving = false;
             if (now - lastAttackTime > ATTACK_COOLDOWN + 500) {
-              pendingAttack = { id, type: 'projectile', damage: 15, position: [x, y, z] };
+              pendingAttack = { id, type: 'projectile', damage, position: [x, y, z] };
             }
           }
         } else if (type === 'spider') {
@@ -219,7 +200,7 @@ self.onmessage = function(e) {
           // B4: a leap may cover as much height as it does ground — a spider springing up a 6-block face is
           // a fair threat and keeps a low wall from being an auto-win. A swing may not.
           if (canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE) && now - lastAttackTime > ATTACK_COOLDOWN + 1000) {
-            pendingAttack = { id, type: 'leap', damage: 8, position: [x, y, z] };
+            pendingAttack = { id, type: 'leap', damage, position: [x, y, z] };
           } else if (canReach(dx, dy, dz, MELEE_RANGE, VERTICAL_REACH_T) && now - lastAttackTime > ATTACK_COOLDOWN) {
             pendingAttack = { id, type: 'melee', damage, position: [x, y, z] };
           }
@@ -259,7 +240,7 @@ self.onmessage = function(e) {
         if (staggered) { pendingAttack = null; windupUntil = 0; }
         const phase = attackPhase(now, windupUntil, !!pendingAttack);
         windupUntil = phase.windupUntil;
-        if (phase.action === 'strike') { attacks.push({ ...pendingAttack, prey }); lastAttackTime = now; }
+        if (phase.action === 'strike' && pendingAttack) { attacks.push({ ...pendingAttack, prey }); lastAttackTime = now; }
         // 'cancel' = dodged during the windup -> whiff. 'charge'/'windup'/'idle' = nothing to emit.
         
         // --- Step 3: Voxel Height-Aware 3D A* Path Steering ---
@@ -368,10 +349,6 @@ self.onmessage = function(e) {
       });
     }
     
-    self.postMessage({
-      type: 'TICK_RESULT',
-      updates,
-      attacks
-    });
+    self.postMessage({ type: 'TICK_RESULT', updates, attacks } satisfies MindReply);
   }
 };

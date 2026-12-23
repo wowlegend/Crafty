@@ -39,7 +39,7 @@ export const STRAFE_MARGIN = 0.5;
  * stanceStep): counted as a threat, an archer at the edge of its range would pin a player walking away.
  */
 export const NON_PURSUERS = Object.freeze({
-  skeleton: 'kites: retreats inside 8 m, shoots from 8-12 m, closes beyond 12 m (ai.worker.js:198-211)',
+  skeleton: 'kites: retreats inside 8 m, shoots from 8-12 m, closes beyond 12 m (ai.worker.ts:198-211)',
 });
 
 /** What closes on a still player: base speed x the aggro chase multiplier x the shoulder charge, if it charges. */
@@ -182,7 +182,7 @@ function reachOf(type) {
   let r = _reach.get(type);
   if (!r) {
     const a = archetypeFor(type);
-    // A climber (the spider) strikes with its leap, which covers LEAP_RANGE across AND up (ai.worker.js, the leap
+    // A climber (the spider) strikes with its leap, which covers LEAP_RANGE across AND up (ai.worker.ts, the leap
     // branch: canReach(dx, dy, dz, LEAP_RANGE, LEAP_RANGE)); every other type with its melee reach.
     const leaps = CLIMBERS.has(type);
     r = { dy: leaps ? LEAP_RANGE : a.verticalReach, strike: leaps ? LEAP_RANGE : a.meleeRange };

@@ -2,7 +2,7 @@
 //
 // THE GAP THIS CLOSES. `mobArchetypes.js` moved the per-type NUMBERS into a table — aggro radius, leash,
 // melee reach, cooldown, vertical reach — and its own docblock names the next slice honestly: "a brute
-// that shoulders through, a hound that flanks". What it did not move is MOVEMENT. `ai.worker.js` has
+// that shoulders through, a hound that flanks". What it did not move is MOVEMENT. `ai.worker.ts` has
 // exactly two typed arms, `skeleton` (archery) and `spider` (leap), and everything else falls through to
 // beeline-and-bonk. Of seven hostiles, FIVE — zombie, skitterling, duskhound, moss_brute, emberhusk —
 // are the same creature wearing different meshes, which is why the archetype table's careful distinctions
@@ -61,7 +61,7 @@ export const SHOULDER_ARRIVE = 1.0;
  * The chase multiplier on a mob's base speed: 1.0 un-aggro'd, 2.0 for an aggro'd spider, 1.5 for any other
  * aggro'd type. The shoulder charge's SHOULDER_CHARGE_SPEED stacks on top, applied by the worker.
  *
- * ONE reader. This was a literal ternary inside ai.worker.js, so the combat stance, which derives its retreat
+ * ONE reader. This was a literal ternary inside ai.worker.ts, so the combat stance, which derives its retreat
  * cap from it (game/combatStance.js), would have held a second copy free to drift from the first.
  */
 export function chaseSpeedMult(type: string, isAggro: boolean) {
