@@ -53,6 +53,8 @@ export interface MissionRun {
   holds?(): boolean;
   /** The player left its ground. */
   away?(): void;
+  /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
+  sheds?(x: number, y: number, z: number): boolean;
   /** The next step's line, or null when there is none. */
   goal?(): string | null;
   /** The height of its water's face over a point, or null where it holds none. */
@@ -91,6 +93,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   ward(x: number, y: number, z: number): Ward | null;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
   swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
+  sheds(x: number, y: number, z: number): boolean;
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
