@@ -11,10 +11,12 @@ import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat
 import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
+import { players } from '../net/players.ts';
+import { stage, type Mirrored } from '../powers/stage.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
 
 /** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
-export interface Flight extends Point {
+export interface Flight extends Point, Mirrored {
   kind: 'axe' | 'wave';
   /** Its way, flat and of length 1. */
   dx: number;
@@ -50,23 +52,23 @@ interface Looks {
   burst: { seed: number };
   bolt: { tx: number; ty: number; tz: number; seed: number; wide?: number };
   nova: { r: number };
-  /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust). */
-  quake: Ring & { seed: number; bare?: boolean };
+  /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust, and with `hot` the fire in them). */
+  quake: Ring & { seed: number; bare?: boolean; hot?: boolean };
   whirl: Ring;
   flash: Ring;
   gust: Ring & Way;
   thrust: Ring & Way;
 }
 export type PictureKind = keyof Looks;
-export type Picture = { [K in PictureKind]: Point & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
+export type Picture = { [K in PictureKind]: Point & Mirrored & Looks[K] & { kind: K; at: number; life: number } }[PictureKind];
 /** One-shot pictures for ArmsVfx, dropped when their life is over. */
 export const pictures: Picture[] = [];
 
 const PICTURE_CAP = 48;
 /** Show one picture from world time now for `life` ms. */
-export function show<K extends PictureKind>(kind: K, life: number, fields: Point & Looks[K]) {
+export function show<K extends PictureKind>(kind: K, life: number, fields: Point & Looks[K] & Mirrored) {
   if (pictures.length >= PICTURE_CAP) pictures.shift();
-  const p = { kind, at: worldNow(), life, ...fields } as Picture; // `fields` are the ones its kind needs
+  const p = { kind, at: worldNow(), life, told: stage.hush, ...fields } as Picture; // `fields` are the ones its kind needs
   pictures.push(p);
   return p;
 }
@@ -103,11 +105,11 @@ export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
   flights.push({ gone: 0, back: false, hit: new Set(), spin: 0, ...f });
 }
 
-/** The axe that `weapon` is, is out of the hand. */
-export const axeAway = (weapon: unknown) => flights.some((f) => f.kind === 'axe' && f.weapon === weapon);
+/** The axe that `weapon` is, is out of the hand: the player's own, or friend `whose`'s. */
+export const axeAway = (weapon: unknown, whose?: number) => flights.some((f) => f.kind === 'axe' && f.weapon === weapon && f.theirs === whose);
 /** The hand wants its axe: it comes home at once, and fast. */
 export function callAxe() {
-  for (const f of flights) if (f.kind === 'axe') { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }
+  for (const f of flights) if (f.kind === 'axe' && f.theirs === undefined) { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }
 }
 
 /** The shards of a monster that broke at `at` ({ x, y, z }): everything near takes some, and the frozen break in turn. */
@@ -140,6 +142,7 @@ export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFl
 /** Moves one flight; true when it is over. */
 function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['getMobFloor']) {
   f.spin += dt * 22;
+  if (f.theirs !== undefined) { const p = players().find((q) => q.id === f.theirs); if (!p) return true; player = p; }
   const step = f.speed * dt;
   if (f.back) {
     const tx = player.x - f.x, ty = player.y + 0.2 - f.y, tz = player.z - f.z;
@@ -152,8 +155,8 @@ function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['ge
   f.x += f.dx * step;
   f.z += f.dz * step;
   f.gone += step;
-  for (const e of reached(f.x, f.y - 0.5, f.z, f.width)) if (!f.hit.has(e.id) && reachesMob(floorAt, f, e)) { f.hit.add(e.id); f.onHit(e, f); }
-  if (!f.hit.has(BOSS_TARGET_ID) && dragonOnLine(f.x, f.y, f.z, f.dx, f.dz, 0, f.width) && reachesDragon(floorAt, f)) { f.hit.add(BOSS_TARGET_ID); f.onHit(null, f); }
+  if (f.theirs === undefined) for (const e of reached(f.x, f.y - 0.5, f.z, f.width)) if (!f.hit.has(e.id) && reachesMob(floorAt, f, e)) { f.hit.add(e.id); f.onHit(e, f); }
+  if (f.theirs === undefined && !f.hit.has(BOSS_TARGET_ID) && dragonOnLine(f.x, f.y, f.z, f.dx, f.dz, 0, f.width) && reachesDragon(floorAt, f)) { f.hit.add(BOSS_TARGET_ID); f.onHit(null, f); }
   if (f.gone < f.reach) return false;
   if (f.kind === 'axe' && !f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); return false; }
   return !f.back;

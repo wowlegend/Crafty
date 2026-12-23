@@ -75,7 +75,8 @@ export const CombatSystem = () => {
       if (!canPlayerDamage(entity)) return null;
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
-      if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+      // The knight's guard faces one way, and a friend's own browser has asked whether their blow met it (missions/secrets/knight.ts).
+      if (entity.crusted && !(entity.missionSworn && source === 'friend')) { GameMethods.mission?.clang(entity, source); return null; }
       if (isPlayerSource(source)) entity.fought = true; // this player had a hand in it, whoever ends it (night/bloodPay.ts)
 
       if (isPlayerSource(source)) damage = Math.round(damage * glassDealt(useGameStore.getState()));

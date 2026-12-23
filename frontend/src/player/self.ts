@@ -18,6 +18,7 @@ import type { Flat, Point } from '../types/place.ts';
 import type { Sees } from './probe.ts';
 import { makeTransformState } from '../game/beastTransform.ts';
 import { makeSoulbindState, makeFuseState } from '../game/soulbind.ts';
+import { Wedge } from '../game/grounding.ts';
 import { makeStuckWatch } from '../game/stuckInRock.ts';
 import { makeKick } from '../game/cameraKick.ts';
 import { makeTravel } from '../travel/travel.ts';
@@ -63,6 +64,7 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     /** Until when wet feet haul up a steep bank (game/grounding.ts), and whether the controller is set to climb one. */
     haulUntil: 0,
     hauls: false,
+    wedge: new Wedge(),
     /** When the body last swam and last made a stroke; the water's face over it then; whether it swims, and went under by choice. */
     wet: { at: -9, stroke: 0, face: NaN, on: false, dives: false },
     /** Whether the eye was last left under open water (store.submerged). */

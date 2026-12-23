@@ -35,8 +35,11 @@ export function stepGround(p: Self, f: Frame) {
   const walkable = f.aboard ? f.aboard.grounded : under !== null;
   const hauling = !f.aboard && now < p.haulUntil;
   const ground = under ?? (hauling ? standsOn(HAUL_OUT_RAD) : null);
-  f.grounded = walkable || ground !== null;
-  if (f.grounded && !walkable) p.haulUntil = now + HAUL_OUT_S;
+  const moved = worldDelta(f.raw);
+  // Hanging from the hook, on a ladder, flying or in the water is no jam: only who is about nothing of the kind should be falling.
+  const falls = !f.aboard && !walkable && ground === null && !p.dodge.isActive && p.velocityY < 0 && (playerFight.doing === '' || playerFight.doing === 'ride');
+  f.grounded = p.wedge.held(f.at, moved, falls) || walkable || ground !== null;
+  if (ground !== null && !walkable) p.haulUntil = now + HAUL_OUT_S;
   if (hauling !== p.hauls) {
     p.hauls = hauling;
     p.controller?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
@@ -45,7 +48,7 @@ export function stepGround(p: Self, f: Frame) {
   const { ride } = p.travel;
   ride.world = p.world;
   noteRide(ride, ground, f.dt);
-  stepCarriers(f.state.clock.elapsedTime, worldDelta(f.raw));
+  stepCarriers(f.state.clock.elapsedTime, moved);
 
   deeds.grounded = f.grounded;
   deeds.dodging = p.dodge.isActive;
