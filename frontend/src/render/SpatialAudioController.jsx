@@ -108,6 +108,12 @@ const SpatialAudioController = () => {
           soundSource.add(sound);
           scene.add(soundSource);
 
+          // Set, not left to three: it only ever ramps the panner from where it is, so the first frame of every sound would
+          // travel in from the middle of the world, and on a slow machine that frame is the whole of a blow.
+          const { panner } = sound, from = soundSource.position;
+          if (panner.positionX) {
+            panner.positionX.value = from.x; panner.positionY.value = from.y; panner.positionZ.value = from.z;
+          } else panner.setPosition(from.x, from.y, from.z);
           sound.play();
 
           const activeSoundObj = {
@@ -117,14 +123,6 @@ const SpatialAudioController = () => {
             initialVolume: volume
           };
           activeSpatialSoundsRef.current.push(activeSoundObj);
-
-          sound.onEnded = () => {
-            try {
-              sound.disconnect();
-              soundSource.removeFromParent();
-            } catch {}
-            activeSpatialSoundsRef.current = activeSpatialSoundsRef.current.filter(item => item.sound !== sound);
-          };
         } catch (e) {
           console.warn('Positional Audio failed:', e);
         }
