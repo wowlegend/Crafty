@@ -8,6 +8,19 @@ import { RiftFlash } from './rift/hud.tsx';
 
 const CARD_MS = 9000;
 
+/** The light a player goes through between two mended places (mend/ring.ts), with the name of where they are going. */
+export function Journey() {
+  const t = useT();
+  const to = useGameStore((s) => s.journey?.to);
+  const [kept, setKept] = useState<string | null>(null);
+  useEffect(() => {
+    if (to) { setKept(to); return undefined; }
+    const id = setTimeout(() => setKept(null), 700);
+    return () => clearTimeout(id);
+  }, [to]);
+  return kept && <div className="journey" data-away={to ? undefined : ''} data-testid="journey"><h3>{t(kept)}</h3></div>;
+}
+
 export function MissionCard() {
   const t = useT();
   const shown = useGameStore((s) => s.missionCard);
