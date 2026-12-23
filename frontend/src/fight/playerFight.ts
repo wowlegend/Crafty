@@ -24,7 +24,7 @@ import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { onLanded, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
-import type { Blow, Move, Vec3 } from './types.ts';
+import type { Blow, Force, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
@@ -585,6 +585,15 @@ export class PlayerFight {
     tell({ blow: { damage: 1, force, poise: 0, kind: 'blunt', by: this.me.id, to: f.id, at, dir, move: '' }, answer: dead ? 'killed' : 'hit', by: this.me, to: f, hold: 90, reaction: null });
     this.shake.land(inView(this.me.yaw, dir), force);
   };
+
+  /** And one struck a great body at `at`, from `from`. */
+  feltByGreat(at: Vec3, from: Vec3, force: Force) {
+    const g = this.greats[0], dx = at.x - from.x, dz = at.z - from.z, d = Math.hypot(dx, dz) || 1, dir = { x: (dx / d) * 0.95, y: 0.3, z: (dz / d) * 0.95 };
+    if (!g) return;
+    g.bend?.strike(inBody(g.f, dir), { x: 0, y: at.y - g.f.y, z: 0.4 }, force * 0.5);
+    tell({ blow: { damage: 1, force, poise: 0, kind: 'edge', by: this.me.id, to: g.f.id, at, dir, move: '' }, answer: 'hit', by: this.me, to: g.f, hold: 60, reaction: null });
+    this.shake.land(inView(this.me.yaw, dir), force * 0.7);
+  }
 
   /** A leap's blow has struck the ground, `fell` metres down: whoever stands near is thrown off their balance. */
   private quake(m: Move, fell: number) {
