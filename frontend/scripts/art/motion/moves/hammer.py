@@ -1,9 +1,11 @@
 """The hammer: slow to raise, impossible to stop, and it takes the body with it."""
+from _two import carried
 from cut import Cut
 
 BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-hammer', 'arm-masons-maul', (0.45, 0.65)
 TWO = (-0.27, 0.5)
 CUTS = [
+    *carried(TWO),
     Cut('ready', 'Two_Hand_Club_Combo', [(0, 0), (1500, 3), (3000, 0)], loop=True, fps=30, second=TWO),
     Cut('light1', 'Two_Hand_Club_Combo', [(0, 27), (205, 42), (375, 55), (560, 62), (950, 70)], second=TWO, live=[[205, 375]], next=530, out=430, ahead=(0.5, 60, 380), then=(660, 'ready')),
     Cut('light2', 'Two_Hand_Club_Combo', [(0, 101), (190, 113.5), (340, 124), (540, 131), (950, 150)], second=TWO, live=[[190, 340]], next=510, out=410, ahead=(0.5, 40, 340), then=(620, 'ready')),
