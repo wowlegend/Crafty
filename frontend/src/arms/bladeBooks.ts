@@ -22,7 +22,7 @@ const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow
 function strikeOf(move: Move): Strike {
   const st = useGameStore.getState(), moves = weaponMoves(st.equipment?.weapon);
   const { damage, isCrit } = solveMeleeDamage(st.getEffectiveAttributes?.() ?? { strength: 10, agility: 10 }, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper));
-  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true };
+  return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, share: move.blow.damage * moves.might, sparkType: 'physical', last: true };
 }
 
 export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {

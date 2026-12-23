@@ -50,6 +50,8 @@ export interface Strike {
   /** The damage before the step's or the heavy's own part. */
   dealt: number;
   isCrit: boolean;
+  /** What a move of the player's own blade is worth, in place of its step's part: an answer to a parry is worth three. */
+  share?: number;
   sparkType: DamageKind;
   /** The last blow of its swing: only a flurry has more than one. */
   last: boolean;
@@ -251,7 +253,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
   _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
   if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return 'taken';
-  const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
+  const damage = Math.round(s.dealt * (h ? h.mult : s.share ?? s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
 
