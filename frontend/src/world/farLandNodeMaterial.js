@@ -84,10 +84,10 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   const nxz = land.a.xy;
   const n = vec3(nxz.x, float(1).sub(dot(nxz, nxz)).max(0.02).sqrt(), nxz.y).toVar('farNormal');
   const p = vec3(vWorld.x, vGround, vWorld.z);
-  const paint = paintLand({
-    p, n, g: land.b.rgb, snow: land.c.x, arid: land.a.z, bare: land.a.w, trees: land.c.z, conifer: land.c.w, far, view,
-  });
   const roofed = smoothstep(forest.x, forest.y, far).toVar('roofed');
+  const paint = paintLand({
+    p, n, g: land.b.rgb, snow: land.c.x, arid: land.a.z, bare: land.a.w, trees: land.c.z, conifer: land.c.w, far, view, roofed,
+  });
   // Under single trees the ground is in their shade: the crown between it and the light, and the crown over it.
   const cast = live.keyDir.xz.div(max(live.keyDir.y, 0.12)).mul(CROWN_HEIGHT);
   const under = land.b.a;

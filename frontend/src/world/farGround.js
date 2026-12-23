@@ -1,5 +1,5 @@
 import {
-  texture, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
+  Fn, If, texture, vec4, dFdx, dFdy, vec2, vec3, float, abs, dot, exp, max, mix, normalize, smoothstep, sin, cos,
 } from 'three/tsl';
 import { cloths } from './farLandMaps.js';
 import { ROOF_SPAN } from './farTextures.js';
@@ -13,13 +13,21 @@ import { hexLinear, FAR_TREE } from './farPalette.js';
 const c3 = (hex) => vec3(...hexLinear(hex));
 const cloth = (p) => texture(cloths.cloth, p);
 const slopes = (p) => texture(cloths.slope, p).mul(2).sub(1);
+/** `tex` at `at`, read only where `when` holds and `otherwise` elsewhere: most ground is neither cliff nor wood, and a read
+ *  it does not need is half its cost. The gradients are taken before the branch, where every pixel runs. */
+const readWhere = (when, tex, at, otherwise) => Fn(() => {
+  const uv = at.toVar(), dx = dFdx(uv).toVar(), dy = dFdy(uv).toVar(), v = vec4(...otherwise).toVar();
+  If(when, () => { v.assign(texture(tex, uv).grad(dx, dy)); });
+  return v;
+})();
 
 /**
  * `p` the world position, `n` the ground's unit normal, `g` the biome's linear ground colour, and `snow`, `arid`, `bare`,
- * `trees` (the crowns' share of the ground), `conifer` 0 to 1; `far` metres from the eye. Returns { albedo, normal, wood
+ * `trees` (the crowns' share of the ground), `conifer` 0 to 1; `far` metres from the eye along `view`, and `roofed` how
+ * far the forest's roof has taken over from single trees. Returns { albedo, normal, wood
  * (0 to 1, how much of the point is tree crowns) }.
  */
-export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view }) {
+export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view, roofed }) {
   // The cloth at brush sizes from a hillside to a boulder; none is a multiple of another.
   const broad = cloth(p.xz.div(610)).toVar('broad');
   const mid = cloth(p.xz.div(143).add(broad.r.mul(0.15))).toVar('mid');
@@ -39,12 +47,14 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const side = normalize(abs(n.xz).add(0.0001)).toVar('rockSide');
   const wx = side.x.mul(side.x);
   const faceX = vec2(p.z, p.y), faceZ = vec2(p.x, p.y);
-  const onFace = (scale) => mix(cloth(faceZ.mul(scale)), cloth(faceX.mul(scale)), wx);
+  const rocky = slope.greaterThan(0.045).or(bare.greaterThan(0.01)).toVar('rocky');
+  const facing = (tex, scale, flat) => mix(readWhere(rocky.and(wx.lessThan(0.98)), tex, faceZ.mul(scale), flat), readWhere(rocky.and(wx.greaterThan(0.02)), tex, faceX.mul(scale), flat), wx);
+  const onFace = (scale) => facing(cloths.cloth, scale, [0.5, 0.5, 0.5, 0.5]);
   const streak = onFace(vec2(1 / 46, 1 / 230)).toVar('streak');
   const lump = onFace(vec2(1 / 83, 1 / 61)).toVar('lump');
   const lift = p.y.add(lump.r.mul(22)).add(broad.a.mul(34)).toVar('lift');
   // Two sizes of ledge: beds a dozen metres thick, and the courses they are laid in.
-  const beds = cloth(vec2(lift.div(150), broad.r.mul(0.35).add(0.5))).toVar('beds');
+  const beds = readWhere(rocky, cloths.cloth, vec2(lift.div(150), broad.r.mul(0.35).add(0.5)), [0.5, 0.5, 0.5, 0.5]).toVar('beds');
   const ledge = sin(lift.mul(0.52)).mul(0.5).add(0.5).toVar('ledge');
   const course = sin(lift.mul(1.9).add(lump.b.mul(5))).mul(0.5).add(0.5);
   const grey = mix(c3('#8F867E'), c3('#C2B8A8'), smoothstep(0.36, 0.66, beds.r));
@@ -79,7 +89,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // THE SHAPE the light sees: the cloth's slopes, gentle on turf, hard on rock.
   const s1 = slopes(p.xz.div(143).add(broad.r.mul(0.15)));
-  const s2 = mix(slopes(faceZ.mul(vec2(1 / 46, 1 / 115))), slopes(faceX.mul(vec2(1 / 46, 1 / 115))), wx).toVar();
+  const s2 = facing(cloths.slope, vec2(1 / 46, 1 / 115), [0.5, 0.5, 0.5, 0.5]).mul(2).sub(1).toVar();
   const s3 = slopes(p.xz.div(57));
   const craggy = stony.mul(float(1).sub(white.mul(0.6))).toVar('craggy');
   // Along the face the streaks' slopes turn it left and right; each ledge turns its lip up and its foot down.
@@ -93,8 +103,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const graze = max(dot(view, n), 0.08);
   const closed = float(1).sub(exp(trees.negate().mul(2.1).div(graze.add(0.12)))).toVar('closed');
   const wood = closed.mul(float(1).sub(stony)).mul(float(1).sub(sand)).toVar('wood');
-  const roof = texture(cloths.roof, p.xz.div(ROOF_SPAN)).toVar('roof');
-  const roof2 = texture(cloths.roof, vec2(p.x.mul(0.83).sub(p.z.mul(0.56)), p.x.mul(0.56).add(p.z.mul(0.83))).div(ROOF_SPAN * 1.31).add(0.37)).toVar('roof2');
+  const wooded = roofed.greaterThan(0.001).and(trees.greaterThan(0.004)).toVar('wooded');
+  const roof = readWhere(wooded, cloths.roof, p.xz.div(ROOF_SPAN), [0.5, 0.5, 0, 1]).toVar('roof');
+  const roof2 = readWhere(wooded, cloths.roof, vec2(p.x.mul(0.83).sub(p.z.mul(0.56)), p.x.mul(0.56).add(p.z.mul(0.83))).div(ROOF_SPAN * 1.31).add(0.37), [0.5, 0.5, 0, 1]).toVar('roof2');
   const top = max(roof.b, roof2.b);
   const crown = mix(roof.rg, roof2.rg, smoothstep(-0.05, 0.05, roof2.b.sub(roof.b))).mul(2).sub(1);
   // Dense wood is crowns nearly everywhere with dark gaps between; thin wood is crowns here and there over grass.
