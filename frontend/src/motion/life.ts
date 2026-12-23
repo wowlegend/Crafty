@@ -32,6 +32,8 @@ const HOLD_MPS = 2.6;     // over this the stride itself keeps the soles still, 
 const TURN = 1.05, ABOUT = 2.3;
 const APEX_MS = 430;      // where in `air` it hangs at the top
 const LEAN = 0.0085;
+/** What a body does with its legs alone: who carries a weapon in both hands keeps both on it. */
+const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
 const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
@@ -82,6 +84,7 @@ export class LivingBody extends BodyMotion {
   private deed: Clip | null = null;
   private deedMs = 0;
   private deedRate = 1;
+  private grip = '';
 
   /** `size`: how much larger than its model the body is drawn. */
   constructor(root: Object3D, motion: Motion, size = 1) {
@@ -152,6 +155,9 @@ export class LivingBody extends BodyMotion {
     this.choose(dt, t, v);
     this.hands(dt, t, v);
     this.face(dt, t, v);
+    const grip = this.rest.two && this.mine && !this.deed && this.clip && LEGWORK.has(this.clip.name) ? this.rest.name : '', worn = this.worn ?? '';
+    if (grip !== this.grip) { if (worn === this.grip) this.wear(grip || null, true); this.grip = grip; if (grip) this.upperMs = this.idleMs; }
+    if (this.rest.two && v > 1) this.idleMs = 0; // it comes to rest with both hands on it, and lets one go later
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.step(dt, t.ground ? (t.vx * s + t.vz * c) / this.size : 0, t.ground ? (t.vx * c - t.vz * s) / this.size : 0);
     if (this.clip && this.clip !== this.deed && this.done && (this.mine || !this.stays)) this.take(null, { blend: 200 });
