@@ -169,6 +169,8 @@ interface Body extends Marks {
   /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
   missionBoss?: boolean;
   missionSize?: number;
+  /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
+  missionReach?: number;
   /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
   missionFloor?: number;
   warden?: boolean;
@@ -217,6 +219,8 @@ export type LootDrop = {
   spawnTime: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
   // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
   crate?: boolean;
   spin?: number;
@@ -241,6 +245,8 @@ export type XpOrb = {
   spawnY?: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */
