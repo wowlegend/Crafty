@@ -7,6 +7,8 @@
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
 import { isPlayerSource } from '../combat/damageSource.ts';
+import { isHostile } from '../combat/targeting.ts';
+import { isMighty } from '../powers/elements.ts';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -31,7 +33,7 @@ import { me } from './players.ts';
 import type { Player } from './players.ts';
 import { leaderAhead, net, setLeaderAhead } from './role.ts';
 import { isHazardKind, spawnHazard } from '../game/mobHazards.ts';
-import { createHoldSync } from './holdSync.ts';
+import { createHoldSync, type Held } from './holdSync.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -43,9 +45,12 @@ export const KEEP_M = 66;
 export const TAKE_M = 72;
 /** A kill pays everyone fighting within this of it. */
 export const SHARE_M = 40;
-/** What a friend's browser may do to one mob in one blow, and how many blows a second: far past any build, short of a flood. */
+/** What a friend's browser may do to one mob in one blow, and how many blows a second: fire poured on a crowd of thirty, short of a
+ *  flood. As many words again on what they hold (holdSync.ts). */
 const MAX_BLOW = 5000;
-const MAX_BLOWS_PER_S = 80;
+const MAX_BLOWS_PER_S = 280;
+/** What only ticks waits this long for more of the same before it is told. */
+const TICKS_MS = 150;
 const REACH_M = 90;
 /** The furthest a friend's blow throws a mob, metres. */
 const MAX_THROW_M = 12;
@@ -166,6 +171,8 @@ interface Known extends MobState {
   /** The leader's facts as its runner was last told them. */
   led: string | null;
   entity: Mob | null;
+  /** What it holds of the elements, while it is not drawn here. */
+  held?: Held | null;
   /** The stagger and the slow already told, so each is told once; and when it was last said to have turned on someone. */
   seenStagger?: number;
   seenSlow?: number;
@@ -205,11 +212,13 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const shown = new Map<PlayerId, Map<number, string>>();
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
-  const budgets = new Map<PlayerId, { at: number; n: number }>();
+  type Budgets = Map<PlayerId, { at: number; n: number }>;
+  const budgets: Budgets = new Map(), told: Budgets = new Map();
   let rolled = 0;
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
-  const blows: { e: Mob; d: number; y: DamageKind; own: boolean }[] = [];
+  /** The blows landed here and not told yet: those of one kind on one mob go as one. */
+  const blows = new Map<string, { e: Mob; d: number; y: DamageKind; own: boolean; due: number }>();
 
   const at = ({ position: { x, y, z } }: Mob): Triple => [x, y, z];
   const isMine = (e: Mob | null): e is Mob => !!e && !e.remote && !e.isStatic;
@@ -222,9 +231,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const drawn = (r: Known): Mob | null => (r.entity && ecs.has(r.entity) ? r.entity : (r.entity = null));
 
   const holds = createHoldSync({
-    find, send,
-    hearers: (e, from) => (host ? friends().map((f) => f.id).filter((id) => id !== from && (shown.get(id)?.has(e.id) || known.get(e.id)?.owner === id)) : from === null ? [0] : []),
+    find, send, record: (id) => named(id),
+    heeds(from, id) { const r = known.get(id), p = r ?? find(id)?.position; return !host || r?.owner === from || (!!p && near(from, p)); },
+    hearers: (id, from) => (host ? friends().map((f) => f.id).filter((to) => to !== from && (shown.get(to)?.has(id) || known.get(id)?.owner === to)) : from === null ? [0] : []),
   });
+  /** Into the world with it, holding what was said of it before it was drawn here. */
+  const draw = (r: Known, e: Mob) => { ecs.add(e); if (r.held) holds.wear(e, r.held); r.held = null; };
 
   /* ---------- what this browser tells the others ---------- */
 
@@ -248,6 +260,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         if (had === rec.text) return;
         seen.set(id, rec.text);
         send(p.id, { t: 'mob', o: owner, m: rec.m, p: [rec.x, rec.y, rec.z] });
+        if (had === undefined) holds.greet(p.id, id);
       };
       for (const [id, rec] of texts) offer(id, rec, self());
       if (host) for (const [id, rec] of known) if (rec.owner !== p.id) offer(id, rec, rec.owner);
@@ -284,10 +297,13 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return out;
   }
 
+  /** The one the player's hand has asked its runner for. */
+  let wanted = { id: -1, until: 0 };
   /** Once a second, and at once when this browser is about to stop: hand each mob to the browser that should run it. */
   function settle() {
-    const all = everyone();
+    const all = everyone(), leaving = all.some((p) => p.id === self() && p.away);
     for (const e of mine()) {
+      if ((e.gripped || e.id === wanted.id && performance.now() < wanted.until) && !leaving) continue; // in a hand or on its way there, hanging or thrown: it goes once it is on its feet
       const to = ownerFor(e.position.x, e.position.z, self(), all);
       if (to !== self()) give(e, to);
     }
@@ -344,7 +360,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     e.moveTimer = 0;
     e.isAggro = !!(r.flags & M.aggro);
     if (r.health > 0) e.health = Math.min(r.health, e.maxHealth);
-    if (!had) ecs.add(e);
+    if (!had) draw(r, e);
     return e;
   }
 
@@ -380,8 +396,9 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         n.remote = true;
         if (r.health > 0) n.health = r.health;
         r.entity = n;
-        ecs.add(n);
+        draw(r, n);
       } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null || e.mission != null))) {
+        r.held = holds.of(e);
         dropEntity(e);
         r.entity = null;
       }
@@ -436,15 +453,15 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     }
   }
 
-  const may = (from: PlayerId) => {
+  const may = (from: PlayerId, of = budgets) => {
     const t = performance.now();
-    let b = budgets.get(from);
-    if (!b || t - b.at > 1000) budgets.set(from, (b = { at: t, n: 0 }));
+    let b = of.get(from);
+    if (!b || t - b.at > 1000) of.set(from, (b = { at: t, n: 0 }));
     return ++b.n <= MAX_BLOWS_PER_S;
   };
 
-  /** Whether player `id` is near enough to have touched `e`. */
-  const near = (id: PlayerId, e: Mob) => everyone().some((q) => q.id === id && Math.hypot(q.x - e.position.x, q.z - e.position.z) <= REACH_M);
+  /** Whether player `id` is near enough to have touched what is at `p`. */
+  const near = (id: PlayerId, p: Flat) => everyone().some((q) => q.id === id && Math.hypot(q.x - p.x, q.z - p.z) <= REACH_M);
   /** Whether the leader takes word of one more mob from this friend. */
   const mayBring = (from: PlayerId, id: number) => {
     const alive = new Set(mobsQuery.entities.map((e) => e.id));
@@ -516,7 +533,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       const { d, k, g, s, l } = blow;
       const by = host ? from : isInt(msg.b) ? msg.b : 0;
       // The leader's missions stagger a guardian from wherever the leader is.
-      if (by && !near(by, e)) return;
+      if (by && !near(by, e.position)) return;
       const now = worldNow();
       if (s > 0) e.staggerUntil = Math.max(e.staggerUntil || 0, now + s);
       if (blow.w) e.windupUntil = 0;
@@ -596,7 +613,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!inView(h.p) && !(h.f && inView(h.f))) return;
       spawnHazard({ kind: h.k, x: h.p[0], y: h.p[1], z: h.p[2], r: h.r, warnMs: h.w, damage: h.d, owner: h.o, from: h.f, ttlMs: h.l, tickMs: h.i, height: h.h, burn: h.b });
     },
-    holds(from, msg) { if (may(from)) holds.heard(from, msg); },
+    holds(from, msg) { if (may(from, told)) holds.heard(from, msg); },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
       const r = named(id);
@@ -606,7 +623,15 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         return;
       }
       const e = find(id);
-      if (isMine(e) && (!host || near(from, e))) retireMob(e);
+      if (isMine(e) && (!host || near(from, e.position))) retireMob(e);
+    },
+    // Only what a hand can lift is given: no guardian, and none in another's (powers/bodies.ts grip lifts it for a minute).
+    take(from, { id, b }) {
+      if (!may(from)) return;
+      const r = host ? named(id) : undefined, by = host ? from : isInt(b) ? b : 0;
+      if (r) { if (r.owner !== from) send(r.owner, { t: 'take', id: r.id, b: from }); return; }
+      const e = find(id), hangs = (e?.liftedUntil ?? 0) - worldNow();
+      if (isMine(e) && e.health > 0 && (!e.gripped || (hangs > 0 && hangs < 30000)) && isHostile(e) && !e.crusted && !isMighty(e) && near(by, e.position)) give(e, by);
     },
   };
 
@@ -641,8 +666,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   net.hit = (e, damage, type, source) => {
     const r = known.get(e.id);
     if (!r) return;
-    r.blowAt = performance.now();
-    blows.push({ e, d: Math.round(damage), y: type, own: isPlayerSource(source) });
+    const now = r.blowAt = performance.now(), own = isPlayerSource(source), key = `${e.id} ${type} ${own}`;
+    const b = blows.get(key) ?? { e, d: 0, y: type, own, due: Infinity };
+    b.d += Math.round(damage);
+    b.due = Math.min(b.due, now + (source === 'player-dot' ? TICKS_MS : 0));
+    blows.set(key, b);
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
   const toAll = (msg: Message) => { if (host) passOn(self(), msg); else send(0, msg); };
@@ -657,6 +685,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
+  net.takes = (e) => {
+    const r = known.get(e.id);
+    if (!r) return;
+    wanted = { id: e.id, until: performance.now() + 1000 };
+    send(r.owner, { t: 'take', id: e.id });
+  };
   net.taken = (e) => {
     if (e.remote) {
       send(known.get(e.id)?.owner ?? 0, { t: 'bound', id: e.id });
@@ -681,11 +715,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     leaderClock(t: number) { const d = Math.round(t - worldNow()); if (Math.abs(d - leaderAhead()) > 60) setLeaderAhead(d); },
     /** Every frame, before the mobs' own systems: send the blows landed since, with what the verb that struck them left on the mob. */
     flush() {
-      const now = worldNow();
-      for (const { e, d, y, own } of blows) {
-        const r = known.get(e.id);
+      const now = worldNow(), wall = performance.now();
+      for (const [key, { e, d, y, own, due }] of blows) {
+        const r = known.get(e.id), k = e.knockback, g = e.slide;
+        if (r && wall < due && !k && !g) continue;
+        blows.delete(key);
         if (!r) continue;
-        const k = e.knockback, g = e.slide;
         send(r.owner, { t: 'hit', id: e.id, d, y, o: own, k: k ? [k[0], k[2]] : null, g: g ? [g.x, g.z] : null, ...untold(r, e, now) });
         // Its runner throws it, and this screen sees it go from there.
         e.knockback = null;
@@ -693,7 +728,6 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       }
       rolled += 1;
       holds.step(rolled % 15 === 0);
-      blows.length = 0;
       // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
       for (const r of known.values()) {
         const e = drawn(r);
@@ -704,12 +738,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     },
     /** A message from player `from`; whether it was one of this file's. */
     on: (from: PlayerId, msg: { t: string }) => dispatch(handlers, from, msg),
-    left(id: PlayerId) { shown.delete(id); budgets.delete(id); },
+    left(id: PlayerId) { shown.delete(id); budgets.delete(id); told.delete(id); },
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
       holds.stop();
-      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, takes: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

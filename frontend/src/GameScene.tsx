@@ -49,7 +49,7 @@ import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
 import { useSquadPersistence } from './world/useSquadPersistence.ts';
-import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
+import { onContextLost, onContextRestored, onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
@@ -280,10 +280,11 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
-          // A real WebGPU device fires no canvas event when it is lost: three r187 reports it only through
-          // renderer.onDeviceLost, and never restores it. Without this the game froze with no panel; with it the same
-          // panel offers its save and reload into this world. There is no restore leg, as three has none to hear.
-          watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
+          // A WebGPU device fires no canvas event when it is lost: three reports it only through renderer.onDeviceLost.
+          watchDeviceLoss(gl, useGameStore, { lost: () => {
+            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
+              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
+          } });
           configureCreatedRenderer(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
@@ -311,9 +312,11 @@ export const GameScene = React.memo(function GameSceneRender({
               return true;
             });
             // DEV-only: the device-loss e2e reports a lost WebGPU device the way three's WebGPU backend does
-            // (device.lost resolving into renderer.onDeviceLost). A browser gives a page no way to lose its own device.
+            // (device.lost resolving into renderer.onDeviceLost). The page's own destroy() really takes the device away, but
+            // three leaves that one unsaid.
             registerTestHook('loseWebGPUDevice', () => {
               if (!gl.isWebGPURenderer) return false;
+              gl.backend?.device?.destroy();
               gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });

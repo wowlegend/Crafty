@@ -42,7 +42,7 @@ import { realChunk, CHUNK, HEIGHT, idx } from './_terrainFixture.js';
  * proves the terrain material reads colors.g as the biome — that seam is the shader's (QUEUE R1.6).
  */
 
-const SEEDS = [[0, 0], [1, 0], [0, 1], [-1, -1], [5, 3], [-7, 2], [12, -9], [20, 20], [-30, 4], [3, -25]];
+const SEEDS = [[4, 2], [0, 5], [0, 8], [-4, 7], [6, 2], [-7, 2], [12, -9], [20, 20], [-30, 4], [3, -25]];
 const REAL = SEEDS.map(([cx, cz]) => {
   const c = realChunk(cx, cz);
   return { cx, cz, ...c, mesh: generateMesh(cx, cz, c.blocks, c.biomeIds) };

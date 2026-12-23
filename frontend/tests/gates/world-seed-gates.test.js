@@ -25,14 +25,15 @@ import { useGameStore } from '../../src/store/useGameStore';
 // one that seed 777 builds differently, since 777's own rivers lowered the old one to the same air.
 // The Hearth's eased ground (heightAt.js hearthGrade) set the origin to the pad's height, 51.5 under every seed, and
 // moved (17, -9), 4 m from the forge's terrace, a part of the way toward it; its climate fields kept their pins.
+// The home valley's compass (wilds.ts homeClimate) re-took the three home columns' moisture and temperature; no height moved.
 //
 // Which seeds a new world may have is src/world/worldMint.ts's to say, and src/world/worldMint.test.ts's to check.
 
 // [x, z, continent, moisture, temperature, n, baseHeight]
 const HEIGHTS_12345 = [
-  [0, 0, 0, 0.5, 0.5220272095221943, 0.5, 51.5], // the Hearth's pad (heightAt.js hearthGrade)
-  [17, -9, 0.08151987366981857, 0.672555260289957, 0.42158463760742976, 0.708077373654363, 51.59225131302063], // eased toward the forge's terrace, two metres nearer since the village was laid out round its fire
-  [-250, 413, 0.5111495257635119, 0.7958978011411237, 0.8186597818582595, 0.3260635006754277, 47.548476132899765],
+  [0, 0, 0, 0.5108369513646619, 0.5091630486353381, 0.5, 51.5], // the Hearth's pad (heightAt.js hearthGrade)
+  [17, -9, 0.08151987366981857, 0.505677373750534, 0.5160626214532358, 0.708077373654363, 51.59225131302063], // eased toward the forge's terrace, two metres nearer since the village was laid out round its fire
+  [-250, 413, 0.5111495257635119, 0.2894304857691573, 0.19775751016249096, 0.3260635006754277, 47.548476132899765],
   [1024, -2048, 0.0015629169152968922, 0.7534995278487959, 0.6285983366889561, 0.28819539612280487, 53.036293548240636], // wild lands (World W1)
   [3001, 2999, 0.4399494706966449, 0.5052807191914623, 0.3041716429326247, 0.42245582107340707, 60.083135319652726], // wild lands (World W1)
   [37, 2453, -0.1827452823107963, 0.3302331663068586, 0.7751772501358265, 0.3788507293406991, 54.34957393363422], // highland swell + wild foothills

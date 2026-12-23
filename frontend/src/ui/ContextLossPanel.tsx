@@ -17,9 +17,12 @@ import { reloadPage } from '../game/pageReload.ts';
 export function ContextLossPanel({ reload = reloadPage }: { reload?: () => void }) {
   const t = useT();
   const lost = useGameStore((s) => s.isWebGLContextLost);
+  const returning = useGameStore((s) => s.graphicsReturning);
   // The title has its own way back (ui/title/TitleScreen.jsx), and nothing on it is lost with the graphics.
   const covered = useGameStore((s) => s.titleCovering);
   if (!lost || covered) return null;
+  // The game is getting its picture back by itself (game/contextRecovery.ts onDeviceLost): it takes a second or two.
+  if (returning) return <Standstill solid late role="alertdialog" testId="graphics-returning" text={t('ui.graphicsReturning')} />;
   const resume = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload });
   // Solid: the canvas under it is black or stale. The whole screen is the tap target, and the button's own click bubbles to
   // it, so the recovery runs exactly once.

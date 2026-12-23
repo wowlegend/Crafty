@@ -4,6 +4,7 @@
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
+import type { Runs } from '../fight/playerFight.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -25,6 +26,7 @@ import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { wornPower } from '../game/relics.ts';
 import { freezeMob } from '../game/frost.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
+import type { Blow } from '../powers/runes/kit.ts';
 import { net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { reached, reachesMob, reachesDragon, dragonOnLine, launch, show, strikeLater } from './armsWorld.ts';
@@ -40,6 +42,8 @@ const _from = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _flat = new THREE.Vector3();
 const _at = new THREE.Vector3();
+/** `_flat` is the way the hero has turned, and not the look. */
+let turned = false;
 
 /** One blow of a swing. */
 export interface Strike {
@@ -55,11 +59,16 @@ export interface Strike {
   last: boolean;
   /** Told of each monster it struck, for a blow no blade lands (fight/playerFight.ts). */
   felt?: (e: Mob, from: { x: number; z: number }) => void;
+  /** Of all that one swing of the player's own blade meets, this is the first: lightning leaps on from there, once. */
+  first?: boolean;
   /** It struck something with Everfrost, which charges. */
   frost?: boolean;
+  /** The blow as the powers know it, while an axe is out with it. */
+  power?: Blow;
 }
-/** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. */
-export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number }
+/** From where it is thrown. `wallAt`: how far something may fly that way before it meets a wall. `way`: the body yaw it goes along, where
+ *  that is not where the camera looks: a hero seen from behind has turned to whom they strike. */
+export interface Stance { camera: THREE.Camera; body: RapierRigidBody | null; wallAt(dir: Point, reach: number): number; way?: number }
 interface Shove { shove: number; staggerMs: number; big: boolean; from: { x: number; z: number }; toss?: number }
 
 const slow = (e: Mob, mult: number, ms: number) => {
@@ -184,9 +193,9 @@ function hitMob(s: Strike, e: Mob, base: number, { shove, staggerMs, big, from, 
   echo(s, e.id, damage);
   const hostile = isHostile(e);
   const way = { x: e.position.x - from.x, z: e.position.z - from.z };
-  GameMethods.powers?.meets(e, way);
+  GameMethods.powers?.meets(e, way, s.power);
   if (!GameMethods.damageMob?.(e.id, damage, s.sparkType, s.felt ? 'player-blade' : 'player')) return;
-  GameMethods.powers?.met(e, way);
+  GameMethods.powers?.met(e, way, s.power);
   s.felt?.(e, from);
   if (hostile && s.moves.art === 'freeze') s.frost = true;
   artOnHit(s, e, damage, big);
@@ -232,7 +241,7 @@ const FRIEND_M = 7.4;
  */
 function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   const h = s.heavy;
-  let landed = !!GameMethods.mission?.swing(_from, _look, !!h, wallAt);
+  let landed = !!GameMethods.mission?.swing(_from, _look, !!h, wallAt, turned ? _flat : undefined);
   if (!s.last || !net.swing) return landed;
   const [reach, arc] = !h ? [s.moves.reach, s.shape.arcRad] : h.kind === 'quake' ? [h.ahead + h.radius, 1.8]
     : h.kind === 'skewer' || h.kind === 'throw' ? [h.reach, 0.5] : [h.reach, h.arcRad];
@@ -244,30 +253,37 @@ function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
 export type Landing = 'taken' | 'met' | 'missed';
 
 /**
- * Land blow `s` now, from where the body stands and the view looks. `noMonsters`: the player's own blade goes through those
+ * Land blow `s` now, from where the body stands, the way the view looks or the hero has turned. `noMonsters`: the player's own blade goes through those
  * itself (bladeMeets), and the powers are told that the blow is over when it has.
  */
-export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonsters = false): Landing {
+export function landStrike(s: Strike, { camera, body, wallAt, way }: Stance, noMonsters = false): Landing {
   if (!body) return 'missed';
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
   swingOrigin(body.translation(), _from);
   camera.getWorldDirection(_look);
-  _flat.set(_look.x, 0, _look.z).normalize();
+  turned = way !== undefined;
+  if (way !== undefined) _flat.set(Math.sin(way), 0, Math.cos(way)); else _flat.set(_look.x, 0, _look.z).normalize();
   const h = s.heavy;
-  if (GameMethods.powers?.down({ heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from, dir: _flat })) return 'taken';
+  const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.moves.shapes.lastIndexOf(s.shape), moves: s.moves, from: _from.clone(), dir: _flat.clone() };
+  if (GameMethods.powers?.down(power)) return 'taken';
   const damage = Math.round(s.dealt * (h ? h.mult : s.shape.damageMult));
   const big = !!h || s.shape.finisher;
   let landed = false;
 
   if (h?.kind === 'throw') {
+    aim(h.reach);
     const reach = wallAt(_flat, h.reach);
+    // The blow is over where the axe turns back; what it does to each it meets goes on until it is in the hand.
+    s.power = power;
     launch({
       kind: 'axe', x: _from.x, y: _from.y, z: _from.z, dx: _flat.x, dz: _flat.z, reach, speed: 24, width: h.width, giant: s.moves.giant, weapon: s.moves.name,
-      onHit: (e, f) => (e ? hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }) : hitDragon(s, useGameStore.getState(), damage, !f.back)),
+      onHit: (e, f) => { landed = true; if (e) hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }); else hitDragon(s, useGameStore.getState(), damage, !f.back); },
+      home: () => { useGameStore.getState().playSpatialSound?.('pickup', [_from.x, _from.y, _from.z], 0.6, 12); useGameStore.getState().triggerCameraShake?.(0.35); },
+      onTurn: () => GameMethods.powers?.done(landed, power),
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);
-    reachesMore(s, wallAt);
+    if (reachesMore(s, wallAt)) landed = true;
     return 'missed'; // it is on its way
   }
 
@@ -275,15 +291,13 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
   let from = _from;
   if (h?.kind === 'skewer') {
     found = inReach({ kind: 'line', reach: h.reach, width: h.width });
-    show('thrust', 240, { x: _from.x, y: _from.y - 0.1, z: _from.z, dx: _flat.x, dz: _flat.z, r: h.reach, color: trailOf(s) });
+    if (!noMonsters) show('thrust', 240, { x: _from.x, y: _from.y - 0.1, z: _from.z, dx: _flat.x, dz: _flat.z, r: h.reach, color: trailOf(s) });
   } else if (h?.kind === 'quake') {
     _at.copy(_flat).multiplyScalar(h.ahead).add(_from);
-    const radius = h.radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
+    const radius = quakeOf(s, h.radius);
     found = inReach({ kind: 'ring', x: _at.x, z: _at.z, radius });
     from = _at;
-    show('quake', 700, { x: _at.x, y: _from.y - 1.2, z: _at.z, r: radius, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
-    store.playSpatialSound?.('slam', [_at.x, _at.y, _at.z], 1.3, 40);
-    store.triggerCameraShake?.(1.7);
+    if (!noMonsters) { showQuake(s, _at.x, _from.y - 1.2, _at.z, radius); store.triggerCameraShake?.(1.7); }
   } else {
     found = inReach({ kind: 'cone', reach: h ? h.reach : s.moves.reach, arcRad: h ? h.arcRad : s.shape.arcRad });
     if (h?.kind === 'whirl') show('whirl', 420, { x: _from.x, y: _from.y - 0.35, z: _from.z, r: h.reach, color: trailOf(s) });
@@ -336,6 +350,37 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance, noMonste
   return 'met';
 }
 
+/** Turns `_flat` a little, to whoever stands nearest the way it goes. */
+function aim(reach: number) {
+  let least = 0.24, to: Mob | null = null;
+  for (const e of mobsQuery.entities as Iterable<Mob>) {
+    const dx = e.position.x - _from.x, dz = e.position.z - _from.z, d = Math.hypot(dx, dz);
+    if (!isHostile(e) || !(e.health > 0) || d < 0.5 || d > reach) continue;
+    const off = Math.acos(Math.min(1, (dx * _flat.x + dz * _flat.z) / d));
+    if (off < least) { least = off; to = e; }
+  }
+  if (to) _flat.set(to.position.x - _from.x, 0, to.position.z - _from.z).normalize();
+}
+
+const quakeOf = (s: Strike, radius: number) => radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
+function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
+  show('quake', 700, { x, y, z, r, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
+  useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
+}
+
+/** The blade of a great blow is at the end of its way, at `at` going `way`: a spear's thrust flies on from its point, and a hammer's quake goes out from where it fell. */
+export function bladeRuns(s: Strike, at: Point, way: { x: number; z: number }): Runs | null {
+  const h = s.heavy;
+  if (h?.kind === 'skewer') {
+    show('thrust', 240, { x: at.x, y: at.y, z: at.z, dx: way.x, dz: way.z, r: h.reach - 1.4, color: trailOf(s) });
+    return { ring: false, far: h.reach - 1, wide: h.width, share: 0.8, toss: 0 };
+  }
+  if (h?.kind !== 'quake') return null;
+  const far = quakeOf(s, h.radius), floor = useGameStore.getState().getMobFloor?.(at.x, at.z, at.y + 0.6) ?? at.y;
+  showQuake(s, at.x, Math.max(floor, at.y - 1.5), at.z, far);
+  return { ring: true, far, wide: 0, share: 0.7, toss: s.moves.art === 'upheaval' ? 2.6 : 1.1 };
+}
+
 /** The player's own blade met `e` (fight/playerFight.ts): `base` of damage and the weapon's art. Says whether it could be hurt. */
 export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: { x: number; z: number }): boolean {
   const damage = artDamage(s.moves.art, e, base), hostile = isHostile(e), store = useGameStore.getState();
@@ -347,7 +392,7 @@ export function bladeMeets(s: Strike, e: Mob, base: number, big: boolean, way: {
   artOnHit(s, e, damage, big);
   const ms = s.heavy ? s.heavy.staggerMs : big ? Math.max(500, s.moves.staggerMs) : s.moves.staggerMs;
   if (ms && e.health > 0) stagger(e, ms);
-  if (big && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
+  if (big && s.first && s.moves.art === 'chain') chain(e, damage, new Set([e.id]));
   return true;
 }
 
@@ -361,12 +406,10 @@ export function bladeOnDragon(s: Strike, base: number, great: boolean): boolean 
 
 /**
  * Once a swing of the player's own blade, as its edge goes live: the dragon, a bell, a friend, and the arts that reach past the blade.
- * 'taken' where nothing is left for the blade: a power took the blow, or it is none a blade could land, a thrown axe or a hammer's
- * quake, and has landed whole here.
+ * 'taken' where nothing is left for the blade: a power took the blow, or the axe has left the hand.
  */
 export function bladeSwings(s: Strike, stance: Stance): Landing {
-  const kind = s.heavy?.kind;
-  if (kind === 'throw' || kind === 'quake' || kind === 'skewer') { landStrike(s, stance); return 'taken'; }
+  if (s.heavy?.kind === 'throw') { landStrike(s, stance); return 'taken'; }
   return landStrike(s, stance, true);
 }
 
