@@ -15,7 +15,7 @@ import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
-import { weathered, type Shade } from '../stoneCourses.ts';
+import { weathered, type Shade } from '../stonework.ts';
 import type { Local } from '../types.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
 import type { MirrorRun } from './run.ts';

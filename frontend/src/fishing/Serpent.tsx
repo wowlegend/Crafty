@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { getToonGradient } from '../render/characterStyle.js';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpentShape.js';
+import { BIG, BONES, headGeometry, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
 import { fishPose } from './fishPose.ts';
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };

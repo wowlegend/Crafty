@@ -1,4 +1,4 @@
-// serpentShape.js: the Tidewyrm's body as numbers and meshes: a spine that swims, rears over its angler and slides under again,
+// serpent.js: the Tidewyrm's body as numbers and meshes: a spine that swims, rears over its angler and slides under again,
 // a skin drawn over it every frame, and the head. Metres, in the world.
 import * as THREE from 'three';
 

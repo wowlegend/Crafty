@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { skyFrameRef } from '../render/mood.js';
 import { mirroredSky, surface, surfacesHere, type SurfaceKind } from '../render/surface.ts';
-import { stonework, stoneworkSteps, type Shade } from './stoneCourses.ts';
+import { stonework, stoneworkSteps, type Shade } from './stonework.ts';
 
 /** Milliseconds of a frame that may go to laying it. */
 const LAY_MS = 3;

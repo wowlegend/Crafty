@@ -1,4 +1,4 @@
-// FarIsles.tsx — draws the pirate sea's islands past the loaded chunks (sea/farIsleShapes.ts), in the far field's own material:
+// FarIsles.tsx — draws the pirate sea's islands past the loaded chunks (sea/farIsles.ts), in the far field's own material:
 // its hole for the chunks on screen, its haze, its hour. They are built a few rows a frame, once, when the player first
 // comes within sight of the sea, and again only in another world.
 import { useEffect, useMemo, useRef } from 'react';
@@ -8,7 +8,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { ISLANDS } from './seaLand.ts';
-import { isleSteps } from './farIsleShapes.ts';
+import { isleSteps } from './farIsles.ts';
 import { seaPlace } from './seaColumn.ts';
 import type { Rgb } from '../world/biomeTable.ts';
 import type { Noise } from '../world/worldNoise.ts';
