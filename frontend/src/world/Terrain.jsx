@@ -42,14 +42,15 @@ import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { createLand } from './land.js';
 import { createGroundIndex } from './groundIndex.js';
 import { travelLead } from '../travel/travel.js';
-import { PanelBoundary } from '../ui/panels/lazyPanels.js';
+import { PanelBoundary, lazySlot, onceRetrying } from '../ui/panels/lazyPanels.js';
 
 const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
 // The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
-const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
-const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowDriver })));
+const loadMeadow = onceRetrying(() => import('../render/Meadow.jsx'));
+const MeadowChunk = lazySlot(() => loadMeadow().then((m) => ({ default: m.MeadowChunk })));
+const MeadowDriver = lazySlot(() => loadMeadow().then((m) => ({ default: m.MeadowDriver })));
 
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
