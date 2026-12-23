@@ -5,7 +5,7 @@ import { buildWing } from './wingShape.js';
 export function wingGeometry() {
   const w = buildWing();
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(w.positions, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(w.positions, 3));
   g.setAttribute('color', new THREE.BufferAttribute(w.colors, 3));
   g.setIndex(new THREE.BufferAttribute(w.index, 1));
   g.computeVertexNormals();

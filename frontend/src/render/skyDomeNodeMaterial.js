@@ -1,16 +1,17 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-  normalize, cross, clamp, sqrt, sign, select, dFdx, dFdy, acos, positionLocal,
+  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, acos, positionLocal,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { billowNode } from './cloudFieldNode.js';
 import { cloudMap } from './cloudMapNode.js';
 import { makeSkyPalette } from './skyPalette.js';
 import { MOON_NOON } from './keyLight.js';
+import { BLOOD_MOON } from './skyDome.js';
 
 // THE SKY, for the WebGPU renderer: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
-// aurora), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
+// aurora, the blood moon), the rainbow, and over them the clouds of cloudMapNode.js, lit by the hour. Everything here is worked out per
 // pixel from the view direction; by day it costs two texture reads. Only the WebGPU path imports it
 // (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
 
@@ -69,6 +70,7 @@ export const skyUniforms = {
   uTime: uniform(0),
   uCloudTint: uniform(new THREE.Color(1, 1, 1)),
   uCloudCover: uniform(1),
+  uBlood: uniform(0),
   ...palette,
   lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
   sunFace: uniform(new THREE.Color(1, 1, 1)),
@@ -105,6 +107,14 @@ export const skyGradientNode = Fn(([dir]) => {
   col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
   return mix(col, u.topColor, smoothstep(0.34, 0.95, h));
 });
+
+const speck = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+const smoothNoise = (p) => {
+  const i = floor(p), q = fract(p);
+  const w = q.mul(q).mul(q.mul(-2).add(3));
+  return mix(mix(speck(i), speck(i.add(vec2(1, 0))), w.x), mix(speck(i.add(vec2(0, 1))), speck(i.add(vec2(1, 1))), w.x), w.y);
+};
+const roughNoise = (p) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 
 /** The sky dome's node material. */
 export function createSkyDomeNodeMaterial() {
@@ -179,7 +189,7 @@ export function createSkyDomeNodeMaterial() {
       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
       const moon = normalize(u.uMoonDir);
       const m = max(dot(dir, moon), 0).toVar();
-      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).toVar();
+      const risen = smoothstep(-0.05, 0.05, moon.y).mul(u.uStar).mul(float(1).sub(min(u.uBlood.mul(4), 1))).toVar();
       col.addAssign(vec3(0.42, 0.55, 0.86).mul(pow(m, 9).mul(0.07).add(pow(m, 90).mul(0.2)).add(pow(m, 900).mul(0.35))).mul(risen));
       If(m.greaterThan(Math.cos(MOON_R * 1.08)), () => {
         const right = normalize(cross(vec3(0, 1, 0), moon));
@@ -194,6 +204,35 @@ export function createSkyDomeNodeMaterial() {
         const day = smoothstep(-0.06, 0.24, dot(ball, normalize(vec3(sin(u.moonPhase), 0.18, cos(u.moonPhase)))));
         const edge = float(1).sub(smoothstep(0.94, 1.02, sqrt(rr)));
         col.assign(mix(col, face.mul(day.mul(0.74).add(0.03)), edge.mul(risen)));
+      });
+    });
+
+    // THE BLOOD MOON in the pale one's place (render/skyDome.js has its numbers and the same picture in GLSL): the ember
+    // along the horizon under it, its halo, and a huge painted face with ragged seas and one crater.
+    const moonClear = float(0).toVar(), moonLit = float(0).toVar();
+    If(u.uBlood.greaterThan(0.001), () => {
+      const hot = vec3(...BLOOD_MOON.hot), halo = vec3(...BLOOD_MOON.halo);
+      const m = normalize(u.uMoonDir).toVar();
+      const toward = max(dot(dir, m), 0).toVar();
+      const side = dot(normalize(dir.xz.add(1e-5)), normalize(m.xz)).mul(0.5).add(0.5);
+      const risen = smoothstep(-0.12, 0.06, m.y).mul(u.uBlood).toVar();
+      col.addAssign(vec3(...BLOOD_MOON.ember).mul(exp(abs(h).mul(-8)).mul(pow(side, 3)).mul(u.uBlood)));
+      moonLit.assign(pow(toward, 12).mul(risen));
+      col.addAssign(halo.mul(moonLit.mul(0.3).add(pow(toward, 80).mul(0.55).mul(risen))));
+      const right = normalize(cross(m, vec3(0, 1, 0)));
+      const p = vec2(dot(dir, right), dot(dir, cross(right, m))).div(BLOOD_MOON.sinR).toVar();
+      const r = length(p).add(step(0.5, toward).oneMinus().mul(9)).toVar();
+      moonClear.assign(float(1).sub(smoothstep(0.9, 1.9, r)).mul(u.uBlood));
+      If(r.lessThan(1.02), () => {
+        const slope = clamp(dot(p, vec2(-0.55, 0.83)).mul(0.5).add(0.5), 0, 1).toVar();
+        const face = mix(vec3(...BLOOD_MOON.deep), hot, slope.mul(slope)).toVar();
+        const q = p.mul(1.25).add(vec2(smoothNoise(p.mul(2.2).add(3.1)), smoothNoise(p.mul(2.2).add(19.4))).mul(0.7));
+        const sea = smoothstep(0.44, 0.6, roughNoise(q.mul(1.35).add(vec2(15.5, 12.5))).add(p.y.mul(0.1)));
+        const crater = length(p.sub(vec2(0.16, -0.6)));
+        face.mulAssign(mix(vec3(1), vec3(...BLOOD_MOON.sea), sea).mul(roughNoise(p.mul(6).add(3)).mul(0.52).add(0.74)));
+        face.addAssign(hot.mul(smoothstep(0.86, 1, r).mul(slope).mul(0.5).add(exp(crater.mul(crater).mul(-45)).mul(0.35))));
+        const drawn = float(1).sub(smoothstep(0.985, 1.012, r)).mul(smoothstep(-0.03, 0, h)).mul(smoothstep(0, 0.45, u.uBlood));
+        col.assign(mix(col, face, drawn));
       });
     });
 
@@ -213,11 +252,12 @@ export function createSkyDomeNodeMaterial() {
     const bolt = (b, tight) => { const c = dot(dir, b.xyz); return exp(c.sub(1).mul(tight)).mul(b.w); };
     light.addAssign(vec3(0.72, 0.8, 1.15).mul(bolt(u.strike, 40).mul(0.7).add(bolt(u.strike, 4).mul(0.3)).add(bolt(u.sheet, 14).mul(0.6)))
       .mul(cloud.y.mul(cloud.y).mul(0.8).add(cover.mul(0.12))));
+    light.addAssign(vec3(...BLOOD_MOON.halo).mul(moonLit.mul(0.5).mul(cover)));
     // Cloud lost in the far air glows with the sun behind it rather than hiding it.
     const seen = mix(light, air.add(glare).mul(cover), haze);
     const over = smoothstep(-0.03, 0.01, h);
-    const hides = cover.mul(float(1).sub(smoothstep(0.45, 0.95, haze).mul(disc).mul(0.75))).mul(over);
-    col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over)));
+    const hides = cover.mul(float(1).sub(smoothstep(0.45, 0.95, haze).mul(disc).mul(0.75))).mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear))).toVar();
+    col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
     // The bow stands in the rain between the player and the clouds behind it.

@@ -114,7 +114,8 @@ const AUTHORED = {
 export const KEY_NAMES = Object.freeze(['night', 'preDawn', 'sunrise', 'day', 'sunset', 'dusk']);
 
 const col = (hex) => new THREE.Color(hex); // sRGB hex -> linear, under three's ColorManagement
-const parseKey = (k) => ({
+/** An authored key with its colours made linear. */
+export const parseKey = (k) => ({
   sun: { color: col(k.sun.color), intensity: k.sun.intensity },
   moon: { color: col(k.moon.color), intensity: k.moon.intensity },
   ambient: { color: col(k.ambient.color), intensity: k.ambient.intensity },
@@ -138,6 +139,12 @@ const deepFreeze = (o) => {
 
 /** The six keys, parsed: colours are linear THREE.Color. Frozen. */
 export const SCRIPT_KEYS = deepFreeze(Object.fromEntries(KEY_NAMES.map((n) => [n, parseKey(AUTHORED[n])])));
+/**
+ * The blood moon's own part of the sky, null until the night's chunk brings it (render/bloodSky.ts): `keys`, the same six
+ * on a blood moon's day, and `at(state, f)`, how much of one the sky is at cycle fraction `f`, 0 to 1.
+ * @type {{ keys: null | Readonly<Record<string, ReturnType<typeof parseKey>>>, at: null | ((state: import('../game/bloodMoon.ts').NightClock, f: number) => number) }}
+ */
+export const bloodSky = { keys: null, at: null };
 
 // The anchors of each branch, in ascending `s`.
 const RISING = [['night', KEY_S.night], ['preDawn', KEY_S.twilight], ['sunrise', KEY_S.golden], ['day', KEY_S.day]];
@@ -188,6 +195,7 @@ export function makeScriptFrame() {
 }
 
 const _scratch = makeScriptFrame();
+const _blood = makeScriptFrame();
 const _keys = { from: '', to: '', t: 0 };
 const _rgb = [0, 0, 0];
 
@@ -196,19 +204,8 @@ export function setAoFloor(color, ambient) {
   return color.fromArray(aoFloorColor(ambient.toArray(_rgb), AO_SKY_STRENGTH, AO_FLOOR, _rgb));
 }
 
-/**
- * PURE. The resolved script frame for cycle fraction `f`, written into `out` (a persistent scratch when omitted: read
- * or copy it before the next call, never retain it). Colours are linear THREE.Color.
- *
- *   daylight = smoothstep(KEY_S.twilight, KEY_S.day, s)   0 by night, 1 by full day
- *   aoFloor  = aoFloorColor(ambient)   the terrain's fully-occluded corner takes the AUTHORED SHADOW TINT, never the
- *                                      sky's mid colour (that was blue by day and navy by night: a blue AO on every
- *                                      corner of the low tier, which has no other AO)
- */
-export function sampleScript(f, out = _scratch) {
-  solarPhase(f, out);
-  const { from, to, t } = scriptKeysAt(out.f, _keys);
-  const a = SCRIPT_KEYS[from], b = SCRIPT_KEYS[to];
+/** Every authored field of `out`, `t` of the way from `a` to `b` (keys or frames; `out` may be either). */
+function mixKeys(out, a, b, t) {
   out.sun.color.lerpColors(a.sun.color, b.sun.color, t); out.sun.intensity = lerp(a.sun.intensity, b.sun.intensity, t);
   out.moon.color.lerpColors(a.moon.color, b.moon.color, t); out.moon.intensity = lerp(a.moon.intensity, b.moon.intensity, t);
   out.ambient.color.lerpColors(a.ambient.color, b.ambient.color, t);
@@ -226,6 +223,26 @@ export function sampleScript(f, out = _scratch) {
   out.stars = lerp(a.stars, b.stars, t);
   out.motes = lerp(a.motes, b.motes, t);
   out.exposure = lerp(a.exposure, b.exposure, t);
+}
+
+/**
+ * PURE. The resolved script frame for cycle fraction `f`, written into `out` (a persistent scratch when omitted: read
+ * or copy it before the next call, never retain it). Colours are linear THREE.Color. `blood` (0..1, render/bloodSky.ts)
+ * is how much of a blood moon's day it is.
+ *
+ *   daylight = smoothstep(KEY_S.twilight, KEY_S.day, s)   0 by night, 1 by full day
+ *   aoFloor  = aoFloorColor(ambient)   the terrain's fully-occluded corner takes the AUTHORED SHADOW TINT, never the
+ *                                      sky's mid colour (that was blue by day and navy by night: a blue AO on every
+ *                                      corner of the low tier, which has no other AO)
+ */
+export function sampleScript(f, out = _scratch, blood = 0) {
+  solarPhase(f, out);
+  const { from, to, t } = scriptKeysAt(out.f, _keys);
+  mixKeys(out, SCRIPT_KEYS[from], SCRIPT_KEYS[to], t);
+  if (blood > 0 && bloodSky.keys) {
+    mixKeys(_blood, bloodSky.keys[from], bloodSky.keys[to], t);
+    mixKeys(out, out, _blood, blood);
+  }
   out.daylight = THREE.MathUtils.smoothstep(out.s, KEY_S.twilight, KEY_S.day);
   setAoFloor(out.aoFloor, out.ambient.color);
   return weatherTheAir(out);

@@ -16,6 +16,10 @@ export function lowHealthIntensity(health, maxHealth, threshold = LOW_HEALTH_THR
   return (threshold - ratio) / threshold;
 }
 
+/** The danger in the store's `state`, for the vignette and the heartbeat: none once the player is dead, whose 0 HP would
+ *  otherwise read as the worst danger and beat on under YOU DIED until Respawn. */
+export const dangerNow = (state) => (state.isAlive === false ? 0 : lowHealthIntensity(state.playerHealth, state.maxHealth));
+
 // Seconds between heartbeat thumps as a function of danger intensity [0,1]: a slow ~1.3s pulse when
 // danger just begins, quickening to a frantic ~0.55s near 0 HP. Drives HeartbeatAudio's interval.
 export function heartbeatPeriod(intensity) {
