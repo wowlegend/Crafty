@@ -4,7 +4,8 @@ import * as plan from '../../../src/missions/bell/plan.ts';
 export const bell = missionLeg('bell', {
   does: 'the Sunken Bell: the stair is dug out, the tides are called, the Warden falls, the treasure opens',
   foot: { x: 0.5, z: 7, h: 24, within: 3 },
-  async play(p, s, { S }) {
+  async play(p, s, see) {
+    const { S } = see;
     const ring = (name) => { const b = plan.BELLS[name].at; return s.at(b.x, b.h, b.z); };
     // The stair under the bowl.
     await s.go(0.5, 4.2, { within: 1 });
@@ -26,7 +27,7 @@ export const bell = missionLeg('bell', {
     await s.go(-4, -20, { within: 1 });
     await s.go(-7.6, -20.5, { h: 5, limit: 20 });
     await s.go(-15, -21, { h: 5 });
-    for (let i = 0; i < 4 && s.record().tide !== 0; i++) await p.shoot(ring('low'));
+    for (let i = 0; i < 6 && s.record().tide !== 0; i++) { await p.shoot(ring('low')); if (s.record().tide !== 0) p.log(`a ${S().activeSpell} at the low bell met nothing: ${Math.round(S().mana)} mana, ${JSON.stringify(see.eye())}, looking ${JSON.stringify(see.looks())}`); }
     await p.until(() => s.record().low, 3, 'the low bell to ring through the bars');
     await p.seconds(4);
     // The dry floor, its guard, and the sand in the east wall.

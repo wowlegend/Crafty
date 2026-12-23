@@ -8,7 +8,7 @@ import { HOTBAR_BLOCKS } from '../../src/world/Blocks.ts';
 
 // EVERY SCREEN, AT EVERY SIZE, IN BOTH LANGUAGES. Each page of the menu, each counter and each notice that covers the game is
 // raised with a full bag behind it and read at every size a player holds (_screenFaults.js: cut off, covered, crossed, too
-// small, too faint, untranslated), and each is left the way a player leaves it, by its X.
+// small, too faint, under a phone's notch, untranslated), and each is left the way a player leaves it, by its X.
 // NOT CHECKED: whether it is beautiful, and a text over a picture or a gradient (its contrast is for an eye).
 test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the world
 
@@ -30,7 +30,8 @@ const KEEP = ['Crafty', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', 'Lv', 'Esc'
 
 const HANDS = [
   { name: 'a keyboard', touch: false, sizes: [[1280, 720], [1024, 768], [1920, 1080]] },
-  { name: 'fingers', touch: true, sizes: [[390, 844], [375, 667], [844, 390], [820, 1180], [1180, 820]] },
+  // Full screen, as from the home screen: an iPhone 16 Pro Max both ways up with its notch and home bar, the smallest iPhone, an iPad.
+  { name: 'fingers', touch: true, sizes: [[440, 956, { top: 62, bottom: 34 }], [375, 667], [956, 440, { left: 62, right: 62, bottom: 21 }], [820, 1180, { top: 24, bottom: 20 }], [1180, 820, { top: 24, bottom: 20 }]] },
 ];
 
 /** Up, and two reads of every box alike: whatever slid or scaled in has come to rest. What never rests (a fire, a drifting
@@ -63,13 +64,16 @@ for (const { name, touch, sizes } of HANDS) {
       }, { items: Object.values(ITEMS).map((i) => i.name), blocks: HOTBAR_BLOCKS });
 
       await page.addStyleTag({ content: '[data-dev-only] { display: none !important }' }); // no player's build has it
+      const cdp = touch && await page.context().newCDPSession(page);
       const faults = new Map(); // what is wrong -> the sizes it shows at
       const read = async (screen, lang) => {
-        for (const [width, height] of sizes) {
+        for (const [width, height, edge = {}] of sizes) {
+          const safe = { top: 0, right: 0, bottom: 0, left: 0, ...edge };
+          if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safe });
           await page.setViewportSize({ width, height });
           if (!await still(page).then(() => true, () => false)) { faults.set(`${screen}, ${lang}: it never came up`, [`${width}x${height}`]); return; }
           const found = await page.evaluate(screenFaults, { root: PANEL, touch, zh: lang !== 'en' && screen !== 'credits', // people's and typefaces' names
-            keep: KEEP });
+            keep: KEEP, safe });
           for (const f of found) {
             const key = `${screen}, ${lang}: ${f}`;
             faults.set(key, [...(faults.get(key) ?? []), `${width}x${height}`]);

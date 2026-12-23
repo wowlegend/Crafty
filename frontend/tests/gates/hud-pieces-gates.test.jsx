@@ -20,6 +20,7 @@ import { leadQuest } from '../../src/QuestSystem.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
+import { ecs } from '../../src/ecs/world.js';
 
 const S = () => useGameStore.getState();
 const set = (patch) => act(() => useGameStore.setState(patch));
@@ -206,6 +207,15 @@ describe('what Talk would do', () => {
     expect([button.tagName, !!ownsTouch(button)]).toEqual(['BUTTON', true]);
     fireEvent.click(button);
     expect(openNearbyChest).toHaveBeenCalledTimes(1);
+  });
+  it('Talk stays while a villager is still speaking: a thumb has no other way to press it', () => {
+    const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });
+    try {
+      set({ ...at(500, 500), treasureChestsList: [], hearthLit: true, hearthFlame: 1, spineCard: { mode: 'taken', index: 1, who: 'smith', at: 0 } });
+      isTouchUIMode.mockReturnValue(true);
+      render(<ActPrompt />);
+      expect(screen.getByTestId('act-prompt').dataset.act).toBe('talk');
+    } finally { ecs.remove(smith); set({ spineCard: null }); }
   });
 });
 

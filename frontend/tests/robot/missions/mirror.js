@@ -19,6 +19,7 @@ export const mirror = missionLeg('mirror', {
     await turn('b', 3, p.hit);
     await s.go(-6, -1.6); await s.go(-6.6, -5.4);
     await turn('c', 3, p.shoot);
+    await s.go(-7, -7.2); // nearer to it than to the one beside it
     for (let i = 0; i < 6 && !s.record().hand; i++) await p.hit(glass('d'));
     await p.until(() => s.record().hand, 2, 'the second door to wake');
     await s.go(10, -7.5, { limit: 15 });

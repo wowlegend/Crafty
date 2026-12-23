@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
-import { bootDev, startPlayActive } from './_boot.js';
+import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
 
 // THE GAME COMES UP: the page boots, the world is built and drawn (not a blank canvas), the player's hands are in the
 // picture, and nothing throws of the kinds this game has shipped: a render-tree hook, an undefined symbol, a shader that
@@ -10,6 +10,7 @@ test('boots, renders a non-blank canvas, and enters play with no runtime errors'
   // One script is lost on the way, as when a phone changes network: the hands below still come (vite.config.js askAgain).
   let lost = 0;
   await page.route(/\/assets\/handModel-[^/]*\.js$/, (route) => { lost += 1; return lost === 1 ? route.abort() : route.continue(); });
+  await holdOffMonsters(page);
   const errors = await bootDev(page, { withErrors: true });
   await startPlayActive(page);
   // The player's hands arrive after the world does, and a pass of their own draws them right after it: without either the

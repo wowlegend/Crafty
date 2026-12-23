@@ -758,7 +758,7 @@ describe('one crowd of monsters', () => {
     await w.seconds(1);
     const { damageMob } = friend.game.methods.GameMethods;
     for (let i = 0; i < 30; i++) {
-      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot', false);
+      for (const id of ids) for (const kind of ['fireball', 'lightning']) damageMob(id, 3, kind, 'player-dot');
       await w.seconds(0.1);
     }
     await w.seconds(0.4);
