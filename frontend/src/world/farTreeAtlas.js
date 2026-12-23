@@ -3,7 +3,7 @@ import { attribute, texture, uv, vec4, int, mix, sqrt, step } from 'three/tsl';
 import * as THREE from 'three';
 import { TREE_KINDS } from './treeKinds.js';
 import { FAR_SHAPES } from './farTrees.js';
-import { leafTexture } from '../render/trees/treeGeometry.js';
+import { foliageTextures } from '../render/trees/foliage.ts';
 import { leafPaint, barkPaint } from '../render/trees/treeNodeMaterial.js';
 
 // Pictures of the forest's own grown trees (render/trees/growTree.js), for the ones too far off to draw as leaves: each
@@ -64,7 +64,7 @@ export function bakeTreeAtlas(renderer, shapes, layers, size) {
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const leaves = leafTexture(layers.detail.slice(layers.detail[0].width < 512 ? 0 : 1)), trash = [leaves];
+  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash = [];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };
