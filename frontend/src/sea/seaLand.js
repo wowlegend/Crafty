@@ -65,11 +65,11 @@ function wreck(u, v) {
 
 const SKULL_PATH = [[13, 32, 2.2], [20, 22, 5], [15.5, 16.5, 9], [5, 15.5, 11.5]];
 const SKULL_CLIMB = [[-5, 15.5, 11.5], [-15, 11.5, 15], [-20.5, 2, 19.5], [-17.5, -10, 24], [-8, -16, 27.6], [0, -10, 30]];
-/** The hollows of the face: [u, v, radius, how deep]; two eyes and a nose over the ledge that is its mouth. */
-const SKULL_FACE = [[-7.8, 6.4, 4.6, 9], [7.8, 6.4, 4.6, 9], [0, 10.4, 2.1, 5]];
+/** The face, cut into the rock over the ledge that is its mouth: [u, half width, back wall's v, floor] of two eyes and a nose. */
+const SKULL_FACE = [[-8, 3.4, 3.2, 17], [8, 3.4, 3.2, 17], [0, 1.5, 8.4, 14.5]];
 function skull(u, v) {
   const rho = Math.hypot(u / 1.04, v > 0 ? v : v / 0.84);
-  const q = 37 + 3.5 * lump(u, v, 44, 23) - rho;
+  const q = 37 + 3.5 * lump(u, v, 44, 23) + 2.6 * lump(u, v, 21, 24) + 1.1 * lump(u, v, 8, 25) - rho;
   // The rock: straight out of the sea on the far side, over a beach on the near one. Round-crowned, sheer below, and
   // cracked from crown to foot.
   const a = Math.atan2(u, v + 6);
@@ -78,9 +78,11 @@ function skull(u, v) {
   const d = (Math.hypot(u / 1.1, (v + 6) / (v < -6 ? 1.02 : 0.98)) - crag * ease((Math.hypot(u, v + 6) - 8) / 9)) / 26;
   let up = q < 0 ? seabedOff(-q) : sands(q);
   if (d < 1) up = Math.max(up, Math.min(up, 0) + 30 * Math.pow(1 - Math.pow(Math.max(0, d), 3.4), 0.8));
-  for (const [hu, hv, r, deep] of SKULL_FACE) {
-    const h = Math.hypot(u - hu, v - hv);
-    if (h < r) up -= deep * ease((r - h) / (r * 0.55));
+  for (const [at, half, back, floor] of SKULL_FACE) {
+    // Round under, open to the front: seen from the water a dark arch in the wall.
+    const across = Math.abs(u - at) / half;
+    if (across < 1.25 && v > back - 1.5) up = Math.min(up, floor + 3.2 * across * across + 14 * ease((back + 0.6 - v) / 1.8) + 14 * ease((across - 0.95) / 0.3));
+    if (across < 1 && v > back && up > 12) made.paint = STONE;
   }
   up = trodden(up, u, v, SKULL_CLIMB, 1.6, 2);
   up = trodden(up, u, v, SKULL_PATH, 1.9, 2.4);
@@ -146,7 +148,7 @@ function horseshoe(u, v) {
 }
 function pillar(u, v) {
   const r = Math.hypot(u, v);
-  const q = 13.5 + 1.6 * lump(u, v, 14, 29) + 2.5 * ease(v / 14) - r;
+  const q = 13.5 + 2.4 * lump(u, v, 12, 29) + 2.5 * ease(v / 14) - r;
   const up = q < 0 ? seabedOff(-q) : sands(q);
   const t = 8.6 + 1.5 * lump(u, v, 7, 31) - r;
   if (t <= 0) return up;
@@ -167,7 +169,7 @@ function twins(u, v) {
 }
 function crater(u, v) {
   const r = Math.hypot(u, v) + 1.3 * lump(u, v, 13, 53);
-  const q = 21 - r;
+  const q = 21 + 1.4 * lump(u, v, 7, 54) - r;
   if (q < 0) return seabedOff(-q);
   // The rim is down to a sill on the side toward home, so feet can walk in.
   const sill = ease((v / Math.max(1, r) - 0.72) / 0.22);
@@ -183,8 +185,8 @@ function crater(u, v) {
  */
 export const ISLANDS = Object.freeze([
   { id: 'wreck', x: -210, z: 215, r: 42, top: 11.3, reach: 100, shape: wreck, steep: true, bare: -0.15, land: { u: 6, v: 27 }, spots: { beach: [4, 21], hull: [-15, 27], clearing: [-19, 4], top: [2, -10] } },
-  { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], top: [0, -10] } },
-  { id: 'reef', x: -255, z: -115, r: 60, top: 9.1, reach: 111, shape: reef, steep: false, bare: 1, land: { u: 0, v: 8.6 }, spots: { hump: [0, 0] } },
+  { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], eye1: [-7.9, 5.4], eye2: [7.9, 5.4], top: [0, -10] } },
+  { id: 'reef', x: -255, z: -115, r: 60, top: 8.4, reach: 111, shape: reef, steep: false, bare: 1, land: { u: 0, v: 8.6 }, spots: { hump: [0, 0] } },
   { id: 'sleeper', x: 20, z: -275, r: SLEEPER_R, top: SLEEPER_TOP, reach: 117, shape: sleeper, steep: false, bare: 0.38, land: { u: 0, v: 46 }, spots: { beach: [0, 41], treasure: [0, -5] } },
   { id: 'secret1', x: 345, z: -95, r: 20, top: 5.3, reach: 66, shape: horseshoe, steep: true, bare: -1, land: { u: 0, v: 20.5 }, spots: { hoard: [-14.5, 0], pool: [0, 0] } },
   { id: 'secret2', x: -165, z: -300, r: 14, top: 24, reach: 62, shape: pillar, steep: true, bare: 1, land: { u: 0, v: 16 }, spots: { hoard: [0, 0], beach: [0, 11.5] } },
@@ -216,7 +218,7 @@ export function islandAt(lx, lz) {
     made.up = it.shape(u, v);
     made.grove = made.up > 3 && lump(u, v, 24, 67) > it.bare && roomFor(it.spots, u, v);
     if (made.up < 0) return made;
-    if (it.steep && made.up > 2 && made.paint === 0) {
+    if (it.steep && made.up > 0.2 && made.paint === 0) {
       const slope = Math.hypot(it.shape(u + 1, v) - made.up, it.shape(u, v + 1) - made.up);
       made.paint = slope > ROCK_SLOPE ? STONE : 0;
     }
@@ -255,9 +257,9 @@ export function coveHold(lx, lz) {
 /** The cove's beach `q` metres inland of its shore: a slope up from the water, then the level sand. */
 export function coveBeach(lx, lz, q) {
   if (q < 0) return seabedOff(-q);
-  const run = 9 + 10 * ease((Math.abs(lx - DOCK.x) - 5) / 15);
+  const run = 9 + 7 * ease((Math.abs(lx - DOCK.x) - 5) / 15);
   let up = 3 * (1 - Math.pow(1 - Math.min(1, q / run), 1.6)) + 0.02 * Math.max(0, q - run);
-  up += 0.22 * lump(lx, lz, 14, 101) * ease((q - 4) / 10);
+  up += 0.16 * lump(lx, lz, 14, 101) * ease((q - 4) / 10);
   const d = Math.max(Math.abs(lx - TAVERN.x), Math.abs(lz - TAVERN.z));
   return level(up, d, TAVERN.half + 1, 4, 3.6);
 }
@@ -270,13 +272,14 @@ export function coveArms(lx, lz) {
   for (const [ax, az, bx, bz, half] of ARMS) {
     const d = toSegment(lx, lz, ax, az, bx, bz);
     if (d > half + 46) continue;
-    const q = half - 5 * along - d + 3.2 * lump(lx, lz, 19, 107);
-    up = Math.max(up, q < 0 ? seabedOff(-q) : 1.2 * Math.min(q, 2) + mix(11, 6.5, along) * (1 - Math.exp(-Math.pow(q / 7, 1.5))) + 1.1 * lump(lx, lz, 8, 109) * ease(q / 5));
+    const q = half - 6 * along - d + 4.6 * lump(lx, lz, 24, 107) + 1.4 * lump(lx, lz, 8, 108);
+    up = Math.max(up, q < 0 ? seabedOff(-q) : 0.5 * q + mix(8.5, 5, along) * (1 - Math.exp(-Math.pow(q / 7.5, 1.6))) + 1.2 * lump(lx, lz, 9, 109) * ease(q / 6));
   }
   return up;
 }
-/** Bare rock on the arms: their steep sides, with grass on their backs. */
-export const armRock = (lx, lz, up) => up > 1.4 && lump(lx, lz, 9, 113) + (6 - up) * 0.11 > -0.05;
+/** Bare rock on the arms: wherever they are steep, and in patches low down; grass on their backs. */
+export const armRock = (lx, lz, up) => up > 1.4 && (lump(lx, lz, 9, 113) + (6 - up) * 0.11 > 0.1
+  || Math.hypot(coveArms(lx + 1, lz) - up, coveArms(lx, lz + 1) - up) > ROCK_SLOPE);
 
 /** The seabed is dug no shallower than this along the way out: a ship at the dock is afloat, and so is the way to open sea. */
 export function dredged(lx, lz) {
