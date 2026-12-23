@@ -306,7 +306,7 @@ const MobModel = React.memo(({ entity }) => {
     // (render/lookbookSeam.js), matched by identity, not by where the two stand.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}><group {...rankStature(entity.elite)}>
-        {entity.elite === 'bloodlord' && <LordMist />}
+        {entity.elite === 'bloodlord' && <LordMist entity={entity} />}
         {creature ? (
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}

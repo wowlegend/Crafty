@@ -31,8 +31,7 @@ const SEAT = {
  *  eyes. */
 export const crestGlow = (tone) => (tone === 'ember' ? '#FF7A2A' : tone === 'blood' ? '#FF1428' : '#000000');
 
-/** How tall a rank stands. */
-export const LORD_SCALE = 1.35;
+const LORD_SCALE = 1.35;
 const FEET_M = 0.5; // a mob's origin over the ground (systems/spawnMob.js): scaled about it, a lord's feet would sink
 const STATURE = Object.freeze({ scale: 1, position: Object.freeze([0, 0, 0]) });
 const LORD_STATURE = Object.freeze({ scale: LORD_SCALE, position: Object.freeze([0, FEET_M * (LORD_SCALE - 1), 0]) });
