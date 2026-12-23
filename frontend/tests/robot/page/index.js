@@ -40,6 +40,7 @@ window.__robot = {
   /** Take the clock once the page stands still enough to be played. */
   begin({ hands, skill, seed }) {
     window.__clock.take({ hide: false });
+    Object.defineProperty(Error, 'stackTraceLimit', { configurable: true, writable: true, value: 12 }); // the shipped build makes few errors, and each must say where
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },

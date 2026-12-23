@@ -309,8 +309,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     if (document.pointerLockElement) document.exitPointerLock();
     document.dispatchEvent(new Event('visibilitychange'));
     for (let i = 0; i < 4; i++) await clock.breathe();
-    const id = JSON.parse(localStorage.getItem('crafty_active_world') ?? 'null') ?? localStorage.getItem('crafty_active_world');
-    const save = JSON.parse(localStorage.getItem(`crafty_world_save_${id}`) ?? localStorage.getItem(`crafty_world_save_${localStorage.getItem('crafty_active_world')}`) ?? 'null');
+    const save = JSON.parse(localStorage.getItem(`crafty_world_save_${localStorage.getItem('crafty_active_world')}`) ?? 'null');
     clock.sleep(minutes * 60000);
     last = null;
     sight('visible');

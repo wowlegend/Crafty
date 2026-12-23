@@ -134,7 +134,7 @@
 .hud[data-hud='phone'] .way { top: calc(var(--t) + 62px); width: 188px; min-width: 0; }
 .hud[data-hud='short'] .way { width: 214px; min-width: 0; }
 .hud:is([data-hud='phone'], [data-hud='short']) .objective { font-size: 15px; margin-top: 2px; }
-.hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 480px); }
+.hud[data-hud='short'] .objective { width: max-content; max-width: calc(100vw - 2 * (env(safe-area-inset-right) + 204px)); } /* as far as the small map */
 .hud:is([data-hud='phone'], [data-hud='short']) .objective small { font-size: 15px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .compass { height: 28px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .compass-mark { height: 21px; font-size: 15px; }
@@ -226,7 +226,7 @@
 @keyframes act-up { from { opacity: 0; transform: translateY(8px); } }
 button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   --edge: rgb(var(--ui-accent)); --fill: radial-gradient(120% 120% at 50% 120%, rgb(var(--ui-ember) / 0.6), transparent 72%), rgb(var(--ui-ink) / 0.72); }
-.hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 196px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
+.hud[data-hud='short'] button.act { left: auto; right: calc(var(--r) + 206px); bottom: calc(var(--b) + 84px); transform: none; animation-name: act-up; font-size: 18px; padding-block: 7px 8px; }
 
 /* Under the hero and foe, between the stick and the belt. */
 .hud[data-hud='phone'] button.act { left: 10px; bottom: calc(var(--b) + 54px); max-width: calc(100vw - 212px); transform: none; animation-name: act-up; font-size: 18px; gap: 7px; padding-inline: 11px 15px; white-space: normal; text-wrap: balance; text-align: left; }
@@ -268,6 +268,12 @@ button.sea-map.cut { position: absolute; }
 @media (max-width: 780px) {
   .hud[data-hud='short'] .sea-map { top: calc(var(--t) + 76px); left: var(--l); }
   .hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 122px); }
+}
+/* a phone of the common size with a notch: the compass gives the map its room, and the foe's name the news */
+@media (min-width: 781px) and (max-width: 900px) {
+  .hud[data-hud='short'] .sea-map { left: calc(var(--l) + 189px); padding-inline: 8px 11px; }
+  .hud[data-hud='short'] .way { width: 196px; }
+  .hud[data-hud='short'] .fight { width: 296px; }
 }
 @media (max-width: 1020px) { .hud[data-hud='keys'] .sea-map { bottom: calc(var(--b) + 234px); } }
 
