@@ -2,7 +2,7 @@
  * equipment.ts — pure, single source of truth for item->slot + weapon->base-damage
  * metadata (consumed by the combat loop AND the build UI). React/store-free.
  */
-import { RELICS } from './relics.ts';
+import { ALL_RELICS } from './relics.ts';
 import type { Slot } from '../store/gameState.ts';
 import { ALL_WEAPONS, weaponBase } from './weapons.ts';
 
@@ -12,7 +12,7 @@ const SLOT_ITEMS: Record<Slot, string[]> = {
   head: ['Golden Crown', 'Leather Helmet', 'Iron Helmet', 'Diamond Helmet', 'Crown of the Dragon King'],
   chest: ['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate'],
   boots: ['Leather Boots', 'Iron Boots', 'Diamond Boots'],
-  relic: Object.keys(RELICS), // the one relic slot: each relic changes a verb (game/relics.js), no stat
+  relic: Object.keys(ALL_RELICS), // the one relic slot: each relic changes how you fight (game/relics.js), no stat
 };
 
 /** The slot `itemName` is worn in, or null for what is not worn. */
