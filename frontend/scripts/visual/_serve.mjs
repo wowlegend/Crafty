@@ -97,6 +97,7 @@ export const PROBE_PORTS = Object.freeze({
   'local-eyes.mjs': 4220,
   'play-perf.mjs': 4221,
   'ui-eyes.mjs': 4222,
+  'safari.mjs': 4223,
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */

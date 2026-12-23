@@ -183,7 +183,8 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
 // over a stream emptied at transform time (tests/scripts/vite-console-drop.test.js). Vite bundles web workers in a pass
 // of their own that reads `worker.rolldownOptions`, not `build.rolldownOptions`, so both carry it.
 // CRAFTY_READABLE=1 keeps the names, for a CPU profile that says which function the time went to (.github/workflows/perf.yml).
-const buildMinify = (command, mode) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE || mode === 'e2e' ? false : { compress: { dropConsole: true, dropDebugger: true } });
+// CRAFTY_SAYS=1 is the shipped code but for the console's lines, for a browser nobody can look into (.github/workflows/safari.yml).
+const buildMinify = (command, mode) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE || mode === 'e2e' ? false : { compress: { dropConsole: !process.env.CRAFTY_SAYS, dropDebugger: true } });
 
 // The e2e build only: a spec reaches the game's own modules in the page by their source path, as `import('/src/net/role.js')`.
 // The dev server answers those; here each path a spec names is a chunk under that name, onto the very module the game runs.
