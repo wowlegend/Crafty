@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
-import { localChromium, softwareLaunch } from './local-eyes.mjs';
+import * as eyes from './local-eyes.mjs';
 
 const PORT = probePort(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -35,7 +35,9 @@ async function main() {
   let browser = null;
   try {
     await server.waitReady();
-    browser = await chromium.launch(softwareLaunch(localChromium(), renderer));
+    const bin = eyes.localChromium();
+    const lvp = eyes.llvmpipeChromium?.(bin); // PR #171's faster driver, where it is there
+    browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : undefined));
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = new Map();
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });

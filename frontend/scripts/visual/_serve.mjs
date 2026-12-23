@@ -132,7 +132,6 @@ export const PROBE_PORTS = Object.freeze({
   'media.mjs': 4218,
   'first-night.mjs': 4219,
   'local-eyes.mjs': 4220,
-  'local-eyes.mjs': 4220,
   'play-perf.mjs': 4221,
   'travel-eyes.mjs': 4227
 });
