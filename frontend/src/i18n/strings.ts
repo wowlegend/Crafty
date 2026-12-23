@@ -235,7 +235,7 @@ const EN = {
     'a11y.cast': 'Cast',
     'a11y.awaken': 'Awaken',
     'a11y.jump': 'Jump',
-    'a11y.dodge': 'Dodge-roll',
+    'a11y.dodge': 'Dodge-roll', 'a11y.guard': 'Guard',
     'combat.wallHit': 'Wall slam!',
     'combat.perfectDodge': 'Perfect!',
     'combat.counter': 'Counter!',
