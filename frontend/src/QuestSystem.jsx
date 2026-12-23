@@ -25,7 +25,7 @@ import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
-import { toNotification, admits, hushed, TOAST_MS } from './ui/notifications.js';
+import { toNotification, admits, hushed, waits, WAIT_MS, TOAST_MS } from './ui/notifications.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -272,9 +272,16 @@ export const useQuestSystem = () => {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
-    const show = useCallback((message, type = 'info', opts = {}) => {
+    // What waits its turn. The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the
+    // title or over the waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once. So does
+    // what a new player's first fight holds back.
+    const waiting = useRef([]);
+    const begun = useRef(false);
+    const addNotification = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
-        if (hushed(n, useGameStore.getState().coach)) return;
+        const { coach, atTitle, gameStarted } = useGameStore.getState();
+        if (hushed(n, coach)) return;
+        if (waits(n, coach) || (!begun.current && (atTitle || gameStarted))) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
@@ -284,24 +291,18 @@ export const useQuestSystem = () => {
             setNotifications(prev => prev.filter(x => x.id !== id));
         }, TOAST_MS);
     }, []);
-    // The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the title or over the
-    // waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once.
-    const begun = useRef(false);
-    const waiting = useRef([]);
-    const addNotification = useCallback((message, type, opts) => {
-        const s = useGameStore.getState();
-        if (begun.current || !(s.atTitle || s.gameStarted)) show(message, type, opts);
-        else waiting.current.push([message, type, opts]);
-    }, [show]);
     const active = useActiveInput();
     const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
+    const coached = useGameStore((s) => !!s.coach || s.showCrates);
     useEffect(() => {
-        if (!inPlay || begun.current) return;
-        begun.current = true;
+        if (inPlay) begun.current = true;
+        if (!begun.current || coached) return undefined;
         // One after another: together they would share the one four seconds.
-        waiting.current.forEach((args, i) => setTimeout(() => show(...args), i * TOAST_MS));
-        waiting.current = [];
-    }, [inPlay, show]);
+        const next = () => { const said = waiting.current.shift(); if (said) addNotification(...said); return !!said; };
+        if (!next()) return undefined;
+        const id = setInterval(() => { if (!next()) clearInterval(id); }, WAIT_MS);
+        return () => clearInterval(id);
+    }, [inPlay, coached, addNotification]);
 
     // Check and unlock achievements.
     //
