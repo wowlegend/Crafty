@@ -1,20 +1,22 @@
-// mobSlide.js — a struck monster thrown back over a few frames, and tossed off its feet by the blows that lift.
+// mobSlide.ts — a struck monster thrown back over a few frames, and tossed off its feet by the blows that lift.
 //
 // The knockback field (game/captureRest.js drainKnockback) moves a mob in one frame, which is right for a leap and for a
 // nudge and wrong for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at
 // first and slower at the end, through the same wall rule. While it lasts, the main thread owns the position
 // (systems/AIWorkerSystem.jsx keeps a worker's older one out).
-import { shoveAgainstWalls } from './captureRest.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { Triple } from '../types/place.ts';
+import { shoveAgainstWalls, type FloorAt } from './captureRest.ts';
 import { CLIMBERS } from './localPath.js';
-import { isFrozen } from './frost.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { isFrozen } from './frost.ts';
+import { MOB_TYPES } from './mobTypes.ts';
 
 /** A mob's body, `[wide, high, deep]` in metres: its own (a hybrid's), else its kind's. */
-const MAN = Object.freeze([0.8, 1.5, 0.6]);
-export const bodySizeOf = (e) => e.bodySize || MOB_TYPES[e.type]?.bodySize || MAN;
+const MAN: Triple = [0.8, 1.5, 0.6];
+export const bodySizeOf = (e: Pick<Mob, 'bodySize' | 'type'>): Readonly<Triple> => e.bodySize || MOB_TYPES[e.type]?.bodySize || MAN;
 
 /** A big body moves less: metres thrown, x this. */
-export function heft(e) {
+export function heft(e: Mob) {
   const [w, h, d] = bodySizeOf(e);
   const size = Math.cbrt(w * h * d);
   const rank = e.elite === 'captain' ? 0.45 : e.elite ? 0.75 : 1;
@@ -24,7 +26,7 @@ export function heft(e) {
 const RATE = 11; // the share of what is left, a second
 
 /** Throw `e` `metres` along (dx, dz) from world time `now`; `toss` metres up for the blows that lift it. */
-export function slideMob(e, dx, dz, metres, now, toss = 0) {
+export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metres: number, now: number, toss = 0) {
   if (!e || e.isStatic || e.isNPC || e.crusted || isFrozen(e, now) || !(metres > 0)) return;
   const d = Math.hypot(dx, dz);
   if (d < 1e-3) return;
@@ -34,10 +36,10 @@ export function slideMob(e, dx, dz, metres, now, toss = 0) {
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
 }
 
-export const isSliding = (e) => !!e.slide;
+export const isSliding = (e: Mob) => !!e.slide;
 
 /** How high a tossed mob is over its feet at world time `now`, 0 when it is down (MobModel draws it there). */
-export function tossHeight(e, now) {
+export function tossHeight(e: Mob, now: number) {
   if (!e.toss) return 0;
   const t = (now - e.toss.at) / e.toss.ms;
   if (t >= 1 || t < 0) return 0;
@@ -45,7 +47,7 @@ export function tossHeight(e, now) {
 }
 
 /** One frame of every slide: `dt` world seconds, `floorAt` the mob floor probe. */
-export function stepSlides(entities, dt, floorAt = null) {
+export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt | null = null) {
   if (!(dt > 0)) return;
   const k = 1 - Math.exp(-RATE * dt);
   for (const e of entities) {

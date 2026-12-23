@@ -1,5 +1,7 @@
+import type { Point } from '../types/place.ts';
+
 /**
- * swingOrigin.js — where the player's swings and aim are measured from: the BODY, never the camera.
+ * swingOrigin.ts — where the player's swings and aim are measured from: the BODY, never the camera.
  *
  * The camera rides the body's eye plus bob, screen shake and the verb kicks (Components.jsx, the camera follow). All of
  * that is presentation, and it can be large: in the frame a dodge started, the shake put the camera 2.43 m off the
@@ -26,7 +28,7 @@ export const EYE_BOB_M = 0.06;
 export const SWING_APEX_OVER_BODY_M = 0.4;
 
 /** The eye without bob, shake or kick, written into `out`, which is returned: the snare's aim and the hurl's launch. */
-export function steadyEye(body, out) {
+export function steadyEye<P extends Point>(body: Point, out: P): P {
   out.x = body.x;
   out.y = body.y + EYE_HEIGHT_M;
   out.z = body.z;
@@ -34,7 +36,7 @@ export function steadyEye(body, out) {
 }
 
 /** The apex of the melee cone and the aim cone, written into `out`, which is returned. */
-export function swingOrigin(body, out) {
+export function swingOrigin<P extends Point>(body: Point, out: P): P {
   out.x = body.x;
   out.y = body.y + SWING_APEX_OVER_BODY_M;
   out.z = body.z;

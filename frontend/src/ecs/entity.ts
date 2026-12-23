@@ -30,6 +30,9 @@ interface Body extends Marks {
   lastHit: number;
   /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
   knockback: Triple | null;
+  /** The rest of a struck body's slide, in metres; and its hop, from `at`, now (game/mobSlide.ts). */
+  slide?: { x: number; z: number } | null;
+  toss?: { at: number; h: number; ms: number };
 
   // Which list it is on: one of these three, never two (ecs/world.ts)
   isMob?: boolean;
@@ -42,8 +45,8 @@ interface Body extends Marks {
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
-  bodySize?: readonly number[];
-  headSize?: readonly number[];
+  bodySize?: Triple;
+  headSize?: Triple;
   /** Drawn at its exact place this frame, not eased to it. */
   snapSync?: boolean;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */

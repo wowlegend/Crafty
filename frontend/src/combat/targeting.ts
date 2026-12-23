@@ -1,5 +1,5 @@
 /**
- * targeting.js — THE allegiance filter. One table, every player-damage path.
+ * targeting.ts — THE allegiance filter. One table, every player-damage path.
  *
  * WHY THIS EXISTS (the 18-domain review, 2026-07-14):
  * `mobsQuery = ecs.with('isMob','position','type')` and `npcSpawn.makeNpcEntity` sets `isMob: true`
@@ -26,18 +26,22 @@
  * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
-import { bodySizeOf } from '../game/mobSlide.js';
-import { isPointInCone } from './cone.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { Point } from '../types/place.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
+import { isPointInCone } from './cone.ts';
+
+type Maybe = Mob | null | undefined;
 
 /** The hub questgivers. Nothing may damage these — the hard invariant. */
-export function isProtected(e) {
+export function isProtected(e: Maybe) {
   return !!(e && e.isNPC);
 }
 
 /** Hostile = a legitimate auto-target. Excludes the protected, the passive AND the already-dead —
  *  chain lightning spending one of its three hops on an invisible corpse is the same defect as a
  *  fireball resolving against one. */
-export function isHostile(e) {
+export function isHostile(e: Maybe) {
   return !!(e && !isProtected(e) && !e.passive && !isDefeated(e));
 }
 
@@ -48,7 +52,7 @@ export function isHostile(e) {
  * `ecs.with('isMob','position','type')`, which carries no health component, so corpses stay in the very
  * list every targeter walks. For most of that window the model is scaled to 0.001, i.e. INVISIBLE.
  */
-export function isDefeated(e) {
+export function isDefeated(e: Maybe) {
   return !!(e && ((typeof e.health === 'number' && e.health <= 0) || e.dyingUntil));
 }
 
@@ -63,7 +67,7 @@ export function isDefeated(e) {
  * omission, and it is the one the projectile hit-resolution goes through. Excluding here also stops a
  * second hit from re-running the whole damage side-effect chain on something already dead.
  */
-export function canPlayerDamage(e) {
+export function canPlayerDamage(e: Maybe) {
   return !!(e && !isProtected(e) && !isDefeated(e));
 }
 
@@ -71,14 +75,14 @@ export function canPlayerDamage(e) {
  * May an AUTO-targeter (chain-lightning hop, snare-nearest, aim assist) pick this entity on its own?
  * Only hostiles. This is what stops chain lightning from executing the village cow.
  */
-export function isAutoTargetable(e) {
+export function isAutoTargetable(e: Maybe) {
   return isHostile(e);
 }
 
-const girth = (e) => { const [w, , d] = bodySizeOf(e); return Math.max(0, (w + d) / 4 - 0.35); };
+const girth = (e: Mob) => { const [w, , d] = bodySizeOf(e); return Math.max(0, (w + d) / 4 - 0.35); };
 
 /** Everything the player's swing may legitimately connect with, inside the cone. */
-export function damageableInCone(entities, playerPos, lookDir, range, angleRad) {
+export function damageableInCone(entities: readonly Mob[] | null | undefined, playerPos: Point, lookDir: Point, range: number, angleRad: number): Mob[] {
   return (entities || []).filter(
     // To its near side: a brute's arm in reach is a brute in reach.
     (e) => canPlayerDamage(e) && e.position && isPointInCone(playerPos, lookDir, e.position, range + girth(e), angleRad)
@@ -97,8 +101,8 @@ export function damageableInCone(entities, playerPos, lookDir, range, angleRad) 
  * against the SAME nearest mob every frame — the "pierce 3 targets" arcane spell triple-hit ONE target
  * (3x damage, 3x lifesteal, zero pierces). Absent/empty excludeIds -> unchanged single-hit behaviour.
  */
-export function nearestDamageable(entities, pos, range = 3, excludeIds = null) {
-  let best = null;
+export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<number> | null = null): Mob | null {
+  let best: Mob | null = null;
   let bestDist = Infinity;
   for (const e of entities || []) {
     if (!canPlayerDamage(e) || !e.position) continue;

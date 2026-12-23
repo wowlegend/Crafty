@@ -1,10 +1,37 @@
-// mobTypes.js — the mob registry (extracted from SimplifiedNPCSystem S3-M3: same stats,
+// mobTypes.ts — the mob registry (extracted from SimplifiedNPCSystem S3-M3: same stats,
 // byte-identical). The single consumer is the NPC spawner/renderer; game/spawnWeights.js
 // takes [key, weight] entries as params and does NOT import this (no coupling). Each entry's
 // `weight` (default 1 via `?? 1` at the spawner) biases the weighted pick; `legMode` (only on
 // the variety-pass trio) reaches MobModel for the spider/quad gait.
 
-export const MOB_TYPES = {
+import type { Vector3 } from 'three';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Triple } from '../types/place.ts';
+
+export interface MobType {
+  /** What killing one puts in the ember bar (game/mobBank.js). */
+  readonly bank: number;
+  readonly color: string;
+  readonly health: number;
+  readonly speed: number;
+  readonly damage: number;
+  readonly xp: number;
+  /** Calm until struck. */
+  readonly passive: boolean;
+  readonly bodySize: Triple;
+  readonly headSize: Triple;
+  readonly displayName: string;
+  /** Its share of the spawner's pick; 1 when not given. */
+  readonly weight?: number;
+  readonly legMode?: string;
+  readonly minTier?: number;
+  /** One of the creature roster's (game/creatures.js). */
+  readonly creature?: boolean;
+  /** A creature that hovers. */
+  readonly float?: boolean;
+}
+
+export const MOB_TYPES: Record<string, MobType> = {
   pig: { bank: 8, color: '#ffc0cb', health: 50, speed: 1.5, damage: 0, xp: 10, passive: true, bodySize: [1.0, 0.8, 1.4], headSize: [0.7, 0.7, 0.7], displayName: 'Boar' },
   cow: { bank: 8, color: '#8B4513', health: 80, speed: 1.2, damage: 0, xp: 15, passive: true, bodySize: [1.2, 1.0, 1.6], headSize: [0.8, 0.8, 0.6], displayName: 'Ox' },
   zombie: { bank: 16, color: '#228B22', health: 100, speed: 2.0, damage: 10, xp: 25, passive: false, bodySize: [0.8, 1.6, 0.5], headSize: [0.7, 0.7, 0.7], displayName: 'Husk' },
@@ -28,9 +55,8 @@ export const MOB_TYPES = {
 /**
  * The ECS entity of a mob of `type` at `position` (a THREE.Vector3, the spawn contract MobModel reads): the one the
  * spawner makes (systems/SpawnerSystem.jsx), and the one a loaded squad's bound creature is made from (game/squadRoster.js).
- * @returns {import('../ecs/entity.ts').Mob}
  */
-export function mobEntity(type, id, position, rotation = 0, moveTimer = 0) {
+export function mobEntity<Id extends EntityId>(type: string, id: Id, position: Vector3, rotation = 0, moveTimer = 0): Omit<Mob, 'id'> & { id: Id } {
   const m = MOB_TYPES[type];
   return {
     isMob: true, id, type, position, color: m.color, health: m.health, maxHealth: m.health, speed: m.speed,
@@ -46,7 +72,7 @@ export function mobEntity(type, id, position, rotation = 0, moveTimer = 0) {
  * A calm creature struck turns on its attacker: it stops being passive (so the AI hunts, the hostile count hears it and
  * Soulbind, which only takes a fighting foe, can bind it) and is aggroed at once. True when it was roused.
  */
-export function provokeCreature(entity) {
+export function provokeCreature(entity: Mob | null | undefined): boolean {
   if (!entity || !entity.passive || entity.isAlly || !MOB_TYPES[entity.type]?.creature) return false;
   entity.passive = false;
   entity.isAggro = true;
