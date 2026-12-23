@@ -47,7 +47,7 @@ function entryOutputs(wgsl) {
 }
 
 const factories = [];
-let world;
+let world, plain; // the pass with the ambient light, and without it
 
 beforeAll(async () => {
   for (const load of Object.values(MODULES)) {
@@ -55,8 +55,8 @@ beforeAll(async () => {
     for (const [name, fn] of Object.entries(mod)) if (/^create\w*NodeMaterial$/.test(name)) factories.push([name, fn]);
   }
   const vm = { hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() };
-  ({ world } = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), vm, null, { temporal: true }));
-  world.setSize(4, 4);
+  [world, plain] = [true, false].map((ambient) => buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), vm, null, { temporal: true, ambient }).world);
+  for (const w of [world, plain]) w.setSize(4, 4);
 });
 
 describe('node materials under the WebGPU world pass', () => {
@@ -67,16 +67,16 @@ describe('node materials under the WebGPU world pass', () => {
     ]));
   });
 
-  it('each writes one output per target of the pass it is drawn in', async () => {
-    const built = [];
+  it.each([['the ambient light on', () => world, 4], ['a tier without it', () => plain, 2]])('each writes one output per target of the pass it is drawn in: %s', async (_, passOf, want) => {
+    const pass = passOf(), built = [];
+    expect(pass.renderTarget.textures).toHaveLength(want);
     for (const [name, create] of factories) {
       const material = create(...(ARGS[name]?.() ?? []));
-      const targets = material.transparent ? transparentTargets() : world.getMRT();
-      const want = Object.keys(targets.outputNodes).length;
+      const targets = material.transparent ? transparentTargets() : pass.getMRT();
       // Instanced, since the sparks and motes read the instance matrix; the others ignore it.
       const mesh = new W.InstancedMesh(new W.PlaneGeometry(1, 1), material, 2);
       const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, {
-        features: ['rg11b10ufloat-renderable'], target: world.renderTarget, mrt: targets,
+        features: ['rg11b10ufloat-renderable'], target: pass.renderTarget, mrt: targets,
       });
       built.push({ name, outputs: entryOutputs(fragment), want, errors: logged.filter(([k]) => k === 'error') });
     }

@@ -35,8 +35,8 @@ function Tag({ entity }: { entity: Bearer }) {
   const bgRef = useRef<THREE.Mesh>(null);
   const barRef = useRef<THREE.Mesh>(null);
   const barMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  // [rank, height]: the tag's height over the mob (eliteLook.ts nametagY), worked out again only if its rank changes.
-  const lift = useRef<[rank: Bearer['elite'], up: number]>(null);
+  // [rank, body, height]: the tag's height over the mob (eliteLook.ts nametagY), worked out again only if one of them changes.
+  const lift = useRef<[rank: Bearer['elite'], body: number | undefined, up: number]>(null);
   // [locale, rank, name]: worked out again only if one of them changes.
   const said = useRef<[locale: string, rank: Bearer['elite'], name: string]>(null);
   useFrame(({ camera }) => {
@@ -54,8 +54,8 @@ function Tag({ entity }: { entity: Bearer }) {
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = visible && entity.health > 0 && st.targetEntity?.id !== entity.id;
     if (!g.visible) return;
-    if (!lift.current || lift.current[0] !== entity.elite) lift.current = [entity.elite, nametagY(entity) * (entity.missionSize || 1)];
-    g.position.set(entity.position.x, entity.position.y + lift.current[1], entity.position.z);
+    if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
+    g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = text; textRef.current.color = color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) must NOT render the

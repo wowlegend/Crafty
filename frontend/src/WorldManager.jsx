@@ -3,21 +3,27 @@ import { useGameStore } from './store/useGameStore';
 import { useT } from './i18n/i18n.js';
 import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
-import { listWorlds, readWorld, writeWorld, renameWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
-import { goToWorld } from './game/worldSwitch.js';
+import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
+import { goToWorld, sessionStore } from './game/worldSwitch.js';
+import { writeBootNote } from './game/worldBoot.js';
 import { reloadPage } from './game/pageReload.js';
+import { net } from './net/role.js';
+import { keptBeforeVisit, putBackBeforeVisit } from './net/beforeVisit.ts';
 import { lastPlayedText } from './ui/lastPlayed.js';
+import { worldName } from './ui/worldName.ts';
 import { MenuPage, Heading } from './ui/menu/MenuPage.jsx';
 import { Button, Icon } from './ui/primitives/index.js';
 
 /** The worlds this browser keeps, the one in play first and then the latest played, each with what its save holds of the
- *  player. A name an autosave made (`Save_<time>`) is no name. */
+ *  player. `named` is the player's own name for it, '' for none; `visited` is when friends came into the one that can be put
+ *  back as it was before them. In a friend's world none can be: what the visit saves would undo it. */
 function readWorlds(playing) {
   const when = (w) => Date.parse(w.saved_at || w.created_at) || 0;
+  const kept = net.save ? null : keptBeforeVisit();
   return listWorlds().map((w) => {
     const data = readWorld(w.id);
     return {
-      id: w.id, name: typeof w.name === 'string' && !w.name.startsWith('Save_') ? w.name : '', at: w.saved_at || w.created_at, playing: w.id === playing,
+      id: w.id, named: unnamed(w) ? '' : w.name || '', at: w.saved_at || w.created_at, playing: w.id === playing, visited: w.id === kept?.id ? kept.at : null,
       level: data?.progression?.level ?? 1, nights: data?.progression?.nightCount ?? 0, won: !!data?.game_state?.gameWon, meta: w,
     };
   }).sort((a, b) => b.playing - a.playing || when(b.meta) - when(a.meta));
@@ -44,7 +50,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
   const locale = useGameStore((s) => s.locale) || 'en';
   const playingId = useGameStore((s) => s._sessionWorldId);
   const [worlds, setWorlds] = useState(() => readWorlds(playingId));
-  // The row being renamed or asked about: { id, doing: 'rename' | 'delete' }, or 'new' for the line at the top.
+  // The row being renamed or asked about: { id, doing: 'rename' | 'delete' | 'putBack' }, or 'new' for the line at the top.
   const [open, setOpen] = useState(null);
   const [said, setSaid] = useState(null);
   const say = (ok, key) => setSaid({ ok, text: t(key) });
@@ -71,19 +77,20 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
       say(false, 'worlds.saveFailed');
       return;
     }
-    if (goToWorld({ fresh: true, world: id })) return;
-    // The switch was refused (sessionStorage took no note): the new slot is taken back, so the list keeps no world this tab
-    // cannot switch to, and the refusal's "nothing changed" is true.
+    const refused = goToWorld({ fresh: true, world: id });
+    if (!refused) return;
+    // The new slot is taken back, so the list keeps no world this tab cannot switch to, and "nothing changed" is true.
     deleteWorldSave(id);
     refresh();
-    say(false, 'save.switchRefused');
+    say(false, refused);
   };
 
   const enter = (w) => {
     if (w.playing) { (onPlay ?? onClose)(); return; }
     if (!readWorld(w.id)) { refresh(); say(false, 'worlds.gone'); return; }
     // A world switch: save the world in play, then reload into this one (game/worldBoot.js).
-    if (!goToWorld({ world: w.id })) say(false, 'save.switchRefused');
+    const refused = goToWorld({ world: w.id });
+    if (refused) say(false, refused);
   };
 
   const rename = (w, name) => { const ok = renameWorld(w.id, name); refresh(); say(ok, ok ? 'worlds.renamed' : 'worlds.saveFailed'); };
@@ -101,8 +108,34 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
     say(true, 'worlds.deleted');
   };
 
+  // Friends dig and build in the world for real; this undoes a visit (net/beforeVisit.ts).
+  const putBack = (w) => {
+    const s = useGameStore.getState();
+    // The character keeps what it has now, so the world in play is saved first.
+    const done = (!w.playing || !s.gameStarted || s.saveActiveWorld(savePosition(s))) && putBackBeforeVisit(w.id);
+    if (done && w.playing) {
+      // This page still stands in the world as it was left: it saves nothing more over it, and loads it again.
+      useGameStore.setState({ _slotDeleted: true });
+      const tab = sessionStore();
+      if (tab) writeBootNote(tab, { world: w.id });
+      reloadPage();
+      return;
+    }
+    refresh();
+    say(done, done ? 'worlds.putBackDone' : useGameStore.getState().slotConflict ? 'save.otherTab' : 'worlds.saveFailed');
+  };
+
   const doing = (w) => (open?.id === w.id ? open.doing : null);
-  const nameOf = (w) => w.name || t('worlds.unnamed');
+  const nameOf = (w) => worldName({ id: w.id, name: w.named }, locale);
+  const visitedAgo = (w) => lastPlayedText(w.visited, Date.now(), locale);
+  // A question in the row's own place: the way out first, then what it is about.
+  const ask = (text, no, yes, does, props) => (
+    <div className="world-ask" role="alertdialog" aria-label={yes}>
+      <p>{text}</p>
+      <Button variant="secondary" onClick={() => setOpen(null)}>{no}</Button>
+      <Button {...props} onClick={does}>{yes}</Button>
+    </div>
+  );
   return (
     <MenuPage testId="worlds-panel" label={t('menu.worlds')} onClose={onClose} onBack={onBack}>
       <Heading note={worlds.length || null}>{t('menu.worlds')}</Heading>
@@ -113,17 +146,13 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
           : <button type="button" className="cut lit-row world world-new" data-testid="world-create-new" onClick={() => setOpen('new')}><Icon name="plus" size={26} className="text-accent" />{t('menu.newWorld')}</button>}
         {worlds.map((w) => (
           <div key={w.id} className="cut lit-row world" aria-current={w.playing || undefined} data-testid={`world-${w.id}`}>
-            {doing(w) === 'rename' ? <NameLine value={w.name} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
-              : doing(w) === 'delete' ? (
-                <div className="world-ask" role="alertdialog" aria-label={t('worlds.delete')}>
-                  <p>{t('worlds.deleteAsk', { name: nameOf(w) })}</p>
-                  <Button variant="secondary" onClick={() => setOpen(null)}>{t('worlds.keep')}</Button>
-                  <Button variant="danger" data-testid={`world-delete-yes-${w.id}`} onClick={() => remove(w)}>{t('worlds.delete')}</Button>
-                </div>
-              ) : <>
+            {doing(w) === 'rename' ? <NameLine value={w.named} placeholder={t('worlds.namePlaceholder')} done={t('worlds.save')} testId="world-rename-field" onDone={(name) => rename(w, name)} onCancel={() => setOpen(null)} />
+              : doing(w) === 'delete' ? ask(t('worlds.deleteAsk', { name: nameOf(w) }), t('worlds.keep'), t('worlds.delete'), () => remove(w), { variant: 'danger', 'data-testid': `world-delete-yes-${w.id}` })
+              : doing(w) === 'putBack' ? ask(t('worlds.putBackAsk', { name: nameOf(w), when: visitedAgo(w) }), t('worlds.cancel'), t('worlds.putBack'), () => putBack(w), { variant: 'primary', 'data-testid': `world-put-back-yes-${w.id}` })
+              : <>
                 <Icon name={w.won ? 'crown' : 'hearth'} size={34} className={w.playing || w.won ? 'text-accent' : 'text-text-muted'} />
                 <div className="world-what">
-                  <b className={w.name ? '' : 'text-text-muted'}>{nameOf(w)}</b>
+                  <b>{nameOf(w)}</b>
                   <small>{[w.playing && t('worlds.here'), t('ui.level', { n: w.level }), t(w.nights === 1 ? 'worlds.night' : 'worlds.nights', { n: w.nights }), lastPlayedText(w.at, Date.now(), locale)].filter(Boolean).join(' · ')}</small>
                 </div>
                 <div className="world-do">
@@ -132,6 +161,7 @@ export const WorldManager = ({ onClose, onBack, onPlay }) => {
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>
                   <Button variant={w.playing ? 'primary' : 'secondary'} data-testid={`world-load-${w.id}`} onClick={() => enter(w)}>{t(w.playing ? 'menu.continue' : 'worlds.play')}</Button>
                 </div>
+                {w.visited && <Button variant="secondary" className="world-visited" data-testid={`world-put-back-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'putBack' })}><Icon name="replay" size={18} />{t('worlds.beforeVisit', { when: visitedAgo(w) })}</Button>}
               </>}
           </div>
         ))}

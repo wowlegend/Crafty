@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.js';
 import { RELIC_MAX_TIER, relicTier, normalizeRelicTiers } from './relics.js';
 import { getWeaponBaseDamage } from './equipment.js';
+import { setNetRole } from '../net/role.js';
+import { setFriends } from '../net/players.js';
 
 // MARA'S FORGE (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63). Each offer shows its price in mined blocks
 // and coins, and buying spends exactly that price or refuses and changes nothing. The states below are built by hand,
@@ -39,6 +41,18 @@ describe('the weapon line', () => {
     const r = buy(s, o);
     expect(r.ok, 'a Diamond Sword was made from a blade left in the chest').toBe(false);
     expect(r.state).toBe(s);
+  });
+
+  it('with friends in the world a chest may be anyone\'s, so what is in it closes no offer', () => {
+    const s = bare({ chests: chest({ 'Diamond Sword': 1, 'Diamond Helmet': 1 }), inventory: { blocks: { iron: 4, 'Stone Sword': 1 }, tools: {}, magic: {} } });
+    for (const role of ['guest', 'host']) {
+      setNetRole(role);
+      setFriends([{ id: 1, x: 0, y: 0, z: 0, alive: true }]);
+      expect([weaponOffer(s)?.give, forgeOffers(s).find((o) => o.slot === 'head')?.give], role).toEqual(['Iron Sword', 'Leather Helmet']);
+    }
+    setNetRole('solo');
+    setFriends([]);
+    expect(weaponOffer(s)).toBeNull();
   });
 
   it('reforges the best blade held into the next one, whichever bag it is in', () => {
