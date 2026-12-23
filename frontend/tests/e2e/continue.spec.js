@@ -223,6 +223,9 @@ test('a returning player continues from the title, and stands where they saved, 
   const t0 = await page.evaluate(() => performance.now());
   await page.waitForFunction(({ t0, n }) => window.__bodySamples.filter((row) => row[0] >= t0).length >= n,
     { t0, n: FRAMES_AFTER_ARRIVAL }, { timeout: 180000 }).catch(() => {}); // a short count fails below, as SETUP
+  // The autosave comes five seconds after a change (game/autosave.js), and a real GPU draws those frames in half a second.
+  await page.waitForFunction(({ id, was }) => JSON.parse(localStorage.getItem(`crafty_world_save_${id}`) || 'null')?.saved_at !== was,
+    { id: saved.id, was: saved.savedAt }, { timeout: 20000 }).catch(() => {}); // none fails below, by name
 
   const r = await page.evaluate(({ at, t0, id }) => {
     const rows = window.__bodySamples;

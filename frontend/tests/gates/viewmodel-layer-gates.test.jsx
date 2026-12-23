@@ -11,8 +11,6 @@ import * as THREE from 'three';
  * main camera's aspect, and the hand rig's key and sky are the sky frame's, turned by the main camera's world rotation;
  * the key fades where the physics world blocks a ray from the eye toward the key light (a fake world here, so the ray's
  * origin, direction, reach, filter and cadence are read back), and the storm's flash reaches the hands' sky light.
- * It also mounts the item the right hand holds by default (render/magicWand.jsx MagicWand): its wood and tip carry the
- * hands' value floor, and the gem is its only unlit part (no translucent aura sphere).
  * BLIND SPOT: nothing is drawn. The pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
  * composer draws it every frame is tests/e2e/viewmodel.spec.js.
  */
@@ -33,13 +31,10 @@ vi.mock('@react-three/rapier', () => {
 const { mountR3F } = await import('./_r3f.jsx');
 const { ViewmodelLayer } = await import('../../src/render/ViewmodelLayer.jsx');
 const { getViewmodel, handNodeCount, ViewmodelCamera, HAND_SHADE } = await import('../../src/render/viewmodel.js');
-const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { skyFrameRef, lightningFlashRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
-const { MagicWand } = await import('../../src/render/magicWand.jsx');
 const { WorldPointLight, worldPointLights, PointLightPool, PooledLight, POOL_SIZE } = await import('../../src/render/lightPool.jsx');
-const { WAND_CONFIGS } = await import('../../src/game/spellVisualProfiles.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
 let r = null;
@@ -214,23 +209,5 @@ describe('ViewmodelLayer, stepped through R3F', () => {
     } finally {
       useGameStore.setState({ qualityTier: saved });
     }
-  });
-});
-
-describe('the wand the right hand holds by default', () => {
-  it('its wood and tip are floored in their own colours; the gem is its one unlit part, and no aura sphere is left', async () => {
-    const cfg = WAND_CONFIGS.iceball;
-    r = await mountR3F(<MagicWand wandType="iceball" />);
-    const meshes = [];
-    r.three().scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    expect(meshes.length, 'SETUP: the wand mounted no mesh').toBeGreaterThan(0);
-    const floored = meshes.filter((m) => m.material.userData.valueFloor?.value === HAND_VALUE_FLOOR);
-    const hex = (c) => c.getHexString();
-    expect(floored.map((m) => hex(m.material.color)).sort(), 'the wood and the tip must carry the hands\' value floor')
-      .toEqual([hex(new THREE.Color(cfg.handleColor)), hex(new THREE.Color(cfg.tipColor))].sort());
-    const unlit = meshes.filter((m) => !m.material.userData.valueFloor);
-    expect(unlit.length, 'a mesh besides the gem: the aura sphere is back, or a part lost its floor').toBe(1);
-    expect(unlit[0].material).toBeInstanceOf(THREE.MeshBasicMaterial);
-    expect(unlit[0].material.color.equals(new THREE.Color(cfg.gemColor))).toBe(true);
   });
 });

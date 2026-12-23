@@ -6,9 +6,9 @@
 // L (quest log, M-NARRATIVE.3) and Q (claim completed quests) were handled live in InputManager and
 // advertised NOWHERE in here, so the controls panel never taught either. Q was on the title screen only;
 // L was invisible entirely, sitting right beside the E/M/C/B/U toggles that ARE listed. An advertised key
-// with no handler is a lie; a handler with no advertisement is a feature the player never finds. The
-// keyMap gate now asserts BOTH directions.
-//   • `code` rows are keydown-handled — the anti-drift gate asserts each appears LIVE in a handler.
+// with no handler is a lie; a handler with no advertisement is a feature the player never finds. A new
+// key needs its row here: only the EXPRESS_VERBS keys are checked against this table.
+//   • `code` rows are keydown-handled — each must have a live handler.
 //   • Move / mouse / wheel rows are informational (no `code`).
 //   • a row with `power` is taught once the player owns that way to travel (src/travel/powers.js).
 //   • the four signature Aspect verbs carry `verb` (a live INTENT_KEYS intent) + `talent` (its unlock).
