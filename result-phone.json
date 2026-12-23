@@ -1,0 +1,138 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 0.4148000000000029,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 202,
+    "kegBalls": 1,
+    "wreck": 258,
+    "eyeBalls": 2,
+    "skull": 377,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 439,
+    "bottle": 458,
+    "the X": 495,
+    "level": 11
+   },
+   "game": 495.13200000000006,
+   "real": 123.31949999999999,
+   "did": {
+    "steps": 15004,
+    "swings": 129,
+    "casts": 22,
+    "dodges": 28,
+    "heavies": 3,
+    "roars": 2,
+    "jumps": 57,
+    "metres": 5228
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-phone.jpg"
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 3,
+     "stand": 22,
+     "buck": 11,
+     "reel": 3,
+     "walk": 2,
+     "swat": 5
+    },
+    "falls": 0,
+    "thrown": 0,
+    "level": 11
+   },
+   "game": 117.975,
+   "real": 28.339099999999977,
+   "did": {
+    "steps": 3575,
+    "swings": 101,
+    "jumps": 1,
+    "metres": 689
+   },
+   "said": [
+    "637s the giant lies down: {\"acts\":{\"stomp\":3,\"stand\":22,\"buck\":11,\"reel\":3,\"walk\":2,\"swat\":5},\"falls\":0,\"thrown\":0}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-phone.jpg"
+  }
+ ],
+ "turned": [
+  {
+   "name": "while the captain talks",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [
+    "covered: \"Arr! A ghost ship ripped my treasure map in \" (mission-card) by \"I\" (crosshair)"
+   ],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-upright-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "while the captain talks",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [
+    "covered: \"N\" (hud-compass) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"NE\" (hud-compass) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"W\" (hud-compass) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"294m\" (hud-compass) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"sail to Wrecker’s Isle and shoot the powder \" (mission-objective) by \"Captain Crumb drew this with his left foot. \" (sea-map)",
+    "covered: \"10\" (rune-waiting) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"Lv 11\" (hotbar-level) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"33\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"32\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"15\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"11\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"8\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"0\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"51\" (hotbar) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"1850\" (coin-readout) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"Fish\" (act-prompt) by \"Treasure map\" (sea-map-panel)",
+    "covered: \"Captain Crumb\" (mission-card) by \"Captain Crumb drew this with his left foot. \" (sea-map)",
+    "covered: \"Arr! A ghost ship ripped my treasure map in \" (mission-card) by \"Captain Crumb drew this with his left foot. \" (sea-map)",
+    "covered: \"Treasure map\" (sea-map-open) by \"Captain Crumb drew this with his left foot. \" (sea-map)",
+    "covered: the button \"A rune to choose\" (rune-waiting) by \"Treasure map\" (sea-map-panel)",
+    "covered: the button \"Fish\" (act-prompt) by \"Captain Crumb drew this with his left foot. \" (sea-map)",
+    "covered: the button \"Treasure map\" (sea-map-open) by \"Captain Crumb drew this with his left foot. \" (sea-map)"
+   ],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-sideways-while-the-captain-talks-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "upright",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-upright-at-the-ship-s-wheel-phone.jpg"
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "sideways",
+   "dots": 1.25,
+   "faults": [],
+   "file": "/home/runner/work/Crafty/Crafty/frontend/robot-out/turned-sideways-at-the-ship-s-wheel-phone.jpg"
+  }
+ ]
+}
