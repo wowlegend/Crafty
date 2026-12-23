@@ -1,14 +1,14 @@
 # The balance once the new fight and the new powers were in
 
 Played by the robot (`npm run play`), now with the new fight's own verbs: a new player who never guards, a steady one who
-guards a third of the blows it sees, a skilled one who parries. One to six runs each, on the build of 15:00Z. The runs vary a
+guards a third of the blows it sees, a skilled one who parries. One to six runs each, on the builds of 15:00Z and 15:20Z. The runs vary a
 lot: read them as a direction.
 
 | | before | after |
 |---|---|---|
 | night 1, never guards | falls once or twice | falls in one of four |
 | night 2, never guards | falls once or twice | fell in one of three |
-| dragon, level 6, iron sword | not measured; 129 to 160 s with the starter sword | steady wins every time, 52 to 120 s; one who never guards wins two of six |
+| dragon, level 6, iron sword | not measured; 129 to 160 s with the starter sword | steady wins about three of four, 52 to 120 s; one who never guards wins two of six |
 | dragon, level 9, diamond, steady | 30 s | 53 to 86 s |
 | dragon, level 12, Everfrost, skilled | 22 s | 39 s |
 | Rift, level 3 | never guards: to wave 27 at best | 10 to 15; steady 17 |
