@@ -15,4 +15,5 @@ CUTS = [
     Cut('fall', 'Great_Sword_Jump_Attack', [(0, 22), (330, 30), (460, 39), (840, 49), (1300, 65)], second=TWO, live=[[330, 460]], next=850, out=760, up=0.3),
     Cut('counter', 'Great_Sword_Slash_3', [(0, 3), (140, 9.5), (290, 17), (480, 24), (900, 43)], second=TWO, live=[[140, 290]], next=480, out=400, ahead=(1.0, 0, 280), then=(520, 'ready')),
     Cut('riposte', 'Upward_Thrust', [(0, 14), (200, 20), (330, 25), (640, 31), (1050, 52)], second=(-0.17, 9), live=[[200, 330]], next=690, out=600, ahead=(0.7, 80, 330), then=(720, 'ready')),
+    Cut('finish', 'K_great_finish', [(0, 3.6), (390, 15.0), (540, 24.0), (900, 33.6), (1300, 57)], second=(-0.12, 0.3), live=[[440, 560]], next=900, out=900, then=(900, 'ready')),
 ]

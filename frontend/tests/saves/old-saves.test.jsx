@@ -111,7 +111,7 @@ const DAYS_LATER = {
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 9700, isDay: true, hearthLit: false, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
-  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 },
+  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0],
   cratesOut: 2, bloodTally: { night: 8, felled: 9, coins: 60, crates: 1 },
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */

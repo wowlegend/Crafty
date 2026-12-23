@@ -33,7 +33,6 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
 import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.ts';
 import { groundForMover, type FloorAt, type TopAt } from './mobFloor.ts';
-import { SHOULDER_RECOVER_MS } from './mobMovement.ts';
 
 /** A mob's 9x9 of heights, row by row. */
 export type Heights = readonly number[];
@@ -156,8 +155,8 @@ export function walkAgainstWalls(fromX: number, fromZ: number, toX: number, toZ:
 /**
  * The mob's grid of FLOORS in the one framing above: each column's floor as the mob's feet see it
  * (game/mobFloor.js) — Infinity where it cannot stand, so A* and clampMove treat it as a wall; a column the
- * probe knows nothing about reads as level with the mob. AIWorkerSystem builds every aggro mob's grid through
- * mobGridsAt, which calls this.
+ * probe knows nothing about reads as level with the mob. AIWorkerSystem builds one for every mob that is going
+ * somewhere.
  * On smooth ground a column's floor slopes, and settleOnGround judges a step from where the feet are. So each column
  * reads at its cellCentre, the point a mob steers to in it, and the mob's own cell reads as its feet: read at the
  * corner, a lip 1.6 m over the dip beside it planned as a 0.7 m step the snap then refused, every tick (J1 seed 2).
@@ -174,35 +173,6 @@ export function heightGridAt(x: number, z: number, feet: number, floorAt: FloorA
   }
   out[4 * GRID + 4] = feet;
   return out;
-}
-
-/**
- * The grid line of sight reads. Where the floor grid says Infinity — a column the mob cannot stand in, a wall or a
- * pillar past its reach — the column is still there, and sight must see how high it is: hasLineOfSight compares a
- * column with the HIGHER of its two ends plus 1.2, so an Infinity end (the player on a pillar 5 or more blocks above the
- * mob's feet) made that bar Infinity and nothing blocked, and a wounded mob never took cover from a player above it
- * behind a wall. Each Infinity cell becomes the column's true top.
- * A finite stand-in would give the same sight and loosen clampMove, which reads the floor grid, so this is a second grid
- * and the floor grid is left alone.
- * Returns null when no cell is Infinity (the floor grid is the sight grid) or no top probe exists.
- */
-export function sightGridAt(heightGrid: Heights, x: number, z: number, topAt: TopAt | null | undefined): Heights | null {
-  if (!topAt || heightGrid.length !== GRID * GRID || !heightGrid.includes(Infinity)) return null;
-  const ox = gridOrigin(x), oz = gridOrigin(z);
-  return heightGrid.map((h, i) => {
-    if (h !== Infinity) return h;
-    const top = topAt(ox + (i % GRID), oz + Math.floor(i / GRID));
-    return typeof top === 'number' && !Number.isNaN(top) ? top : h;
-  });
-}
-
-/**
- * Both grids of one aggro mob, as AIWorkerSystem sends them: `heightGrid` (floors, for A* and clampMove) and `sightGrid`
- * (for line of sight, null when it equals the floor grid).
- */
-export function mobGridsAt(x: number, z: number, feet: number, floorAt: FloorAt, topAt: TopAt | null | undefined) {
-  const heightGrid = heightGridAt(x, z, feet, floorAt);
-  return { heightGrid, sightGrid: sightGridAt(heightGrid, x, z, topAt) };
 }
 
 /** The floors as `e` may walk them: one that keeps to a height of its own (the Ember Rift's) takes a drop for a wall, unless it was thrown. */
@@ -282,16 +252,16 @@ const TURN_AWAY_S = 1.5;
 
 /**
  * What a mob does after the snap refused its move into a wall (review #6, R7.8). settleOnGround stops it, and the
- * worker re-rolled a wanderer at once — often into the same wall — while a latched shoulder charge kept driving
- * into the wall until its timer ran out, then charged it again. So: a CHARGE that meets a wall ends there, and the
- * brute is winded for SHOULDER_RECOVER_MS — the same punish window a dodged charge gives; a WANDERER heads back
- * out, away from the wall, for TURN_AWAY_S. A chasing mob is left to A* and clampMove.
- * `tried` is where the refused move would have put it; `now` is the world clock the worker's charge timers read.
+ * worker re-rolled a wanderer at once, often into the same wall. So: a body THROWN at the player that meets a wall is
+ * open there for as long as if it had been dodged; a WANDERER heads back out, away from the wall, for TURN_AWAY_S. A
+ * chasing mob is left to its way and clampMove.
+ * `tried` is where the refused move would have put it; `now` is the world clock its moves are timed on.
  */
 function turnFromWall(e: Mob, tried: Flat, now: number) {
-  if (e.chargeAt) {
-    e.chargeAt = 0; e.chargeX = 0; e.chargeZ = 0;
-    e.chargeReadyAt = now + SHOULDER_RECOVER_MS;
+  if (e.rushing) {
+    e.rushing = false;
+    e.actPhase = 'rest';
+    e.actAt = now;
     return;
   }
   if (e.isAggro) return;

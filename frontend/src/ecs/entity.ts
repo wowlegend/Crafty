@@ -67,15 +67,62 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
+  burnUntil?: number;
+  chargedUntil?: number;
+  wetUntil?: number;
+  /** Off its feet, hanging in the air. */
+  /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
+  stillUntil?: number;
+  lureUntil?: number;
+  leaptAt?: number;
+  riseFor?: number;
+  /** It was a blade that sent it up, and nothing of the void is in it. */
+  thrownUp?: boolean;
+  liftedUntil?: number;
+  /** Cold gathering, 0 to 1, and when it last did. */
+  chill?: number;
+  chillAt?: number;
+  stateSize?: number;
+  grownAt?: number;
+  /** Who lit it. */
+  burnBy?: 'player' | 'friend' | 'ally' | 'world';
+  /** What fills before a big body takes a state. */
+  fillOf?: string;
+  fill?: number;
+  fillAt?: number;
+  /** Safe from ice and from hanging until then. */
+  steadyUntil?: number;
+  /** A mighty one: the next break cracks its balance; what knocks it off balance counts double. */
+  crackedUntil?: number;
+  looseUntil?: number;
+  /** A body of fire, put out until then. */
+  outUntil?: number;
+  /** The share of its health it loses when its ice breaks; all of it for Everfrost's. */
+  iceShare?: number;
+  /** When lightning last ran through it. */
+  ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;
-  isCoverSeeking?: boolean;
-  /** A shoulder charge it has committed to: where it runs, when it began, and when it may again; world (game/mobMovement.ts). */
-  chargeX?: number;
-  chargeZ?: number;
-  chargeAt?: number;
-  chargeReadyAt?: number;
+  /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
+  act?: string;
+  /** 'windup', 'go' for a body thrown at the player, 'rest'; since when, world; and the point it goes for. */
+  actPhase?: string;
+  actAt?: number;
+  actX?: number;
+  actZ?: number;
+  /** This dash has met its player. */
+  actHit?: boolean;
+  /** Its next move, and its next great one, not before; world. */
+  readyAt?: number;
+  againAt?: number;
+  /** How long the tell it is in takes, ms. */
+  windupMs?: number;
+  /** Its body is thrown: drawn close on its place, not eased to it. */
+  rushing?: boolean;
+  /** An archer whose arrow would have met a wall holds it until then, world. */
+  blindUntil?: number;
   /** The player it goes for (game/mobPrey.ts). */
   prey?: number;
   /** What blows have worn off its poise, when the last landed, and until when it stands firmer; world (game/poise.ts). */

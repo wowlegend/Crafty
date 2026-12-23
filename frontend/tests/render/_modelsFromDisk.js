@@ -24,6 +24,11 @@ export function withoutPictures(bytes) {
 
 const parsed = new Map();
 export function modelsFromDisk() {
+  const { fetch } = globalThis;
+  globalThis.fetch = (url, ...rest) => { // a body's recorded moves (motion/pack.ts)
+    const pack = /motion\/packs\/[^?]+/.exec(String(url))?.[0];
+    return pack ? Promise.resolve(new Response(readFileSync(`src/${pack}`))) : fetch(url, ...rest);
+  };
   GLTFLoader.prototype.loadAsync = function loadFromDisk(url) {
     const name = url.split('/').pop().split('?')[0];
     if (!parsed.has(name)) {

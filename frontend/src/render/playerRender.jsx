@@ -22,6 +22,7 @@ import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMateri
 import { WAND, heldBlade } from './heldItems.js';
 import { makeSway, stepSway } from './handSway.js';
 import handRightUrl from './models/hand-right.glb?url';
+import { GameMethods } from '../GameMethods';
 import handLeftUrl from './models/hand-left.glb?url';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW } from './handPose.js';
 
@@ -509,7 +510,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
       </group>
       <group ref={leftHandRef} name="hand-left-anchor" rotation={restL}>
         {leftModel && <leftModel.kit.Hand gltf={leftModel.gltf} core={core} onHand={onLeft} />}
-        {shownAttack === 'spell' && (
+        {shownAttack === 'spell' && !GameMethods.powers && ( // the powers draw their own light in this hand
           <mesh position={[0, 0.14, -0.12]}>
             <sphereGeometry args={[0.07, 10, 10]} />
             <meshBasicMaterial color={orbColor} transparent opacity={0.9} />
