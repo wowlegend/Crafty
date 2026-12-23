@@ -1,0 +1,82 @@
+name: asset lab
+
+# What a cloud session cannot do itself: reach a site its network settings close, use a GPU, or hold a key. A session writes
+# its order in frontend/scripts/lab/order.json on its own branch (scripts/lab/README.md has the format), then
+#   gh api -X POST repos/wowlegend/crafty/actions/workflows/lab.yml/dispatches -f ref=<branch>
+# and reads the result with `git fetch origin refs/lab/<day>-<sha8>-<job>`: a session can fetch a ref but no artifact. The refs
+# are deleted after a week. Everything published here is public, so what may not be is sealed first (scripts/lab/seal.mjs).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-vg1zx1']
+    paths: ['frontend/scripts/lab/order.json']
+
+permissions:
+  contents: write # refs/lab/*, outside refs/heads
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.r.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: r
+        run: echo "jobs=$(jq -c 'to_entries | map(select(.value | length > 0) | .key)' scripts/lab/order.json)" >> "$GITHUB_OUTPUT"
+      - name: Forget what is a week old
+        run: |
+          old=$(( $(date +%s) / 86400 - 7 ))
+          git ls-remote origin 'refs/lab/*' | while read -r _ ref; do
+            day=${ref#refs/lab/}; [ "${day%%-*}" -lt "$old" ] && git push -q origin ":$ref"
+          done; true
+
+  fetch:
+    needs: read
+    if: contains(fromJSON(needs.read.outputs.jobs), 'fetch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/lab/fetch.mjs "$RUNNER_TEMP/out"
+      - run: scripts/lab/publish.sh "$RUNNER_TEMP/out" fetch
+
+  # UniMate: a move for any skeleton from a sentence. Its weights are for non-commercial use (scripts/lab/NONCOMMERCIAL.md).
+  animate:
+    needs: read
+    if: contains(fromJSON(needs.read.outputs.jobs), 'animate')
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: The model's own packages, apart from the game's
+        run: mkdir -p "$RUNNER_TEMP/um" && cd "$RUNNER_TEMP/um" && npm init -y > /dev/null && npm i --ignore-scripts --no-audit --no-fund @kaminos/unimate-webgpu@0.2.1 @kaminos/webgpu-inference-kit@0.1.60 esbuild@0.28.1
+      - run: node scripts/lab/animate.mjs "$RUNNER_TEMP/um" "$RUNNER_TEMP/out"
+      - if: always()
+        run: scripts/lab/publish.sh "$RUNNER_TEMP/out" animate
+
+  sfx:
+    needs: read
+    if: contains(fromJSON(needs.read.outputs.jobs), 'sfx')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: node scripts/lab/sfx.mjs "$RUNNER_TEMP/raw"
+      # ElevenLabs lets a game ship its sounds and nobody hand them out as files: only the sealed box leaves this machine.
+      - run: mkdir -p "$RUNNER_TEMP/out" && tar cf "$RUNNER_TEMP/sfx.tar" -C "$RUNNER_TEMP/raw" . && node scripts/lab/seal.mjs shut "$RUNNER_TEMP/sfx.tar" "$RUNNER_TEMP/out/sfx.sealed"
+      - run: scripts/lab/publish.sh "$RUNNER_TEMP/out" sfx
