@@ -191,7 +191,10 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
       playSpatialSound: () => {}, triggerCameraShake: () => {}, addNotification: () => {},
     });
     missions = makeMissions({ getState: S, setState: useGameStore.setState, methods: GameMethods, sites: sitesHere, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((x) => x !== e); }, now: worldNow });
+    // A thumb screen presses Talk on the prompt, and the prompt shows only what a mission offers: whatever Talk does here, it was offered.
+    const { use, offer } = missions.door;
     GameMethods.mission = missions.door;
+    GameMethods.mission.use = () => { const line = offer() ?? (S().callStone ? 'act.stone' : ''); const did = use(); if (did) expect(line, 'Talk did what no prompt on the screen offered').toMatch(/^act\./); return did; };
     missions.reset();
     unwatch = useGameStore.subscribe((s, was) => { if (s.missions !== was.missions) missions.changed(); }); // as installMissions does
     render(<Player isWorldBuilt />);

@@ -107,11 +107,11 @@ export const STRINGS = {
 
     // Combat-stat rows. These are the SPELLED-OUT readouts in the character sheet; the four-letter
     // stat.atk/def/spd/crit above are the HUD's abbreviations of the same underlying numbers.
-    'stat.physicalHit': 'Physical Hit',
-    'stat.critStrike': 'Crit Strike',
-    'stat.mitigation': 'Mitigation',
-    'stat.spellPower': 'Spell Power',
-    'stat.moveVelocity': 'Move Velocity',
+    'stat.physicalHit': 'Blow damage',
+    'stat.critStrike': 'Critical chance',
+    'stat.mitigation': 'Damage blocked',
+    'stat.spellPower': 'Spell damage',
+    'stat.moveVelocity': 'Speed',
     // Magic / building / settings panels (GamePanels).
     'panel.magicSpells': 'Magic Spells',
     'panel.buildingTools': 'Building Tools',
@@ -249,6 +249,12 @@ export const STRINGS = {
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',
     'act.hold': 'Wake the shrine',
+    'act.mirror': 'Turn the mirror',
+    'act.glass': 'Turn the hourglass',
+    'act.hand': 'Hold out a hand',
+    'act.climb': 'Climb on',
+    'act.dismount': 'Climb down',
+    'act.pat': 'Pat the pup',
     'npc.guide': 'Old Pike',
     'npc.smith': 'Mara',
     'npc.healer': 'Sister Wren',
