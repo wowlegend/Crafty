@@ -9,7 +9,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { freezeMob } from '../../game/frost.ts';
 import { playerBlow } from '../../utils/combat.js';
-import { reached, show } from '../../arms/armsWorld.ts';
+import { reached, lightning, show } from '../../arms/armsWorld.ts';
 import { startCataclysm } from '../../arms/cataclysm.ts';
 import { stagger } from '../../arms/strike.ts';
 import { isHostile } from '../../combat/targeting.ts';
@@ -62,7 +62,7 @@ export function makeRiftPowers() {
       const near = foes(e.position, CHAIN_M).filter((o) => o !== e).sort((x, y) => flat(x.position, e.position) - flat(y.position, e.position)).slice(0, chainTo(held(b, 'chain')));
       const hurt = Math.round(playerBlow(state()) * 0.8);
       for (const o of near) {
-        show('bolt', 260, { x: e.position.x, y: e.position.y + 0.9, z: e.position.z, tx: o.position.x, ty: o.position.y + 0.9, tz: o.position.z, wide: 0.1, seed: Math.random() });
+        lightning({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z }, { x: o.position.x, y: o.position.y + 0.4, z: o.position.z }, 1.4);
         GameMethods.damageMob?.(o.id, hurt, 'lightning', 'player-dot', false);
         if (o.health > 0) stagger(o, 350);
       }
