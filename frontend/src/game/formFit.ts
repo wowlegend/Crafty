@@ -105,8 +105,8 @@ function clearTest(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody,
   };
 }
 
-// The column's line runs this far off the cell's centre: a cube face's quad is two triangles split along the diagonal
-// through the centre, and a line on that diagonal lies in both.
+// The line runs this far off the point it is asked of: a cube face's quad is two triangles split along the diagonal
+// through its centre, and a line on that diagonal lies in both.
 const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
 // Per trimesh collider, its triangles by the integer (x, z) columns their bounds cover, with the world-space corners.
 // A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
@@ -146,12 +146,16 @@ function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   return index;
 }
 
+/** The voxel cell (x, y, z) by its middle: what fills most of a cube. On a slope a cell is part ground and part air, so
+ *  where a body stands is asked of its own points (pointSolid). */
+export const cellSolid = (world: RAPIER.World, rapier: Physics, x: number, y: number, z: number): boolean => pointSolid(world, rapier, x + 0.5, y + 0.5, z + 0.5);
+
 /**
- * Whether the voxel cell (x, y, z) is solid terrain, from the trimeshes alone (a placed cell's stand-in cuboid, debris
- * and the player are not terrain). Every face that crosses a vertical line through the cell is read with the way it
- * faces: the meshers wind each face toward the air (world/mesher.js, world/smoothMesher.js), so above the cell's centre
+ * Whether the point (x, y, z) is in solid terrain, from the trimeshes alone (a placed cell's stand-in cuboid, debris
+ * and the player are not terrain). Every face that crosses the vertical line through it is read with the way it
+ * faces: the meshers wind each face toward the air (world/mesher.js, world/smoothMesher.js), so above the point
  * a face looking up is the top of something solid it is under, and one looking down the underside of something solid it
- * is not. The cell is solid when more tops than undersides lie over it: the winding number of a vertical line, which is
+ * is not. The point is in the ground when more tops than undersides lie over it: the winding number of a vertical line, which is
  * right for any union of solids, open below or not.
  *
  * Counting crossings, and reading each nearest face in turn, both misread smooth ground (World W2): a cube's foot sinks
@@ -161,13 +165,13 @@ function columnIndex(collider: RAPIER.Collider): ColumnIndex {
  * (e2e quest-text on 4c4cc305; tests/gates/cell-solid-smooth-gates.test.js).
  * (A shape query cannot tell either: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
  */
-export function cellSolid(world: RAPIER.World, rapier: Physics, x: number, y: number, z: number): boolean {
-  const px = x + 0.5 + LINE_OFF_X, pz = z + 0.5 + LINE_OFF_Z, py = y + 0.5;
+export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: number, z: number): boolean {
+  const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, py = y;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
     if (c.shapeType() !== rapier.ShapeType.TriMesh) return true;
     const { corners, byColumn } = columnIndex(c);
-    for (const i of byColumn.get(`${x}_${z}`) ?? []) {
+    for (const i of byColumn.get(`${Math.floor(px)}_${Math.floor(pz)}`) ?? []) {
       const o = i * 3;
       const ax = corners[o], ay = corners[o + 1], az = corners[o + 2];
       const bx = corners[o + 3], by = corners[o + 4], bz = corners[o + 5];
@@ -227,7 +231,6 @@ export function fitLoadedSpot(world: RAPIER.World, rapier: Physics, body: RAPIER
     if (is === undefined) solid.set(key, (is = cellSolid(world, rapier, x, y, z)));
     return is;
   };
-  const inGround = (p: Point) => solidCell(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
   // Whether the straight move by (dx, dy, dz) from the saved centre takes the capsule's middle line, its lowest point to
   // its top, through no solid cell but those it stands in now over the centre's own: read every STEP, and between two
   // readings every cell of the box their cells span. Points read along a move see only the cells they land in: a move
@@ -264,7 +267,7 @@ export function fitLoadedSpot(world: RAPIER.World, rapier: Physics, body: RAPIER
       const p = { x: saved.x + dx, y: saved.y + dy, z: saved.z + dz };
       // The same tolerance offsets() admitted the spot with: 12 steps of 0.05 is 0.6000000000000001, and without it the
       // grid's outermost ring was read as outside LOAD_REACH and refused for the wall the body stood in.
-      if (!inGround(p) && (Math.hypot(dx, dz) <= LOAD_REACH + 1e-9 || open(dx, dy, dz)) && clear(p)) return { ...p, by: dx || dy || dz ? 'near' : 'saved' };
+      if (!pointSolid(world, rapier, p.x, p.y, p.z) && (Math.hypot(dx, dz) <= LOAD_REACH + 1e-9 || open(dx, dy, dz)) && clear(p)) return { ...p, by: dx || dy || dz ? 'near' : 'saved' };
     }
   }
   let top = -Infinity;

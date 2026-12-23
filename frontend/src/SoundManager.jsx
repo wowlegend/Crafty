@@ -3,7 +3,7 @@ import { holdVoice, makeVoicesWhenIdle } from './audio/voiceBank';
 import { createVoiceMaker } from './audio/voiceMaker.js';
 import { glide } from './audio/glide.js';
 import { steadyNoise } from './audio/noise.js';
-import { createMasterBus } from './audio/masterBus';
+import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './audio/masterBus';
 import { fightLine } from './audio/fightLine.ts';
 import { weaponMoves } from './game/weapons.ts';
 import { setAudioBridge } from './audio/audioBridge';
@@ -11,8 +11,8 @@ import { audioGain } from './game/audioSettings';
 import { useGameStore } from './store/useGameStore';
 import { ambienceAt } from './audio/biomeAmbience.js';
 import { subscribeEventSounds } from './audio/soundEvents.js';
-import { installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
-import { pickVoice, breakVoice, placeVoice } from './audio/voicePick.js';
+import { canSound, installAudioRecovery, wakeContext } from './audio/audioRecovery.js';
+import { pickVoice, breakVoice, placeVoice, roomFor } from './audio/voicePick.js';
 import { isCaptureMode } from './devtest/captureMode';
 
 const SoundContext = createContext();
@@ -74,6 +74,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   // so the bus is rebuilt if the AudioContext is ever swapped, rather than wiring voices into a dead bus.
   const masterBusRef = useRef(null);
   const recordedFor = useRef(null); // the context the recorded bank was asked for on
+  const askVoicesAgain = useRef(0);
+  const fightFor = useRef(null); // the context the fight's own sounds were opened on
 
   // M3 #3: the SFX master volume slider + the master mute -> the WebAudio master-bus input gain (effect below).
   const sfxVolume = useGameStore(state => state.sfxVolume ?? 1);
@@ -147,7 +149,14 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     if (bus && bus.gain) bus.gain.value = audioGain(sfxVolume, masterMuted);
   }, [sfxVolume, masterMuted]);
 
-  useEffect(() => stopWind, []);
+  // Under water every sound but the music, which stands beside the bus, comes through the water (audio/masterBus.js).
+  const submerged = useGameStore((s) => s.submerged);
+  useEffect(() => {
+    const bus = masterBusRef.current;
+    if (bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
+  }, [submerged]);
+
+  useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); recordedFor.current = fightFor.current = null; }, []);
 
   useEffect(() => {
     if (openAfterMs === 0) return startAudio();
@@ -186,7 +195,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
     // B8: re-provide the context value now that audioContext.current + sounds.current are populated (refs
     // don't re-render) — so consumers get the real context immediately, not after the first hostile spawn.
     setAudioReady(true);
-    // A context the platform stopped (iOS: an app switch, a call, Siri) comes back on the next gesture or page return.
+    // It stops while the page is hidden, and comes back after that or after the platform stopped it (iOS: a call, Siri).
     const uninstallRecovery = installAudioRecovery(() => audioContext.current);
     return () => {
       uninstallRecovery?.();
@@ -234,7 +243,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
 
   /** @param {import('./audio/voiceNames.ts').VoiceName} soundName */
   const playSound = (soundName, playbackRate = 1) => {
-    const voice = soundEnabled && audioContext.current ? pickVoice(sounds.current, soundName) : null;
+    const voice = soundEnabled && canSound(audioContext.current) && roomFor(audioContext.current, soundName) ? pickVoice(sounds.current, soundName) : null;
     if (!voice) return;
 
     try {
@@ -266,26 +275,38 @@ export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   const resumeAudio = () => {
     wakeContext(audioContext.current);
     primeRecordedVoices();
+    openFight();
   };
+  const wantsRecorded = () => !isCaptureMode() && !/[?&]sfx=synth(?:&|$)/.test(window.location.search);
 
   // The recorded bank comes with the first gesture, so boot and the title carry none of its half megabyte. `?sfx=synth`
-  // keeps the synth voices, to hear one against the other.
-  const primeRecordedVoices = () => {
+  // keeps the synth voices, to hear one against the other. Without it no creature cries out, so it is asked for until it comes.
+  const primeRecordedVoices = (wait = 5000) => {
     const ctx = audioContext.current;
-    if (!ctx || recordedFor.current === ctx || isCaptureMode() || /[?&]sfx=synth(?:&|$)/.test(window.location.search)) return;
+    if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
     import('./audio/recordedVoices.js')
       .then((m) => m.loadRecordedVoices(ctx, sounds.current))
-      .catch(() => { /* the synth voices play on */ });
+      .catch(() => 0)
+      .then((takes) => {
+        if (takes > 0 || recordedFor.current !== ctx) return;
+        askVoicesAgain.current = setTimeout(() => { recordedFor.current = null; primeRecordedVoices(Math.min(60000, wait * 2)); }, wait);
+      });
+  };
+
+  const openFight = () => {
+    const ctx = audioContext.current;
+    if (!ctx || fightFor.current === ctx || !wantsRecorded()) return;
     getMasterBus();
     const { input, world, music } = masterBusRef.current ?? {};
     if (!input) return;
+    fightFor.current = ctx;
     import('./audio/fightAudio.ts')
       .then((m) => m.openFightAudio({ ctx, out: input, music: music.gain, world: world.gain }, {
         ear: () => useGameStore.getState().gameCamera?.position.toArray() ?? null,
         health: () => useGameStore.getState().maxHealth,
       }))
-      .catch(() => { /* a fight sounds as it did before */ });
+      .catch(() => { fightFor.current = null; /* a fight sounds as it did before */ });
   };
 
   const playBackgroundMusic = () => {

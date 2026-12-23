@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
-import { useBossSystem } from '../../src/world/bossSystem';
+import { DYING_MS, useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
@@ -73,7 +73,8 @@ describe('C3 — a kill makes the next dragon a tier stronger, and the first is 
     expect(s.bossKillNight).toBe(5);
     expect(s.bossDefeated).toBe(true);
     expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, 'Shadow Dragon Defeated!');
-    expect(s.victoryPending, 'the first kill raised no VICTORY').toBe(true);
+    act(() => { vi.advanceTimersByTime(DYING_MS + 100); }); // the dragon's death plays first
+    expect(useGameStore.getState().victoryPending, 'the first kill raised no VICTORY').toBe(true);
   });
 
   it('the TIER step itself throwing still lands the win AND its VICTORY screen (review #3, R4.5)', () => {
@@ -87,6 +88,7 @@ describe('C3 — a kill makes the next dragon a tier stronger, and the first is 
       expect(useGameStore.getState().gameWon, 'the win itself was stranded').toBe(true);
       const r = hook.result.current;
       expect(r.bossTier, 'the tier step did not actually fail — this case tested nothing').toBe(0);
+      act(() => { vi.advanceTimersByTime(DYING_MS + 100); });
       expect(useGameStore.getState().victoryPending, 'the player won the game and VICTORY stayed hidden').toBe(true);
     } finally {
       useGameStore.setState({ setBossEncounter });
@@ -154,6 +156,7 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
 
   it('killing the return pays the TIER\'s reward and makes the next one tier 2', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
+    act(() => { vi.advanceTimersByTime(DYING_MS + 100); });
     act(() => useGameStore.setState({ victoryPending: false })); // the first kill's VICTORY, dismissed
     act(() => useGameStore.setState({ nightCount: 8 }));
     hook.rerender({ l: due });

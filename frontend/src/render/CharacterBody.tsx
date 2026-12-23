@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Motion } from '../motion/pack.ts';
@@ -13,12 +13,15 @@ import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepRecordedCharacter, swing, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { isFrozen } from '../game/frost.ts';
+import { heldByIce } from '../game/freeze.ts';
+import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { useShadersBuilt } from './useShadersBuilt.js';
-import { RankWear, rankWear } from './RankWear.tsx';
+import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
@@ -138,6 +141,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
   const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0, crusted: false }).current;
@@ -165,7 +169,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.z = _at.z;
     }
     const wnow = worldNow();
-    if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
+    if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
     if (crustRef.current) {
       const on = !!entity?.crusted;
@@ -175,7 +179,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = null, dying = false;
-    if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
+    if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? useGameStore.getState().getMobFloor : null);
+    else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
       if (!pose && entity && (entity.isNPC || entity.type === 'villager')) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
@@ -236,5 +241,5 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url: string) {
   const [gltf, motion] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), recordingOf(url)]);
-  return { gltf: foldFar(gltf), motion, Body: CharacterBody };
+  return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }

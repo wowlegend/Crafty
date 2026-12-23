@@ -30,6 +30,8 @@ Each line cost a player something once. Change one when you have a better way, a
   in a CI e2e log, not a guess.
 - A rate on a `setInterval` credits the `worldNow()` span since its last tick, capped: timers fire late on slow machines
   (`regenTick` in `game/vitality.js` is the pattern).
+- The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
+  pickup calls `casterMoved(object)` (`render/shadowSchedule.js`) each frame after posing it, or its shadow stands still.
 - Combat never edits voxels: a re-mesh in a fight drops frames, so a grabbed or thrown block is a pooled phantom.
 - Add no `isCaptureMode()` guard to game code. Where one exists, read it inside the callback: capture turns on after mount.
 
