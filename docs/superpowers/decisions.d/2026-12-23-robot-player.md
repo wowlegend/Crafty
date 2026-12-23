@@ -19,3 +19,7 @@ past. It becomes a check when it has been steady for a while.
 
 **The clock must own everything that tells time**: an event's `timeStamp` (the game times a held button by it) and the
 browser's own `animate` (Motion starts it at a time read off the page's clock). Each cost a leg before it was found.
+
+**Slow is nearly always the software renderer.** Every call into WebGL waits for what was drawn before it, so one draw that
+slips past the robot's blindness makes each step a hundred times slower (`tests/robot/page/index.js` names them all; the
+land's comes through an extension). `--profile` shows it at once.
