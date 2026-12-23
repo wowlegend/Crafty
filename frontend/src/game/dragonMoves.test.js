@@ -242,6 +242,17 @@ describe('each return learns a move', () => {
   });
 });
 
+describe('the dive-bite', () => {
+  it('starts only once the dragon is down: in reach but still airborne it waits, and bites the frame it is over ground', () => {
+    const rec = recAt();
+    rec.airborne = true;
+    const ctx = at(3, { phase: 0, tricks: [] });
+    expect(stepDragon(rec, ctx, 0), 'the dive-bite started from the air').toEqual([]);
+    rec.airborne = false;
+    expect(stepDragon(rec, ctx, 16)).toContainEqual(expect.objectContaining({ type: 'windup', move: 'diveBite' }));
+  });
+});
+
 describe('the dive-bomb', () => {
   const ctx0 = (d, over = {}) => at(d, { phase: 0, tricks: ['diveBomb'], ...over });
   it('marks the player\'s feet with a disc of radius 4 and lands 1100 ms later', () => {
