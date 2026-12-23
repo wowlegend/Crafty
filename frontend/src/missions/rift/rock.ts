@@ -83,13 +83,17 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx: number, ry: number, rz: number, sx: number, sy: number, sz: number) =>
   g.clone().applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz)));
 
+/** Where a stone stands, as a matrix; its burning mark (scene.tsx) lies on the face it turns to the middle. */
+export const stoneAt = (s: typeof STONES[number]) => new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.h / 2 - 0.3, s.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(s.lean, s.a, 0, 'YXZ')), new THREE.Vector3(s.w * 1.5, s.h, s.w * 1.3));
+export const markAt = (s: typeof STONES[number]) => stoneAt(s).multiply(new THREE.Matrix4().compose(new THREE.Vector3(0, 0.04, -0.262), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)), new THREE.Vector3(0.1, 0.56, 1)));
+
 /** One standing stone, a metre wide and tall: a blade of basalt, broken off at the top. */
 function blade() {
-  const g = new THREE.CylinderGeometry(0.32, 0.56, 1, 6, 7), p = g.getAttribute('position');
+  const g = new THREE.CylinderGeometry(0.32, 0.56, 1, 6, 7).rotateY(Math.PI / 6), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = y + 0.5;
     const cut = k > 0.99 ? x * 0.55 - z * 0.25 : 0;
-    p.setXYZ(i, x * (1 + 0.07 * lump(y * 9, z * 5)), y + cut, z * 0.62 * (1 + 0.07 * lump(y * 8 + 3, x * 5)));
+    p.setXYZ(i, x * (1 + 0.05 * lump(y * 9, z * 5)), y + cut, z * 0.62 * (1 + 0.03 * lump(y * 8 + 3, x * 5)));
   }
   const flat = g.toNonIndexed();
   flat.computeVertexNormals();
@@ -101,7 +105,7 @@ function blade() {
 export function stones() {
   const b = blade(), parts: THREE.BufferGeometry[] = [];
   STONES.forEach((s, i) => {
-    parts.push(put(b, s.x, s.h / 2 - 0.3, s.z, s.lean, s.a, 0, s.w * 1.5, s.h, s.w * 1.3));
+    parts.push(b.clone().applyMatrix4(stoneAt(s)));
     for (let k = 0; k < 3; k++) {
       const a = s.a + (k - 1) * 0.075, r = Math.hypot(s.x, s.z) - 0.9 + (k % 2) * 0.7, z = 0.3 + 0.22 * ((i * 7 + k * 5) % 4) / 3;
       const g = put(rockShape((i + k) % 4), Math.sin(a) * r, z * 0.3, Math.cos(a) * r, 0, i + k, 0, z, z * 0.8, z);
