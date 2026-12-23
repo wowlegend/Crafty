@@ -42,7 +42,7 @@ export function routPoint(x: number, z: number): Flat {
   return { x: HEARTH_BRAZIER.x + ux * ROUT_TO_M, z: HEARTH_BRAZIER.z + uz * ROUT_TO_M };
 }
 
-/** Send the hostiles near home outward: each gets a march anchor (workers/ai.worker.js walks to it), taken back after
+/** Send the hostiles near home outward: each gets a march anchor (workers/ai.worker.ts walks to it), taken back after
  *  ROUT_MS unless something else has set a new one. */
 function rout(mobs: Iterable<Mob>, later: Payoff['later']) {
   const routed: [Mob, Flat][] = [];

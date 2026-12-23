@@ -50,6 +50,11 @@ const GAME = [
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
     message: 'write rgb(var(--ui-name) / 0.5): a --ui-* colour is space-separated numbers, which rgba( , ) does not take',
   },
+  // To WebGPURenderer this is no hint: it uploads the whole attribute every frame, changed or not. It sent 2.4 MB a frame.
+  {
+    selector: "MemberExpression[property.name='DynamicDrawUsage']",
+    message: 'leave the usage alone and set needsUpdate when the data changes: WebGPU re-uploads a DynamicDrawUsage attribute every frame',
+  },
 ];
 
 // Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state

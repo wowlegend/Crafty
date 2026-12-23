@@ -257,9 +257,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -683,6 +683,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    callStone: null,
+    dragonCalled: false,
     missionViews: null,
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
@@ -1480,6 +1482,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
+                callStone: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,

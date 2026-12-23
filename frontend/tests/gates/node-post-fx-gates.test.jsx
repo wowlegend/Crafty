@@ -26,7 +26,7 @@ const {
   DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
-const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/bloomIntensity.js');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');

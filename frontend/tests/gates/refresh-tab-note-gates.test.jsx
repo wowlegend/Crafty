@@ -182,6 +182,8 @@ describe('a refresh continues the world the tab was playing', () => {
     await put(REAL, { coins: 50 });
     let p = await pageLoad({ runs: false });
     expect(p.S()._sessionWorldId, 'SETUP: the boot did not load the world').toBe(REAL);
+    // Its scene mounts once its code and the blocks' pictures are in, which a loaded machine takes its time over.
+    await vi.waitFor(async () => { await act(async () => {}); expect(sessionStorage.getItem('crafty.bootAttempt'), 'SETUP: the scene never mounted').toContain(REAL); }, { timeout: 20000 });
     leave();
     expect(note(), 'a world that never ran was noted').toBeNull();
     p = await pageLoad();
