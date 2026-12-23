@@ -1,0 +1,94 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 4,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 6.178800000000047,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 30.756,
+   "real": 9.851800000000047,
+   "did": {
+    "steps": 932,
+    "swings": 22,
+    "casts": 9,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 3,
+    "metres": 126
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "10",
+    "left": 16
+   },
+   "game": 1.65,
+   "real": 0.6995,
+   "did": {
+    "steps": 50,
+    "metres": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "no act-prompt on the screen",
+   "out": null,
+   "game": 9.108,
+   "real": 3.006,
+   "did": {
+    "steps": 276,
+    "jumps": 2,
+    "metres": 53
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 519,
+    "health": 220
+   },
+   "game": 20.262,
+   "real": 6.568699999999954,
+   "did": {
+    "steps": 614,
+    "metres": 191
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
