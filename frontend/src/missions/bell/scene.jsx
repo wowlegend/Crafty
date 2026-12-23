@@ -8,40 +8,20 @@ import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { mobsQuery } from '../../ecs/world';
-import { Cube, Emissive } from '../../render/mascots/voxelKit.jsx';
-import { MobToonMaterial } from '../../render/MobToonMaterial';
-import { Outlines } from '../../render/Outlines.jsx';
-import { OUTLINE } from '../../render/characterStyle';
+import { PooledLight } from '../../render/lightPool.jsx';
+import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
 import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
 import { siteYaw } from '../sites.js';
-import { BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
+import { Stonework } from '../Stonework.tsx';
+import { bellPlan, LAND_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
 import { TOLL } from './run.js';
 import { WARDEN } from './warden.js';
 import { sanitize } from './rules.js';
 
-const BRONZE = '#B9823C', VERDIGRIS = '#5FA58E', STONE = '#8FB0A4', CRUST = '#D0625C', TIP = '#F2A07A';
+const SLAB = { kind: 'marble', color: '#8FC9BC' };
 const TIDE_GLOW = ['#5AA9FF', '#3FE0C8', '#FFE08A'];
-
-/** A bell's outline from lip to crown, for one a metre tall and one wide at the lip. */
-const PROFILE = [[0.5, 0], [0.47, 0.06], [0.4, 0.2], [0.34, 0.42], [0.31, 0.62], [0.25, 0.8], [0.12, 0.92], [0.05, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y));
-
-function BellShape({ height, radius, color, children }) {
-  const geometry = useMemo(() => {
-    const g = new THREE.LatheGeometry(PROFILE, 14);
-    g.scale(radius * 2, height, radius * 2);
-    g.computeVertexNormals();
-    return g;
-  }, [height, radius]);
-  return (
-    <mesh geometry={geometry} castShadow>
-      <MobToonMaterial color={color} side={THREE.DoubleSide} />
-      <Outlines thickness={OUTLINE.prop.thickness} color={OUTLINE.color} toneMapped={false} />
-      {children}
-    </mesh>
-  );
-}
 
 /** How far a struck bell swings, radians, `ms` after the blow. */
 const swingOf = (ms, reach, slow = 1) => (ms > 0 && ms < 9000 ? reach * Math.sin((ms / 1000) * 5.2 * slow) * Math.exp(-(ms / 1000) * 0.9 * slow) : 0);
@@ -53,17 +33,15 @@ function TideBell({ run, name, back }) {
   useFrame(() => { if (swing.current) swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, back, 0]}>
-      <Cube position={[0, 0.95, -0.35]} size={[0.22, 0.2, 1.1]} color={STONE} castShadow={false} />
+      <Block position={[0, 0.95, -0.35]} size={[0.22, 0.2, 1.1]} look={IRON} />
+      <Block position={[0, 0.7, -0.84]} size={[0.5, 0.9, 0.14]} look={IRON} />
       <group ref={swing} position={[0, 0.85, 0]}>
         <group position={[0, -1.3, 0]}>
-          <BellShape height={1.2} radius={0.62} color={BRONZE} />
+          <Bell height={1.2} radius={0.62} look={BRONZE} />
           {Array.from({ length: tide + 1 }, (_, i) => (
-            <mesh key={i} position={[0, 0.2 + i * 0.17, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.5 - i * 0.045, 0.035, 6, 20]} />
-              <meshStandardMaterial color={TIDE_GLOW[tide]} emissive={TIDE_GLOW[tide]} emissiveIntensity={2.2} toneMapped={false} />
-            </mesh>
+            <Ring key={i} r={0.515 - i * 0.032} thick={0.028} look={{ kind: 'metal', color: TIDE_GLOW[tide], glow: TIDE_GLOW[tide], glowing: 2.2 }} position={[0, 0.24 + i * 0.17, 0]} rotation={[Math.PI / 2, 0, 0]} />
           ))}
-          <Cube position={[0, -0.02, 0]} size={0.24} color="#5A3E20" outline={0} castShadow={false} />
+          <Rock position={[0, 0, 0]} scale={0.14} look={IRON} />
         </group>
       </group>
     </group>
@@ -73,15 +51,8 @@ function TideBell({ run, name, back }) {
 /** Fixed knuckles of coral over a shape: [x, y, z, size], the same on every screen. */
 const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
 
-function Clump({ at, size }) {
-  return (
-    <group position={at}>
-      <mesh castShadow><icosahedronGeometry args={[size, 0]} /><MobToonMaterial color={CRUST} /></mesh>
-      <mesh position={[size * 0.3, size * 0.6, size * 0.2]}><icosahedronGeometry args={[size * 0.45, 0]} /><MobToonMaterial color={TIP} /></mesh>
-    </group>
-  );
-}
 
+const RUNG = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }) {
   const swing = useRef(null);
   const { at, height, radius } = GREAT_BELL;
@@ -90,17 +61,15 @@ function GreatBell({ run, tolled }) {
   return (
     <group position={[at.x, at.h, at.z]}>
       <group ref={swing} position={[0, top, 0]}>
-        <Cube position={[0, -(top - height) / 2, 0]} size={[0.36, top - height, 0.36]} color="#4E4634" castShadow={false} />
+        <Post r={0.16} h={top - height} look={IRON} position={[0, -(top - height) / 2, 0]} />
         <group position={[0, -top, 0]}>
-          <BellShape height={height} radius={radius} color={tolled ? BRONZE : VERDIGRIS} />
+          <Bell height={height} radius={radius} look={tolled ? BRONZE : VERDIGRIS} />
           {[0.18, 0.62].map((k) => (
-            <mesh key={k} position={[0, height * k, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[radius * (k < 0.5 ? 0.86 : 0.66), 0.09, 6, 28]} />
-              <meshStandardMaterial color="#FFD98A" emissive="#FFB347" emissiveIntensity={tolled ? 1.1 : 0.5} toneMapped={false} />
-            </mesh>
+            <Ring key={k} r={radius * (k < 0.5 ? 0.86 : 0.67)} thick={0.08} look={tolled ? RUNG : GILT} position={[0, height * k, 0]} rotation={[Math.PI / 2, 0, 0]} />
           ))}
-          {!tolled && CLUMPS.map(([x, y, z, s], i) => <Clump key={i} at={[x * 0.86, y, z * 0.86]} size={s} />)}
-          <Cube position={[0, 0.1, 0]} size={[0.7, 0.9, 0.7]} color="#5A3E20" outline={0} castShadow={false} />
+          {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
+          <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
+          <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
         </group>
       </group>
       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[height / 2, radius * 0.82]} position={[0, height / 2, 0]} /></RigidBody>
@@ -121,11 +90,9 @@ function Gate({ open }) {
   return (
     <group position={[x, 0, GATE.z]}>
       <group ref={slab}>
-        <Cube position={[0, h / 2, 0]} size={[3.1, h, 0.5]} color="#6E8E84" />
-        <mesh position={[0, h * 0.42, 0.27]} scale={[0.95, 0.95, 0.12]}>
-          <latheGeometry args={[PROFILE.map((v) => new THREE.Vector2(v.x * 1.5, v.y * 1.5)), 12]} />
-          <meshStandardMaterial color="#FFD98A" emissive="#FFB347" emissiveIntensity={1.1} toneMapped={false} />
-        </mesh>
+        <Block position={[0, h / 2, 0]} size={[3.1, h, 0.5]} look={SLAB} />
+        {[0.12, h - 0.35].map((y) => <Block key={y} position={[0, y + 0.1, 0]} size={[3.14, 0.22, 0.58]} look={BRONZE} />)}
+        <group position={[0, h * 0.28, 0.26]} scale={[1, 1, 0.2]}><Bell height={1.6} radius={0.8} look={RUNG} /></group>
       </group>
       {!open && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[1.55, h / 2, 0.25]} position={[0, h / 2, 0]} /></RigidBody>}
     </group>
@@ -137,7 +104,7 @@ function Bars() {
   const cx = (BARS.x[0] + BARS.x[1]) / 2;
   return (
     <group position={[cx, BARS.h[0], BARS.z]}>
-      {[-1.5, -0.5, 0.5, 1.5].map((x) => <Cube key={x} position={[x, h / 2, 0]} size={[0.13, h, 0.13]} color="#7B6A3E" castShadow={false} />)}
+      {[-1.5, -0.5, 0.5, 1.5].map((x) => <Post key={x} r={0.065} h={h} look={BRONZE} position={[x, h / 2, 0]} />)}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[w / 2, (BARS.solid[1] - BARS.solid[0]) / 2, 0.1]} position={[0, (BARS.solid[0] + BARS.solid[1]) / 2 - BARS.h[0], 0]} />
       </RigidBody>
@@ -149,8 +116,8 @@ function Grate() {
   const cx = (GRATE.x[0] + GRATE.x[1]) / 2, cz = (GRATE.z[0] + GRATE.z[1]) / 2;
   return (
     <group position={[cx, GRATE.h, cz]}>
-      {[-1, 0, 1].map((k) => <Cube key={`x${k}`} position={[k, 0, 0]} size={[0.14, 0.14, 3]} color="#7B6A3E" castShadow={false} />)}
-      {[-1, 0, 1].map((k) => <Cube key={`z${k}`} position={[0, 0, k]} size={[3, 0.14, 0.14]} color="#7B6A3E" castShadow={false} />)}
+      {[-1, 0, 1].map((k) => <Block key={`x${k}`} position={[k, 0, 0]} size={[0.14, 0.14, 3]} look={BRONZE} />)}
+      {[-1, 0, 1].map((k) => <Block key={`z${k}`} position={[0, 0, k]} size={[3, 0.14, 0.14]} look={BRONZE} />)}
       <RigidBody type="fixed" colliders={false}><CuboidCollider args={[1.5, 0.1, 1.5]} /></RigidBody>
     </group>
   );
@@ -162,28 +129,36 @@ function TideMarks() {
   return [MID, HIGH].map((h, i) => (
     <group key={h} position={[0.5, h, z]}>
       {Array.from({ length: i + 2 }, (_, k) => (
-        <mesh key={k} position={[0, 0.12 + k * 0.26, 0]}>
+        <mesh key={k} position={[0, 0.12 + k * 0.26, 0]} material={glowing(TIDE_GLOW[i + 1], 1.5)} dispose={null}>
           <boxGeometry args={[5, 0.09, 0.08]} />
-          <meshStandardMaterial color={TIDE_GLOW[i + 1]} emissive={TIDE_GLOW[i + 1]} emissiveIntensity={1.5} toneMapped={false} />
         </mesh>
       ))}
     </group>
   ));
 }
 
+/** The island on the sanctum's wall, as steps of a hill, and its foot under the water. */
+const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
+const PANEL = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP = { kind: 'marble', color: '#1F6F86' };
+
 /** The sanctum's wall: an island on the sea, five lights over it, and an eye under the water. */
 function Mural({ lit }) {
-  const relief = '#6F9187', dark = '#4C6A66';
   return (
     <group position={[0.5, 0, HALL_Z - 22.9]}>
-      <Cube position={[0, 3.1, -0.06]} size={[8.4, 5.2, 0.1]} color={dark} outline={0} castShadow={false} />
-      <Cube position={[0, 2.5, 0.06]} size={[8, 0.12, 0.16]} color={SEA_GLOW} outline={0} castShadow={false} />
-      {[[3.6, 0.5, 2.8], [2.7, 0.55, 3.3], [1.7, 0.6, 3.85], [0.8, 0.5, 4.35]].map(([w, h, y]) => <Cube key={y} position={[0, y, 0.08]} size={[w, h, 0.2]} color={relief} outline={0} castShadow={false} />)}
-      {[[5.4, 0.5, 2.15], [6.4, 0.55, 1.65], [5.2, 0.5, 1.15]].map(([w, h, y]) => <Cube key={y} position={[0, y, 0.04]} size={[w, h, 0.12]} color="#3E5957" outline={0} castShadow={false} />)}
-      <Emissive position={[1.5, 1.65, 0.16]} size={[0.62, 0.2, 0.1]} color="#FFB347" intensity={lit ? 2.6 : 1.2} />
+      <Block position={[0, 3.1, -0.02]} size={[8.6, 5.4, 0.12]} look={PANEL} />
+      {[0.42, 5.78].map((y) => <Block key={y} position={[0, y, 0.02]} size={[8.9, 0.2, 0.24]} look={GILT} />)}
+      {[-4.35, 4.35].map((x) => <Block key={x} position={[x, 3.1, 0.02]} size={[0.2, 5.5, 0.24]} look={GILT} />)}
+      <Block position={[0, 2.4, 0.09]} size={[8.4, 0.1, 0.12]} look={{ ...GILT, glow: SEA_GLOW, glowing: 0.8 }} />
+      {HILL.map(([w, y]) => <Block key={y} position={[0, y, 0.09]} size={[w, 0.5, 0.2]} look={SAND} round={0.09} />)}
+      {FOOT.map(([w, y]) => <Block key={y} position={[0, y, 0.07]} size={[w, 0.54, 0.16]} look={DEEP} round={0.07} />)}
+      <group position={[1.5, 1.6, 0.17]} scale={[1, 0.42, 0.3]}><Glow size={0.62} color="#FFB347" intensity={lit ? 2.6 : 1.2} /></group>
       {[-3, -1.5, 0, 1.5, 3].map((x, i) => (
-        <Emissive key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.12]} size={[0.34, 0.34, 0.12]} color={i === 0 && lit ? '#FFD98A' : '#33504E'} intensity={i === 0 && lit ? 3 : 0.15} />
+        <group key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.08]} scale={[1, 1, 0.4]}>
+          {i === 0 && lit ? <Glow size={0.4} color="#FFD98A" intensity={3} /> : <Rock seed={i} scale={0.19} look={DEEP} />}
+          <Ring r={0.26} thick={0.035} look={GILT} />
+        </group>
       ))}
+      <PooledLight position={[0, 4.6, 2.4]} intensity={4} distance={11} color="#FFE2B0" />
     </group>
   );
 }
@@ -221,6 +196,17 @@ function Rings({ run }) {
   return <>{ring(toll, 0.9, '#FFE2A0', 0.5)}{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
 }
 
+const SANDSTONE = new THREE.Color('#FFCF85'), SEA_GLAZE = new THREE.Color('#5FE0CF'), CORAL_GLAZE = new THREE.Color('#FF8A73');
+const tone = new THREE.Color();
+/** Warm sandstone where the sea never comes, sea-green below the high water, and a course of glazed stone over it. */
+const tideShade = ({ x, h, z, open, course, indoors, side }) => {
+  const wave = 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
+  tone.copy(SANDSTONE).lerp(SEA_GLAZE, 0.75 * THREE.MathUtils.smoothstep(HIGH + 0.4 + wave - h, 0, 2.6));
+  if (side && indoors && course === HIGH + 4) tone.copy(CORAL_GLAZE);
+  return tone.multiplyScalar((0.4 + 0.6 * open) * (indoors ? 1.7 : 1)).toArray();
+};
+const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 }, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 };
+
 export function BellScene({ run }) {
   const site = run.site();
   // The guardian's body, fetched before it rises.
@@ -239,6 +225,7 @@ export function BellScene({ run }) {
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
+        <Stonework plan={bellPlan()} ground={LAND_H} shade={tideShade} wall={TIDE_WALL} floor={TIDE_FLOOR} />
         <RoomWater box={WATER.hall} faceAt={face} />
         <RoomWater box={WATER.west} faceAt={west} floor={MID} />
         <RoomWater box={WATER.shaft} faceAt={joined} />

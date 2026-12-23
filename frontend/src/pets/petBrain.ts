@@ -1,32 +1,21 @@
 // petBrain.js — the storm pup in the running world: it follows its player, fights beside them, grows, and at its last
 // stage carries them (ride.js). One body for this browser's own player, a plain record moved every frame and never in the
 // store or the squad, so nothing that ends a squad creature can end it. missions/missions.js installs it.
-import { GameMethods } from '../GameMethods.js';
-import { useGameStore } from '../store/useGameStore';
-import { mobsQuery } from '../ecs/world.js';
+import { GameMethods } from '../GameMethods.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { GameState } from '../store/gameState.ts';
+import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { worldNow } from '../game/worldClock.js';
 import { me } from '../net/players.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { STAGES, stageOf, type Howler, type Pup, type Stage } from './pup.ts';
+import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
-export interface PetGame {
-  pup: Pup | null;
-  missions?: Parameters<typeof stageOf>[1];
-  isAlive?: boolean;
-  beastFormActive?: unknown;
-  gameCamera?: { matrixWorld: { elements: ArrayLike<number> } } | null;
-  getMobFloor: ((x: number, z: number, feet: number) => number) | null;
-  getMobGroundLevel: ((x: number, z: number) => number) | null;
-  playSpatialSound?(name: string, at: [number, number, number], rate: number, reach: number): void;
-  triggerGPUSparks?(at: { x: number; y: number; z: number }, color: string, count: number, kind: string): void;
-  addNotification?(key: string, kind: string, more?: { vars: { name: string } }): void;
-  setShowPupName?(open: boolean): void;
-  tMission?(key: string): string;
-}
+export type PetGame = Pick<GameState, 'pup' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
+  | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
 interface Foe {
@@ -41,7 +30,6 @@ interface Foe {
   crusted?: unknown;
   isAggro?: boolean;
 }
-type Harm = (id: Foe['id'], amount: number, kind: string, source: string) => void;
 
 const NEAR = 2.6, FAR = 5; // the ring it keeps round its player
 const FIGHT_M = 15; // a foe this near the player is one it goes for
@@ -99,7 +87,7 @@ export function stepPet(dt: number) {
     if (f.d < can.reach && now > biteAt) {
       biteAt = now + can.everyMs;
       pet.lastAttackTime = now;
-      (GameMethods as { damageMob?: Harm }).damageMob?.(f.e.id, can.bite, 'physical', 'ally');
+      GameMethods.damageMob?.(f.e.id, can.bite, 'physical', 'ally');
       if (Object.isExtensible(f.e) && 'isMob' in f.e) f.e.isAggro = true;
     }
     if (can.howlMs && now > howlAt && f.d < can.howlReach) howl(s, can, now);
@@ -138,7 +126,7 @@ function howl(s: PetGame, can: Howler, now: number) {
     if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach) continue;
     hit++;
     s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 1, z: e.position.z }, '#8FD8FF', 30, 'lightning');
-    (GameMethods as { damageMob?: Harm }).damageMob?.(e.id, can.howlHit, 'lightning', 'ally');
+    GameMethods.damageMob?.(e.id, can.howlHit, 'lightning', 'ally');
   }
 }
 
@@ -155,11 +143,8 @@ export function growPet(won = false) {
   const at = pet.placed ? pet : playerFeet();
   s.playSpatialSound?.('pupGrew', [at.x, at.y + 1, at.z], 1, 40);
   s.triggerGPUSparks?.({ x: at.x, y: at.y + 1, z: at.z }, '#8FD8FF', 90, 'lightning');
-  s.addNotification?.(GREW[next.stage], 'reward', { vars: { name: petName(s) } });
+  s.addNotification?.(GREW[next.stage], 'reward', { vars: { name: s.pup.name || { key: 'pup.unnamed' } } });
 }
-
-/** What the player calls it, or "the pup" in their language until they have chosen. */
-export const petName = (s: Pick<PetGame, 'pup' | 'tMission'> = useGameStore.getState()) => s.pup?.name || s.tMission?.('pup.unnamed') || 'Pup';
 
 /** The talk verb by the pup: a pat, or up into the saddle once it is big enough. True when the press was its. */
 export function touchPet() {

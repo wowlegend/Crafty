@@ -29,13 +29,13 @@ env:
 
 jobs:
   play:
-    name: full ${{ matrix.shard }}/4
+    name: full ${{ matrix.shard }}/3
     runs-on: macos-26
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4] # of the account's five
+        shard: [1, 2, 3] # of the account's five Macs; look.yml has the other two
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,7 +45,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium webkit
-      - run: npx playwright test $(node scripts/ci/shards.mjs ${{ matrix.shard }} 4) --grep-invert="@local-only" --retries=1 --global-timeout=1500000
+      - run: npx playwright test $(node scripts/ci/shards.mjs ${{ matrix.shard }} 3) --grep-invert="@local-only" --retries=1 --global-timeout=1500000
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v7

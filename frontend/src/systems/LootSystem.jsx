@@ -8,13 +8,13 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
 import { getItemRarity } from '../data/items.js';
 import { rarityBeam } from '../game/lootJuice.js';
-import { lootDropsQuery } from './_npcShared';
+import { lootDropsQuery } from '../ecs/world.ts';
 import { worldDelta } from '../game/worldClock.js';
 import { floorUnderPoint } from '../game/mobFloor.js';
 
 // LootSystem -- loot-drop magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js
 // stepLootDrop). Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.7); behavior
-// unchanged. The shared lootDropsQuery comes from ./_npcShared (A1.5).
+// unchanged. The shared lootDropsQuery comes from ecs/world.ts.
 export const LootSystem = () => {
   const { camera } = useThree();
   const { playPickup } = useGameSounds();
