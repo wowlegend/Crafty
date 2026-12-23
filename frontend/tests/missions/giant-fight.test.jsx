@@ -152,6 +152,16 @@ describe('the giant', () => {
     p.dead(false);
     p.seconds(1);
   });
+  it('says it has learned something only when it has', () => {
+    for (const [beaten, line] of [[5, 'giant.again.stronger'], [6, 'giant.again.tougher']]) {
+      p.giant({ nightCount: 9, missions: { giant: { heard: true, seen: true, woke: true, done: true, beaten, lastNight: 8 } } });
+      p.place({ x: 0, y: GROUND, z: 38 });
+      p.said.length = 0;
+      p.wake();
+      p.seconds(6.2);
+      expect(p.said.filter((k) => k.startsWith('giant.again')), `rematch ${beaten}`).toEqual([line]);
+    }
+  });
   it('is stronger the next time, and a player who has learned it still wins', () => {
     p.giant({ nightCount: 9, missions: { giant: { heard: true, seen: true, woke: true, done: true, beaten: 5, lastNight: 8 } } });
     p.place({ x: 0, y: GROUND, z: 38 });
