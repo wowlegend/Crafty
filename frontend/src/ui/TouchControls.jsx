@@ -91,7 +91,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
   // The action button's held charge belongs to ONE finger too (review F6): a second finger's press does not swing again
   // or take the charge over, and its lift does not throw or end the first finger's heavy.
   const [actionClaim] = useState(() => makePointerClaim());
-  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, VICTORY, the lost-context panel). A
+  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, the ending, the lost-context panel). A
   // held control must not outlive one going up (review F3): the WORLD opener (a chest, through the interact verb) does
   // not lower `active` on touch — there is no pointer lock to lose — so a roar held across it kept charging and
   // committed the beast form behind the chest, and a held heavy kept slowing the walk and threw on the lift. A boolean
@@ -153,7 +153,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
     // open(h), via the interact verb) does not — it gets away with it on desktop only because exiting
     // pointer-lock lowers `active` as a side effect. On touch there is no pointer lock, so opening a chest
     // by walking up to it left `active` true and every tap inside that panel was swallowed by the
-    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
+    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, the ending,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
     // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read

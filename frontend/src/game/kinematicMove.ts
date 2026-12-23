@@ -19,12 +19,15 @@
 
 import type { Collider, KinematicCharacterController, QueryFilterFlags, RigidBody, Vector3, World } from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
+import { carryOf, rideDue, type Ride } from './movingGround.ts';
 
 /** The gap the player's controller keeps between its capsule and every collider (Components.jsx creates it with this). */
 export const CONTROLLER_OFFSET = 0.05;
 
 const _d = { x: 0, y: 0, z: 0 };
 const _still = { x: 0, y: 0, z: 0 };
+const _carry = { x: 0, y: 0, z: 0 };
+const UPRIGHT = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 
 /**
  * Sweep this frame's displacement `d` (plus any move not yet stepped) and set the body's next kinematic translation.
@@ -35,20 +38,51 @@ const _still = { x: 0, y: 0, z: 0 };
  *   filter     the KCC's filterPredicate
  *   unindexed  colliders created since the last world step, which the KCC's sweep does not see
  *   flags      the KCC's filterFlags (Rapier QueryFilterFlags): the player's controller passes EXCLUDE_DYNAMIC
+ *   ride       what carries the player (game/movingGround.ts), with the Rapier world as `ride.world`: its move is added to
+ *              theirs, and is no part of the movement returned
  * Returns the movement taken (the KCC's swept path from the body's current position, cut short at an unindexed collider).
  */
-export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined): Vector3 {
+export function moveKinematic(body: RigidBody, kcc: KinematicCharacterController, collider: Collider, d: Point, filter: ((c: Collider) => boolean) | undefined = undefined, unindexed: readonly Collider[] | undefined = undefined, flags: QueryFilterFlags | undefined = undefined, ride: Ride | undefined = undefined): Vector3 {
   const at = body.translation();
   const next = body.nextTranslation();
   _d.x = d.x + next.x - at.x;
   _d.y = d.y + next.y - at.y;
   _d.z = d.z + next.z - at.z;
+  if (ride) {
+    // The ride's share of a move not yet stepped is given afresh below; a step taken since has spent it.
+    const g = rideDue(ride, at, next);
+    _d.x -= g.x; _d.y -= g.y; _d.z -= g.z;
+    ride.given.x = ride.given.y = ride.given.z = 0;
+  }
   kcc.computeColliderMovement(collider, _d, flags, undefined, filter);
   const m = kcc.computedMovement();
   if (unindexed && unindexed.length > 0) cutAtUnindexed(kcc, collider, m, unindexed);
+  const c = ride?.on ? carried(ride, ride.on, body, collider, at, m, filter, flags) : _still;
   // oxlint-disable-next-line crafty/never -- the one place that writes it
-  body.setNextKinematicTranslation({ x: at.x + m.x, y: at.y + m.y, z: at.z + m.z });
+  body.setNextKinematicTranslation({ x: at.x + m.x + c.x, y: at.y + m.y + c.y, z: at.z + m.z + c.z });
   return m;
+}
+
+/** The ride's move for a player who has moved `m` from `at`: the carrier's own, cut where anything else is in the way. */
+function carried(ride: Ride, on: RigidBody, body: RigidBody, collider: Collider, at: Point, m: Point, filter?: (c: Collider) => boolean, flags?: QueryFilterFlags): Point {
+  // The capsule stays upright on a deck that tilts, so what is carried is the middle of its round foot: that keeps its
+  // distance to the deck, where the capsule's own middle would press the foot in or lift it off.
+  const foot = collider.halfHeight();
+  _d.x = at.x + m.x; _d.y = at.y + m.y - foot; _d.z = at.z + m.z;
+  const c = carryOf(on, _d, _carry);
+  _d.y += foot;
+  const len = Math.hypot(c.x, c.y, c.z);
+  if (len > 1e-5 && ride.world) {
+    const own = on.handle;
+    const hit = ride.world.castShape(_d, UPRIGHT, c, collider.shape, 0, 1, false, flags, undefined, undefined, body,
+      (other) => other.parent()?.handle !== own && (!filter || filter(other)));
+    if (hit && hit.time_of_impact < 1) {
+      const keep = Math.max(0, hit.time_of_impact - CONTROLLER_OFFSET / len);
+      c.x *= keep; c.y *= keep; c.z *= keep;
+    }
+  }
+  ride.given.x = c.x; ride.given.y = c.y; ride.given.z = c.z;
+  return c;
 }
 
 /** The part of Rapier's world a teleport needs. */

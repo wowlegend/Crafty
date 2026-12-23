@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import RAPIER from '@dimforge/rapier3d-compat';
+
+/**
+ * THE GIANT, FOUGHT by a stepped player (tests/_support/giantPlayer.jsx) with keys, gaze and swings only: from the hill it
+ * sleeps as to the treasure in its crown, and lost by whoever stands about.
+ */
+const h = vi.hoisted(() => ({ frame: null, each: null, camera: null, body: null, world: null, wall: 10 }));
+vi.mock('@react-three/fiber', async (orig) => ({
+  ...(await orig()),
+  useFrame: (cb) => { h.frame = cb; },
+  useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
+}));
+vi.mock('@react-three/rapier', async () => {
+  const R = await import('react');
+  return {
+    RigidBody: R.forwardRef(function RigidBody(_props, ref) { R.useImperativeHandle(ref, () => h.body); return null; }),
+    CapsuleCollider: () => null, CuboidCollider: () => null, CylinderCollider: () => null,
+    useRapier: () => ({ rapier: RAPIER, world: h.world }),
+  };
+});
+vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
+vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
+vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
+vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
+vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+
+const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
+const { shellPoint, VINES } = await import('../../src/missions/giant/plan.ts');
+
+const p = makeGiantPlayer(h);
+beforeAll(() => p.begin({ x: 0, y: GROUND, z: 72 }), 60000);
+afterAll(p.end);
+beforeEach(() => { p.rate(60); p.keys(); });
+const on = () => { const q = p.where(); return `${p.S().giantFight?.act ?? 'asleep'} at ${JSON.stringify(q)}`; };
+
+describe('the giant', () => {
+  it('sleeps as a hill a player can climb to its chest', () => {
+    p.giant({});
+    p.place({ x: 20, y: GROUND, z: 60 });
+    p.seconds(0.4);
+    expect(p.climb(() => p.where().r < 4, 40), on()).toBe(true);
+    expect(p.run.goal()).toBe('mission.giant.go.open');
+  });
+  it('wakes under whoever opens it, and throws them off onto the sand', () => {
+    expect(p.run.use()).toBe(true);
+    p.seconds(5);
+    expect(p.S().giantFight.act).toBe('rise');
+    expect(p.feet().y).toBeGreaterThan(GROUND + 20);
+    p.seconds(3);
+    const f = p.feet();
+    expect(f.y, on()).toBeLessThan(GROUND + 1);
+    expect(Math.hypot(f.x, f.z)).toBeGreaterThan(34);
+    expect(p.hurts).toEqual([]);
+  });
+  it('is beaten by someone who has learned it, and lies down over its treasure', () => {
+    const log = p.fight({});
+    expect(log.ok, `${on()} ${JSON.stringify(log)}`).toBe(true);
+    expect(log.crystals.length + 1, 'the crystals broke one at a time').toBe(4);
+    p.seconds(10);
+    expect(p.S().giantFight, 'it never lay down').toBeNull();
+    expect(p.run.record()).toMatchObject({ open: true, beaten: 1, done: false });
+  }, 120000);
+  it('gives up its treasure once, and that wins the game', () => {
+    let won = 0;
+    p.run.onWin(() => { won += 1; });
+    expect(p.climb(() => p.where().r < 5, 60), on()).toBe(true);
+    p.seconds(0.3);
+    expect(p.run.offer()).toBe('act.chest');
+    expect(p.run.goal()).toBe('mission.giant.go.treasure');
+    expect(p.run.use()).toBe(true);
+    expect(p.run.record()).toMatchObject({ open: false, beaten: 1, done: true, broken: 0 });
+    p.seconds(5);
+    expect(won).toBe(1);
+    expect(p.run.use(), 'a second treasure').toBe(false);
+    // Out of its open crown and off, and up again from the sand: the chest lies in the top as before, and it sleeps on.
+    p.place({ x: 20, y: GROUND, z: 60 });
+    p.seconds(1.5);
+    expect(p.climb(() => p.where().r < 4, 60), on()).toBe(true);
+    expect(p.run.use()).toBe(true);
+    expect(p.S().giantFight, 'it woke again the same night').toBeNull();
+    expect(p.said.at(-1)).toBe('giant.again.asleep');
+    expect(won).toBe(1);
+  }, 60000);
+  it('never closes round someone a world opens on, who was left standing on its back', () => {
+    for (const [missions, x] of [[{}, 9], [{ giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, 1], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 24]]) {
+      p.rest();
+      p.place({ x, y: GROUND, z: 1 }); // they fell to the sand before the hill had come
+      p.seconds(0.3);
+      p.giant({ missions });
+      p.seconds(1);
+      const q = p.where();
+      expect(q.y, `at ${x}: ${JSON.stringify(q)}`).toBeGreaterThan(q.r < 3 ? 14 : 1.5);
+    }
+  });
+  it('is lost by someone who stands about on the sand', () => {
+    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 2 } } });
+    p.place({ x: 0, y: GROUND, z: 38 });
+    p.hurts.length = 0;
+    p.wake();
+    expect(p.S().giantFight.crystal, 'the two broken before are broken still').toBe(2);
+    let t = 0;
+    for (; t < 90 && p.hurts.reduce((n, [d]) => n + d, 0) < 100; t++) p.seconds(1);
+    expect(t, `after a minute and a half: ${JSON.stringify(p.hurts)}`).toBeLessThan(70);
+    expect(new Set(p.hurts.map(([, by]) => by)).size, 'one trick did it all').toBeGreaterThan(1);
+  }, 60000);
+  it('gets its breath back while whoever fought it is down, and keeps what they broke', () => {
+    const f = p.S().giantFight;
+    p.store.setState({ giantFight: { ...f, crust: 0, hp: f.hp / 2 } });
+    p.dead(true);
+    p.seconds(4);
+    expect(p.S().giantFight).toMatchObject({ hp: f.full, crystal: 2 });
+    p.dead(false);
+    p.seconds(1);
+  });
+  it('is stronger the next time, and a player who has learned it still wins', () => {
+    p.giant({ nightCount: 9, missions: { giant: { heard: true, seen: true, woke: true, done: true, beaten: 5, lastNight: 8 } } });
+    p.place({ x: 0, y: GROUND, z: 38 });
+    p.wake();
+    expect(p.S().giantFight.tier).toBe(5);
+    p.seconds(7.4);
+    const log = p.fight({ limit: 300 });
+    expect(log.ok, `${on()} ${JSON.stringify(log)}`).toBe(true);
+    expect(log.acts.storm, 'it never showed what it has learned').toBeGreaterThan(0);
+    p.seconds(10);
+    expect(p.run.record()).toMatchObject({ open: true, beaten: 6, done: true });
+  }, 120000);
+});

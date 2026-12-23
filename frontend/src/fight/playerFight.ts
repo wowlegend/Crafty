@@ -97,8 +97,8 @@ export class PlayerFight {
   act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
   doing = '';
-  /** The water's face over one who swims at the top of it. */
-  face: number | null = null;
+  /** The height of the water it swims in where that is no open sea: a flooded room's. */
+  pool: number | null = null;
   grounded = true;
   /** How fast it rises, m/s. */
   rises = 0;

@@ -44,6 +44,15 @@ frontend/scripts/art/sculpt/human.py) are shaped from the MakeHuman base mesh an
 (https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
 
 
+The giant crab and the island on its back (frontend/src/missions/giant/model/) are Crafty's own, sculpted and painted by
+frontend/scripts/art/giant/. Its pictures have worked into them, coloured and lit again:
+  surfaces from ambientCG (https://ambientcg.com), CC0 1.0: Grass005, Ground080, Ground093C, Planks023A, Rock030, Rock061
+  the leaves deltoid, frond and fan of the npm package webgpu-trees 0.5.4, whose authors give them under CC0 1.0
+CC0 asks for no credit; it is given anyway.
+
+The ending's pictures (frontend/public/ending) are Crafty's own, drawn by frontend/scripts/art/ending/ with surfaces from
+ambientCG (https://ambientcg.com), CC0 1.0, laid over their stone, wood, bark and sand.
+
 MOVES
 
 The fighting moves in frontend/src/motion/packs are cut from motion-capture recordings of Adobe's Mixamo

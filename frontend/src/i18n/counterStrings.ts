@@ -1,5 +1,5 @@
-// counterStrings.ts: the lines only the counters read (the Forge, a trade, a chest, the crate), with the worlds, the controls
-// and the victory screen. Merged with the menu's when their chunk arrives (ui/panels/panelBundle.ts).
+// counterStrings.ts: the lines only the counters read (the Forge, a trade, a chest, the crate), with the worlds and the
+// controls. Merged with the menu's when their chunk arrives (ui/panels/panelBundle.ts).
 import type { LinesOf } from './strings.ts';
 
 export const COUNTER_STRINGS = {
@@ -17,8 +17,6 @@ export const COUNTER_STRINGS = {
     'worlds.putBackAsk': 'Put {name} back as it was {when}, before friends came in? What was built, dug, put in chests or finished there since then is undone. You keep your character, your bag and your quests.',
     'worlds.putBack': 'Put it back', 'worlds.putBackDone': 'The world is as it was before the visit',
     'touch.stick': 'Left thumb: walk, push further to run', 'touch.look': 'Drag anywhere at the right: look', 'touch.aspects': 'Tap, then tap a power (hold Wildheart to roar)', 'touch.tray': 'Gear, journal and building',
-    'victory.title': 'The night is over', 'victory.level': 'Level', 'victory.nights': 'Nights held', 'victory.foes': 'Foes felled',
-    'victory.keep.what': 'Stay in this world, free to roam and fight', 'victory.again': 'Play again', 'victory.again.what': 'The same world, from the first night', 'victory.new.what': 'Somewhere you have never been',
   },
   'zh-CN': {
     'forge.who': '玛拉能把铁、皮革和石头变成更好的东西。', 'forge.doForge': '锻造', 'forge.doTemper': '淬炼',
@@ -34,8 +32,6 @@ export const COUNTER_STRINGS = {
     'worlds.putBackAsk': '要把“{name}”恢复到{when}、好友来访之前的样子吗？在那之后在那里建造、挖掘、放进箱子和完成的一切都会撤销。你的角色、背包和任务会保留。',
     'worlds.putBack': '恢复', 'worlds.putBackDone': '世界已恢复到好友来访之前的样子',
     'touch.stick': '左手拇指：行走，推远一些则奔跑', 'touch.look': '在右侧任意处拖动：环顾', 'touch.aspects': '点一下，再点一种力量（狂野之心要按住）', 'touch.tray': '装备、日志与建造',
-    'victory.title': '长夜已尽', 'victory.level': '等级', 'victory.nights': '守住的夜晚', 'victory.foes': '击倒的敌人',
-    'victory.keep.what': '留在这个世界，自由探索与战斗', 'victory.again': '再玩一次', 'victory.again.what': '同一个世界，从第一夜开始', 'victory.new.what': '去一个从未到过的地方',
   },
 };
 export type CounterLine = LinesOf<typeof COUNTER_STRINGS>;
