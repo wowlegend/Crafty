@@ -23,7 +23,8 @@ world does; the others show it. Alone, every helper below is the single player's
 6. **Mobs:** enter through `store.spawnMob` with a source, are hurt only through `GameMethods.damageMob`, and keep their state as
    plain fields on the entity. No mob holds a reference to a player or a closure. A friend's browser may be the one running it
    (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.ts` names it, or its name starts with `quest` or
-   `mission`. Take one out with no kill through `retireMob` (`game/retireMob.js`), and count `!e.remote` for a budget.
+   `mission`. What it holds of the elements
+  crosses in `net/holdSync.ts`. Take one out with no kill through `retireMob` (`game/retireMob.js`), and count `!e.remote` for a budget.
 7. **What must match on every screen is derived from the world's seed and the place,** never `Math.random`: a room's
    layout, a map piece's spot, which door is real.
 8. **Terrain changes go where the pick's do:** the terrain worker's edit and `setWorldBlocks`. Friends receive the record.
