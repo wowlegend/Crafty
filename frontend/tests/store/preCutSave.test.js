@@ -30,7 +30,7 @@ const onDisk = () => JSON.parse(JSON.stringify(buildSaveData(useGameStore.getSta
 
 beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
-  useGameStore.setState({ isCaptureMode: false, _sessionWorldId: null });
+  useGameStore.setState({ _sessionWorldId: null });
 });
 
 it('a save from before the powers keeps a place for every creature it had bound', () => {

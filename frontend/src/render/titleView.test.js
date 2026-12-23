@@ -12,9 +12,9 @@ const flat = () => 50;
 
 describe('the title films the world', () => {
   it('only while the player is at the title and nothing else holds the camera', () => {
-    const on = { atTitle: true, active: false, capture: false, posed: false };
+    const on = { atTitle: true, active: false, posed: false };
     expect(titleFilms(on)).toBe(true);
-    for (const off of [{ atTitle: false }, { active: true }, { capture: true }, { posed: true }]) expect(titleFilms({ ...on, ...off }), JSON.stringify(off)).toBe(false);
+    for (const off of [{ atTitle: false }, { active: true }, { posed: true }]) expect(titleFilms({ ...on, ...off }), JSON.stringify(off)).toBe(false);
   });
 
   it('from behind the player, over any hill, with the player right of the middle on a wide screen and in it on a tall one', () => {

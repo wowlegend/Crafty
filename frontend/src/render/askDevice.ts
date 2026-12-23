@@ -1,7 +1,6 @@
 // askDevice.ts — sets the quality tier this device plays at (deviceTier.ts), once a visit. The first visit asks the card
 // while the world's code is still on its way, so the scene is built once, at the tier it will be played at.
 import { useGameStore } from '../store/useGameStore.tsx';
-import { isCaptureMode } from '../devtest/captureMode';
 import { openingTier, measureDevice } from './deviceTier.ts';
 import { WEBGPU, rendererChosen } from './rendererBackend.ts';
 import type { Tier } from './tierGovernor.ts';
@@ -24,7 +23,6 @@ export function askDevice(): Promise<void> {
   if (asked) return asked;
   const { tier, measured } = openingTier();
   open(tier, measured);
-  if (isCaptureMode()) return (asked = Promise.resolve());
   const answer = rendererChosen.then(async () => {
     if (!WEBGPU) return;
     const { gpuSpeed } = await import('./deviceTest.ts');

@@ -7,7 +7,6 @@ import WindupChevrons from '../../src/ui/WindupChevrons.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { ecs } from '../../src/ecs/world';
 import { worldNow } from '../../src/game/worldClock.js';
-import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 
 /**
@@ -37,7 +36,6 @@ function addMob({ x = 0, y = 60, z = 4, dueMs = 2000 } = {}) {
 }
 
 beforeEach(() => {
-  exitCaptureMode();
   release = claimHudTick();
   camera = new THREE.PerspectiveCamera(75, 1024 / 768, 0.1, 500);
   camera.rotation.order = 'YXZ';
@@ -48,7 +46,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   release();
-  exitCaptureMode();
   for (const e of added) ecs.remove(e);
   added = [];
   useGameStore.setState({ gameCamera: null });
@@ -148,23 +145,6 @@ describe('WindupChevrons on the HUD ticker', () => {
     }
     expect(angles.size, 'SETUP: the ticks never moved the chevron').toBeGreaterThan(5);
     expect(commits, 'the chevron layer re-rendered from its tick (React state per frame)').toBe(1);
-  });
-
-  it('under capture mode it renders nothing; entered after mount, the next tick turns every chevron off', () => {
-    addMob({ z: 4 });
-    enterCaptureMode();
-    const first = render(<WindupChevrons />);
-    expect(first.queryByTestId('windup-chevrons')).toBeNull();
-    first.unmount();
-    exitCaptureMode();
-    const { getByTestId } = render(<WindupChevrons />);
-    const root = getByTestId('windup-chevrons');
-    tick();
-    expect(onOnes(root).length, 'SETUP: no chevron was on before capture').toBe(1);
-    act(() => { enterCaptureMode(); });
-    tick();
-    expect(onOnes(root).length, 'a chevron stayed on in capture').toBe(0);
-    for (const n of chevrons(root)) expect(n.style.opacity).toBe('0');
   });
 
   // Every mob above sits dead ahead, dead behind or square to the side, where view space and NDC agree, so a layer
