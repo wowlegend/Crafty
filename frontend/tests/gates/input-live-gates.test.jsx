@@ -229,6 +229,8 @@ function runCase(device, c) {
 
 afterEach(() => { cleanup(); removeLock(); setActive(false); TOUCH = false; });
 
+vi.mock('../../src/net/coopFlag.js', () => ({ COOP: true, JOIN_CODE: null })); // the friends panel
+
 describe('INVARIANT: a surface over the game takes the input (device x surface x opener)', () => {
   it('holds for every surface by a bare store write and for every real opener, on desktop and on touch', () => {
     const cases = [
@@ -325,7 +327,7 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
       cleanup();
       removeLock();
     }
-    expect(PANEL_FLAGS.length, 'the denominator').toBe(14);
+    expect(PANEL_FLAGS.length, 'the denominator').toBe(15);
     expect(stayed, 'panels Esc left open').toEqual([]);
   });
 });

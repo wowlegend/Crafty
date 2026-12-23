@@ -222,6 +222,7 @@ export const STRINGS = {
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
     'menu.continue': 'Continue',
+    'menu.friends': 'Play with friends',
     'menu.newWorld': 'New world',
     'menu.worlds': 'Worlds',
     'menu.level': 'Level {n}',

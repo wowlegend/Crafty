@@ -39,12 +39,16 @@ import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock, notePress } from './input/pointerLock.js';
+import { COOP } from './net/coopFlag.js';
+import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
 const DebugOverlay = import.meta.env.DEV
   ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
+
+const CoopLayer = COOP ? lazy(() => import('./net/ui/CoopLayer.jsx').then((m) => ({ default: m.CoopLayer }))) : null;
 
 loadTouchStrings(isTouchDevice());
 
@@ -105,7 +109,8 @@ function GameApp({ experienceSystem }) {
       // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns
       // with no sense of the day-build / night-survive objective. Capture-SUPPRESSED (no toast in the
       // gated frames) + null-safe (addNotification is bridged by QuestSystem once it mounts).
-      if (!useGameStore.getState().isCaptureMode) {
+      // A guest's first world is their own, later: it is not taught in a friend's.
+      if (!useGameStore.getState().isCaptureMode && leadsWorld()) {
         try {
           if (!localStorage.getItem('crafty_onboarded')) {
             // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
@@ -353,6 +358,8 @@ function GameApp({ experienceSystem }) {
         setShowStats={setShowStats}
         questSystem={questSystem}
       />
+
+      {CoopLayer && !hudHidden && <Suspense fallback={null}><CoopLayer /></Suspense>}
 
       {import.meta.env.DEV && !hudHidden && (<Suspense fallback={null}><DebugOverlay isWorldBuilt={isWorldBuilt} /></Suspense>)}
 
