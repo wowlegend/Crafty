@@ -37,7 +37,7 @@ export function missionKit(id, { sanitize, step, fresh }, { getState, setState, 
     /** Whether the story has come to this mission: everything told before it is done (missions/story.ts). */
     due: () => dueIn(id, { ...getState().missions, dragon: { done: dragonFell(getState()) } }, [...Object.keys(missionRuns()), 'dragon']),
     /** Asked each tick: once this mission is due and `ms` have passed, its record hears of it, in a quiet moment. */
-    hearOfIt(ms = 25000) {
+    hearOfIt(ms = 14000) {
       if (!record().heard && leadsWorld() && ear.ready(kit.due(), ms)) kit.ask('heard');
     },
     /** Tell the player of it, wherever they are. */

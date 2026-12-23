@@ -153,6 +153,9 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     s.playSpatialSound?.('greatBell', [p.x + (c.x - p.x) * k, p.y - 6, p.z + (c.z - p.z) * k], 0.8, 60);
   };
 
+  /** Whether this browser's player is down in the rooms. */
+  const inHall = () => { const m = me(), p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
+
   function happened(event) {
     if (event === 'seen') card('mission.bell.card.seen');
     if (event === 'power') { pay(REWARD.power); sound('missionWon', POWER_CHEST); card('mission.bell.card.power'); }
@@ -167,7 +170,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       fx.rise = wardenAt - 250;
       riseHeard = false;
       // The bell from under it as its shell breaks, then the floor it woke.
-      if (getState().missionHere === id) {
+      if (getState().missionHere === id && inHall()) {
         film([
           { from: world({ x: 6, h: 3.6, z: HALL_Z + 6 }), to: world({ x: 5.2, h: 2.4, z: HALL_Z + 5 }), look: world({ ...GREAT_BELL.at, h: 7.6 }), ms: WARDEN.wakeMs - 250 },
           { from: world({ x: 1.6, h: 2.6, z: HALL_Z + 3.6 }), to: world({ x: -0.8, h: 0.8, z: HALL_Z + 3.4 }), look: world({ ...RISE, h: 0.9 }), lookTo: world({ ...RISE, h: 2 }), ms: 3000, title: 'rematch.bell' },
