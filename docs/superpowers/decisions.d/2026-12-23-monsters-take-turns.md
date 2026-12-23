@@ -15,6 +15,11 @@ standing near it, and more monsters only meant more damage.
   of a pit; tried against navcat, it arrived 10 times of 10 in dug ground against 0, for a tenth of the time.
 - What a monster is in the middle of travels with it (`act` in `src/game/mobStateSync.ts`): the worker holds no memory.
 
-Played by the test player (`scripts/play/playtest.mjs night`, medians): night 1 has 24 monsters for 16, a foe near for 69 % of
-it for 41 %, and takes a new player to 54 % of their health; one who never learns to dodge ends night 5 at 20 %, one who does at
-80 %. Given up: monsters no longer run for cover when hurt; it took them out of the fight.
+- **What stops a monster is how heavy a blow is for whoever strikes it** (`src/game/poise.ts`), not its damage: by level four every
+  tap had stopped every monster, and of 17 lunges one arrived. Three light blows make a husk reel, at any level. A blow stops a tell
+  early; in its last part, and in a rush, only a heavy one does, so early is for the blade and late is for the feet.
+
+Played by the test player (`scripts/play/playtest.mjs night`, four runs each, at the level and in the gear of that night): night 1 has
+24 monsters for 16 and a foe near for two thirds of it instead of two fifths. Lowest health of a player who dodges half the tells: 80 % on
+night 1, 50 % on nights 2 and 3, 40 % on night 5 with a death in four, 50 % on night 8. One who hardly dodges: 75 %, 30 % with a death in
+four, a death in two on night 3, and a death or more a night from night 4. Given up: monsters no longer run for cover when hurt; it took them out of the fight.

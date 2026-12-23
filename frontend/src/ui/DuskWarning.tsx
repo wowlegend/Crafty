@@ -4,6 +4,8 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { isDuskApproaching } from '../game/dayPhase';
 import { duskNotice } from '../game/ember.ts';
 import { bloodTonight } from '../game/bloodMoon.ts';
+import type { Line } from '../i18n/i18n.ts';
+import type { NoticeVars } from '../store/gameState.ts';
 import { isTouchUIMode } from '../input/touchDevice';
 
 /**
@@ -31,8 +33,9 @@ export default function DuskWarning() {
       if (isDuskApproaching(s.gameTime, s.isDay)) {
         if (armed.current) {
           armed.current = false;
-          const n = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(isTouchUIMode());
-          s.addNotification?.(n.key, 'warn', 'vars' in n ? { vars: n.vars } : undefined);
+          const n: { key: Line; vars?: NoticeVars } = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(isTouchUIMode());
+          if (n.vars) s.addNotification?.(n.key, 'warn', { vars: n.vars });
+          else s.addNotification?.(n.key, 'warn');
         }
       } else if (!s.isDay) {
         armed.current = true; // night has fallen -> re-arm for the next day

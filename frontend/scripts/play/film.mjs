@@ -51,7 +51,7 @@ try {
     return b && b.y < 100 && b.y > 20;
   }, null, { timeout: 60000, polling: 200 });
   const shots = arg('opening') ? await page.evaluate(async (o) => {
-    const [{ makeBot }, { useGameStore }, { loadNight }] = await Promise.all(['/scripts/play/_bot.js', '/src/store/useGameStore.jsx', '/src/night/nightLoader.ts'].map((u) => import(u)));
+    const [{ makeBot }, { useGameStore }, { loadNight }] = await Promise.all(['/scripts/play/_bot.js', '/src/store/useGameStore.tsx', '/src/night/nightLoader.ts'].map((u) => import(u)));
     const S = () => useGameStore.getState();
     await loadNight();
     const clock = window.__clock;
@@ -77,7 +77,7 @@ try {
     return { frames, mobs: [], charge: 0, crates: S().inventory.blocks['Weapon Crate'] || 0 };
   }, { skill: arg('opening'), seed: Number(arg('seed', 1)), at }) : await page.evaluate(async (o) => {
     const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
-      ['/src/ecs/world.ts', '/src/store/useGameStore.jsx', '/src/ecs/world.ts', '/src/GameMethods.ts', '/src/input/inputState.ts'].map((u) => {
+      ['/src/ecs/world.ts', '/src/store/useGameStore.tsx', '/src/ecs/world.ts', '/src/GameMethods.ts', '/src/input/inputState.ts'].map((u) => {
         // The copy the game runs: a server that saw an edit serves it under ?t=, and the bare path would load a second one.
         const live = performance.getEntriesByType('resource').map((r) => r.name).findLast((n) => new URL(n).pathname === u);
         return import(live ?? u);

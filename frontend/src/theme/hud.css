@@ -242,7 +242,24 @@ button.act.cut { position: absolute; }
 .hud:is([data-hud='phone'], [data-hud='short']) .says-line { font-size: 16px; line-height: 1.25; margin-top: 3px; }
 .hud:is([data-hud='phone'], [data-hud='short']) .says-next { font-size: 15px; margin-top: 4px; }
 
+/* the pirate's map, over the small one: on his sea it is what the player steers by */
+.sea-map { position: absolute; right: calc(var(--r) + 6px); bottom: calc(var(--b) + 162px); display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 132px; font: 600 19px/1 theme('fontFamily.display'); }
+.sea-map .keycap { font-size: 15px; }
+button.sea-map { bottom: auto; min-width: 0; min-height: 44px; padding: 8px 15px 8px 11px; gap: 7px; font-size: 17px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; --edge: rgb(var(--ui-accent) / 0.8); --fill: rgb(var(--ui-ink) / 0.72); }
+button.sea-map.cut { position: absolute; }
+.hud[data-hud='tall'] .sea-map { top: calc(var(--t) + 206px); }
+.hud[data-hud='phone'] .sea-map { top: calc(var(--t) + 146px); }
+/* a phone on its side has its room on the left, between the vitals and the news */
+.hud[data-hud='short'] .sea-map { top: calc(var(--t) + 45px); right: auto; left: var(--l); min-height: 40px; font-size: 16px; }
+.hud[data-hud='short']:has(.sea-map) .news { top: calc(var(--t) + 94px); }
+@media (max-width: 1020px) { .hud[data-hud='keys'] .sea-map { bottom: calc(var(--b) + 234px); } }
+
 .travel-hint { position: absolute; left: 50%; top: calc(50% + 72px); max-width: 88vw; transform: translateX(-50%); font: 600 20px/1.25 theme('fontFamily.display'); text-align: center; text-wrap: balance; }
+
+/* the thumbs hold her wheel and the button that lets go of it is under the sight, so there her keys are told above it */
+.hud:not([data-hud='keys']) .ship-keys { top: calc(var(--t) + 66px); width: min(420px, 50vw); font-size: 17px; }
+.hud[data-hud='tall'] .ship-keys { top: calc(var(--t) + 116px); }
+.hud[data-hud='phone'] .ship-keys { top: calc(var(--t) + 200px); width: 76vw; }
 
 /* ── Something won: a mission's power or its guardian, named for a few seconds ── */
 /* A fish on the line: its strain under the sight, and what to do about it in two words. Then what came up. */
