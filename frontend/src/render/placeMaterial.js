@@ -1,0 +1,17 @@
+// placeMaterial.js: the material the built places wear (the landmarks, the Hearth). Under WebGPU it is
+// render/placeNodeMaterial.js, installed by render/webgpuRenderer.js before the scene mounts; under WebGL the painted
+// colours alone, on a plain lit material.
+import * as THREE from 'three';
+import { classicColours } from './placeModels.js';
+
+let node = null;
+export function setPlaceMaterialFactory(make) { node = make; }
+
+/** The place material for `variant` ({ fading, lamps }): { material, prepare(geometry) }. */
+export function makePlaceMaterial(variant = {}) {
+  if (node) return { material: node(variant), prepare: (g) => g };
+  return {
+    material: new THREE.MeshLambertMaterial({ vertexColors: true, alphaHash: !!variant.fading, side: variant.side ?? THREE.FrontSide }),
+    prepare: classicColours,
+  };
+}
