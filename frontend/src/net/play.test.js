@@ -352,14 +352,6 @@ describe('two browsers in one world', () => {
     expect(guest.store.getState().playerHealth).toBe(real);
   });
 
-  it('the sword in a friend\'s hand is the one they hold', () => {
-    host.store.setState((s) => ({ equipment: { ...s.equipment, weapon: 'Iron Sword' } }));
-    guest.store.setState((s) => ({ equipment: { ...s.equipment, weapon: 'Diamond Sword' } }));
-    run(1500);
-    expect(guest.play.friends[0].weapon).toBe('Iron Sword');
-    expect(host.play.friends[0].weapon).toBe('Diamond Sword');
-  });
-
   it('a friend\'s browser strikes only with mobs it runs, takes none out from afar, and brings no more than a land can hold', () => {
     const say = (m) => guest.play.link(0).send(m);
     const health = host.store.getState().playerHealth;
@@ -384,6 +376,14 @@ describe('two browsers in one world', () => {
     let hello = null;
     host.play.let(again.a, { name: [3, 3], colour: 2 }, (w) => { hello = w; });
     expect(hello.id).toBe(2);
+  });
+
+  it('a friend is seen with the weapon they hold, whatever its name', () => {
+    for (const weapon of ['Twin Knives', "Watchman's Pike", 'Giant Everfrost', 'Iron Sword', null]) {
+      guest.store.setState({ equipment: { ...guest.store.getState().equipment, weapon } });
+      run(1500);
+      expect(host.play.friends[0].weapon, String(weapon)).toBe(weapon);
+    }
   });
 
   it('nonsense from a friend changes nothing', () => {

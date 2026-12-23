@@ -7,6 +7,8 @@ import * as THREE from 'three';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../render/Outlines.jsx', () => ({ Outlines: () => null }));
 
+const { modelsFromDisk } = await import('../../../tests/render/_modelsFromDisk.js');
+modelsFromDisk();
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
@@ -156,24 +158,26 @@ describe('what they are doing shows', () => {
     expect(Math.sign(second)).toBe(-Math.sign(first));
   });
 
-  it('shows the sword they hold and nothing else, and the wand with empty hands', async () => {
+  it('shows the weapon they hold, a knife in each fist for a pair, and the wand with empty hands', async () => {
     const f = friend({ weapon: 'Diamond Sword' });
     const w = await world([f]);
-    const shown = () => { const out = []; w.scene.traverse((o) => { if (o.name === 'friend-gear' && o.visible) out.push(o.userData.gear); }); return out; };
-    await w.step();
-    const diamond = shown();
-    f.weapon = null;
-    await w.step();
-    const wand = shown();
-    f.weapon = 'Everfrost'; // out of a crate, with no look of its own here
-    await w.step();
-    expect(shown()).not.toEqual(wand);
-    f.weapon = 'constructor';
-    await w.step();
-    expect(diamond).toHaveLength(1);
-    expect(wand).toHaveLength(1);
-    expect(wand).not.toEqual(diamond);
-    expect(shown()).toEqual(wand);
+    const inHand = async (mesh) => {
+      let fists = [];
+      await vi.waitFor(async () => {
+        await w.step();
+        fists = [];
+        w.scene.traverse((o) => { if (o.name === 'held-outside') fists.push(o); });
+        if (!fists.length || !fists.every((g) => g.getObjectByName(mesh))) throw new Error(`${mesh} is not in hand`);
+      }, { timeout: 5000 });
+      return fists;
+    };
+    const [sword] = await inHand('sword-diamond');
+    expect(sword.parent.name).toBe('handR');
+    const front = w.at(sword, 0, 0.6, 0).sub(w.at(sword)); // where the blade points: forward of the body, which looks down -Z
+    expect(front.z).toBeLessThan(-0.3);
+    f.weapon = 'Twin Knives';
+    expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['foreL', 'handR']);
+    for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
   });
 
   it('a downed friend lies down, then sinks to a marker, and stands again', async () => {
