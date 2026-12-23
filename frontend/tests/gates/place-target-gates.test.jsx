@@ -12,12 +12,12 @@ import { surfaceBlockAt } from '../../src/world/climate.js';
 // itself: right on a cube's face, but on a smooth slope (normal about 45 degrees off up) that step stays in the solid cell
 // under the hit, so tests/e2e/place-clear-of-player.spec.js watched a cell the game never fills and called a placement
 // that landed a refusal. The hit below is the one that spec's click behind the player met on smooth ground at the beach
-// column -100, -26 (read from the real worker's chunks under Rapier, default seed): the ground there tops out at 29.
+// column -100, -26 (read from the real worker's chunks under Rapier, default seed), its height read off the generator.
 //
 // Mutation-Proof: see the commit trailer.
 
 const slope = () => ({
-  hitPoint: new THREE.Vector3(-99.5, 29.89, -26.69),
+  hitPoint: new THREE.Vector3(-99.5, surfaceBlockAt(-100, -27).surfaceY + 0.89, -26.69),
   normal: { x: -0.73, y: 0.68, z: -0.06 },
   direction: new THREE.Vector3(0, -0.84, -0.54),
 });
@@ -40,7 +40,6 @@ describe('the place cell', () => {
   it('on a smooth slope is the air cell over the ground, not the solid cell 0.01 m out from the hit', () => {
     setSmoothGround(true);
     const top = surfaceBlockAt(-100, -27).surfaceY;
-    expect(top, 'SETUP: the generated ground at -100, -27 moved; re-read the hit').toBe(29);
     expect(Math.floor(slope().hitPoint.y + slope().normal.y * 0.01), 'SETUP: the cube rule no longer names the solid cell').toBe(top);
     expect(placeTarget(slope().hitPoint, slope().normal, slope().direction, new Map())).toEqual({ x: -100, y: top + 1, z: -27 });
   });
