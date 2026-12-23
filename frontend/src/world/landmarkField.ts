@@ -15,11 +15,12 @@ import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import type { BiomeName } from './biomeTable.ts';
 import { GREAT_CELL } from './landmarkGrade.ts';
-import { landmarkKind, landmarkYaw, siteHash, placedLandmarks, type LandmarkKind } from './landmarkDesigns.ts';
+import { landmarkKind, landmarkYaw, siteHash, placedLandmarks, BONES_M, type LandmarkKind } from './landmarkDesigns.ts';
 
 export { GREAT_CELL };
 
 const CHUNK = 16;
+const LAIR = blightHeartSite();
 export const NEAR_REACH = 360;
 export const NEAR_FADE = 60;
 export const FAR_REACH = 2400;
@@ -76,7 +77,7 @@ export function landmarkStanding(site: Landmark): Standing {
     const great = isGreatLandmark(site);
     const { biome } = surfaceBlockAt(site.worldX, site.worldZ);
     const shrine = site.type === 0 ? null : shrineBeside(site);
-    const kind = landmarkKind(site, great, biome, !!shrine);
+    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M);
     s = { kind, biome, y: groundUnder(site.worldX, site.worldZ), yaw: kind === 'gate' && shrine ? Math.atan2(site.worldX - shrine.worldX, site.worldZ - shrine.worldZ) : landmarkYaw(site.worldX, site.worldZ, great ? siteHash(site.cx, site.cz, 53) : 0.5) };
     standing.set(key, s);
   }

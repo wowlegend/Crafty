@@ -133,6 +133,17 @@ describe('what stands there', () => {
     for (const s of sites.filter((q) => q.type === 0)) expect(LANDMARK_DESIGNS[landmarkStanding(s).kind].light, keyOf(s)).toBeGreaterThan(0);
   });
 
+  it('the statues stand where they belong: root in the woods, bones on the way to the dragon, and no kind of ruin is missing', () => {
+    const small = sites.filter((s) => s.type === 1 && !isGreatLandmark(s)), lair = blightHeartSite();
+    const kinds = new Set(small.map((s) => landmarkStanding(s).kind));
+    for (const kind of ['gate', 'head', 'king', 'owl', 'waypost', 'spirit', 'skull']) expect(kinds, kind).toContain(kind);
+    for (const s of small) {
+      const { kind, biome } = landmarkStanding(s);
+      if (kind === 'spirit') expect(['forest', 'jungle', 'swamp', 'taiga'], keyOf(s)).toContain(biome);
+      if (kind === 'skull') expect(Math.hypot(s.worldX - lair.x, s.worldZ - lair.z), keyOf(s)).toBeLessThan(620);
+    }
+  });
+
   it('level ground under each: none hangs off its hill or lies buried in it', () => {
     let checked = 0;
     for (const s of sites) {

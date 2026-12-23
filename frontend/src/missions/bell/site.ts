@@ -1,5 +1,8 @@
 import type { SitePlan } from '../types.ts';
 
+/** The fallen king's head beside the way down (world/landmarkDesigns.ts `king`), and the room its floor keeps. */
+export const FALLEN_KING = Object.freeze({ x: 11, z: -30, r: 14 });
+
 /** Where the Sunken Bell may stand. */
 export const BELL_SITE: SitePlan = {
   id: 'bell', salt: 0,
@@ -11,7 +14,7 @@ export const BELL_SITE: SitePlan = {
   bowl: { depth: 3, flat: 6, rim: 14 },
   seal: { x: -17.5, z: -3 },
   /** Round these local points no tree stands: the well's mouth. */
-  clear: [{ x: 0.5, z: -41.5, r: 6 }],
+  clear: [{ x: 0.5, z: -41.5, r: 6 }, FALLEN_KING],
   /** The rooms' floor lies this far under the land, and the sea's level must stay under it. */
   depth: 24,
   minY: 54, maxY: 66,
