@@ -295,20 +295,20 @@ const BARK = {
 
 /** Colours are sRGB as painted: deep in the crown, its body, and its young outer leaves. */
 const LEAF = {
-  oak: { deep: hex('#2F6E2A'), body: hex('#5F9E33'), tip: hex('#AFCB4A') },
-  oakWarm: { deep: hex('#3C6E2A'), body: hex('#78A434'), tip: hex('#C2D452') },
-  birch: { deep: hex('#4A8432'), body: hex('#86B83C'), tip: hex('#CBDD62') },
-  mapleGreen: { deep: hex('#3A7430'), body: hex('#7CAE36'), tip: hex('#C9D750') },
+  oak: { deep: hex('#24541D'), body: hex('#578D2A'), tip: hex('#AABB41') },
+  oakWarm: { deep: hex('#2F541D'), body: hex('#6E922B'), tip: hex('#BCC348') },
+  birch: { deep: hex('#396423'), body: hex('#7BA432'), tip: hex('#C5CC56') },
+  mapleGreen: { deep: hex('#2D5822'), body: hex('#729B2D'), tip: hex('#C3C646') },
   mapleGold: { deep: hex('#A06A26'), body: hex('#E0A332'), tip: hex('#FFD75E') },
   mapleRed: { deep: hex('#8A342A'), body: hex('#CC5534'), tip: hex('#F59A52') },
-  pine: { deep: hex('#1F5A45'), body: hex('#3B7F58'), tip: hex('#7FB072') },
-  snow: { deep: hex('#214F4C'), body: hex('#3C7566'), tip: hex('#7BA488') },
-  jungle: { deep: hex('#1F6236'), body: hex('#4B9A35'), tip: hex('#9CCB48') },
-  acacia: { deep: hex('#5B7430'), body: hex('#93A83E'), tip: hex('#CFD062') },
-  willow: { deep: hex('#4C7836'), body: hex('#8DB04A'), tip: hex('#CBDB72') },
-  palm: { deep: hex('#2F6E3A'), body: hex('#6BA83C'), tip: hex('#B8D458') },
-  sapling: { deep: hex('#458A34'), body: hex('#72A83A'), tip: hex('#B9D250') },
-  great: { deep: hex('#2C6A34'), body: hex('#5C9E38'), tip: hex('#B0D050') },
+  pine: { deep: hex('#184430'), body: hex('#367149'), tip: hex('#7BA264') },
+  snow: { deep: hex('#1A3C35'), body: hex('#376854'), tip: hex('#779777') },
+  jungle: { deep: hex('#184A26'), body: hex('#45892C'), tip: hex('#97BB3F') },
+  acacia: { deep: hex('#475822'), body: hex('#879633'), tip: hex('#C9C056') },
+  willow: { deep: hex('#3B5B26'), body: hex('#819D3D'), tip: hex('#C5CA64') },
+  palm: { deep: hex('#245429'), body: hex('#629632'), tip: hex('#B2C34D') },
+  sapling: { deep: hex('#356924'), body: hex('#699630'), tip: hex('#B3C246') },
+  great: { deep: hex('#225124'), body: hex('#548D2E'), tip: hex('#ABC046') },
   coral: { deep: hex('#EE7078'), body: hex('#FFA58E'), tip: hex('#FFE0C0') },
   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
 };
@@ -546,7 +546,9 @@ function conifer(level, v, snow) {
   const t = new Tree(level, 401 + v * 31, { ...BARK.pine, moss: snow ? 0.15 : 0.5 }), { r } = t;
   const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
   t.H = H;
-  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#EEF3FB'), SB = hex('#B9CBE8');
+  const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#DDE7F3'), SB = hex('#8FA8C9');
+  // Farther off the shelves of snow would run together in white stripes: they shrink and take on the needles' colour.
+  const lies = [0.66, 0.56, 0.46][level], dim = [0, 0.2, 0.42][level];
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
@@ -576,9 +578,9 @@ function conifer(level, v, snow) {
       });
       if (snow) {
         const up = 0.05 + 0.03 * l;
-        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, () => width * 0.74, {
+        t.strip(pts.map((p, q) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, () => width * lies, {
           layer: LAYER.snow, rows: 3, fold: 0.3, phase: ph, swing: 0.7, flutter: 0, through: 0.35, v0: r() * 0.1, v1: 0.9 + r() * 0.12,
-          colour: (u, s) => mix3(SB, S, s === 0 ? 1 : 0.55), ao: (p, u) => lerp(0.62, 1, u) * lerp(0.85, 1, k), normal: (p, u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
+          colour: (u, s) => mix3(mix3(SB, S, s === 0 ? 1 : 0.5), leaf.body, dim), ao: (p, u) => lerp(0.5, 1, u) * lerp(0.7, 1, k), normal: (p, u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
         });
       }
     }

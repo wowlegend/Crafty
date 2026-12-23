@@ -2,7 +2,7 @@
 // Chromium launch candidates, the real-GPU test, the per-shot validity verdict and the contact sheet. No browser and no
 // server here. Leading underscore: a helper, not a probe; it binds no port.
 
-import { LOOK_TIMES } from '../../src/render/colourScript.js';
+import { LOOK_TIMES } from '../../src/render/colourScript.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { DRAGON_POSES } from '../../src/render/lookbookSeam.js';
 
