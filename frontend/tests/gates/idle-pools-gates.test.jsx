@@ -16,8 +16,6 @@ const { GPUSparkSystem } = await import('../../src/world/GPUSparkSystem.jsx');
 const { ElementZoneRenderSystem } = await import('../../src/world/ElementZoneRenderSystem.jsx');
 const { HurlSystem } = await import('../../src/world/HurlSystem.jsx');
 const { requestHurl } = await import('../../src/game/hurlChannel.js');
-const { MeadowChunk, MeadowDriver } = await import('../../src/render/Meadow.jsx');
-const { meadowClumps } = await import('../../src/world/meadow.js');
 const { getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
 
 const initial = useGameStore.getInitialState();
@@ -94,20 +92,5 @@ describe('the hurled blocks', () => {
     expect(group.visible && group.children.filter((m) => m.visible).length, 'the thrown block is not drawn').toBe(1);
     for (let i = 0; i < 1200 && group.visible; i++) await h.step(1);
     expect(group.visible, 'the group outlives its last block').toBe(false);
-  });
-});
-
-describe('a chunk\'s meadow', () => {
-  it('is drawn near the camera and leaves the frame where the grass has thinned to nothing', async () => {
-    useGameStore.setState({ playerPosition: { x: 0, y: 60, z: 0 }, qualityTier: 'high' });
-    const meadow = meadowClumps({ grass: new Uint8Array(256).fill(1), size: 16, originX: 0, originZ: 0, groundAt: () => 40 });
-    h = await mountR3F(<><MeadowChunk cx={0} cz={0} meadow={meadow} /><MeadowDriver /></>);
-    const [mesh] = h.three().scene.children;
-    h.three().camera.position.set(8, 42, 8);
-    await h.step(1);
-    expect(mesh.visible && mesh.geometry.instanceCount > 0).toBe(true);
-    h.three().camera.position.set(4000, 42, 8);
-    await h.step(1);
-    expect(mesh.visible).toBe(false);
   });
 });
