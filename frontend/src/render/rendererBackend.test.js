@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ACESFilmicToneMapping, NeutralToneMapping } from 'three';
 
-const { isWebGPUSearch, isWebGLSearch, chooseWebGPU } = await import('./rendererBackend.js');
+const { isWebGPUSearch, isWebGLSearch, chooseWebGPU, chooseRenderer } = await import('./rendererBackend.js');
 const { configureCreatedRenderer } = await import('./createdRenderer.js');
 
 describe('the renderer flag', () => {
@@ -44,6 +44,25 @@ describe('the default renderer', () => {
     expect(isWebGLSearch('?lookbook=1&renderer=webgl')).toBe(true);
     expect(isWebGLSearch('?renderer=webglx')).toBe(false);
     expect(isWebGLSearch('?renderer=webgpu')).toBe(false);
+  });
+});
+
+describe('the renderer\'s code', () => {
+  const gpu = { requestAdapter: () => Promise.resolve({ info: { isFallbackAdapter: false } }) };
+
+  it('that does not arrive leaves the world to WebGL, not to the crash screen', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await chooseRenderer('', gpu, () => Promise.resolve({}))).toBe(true);
+    expect(await chooseRenderer('', gpu, () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')))).toBe(false);
+    expect(warned).toHaveBeenCalledOnce();
+    warned.mockRestore();
+  });
+
+  it('is not asked for where WebGL draws', async () => {
+    const load = vi.fn(() => Promise.resolve({}));
+    expect(await chooseRenderer('?renderer=webgl', gpu, load)).toBe(false);
+    expect(await chooseRenderer('', undefined, load)).toBe(false);
+    expect(load).not.toHaveBeenCalled();
   });
 });
 
