@@ -7,6 +7,7 @@ import { MeshToonMaterial } from 'three';
 import { extend } from '@react-three/fiber';
 import { getToonGradient, installRim, RIM } from './characterStyle';
 import { useWebGPUCanvas } from './webgpuCanvas.js';
+import { skyFrameRef } from './mood.js';
 
 class MobToonMaterialImpl extends MeshToonMaterial {
   constructor() {
@@ -26,7 +27,8 @@ export function setMobToonMaterialClass(Impl) {
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const mobToonMaterialClass = () => twin;
 
-export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, ...props }) {
+/** @param {{ color: import('three').ColorRepresentation, rimStrength?: number, rimColor?: import('three').ColorRepresentation, moonlit?: boolean, [prop: string]: any }} props */
+export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, moonlit = false, ...props }) {
   const Material = useWebGPUCanvas() ? 'mobToonTwinMaterialImpl' : 'mobToonMaterialImpl';
   return (
     <Material
@@ -38,6 +40,8 @@ export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, .
           // S2-B1-M7b: optional per-instance rim color (the beast wants an ELEMENT-colored edge glow on a
           // DARK ink body; mobs omit it and keep the default blue-white rim). uRimColor is per-instance.
           if (rimColor) self.userData.rim.uRimColor.value.set(rimColor);
+          // `moonlit`: the sky's own rim colour, live, for what stands in the world and says nothing with its edge.
+          else if (moonlit) self.userData.rim.uRimColor.value = skyFrameRef.current.rim;
         }
       }}
       {...props}

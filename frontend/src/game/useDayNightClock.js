@@ -5,6 +5,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { clockStep, shouldAdvanceClock } from './dayNight';
 import { isWorldFrozenNow } from './worldClock.js';
 import { inSession, leadsWorld } from '../net/role.js';
+import { GameMethods } from '../GameMethods';
 
 // useDayNightClock -- the React wiring that makes `gameTime` advance over real time
 // so the day/night cycle actually runs. GAME-LOOP ISOLATION (CRITICAL): this is a
@@ -35,6 +36,7 @@ export function useDayNightClock({ isWorldBuilt, isAlive } = {}) {
       // With friends in it the world goes on whatever the host is doing, and a guest's clock is the host's (net/worldSync.js).
       if (!leadsWorld()) return;
       if (!inSession() && !shouldAdvanceClock({ isWorldBuilt, active: getInput().active, isAlive, captureMode: isCaptureMode(), hidden })) return;
+      if (GameMethods.mission?.holdsDay()) return; // the day waits for whoever is inside a mission (missions/missions.js)
       if (isWorldFrozenNow()) return; // a hitstop holds the sky with the rest of the world
       const step = clockStep(useGameStore.getState(), seconds); // the dawn rush's 60 units after the captain falls (W3-A N6a)
       last = now;

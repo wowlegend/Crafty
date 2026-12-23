@@ -145,15 +145,16 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
     // per-frame one.
     const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built; the
-    // box draws until then, and stays if the load fails.
+    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built. Until then only
+    // its eyes are there in the dark; the box is for a load that failed.
     const [model, setModel] = useState(dragonModel);
     const [bodyReady, setBodyReady] = useState(() => !!model && shadersBuiltBefore(model.gltf));
     const markBodyReady = useCallback(() => setBodyReady(true), []);
+    const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (model) return undefined;
         let live = true;
-        loadDragonModel().then((m) => { if (live && m) setModel(m); });
+        loadDragonModel().then((m) => { if (!live) return; if (m) setModel(m); else setFailed(true); });
         return () => { live = false; };
     }, [model]);
 
@@ -678,18 +679,22 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 {model && (
                     <model.Body
                         gltf={model.gltf}
-                        outline={!!charOutline}
                         flashing={isFlashing}
                         edgeColor={edgeColor}
                         bossPhase={bossPhase}
-                        glowColor={BOSS_CONFIG.secondaryColor}
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}
                         holdRamp={HOLD_RAMP}
                         onReady={markBodyReady}
                     />
                 )}
-                {!bodyReady && (
+                {!bodyReady && !failed && [-0.3, 0.3].map((x) => (
+                    <mesh key={x} position={[x, 3.5, 3.1]}>
+                        <sphereGeometry args={[0.11, 10, 8]} />
+                        <meshBasicMaterial color={eyeColor} toneMapped={false} />
+                    </mesh>
+                ))}
+                {!bodyReady && failed && (
                     <>
                     {/* Torso */}
                     <mesh castShadow receiveShadow>

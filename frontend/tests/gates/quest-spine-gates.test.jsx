@@ -12,7 +12,8 @@ import { makeQuestSpine, OFFER_TAKE_MS } from '../../src/night/questSpineRun.js'
 import { SpineCard, SpineObjective } from '../../src/night/questSpineViews.jsx';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { QuestTracker } from '../../src/QuestSystem.jsx';
+import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
+import { setNetRole } from '../../src/net/role.js';
 
 /**
  * THE QUEST SPINE IN THE GAME (W3-B; plans/2026-10-28-crafty-brief-quest-spine.md). The Hearth's people tell the story
@@ -142,6 +143,34 @@ describe('the beats that stand on the world', () => {
   });
 });
 
+describe('in a friend\'s world', () => {
+  afterEach(() => setNetRole('solo'));
+  const visit = (index) => {
+    setNetRole('guest');
+    const saved = buildSaveData({ ...useGameStore.getInitialState(), litShrines: ['3_4'], gameWon: true, bossDefeated: true, bossTier: 1, questSpine: { index, accepted: false, done: false } }, { position: { x: 0, y: 20, z: 0 } });
+    act(() => useGameStore.getState().loadWorldData(saved));
+    expect(useGameStore.getState(), 'SETUP').toMatchObject({ bossDefeated: true, litShrines: ['3_4'] });
+    talkTo('guide');
+    clock += 2000;
+    talkTo('guide');
+  };
+
+  it('the dragon they slew before meets nothing; one slain together does', () => {
+    visit(5);
+    expect(record()).toEqual({ index: 5, accepted: true, done: false });
+    useGameStore.setState({ bossDefeated: false });
+    useGameStore.setState({ bossDefeated: true });
+    expect(record().done).toBe(true);
+  });
+
+  it('the shrine they lit before meets nothing; one lit together does', () => {
+    visit(3);
+    expect(record()).toEqual({ index: 3, accepted: true, done: false });
+    useGameStore.setState({ litShrines: ['3_4', '5_5'] });
+    expect(record().done).toBe(true);
+  });
+});
+
 describe('the save', () => {
   it('writes the record in questState.spine, autosaves on it, and a load brings it back made safe', () => {
     useGameStore.setState({ questSpine: { index: 2, accepted: true, done: false } });
@@ -158,14 +187,14 @@ describe('the save', () => {
 });
 
 describe('on screen', () => {
-  it('the card shows Pike\'s offer and the way to take it; the tracker leads with the beat', () => {
+  it('the card shows Pike\'s offer and the way to take it; the objective line leads with the beat', () => {
     useGameStore.setState({ spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
     talkTo('guide');
-    render(<><SpineCard /><QuestTracker quests={[]} /></>);
+    render(<><SpineCard /><ObjectiveLine quests={[]} /></>);
     const card = screen.getByTestId('spine-card');
     expect(card.textContent).toContain('Old Pike the Warden');
     expect(card.textContent).toContain('Cut one down');
     expect(card.textContent).toContain('Talk (G) again to take it on.');
-    expect(screen.getByTestId('spine-objective').textContent).toBe('The first horror · talk to Old Pike the Warden');
+    expect(screen.getByTestId('spine-objective').textContent).toBe('talk to Old Pike the Warden');
   });
 });

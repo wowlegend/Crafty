@@ -5,10 +5,11 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 let TOUCH = false;
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => TOUCH, isTouchUIMode: () => TOUCH }));
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useInputManager } from '../../src/InputManager.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { openTalents } from '../../src/ui/touchTray.js';
+import { panelWrites, applyPanelWrites } from '../../src/ui/panelGroups.js';
+import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
 import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.js';
@@ -32,7 +33,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 // useInputManager, the real TouchControls, the real world clock and the real express router: every surface (each
 // PANEL_FLAG, VICTORY, the lost-context panel, the two-tab conflict panel and the death screen) by the worst opener, a
 // bare store write that drops no gate, and by each real opener this harness can drive (the panel keys, G to a
-// villager, the touch tray rows, the locked Aspect sector). With the surface up:
+// villager, the bag, the Talk prompt, the locked Aspect sector). With the surface up:
 //   - no live verb: the wheel moves no hotbar slot, a spell key selects no spell, F routes to no verb;
 //   - the world holds (tickWorldClock, isWorldFrozen), except at a death, which is not a pause;
 //   - its control is reachable: on desktop the pointer is not locked (under a lock every click goes to the canvas); on
@@ -81,7 +82,10 @@ function removeLock() {
 }
 
 let im = null;
+let look = null; // mounts the prompt afresh, so it looks at once and not at its next fifth of a second
 function Game() {
+  const [looks, setLooks] = useState(0);
+  look = () => setLooks((n) => n + 1);
   const isAlive = useGameStore((s) => s.isAlive);
   const hook = useInputManager({}, { isAlive });
   const ref = useRef(hook);
@@ -89,8 +93,11 @@ function Game() {
   im = ref.current;
   if (!TOUCH) return null;
   return (
-    <TouchControls isWorldBuilt talentsOpen={hook.showSpellUpgrades} otherPanelOpen={hook.showAchievements}
-      onOpenTalents={() => openTalents(useGameStore.getState(), hook)} />
+    <>
+      <TouchControls isWorldBuilt talentsOpen={hook.showSpellUpgrades} otherPanelOpen={hook.showAchievements}
+        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), hook)} />
+      <ActPrompt key={looks} />
+    </>
   );
 }
 
@@ -176,11 +183,8 @@ const KEYS = [
 const pointerUp = (id) => act(() => { fireEvent.pointerUp(screen.getByTestId(id)); });
 const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
 const TOUCH_OPENERS = [
-  ...['character', 'build', 'journal'].map((row) => ({
-    surface: { character: 'showInventory', build: 'showBuildingTools', journal: 'showQuestLog' }[row],
-    opener: `tray ${row}`, open: () => { pointerUp('touch-panels'); click(`touch-tray-${row}`); },
-  })),
-  { surface: 'showTradingInterface', opener: 'tray talk to the merchant', open: () => { addVillager('merchant'); pointerUp('touch-panels'); click('touch-tray-talk'); } },
+  { surface: 'showInventory', opener: 'the bag', open: () => click('touch-bag') },
+  { surface: 'showTradingInterface', opener: 'the prompt beside the merchant', open: () => { addVillager('merchant'); act(() => { look(); }); click('act-prompt'); } },
   { surface: 'showSpellUpgrades', opener: 'a locked Aspect sector', open: () => { pointerUp('touch-aspects'); click('touch-aspect-roar'); } },
 ];
 
@@ -330,10 +334,9 @@ describe('Esc closes every panel (AUDIT:input:panel-stack-relock-still-live, AUD
   });
 });
 
-describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICTORY and the lost-context panel', () => {
-  // App hands MenuSystem the store slice selectHudState picks (store/hudState.js), and the overlay's predicate reads the
-  // covering surfaces from it: a surface the slice does not carry is invisible to the overlay, which then draws PAUSED
-  // over the surface's own control (Keep exploring, in CI's victory e2e). The real slice, the real MenuSystem.
+describe('the resume overlay, fed as App feeds MenuSystem, stands aside for every surface with a way back of its own', () => {
+  // The overlay reads the store itself. It read the slice App hands MenuSystem once, and each surface the slice missed got
+  // PAUSED drawn over its own control: Keep exploring, then the two-tab conflict's Reload, where Resume is refused.
   function Menu() {
     const gameState = useGameStore(useShallow(selectHudState));
     return (
@@ -344,16 +347,18 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for VICT
       </SoundProvider>
     );
   }
-  it('PAUSED shows with the pointer free in play, and not over VICTORY or the lost-context panel', () => {
+  it('PAUSED shows with the pointer free in play, and over none of them', () => {
     resetWorld();
+    useGameStore.setState({ isSpawnChunkLoaded: true });
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };
-    act(() => { useGameStore.setState({ victoryPending: true }); });
-    rows.victory = overlay();
-    act(() => { useGameStore.setState({ victoryPending: false, isWebGLContextLost: true }); });
-    rows.contextLoss = overlay();
-    act(() => { useGameStore.setState({ isWebGLContextLost: false }); });
-    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)').toEqual({ play: true, victory: false, contextLoss: false });
+    for (const [key, up, down] of [['victoryPending', true, false], ['isWebGLContextLost', true, false], ['slotConflict', { id: 'w' }, null], ['visitOver', true, false]]) {
+      act(() => { useGameStore.setState({ [key]: up }); });
+      rows[key] = overlay();
+      act(() => { useGameStore.setState({ [key]: down }); });
+    }
+    expect(rows, 'PAUSED over a surface with its own way back (play is the presence)')
+      .toEqual({ play: true, victoryPending: false, isWebGLContextLost: false, slotConflict: false, visitOver: false });
   });
 });

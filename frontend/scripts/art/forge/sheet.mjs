@@ -8,6 +8,7 @@
 // draws each file's small picture for the bag and the crates: slantwise, on nothing, 256 px (--px), <name>.webp.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { localChromium, llvmpipeChromium, softwareLaunch } from '../../visual/local-eyes.mjs';
@@ -22,16 +23,17 @@ const icons = opt('icons', '');
 const px = +opt('px', 256);
 const film = opt('film', '');
 const [out, ...files] = icons || film ? [icons || film, ...argv] : argv;
-const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
+const TYPES = { '.js': 'text/javascript', '.ts': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
 const page0 = `<!doctype html><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/","postprocessing":"/node_modules/postprocessing/build/index.js"}}</script>
 <script type="module">import { draw, film, icon } from '/scripts/art/forge/sheetPage.js'; Object.assign(window, { draw, film, icon }); window.ready = true;</script>`;
 const server = createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/') { res.setHeader('content-type', 'text/html'); res.end(page0); return; }
-  const f = p.startsWith('/file/') ? resolve(files[+p.slice(6)]) : join(app, p);
+  let f = p.startsWith('/file/') ? resolve(files[+p.slice(6)]) : join(app, p);
+  if (!existsSync(f) && f.endsWith('.js')) f = f.replace(/js$/, 'ts'); // './x.js' finds an x.ts, as it does in the game
   if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
   res.setHeader('content-type', TYPES[extname(f)] ?? 'application/octet-stream');
-  res.end(readFileSync(f));
+  res.end(f.endsWith('.ts') ? stripTypeScriptTypes(readFileSync(f, 'utf8')) : readFileSync(f));
 }).listen(0);
 const bin = localChromium();
 const lvp = llvmpipeChromium(bin);

@@ -4,7 +4,8 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
-import type { Flat, Triple } from '../types/place.ts';
+import type { EliteRank } from '../game/eliteRank.ts';
+import type { Flat, Point, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
 
@@ -40,8 +41,8 @@ interface Body extends Marks {
   isCompanion?: boolean;
 
   // How it looks
-  /** The rank of an elite (game/eliteRanks), or none. */
-  elite?: string | null;
+  /** The rank of an elite, or none. */
+  elite?: EliteRank | null;
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
@@ -60,6 +61,8 @@ interface Body extends Marks {
   staggerUntil?: number;
   /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
   gripped?: boolean;
+  /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
+  fought?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
@@ -91,6 +94,8 @@ interface Body extends Marks {
   natural?: boolean;
   siegeRole?: string;
   siegeWave?: number;
+  /** Of the siege, and after the players from the start: the rest go for the Hearth until struck. */
+  hunts?: boolean;
   /** The shrine whose relighting it is here to stop. */
   holdKey?: string;
   marchX?: number;
@@ -106,6 +111,8 @@ interface Body extends Marks {
   isStatic?: boolean;
   role?: string;
   npcName?: string;
+  /** The line that says its own name in the player's language (game/creatureName.ts). */
+  nameKey?: string;
   glyph?: string;
   facing?: number;
   homeX?: number;
@@ -129,12 +136,21 @@ interface Body extends Marks {
 
   // A mission's guardian
   mission?: string;
+  /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
+  missionBoss?: boolean;
+  missionSize?: number;
+  /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
+  missionReach?: number;
+  /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */
+  missionFloor?: number;
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;
+  /** Called back (missions/rematch.ts), for the how-manieth time. */
+  again?: number;
   stampAt?: number;
   warnAt?: number;
   waveAt?: number;
@@ -157,6 +173,10 @@ export interface Mob extends Body {
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
 export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 
+/** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
+export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
+export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
+
 export type LootDrop = {
   id: EntityId;
   isLootDrop: true;
@@ -169,11 +189,25 @@ export type LootDrop = {
   spawnTime: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
+  // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
+  crate?: boolean;
+  spin?: number;
+  /** Its age when it came down. */
+  landedAt?: number;
+  step?: DropStep;
+  landed?(drop: LootDrop, playerPos: Flat): void;
+  /** Puts it in the bag: by the player's own hand, or banked. */
+  taken?(drop: LootDrop, inHand: boolean): void;
 };
 
 export type XpOrb = {
   id: EntityId;
   isXPOrb: true;
+  /** It pays the purse, not the level (night/spoils.ts). */
+  coin?: boolean;
+  spin?: number;
   amount: number;
   position: Vector3;
   velocity: Vector3;
@@ -181,6 +215,8 @@ export type XpOrb = {
   spawnY?: number;
   age: number;
   magnetized?: boolean;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */

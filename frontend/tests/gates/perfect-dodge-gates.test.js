@@ -104,10 +104,10 @@ const posted = [];
 let onmessage;
 beforeAll(async () => {
   globalThis.self = { postMessage: (m) => posted.push(m), set onmessage(fn) { onmessage = fn; }, get onmessage() { return onmessage; } };
-  await import('../../src/workers/ai.worker.js');
+  await import('../../src/workers/ai.worker.ts');
 });
 
-describe('a staggered mob neither strikes nor advances — through the real ai.worker.js', () => {
+describe('a staggered mob neither strikes nor advances — through the real ai.worker.ts', () => {
   it('beside the player it strikes repeatedly unstaggered (presence), not once while staggered, and again after', () => {
     const z = {
       id: 'z1', passive: false, type: 'zombie', position: { x: 1.2, y: 50.5, z: 0 }, isAggro: true, isMoving: false,
