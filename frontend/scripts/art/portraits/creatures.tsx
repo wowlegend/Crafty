@@ -1,0 +1,37 @@
+// The Field Guide's portraits: every catchable creature in its own square of one sheet (npm run draw), over black and again over
+// white, so make.py can tell the picture from what is behind it. See make.py.
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { CREATURE_TYPES } from '/src/game/creatureIds.js';
+
+const COLS = 7, ROWS = 4, FOV = 6;
+
+export default async ({ THREE, scene, camera }) => {
+  scene.background = new THREE.Color(process.env.BEHIND || '#000000');
+  const key = new THREE.DirectionalLight('#fff1d6', 3.6), rim = new THREE.DirectionalLight('#cfe4ff', 1.6);
+  key.position.set(3, 5, 6); rim.position.set(-4, 3, -5);
+  scene.add(key, rim, new THREE.HemisphereLight('#dcecff', '#a89a84', 2.0));
+  camera.fov = FOV; camera.aspect = COLS / ROWS;
+  camera.position.set(0, 0, ROWS / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+  camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const [i, id] of CREATURE_TYPES.entries()) {
+    const { scene: body, animations } = await loader.loadAsync(`/src/render/models/creature-${id}.glb`);
+    const mixer = new THREE.AnimationMixer(body);
+    mixer.clipAction(animations.find((a) => a.name === 'idle')).play();
+    mixer.update(0.02);
+    const box = new THREE.Box3(), v = new THREE.Vector3(), turn = new THREE.Group(), cell = new THREE.Group();
+    turn.rotation.set(0.16, 0.6, 0);
+    turn.add(body); cell.add(turn); scene.add(cell); cell.updateMatrixWorld(true);
+    body.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      if (/-far$/.test(o.name)) { o.visible = false; return; }
+      o.frustumCulled = false; o.skeleton.update();
+      if (o.material.emissiveMap) o.material.emissiveIntensity = 1.2;
+      for (let k = 0; k < o.geometry.attributes.position.count; k += 5) box.expandByPoint(o.getVertexPosition(k, v).applyMatrix4(o.matrixWorld));
+    });
+    const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = 0.94 / Math.max(s.x, s.y);
+    cell.scale.setScalar(k);
+    cell.position.set((i % COLS) - (COLS - 1) / 2 - c.x * k, (ROWS - 1) / 2 - Math.floor(i / COLS) - c.y * k, -c.z * k);
+  }
+};
