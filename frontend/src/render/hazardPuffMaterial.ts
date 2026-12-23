@@ -76,8 +76,9 @@ const fragmentShader = /* glsl */ `
     } else if (what < 1.5) {
       float y = vAt.y * 0.5 + 0.5;
       float x = abs(vAt.x + (n - 0.5) * 1.1 * y);
-      float wide = 0.78 * pow(1.0 - y, 0.75) * smoothstep(-0.25, 0.12, y);
-      float heat = (1.0 - smoothstep(0.2, 1.0, x / max(wide, 0.001))) * (1.0 - y * 0.62) * (0.55 + 0.75 * n);
+      // Its foot is round and thins away: where grass stands before the ground a straight edge would show.
+      float wide = 0.78 * pow(1.0 - y, 0.75) * smoothstep(-0.08, 0.2, y);
+      float heat = (1.0 - smoothstep(0.2, 1.0, x / max(wide, 0.001))) * (1.0 - y * 0.62) * (0.55 + 0.75 * n) * smoothstep(0.0, 0.16, y);
       a = smoothstep(0.04, 0.34, heat);
       color = blaze(heat);
       cover = 0.5;

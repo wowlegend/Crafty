@@ -83,8 +83,8 @@ export function createHazardPuffNodeMaterial(): HazardMaterial<PuffUniforms> {
     }).ElseIf(kind.lessThan(1.5), () => {
       const y = vAt.y.mul(0.5).add(0.5);
       const x = abs(vAt.x.add(n.sub(0.5).mul(1.1).mul(y)));
-      const wide = pow(max(float(1).sub(y), 0), 0.75).mul(0.78).mul(smoothstep(-0.25, 0.12, y));
-      const heat = float(1).sub(smoothstep(0.2, 1, x.div(max(wide, 0.001)))).mul(float(1).sub(y.mul(0.62))).mul(n.mul(0.75).add(0.55)).toVar();
+      const wide = pow(max(float(1).sub(y), 0), 0.75).mul(0.78).mul(smoothstep(-0.08, 0.2, y));
+      const heat = float(1).sub(smoothstep(0.2, 1, x.div(max(wide, 0.001)))).mul(float(1).sub(y.mul(0.62))).mul(n.mul(0.75).add(0.55)).mul(smoothstep(0, 0.16, y)).toVar();
       a.assign(smoothstep(0.04, 0.34, heat));
       color.assign(blaze(heat));
       cover.assign(0.5);
