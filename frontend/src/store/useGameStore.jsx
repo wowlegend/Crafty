@@ -136,7 +136,8 @@ const writtenSince = (disk, known) => {
 const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
 const skyBoosts = { weather: 0, mission: 0 };
-export const useGameStore = create((set, get) => ({
+/** The store's fields and what may be done to them, as a page starts with them (types: store/gameState.ts). */
+export const firstState = (/** @type {import('./gameState.ts').GameStore['setState']} */ set, /** @type {() => import('./gameState.ts').GameState} */ get) => ({
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
@@ -638,6 +639,7 @@ export const useGameStore = create((set, get) => ({
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
     endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
@@ -1605,4 +1607,7 @@ export const useGameStore = create((set, get) => ({
         }
         return ok;
     }
-}));
+});
+
+/** @type {import('./gameState.ts').GameStore} */
+export const useGameStore = create(firstState);

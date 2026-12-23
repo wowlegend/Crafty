@@ -87,7 +87,7 @@ const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => 
 // was a dead no-op — the rendered base must be set HERE. Raised 0.8->0.95 to make the
 // intended glowier base real (matches the <Bloom intensity={0.95}> prop below).
 // BLOOM_BASE/PEAK moved with BloomSpikeDriver -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
-// per-frame scratch (_audioDir/_rayStart/_weatherDummy) hoisted -> src/render/_sceneScratch.js (v6 de-monolith A2.0).
+// per-frame scratch (_audioDir/_weatherDummy) hoisted -> src/render/_sceneScratch.js (v6 de-monolith A2.0).
 // BloomSpikeDriver extracted -> src/render/BloomSpikeDriver.jsx (v6 de-monolith A2.3).
 
 // S1-D-M3: THE MAGIC-HOUR COLOUR SCRIPT driver. Replaces the old STATIC global grade

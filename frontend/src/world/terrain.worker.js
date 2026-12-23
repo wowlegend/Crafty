@@ -892,8 +892,8 @@ function generateChunkData(cx, cz) {
     for (const [idx, type] of mods.entries()) {
       // A save from before a mission stood here may have dug or built where its walls are now: the walls win, or the room
       // would open onto the rock (nothing in play can make such an edit).
-      const kind = wardAt(noise2D, landAt, startX + (idx % CHUNK_SIZE), Math.floor(idx / (CHUNK_SIZE * CHUNK_SIZE)), startZ + (Math.floor(idx / CHUNK_SIZE) % CHUNK_SIZE))?.kind;
-      if (kind === 'stone') continue;
+      const ward = wardAt(noise2D, landAt, startX + (idx % CHUNK_SIZE), Math.floor(idx / (CHUNK_SIZE * CHUNK_SIZE)), startZ + (Math.floor(idx / CHUNK_SIZE) % CHUNK_SIZE));
+      if (ward === 'stone') continue;
       blocks[idx] = type;
       if (ground) clearGround(ground, idx);
     }
