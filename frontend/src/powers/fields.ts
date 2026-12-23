@@ -5,7 +5,7 @@ import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
-import { lightUp, nearest, world } from './deeds.ts';
+import { lightUp, nearest, ringsRound, TOUCH, world } from './deeds.ts';
 import type { Cast, Element, Tint } from './elements.ts';
 import { later, middle, show } from './stage.ts';
 import { heightOf } from './bodies.ts';
@@ -41,7 +41,7 @@ export interface Orb { el: Cast; rock?: boolean; since: number; touched: Map<Mob
 export const orbs: Orb[] = [];
 export const ORB_M = 2.3;
 
-export const mantle: { el: Cast | null; until: number; next: number; n: number } = { el: null, until: 0, next: 0, n: 1 };
+export const mantle: { el: Cast | null; until: number; next: number; n: number; /** When it may ring a bell again. */ rings: number } = { el: null, until: 0, next: 0, n: 1, rings: 0 };
 
 /** A likeness of the player: it stands, strikes or casts, and is gone. `act` is what it does with its body (fx/shades.tsx). */
 export interface Shade extends Point { id: number; act: 'stand' | 'strike' | 'cast' | 'leap'; yaw: number; from: number; until: number; el: Tint; to?: Point; end?: () => void; bait?: boolean }
@@ -120,6 +120,7 @@ export function stepFields(dt: number) {
     });
     if (mantle.el && now < mantle.until && now >= mantle.next) {
       mantle.next = now + 380;
+      if (now >= mantle.rings) { mantle.rings = now + 1500; ringsRound({ x: me.x, y: me.y - 0.9, z: me.z }, 2.6, 3, TOUCH); }
       for (const e of nearest(me, 2.7 + 0.3 * mantle.n, undefined, 3)) { world.hurt(e, world.blow('player') * 0.22, { el: mantle.el, by: 'player', quiet: true }); lightUp(e, mantle.el, 'player', 0.7); }
     }
     if (mantle.el && now >= mantle.until) mantle.el = null;
@@ -130,7 +131,12 @@ export function stepFields(dt: number) {
     if (now > d.until) { idols.splice(i, 1); show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8); continue; }
     if (now < d.next) continue;
     const e = nearest(d, 15, undefined, 7)[0];
-    if (!e) { d.next = now + 300; continue; }
+    if (!e) {
+      const near = ringsRound(d, 3.5, 4, TOUCH);
+      if (near) show('ring', d.el, d, 480, 3.5);
+      d.next = now + (near ? 1500 - 250 * d.n : 300);
+      continue;
+    }
     d.next = now + 1500 - 250 * d.n;
     QUICK[d.el](0.5 + 0.1 * d.n, e, { x: d.x, y: d.y + 1.9, z: d.z });
   }

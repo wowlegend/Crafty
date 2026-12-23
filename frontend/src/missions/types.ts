@@ -1,5 +1,6 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
+import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
 import type { Quaternion, Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
@@ -93,8 +94,8 @@ export interface MissionRun {
   goal?(): Line | null;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
-  /** A spell reached `p`. True when something of the mission stopped it. */
-  struckBySpell?(p: Point): boolean;
+  /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
+  struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;
   /** The player swung. True when the blow landed on the mission. */
@@ -174,6 +175,16 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   mend: Mend;
   /** The great ring at the Hearth, and the ways between mended places. */
   ring: HomeRing;
+  /** What the statues between the missions hold. */
+  secrets: Secrets;
+  /** This player cast a spell of `el` from `at` along `dir`. */
+  cast: Secrets['cast'];
+  /** How fast the air rises at a point, m/s, where something of the missions breathes. */
+  air: Secrets['air'];
+  /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
+  tell: Secrets['tales']['talk'];
+  /** Where the village story under way leads. */
+  tale: Secrets['tales']['leads'];
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;

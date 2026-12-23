@@ -11,7 +11,7 @@ import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { playerBlow } from '../utils/combat.js';
+import { mindOf, playerBlow } from '../utils/combat.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
@@ -76,6 +76,7 @@ export const world: World = {
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;
+    if (h.el && h.by === 'player') damage *= mindOf(useGameStore.getState());
     const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || ((h.force ?? 1) < 3 && !e.crusted) ? tick : blow, false); // a crust answers any blow
     if (hurt && !h.quiet) lands(h.by);
     if (!hurt || e.dyingUntil && !h.from) return;
@@ -143,12 +144,11 @@ export function nearDragon(at: Point, r: number) {
 /** The dragon, when its body comes within `r` of a place: it takes the wound and holds nothing yet. */
 export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   if (!nearDragon(at, r)) return false;
-  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage), KIND[el], 'player', false);
+  GameMethods.damageMob?.(BOSS_TARGET_ID, Math.round(damage * (el === 'steel' || el === 'dust' ? 1 : mindOf(useGameStore.getState()))), KIND[el], 'player', false);
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
-/** A mission's own thing at that place, a bell, a mirror, the giant's crystal: it takes the spell as a blow, so ask once for each. */
-export const rings = (at: Point) => !!GameMethods.mission?.struckBySpell?.(v3(at));
+export { rings, ringsRound, TOUCH } from '../game/spellRings.ts';
 
 const _at = new THREE.Vector3();
 /** How far along `way` from `a` the first place is, in half metres and no further than `far`, of which `is` holds; or null. */

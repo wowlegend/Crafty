@@ -32,19 +32,13 @@ export const EXPRESS_VERBS: Readonly<Partial<Record<string, ExpressVerb>>> = {
   KeyT: 'melee',
 };
 
-/** What each express verb becomes while a voidhand block is held: the attack click's HURL and the cast click's SLAM. */
-export const HELD_RESKIN = { melee: 'hurl', cast: 'slam' } as const satisfies Record<ExpressVerb, string>;
-
 /** PURE. Which express verb, if any, this key fires right now. `ctx` is the store's state; `active` is getInput().active. */
-export function routeExpressVerb(code: string, ctx: (Partial<GameState> & { active?: boolean }) | null | undefined, active = ctx?.active): ExpressVerb | 'hurl' | 'slam' | null {
+export function routeExpressVerb(code: string, ctx: (Partial<GameState> & { active?: boolean }) | null | undefined, active = ctx?.active): ExpressVerb | null {
   const verb = EXPRESS_VERBS[code];
   if (!verb) return null;
   // Input not live (inactive, dead, or a surface over the game) means no verb at all — NOT a verb the caller is
   // trusted to discard. Returning the verb here and gating at the call site is how a second call site ends up
   // forgetting to gate.
   if (!ctx || !isInputLive(ctx, active)) return null;
-  // A held voidhand block re-skins the express keys as it does the clicks (verbRouter's `held`): the melee key hurls
-  // it and the cast key slams it, so neither swings a sword or casts through a full hand.
-  if (ctx.voidhandHeld) return HELD_RESKIN[verb];
   return verb;
 }

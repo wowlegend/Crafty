@@ -24,8 +24,8 @@ describe('far trees are the generator\'s trees', () => {
     const { noise2D } = makeWorldNoise(SEED);
     let same = 0, only = 0, missing = 0;
     const kinds = new Set();
-    // Home valley, a jungle, a taiga border, a snowfield, a wild forest, a swamp.
-    for (const [x0, z0] of [[1, -4], [-60, 24], [-20, -45], [40, -10], [-90, 60], [70, 90]]) {
+    // Home valley, a jungle, the taiga under the snow, a snowfield, a wild forest, the wood by home.
+    for (const [x0, z0] of [[1, -4], [-60, 24], [12, 14], [40, -10], [-90, 60], [3, 3]]) {
       for (let cx = x0; cx < x0 + 3; cx++) {
         for (let cz = z0; cz < z0 + 3; cz++) {
           const real = new Map();

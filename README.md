@@ -133,7 +133,7 @@ strangers and no open chat.
 |  | <kbd>V</kbd> | Look from behind the hero, or through their eyes |
 |  | <kbd>T</kbd> | Melee (hold: heavy) |
 |  | <kbd>Mouse wheel</kbd> | Cycle block |
-| **Aspects** | <kbd>1</kbd> to <kbd>4</kbd> | Fire, frost, storm, void (hold: the great one) |
+| **Elements** | <kbd>1</kbd> to <kbd>4</kbd> | Fire, frost, storm, void (hold: the great one) |
 |  | <kbd>F</kbd> | Throw the last element again |
 |  | <kbd>R</kbd> | With a full fire: wake the Heart |
 |  | <kbd>X</kbd> | Bind a weak monster, or fuse two bound |

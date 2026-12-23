@@ -40,8 +40,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -55,7 +53,7 @@ const { reticleState, readReticle, setReticle } = await import('../../src/input/
 const { isPointInCone } = await import('../../src/combat/cone.js');
 const { Crosshair, RETICLE_LOOK } = await import('../../src/ui/Crosshair.jsx');
 
-const ctxOf = (o) => ({ held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,
+const ctxOf = (o) => ({ meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,
   chestTargeted: false, chestHasItems: false, forcePlace: false, ...o });
 const VERB_OF = { strike: 'attack', mine: 'mine', open: 'interact' };
 const RETICLE_STATES = ['none', 'strike', 'mine', 'open'];
@@ -69,8 +67,6 @@ describe('reticleState: the router\'s left-click verb, with a whiff drawn as not
     ['a chest that holds things', ctxOf({ terrainDist: 3, chestTargeted: true, chestHasItems: true }), 'open'],
     ['an empty chest (a left click takes it)', ctxOf({ terrainDist: 3, chestTargeted: true }), 'mine'],
     ['nothing at all (the router\'s whiff)', ctxOf({}), 'none'],
-    ['a held block and nothing aimed at (a hurl into the air)', ctxOf({ held: true, terrainDist: 3 }), 'none'],
-    ['a held block and a mob aimed at (a hurl at it)', ctxOf({ held: true, aimedMobDist: 8, terrainDist: 3 }), 'strike'],
   ];
   for (const [name, ctx, want] of CASES) {
     it(`${name}: ${want}`, () => {

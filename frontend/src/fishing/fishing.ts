@@ -74,7 +74,7 @@ function clear(eye: Point, to: Point) {
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
-const hands = (s: GameState) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !riding() && !travelPose.mode && travelPose.line === 0;
+const hands = (s: GameState) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !riding() && !travelPose.mode && travelPose.line === 0;
 const free = (s: GameState) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
