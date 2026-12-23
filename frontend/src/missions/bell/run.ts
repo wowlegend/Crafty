@@ -114,8 +114,8 @@ export function makeBell(deps: MissionDeps<Game>) {
     s.playSpatialSound?.('greatBell', [p.x + (c.x - p.x) * k, p.y - 6, p.z + (c.z - p.z) * k], 0.8, 60);
   };
 
-  /** Whether this browser's player is down in the rooms. */
-  const inHall = (m: Point = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
+  /** Whether a player at `m`, this browser's own when none is given, is down in the rooms. */
+  const inHall = (m: Point = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8 && inRooms(p); };
 
   function happened(event: 'seen' | 'power' | 'tolled' | 'warden' | 'done') {
     if (event === 'seen') card('mission.bell.card.seen');
@@ -396,7 +396,7 @@ export function makeBell(deps: MissionDeps<Game>) {
         guarded = false;
         return;
       }
-      const inside = all.filter((p) => p.alive && near(p, 60)).map((p) => local(p.x, p.y, p.z)).filter((p) => p.h < LAND_H - 6 && p.z < -8 && inRooms(p));
+      const inside = all.filter((p) => p.alive && inHall(p)).map((p) => local(p.x, p.y, p.z));
       if (inside.length && !r.seen) ask('seen');
       if (r.tide > 0 && !r.tolled) guarded = false;
       const dry = face === null || face < 0.4;
