@@ -74,6 +74,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   let hollow = false, here = 1;
   let gripped = -1, struckAt = -Infinity;
   let asked = -1, holder = -1; // the slam this browser's pup went for, and may hold
+  let framedAt = -Infinity, unseen = false; // this page draws nothing: its player is left alone, as a friend who is away is
 
   const fight = (): Fight | null => getState().giantFight ?? null;
   /** The leader's clock, as near as this browser knows it. */
@@ -349,7 +350,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     for (const p of players()) {
       if (!near(p, NEAR_M)) continue;
       n++;
-      if (!p.alive || p.away) { if (!p.alive) dead++; continue; }
+      if (!p.alive || p.away || (p.self && unseen)) { if (!p.alive) dead++; continue; }
       const f = feetOf(p), q = onBody(f), { r } = shellAt(q.x, q.z), on = r < 27.6 && q.y > shellTop(q.x, q.z) - 1.3;
       const was = pace.get(p.id), dt = was ? (t - was.t) / 1000 : 0;
       if (!was) pace.set(p.id, { x: f.x, z: f.z, t, vx: 0, vz: 0 });
@@ -474,6 +475,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     const down = !!f && clawDown(f, s) && s > BEAT.slam.hit + 0.12;
     phys?.write(rig, at(), { arms: [down && f.arm === 0, down && f.arm === 1], legs: pose.sunk < 0.02, crystal: f ? f.crystal : record().open ? 4 : record().broken, crowned: pose.crown > 0.5 });
     if (!f) { begun = -1; asked = holder = -1; petErrand.at = null; spits.length = 0; if (phys && near(me(), 34)) swallowed(mine(), true); return; }
+    if (unseen) { direct(); return; }
     if (f.held && f.act === 'slam' && gripped !== f.n) { gripped = f.n; grip(f); }
     if (f.n !== begun) { begun = f.n; beats = beatsOf(f); beat = 0; while (beat < beats.length && s - beats[beat]![0] > 0.8) beat++; }
     while (beat < beats.length && s >= beats[beat]![0]) beats[beat++]![1]();
@@ -481,6 +483,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     flySpits(mine(), now());
     direct();
   }
+  const frame = (dt: number) => { framedAt = now(); unseen = false; step(dt); };
 
   /** How hard a swing of this player's lands, in light blows of a plain sword: a better blade counts, a little. */
   const might = (heavy: boolean) => { const s = getState(), base = Number(getWeaponBaseDamage(s.equipment?.weapon as never, s.weaponTemper as never)) || 8; return (heavy ? HEAVY : 1) * Math.min(2, Math.max(0.7, Math.sqrt(base / 20))); };
@@ -545,7 +548,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     /** The scene's: the bodies, in this physics world. Answers the way to take them out. */
     attach(world: World, rapier: Parameters<typeof makeColliders>[1]) {
-      phys = makeColliders(world, rapier, step);
+      phys = makeColliders(world, rapier, frame);
       physics = world;
       placed = false;
       step(0);
@@ -555,7 +558,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     attached: () => phys !== null,
     colliders: () => phys,
     /** A frame with nothing of it in the physics: only its picture, from afar. */
-    step,
+    step: frame,
     onWin(cb: (() => void) | null) { onWin = cb; },
 
     goal(): Line | null {
@@ -631,11 +634,11 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       if (winAt && onWin && now() > winAt) { winAt = 0; onWin(); }
       if (!leadsWorld()) return;
       if (!record().seen && !mapped() && players().some((p) => p.alive && near(p, 95))) ask('seen');
-      // The leader is somewhere else and a friend fights it: its scene is not up here, and it is directed all the same.
-      if (fight() && !phys) step(0.25);
+      // The leader is somewhere else, or behind another tab, and a friend fights it: nothing draws it here, and it is directed all the same.
+      if (fight() && now() - framedAt > 600) { unseen = phys !== null; step(0.25); }
     },
     reset() {
-      placed = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0;
+      placed = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
       kit.reset();

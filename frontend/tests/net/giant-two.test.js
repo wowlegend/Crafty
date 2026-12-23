@@ -1,6 +1,7 @@
 // The giant with two in the world (tests/_support/twoPlayers.js): fought by a friend while the host is at home, and side by side.
 // Who climbs it is stood where they would have climbed to; the climb itself is tests/missions/giant-climb.test.jsx's.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { twoPlayers } from '../_support/twoPlayers.js';
 
 const w = {};
@@ -81,6 +82,26 @@ describe('the giant with two in the world', () => {
     giant(friend).use();
     await w.seconds(1);
     expect(fight(host)?.crystal).toBe(1);
+  });
+
+  it('it fights on for a friend while the host, beside it, has another tab in front', async () => {
+    const { host, friend } = w;
+    await play(friend, [], 0);
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -30, z: 0 }), { stepCarriers } = await host.page.load('/src/game/movingGround.ts');
+    w.undo.push(giant(host).attach(world, RAPIER), () => host.show());
+    let t = 0;
+    const drawn = () => { if (!host.page.hidden) { stepCarriers((t += 1), 1 / 30); world.step(); } }; // the scene's, whose frames a hidden page has none of
+    await w.seconds(8, drawn);
+    host.go({ x: giant(host).middle().x + 40, z: giant(host).middle().z });
+    host.hide();
+    const { n } = fight(host), broken = record(host).broken ?? 0;
+    for (let i = 0; i < 80 && (record(host).broken ?? 0) < broken + 2; i++) { strikeAt(friend); await w.seconds(0.5, drawn); }
+    expect(record(host).broken, `it stood in ${JSON.stringify(fight(host))}`).toBe(broken + 2);
+    expect(fight(host).n - n, 'acts it began with nobody looking at the host\'s').toBeGreaterThan(4);
+    host.show();
+    await w.seconds(2, drawn);
+    expect(fight(friend).n).toBe(fight(host).n);
   });
 
   it('the last spade of sand on the map\'s X wakes it, for whoever digs; till then there is no chest', async () => {
