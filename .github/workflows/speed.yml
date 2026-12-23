@@ -42,6 +42,9 @@ on:
     inputs:
       what: { description: 'speed or session', type: choice, options: [speed, session], default: speed }
       accept: { description: 'take this commit as the last good one, whatever it measures', type: boolean, default: false }
+      find: { description: 'two commits, <good>..<slow>: which landing between them made one scene slower', type: string, default: '' }
+      scene: { description: 'the scene to find it by', type: string, default: walk }
+      tier: { description: 'and the picture quality', type: string, default: med }
 
 permissions:
   contents: read
@@ -77,7 +80,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - run: node scripts/perf/speed.mjs ${{ inputs.accept && '--accept' || '' }} ${{ contains(github.event.head_commit.message, '[speed self]') && '--self' || '' }}
+      - if: inputs.find
+        run: node scripts/perf/speed.mjs --find "$FIND" --scenes "$SCENE" --tiers "$TIER"
+        env: { FIND: '${{ inputs.find }}', SCENE: '${{ inputs.scene }}', TIER: '${{ inputs.tier }}', GH_TOKEN: '${{ github.token }}' }
+      - if: ${{ !inputs.find }}
+        run: node scripts/perf/speed.mjs ${{ inputs.accept && '--accept' || '' }} ${{ contains(github.event.head_commit.message, '[speed self]') && '--self' || '' }}
         env:
           GH_TOKEN: ${{ github.token }}
 
