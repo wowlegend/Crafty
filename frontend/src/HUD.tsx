@@ -19,7 +19,7 @@ import { Crosshair } from './ui/Crosshair.tsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
 import { useHush } from './ui/useHush.ts';
 import { Coin } from './ui/primitives/index.ts';
-import type { Quest } from './ui/QuestLog.tsx';
+import type { Quest } from './QuestSystem.tsx';
 import { useT } from './i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './ui/DamageDirection.tsx';
 import LowHealthVignette from './ui/LowHealthVignette.tsx';

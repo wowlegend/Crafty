@@ -2,6 +2,7 @@
 // one door to them, GameMethods.mission, which the Player loop, the spells, the talk verb and the compass ask. Every
 // answer is a plain read or a request; what a mission's world has is in the store's `missions`, a record per mission.
 import type { GameState } from '../store/gameState.ts';
+import type { BagKey } from '../data/items.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { makeShapesAhead } from './pieces.tsx';
 import { GameMethods } from '../GameMethods';
@@ -150,7 +151,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       const kept = new Map(s.chests);
       for (const [key, chest] of s.chests) {
         if (!takenByMission(...cell(key))) continue;
-        for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
+        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory?.(item, n);
         kept.delete(key);
       }
       if (kept.size !== s.chests.size) setState({ chests: kept });

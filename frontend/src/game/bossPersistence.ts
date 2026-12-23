@@ -45,6 +45,9 @@ export function phaseForHealth(health: number, maxHealth: number): number {
   return 0;
 }
 
+/** The encounter a save loads as. `called`: its stone called the dragon back (missions/rematch.ts). */
+interface Loaded { active: boolean; health: number; defeated: boolean; phase: number; tier: number; killNight: number; called?: boolean }
+
 /** What the store holds of the encounter. */
 interface Encounter { bossActive?: boolean; bossHealth?: number; bossDefeated?: boolean; bossTier?: number; bossKillNight?: number; nightCount?: number; dragonCalled?: boolean }
 
@@ -76,7 +79,7 @@ export function serializeBossState({ bossActive, bossHealth, bossDefeated, bossT
  * trusted — a won game can hold a live RETURN fight, but only one its return was due for, at the save's own `nightCount`
  * and `level` — and every fight is sized from its tier's max health.
  */
-export function hydrateBossState(read: unknown, { maxHealth, gameWon = false, nightCount = 0, level }: { maxHealth?: number; gameWon?: boolean; nightCount?: number; level?: number } = {}) {
+export function hydrateBossState(read: unknown, { maxHealth, gameWon = false, nightCount = 0, level }: { maxHealth?: number; gameWon?: boolean; nightCount?: number; level?: number } = {}): Loaded {
   const saved = !!read && typeof read === 'object' ? read as { readonly [field: string]: unknown } : null;
   const tiered = !!saved && typeof saved.tier === 'number' && Number.isFinite(saved.tier);
   let tier = tiered ? nat(saved.tier, 0) : (gameWon || saved?.defeated ? 1 : 0);

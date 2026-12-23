@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { getItemRarity } from '../data/items.js';
 import type { LootDrop, XpOrb } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
+import type { Tint } from '../GameMethods.ts';
 import { rarityBeam } from '../game/lootJuice.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { worldDelta } from '../game/worldClock.ts';
@@ -130,7 +131,7 @@ export const LootDropRender = React.memo(({ entity }: { entity: LootDrop }) => {
   );
 });
 
-export const LootPopRender = <Id,>({ position, color, id, onComplete }: { position: Triple; color: string; id: Id; onComplete: (id: Id) => void }) => {
+export const LootPopRender = <Id,>({ position, color, id, onComplete }: { position: Triple; color: Tint; id: Id; onComplete: (id: Id) => void }) => {
   const meshRef = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
   const startTime = useRef<number>(null);
 
