@@ -29,7 +29,8 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  blind(on) { blind = on; },
+  // The page is not painted either, though it is laid out and takes a press where it always did.
+  blind(on) { blind = on; document.documentElement.style.opacity = on ? '0' : ''; },
   async play(name) {
     const leg = LEGS.find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);
