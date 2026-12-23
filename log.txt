@@ -1,0 +1,13 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   first fight (27 s played in 11 s) {"weapon":"Bramble Blade"} {"steps":820,"swings":21,"casts":6,"dodges":5,"roars":1,"jumps":1,"metres":129}
+ok   first errand (64 s played in 1 s) {"level":3,"coins":64,"at":"11","left":16} {"steps":125,"jumps":1,"metres":11}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Bramble Blade"} {"steps":297,"metres":56}
+  ... works, 45 s: 3058 steps, {"at":[22.5,54.6,-7.5],"health":"225/225","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 49 s) {"tree":"oak","chops":1,"wood":3,"dug":14,"built":5,"broken":4} {"steps":653,"metres":27}
+::warning title=A known fault (keys)::156s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   powers (1351 s played in 34 s) {"casts":4,"lit":1,"blows":1,"grown":1,"greats":1,"burst":1} {"steps":4567,"casts":4,"jumps":1,"metres":28}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+ok   watchtower (34 s played in 11 s) {"metres":28,"steps":148,"health":265} {"steps":1017,"swings":37,"dodges":8,"roars":2,"jumps":13,"metres":186}
+
+robot (keys): 7 of 7 legs, 25 min of play in 1.9 min
