@@ -79,8 +79,10 @@ async function main() {
       if (tryGit('push', '--quiet', 'origin', `${token}:${mine}/${k}`) === null) { await sleep(300); continue; }
       console.log(`piece ${k + 1} of ${work.length}: ${work[k].join(' ')}`);
       const report = `${OUT}/${k}/results.json`;
+      // Two failed tests say that a spec is broken; hud-at-rest failed nine the same way, in ten minutes.
+      const enough = work[k].length === 1 ? ['--max-failures=2'] : [];
       const code = await new Promise((done) => {
-        spawn('npx', ['playwright', 'test', ...work[k].map((f) => `tests/e2e/${f}`), '--grep-invert=@local-only', '--retries=1', '--workers=1', '--pass-with-no-tests', '--reporter=list,json', `--output=test-results/${k}`],
+        spawn('npx', ['playwright', 'test', ...work[k].map((f) => `tests/e2e/${f}`), '--grep-invert=@local-only', '--retries=1', '--workers=1', '--pass-with-no-tests', ...enough, '--reporter=list,json', `--output=test-results/${k}`],
           { stdio: 'inherit', env: { ...process.env, E2E_SERVED: '1', PLAYWRIGHT_JSON_OUTPUT_NAME: report } }).on('close', done);
       });
       if (code !== 0) bad++;
