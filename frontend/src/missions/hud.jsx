@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { missionRuns } from './live.js';
+import { RiftFlash } from './rift/hud.tsx';
 
 const CARD_MS = 9000;
 
@@ -17,13 +18,16 @@ export function MissionCard() {
     }, CARD_MS);
     return () => clearTimeout(id);
   }, [shown]);
-  if (!shown) return null;
+  if (!shown) return <RiftFlash />;
   return (
-    <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
-      {shown.over && <small>{t(shown.over)}</small>}
-      <h3>{t(shown.title ?? shown.id)}</h3>
-      <p>{t(shown.text ?? `${shown.id}.text`)}</p>
-    </div>
+    <>
+      <RiftFlash />
+      <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
+        {shown.over && <small>{t(shown.over)}</small>}
+        <h3>{t(shown.title ?? shown.id, shown.vars)}</h3>
+        <p>{t(shown.text ?? `${shown.id}.text`, shown.vars)}</p>
+      </div>
+    </>
   );
 }
 

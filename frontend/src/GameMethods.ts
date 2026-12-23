@@ -61,6 +61,8 @@ interface Methods {
 
   // missions/missions.js
   mission: MissionDoor;
+  /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
+  blowLanded(mob: Mob): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts

@@ -1325,7 +1325,7 @@ export const Player = ({ isWorldBuilt }) => {
         }
       }
       useGameStore.getState().setTargetEntity(_aimed
-        ? { id: _aimed.id, type: _aimed.type, name: _aimed.npcName || _aimed.type, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: !!_aimed.elite }
+        ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: !!_aimed.elite }
         : null);
       // The crosshair's state (input/reticle.js): what a left click would do from this aim, by the click's own builder.
       const _rs = useGameStore.getState();
@@ -1846,12 +1846,14 @@ export const Player = ({ isWorldBuilt }) => {
         {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
             end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <group ref={handsRef} visible={!inForm}>
-            <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
-          </group>
+          <>
+            <group ref={handsRef} visible={!inForm}>
+              <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+            </group>
+            <TravelSlot part="view" />
+            <FishingSlot part="View" />
+          </>
         )}
-        <TravelSlot part="view" />
-        <FishingSlot part="View" />
       </ViewmodelLayer>
     </group>
   );

@@ -8,6 +8,7 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
@@ -523,6 +524,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // the current dial back in, is worse: the ON transition destructively wrote 0 into that very field,
     // so an ON/OFF cycle would latch at 0 forever. There was no slot to restore FROM. Now there is.
     juiceIntensityChoice: 1,
+    // Reduced motion in effect, and the player's own say on it in Settings: null follows the device, and only a say is
+    // saved. It is a switch beside the dial, never read off the dial's 0.
+    reducedMotion: false,
+    reducedMotionChoice: null,
     // FRAME CAP (render/FrameCap.jsx; plan 2026-09-23-crafty-perf-heat-ipad, Task 4). 60 = at most 60 frames a second,
     // on any display; 0 = unlimited (the display's own rate — 120 on a ProMotion laptop, twice the GPU work). The
     // default is 60: Kevin measured an M3 Max's fans at full speed on the uncapped loop. Persisted (settingsPersist).
@@ -535,14 +540,20 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
-    setJuiceIntensity: (v) => set(() => {
+    // Moving the dial under Reduced Motion is asking for the feedback back, so the switch goes off.
+    setJuiceIntensity: (v) => set((st) => {
       const next = Math.max(0, Math.min(1, v));
-      return { juiceIntensityChoice: next, juiceIntensity: next };
+      return { juiceIntensityChoice: next, juiceIntensity: next, ...(st.reducedMotion ? { reducedMotion: false, reducedMotionChoice: false } : null) };
     }),
-    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
-    applyReducedMotion: (prefersReduced) => set((st) => ({
-      juiceIntensity: motionIntensity(prefersReduced, st.juiceIntensityChoice ?? 1),
+    /** The switch in Settings: ON silences the feedback, OFF brings back the strength the player had chosen. */
+    setReducedMotion: (on) => set((st) => ({
+      reducedMotion: on, reducedMotionChoice: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice),
     })),
+    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
+    applyReducedMotion: (prefersReduced) => set((st) => {
+      const on = prefersReduced || st.reducedMotionChoice === true;
+      return { reducedMotion: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice ?? 1) };
+    }),
 
     // SOTA M3 #3 audio settings: SFX master volume 0..1 (drives the WebAudio master-bus input gain via a
     // SoundManager effect). musicVolume + masterMuted land in S3b. Default 1 (full).
@@ -677,6 +688,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     callStone: null,
     dragonCalled: false,
     missionViews: null,
+    riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
     ship: null,
@@ -1273,6 +1285,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }, 200);
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
+        // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+        if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
         set({ playerHealth: newHealth });
         emit(EVENTS.playerHurt, key, amount);
         
@@ -1476,7 +1490,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null, missionShot: null,
+                missionCard: null, missionShot: null, riftPowers: null,
                 callStone: null,
                 dragonCalled: boss.called === true,
                 chests,

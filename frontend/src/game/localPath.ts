@@ -205,6 +205,13 @@ export function mobGridsAt(x: number, z: number, feet: number, floorAt: FloorAt,
   return { heightGrid, sightGrid: sightGridAt(heightGrid, x, z, topAt) };
 }
 
+/** The floors as `e` may walk them: one that keeps to a height of its own (the Ember Rift's) takes a drop for a wall, unless it was thrown. */
+export function floorsFor(e: Mob, floorAt: FloorAt): FloorAt {
+  const low = (e.missionFloor ?? NaN) - 3;
+  if (!Number.isFinite(low) || e.slide) return floorAt;
+  return (...at) => { const y = floorAt(...at); return y !== null && y < low ? Infinity : y; };
+}
+
 /** Is the mob still on the column of its last footing — or has it none yet (a first snap)? */
 function onOwnColumn(e: Mob) {
   return e.footX === undefined || e.footZ === undefined

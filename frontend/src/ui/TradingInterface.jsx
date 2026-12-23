@@ -12,6 +12,7 @@ import './crates/armsStrings.js';
 import { Counter } from './menu/Counter.jsx';
 import { Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.js';
+import { entityName } from '../game/creatureName.ts';
 import { ItemIcon } from './panels/itemUi';
 
 /** What the merchant sells. The coins come from surviving nights; what they buy is drunk from the bag. */
@@ -65,9 +66,10 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   };
   const drops = sellable(s);
   const arms = spares(s);
+  const name = villager ? entityName(t, villager) : t('trade.title');
 
   return (
-    <Counter label={villager?.npcName || t('trade.title')} testId="trade-panel" icon="coins" title={villager?.npcName || t('trade.title')} who={t('trade.who')}
+    <Counter label={name} testId="trade-panel" icon="coins" title={name} who={t('trade.who')}
       coins={s.coins} coinsTestId="trade-coins" said={said} saidTestId="trade-message" onClose={onClose} className="counter-even">
       <section className="menu-col">
         <Heading>{t('trade.wares')}</Heading>

@@ -3,8 +3,16 @@
 // what a player reads is `item.<key>` (ui/menu/names.js).
 import { ITEMS } from '../data/items.js';
 import { BLOCK_TYPES } from '../world/Blocks.js';
+import { GIANT_PREFIX } from '../game/weapons.ts';
 
+const WEAPON_ZH = {
+  'Militia Sword': '民兵剑', 'Twin Knives': '双生匕首', 'Hunting Spear': '猎矛', 'Wood Axe': '伐木斧',
+  'Bramble Blade': '荆棘之刃', "Watchman's Pike": '守望者长枪', "Mason's Maul": '石匠大锤', Reaver: '掠夺者',
+  Emberbrand: '余烬之剑', 'Galewing Knives': '风翼匕首', Tidepiercer: '破潮矛', Gravecleaver: '裂墓巨剑',
+  Stormcaller: '唤雷剑', Sunsplitter: '裂日巨剑', Worldbreaker: '碎界巨锤', Everfrost: '永霜',
+};
 const ITEM_ZH = {
+  ...WEAPON_ZH, ...Object.fromEntries(Object.entries(WEAPON_ZH).map(([name, zh]) => [GIANT_PREFIX + name, `巨型${zh}`])), 'Weapon Crate': '武器箱',
   Bone: '骨头', Leather: '皮革', 'Iron Nugget': '铁粒', Emerald: '绿宝石', Arrow: '箭', 'Spider Eye': '蜘蛛眼', String: '丝线', 'Ender Pearl': '虚空珍珠',
   'Health Potion': '生命药水', 'Mana Potion': '魔力药水', Diamond: '钻石', 'Golden Crown': '黄金王冠', 'Star Fragment': '星辰碎片', sword: '木剑',
   'Wooden Shield': '木盾', 'Stone Sword': '石剑', 'Leather Helmet': '皮盔', 'Leather Chestplate': '皮甲', 'Leather Boots': '皮靴',
@@ -15,9 +23,9 @@ const ITEM_ZH = {
 };
 const BLOCK_ZH = {
   grass: '草方块', dirt: '泥土', stone: '石头', wood: '橡木', birch_wood: '桦木', leaves: '树叶', glass: '玻璃', water: '水', lava: '熔岩', diamond: '钻石矿', gold: '金矿',
-  iron: '铁矿', coal: '煤矿', sand: '沙子', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼',
+  iron: '铁矿', coal: '煤矿', sand: '沙子', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼', tidestone: '潮石', crackstone: '硬壳石',
 };
-// A name the zh table lacks reads in English there, as it would have; tests/i18n/menu-strings.test.js names any.
+// A name the zh table lacks reads in English there, as it would have; src/i18n/menuStrings.test.js names any.
 const enItems = Object.fromEntries([...Object.values(ITEMS).map((d) => [`item.${d.name}`, d.name === 'sword' ? 'Wooden Sword' : d.name]), ...Object.entries(BLOCK_TYPES).map(([k, d]) => [`item.${k}`, d.name])]);
 const zhItems = Object.fromEntries(Object.keys(enItems).map((k) => [k, ITEM_ZH[k.slice(5)] ?? BLOCK_ZH[k.slice(5)] ?? enItems[k]]));
 
