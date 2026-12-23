@@ -66,6 +66,7 @@ import { loadMissionsSurely } from './missions/missionLoader.js';
 import { loadShipSurely } from './ship/loader.ts';
 import { loadFishingSurely } from './fishing/fishingLoader.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
+import { robotEyes } from './robotEyes.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -85,6 +86,7 @@ function boot(installSeam) {
     // four advertised entry surfaces. `import.meta.env.DEV` is statically false in prod, so this is
     // tree-shaken out of the shipped bundle.
     if (import.meta.env.DEV) window.GameMethods = GameMethods;
+    window.__craftyEyes = robotEyes;
     installSeam?.();
   }
 

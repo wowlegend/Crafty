@@ -5,7 +5,7 @@ export const WORDS: Words = {
   en: {
     'compass.tower': 'UPSIDE-DOWN TOWER {m}m',
     'mission.tower.title': 'The Upside-Down Tower',
-    'mission.tower.heard': 'A tower stands on its head, its garden hanging in the sky. Follow UPSIDE-DOWN TOWER on the compass.',
+    'mission.tower.heard': 'A tower stands on its head, its garden hanging in the sky. Follow the scroll on the compass.',
     'mission.tower.go.find': 'walk into the tower that stands on its head',
     'mission.tower.go.turn': 'the floor is over your head. Strike the great hourglass',
     'mission.tower.go.drop': 'now up is up. Drop through the hole in the floor',
