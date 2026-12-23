@@ -10,7 +10,7 @@
 // Re-measured under the W2-T7 enlarged continent (seed 12345): the footprint[-7..7] base grade is
 // min 45 / max 53 / avg 49 — so 51 caps ~1.5 above the average and ~2 BELOW the footprint max: a
 // gently-raised pad flush with the land, still well above the water fill (y<=28) so it never floods.
-import { HUB_BUILDINGS } from './hubLayout.ts';
+import { HOME_RING, HUB_BUILDINGS } from './hubLayout.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
 
@@ -69,7 +69,7 @@ export function outpostDistance(x: number, z: number) {
   if (Math.abs(x) > OUTPOST_REACH || Math.abs(z) > OUTPOST_REACH) return Infinity;
   let d = hearthDistance(x, z);
   for (const b of HUB_BUILDINGS) d = Math.min(d, squareDistance(x, z, b.pos[0], b.pos[1], HUB_PAD));
-  return d;
+  return Math.min(d, Math.max(0, Math.hypot(x - HOME_RING.x, z - HOME_RING.z) - HOME_RING.level));
 }
 
 /** Within this many metres of the pad no tree grows: the Hearth's ground is open, and a trunk there walls a marcher. */
@@ -146,7 +146,7 @@ export const HUB_PAD = 3;
 
 // Past this on either axis no flat stone of the outpost is within HEARTH_BLEND: computeHeight reads every column of the
 // world, and all but the home valley's skip the five squares.
-const OUTPOST_REACH = Math.max(HEARTH_RADIUS, ...HUB_BUILDINGS.map((b) => Math.max(Math.abs(b.pos[0]), Math.abs(b.pos[1])) + HUB_PAD)) + HEARTH_BLEND;
+const OUTPOST_REACH = Math.max(HEARTH_RADIUS, HOME_RING.level - HOME_RING.z, ...HUB_BUILDINGS.map((b) => Math.max(Math.abs(b.pos[0]), Math.abs(b.pos[1])) + HUB_PAD)) + HEARTH_BLEND;
 
 // Flatten a small terrace under EACH frontier-outpost building (world/hubLayout.ts HUB_BUILDINGS) to
 // HEARTH_Y — same fill/cap/clear as stampHomeAnchor. Per-building patches (NOT one big disc) keep the

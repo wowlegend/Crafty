@@ -9,6 +9,8 @@ import type { Mob } from '../ecs/entity.ts';
 
 /** The blows a body may have, in the order it throws them. */
 const BLOWS = ['swipeR', 'swipeL', 'swipeR', 'slam'] as const;
+/** How far a blow may carry the body from the place the world holds for it, m: a leap of three metres would land behind its prey. */
+const LUNGE_M = 0.9;
 
 export interface Recorded {
   body: BodyMotion; root: Object3D; blows: string[]; thrown: number;
@@ -54,12 +56,16 @@ export function stepRecorded(me: Recorded, entity: Mob | null, dt: number, mps: 
   }
   if (body.clip && body.done && !me.dead) body.play(null, { blend: 240 });
   body.step(dt, mps);
-  // The world holds its place while it swings: the body goes ahead on its own feet and comes back as it recovers.
-  const on = body.clip?.live && body.ms <= body.clip.live[1] + 60 ? stepAt(body.clip, body.ms) : 0;
-  me.ahead = on || me.ahead * Math.exp(-dt * 5);
+  me.ahead = me.dead ? stepAt(body.clip!, body.ms) : lunge(body) || me.ahead * Math.exp(-dt * 5);
   if (Math.abs(me.ahead) < 1e-3) me.ahead = 0;
   me.root.position.z = me.ahead;
   return me.dead;
+}
+
+/** The world holds its place while it swings: the body goes ahead on its own feet, and comes back as it recovers. */
+function lunge({ clip, ms }: BodyMotion): number {
+  if (!clip?.live || ms > clip.live[1] + 60) return 0;
+  return stepAt(clip, ms) * Math.min(1, LUNGE_M / Math.max(0.01, stepAt(clip, clip.live[1])));
 }
 
 /** Throw the next blow as a windup starts, so that its edge goes live as the windup runs out. */

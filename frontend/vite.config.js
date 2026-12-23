@@ -84,7 +84,6 @@ export function preloadScene() {
         transformIndexHtml: {
             order: 'post',
             handler(html, ctx) {
-                if (!ctx.path.endsWith('/index.html')) return html; // the e2e build's probe page
                 const bundle = ctx.bundle ?? {};
                 const chunkOf = (module) => {
                     const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(module));
@@ -141,8 +140,9 @@ const isNodeAddon = (id) => {
   return NODE_ADDONS.get(id);
 };
 // three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
-// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
-const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
+// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen. The models' unpacker starts WebAssembly as its
+// module runs, so it stays out too (render/modelDecoder.ts).
+const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
 const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
@@ -239,7 +239,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
-            ...(mode === 'e2e' ? { input: ['index.html', 'tests/e2e/_fog-probe.html'] } : {}),
             // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
             // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
             // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but

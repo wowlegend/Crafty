@@ -15,7 +15,7 @@ import { TIERS } from '../../src/render/quality.js';
  * render-target reallocations. These drive the pure governor on a FAKE CLOCK: hysteresis, its doubling, the per-tier
  * ban, and the two inputs the governor must ignore (a paced-down canvas) or not move (render distance on touch).
  * BLIND SPOT: that GameScene routes PerformanceMonitor through these functions is the e2e's
- * (tests/e2e/tier-governor.spec.js) plus the wiring assertion in perf-config-gates.
+ * (tests/e2e/quality-tiers.spec.js) plus the wiring assertion in perf-config-gates.
  *
  * WHY A GLOBAL SETTLE AND NOT A PER-TIER BAN: the first version of this gate drove a per-tier ban through the
  * oscillation case below and it went RED — once a block expired, the governor probed back up and failed again, two

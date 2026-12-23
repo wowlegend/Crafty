@@ -4,7 +4,7 @@ import { loadedTrees } from '../../world/loadedTrees.js';
 import { TREE_KIND } from '../../world/treeKinds.js';
 import { makeMend, MEND } from './mend.ts';
 
-vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
+vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
 const at = vi.hoisted(() => ({ x: 900, y: 60, z: 900 }));
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => at }));
 
@@ -19,7 +19,7 @@ function world(missions: object, mobs: object[] = []) {
 }
 const treeKind = () => loadedTrees.chunks.get('mend:bell')?.[3];
 const run = (mend: ReturnType<typeof world>, ms: number) => { for (const end = clock + ms; clock < end; clock += 250) mend.tick(); };
-const stand = (mend: ReturnType<typeof world>, off: number) => { const [p] = mend.places(); at.x = p.x + off; at.z = p.z; return p; };
+const stand = (mend: ReturnType<typeof world>, off: number) => { const [p] = mend.places(); at.x = p.x + off; at.y = p.y; at.z = p.z; return p; };
 
 beforeEach(() => { clock = 5000; gone = []; loadedTrees.delete('mend:bell'); });
 
@@ -33,7 +33,10 @@ it('waits for someone to see it, then mends once and stays mended', () => {
   const mend = world({ bell: { done: true } });
   stand(mend, 300); run(mend, 3000);
   expect(mend.age('bell')).toBe(-1);
-  stand(mend, 10); run(mend, 1000);
+  // Not from a hall far under it, where a treasure can lie.
+  stand(mend, 10); at.y -= 50; run(mend, 3000);
+  expect(mend.age('bell')).toBe(-1);
+  at.y += 50; run(mend, 1000);
   expect(state.missions.mend.bell).toBe(true);
   expect(mend.age('bell')).toBeLessThan(1000);
   run(mend, MEND.over);

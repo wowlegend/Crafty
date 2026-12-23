@@ -191,7 +191,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         mesh.visible = true;
     };
 
-    // DEV: what the e2e reads of the fight (tests/e2e/dragon-fight.spec.js): the record, where the dragon is, the decal a
+    // DEV: what a spec reads of the fight (tests/e2e/coop.spec.js): the record, where the dragon is, the decal a
     // windup shows, the fireballs in flight and where the last ones burst. Registered while the dragon is mounted.
     const burstsRef = useRef({ count: 0, log: [] });
     useEffect(() => {
@@ -212,37 +212,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
             };
         });
-        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs, or a
-        // move named in `allow`, which keeps the cooldown it has.
-        registerTestHook('pinDragon', ({ pinned = true, calm = false, allow = [] } = {}) => {
-            bossCombat.pinned = pinned;
-            // `allow: ['swoop']` starts the sky's programme at its swoop.
-            if (calm) { bossCombat.nextAt = allow.length ? worldNow() + 1500 : Infinity; if (allow.includes('swoop')) bossCombat.step = 2; for (const k of Object.keys(DRAGON_MOVES)) if (!allow.includes(k)) bossCombat.cooldowns[k] = Infinity; }
-        });
-        // Stagger it for `ms` world ms from now, as a perfect dodge would, without the press: a case that reads what the
-        // stagger does to the flight needs it longer than a loaded runner's frame.
-        registerTestHook('plantDragonStagger', (ms) => {
-            bossCombat.staggerUntil = worldNow() + ms;
-            return bossCombat.staggerUntil - worldNow();
-        });
-        // Wind up `move` due `dueMs` world ms from now through the machine's own windUp (no cooldown charged), aimed at
-        // the player's feet or at `at` ([x, z] on the player's level): its until, its aim and its decal.
-        registerTestHook('plantDragonMove', (move, dueMs, { at } = {}) => {
-            const m = DRAGON_MOVES[move];
-            if (!m) throw new TypeError(`plantDragonMove: no move ${JSON.stringify(move)}`);
-            const c = camera.position;
-            const aim = { x: at ? at[0] : c.x, y: c.y - PLAYER_EYE_M, z: at ? at[1] : c.z };
-            const until = worldNow() + dueMs;
-            const ev = windUp(move, bossCombat, aim, until, worldNow());
-            showDecal(decalFor(ev, bossCombat.position), until, m.windupMs);
-            return until - worldNow();
-        });
-        return () => {
-            registerTestHook('readDragon', () => null);
-            registerTestHook('pinDragon', () => null);
-            registerTestHook('plantDragonStagger', () => null);
-            registerTestHook('plantDragonMove', () => null);
-        };
+        return () => registerTestHook('readDragon', () => null);
     }, []);
 
     // High-performance bullet references to bypass React overhead

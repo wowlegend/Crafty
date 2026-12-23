@@ -9,7 +9,7 @@ import type { Bank } from './voicePick.ts';
  * A take from the sample it starts at. Every take was baked to start on its onset, but an MP3 decoder may put up to about
  * 50 ms of silence in front (Safari ignores the encoder's delay), and a hit that late reads as lag.
  */
-export function trimLead(ctx: BaseAudioContext, buffer: AudioBuffer, floor = 0.003) {
+export function trimLead(ctx: Pick<BaseAudioContext, 'createBuffer'>, buffer: AudioBuffer, floor = 0.003) {
   const x = buffer.getChannelData(0);
   let i = 0;
   while (i < x.length && Math.abs(x[i]) < floor) i++;

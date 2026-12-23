@@ -202,9 +202,11 @@ interface Filled {
   riftPowers: RiftPowers | null;
   /** Three powers stand before the player: the hands are out of the way. */
   riftChoosing: boolean;
+  /** The place the player is on their way to between mended places (missions/mend/ring.ts), its name and since when. */
+  journey: { to: string; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; open(state: GameState): boolean } | null;
+  missionViews: { Card: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;

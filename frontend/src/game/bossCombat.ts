@@ -167,7 +167,7 @@ export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = wor
 
 /** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
  *  iron sword wins in about a minute and a half. */
-export const BOSS_HIDE = 7.7;
+export const BOSS_HIDE = 17;
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
 export const STRAIN_SHARE = 0.07;

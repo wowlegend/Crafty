@@ -19,6 +19,9 @@ describe('which music plays', () => {
 
   it('counts only what hunts the player, close by', () => {
     const at = (x, over) => ({ health: 5, isAggro: true, position: { x, z: 0 }, ...over });
+    expect(countHunters([at(3), at(4), at(5), at(6)], 0, 0)).toBe(3);
+    expect(countHunters([at(3), at(4, { missionBoss: true })], 0, 0)).toBe(4);
+    expect(musicScene({ fightSize: 4, isDay: true }).track).toBe('boss');
     expect(countHunters([at(3), at(60), at(3, { isAggro: false }), at(3, { health: 0 }), at(3, { passive: true })], 0, 0)).toBe(1);
   });
 

@@ -4,7 +4,7 @@
 //
 // The mending waits for someone to see it: a mission can end far from its place (the pup's does, at the Hearth), and a
 // world from before this has missions already done. Which are mended is the world's: the missions' records' `mend`.
-import { act, leadsWorld, onAct } from '../../net/role.ts';
+import { act, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
 import { climateNoise } from '../../world/climate.js';
 import { columnSurface } from '../../world/columnSurface.js';
@@ -16,6 +16,7 @@ import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
 import { film } from '../shot.ts';
+import { stepHeight } from './shards.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
 export const STONE = Object.freeze({ r: 2.35, deep: 0.62, ends: Object.freeze([4.1, 3.35, 2.6]), rise: 0.27 });
@@ -25,7 +26,7 @@ export const TREE = Object.freeze({ x: 4.9, z: -2.6 });
  *  `full`; the tree comes into leaf at `leaf`. */
 export const MEND = Object.freeze({ lift: 1500, join: 1350, gold: 2300, full: 4100, leaf: 3900, over: 6200 });
 /** How near a player must be for it to begin, metres; and how far off the stones are drawn. */
-const SEE_M = 48;
+const SEE_M = 48, LEVEL_M = 14;
 
 export interface Place { id: string; x: number; y: number; z: number; yaw: number }
 
@@ -33,6 +34,11 @@ const ground = (x: number, z: number) => columnSurface(climateNoise(), x, z).gro
 
 /** How far the light of a mending reaches: no monster stays in it. */
 const LIGHT_M = 26;
+
+/** What waits in the light of a mending is gone from it. The leader's to call. */
+export function clearRound(p: Flat, mobs: MissionDeps<GameState>['mobs'], remove: MissionDeps<GameState>['remove']) {
+  for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+}
 
 export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, runs: () => readonly MissionRun[]) {
   let known: { site: unknown; place: Place }[] = [];
@@ -65,34 +71,56 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
   /** How far the mending of `id` has come, ms: below 0 while it is broken, Infinity once it is long done. */
   const age = (id: string) => (began[id] != null ? now() - began[id] : record()[id] === true ? Infinity : -1);
 
-  const begin = (p: Place) => {
-    began[p.id] = now();
-    if (leadsWorld()) for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+  /** Whether the player is by the stone, and not in a hall far under it. */
+  const by = (p: Place, within: number) => Math.hypot(me().x - p.x, me().z - p.z) < within && Math.abs(me().y - p.y) < LEVEL_M;
+
+  const show = (p: Place) => {
     const top = STONE.ends.length * STONE.rise, mid = top + STONE.r;
+    // Never from inside a hillside.
+    const eye = (x: number, h: number, z: number) => { const e = world(p, x, h, z); return { ...e, y: Math.max(e.y, ground(e.x, e.z) + 1.5) }; };
     film([
-      { from: world(p, -4.6, 1.3, 6.6), to: world(p, -2.2, 1.7, 7), look: world(p, 0, 1.2, 0), lookTo: world(p, 0, mid - 0.2, 0), ms: 3100 },
-      { from: world(p, 1.4, 1.6, 7.4), to: world(p, 0.4, 2.6, 10.4), look: world(p, 0.6, mid, 0), lookTo: world(p, 1.8, mid + 0.7, 0), ms: MEND.over - 3100, title: 'mend.done' },
+      { from: eye(-4.6, 1.3, 6.6), to: eye(-2.2, 1.7, 7), look: world(p, 0, 1.2, 0), lookTo: world(p, 0, mid - 0.2, 0), ms: 3100 },
+      { from: eye(1.4, 1.6, 7.4), to: eye(0.4, 2.6, 10.4), look: world(p, 0.6, mid, 0), lookTo: world(p, 1.8, mid + 0.7, 0), ms: MEND.over - 3100, title: 'mend.done' },
     ]);
     getState().playSpatialSound?.('stoneRoll', [p.x, p.y + 1, p.z], 0.7, 70);
   };
 
   onAct('missions.mend', (args) => {
     const id = args?.id;
-    if (typeof id === 'string' && done(id) && record()[id] !== true) setState({ missions: { ...getState().missions, mend: { ...record(), [id]: true } } });
+    if (typeof id !== 'string' || !done(id) || record()[id] === true) return;
+    setState({ missions: { ...getState().missions, mend: { ...record(), [id]: true } } });
+    const p = places().find((k) => k.id === id);
+    if (p) clearRound(p, mobs, remove);
   });
 
   return {
     places, age,
+    /** What a monster stands on or is stopped by here (missions.ts stepsAt): asked for every column a crowd looks at. */
+    stepsAt(x: number, z: number) {
+      for (const { place: p } of known) {
+        const dx = x - p.x, dz = z - p.z, r = Math.hypot(dx, dz);
+        if (r > STONE.ends[0]) continue;
+        const lx = Math.cos(p.yaw) * dx - Math.sin(p.yaw) * dz, lz = Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz;
+        return Math.abs(lz) < 0.7 && Math.abs(lx) < 2 ? Infinity : p.y + stepHeight(r, STONE.ends, STONE.rise);
+      }
+      return null;
+    },
+    /** Where someone who comes to a stone from far off stands, and which way they look, or null for one this world is without. */
+    front(id: string) {
+      const p = places().find((k) => k.id === id);
+      if (!p) return null;
+      const { x, z } = world(p, -1.5, 0, 9), to = world(p, 1, 0, 0);
+      return { x, y: ground(x, z) + 1.2, z, yaw: Math.atan2(x - to.x, z - to.z) };
+    },
     /** Four times a second. */
     tick() {
-      const all = places(), p = me();
+      const all = places();
       for (const at of all) {
-        const near = Math.hypot(p.x - at.x, p.z - at.z) < SEE_M;
-        if (!done(at.id) || record()[at.id] === true || !near || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
+        if (!done(at.id) || record()[at.id] === true || !by(at, SEE_M) || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
         // A breath after whatever came before: the treasure, or the walk up to it.
         ready[at.id] ??= now();
         if (now() - ready[at.id] < 700) continue;
-        if (began[at.id] == null) begin(at);
+        if (began[at.id] == null) { began[at.id] = now(); show(at); }
         act('missions.mend', { id: at.id });
       }
       const told = all.map((a) => `${a.id}${done(a.id) ? 1 : 0}${age(a.id) > MEND.leaf ? 1 : 0}${a.x}`).join();
@@ -107,7 +135,11 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
     /** The record moved: a friend's screen shows the mending that the leader's began. */
     changed(before: Record<string, unknown> | undefined) {
       const was = (before?.mend ?? {}) as Record<string, unknown>;
-      for (const at of known.map((k) => k.place)) if (record()[at.id] === true && was[at.id] !== true && began[at.id] == null && Math.hypot(me().x - at.x, me().z - at.z) < SEE_M) begin(at);
+      for (const { place: at } of known) {
+        if (record()[at.id] !== true || was[at.id] === true || began[at.id] != null) continue;
+        began[at.id] = now();
+        if (by(at, SEE_M) && !getState().missionShot && getState().isAlive !== false) show(at);
+      }
     },
     reset() {
       for (const k of known) loadedTrees.delete(`mend:${k.place.id}`);

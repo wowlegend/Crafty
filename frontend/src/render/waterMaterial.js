@@ -3,9 +3,10 @@ import {
   Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
   smoothstep, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
-  getScreenPosition, screenUV, screenCoordinate, viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise, packNormalToRGB,
+  getScreenPosition, screenUV, screenCoordinate, interleavedGradientNoise, packNormalToRGB,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { colourBehind, depthBehind } from './behindNodes.ts';
 import {
   water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
 } from './waterNodes.js';
@@ -29,7 +30,7 @@ const DEEP = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#46592F')];
 const FOAM = lin('#F4FAFA');
 const SAND = lin('#D9C08C');
 
-const depthAt = (uv) => perspectiveDepthToViewZ(viewportDepthTexture(uv).r, cameraNear, cameraFar).negate();
+const depthAt = (uv) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
 /** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
 const mirrored = (steps) => Fn(([from, dir, reach]) => {
@@ -55,7 +56,7 @@ const mirrored = (steps) => Fn(([from, dir, reach]) => {
         }
         const uv = getScreenPosition(from.add(dir.mul(b)), cameraProjectionMatrix).toVar();
         const edge = smoothstep(0, 0.12, uv.x).mul(smoothstep(0, 0.12, float(1).sub(uv.x))).mul(smoothstep(0, 0.08, uv.y));
-        hit.assign(vec4(viewportSharedTexture(uv, 0).rgb, edge));
+        hit.assign(vec4(colourBehind(uv).rgb, edge));
         Break();
       });
       last.assign(t);
@@ -65,8 +66,8 @@ const mirrored = (steps) => Fn(([from, dir, reach]) => {
     // Nothing in the way: the sky itself, clouds and all, where the picture holds it.
     const uv = getScreenPosition(from.add(dir.mul(2600)), cameraProjectionMatrix).toVar();
     const inside = smoothstep(0, 0.15, uv.x).mul(smoothstep(0, 0.15, float(1).sub(uv.x))).mul(smoothstep(0, 0.12, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
-    const open = stepNode(0.99999, viewportDepthTexture(onScreen(uv)).r);
-    hit.assign(vec4(viewportSharedTexture(onScreen(uv), 0).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02))));
+    const open = stepNode(0.99999, depthBehind(onScreen(uv)).r);
+    hit.assign(vec4(colourBehind(onScreen(uv)).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02))));
   });
   return hit;
 });
@@ -149,12 +150,12 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
 
     // THE BED. Bent by the ripples, never by something standing nearer than the water.
     const surfZ = positionView.z.negate().toVar();
-    const d0 = viewportDepthTexture(screenUV).r.toVar();
+    const d0 = depthBehind(screenUV).r.toVar();
     const z0 = perspectiveDepthToViewZ(d0, cameraNear, cameraFar).negate().toVar();
     const nv = cameraViewMatrix.mul(vec4(slope.x.negate(), 0, slope.y.negate(), 0)).xy;
     const bend = nv.mul(vec2(1, -1)).mul(min(z0.sub(surfZ), 2.2)).mul(0.5).div(max(surfZ, 1)).toVar();
     const uvB = onScreen(screenUV.add(bend)).toVar();
-    const dB = viewportDepthTexture(uvB).r.toVar();
+    const dB = depthBehind(uvB).r.toVar();
     const zB = perspectiveDepthToViewZ(dB, cameraNear, cameraFar).negate();
     If(zB.lessThan(surfZ), () => { uvB.assign(screenUV); dB.assign(d0); });
     const bed = cameraWorldMatrix.mul(vec4(getViewPosition(uvB, dB, cameraProjectionMatrixInverse), 1)).xyz.toVar();
@@ -178,7 +179,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
     const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
     const sand = SAND.mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
-    const real = viewportSharedTexture(uvB, 0).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
+    const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
     const ground = mix(real, sand, standIn).toVar();
     // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.
     const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
@@ -258,7 +259,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
     // should: where the map says dry, that land shows.
     const edge = mix(smoothstep(0, 0.035, touch), smoothstep(-0.3, 0.5, shape.x), far);
-    lit.assign(mix(viewportSharedTexture(screenUV, 0).rgb, lit, edge));
+    lit.assign(mix(colourBehind(screenUV).rgb, lit, edge));
 
     // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
     return vec4(gradable(mix(lit, water.skyHorizon, smoothstep(900, 2700, dist))), 1);
