@@ -45,7 +45,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
 
   try {
     // The host opens their world from the title and starts to play. Their world has something built in it.
-    await bootDev(host, { path: '/?coop' });
+    await bootDev(host);
     await host.getByTestId('title-friends').click();
     await shot(host, '1-friends-panel');
     await host.getByTestId('coop-open').click();
@@ -145,7 +145,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       const { me } = await import(players);
       const p = me();
       net.swing({ x: p.x, y: p.y - 0.6, z: p.z }, { x: 0, y: 0, z: -1 }, 4.5, 1.6, 'heavy');
-    }, ['/src/net/role.js', '/src/net/players.js']);
+    }, ['/src/net/role.ts', '/src/net/players.ts']);
     await expect.poll(() => store(guest, (s) => Math.min(...Object.values(s.getState().duel?.hearts ?? { none: 100 }))), { timeout: 15000 }).toBeLessThan(80);
     await shot(host, '9-battle');
     expect(await store(guest, (s) => s.getState().playerHealth)).toBeGreaterThanOrEqual(real);
@@ -185,7 +185,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await shot(guest, '12-visit-over');
     const coins = await store(guest, (s) => s.getState().coins);
     await guest.getByTestId('coop-home').click();
-    await guest.waitForFunction(() => !location.search.includes('join') && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
+    await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
     expect(own).toEqual([coins, null]);
   } catch (e) {

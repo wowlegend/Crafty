@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import { buildFireTeardrop, buildIceShards } from './spellGeometry.js';
 
 // v7-S3.4: pure static geometry builders for the spell silhouettes. Deterministic + module-load (no
@@ -43,6 +44,19 @@ describe('buildFireTeardrop — upward fiery teardrop with baked blackbody ramp'
     expect(topN).toBeGreaterThan(0);
     expect(botN).toBeGreaterThan(0);
     expect(topSum / topN).toBeGreaterThan(botSum / botN); // white-hot tip brighter than orange base
+  });
+
+  it('is closed: no gap down the side where the lathe meets itself, nor at the base or the tip', () => {
+    const g = buildFireTeardrop();
+    const { points, segments } = g.parameters;
+    const at = (column, row) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, column * points.length + row);
+    for (let row = 0; row < points.length; row++) {
+      expect(at(segments, row).distanceTo(at(0, row)), `row ${row}: metres between the first column and the last`).toBeLessThan(1e-6);
+    }
+    for (const row of [0, points.length - 1]) {
+      const across = Math.max(...Array.from({ length: segments }, (_, c) => at(c, row).distanceTo(at(0, row))));
+      expect(across, `row ${row}: metres across the end`).toBeLessThanOrEqual(2 * points[row].x + 1e-6);
+    }
   });
 
   it('is DETERMINISTIC (byte-stable across calls -> capture-safe)', () => {

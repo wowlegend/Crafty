@@ -12,7 +12,6 @@ import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
@@ -58,6 +57,7 @@ const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 /** How many layers of the meadow a tier draws: the worker builds no more. */
 const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
 
+/** @type {import('./landMessages.ts').LandWorker} */
 const worker = new TerrainWorker();
 let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
@@ -467,7 +467,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             // would tint them all. Its luminance is AO_FLOOR's; only the hue follows the light.
             opaqueShader.uniforms.uAoFloor.value.copy(frame.aoFloor);
             // Cloud shadows: the sky dome's clock (the capture clock under capture) and the sun Atmosphere resolved.
-            opaqueShader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+            opaqueShader.uniforms.uTime.value = state.clock.elapsedTime;
             opaqueShader.uniforms.uSunDir.value.copy(sunDirRef.current);
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
@@ -538,7 +538,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
 
     // Worker message listener
     useEffect(() => {
-        const handleMessage = (e) => {
+        const handleMessage = (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ e) => {
             const { type, payload } = e.data;
             if (type === 'chunk_mesh') {
                 // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title
