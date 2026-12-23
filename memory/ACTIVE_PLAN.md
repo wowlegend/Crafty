@@ -73,7 +73,7 @@ night-1 pairs from opposite bearings, the dragon's decals on the ground, the roa
 `prepare`, lean and blind rules specs, stepped-time walks and climbs, the frame and CPU readouts, wave 1 at 1.6.
 **Landed, PR #152** (items 852 to 855): a quarter of flame after 9 marcher-seconds, J1's `pressure.brazierSec`, and
 the slow-CPU rerun reading a run cancelled at the cap and a log past its colour codes. J1 held both takes whole on
-three heads in a row (`j1-engaged-spread` closed). **Landed, PR #160** (items 861, 862): the crosshair names the
+three heads in a row (`j1-engaged-spread` closed). **Landed, PR #160** (items D+1, D+2): the crosshair names the
 click (a red X over a mob, a gold ring on a full chest, the outline aside over a mob); the flame's drain stays (ten takes
 held, the closest 33 of 36; `REVIEW:first-night:flame-douse-margin` closes when #158 lands). **Next for W3-A:** `REVIEW:ci:shard-headroom` (a blind page still reads
 76 to 82 % native time, so it is not drawing; #154 adds Chrome's split by script, style, layout and other, item 856:
