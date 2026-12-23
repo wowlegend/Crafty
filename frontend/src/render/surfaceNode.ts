@@ -3,6 +3,7 @@
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import type { SurfaceRecipe } from './surface.ts';
+import { wearGold } from './mendedGoldNode.ts';
 
 // three makes a program for each node graph it has not met, so the looks of one photograph share one graph and differ only
 // in what it reads off the material: a mission's twenty materials are a handful of programs.
@@ -42,8 +43,15 @@ function graph({ map, relief, bump, square }: SurfaceRecipe) {
 export function surfaceNodeMaterial(recipe: SurfaceRecipe) {
   const m = new MeshStandardNodeMaterial({ ...recipe.params, roughness: recipe.rough });
   m.userData.tile = recipe.tile;
-  const key = `${recipe.map.uuid} ${recipe.square}`;
+  const key = `${recipe.map.uuid} ${recipe.square} ${recipe.gold}`;
   let g = graphs.get(key);
-  if (!g) graphs.set(key, g = graph(recipe));
+  if (!g) {
+    g = graph(recipe);
+    if (recipe.gold) {
+      const { colorNode, emissiveNode, roughnessNode, metalnessNode } = wearGold(Object.assign(new MeshStandardNodeMaterial(), g));
+      Object.assign(g, { colorNode, emissiveNode, roughnessNode, metalnessNode });
+    }
+    graphs.set(key, g);
+  }
   return Object.assign(m, g);
 }
