@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
+import { ShutDoor } from '../ShutDoor.tsx';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { mobsQuery } from '../../ecs/world';
@@ -94,7 +95,7 @@ function Gate({ open }) {
         {[0.12, h - 0.35].map((y) => <Block key={y} position={[0, y + 0.1, 0]} size={[3.14, 0.22, 0.58]} look={BRONZE} />)}
         <group position={[0, h * 0.28, 0.26]} scale={[1, 1, 0.2]}><Bell height={1.6} radius={0.8} look={RUNG} /></group>
       </group>
-      {!open && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[1.55, h / 2, 0.25]} position={[0, h / 2, 0]} /></RigidBody>}
+      {!open && <ShutDoor half={[1.55, h / 2, 0.25]} at={[0, h / 2, 0]} />}
     </group>
   );
 }

@@ -4,7 +4,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
+import { RigidBody, CylinderCollider } from '@react-three/rapier';
+import { ShutDoor } from '../ShutDoor.tsx';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
@@ -138,7 +139,7 @@ function Door({ door, open }) {
         <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
         <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
       </group>
-      {!open && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[width / 2 + 0.05, height / 2, 0.25]} position={[0, height / 2, 0]} /></RigidBody>}
+      {!open && <ShutDoor half={[width / 2 + 0.05, height / 2, 0.25]} at={[0, height / 2, 0]} />}
     </group>
   );
 }
