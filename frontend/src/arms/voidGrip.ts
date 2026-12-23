@@ -12,12 +12,12 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
+import { bodyRadius, bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../utils/combat.js';
-import { reached, dragonOnLine, show, bodyRadius } from './armsWorld.ts';
+import { reached, dragonOnLine, show } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 const REACH_M = 15;
@@ -41,7 +41,9 @@ const groundAt = (x: number, z: number, y: number): number => {
   const s = useGameStore.getState();
   return floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y) ?? -Infinity;
 };
-const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && e.elite !== 'captain' && (!e.mission || (e.mission === 'rift' && !e.missionBoss)) && !e.dyingUntil;
+// Who leads a night is too much to lift.
+const LEADS = new Set(['captain', 'bloodlord']);
+const canGrip = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && !LEADS.has(e.elite ?? '') && (!e.mission || (e.mission === 'rift' && !e.missionBoss)) && !e.dyingUntil;
 
 function letGo(e?: Mob | null) {
   if (!e) return;

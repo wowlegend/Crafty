@@ -1,5 +1,5 @@
 import { missionLeg } from './_site.js';
-import * as plan from '../../../src/missions/mirror/plan.js';
+import * as plan from '../../../src/missions/mirror/plan.ts';
 
 export const mirror = missionLeg('mirror', {
   does: 'the Mirror Shrine: the light is led door to door, the Gloam is torn out of its dark, the treasure opens',

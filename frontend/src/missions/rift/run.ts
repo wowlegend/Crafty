@@ -22,7 +22,7 @@ import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 import { dismount, riding } from '../../pets/ride.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
-import { missionKit } from '../kit.js';
+import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
 import { FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';

@@ -261,8 +261,8 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
 async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword', seconds = 420, from = 1 }) {
   await freshDuel(seed, stepMs);
   outfit({ level, weapon });
-  const { missionRuns } = await import('../../src/missions/live.js');
-  const { toWorld } = await import('../../src/missions/sites.js');
+  const { missionRuns } = await import('../../src/missions/live.ts');
+  const { toWorld } = await import('../../src/missions/sites.ts');
   for (let i = 0; i < 400 && !missionRuns().rift; i++) { await clock.step(stepMs); await fetch(`/favicon.svg?${i}`, { cache: 'no-store' }); }
   const R = missionRuns().rift, site = R.site(), rb = S().playerRigidBodyRef.current;
   const p = toWorld(site, 0, 8);
