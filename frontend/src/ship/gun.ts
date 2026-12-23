@@ -18,6 +18,8 @@ const DAMAGE = 90;
 
 export const gun = {
   yaw: 0, pitch: 0.12, recoil: 0,
+  /** How far to starboard of her the view hangs, metres (ship.ts film), so that her mast does not stand before the mark. */
+  shoulder: 0,
   /** Where a ball fired now would land, and whether anyone is at the wheel to fire it. */
   mark: new THREE.Vector3(), aimed: false,
   balls: Array.from({ length: 4 }, (): Ball => ({ on: false, at: new THREE.Vector3(), v: new THREE.Vector3(), left: 0 })),
@@ -40,7 +42,8 @@ function aim(camera: THREE.PerspectiveCamera) {
   camera.getWorldDirection(_f);
   // The view hangs behind and over her (ship.ts film); the line is the one through the middle of that picture.
   const h = ship.hull();
-  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19);
+  const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
+  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19 + sx, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19 + sz);
   let best: Vec | null = null, off = 0.075;
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (!(e.health > 0) || e.isAlly) continue;
