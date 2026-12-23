@@ -58,6 +58,15 @@ describe('a monster the host runs', () => {
     expect(voices()).toEqual(['aggroGrowl:zombie', 'death:zombie']);
   });
 
+  it('is heard though another too far off to hear has only now noticed somebody', () => {
+    const far = g.host.mob('skeleton', 6, 45, 0), e = near();
+    far.isAggro = true;
+    g.run(300);
+    e.isAggro = true;
+    g.run(300);
+    expect(voices()).toEqual(['aggroGrowl:zombie']);
+  });
+
   it('does not snarl again for a friend who walks up while it hunts', () => {
     near({ isAggro: true });
     g.run(3000);
