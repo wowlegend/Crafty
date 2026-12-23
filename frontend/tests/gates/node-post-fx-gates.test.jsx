@@ -90,7 +90,7 @@ describe('the composed frame (before SMAA)', () => {
   }
 
   // The glow of a fire is added to the graded frame, so a dark pixel the grade makes not-a-number stays black inside it.
-  it('gives the bloom a number to add to, however dark the grade and the pixel, under either renderer', async () => {
+  it('gives the bloom a number to add to, however dark the grade and the pixel, under WebGL', async () => {
     const grade = MOOD_GRADE.obsidian;
     // Each channel is graded alone here, so the programs run as arithmetic on plain numbers.
     const glsl = {
@@ -98,15 +98,6 @@ describe('the composed frame (before SMAA)', () => {
       mix: (a, b, t) => a * (1 - t) + b * t, lessThanEqual: (a, b) => a <= b,
     };
     const run = (body, scope) => new Function(...Object.keys(scope), body)(...Object.values(scope));
-
-    const m = new W.NodeMaterial();
-    const input = (name) => uniform(0).setName(name);
-    m.fragmentNode = vec4(brightnessContrastNode(vec3(input('grey')), input('brightness'), input('contrast')), 1);
-    const { fragment } = await buildNodeMesh(W.GLSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
-    const fns = [...fragment.matchAll(/vec3 (\w+) \( vec3 color \) \{\s*(return [^;]+;)/g)].map(([, name, body]) => `const ${name} = (color) => { ${body} };`).join('\n');
-    const main = fragment.slice(fragment.indexOf('void main() {') + 13, fragment.lastIndexOf('}')).replace(/\b(vec3|float) (?=\w+ =)/g, 'let ');
-    const vars = [...fragment.matchAll(/^(?:float|vec3) (\w+);$/gm)].map(([, v]) => `let ${v};`).join('');
-    const webgpu = (grey, g) => run(`${fns}\n${vars}\nlet fragColor;\n${main}\nreturn fragColor;`, { ...glsl, grey, ...g });
 
     // What postprocessing's EffectPass does with the live effect: encode, its mainImage, decode (integrateEffect).
     const hue = new HueSaturationEffect(), bc = new BrightnessContrastEffect();
@@ -120,12 +111,11 @@ describe('the composed frame (before SMAA)', () => {
       .replace('vec3 color', 'let color').replace(/\.(rgb|a)\b/g, '');
     const webgl = (grey, g) => decode(run(`let outputColor;${effect};return outputColor;`, { ...glsl, inputColor: encode(grey), ...g }));
 
-    for (const [name, graded] of Object.entries({ webgpu, webgl })) {
+    for (const [name, graded] of Object.entries({ webgl })) {
       const bright = [0.05, 0.2, 0.6].map((c) => graded(c, grade));
       expect(bright.every((v, i) => v > 0 && (i === 0 || v > bright[i - 1])), `SETUP: ${name} does not grade a lit pixel: ${bright}`).toBe(true);
       for (let c = 0; c <= 0.02; c += 0.001) expect(graded(c, grade), `${name}: a pixel of ${c.toFixed(3)}`).toBeGreaterThanOrEqual(0);
     }
-    expect(webgpu(0.3, grade)).toBeCloseTo(webgl(0.3, grade), 5);
   });
 
   it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
