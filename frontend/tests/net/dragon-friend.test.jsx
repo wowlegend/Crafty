@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
+import { mountBoss } from '../_support/mountBoss.jsx';
+import { setNetRole, net } from '../../src/net/role.js';
+import { setFriends } from '../../src/net/players.js';
+import { dragonFeed } from '../../src/net/dragonFeed.js';
+import { worldNow } from '../../src/game/worldClock.js';
+
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
+vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+// One dragon, two browsers, through the real frame loop: the leader's hunts whoever is nearest and says what it winds
+// up; a friend's flies where the leader has it and lands those blows on its own player alone.
+const GROUND = 20, EYE = 1.62;
+let boss;
+const hits = [];
+const asked = [];
+const run = async (frames) => { for (let i = 0; i < frames; i++) await boss.frame(); };
+
+beforeAll(async () => {
+  boss = await mountBoss({ bossPhase: 1, bossTier: 0, ground: GROUND, eye: EYE, storeState: { damagePlayer: (n, source) => { hits.push(source); } } });
+});
+afterAll(() => boss.unmount());
+beforeEach(() => {
+  hits.length = 0;
+  asked.length = 0;
+  dragonFeed.reset();
+  boss.resetBossCombat(boss.bossCombat);
+  boss.posRef.current = [0, GROUND + 0.8, 10];
+  boss.camera.position.set(0, GROUND + EYE, 0);
+  setNetRole('solo');
+  setFriends([], 0);
+  net.dragonMove = null;
+});
+
+describe('the dragon on a friend\'s screen', () => {
+  const guest = () => setNetRole('guest', (name, args) => { asked.push([name, args]); return true; });
+  const says = (over = {}) => { dragonFeed.pose = { x: 3, y: GROUND + 0.8, z: 0, yaw: -Math.PI / 2, stagger: 0, down: 0, heardAt: worldNow(), ...over }; };
+
+  it('goes where the leader has it and starts nothing itself', async () => {
+    guest();
+    says();
+    await run(90);
+    expect(boss.posRef.current[0]).toBeCloseTo(3, 1);
+    expect(boss.posRef.current[2]).toBeCloseTo(0, 1);
+    expect(hits).toEqual([]); // in reach of its bite for a second, and the leader has said nothing
+    expect(boss.bossCombat.move).toBe(null);
+  });
+
+  it('lands the bite it is told of on the player who stays, and not on one who left', async () => {
+    guest();
+    says();
+    await run(60);
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400 });
+    await run(12);
+    expect(boss.bossCombat.move).toBe('bite');
+    await run(20);
+    expect(hits).toEqual(['Shadow Dragon Bite']);
+    dragonFeed.moves.push({ m: 'bite', a: [0, GROUND, 0], w: 400 });
+    await run(4);
+    boss.camera.position.x = -20;
+    await run(30);
+    expect(hits).toHaveLength(1);
+  });
+
+  it('a dodge that staggers it here is asked of the leader, once', async () => {
+    guest();
+    says();
+    await run(60);
+    boss.bossCombat.staggerUntil = worldNow() + 1400;
+    await run(20);
+    expect(asked).toEqual([['dragon.stagger', { ms: expect.any(Number), down: false }]]);
+  });
+
+  it('takes up no move it does not know', async () => {
+    guest();
+    says();
+    dragonFeed.moves.push({ m: 'constructor', a: [0, GROUND, 0], w: 100 });
+    await run(20);
+    expect(boss.bossCombat.move).toBe(null);
+  });
+});
+
+describe('the dragon on the leader\'s screen', () => {
+  it('hunts the friend beside it, tells what it winds up, and hurts nobody far away', async () => {
+    setNetRole('host');
+    boss.camera.position.set(60, GROUND + EYE, 60);
+    setFriends([{ id: 1, self: false, alive: true, x: 0, y: GROUND + EYE, z: 7 }], 0);
+    const told = [];
+    net.dragonMove = (m, aim) => told.push([m, aim]);
+    await run(120);
+    expect(told[0]).toEqual(['bite', [0, GROUND, 7]]);
+    expect(Math.hypot(boss.posRef.current[0], boss.posRef.current[2] - 7)).toBeLessThan(6);
+    expect(hits).toEqual([]);
+  });
+});
