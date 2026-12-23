@@ -149,7 +149,7 @@ const frame = {
   follow: followAnchor,
 };
 
-const HOOK_VOICE = { thrown: 'hookThrow', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
+const HOOK_VOICE = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', leapt: 'jump', let: 'hookLoose' };
 
 /**
  * This frame's travel. `now` is { dt, grounded, live, jumped, input, camera, pos, vx, vy, vz, world, rapier, body, filter }.

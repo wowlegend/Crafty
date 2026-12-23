@@ -20,8 +20,8 @@ const note = (t, at, f, k, die = 5) => (t < at ? 0 : k * (Math.sin(TAU * f * (t 
 
 export const FISHING_VOICES = Object.freeze({
   // The rod's whip and the reel running out.
-  lineOut: (ctx) => synth(ctx, 0.75, (t, noise) => noise(0.3 + 0.5 * bump(t, 0.09, 0.05)) * (1.3 * bump(t, 0.09, 0.05) + 0.22 * Math.exp(-t * 3) * Math.pow(Math.max(0, Math.sin(TAU * (60 - 38 * t) * t)), 8))),
-  floatDown: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.35) * Math.exp(-t * 16) + plip(t, 0.02, 520, 0.6) + plip(t, 0.1, 760, 0.3)),
+  splashCast: (ctx) => synth(ctx, 0.75, (t, noise) => noise(0.3 + 0.5 * bump(t, 0.09, 0.05)) * (1.3 * bump(t, 0.09, 0.05) + 0.22 * Math.exp(-t * 3) * Math.pow(Math.max(0, Math.sin(TAU * (60 - 38 * t) * t)), 8))),
+  splash: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.35) * Math.exp(-t * 16) + plip(t, 0.02, 520, 0.6) + plip(t, 0.1, 760, 0.3)),
   nibble: (ctx) => synth(ctx, 0.3, (t) => plip(t, 0, 880, 0.5) + plip(t, 0.09, 1100, 0.3)),
   // The one to act on: a deep gulp and a bright drop over it.
   biteDown: (ctx) => synth(ctx, 0.7, (t, noise) => 0.8 * Math.sin(TAU * (210 - 210 * t) * t) * Math.exp(-t * 9) + 0.7 * noise(0.4) * Math.exp(-t * 11) + note(t, 0.05, 1174, 0.3, 9)),
@@ -29,7 +29,7 @@ export const FISHING_VOICES = Object.freeze({
   fishRun: (ctx) => synth(ctx, 0.8, (t, noise) => 0.6 * noise(0.45) * Math.exp(-t * 7) + 0.4 * Math.exp(-t * 2.4) * Math.pow(Math.max(0, Math.sin(TAU * (74 - 22 * t) * t)), 10)),
   lineSnap: (ctx) => synth(ctx, 0.5, (t, noise) => noise(0.8) * Math.exp(-t * 90) + 0.7 * Math.sin(TAU * (520 - 700 * t) * t) * Math.exp(-t * 16)),
   lineIn: (ctx) => synth(ctx, 0.5, (t, noise) => 0.5 * noise(0.6) * Math.pow(Math.max(0, Math.sin(TAU * (26 + 30 * t) * t)), 10) + plip(t, 0.02, 600, 0.3)),
-  fishOut: (ctx) => synth(ctx, 0.9, (t, noise) => 1.1 * noise(0.5) * Math.exp(-t * 7) + plip(t, 0.12, 700, 0.3) + plip(t, 0.22, 940, 0.25) + plip(t, 0.34, 820, 0.2)),
+  fishCatch: (ctx) => synth(ctx, 0.9, (t, noise) => 1.1 * noise(0.5) * Math.exp(-t * 7) + plip(t, 0.12, 700, 0.3) + plip(t, 0.22, 940, 0.25) + plip(t, 0.34, 820, 0.2)),
   // The Tidewyrm out of the water: a low call with the sea running off it; and down again, the whole bay at once.
   wyrmRear: (ctx) => synth(ctx, 1.6, (t, noise) => { const f = 74 + 40 * Math.sin(Math.min(1, t / 0.9) * Math.PI); return 0.5 * bump(t, 0.6, 0.45) * Math.sign(Math.sin(TAU * f * t)) * (0.6 + 0.4 * Math.sin(TAU * 23 * t)) * 0.6 + 0.5 * bump(t, 0.6, 0.5) * Math.sin(TAU * f * 0.5 * t) + 0.5 * noise(0.3) * Math.exp(-t * 2); }),
   wyrmSlam: (ctx) => synth(ctx, 1.5, (t, noise) => 0.9 * Math.sin(TAU * (70 - 26 * t) * t) * Math.exp(-t * 5) + 1.5 * noise(0.28) * Math.exp(-t * 3)),

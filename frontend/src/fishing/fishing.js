@@ -85,7 +85,7 @@ function throwLine(where) {
   fishPose.from = at;
   useGameStore.setState({ fishing: true, fishPrompt: false, fishCard: null });
   emit(EVENTS.verbUsed, 'fish');
-  say('lineOut', [cam.position.x, cam.position.y, cam.position.z], 1, 12);
+  say('splashCast', [cam.position.x, cam.position.y, cam.position.z], 1, 12);
 }
 
 function stop() {
@@ -121,7 +121,7 @@ function press(hold = true) {
   return true;
 }
 
-const HEARD = { splash: 'floatDown', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishOut', rear: 'wyrmRear', slam: 'wyrmSlam', away: 'lineIn' };
+const HEARD = { splash: 'splash', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishCatch', rear: 'wyrmRear', slam: 'wyrmSlam', away: 'lineIn' };
 const TOLD = { snapped: 'fish.snapped', away: 'fish.away' };
 
 /** One frame of world time. */
