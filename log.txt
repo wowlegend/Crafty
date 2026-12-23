@@ -1,0 +1,42 @@
+chrome 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":8,"storage":"10240 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"as drawn","agent":"Chrome/159.0.0.0 Safari/537.36"}
+  drawn by WebGPU
+ok   title (1 s played in 33 s) {} {"steps":16}
+ok   first fight (31 s played in 32 s) {"weapon":"Twin Knives"} {"steps":952,"swings":24,"casts":9,"dodges":4,"roars":1,"jumps":1,"metres":166}
+ok   first errand (4 s played in 3 s) {"level":3,"coins":70,"at":"9","left":18} {"steps":120,"metres":45}
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":295,"metres":53}
+ok   save and reload (20 s played in 27 s) {"moved":0} {}
+  holds 386 MB and 17 MB on the card (17 at the most) before: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 45 s: 2403 steps, {"at":[95.7,47,189.7],"health":"235/235","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 90 s: 4632 steps, {"at":[-191.9,27.5,-42.4],"health":"235/235","alive":true,"level":4,"coins":81,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 135 s: 6960 steps, {"at":[92.6,49.4,-193.7],"health":"235/255","alive":true,"level":5,"coins":188,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.1 m","emberhusk 11.3 m"],"panel":[]}
+  holds 506 MB and 17 MB on the card (17 at the most) round 1, after the run: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 180 s: 9766 steps, {"at":[4.2,52.9,0.8],"health":"275/275","alive":true,"level":6,"coins":227,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 225 s: 12899 steps, {"at":[4.2,53,0.8],"health":"275/275","alive":true,"level":6,"coins":227,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 270 s: 15518 steps, {"at":[0.6,53,8],"health":"76/275","alive":true,"level":6,"coins":246,"day":false,"night":2,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.1 m","duskhound 11.3 m","zombie 11.9 m"],"panel":[]}
+  page error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+
+  holds 508 MB and 17 MB on the card (17 at the most) round 1, at dawn: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 315 s: 17564 steps, {"at":[201.3,55.2,1.3],"health":"295/295","alive":true,"level":7,"coins":354,"day":true,"night":2,"story":{"index":2,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-55.7,24.3,-62.3],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... long haul, 360 s: 20213 steps, {"at":[-189.4,28.4,-46.9],"health":"295/295","alive":true,"level":7,"coins":396,"day":true,"night":2,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  holds 528 MB and 17 MB on the card (17 at the most) round 2, after the run: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 405 s: 22561 steps, {"at":[1.6,53.4,-4.9],"health":"295/295","alive":true,"level":7,"coins":415,"day":true,"night":2,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 450 s: 24992 steps, {"at":[-6.3,52.4,17.8],"health":"273/315","alive":true,"level":8,"coins":450,"day":false,"night":3,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 6.4 m","zombie 7.3 m","zombie 7.3 m","emberhusk 10 m"],"panel":[]}
+  holds 536 MB and 17 MB on the card (17 at the most) round 2, at dawn: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 495 s: 27207 steps, {"at":[70.6,55.5,-4],"health":"315/315","alive":true,"level":8,"coins":570,"day":true,"night":3,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 540 s: 29455 steps, {"at":[-97.8,53.1,199.4],"health":"315/315","alive":true,"level":8,"coins":586,"day":true,"night":3,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 5.3 m"],"panel":[]}
+  ... long haul, 585 s: 31905 steps, {"at":[95.7,50.1,-195.5],"health":"335/335","alive":true,"level":9,"coins":591,"day":true,"night":3,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  holds 556 MB and 17 MB on the card (17 at the most) round 3, after the run: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+  ... long haul, 630 s: 34227 steps, {"at":[3.9,53,0.8],"health":"335/335","alive":true,"level":9,"coins":591,"day":false,"night":4,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 675 s: 35465 steps, {"at":[-6.1,52.8,12.5],"health":"78/335","alive":true,"level":9,"coins":704,"day":false,"night":4,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 4.3 m"],"panel":[]}
+  holds 563 MB and 17 MB on the card (17 at the most) round 3, at dawn: 12.0 MB in 1 of 2048x1152 RGBA8; 4.5 MB in 2 of 1024x576 RGBA8
+STOP long haul (1193 s played in 703 s) {} {"steps":36142,"swings":471,"casts":101,"dodges":96,"heavies":11,"roars":11,"jumps":115,"falls":3,"metres":6883}
+       525s fell: {"at":[6,53,-8.5],"health":"0/275","alive":false,"level":6,"coins":261,"day":false,"night":2,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.7 m","zombie 5.4 m","duskhound 6 m","zombie 14.1 m"],"panel":[]}
+       877s fell: {"at":[-7.4,52.7,0.6],"health":"0/315","alive":false,"level":8,"coins":516,"day":false,"night":3,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 2.2 m"],"panel":[]}
+       1193s fell: {"at":[15,54,-6.1],"health":"0/335","alive":false,"level":9,"coins":720,"day":false,"night":4,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["moss_brute 4.2 m"],"panel":[]}
+::error title=The robot stopped at "long haul" (keys)::the page's own memory held 563 MB, and 450 is as much as it may | {"at":[4.2,53,1.3],"health":"335/335","alive":true,"level":9,"coins":727,"day":true,"night":4,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:49184/nothing.txt
+Call log:
+  - navigating to "http://127.0.0.1:49184/nothing.txt", waiting until "load"
+
+
+robot (keys): 5 of 6 legs, 21 min of play in 13.4 min; stopped at "long haul"
