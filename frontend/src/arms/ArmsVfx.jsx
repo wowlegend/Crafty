@@ -210,7 +210,6 @@ function build() {
   };
   const instanced = (geometry, material, n) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0;
     m.frustumCulled = false;
     root.add(m);

@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
+
+// WHAT EACH PIECE OF THE HUD SAYS, rendered from the real components on the real store. Where a piece stands, and that no two
+// meet, is tests/e2e/hud-at-rest.spec.js's: jsdom has no layout.
+vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+import { isTouchUIMode } from '../../src/input/touchDevice';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { hudMode } from '../../src/ui/hudLayout.js';
+import { Vitals } from '../../src/ui/hud/Vitals.jsx';
+import { Belt } from '../../src/ui/hud/Belt.jsx';
+import { ObjectiveLine, ClueLine } from '../../src/ui/hud/Way.jsx';
+import { NotificationStack } from '../../src/ui/hud/News.jsx';
+import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
+import { DeathScreen } from '../../src/ui/hud/Over.jsx';
+import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
+import { BossHealthBar } from '../../src/ui/BossHealthBar.jsx';
+import { leadQuest } from '../../src/QuestSystem.jsx';
+import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
+import { EMBER_MAX, GRAB_COST, IMBUE_COST, SNARE_COST, ROAR_COST } from '../../src/game/ember.js';
+import { ownsTouch } from '../../src/input/touchOwnership.js';
+import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
+
+const S = () => useGameStore.getState();
+const set = (patch) => act(() => useGameStore.setState(patch));
+beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchUIMode.mockReturnValue(false); });
+afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
+
+describe('the layout for each screen', () => {
+  it.each([
+    [1280, 800, false, 'keys'], [390, 664, false, 'keys'], [1180, 820, true, 'tall'], [820, 1180, true, 'tall'], [1133, 744, true, 'tall'],
+    [390, 844, true, 'phone'], [375, 667, true, 'phone'], [844, 390, true, 'short'], [932, 430, true, 'short'],
+  ])('%i x %i, touch %s: %s', (w, h, touch, want) => expect(hudMode(w, h, touch)).toBe(want));
+});
+
+const FULL = { playerHealth: 100, maxHealth: 100, mana: 50, maxMana: 50 };
+const number = (id) => { const n = screen.getByTestId(id).querySelector('.vital-num'); return n.style.opacity === '1' ? n.textContent : null; };
+
+describe('the vitals', () => {
+  it('a number stands beside a bar only when it is not full, or for a moment after it moved', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Vitals gameSystems={FULL} />);
+    expect([number('stat-health'), number('stat-mana')], 'full bars at rest').toEqual([null, null]);
+    rerender(<Vitals gameSystems={{ ...FULL, playerHealth: 73 }} />);
+    expect(number('stat-health')).toBe('73');
+    expect(screen.getByTestId('stat-health').querySelector('[data-fill]').style.transform).toBe('scaleX(0.73)');
+    rerender(<Vitals gameSystems={FULL} />);
+    expect(number('stat-health'), 'healed to the full: said once more').toBe('100');
+    act(() => vi.advanceTimersByTime(3000));
+    expect(number('stat-health')).toBeNull();
+  });
+
+  it('the fire stands as high as the ember meter, in the player\'s language', () => {
+    set({ ember: 40, locale: 'zh-CN' });
+    render(<Vitals gameSystems={FULL} />);
+    const fire = screen.getByTestId('ember-bar');
+    expect([fire.getAttribute('aria-label'), fire.getAttribute('aria-valuenow'), fire.dataset.full]).toEqual(['余烬', '40', 'false']);
+    const lit = () => fire.querySelector('.fire-lit').style.clipPath;
+    expect(lit()).toMatch(/^inset\(60%/);
+    set({ ember: EMBER_MAX });
+    expect(fire.dataset.full).toBe('true');
+    expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
+  });
+
+  const ALL = { voidhand_grasp: 1, elemancer_imbue: 1, soulbind_snare: 1, wildheart_roar: 1 };
+  const verbs = () => screen.queryAllByTestId('ember-verb').map((el) => [el.dataset.verb, el.textContent, Number(el.dataset.cost), el.dataset.lit]);
+  it('each unlocked verb has a round with its key, lit once the fire pays for it; a thumb screen has them on its own ring', () => {
+    set({ ember: 30, unlockedTalents: {} });
+    const { rerender } = render(<Vitals gameSystems={FULL} />);
+    expect(verbs()).toEqual([]);
+    set({ unlockedTalents: ALL });
+    expect(verbs()).toEqual([['grab', 'V', GRAB_COST, 'true'], ['imbue', 'Z', IMBUE_COST, 'true'], ['snare', 'X', SNARE_COST, 'false'], ['roar', 'R', ROAR_COST, 'false']]);
+    isTouchUIMode.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event('resize')));
+    rerender(<Vitals gameSystems={FULL} />);
+    expect(verbs()).toEqual([]);
+  });
+
+  it('a verb on cooldown is swept from the ticker, and an unchanged cooldown writes nothing', () => {
+    const release = claimHudTick();
+    set({ ember: 100, unlockedTalents: ALL, abilityCooldowns: { grab: { remaining: 2, duration: 4, ready: false } } });
+    render(<Vitals gameSystems={FULL} />);
+    act(() => emitHudTick(10));
+    const sweep = document.querySelector('[data-verb="grab"] .power-sweep');
+    expect([sweep.style.opacity, sweep.style.getPropertyValue('--sweep')]).toEqual(['1', '0.50']);
+    const write = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+    act(() => { emitHudTick(20); emitHudTick(30); });
+    expect(write).not.toHaveBeenCalled();
+    set({ abilityCooldowns: { grab: { remaining: 0, duration: 4, ready: true } } });
+    act(() => emitHudTick(40));
+    expect(sweep.style.opacity).toBe('0');
+    write.mockRestore();
+    release();
+  });
+
+  it('the powers and the clue take no room until one is given', () => {
+    render(<><Vitals gameSystems={FULL} /><ClueLine /></>);
+    expect([screen.queryByTestId('earned-power'), screen.queryByTestId('clue-line')]).toEqual([null, null]);
+    set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }], clue: 'The bell is under the hill' });
+    expect(screen.getByTestId('earned-power').getAttribute('aria-label')).toBe('Dive');
+    expect(screen.getByTestId('clue-line').textContent).toBe('The bell is under the hill');
+    set({ clue: { key: 'hud.levelReached', vars: { level: 3 } } });
+    expect(screen.getByTestId('clue-line').textContent, 'a clue given as a key').toBe('Level 3');
+  });
+});
+
+describe('the belt', () => {
+  const belt = (blocks, more) => <Belt gameState={{ selectedBlock: 'grass', inventory: { blocks }, setSelectedBlock: vi.fn(), ...more }} level={7} xpProgress={42} />;
+  const slot = (b) => document.querySelector(`[data-hotbar-block="${b}"]`);
+  // Every placement spends a block, so a last one and none must not look alike.
+  it('draws the count of every slot, 0 and 1 included, and dims only the empty ones', () => {
+    render(belt({ grass: 5, dirt: 1, stone: 0, sand: 1200 }));
+    expect(HOTBAR_BLOCKS.every(slot), 'SETUP: a slot is missing').toBe(true);
+    const read = (b) => [slot(b).querySelector('[data-hotbar-count]').textContent, slot(b).dataset.empty];
+    expect(['grass', 'dirt', 'stone', 'wood', 'sand'].map(read)).toEqual([['5', 'false'], ['1', 'false'], ['0', 'true'], ['0', 'true'], ['999+', 'false']]);
+  });
+  it.each([[0, '0%'], [140, '100%'], [-5, '0%'], [undefined, '0%']])('xp %s fills the thread to %s', (xp, width) => {
+    render(<Belt gameState={{ selectedBlock: null, inventory: {} }} level={7} xpProgress={xp} />);
+    expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 7']);
+  });
+  it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {
+    set({ activeSpell: 'iceball' });
+    render(belt({}));
+    expect(screen.getByTestId('spell-in-hand').dataset.spell).toBe('iceball');
+    expect([!!ownsTouch(slot('dirt')), !!ownsTouch(document.body)]).toEqual([true, false]);
+  });
+});
+
+const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 zombies', progress: 3, target: 10 };
+describe('the objective line', () => {
+  it('is the lead quest and its count, in the player\'s language; nothing with none', () => {
+    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'miner', type: 'block_break', target: 30, progress: 0 }]} />);
+    expect(container.textContent).toBe('Defeat 10 Husks3/10');
+    set({ locale: 'zh-CN' });
+    expect(container.textContent).toBe('击败 10 个尸傀3/10');
+    rerender(<ObjectiveLine quests={[{ id: 'miner', type: 'block_break', description: 'Break 30 blocks', target: 30, progress: 2 }]} />);
+    expect(container.textContent).toBe('挖掉 30 个方块2/30');
+    rerender(<ObjectiveLine quests={[]} />);
+    expect(container.textContent).toBe('');
+    expect(leadQuest(undefined)).toBeNull();
+  });
+});
+
+describe('the fight', () => {
+  const MOB = { id: 7, type: 'zombie', name: 'zombie', health: 5, maxHealth: 20, isAlly: false };
+  it('names the one aimed at in the player\'s language over its health; a villager is a name alone; nothing with no target', () => {
+    const { container } = render(<TargetFrame />);
+    expect(container.textContent).toBe('');
+    set({ targetEntity: MOB });
+    expect(container.textContent).toBe('Husk');
+    expect(container.querySelector('[data-fill]').style.transform).toBe('scaleX(0.25)');
+    set({ locale: 'zh-CN' });
+    expect(container.textContent).toBe('尸傀');
+    set({ locale: 'en', targetEntity: { ...MOB, type: 'villager', name: 'Mara the Smith' } });
+    expect([container.textContent, container.querySelector('[data-fill]')]).toEqual(['Mara', null]);
+  });
+  it('a foe weak enough for the snare wears the snare\'s jade; one of rank never does', () => {
+    const jade = (t) => { set({ targetEntity: { ...MOB, ...t } }); const { getByTestId, unmount } = render(<TargetFrame />); const on = getByTestId('target-frame').dataset.ally; unmount(); return on; };
+    expect([jade({ health: 20 }), jade({ health: 1 }), jade({ health: 1, elite: true })]).toEqual(['false', 'true', 'false']);
+  });
+  it('the dragon\'s line: its tier\'s name in the player\'s language, its life, and a cut at each phase', () => {
+    const bar = (p) => <BossHealthBar bossActive bossHealth={350} bossMaxHealth={700} {...p} />;
+    const { rerender, container } = render(bar({}));
+    expect(container.textContent).toBe('Shadow Dragon');
+    expect(container.querySelector('[data-fill]').style.transform).toBe('scaleX(0.5)');
+    expect([...container.querySelectorAll('.boss-notch')].map((n) => n.style.left)).toEqual(['60%', '30%']);
+    set({ locale: 'zh-CN' });
+    rerender(bar({ bossTier: 2 }));
+    expect(container.textContent).toBe('复苏的暗影巨龙（第 2 次）');
+  });
+});
+
+describe('the news', () => {
+  it('holds the newest few, each in the player\'s language', () => {
+    set({ locale: 'zh-CN' });
+    render(<NotificationStack max={2} notifications={[{ id: 1, type: 'info', text: 'old' }, { id: 2, type: 'warn', key: 'notice.dusk' }, { id: 3, type: 'loot', text: 'new' }]} />);
+    expect(screen.getAllByTestId('notification').map((n) => n.dataset.notificationId)).toEqual(['2', '3']);
+    expect(screen.getAllByTestId('notification')[0].textContent).toMatch(/[一-鿿]/);
+  });
+});
+
+describe('what Talk would do', () => {
+  const at = (x, z) => ({ gameCamera: { position: { x, y: 60, z } }, playerPosition: { x, y: 60, z } });
+  const CHEST = [{ id: 1, position: [502, 60, 500] }];
+  it('a keyboard is told the key; away from everything there is no prompt', () => {
+    set({ ...at(500, 500), treasureChestsList: CHEST, litShrines: [], hearthLit: true, hearthFlame: 1 });
+    render(<ActPrompt />);
+    expect(screen.getByTestId('act-prompt').textContent).toBe('GOpen the chest');
+    cleanup();
+    set({ treasureChestsList: [] });
+    render(<ActPrompt />);
+    expect(screen.queryByTestId('act-prompt')).toBeNull();
+  });
+  it('on touch the prompt is the button, and it does it', () => {
+    isTouchUIMode.mockReturnValue(true);
+    const openNearbyChest = vi.fn(() => true);
+    set({ ...at(500, 500), treasureChestsList: CHEST, hearthLit: true, hearthFlame: 1, openNearbyChest });
+    render(<ActPrompt />);
+    const button = screen.getByTestId('act-prompt');
+    expect([button.tagName, !!ownsTouch(button)]).toEqual(['BUTTON', true]);
+    fireEvent.click(button);
+    expect(openNearbyChest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the end of a run', () => {
+  it('says so in the player\'s language, with one way back', () => {
+    set({ locale: 'zh-CN', level: 4, nightCount: 3 });
+    const back = vi.fn();
+    render(<DeathScreen onRespawn={back} />);
+    expect(screen.getByTestId('death-screen').textContent).not.toMatch(/[A-Za-z]{2,}/);
+    expect(document.querySelectorAll('button')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('death-respawn'));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(S().level).toBe(4);
+  });
+});

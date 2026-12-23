@@ -135,7 +135,7 @@ export function buildRing(): { group: THREE.Group; set: (state: { r?: number; k?
       if (i < N && j + 1 < n) index.push(o, o + 1, o + n + 1, o, o + n + 1, o + n);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(index);
     const m = new THREE.Mesh(g, material);
     m.frustumCulled = false;
     group.add(m);

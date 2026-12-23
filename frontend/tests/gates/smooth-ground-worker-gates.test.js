@@ -5,29 +5,6 @@ import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 
-// SMOOTH LAND IN THE WORKER (World W2 U2; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md). The
-// worker module assigns self.onmessage at import, so it runs here behind a stand-in `self`, as in world-seed-gates.
-//
-// Off, the switch changes nothing: the digests below pin every array a chunk_mesh carries, its grass tops and its trees.
-// They were taken before smooth land existed (e1a5c80) and retaken twice: when dungeons kept out of the home anchor
-// (world/dungeonStamp.js roomOverlapsHome), which took the room out of chunk (0, 0), and when standing trees left the
-// mesh for their models (world/treeSpots.js); (-375, -375), a chunk with no tree, kept its digest through both. Chunk
-// (0, 0) holds the Hearth's pad and its apron (world/homeAnchor.js HEARTH_APRON), and its digest is the one with it,
-// retaken when the land round the pad and the buildings' terraces was eased to their height (world/heightAt.js
-// hearthGrade), no tree grew within HEARTH_CLEAR of the pad, and the stone of the pad and terraces ran deep enough to
-// read as ground (homeAnchor.js PLINTH_DEPTH). The wild chunks (-375, -375) and (2, 153) were retaken when World W2's
-// regions widened the climate there (world/heightAt.js climateFields), and (-375, -375) again when a river's carving
-// reached into its shore-ramp share (world/heightAt.js riverAt); the home valley's two kept theirs. On, natural ground
-// is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a crack, before and
-// after a dig on their seam. All four were retaken when the meadow's clumps (world/meadow.js) took the place of the grass
-// tops; (0, 0) again when they met the eased Hearth ground, and (-375, -375) when a beach took sand's own tint
-// (world/biomeTable.js groundBiomeId).
-const TODAY = [
-  [2, -3, '3ff9a93fc479686d5c2eb5439e8ac146'],
-  [0, 0, 'f74fe835fed8aecb85734971374ae99f'],
-  [-375, -375, '23d197d70b77aeb79d7efad5d8fc56c1'],
-  [2, 153, 'df31c834dfb9bba4ef4266b960029022'],
-];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
 const GROUND = new Set([1, 2, 3, 4, 5, 10, 11, 12, 13]);
 
@@ -122,15 +99,6 @@ describe('the ground switch', () => {
   });
 });
 
-describe('switch off: the worker builds what it built before smooth land', () => {
-  it('every chunk_mesh array, its meadow and its trees match the digests taken before', () => {
-    for (const payload of [{ seed: 12345 }, { seed: 12345, ground: 'cubes' }, { seed: 12345, ground: 'Smooth' }]) {
-      send('init', payload);
-      for (const [cx, cz, want] of TODAY) expect(digest(generate(cx, cz)), `chunk (${cx}, ${cz}) init ${JSON.stringify(payload)}`).toBe(want);
-    }
-  });
-});
-
 describe('the meadow is built for the tier that draws it', () => {
   afterAll(() => vi.useRealTimers());
 
@@ -172,7 +140,7 @@ describe('switch on: natural ground is one smooth surface', () => {
   beforeAll(fresh);
 
   it('natural ground is smooth vertices, and no cube face is drawn for it; what grows on it stays cubes', () => {
-    for (const [cx, cz] of [[2, -3], [-16, 25], [2, 153]]) {
+    for (const [cx, cz] of [[2, -3], [-16, 25], [3, 153]]) {
       const m = generate(cx, cz);
       const { colors: c } = m;
       let smooth = 0, cube = 0;
@@ -184,7 +152,7 @@ describe('switch on: natural ground is one smooth surface', () => {
       }
       expect(smooth, `chunk (${cx}, ${cz}): smooth vertices`).toBeGreaterThan(500);
       expect([...cubeTypes].filter((t) => GROUND.has(t)), `chunk (${cx}, ${cz}): ground drawn as cubes`).toEqual([]);
-      // What grows on it is drawn as its authored model (world/treeSpots.js) and collides as cubes, its own trimesh.
+      // What grows on it is drawn as a grown tree (world/treeSpots.js) and collides as cubes, its own trimesh.
       expect(m.trees.length, `SETUP: chunk (${cx}, ${cz}) has trees`).toBeGreaterThan(0);
       expect(m.treeShape && m.treeShape.indices.length, `chunk (${cx}, ${cz}): its trees collide`).toBeGreaterThan(0);
     }

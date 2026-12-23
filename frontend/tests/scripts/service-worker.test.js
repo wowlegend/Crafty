@@ -26,7 +26,12 @@ function cacheStorage({ full = false } = {}) {
       const m = new Map();
       stores.set(name, {
         entries: m,
-        match: async (req) => m.get(abs(req))?.clone(),
+        // A copy that varies by Origin answers only a request with the Origin it was stored under (none: a worker's own).
+        match: async (req, opts) => {
+          const held = m.get(abs(req));
+          const hidden = held?.headers.get('vary') === 'Origin' && !opts?.ignoreVary && req.headers?.get('origin');
+          return hidden ? undefined : held?.clone();
+        },
         delete: async (req) => m.delete(abs(req)),
         put: async (req, res) => {
           if (full) { refused.push(new URL(abs(req)).pathname); throw new DOMException('quota', 'QuotaExceededError'); }
@@ -42,15 +47,15 @@ function cacheStorage({ full = false } = {}) {
     open,
     keys: async () => [...stores.keys()],
     delete: async (name) => stores.delete(name),
-    match: async (req) => {
-      for (const s of stores.values()) { const hit = await s.match(req); if (hit) return hit; }
+    match: async (req, opts) => {
+      for (const s of stores.values()) { const hit = await s.match(req, opts); if (hit) return hit; }
       return undefined;
     },
   };
 }
 
 // A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
-function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheStorage() } = {}) {
+function worker({ version = 'v2', precache = ['/'], files = {}, headers = {}, caches = cacheStorage() } = {}) {
   const listeners = {};
   const online = { up: true, fetched: [], modes: {} };
   const fetch = async (req, init) => {
@@ -58,7 +63,7 @@ function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheSt
     online.fetched.push(path);
     online.modes[path] = init?.cache;
     if (!online.up) throw new TypeError('Failed to fetch');
-    return path in files ? new Response(files[path], { status: 200 }) : new Response('missing', { status: 404 });
+    return path in files ? new Response(files[path], { status: 200, headers }) : new Response('missing', { status: 404 });
   };
   const self = {
     __CRAFTY_SW__: { version, precache },
@@ -71,11 +76,12 @@ function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheSt
     listeners[type]({ waitUntil: (p) => { done = p; } });
     await done;
   };
-  const request = async (path, { mode = 'cors', method = 'GET', headers = {} } = {}) => {
+  const request = async (path, { mode = 'cors', method = 'GET', headers = {}, early } = {}) => {
     let responded = null;
     const later = [];
     listeners.fetch({
       request: { url: abs(path), method, mode, headers: new Headers(headers) },
+      preloadResponse: early,
       respondWith: (p) => { responded = p; },
       waitUntil: (p) => { later.push(p); },
     });
@@ -174,10 +180,27 @@ describe('service worker — serving', () => {
     expect(await text(await w.request('/?lang=zh', { mode: 'navigate' }))).toBe('page v2');
   });
 
+  it('takes the page the browser asked for while the worker was starting, and asks itself where there is none', async () => {
+    const w = await installed();
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.resolve(new Response('early')) }))).toBe('early');
+    expect(w.online.fetched).toEqual([]);
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.resolve(undefined) }))).toBe('page v2');
+    expect(await text(await w.request('/', { mode: 'navigate', early: Promise.reject(new TypeError('offline')) }))).toBe('page v2');
+  });
+
   it('a built chunk comes from the cache without touching the network', async () => {
     const w = await installed();
     expect(await text(await w.request('/assets/index-a.js'))).toBe('app');
     expect(w.online.fetched).toEqual([]);
+  });
+
+  it('a host that varies its answers by Origin does not hide the kept copies from the page', async () => {
+    const w = await installed({ headers: { vary: 'Origin' } });
+    w.online.up = false;
+    const asPage = { headers: { origin: ORIGIN } };
+    expect(await text(await w.request('/assets/index-a.js', asPage))).toBe('app');
+    expect(await text(await w.request('/icon-192.png', asPage))).toBe('icon');
+    expect(await text(await w.request('/', { mode: 'navigate', ...asPage }))).toBe('page v2');
   });
 
   it('another file of the site is kept on first use and served offline after', async () => {
@@ -245,13 +268,11 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  // three's WebGPU build ships only to a page opened with ?renderer=webgpu (render/webgpuRenderer.js); precaching it
-  // would download it into every player's offline copy.
-  it("does not precache the chunk built from three's WebGPU build, and precaches every other chunk", () => {
-    const gpu = 'assets/three.webgpu-f.js';
-    const { precache } = emit([...BUILT, gpu], { modules: { [gpu]: ['/app/node_modules/three/build/three.webgpu.js'] } });
-    expect(precache).not.toContain(`/${gpu}`);
-    for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache, 'control: the other chunks').toContain(`/${f}`);
+  // Which renderer draws is known only once the browser has answered for its GPU, offline as online.
+  it("precaches both renderers' code and Rapier's WebAssembly, without which nothing starts offline", () => {
+    const needed = ['assets/three.webgpu-f.js', 'assets/postprocessing-g.js', 'assets/rapier_wasm3d_bg-h.wasm'];
+    const { precache } = emit([...BUILT, ...needed], { modules: { [needed[0]]: ['/app/node_modules/three/build/three.webgpu.js'] } });
+    for (const f of needed) expect(precache).toContain(`/${f}`);
   });
 
   it('a renamed file gives a new version, and the same files the same one', () => {

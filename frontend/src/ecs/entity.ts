@@ -4,6 +4,7 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
+import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
@@ -40,8 +41,8 @@ interface Body extends Marks {
   isCompanion?: boolean;
 
   // How it looks
-  /** The rank of an elite (game/eliteRanks), or none. */
-  elite?: string | null;
+  /** The rank of an elite, or none. */
+  elite?: EliteRank | null;
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
@@ -138,6 +139,8 @@ interface Body extends Marks {
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;
+  /** Called back (missions/rematch.ts), for the how-manieth time. */
+  again?: number;
   stampAt?: number;
   warnAt?: number;
   waveAt?: number;

@@ -28,6 +28,9 @@ env:
   # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
+  # What the ship (#231) and the new trees, far land, sea and weather (#222) cost: main before both, and after both.
+  WAS: cefb73be98
+  IS: 372145de9d
 
 jobs:
   measure:
@@ -38,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [numbers, profile]
+        what: [numbers, profile, world, passes]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,7 +53,30 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
+      - name: Build main before and after the new world
+        if: matrix.what == 'world'
+        run: |
+          for at in "$WAS" "$IS"; do
+            git worktree add -q "../../$at" "$at"
+            (cd "../../$at/frontend" && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-$at" --emptyOutDir)
+          done
+      - name: The new world, before and after in turn
+        if: matrix.what == 'world'
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 40; uptime
+          for tier in high med; do for at in "$WAS" "$IS"; do
+            node scripts/perf/play-perf.mjs --tier $tier --label $at --build build-$at --only $([ $tier = high ] && echo load,walk,stream,night || echo walk,night)
+          done; done
+      - name: Build this commit
+        if: matrix.what == 'passes'
+        run: npm run build
+      - name: What each pass costs the graphics card
+        if: matrix.what == 'passes'
+        shell: bash --noprofile --norc {0}
+        run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --label head; done
       - name: Build this commit and the base
+        if: matrix.what == 'numbers' || matrix.what == 'profile'
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: |

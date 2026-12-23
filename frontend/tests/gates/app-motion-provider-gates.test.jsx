@@ -11,7 +11,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 // own fade: its opacity must start at the `initial` the overlay renders with and arrive at 1.
 //
 // WHAT THIS DOES NOT CHECK: any panel but the title (the strict gate has them), the 3D scenes (stubbed), or a browser
-// (jsdom drives framer-motion's JavaScript animation; tests/e2e/lazy-motion.spec.js watches a panel animate in Chromium).
+// (jsdom drives framer-motion's JavaScript animation).
 //
 // Mutation-Proof: see the commit trailer.
 

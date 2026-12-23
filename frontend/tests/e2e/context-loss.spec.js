@@ -85,7 +85,7 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   // A real loss, then the browser's restore.
   expect(await page.evaluate(() => window.__craftyTest.call('webglContext', 'lose')), 'SETUP: WEBGL_lose_context is unavailable here').toBe(true);
   await expect(panel, 'no panel after the loss').toBeVisible({ timeout: 10000 });
-  await expect(panel).toContainText('Graphics were reset by the system');
+  await expect(panel).toContainText('Your device reset the graphics');
   // The control: a canvas that is not being drawn reads as frozen to this instrument. A second's settle first, so the pair
   // does not straddle the last frame the compositor presented before the loss.
   await page.waitForTimeout(1000);
