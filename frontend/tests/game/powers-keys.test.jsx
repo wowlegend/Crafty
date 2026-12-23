@@ -21,14 +21,13 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ group: {}, step() {}, send() {}, dispose() {} }) }));
 vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
 vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { held } = await import('../../src/powers/spells.ts');
 const { useInputManager } = await import('../../src/InputManager.tsx');

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * A BODY LEFT IN THE ROCK IS STOOD CLEAR WHERE IT IS (src/Components.jsx, the Player's loop after its spawn branch).
+ * A BODY LEFT IN THE ROCK IS STOOD CLEAR WHERE IT IS (src/player/place.ts, the Player's loop after its spawn branch).
  *
  * A chunk's trimesh is hollow (world/mesher.js closes each chunk), so a body that clipped into the ground touches no face
  * from inside and falls through the rock until the back of a face stops it. Under most of the world that face is the
@@ -49,11 +49,10 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, spawnTargetY } = await import('../../src/game/spawnPlacement.js');

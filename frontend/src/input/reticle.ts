@@ -2,7 +2,7 @@
 // decision, so a player aiming past a mob at a wall sees the click will strike the mob, not mine the wall behind it,
 // and one aiming at a chest that holds things sees the click opens it.
 //
-// Written by the Player loop's throttled mirror (Components.jsx) and read by the HUD's Crosshair through a listener
+// Written by the Player loop's throttled mirror (player/mirror.ts) and read by the HUD's Crosshair through a listener
 // that sets the DOM directly: the verb changes a few times a second at most, and React never re-renders for it
 // (Game-Loop Isolation).
 import { routeMouseVerb, type ClickAim } from './verbRouter.ts';

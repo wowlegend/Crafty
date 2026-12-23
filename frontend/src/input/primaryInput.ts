@@ -3,7 +3,7 @@
  * release (touch-hold lane, review round 3; plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
  *
  * WHY THIS IS ITS OWN MODULE. The input-time hold (heavyAttack.inputTime) is only as good as the wiring that hands it
- * the event's time, and that wiring lived inline in Components.jsx's input effect, where no unit gate reaches: a store
+ * the event's time, and that wiring lived inline in player/keys.ts's input effect, where no unit gate reaches: a store
  * wrapper that dropped the time (`releasePrimary: (source) => releaseHeavySwing(source)`) or a call with its arguments
  * swapped stayed green across the whole suite (review round 3, K12 / K13). So the press, the release and the store
  * publication live here, with their dependencies injected, and tests/gates/primary-input-gates.test.js drives the
@@ -29,7 +29,7 @@ import type { GameState, PressSource, Pressed } from '../store/gameState.ts';
 import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 interface Deps {
-  /** What a click of the mouse's `button` does here (Components.jsx). With no `by` it is a tap that nobody will let go of. */
+  /** What a click of the mouse's `button` does here (player/keys.ts). With no `by` it is a tap that nobody will let go of. */
   performVerb(button: number, by?: PressSource | 'use'): Pressed | undefined;
   setState(patch: Partial<GameState>): void;
   getState(): Partial<Pick<GameState, 'beastFormActive'>>;
@@ -75,7 +75,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
     if (!isInputLive()) { cancelHeavy(); return; }
     if (releaseHeavy(t, source, at)) throwHeavy(); else letGo?.();
   };
-  // T, the melee key (Kevin 2026-06-28), has no verb router: Components swings at its keydown, and the charge is the
+  // T, the melee key (Kevin 2026-06-28), has no verb router: player/keys.ts swings at its keydown, and the charge is the
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).
   const pressKey: PrimaryInput['pressKey'] = (at) => { pressHeavy(now(), 'key', at); };
   setState({ performVerb, pressPrimary, releasePrimary });

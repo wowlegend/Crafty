@@ -28,7 +28,7 @@ export interface KeyRow {
   readonly panelHide?: boolean;
 }
 export const KEY_MAP: readonly KeyRow[] = [
-  // --- Move (continuous intents, Components keydown) ---
+  // --- Move (continuous intents, player/keys.ts) ---
   { key: 'WASD',  label: 'Move',                    labelKey: 'controls.move',   group: 'Move' },
   { key: 'Space', label: 'Jump',                    labelKey: 'controls.jump',   group: 'Move' },
   { key: 'Space, Space', label: 'In the air: open or fold the Ember Kite', labelKey: 'controls.glide', group: 'Move', power: 'glider' },

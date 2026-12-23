@@ -150,6 +150,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
+    // What the world shows as it stands is built and on the card (render/nodePostFx.tsx): play can begin without a stop.
+    worldDrawn: false,
 
     // Dev-only visual-regression capture mode. When true, the scene is driven into a
     // byte-stable state: physics paused, follow-cam pinned to a fixed pose, mob spawns
@@ -274,7 +276,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // True while the store holds block edits the terrain worker has not been sent (see setTerrainWorker).
     _worldEditsPending: false,
     // Where a LOADED save puts the player (set by loadWorldData; the boot's load, game/worldBoot.js), or null: one-shot,
-    // read and cleared by the Player's spawn (Components.jsx, game/spawnPlacement.js resolveResumeSpawn). Without it the
+    // read and cleared by the Player's spawn (player/place.ts, game/spawnPlacement.js resolveResumeSpawn). Without it the
     // boot spawn always lands on the origin column, wherever the save was made.
     resumeSpawn: null,
     // True from a save's load until Terrain.jsx has committed the wipe of the old world's chunks: until then the ground
@@ -296,7 +298,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
-    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
+    submerged: false, // the player's eye is under the sea or a river (player/film.ts)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -625,7 +627,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     arrowFlies: null, // the same
-    triggerGPUSparks: null, // world/GPUSparkSystem.jsx
+    triggerGPUSparks: null, // scatter/ScatterView.tsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -696,7 +698,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     lookbookSpawnDragon: null,
     getBossPosition: null,
     // Whether the dragon fight is on: SoundManager gates the boss battle music on it, and the melee branch that can hit
-    // the dragon reads it (Components.jsx). It is written with the rest of the encounter,
+    // the dragon reads it (player/Player.tsx). It is written with the rest of the encounter,
     // by setBossEncounter and by loadWorldData, never alone.
     bossActive: false,
     // THE ENCOUNTER, persisted (A-bis B2g) and owned here (deep audit lane L3): `useBossSystem` selects these and writes
@@ -718,14 +720,14 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
       }),
     // S2-B1 WILDHEART -- single-writer beast-form authority (mirrors bossActive above). TRANSIENT:
     // never serialized (absent from saveSchema), so load/respawn ALWAYS returns to human -- this IS
-    // the no-permanent-beast invariant. Components.jsx subscribes to `activeBeastForm` (a rare
+    // the no-permanent-beast invariant. player/roar.ts subscribes to `activeBeastForm` (a rare
     // transition, game-loop-isolation-safe) and does the imperative Rapier collider setShape; the
     // store NEVER touches Rapier (keeps the invariant unit-testable). All exits route through exitBeastForm.
     beastFormActive: false,
     activeBeastForm: null,
     setBeastFormActive: (active, form = null) => set({ beastFormActive: !!active, activeBeastForm: active ? (form ?? null) : null }),
     isBeastFormActive: () => get().beastFormActive,
-    // M7c: the hold-roar ANTICIPATION flag (transient — NOT persisted). Set by the Components SM on
+    // M7c: the hold-roar ANTICIPATION flag (transient — NOT persisted). Set by player/roar.ts on
     // startCharge, cleared on cancel/commit. Drives the anticipation charge-glow (beat 1 of the morph).
     beastCharging: false,
     setBeastCharging: (v) => set({ beastCharging: !!v }),
@@ -848,13 +850,13 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     selectedVillager: null,
     setSelectedVillager: (villager) => set({ selectedVillager: villager }),
 
-    // The snare's rest, written ~6.7x/s by Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState), read by the
+    // The snare's rest, written ~6.7x/s by player/mirror.ts's useFrame (Game-Loop-Isolation: a throttled setState), read by the
     // touch button's sweep (ui/TouchControlsSurface.jsx).
     abilityCooldowns: { snare: null },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
     // W3 M-HUD.7: the looked-at mob/NPC mirror for the HUD TargetFrame (nameplate). A throttled,
-    // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
+    // JSON-safe transient write from player/mirror.ts's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
     // The rounds beside the vitals for the powers earned (ui/hud/Vitals.tsx EarnedPowers).
@@ -1109,7 +1111,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     isAlive: true,
     // W1 BUG-FIX: `gameStarted` was read at 5 guard-sites (App ESC=pause + 3 MenuSystem relock guards)
     // but never defined -> always undefined -> all 5 dead. One-way latch: set true the first time the
-    // player enters play (Components pointer-lock OR touch enterPlay) and never unset (pre-game vs mid-game).
+    // player enters play (the pointer lock OR touch enterPlay) and never unset (pre-game vs mid-game).
     gameStarted: false,
     markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
     // The world is won: its treasure was taken (missions/story.ts). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
@@ -1473,10 +1475,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // The worker re-streams every chunk with the save's edits, and the old chunks are wiped first (Terrain.jsx
         // load_modifications_done): with no ground in between, the player fell through the gap and the new chunk
         // landed around them (tests/integration/chaos-play-loads.test.jsx). So the Player holds the body at the save's
-        // position until that column has colliders again (Components.jsx, game/spawnPlacement.js resolveResumeSpawn).
+        // position until that column has colliders again (player/place.ts, game/spawnPlacement.js resolveResumeSpawn).
         set({ worldReloading: true, resumeSpawn: pos && Number.isFinite(pos.x) && Number.isFinite(pos.z) ? { x: pos.x, y: pos.y, z: pos.z } : null });
         // No-permanent-beast: a same-session load while transformed returns to human (the beast-form
-        // state is transient/never serialized; this also drives Components.jsx to restore the base
+        // state is transient/never serialized; this also drives player/roar.ts to restore the base
         // collider via the activeBeastForm subscription).
         get().exitBeastForm();
     },

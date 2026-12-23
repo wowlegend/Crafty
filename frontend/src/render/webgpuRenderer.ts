@@ -12,8 +12,6 @@ import { setSkyDomeMaterialFactory } from './skyDome.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { setSkyLife } from './skyLifeSlot.ts';
 import { SkyLife, createSunNodeMaterial } from './SkyLife.tsx';
-import { setSparkMaterialFactory } from '../world/GPUSparkSystem.tsx';
-import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.ts';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
 import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
 import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
@@ -38,7 +36,6 @@ import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
 import { installSharpTextures } from './sharpTextures.ts';
-import { installHoles } from './holes.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
@@ -77,7 +74,6 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setCoverMaterials({ grass: createGrassNodeMaterial, props: createCoverPropNodeMaterial });
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
   setSkyLife(SkyLife, createSunNodeMaterial);
-  setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
   setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
@@ -105,7 +101,6 @@ function quicken(renderer: WebGPURenderer) {
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
   installSharpTextures(renderer);
-  installHoles(renderer);
 }
 
 /** A new device under a renderer that lost its own. False when the browser gives none. */

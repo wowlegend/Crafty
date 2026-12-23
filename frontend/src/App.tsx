@@ -84,6 +84,9 @@ function GameAppWrapper() {
 const COLD_HEARTH_AT_BOOT = readPrologueEligible();
 if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
+/** How long after the land stands its picture may keep a player who pressed Start waiting (render/nodePostFx.tsx), ms. */
+const LONGEST_WAIT_MS = 20_000;
+
 function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof useSimpleExperience> }) {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
@@ -94,18 +97,26 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
   const [isWorldBuilt, setIsWorldBuilt] = useState(false);
 
+  useEffect(() => { if (gameState.isSpawnChunkLoaded) setIsWorldBuilt(true); }, [gameState.isSpawnChunkLoaded]);
+  // The land carries the player, and what it shows is on the card.
+  const shown = isWorldBuilt && gameState.worldDrawn, asked = useRef(false);
   useEffect(() => {
-    if (gameState.isSpawnChunkLoaded && !isWorldBuilt) {
-      setIsWorldBuilt(true);
-      setTimeout(() => {
-        const state = useGameStore.getState();
-        // For a player who pressed Start while the world was waking. One still on the title keeps it, whatever they last
-        // clicked there: the lock would begin their game. Capture drives its own start.
-        if (state.isCaptureMode || !state.gameStarted) return;
-        requestGameLock(state);
-      }, 100);
-    }
-  }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
+    if (!shown || asked.current) return;
+    asked.current = true;
+    setTimeout(() => {
+      const state = useGameStore.getState();
+      // For a player who pressed Start while the world was waking. One still on the title keeps it, whatever they last
+      // clicked there: the lock would begin their game. Capture drives its own start.
+      if (state.isCaptureMode || !state.gameStarted) return;
+      requestGameLock(state);
+    }, 100);
+  }, [shown]);
+
+  useEffect(() => {
+    if (!gameState.isSpawnChunkLoaded || gameState.worldDrawn) return;
+    const id = setTimeout(() => useGameStore.setState({ worldDrawn: true }), LONGEST_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [gameState.isSpawnChunkLoaded, gameState.worldDrawn]);
 
   // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
   // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns
@@ -113,7 +124,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
   // behind the title: a player who read the menu first never saw it. Capture-SUPPRESSED (no toast in the gated frames).
   // A guest's first world is their own, later: it is not taught in a friend's.
   useEffect(() => {
-    if (!isWorldBuilt || !gameState.gameStarted || useGameStore.getState().isCaptureMode || !leadsWorld()) return;
+    if (!shown || !gameState.gameStarted || useGameStore.getState().isCaptureMode || !leadsWorld()) return;
     try {
       if (localStorage.getItem('crafty_onboarded')) return;
       const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
@@ -131,13 +142,13 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
       setTimeout(() => say(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type), 1600);
       setTimeout(() => say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type), 8600);
     } catch { /* localStorage blocked -> skip onboarding (non-fatal) */ }
-  }, [isWorldBuilt, gameState.gameStarted]);
+  }, [shown, gameState.gameStarted]);
 
   const gameSystems = useGameSystems();
   // Day/night CLOCK ticker (M3a): advances gameTime over real time so the cycle
   // runs. Coarse 1s setInterval (Game-Loop Isolation -- NOT useFrame); pauses in
   // menus / at click-to-play / on death / during visual capture.
-  useDayNightClock({ isWorldBuilt, isAlive: gameSystems?.isAlive });
+  useDayNightClock({ isWorldBuilt: shown, isAlive: gameSystems?.isAlive });
   const questSystem = useQuestSystem();
   const treasureChests = useTreasureChests();
   useSurvivalMode(gameState.isDay);
@@ -283,8 +294,8 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
   return (
     <div data-app
-      className="w-full h-screen bg-panel-inset overflow-hidden relative"
-      style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
+      // Its four edges are the page's: 100vh in a phone's browser is the page without its bars, and the bottom would lie under them.
+      className="fixed inset-0 bg-panel-inset overflow-hidden"
     >
       {/* gameState / showAchievements / showPowers were passed here and DELETED 2026-08-11:
           GameScene's signature destructures exactly isWorldBuilt, the boss PRIMITIVES and showStats (the
@@ -311,12 +322,12 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
       <SlotConflictPanel />
 
       {/* Play was pressed before the world was built: the title's painting stays until it is (ui/title/Waking.jsx). */}
-      {!isWorldBuilt && gameState.gameStarted && <Waking />}
+      {!shown && gameState.gameStarted && <Waking />}
 
       {!hudHidden && (
         <Suspense fallback={null}><HUD
           isPointerLocked={isPointerLocked}
-          isWorldBuilt={isWorldBuilt}
+          isWorldBuilt={shown}
           gameState={gameState}
           gameSystems={gameSystems}
           experienceSystem={experienceSystem}
@@ -331,7 +342,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid
-          churn in that component). Components.jsx's pointerlock listener is the
+          churn in that component). player/keys.ts's pointerlock listener is the
           AUTHORITATIVE active writer (the single source of truth). */}
       <MenuSystem
         gameState={gameState}

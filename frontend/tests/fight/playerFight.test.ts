@@ -11,6 +11,7 @@ import type { Kit } from '../../src/fight/heroKit.ts';
 import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import type { Vec3 } from '../../src/fight/types.ts';
 import { deeds } from '../../src/game/playerDeeds.ts';
+import { form } from '../../src/powers/form.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { bossCombat } from '../../src/game/bossCombat.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
@@ -116,6 +117,15 @@ describe('a great blow of a monster', () => {
     expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, 'mob:7', 100)).toBe(0);
     f.dodge(1, 0);
     expect(f.me.reaction).toBeNull();
+  });
+  it('moves no giant and no dragon', () => {
+    for (const as of [{ tall: 5.6 }, { dragon: 1 }]) {
+      Object.assign(form, as);
+      const e = brute(), { f } = fighter();
+      expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100), 'it hurts all the same').toBe(1);
+      expect(f.me.reaction?.kind ?? 'flinch').toBe('flinch');
+      Object.assign(form, { tall: 1, dragon: 0 });
+    }
   });
   it('held on a guard breaks it, and nobody falls who stood', () => {
     const e = brute(), { f, run } = fighter();

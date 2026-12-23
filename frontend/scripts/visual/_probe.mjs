@@ -10,7 +10,7 @@
  * one: the same steps gave two different subjects either side of one commit.
  *
  * HOW. It answers `document.pointerLockElement` with the game canvas (the largest canvas) and fires
- * `pointerlockchange`. Every build's player controller reads exactly that on exactly that event (Components.jsx, the one
+ * `pointerlockchange`. Every build's player controller reads exactly that on exactly that event (player/keys.ts, the one
  * lock reader), so the gate opens through the game's own code, in a build with the lookbook seam or one from before it.
  * What differs from a real lock: the browser does not capture the mouse, so the cursor stays visible and moving it does
  * not turn the camera. Nothing the world simulates reads either.

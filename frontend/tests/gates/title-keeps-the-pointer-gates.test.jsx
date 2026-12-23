@@ -21,7 +21,7 @@ afterEach(() => { cleanup(); });
 const landReady = async () => {
   const App = (await import('../../src/App.jsx')).default;
   render(<App />);
-  act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
+  act(() => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); });
   await act(() => new Promise((r) => { setTimeout(r, 250); }));
 };
 
