@@ -21,6 +21,8 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** Set it alight: `dps` for `secs` (EnhancedMagicSystem.jsx). */
+  burnMob(id: EntityId, secs: number, dps: number): void;
   /** The nearest mob a shot at `pos` hits. */
   checkMobCollision(pos: Point, range?: number, excludeIds?: Iterable<EntityId> | null): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
