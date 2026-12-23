@@ -9,6 +9,7 @@ import { landGradeNode, cloudShadeNode } from './landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef, moodRef } from './mood.js';
 import { windAt } from './windNode.js';
 import { hearthGlowRef } from './hearthGlow.js';
+import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
 
 // The built places' look (the landmarks and the Hearth; scripts/art/placekit.py makes the models). The vertex colour holds
@@ -195,8 +196,11 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
     col.assign(mix(col, vec3(SAND.r, SAND.g, SAND.b).mul(brush.mul(0.12).add(0.95)), lap.mul(sand).mul(0.85)));
     const cap = smoothstep(0.34, 0.5, up.add(edge.mul(0.28)).add(damp.mul(0.1)));
     col.assign(mix(col, vec3(SNOW.r, SNOW.g, SNOW.b).mul(mix(vec3(0.72, 0.82, 1), vec3(1), paint.a)), cap.mul(snow)));
-    // An inlay by day is amber glass in its groove, not a painted line.
-    col.assign(mix(col, paint.rgb.mul(paint.rgb).mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)), smoothstep(0.05, 0.3, glow)));
+    // An inlay by day is amber glass in its groove, not a painted line; in old stone it is dull bronze until the place is
+    // woken, and then the gold of its seams.
+    const inlay = paint.rgb.mul(paint.rgb);
+    const set = lamps ? inlay.mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)) : mix(inlay.mul(0.16).add(vec3(0.05, 0.04, 0.03)), vec3(1, 0.66, 0.24), lit);
+    col.assign(mix(col, set, smoothstep(0.05, 0.3, glow)));
     // A light that sleeps is cold glass; relit, it takes its own colour.
     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
     col.assign(mix(col, vec3(COLD.r, COLD.g, COLD.b).mul(0.55), soul.mul(float(1).sub(lit))));
@@ -211,8 +215,9 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
-    const e = own.mul(always.mul(3.4).add(whenNight.mul(mix(float(0.16), float(3.0), night)))).toVar();
-    e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.22), float(1.7), night)), own.mul(5.5), lit).mul(whenLit));
+    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night)) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+    const e = own.mul(always.mul(3.4)).add(inlaid.mul(whenNight)).toVar();
+    e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.22), float(1.7), night)), own.mul(mix(float(2.4), float(4.5), night)), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
@@ -237,6 +242,8 @@ export function createPlaceNodeMaterial({ lamps = false, loose = false, side = T
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir, time, cover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
+  // Old stone a player has woken is held together by gold (mendedGold.ts: `userData.mended`).
+  if (!lamps) wearGold(material, { at, up: height, where: stone.mul(select(layer.equal(IRON), float(0), float(1))).mul(float(1).sub(smoothstep(0.5, 0.8, up).mul(min(mossAmount.add(snow), 1)).mul(0.7))), size: 2.8, much: 0.5 });
   material.name = 'place (node)';
   return material;
 }
