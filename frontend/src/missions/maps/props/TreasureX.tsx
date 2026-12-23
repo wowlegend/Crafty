@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { worldDelta } from '../../../game/worldClock.js';
 import { useParts } from './parts.ts';
 
-const RINGS = 22, SIDES = 44, HOLE = 0.95, BANK = 1.35, FOOT = 2.35;
+const RINGS = 22, SIDES = 60, HOLE = 0.95, BANK = 1.35, FOOT = 2.35;
 const lump = (a: number, r: number) => 0.5 * Math.sin(a * 3 + 1) + 0.3 * Math.sin(a * 7 + r * 4) + 0.2 * Math.sin(a * 13 - r * 7);
 /** The dug earth at `dug` 1: a bank round a pit, dark in the middle. Its height scales with the digging. */
 function bank(sand: string) {
@@ -27,7 +27,7 @@ function bank(sand: string) {
 }
 
 /** Two crossed arms of dark planks 4 m from end to end, and the hole dug through them: `dug` 0 to 1. `earth` is the ground's own colour. */
-export function TreasureX({ dug, earth = '#c9a468' }: { dug: number; earth?: string }) {
+export function TreasureX({ dug, earth = '#b08a55' }: { dug: number; earth?: string }) {
   const parts = useParts('isles');
   const heap = useRef<THREE.Mesh>(null), a = useRef<THREE.Mesh>(null), b = useRef<THREE.Mesh>(null), k = useRef(dug);
   const made = useMemo(() => ({ shape: bank(earth), look: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }) }), [earth]);
