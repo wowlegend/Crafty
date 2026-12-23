@@ -116,6 +116,8 @@ export const ALCOVE: Hole = { x: [-2, 2], z: [-15, -9], n: [0, 5] };
 export const GATE = { x: 0, n: 0, z: -10, width: 4, height: 5 };
 export const TREASURE = { x: 0, n: 0, z: -13.2 };
 export const FRONT: Hole = { x: [-2, 2], z: [9, 12], n: [0, 5] };
+/** Where the door itself hangs: past it is the balcony, and the sky. */
+export const DOOR_Z = 10.4;
 export const BALCONY: Hole = { x: [-4, 4], z: [11, 16], n: [5, 6] };
 /** The way in: a hole in the attic's wall, at the foot of the tower as it is found; only that copy has it. */
 export const ENTRY: Hole = { x: [-2, 2], z: [6, 9], n: [39, 43] };
@@ -189,6 +191,6 @@ export function roomAt(p: Own): RoomName | null {
   for (const [name, r] of Object.entries(ROOMS) as [RoomName, Room][]) {
     if (p.n >= r.n[0] - 2 && p.n <= r.n[1] && inOctagon(r.a, p.x, p.z, 0.6)) return name;
   }
-  if (p.n > -1 && p.n < 6 && Math.abs(p.x) < 3 && p.z > ALCOVE.z[0] - 1 && p.z < FRONT.z[1]) return 'hall';
+  if (p.n > -1 && p.n < 6 && Math.abs(p.x) < 3 && p.z > ALCOVE.z[0] - 1 && p.z < DOOR_Z) return 'hall';
   return null;
 }
