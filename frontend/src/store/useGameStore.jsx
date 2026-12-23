@@ -695,7 +695,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionCard: null,
     missionShot: null, // a filmed moment (missions/shot.ts)
     havens: [], // the places the missions have mended (missions/mend/mend.ts)
-    callStone: null,
+    callStone: null, journey: null,
     dragonCalled: false,
     missionViews: null,
     riftChoosing: false,
@@ -1506,7 +1506,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
-                callStone: null,
+                callStone: null, journey: null,
                 dragonCalled: boss.called === true,
                 chests,
                 maxHealth,

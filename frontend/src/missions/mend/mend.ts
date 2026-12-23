@@ -34,6 +34,11 @@ const ground = (x: number, z: number) => columnSurface(climateNoise(), x, z).gro
 /** How far the light of a mending reaches: no monster stays in it. */
 const LIGHT_M = 26;
 
+/** What waits in the light of a mending is gone from it. The leader's to call. */
+export function clearRound(p: Flat, mobs: MissionDeps<GameState>['mobs'], remove: MissionDeps<GameState>['remove']) {
+  for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+}
+
 export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, runs: () => readonly MissionRun[]) {
   let known: { site: unknown; place: Place }[] = [];
   let began: Record<string, number> = {};
@@ -84,11 +89,18 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
     if (typeof id !== 'string' || !done(id) || record()[id] === true) return;
     setState({ missions: { ...getState().missions, mend: { ...record(), [id]: true } } });
     const p = places().find((k) => k.id === id);
-    if (p) for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+    if (p) clearRound(p, mobs, remove);
   });
 
   return {
     places, age,
+    /** Where someone who comes to a stone from far off stands, and which way they look, or null for one this world is without. */
+    front(id: string) {
+      const p = places().find((k) => k.id === id);
+      if (!p) return null;
+      const { x, z } = world(p, -1.5, 0, 9), to = world(p, 1, 0, 0);
+      return { x, y: ground(x, z) + 1.2, z, yaw: Math.atan2(x - to.x, z - to.z) };
+    },
     /** Four times a second. */
     tick() {
       const all = places();
