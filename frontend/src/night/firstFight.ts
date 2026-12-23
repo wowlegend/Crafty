@@ -101,7 +101,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     brute(t) {
       if (t < BRUTE_AFTER_MS) return;
       if (next !== -1) {
-        const id = send('moss_brute', RIDGE_M, 0, { speed: MOB_TYPES.moss_brute.speed * 2.2 });
+        // Big to look at and slow to read, and it hits like a husk: nobody loses to the monster that shows them what a brute is.
+        const id = send('moss_brute', RIDGE_M, 0, { damage: MOB_TYPES.zombie.damage });
         if (id == null) return;
         next = -1;
         bodies = [id];

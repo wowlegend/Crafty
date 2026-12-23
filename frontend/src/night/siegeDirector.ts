@@ -25,10 +25,10 @@ export interface Member {
   afterS: number;
 }
 export interface Wave { index: number; members: Member[] }
-/** `breath` and `wait` in seconds; `tough` multiplies every member's health. */
+/** `breath` and `wait` in seconds; `tough` multiplies every member's health and `fierce` its damage. */
 export interface NightPlan {
   night: number; theme: string; blood: boolean; sectors: Sector[]; waves: Wave[];
-  tough: number; breath: number; wait: number; total: number;
+  tough: number; fierce: number; breath: number; wait: number; total: number;
 }
 /** How many waves have launched, when the last did and when it was thinned out, ms of world time. */
 export interface Pace { launched: number; at: number; thinnedAt: number | null }
@@ -64,90 +64,90 @@ const LORD = 'lord'; // hunts, and is captain-grade: a hard fight in the middle 
 export const NIGHTS: Readonly<Record<string, Night>> = Object.freeze({
   // Night 1. Slow, plain foes: what a wave is, and that some go for the fire.
   husks: {
-    captain: 'emberhusk', breath: 5, wait: 38,
+    captain: 'emberhusk', breath: 3, wait: 34,
     waves: [
-      [['zombie', 2], ['zombie', 1, FIRE]],
-      [['zombie', 2], ['emberhusk', 1], ['zombie', 1, FIRE]],
-      [['emberhusk', 1], ['zombie', 1], ['zombie', 2, FIRE]],
-      [['zombie', 2], ['emberhusk', 1], ['zombie', 1, FIRE]],
+      [['zombie', 3], ['zombie', 1, FIRE]],
+      [['zombie', 3], ['emberhusk', 1], ['zombie', 2, FIRE]],
+      [['emberhusk', 1], ['zombie', 3], ['zombie', 2, FIRE]],
+      [['zombie', 3], ['emberhusk', 2], ['zombie', 2, FIRE]],
     ],
   },
   // Night 2. Fast ones: pairs that dash through while the spiders leap from the other side.
   hounds: {
-    captain: 'duskhound', breath: 3.5, wait: 28,
+    captain: 'duskhound', breath: 2.5, wait: 28,
     waves: [
-      [['duskhound', 2], ['zombie', 2, FIRE]],
-      [['spider', 2], ['duskhound', 2], ['zombie', 1, FIRE]],
-      [['duskhound', 2], ['duskhound', 2], ['zombie', 1, FIRE]],
-      [['spider', 3], ['zombie', 2], ['zombie', 1, FIRE]],
-      [['duskhound', 2], ['spider', 2], ['zombie', 1, FIRE]],
+      [['duskhound', 2], ['zombie', 2], ['zombie', 1, FIRE]],
+      [['spider', 2], ['duskhound', 2], ['zombie', 3, FIRE]],
+      [['duskhound', 2], ['duskhound', 2], ['zombie', 2], ['zombie', 1, FIRE]],
+      [['spider', 3], ['zombie', 3], ['zombie', 1, FIRE]],
+      [['duskhound', 3], ['spider', 2], ['zombie', 2], ['zombie', 1, FIRE]],
     ],
   },
   // Night 3. Big and small: a brute to give ground to, and a swarm that does not let you.
   walls: {
-    captain: 'moss_brute', breath: 3.5, wait: 28,
+    captain: 'moss_brute', breath: 2.5, wait: 28,
     waves: [
-      [['zombie', 2], ['skitterling', 3]],
-      [['moss_brute', 1], ['zombie', 2], ['emberhusk', 1, FIRE]],
-      [['emberhusk', 2], ['skitterling', 4], ['zombie', 1, FIRE]],
-      [['moss_brute', 1, FIRE], ['zombie', 2], ['skitterling', 3]],
-      [['zombie', 2, FIRE], ['emberhusk', 2]],
+      [['zombie', 3], ['skitterling', 4]],
+      [['moss_brute', 1], ['zombie', 3], ['skitterling', 3], ['emberhusk', 1, FIRE]],
+      [['emberhusk', 2], ['skitterling', 5], ['zombie', 2, FIRE]],
+      [['moss_brute', 1, FIRE], ['zombie', 3], ['skitterling', 4]],
+      [['zombie', 3], ['emberhusk', 2], ['moss_brute', 1], ['zombie', 2, FIRE]],
     ],
   },
   // The blood moon: fewer, each far tougher and worth far more (game/eliteRank.js), under three lords.
   blood: {
-    captain: 'moss_brute', breath: 4, wait: 34,
+    captain: 'moss_brute', breath: 3, wait: 30,
     waves: [
       [['zombie', 2], ['emberhusk', 1]],
       [['emberhusk', 1, LORD], ['duskhound', 2]],
       [['spider', 2], ['zombie', 2, FIRE]],
       [['duskhound', 1, LORD], ['skeleton', 1], ['zombie', 2]],
-      [['zombie', 1], ['emberhusk', 1, FIRE]],
+      [['zombie', 1], ['emberhusk', 1], ['emberhusk', 1, FIRE]],
     ],
     grow: [['duskhound', 2], ['skeleton', 1], ['moss_brute', 1], ['emberhusk', 2]],
   },
   // From night 5 these four come round, in an order the seed deals.
   archers: {
-    captain: 'skeleton', breath: 3.5, wait: 28,
+    captain: 'skeleton', breath: 2.5, wait: 28,
     waves: [
-      [['zombie', 3], ['skeleton', 2]],
-      [['emberhusk', 2], ['skeleton', 2], ['zombie', 2, FIRE]],
-      [['moss_brute', 1, LORD], ['skeleton', 2]],
-      [['zombie', 3], ['skeleton', 3], ['emberhusk', 1, FIRE]],
-      [['emberhusk', 2, FIRE], ['skeleton', 2], ['zombie', 2]],
+      [['zombie', 4], ['skeleton', 2]],
+      [['emberhusk', 2], ['skeleton', 2], ['zombie', 2], ['zombie', 2, FIRE]],
+      [['moss_brute', 1, LORD], ['skeleton', 2], ['zombie', 3]],
+      [['zombie', 4], ['skeleton', 3], ['emberhusk', 2, FIRE]],
+      [['emberhusk', 2, FIRE], ['skeleton', 3], ['zombie', 4]],
     ],
     grow: [['duskhound', 2], ['skeleton', 2], ['moss_brute', 1], ['emberhusk', 2]],
   },
   swarm: {
-    captain: 'spider', breath: 3, wait: 26,
+    captain: 'spider', breath: 2, wait: 26,
     waves: [
-      [['skitterling', 4], ['skitterling', 3]],
-      [['spider', 1], ['skitterling', 4], ['zombie', 1, FIRE]],
-      [['spider', 1, LORD], ['skitterling', 4]],
-      [['spider', 2], ['skitterling', 4], ['emberhusk', 1, FIRE]],
-      [['skitterling', 3], ['skitterling', 3]],
+      [['skitterling', 5], ['skitterling', 4]],
+      [['spider', 2], ['skitterling', 5], ['zombie', 2, FIRE]],
+      [['spider', 1, LORD], ['skitterling', 6], ['spider', 1]],
+      [['spider', 2], ['skitterling', 5], ['emberhusk', 2, FIRE]],
+      [['skitterling', 5], ['skitterling', 5], ['moss_brute', 1]],
     ],
     grow: [['spider', 2], ['moss_brute', 1], ['duskhound', 1]],
   },
   brutes: {
-    captain: 'moss_brute', breath: 3.5, wait: 32,
+    captain: 'moss_brute', breath: 2.5, wait: 30,
     waves: [
-      [['moss_brute', 1, FIRE], ['zombie', 3]],
-      [['emberhusk', 2], ['skeleton', 1], ['zombie', 1, FIRE]],
-      [['moss_brute', 1, LORD], ['zombie', 2]],
-      [['moss_brute', 1, FIRE], ['emberhusk', 2], ['skeleton', 1]],
-      [['moss_brute', 1], ['zombie', 2], ['emberhusk', 1, FIRE]],
+      [['moss_brute', 1, FIRE], ['zombie', 4]],
+      [['emberhusk', 3], ['skeleton', 1], ['zombie', 3, FIRE]],
+      [['moss_brute', 1, LORD], ['zombie', 4], ['skeleton', 1]],
+      [['moss_brute', 2, FIRE], ['emberhusk', 3], ['skeleton', 1]],
+      [['moss_brute', 2], ['zombie', 4], ['emberhusk', 1, FIRE]],
     ],
     grow: [['skeleton', 2], ['duskhound', 2], ['moss_brute', 1], ['emberhusk', 2]],
   },
   pack: {
-    captain: 'duskhound', breath: 3.5, wait: 28,
+    captain: 'duskhound', breath: 2.5, wait: 28,
     waves: [
-      [['duskhound', 2], ['duskhound', 2]],
-      [['spider', 2], ['duskhound', 2], ['zombie', 2, FIRE]],
-      [['duskhound', 1, LORD], ['duskhound', 2], ['skeleton', 1]],
-      [['spider', 3], ['duskhound', 2], ['emberhusk', 2, FIRE]],
-      [['duskhound', 2], ['spider', 2], ['zombie', 1, FIRE]],
+      [['duskhound', 3], ['duskhound', 2]],
+      [['spider', 2], ['duskhound', 3], ['zombie', 3, FIRE]],
+      [['duskhound', 1, LORD], ['duskhound', 3], ['skeleton', 2]],
+      [['spider', 3], ['duskhound', 3], ['emberhusk', 2, FIRE]],
+      [['duskhound', 3], ['spider', 3], ['zombie', 2, FIRE]],
     ],
     grow: [['skeleton', 2], ['spider', 2], ['moss_brute', 1], ['duskhound', 2]],
   },
@@ -163,13 +163,18 @@ export const FIRST_WAVE_S = 2;
  *  something at their back at once. The captain comes this long after the last wave's last group. */
 const GROUP_GAP_S = 3;
 const CAPTAIN_GAP_S = 4;
-/** A wave is thinned out once about this share of it, or less, still stands: 1 of 3 or 4, 2 of 5 to 7. */
-const THINNED = 1 / 3;
-/** The night's monsters stand this many times their type's health: `first` on night 1 and `aNight` more each night after,
- *  `most` at the end. A player's blow gains about 8 % a level and a monster's health gains nothing, so without this a
- *  later night is cut down before any of it gets to do what it does. An elite's rank multiplies on top. */
-const TOUGH = Object.freeze({ first: 2, aNight: 0.2, most: 4.5 });
-export const toughness = (night: number) => Math.min(TOUGH.most, TOUGH.first + TOUGH.aNight * Math.max(0, night - 1));
+/** A wave is thinned out once half of it, or less, still stands: the next is on its way before the last is done, and only
+ *  a few of whoever is there attack at a time (game/mobBrain.ts), so more of them is a ring to break and not a wall. */
+const THINNED = 1 / 2;
+/** The night's monsters stand this many times their type's health, and hurt this many times its damage: `first` on night 1
+ *  and `aNight` more each night after, `most` at the end. A player's blow gains about 8 % a level and a better sword, and a
+ *  monster's own numbers gain nothing, so without this a later night is cut down before any of it gets to do what it
+ *  does. An elite's rank multiplies on top. */
+const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 7 });
+const FIERCE = Object.freeze({ first: 1.5, aNight: 0.08, most: 2.6 });
+const grown = (by: { first: number; aNight: number; most: number }, night: number) => Math.min(by.most, by.first + by.aNight * Math.max(0, night - 1));
+export const toughness = (night: number) => grown(TOUGH, night);
+export const fierceness = (night: number) => grown(FIERCE, night);
 /** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
 const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });
 /** A new group joins every so many nights: an ordinary night's, and a blood moon's, which stays few. */
@@ -269,8 +274,8 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
 }
 
 /**
- * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, tough, waves, total }, breath
- * and wait in seconds, `tough` what every member's health is multiplied by. A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side,
+ * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, tough, fierce, waves, total }, breath
+ * and wait in seconds, `tough` and `fierce` what every member's health and damage are multiplied by. A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side,
  * afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
  * is the last member of the last wave.
  */
@@ -309,7 +314,7 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
   }
   const later = Math.max(0, night - ROUND_FROM);
   return {
-    night, theme, blood, sectors, waves, tough: toughness(night),
+    night, theme, blood, sectors, waves, tough: toughness(night), fierce: fierceness(night),
     breath: Math.max(Math.min(breath, QUICKEN.leastBreath), breath - later * QUICKEN.breath),
     wait: Math.max(Math.min(wait, QUICKEN.leastWait), wait - later * QUICKEN.wait),
     total: waves.reduce((s, w) => s + w.members.length, 0),
