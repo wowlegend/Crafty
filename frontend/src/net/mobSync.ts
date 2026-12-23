@@ -297,11 +297,13 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return out;
   }
 
+  /** The one the player's hand has asked its runner for. */
+  let wanted = { id: -1, until: 0 };
   /** Once a second, and at once when this browser is about to stop: hand each mob to the browser that should run it. */
   function settle() {
     const all = everyone(), leaving = all.some((p) => p.id === self() && p.away);
     for (const e of mine()) {
-      if (e.gripped && !leaving) continue; // in a hand, hanging or thrown: it goes once it is on its feet
+      if ((e.gripped || e.id === wanted.id && performance.now() < wanted.until) && !leaving) continue; // in a hand or on its way there, hanging or thrown: it goes once it is on its feet
       const to = ownerFor(e.position.x, e.position.z, self(), all);
       if (to !== self()) give(e, to);
     }
@@ -683,7 +685,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     return source === 'friend' ? whose(e, by) : source;
   };
   net.retire = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'retire', id: e.id }); };
-  net.takes = (e) => { const r = known.get(e.id); if (r) send(r.owner, { t: 'take', id: e.id }); };
+  net.takes = (e) => {
+    const r = known.get(e.id);
+    if (!r) return;
+    wanted = { id: e.id, until: performance.now() + 1000 };
+    send(r.owner, { t: 'take', id: e.id });
+  };
   net.taken = (e) => {
     if (e.remote) {
       send(known.get(e.id)?.owner ?? 0, { t: 'bound', id: e.id });
