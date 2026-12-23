@@ -184,7 +184,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('plantWindup', (id, dueMs) => {
     const e = mobsQuery.entities.find((m) => m.id === id);
     if (!e || !(e.health > 0)) return null;
-    const wnow = worldNow(); // not `now`: world-delta-census pins which files carry that line
+    const wnow = worldNow();
     e.isAggro = true;
     e.lastAttackTime = 0;
     e.staggerUntil = 0;

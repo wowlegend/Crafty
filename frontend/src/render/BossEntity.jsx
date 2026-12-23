@@ -275,9 +275,9 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // The world ms the kill was first drawn at, while the slain dragon collapses (null otherwise).
     const dyingAtRef = useRef(null);
 
-    useFrame((state, rawDelta) => {
+    useFrame((state, frameDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
-        const delta = worldDelta(rawDelta);
+        const delta = worldDelta(frameDelta);
         // The kill: the encounter has ended but the dragon is still drawn, falling on the world's clock, so the
         // collapse plays in the killing blow's slow motion. Nothing steps, flies or fires, and nothing can target it.
         if (dying && !bossActive && bossPositionRef?.current && meshRef.current) {

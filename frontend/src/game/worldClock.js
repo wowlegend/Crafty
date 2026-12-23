@@ -4,8 +4,8 @@
 //
 // Hitstop holds the WORLD (game/hitstop.js). It used to reach only the consumers that had each been edited to
 // read worldTimeScale, so allies, projectiles, particles, zones, orbs and loot moved through every freeze.
-// Now every useFrame that takes a delta routes it through worldDelta or realDelta, and a census gate
-// (world-delta-census-gates) fails on any that reads its frame delta raw — so a new world system cannot
+// Now every useFrame that takes a delta routes it through worldDelta or realDelta, and a lint rule
+// (eslint.config.js) fails any that reads its frame delta raw — so a new world system cannot
 // forget to freeze without saying, at its own call site, that it runs on real time.
 //
 // ONE ANSWER PER FRAME (review #3, R4.10): the freeze scale is computed once, by systems/WorldClockTicker.jsx
