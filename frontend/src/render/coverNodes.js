@@ -120,6 +120,10 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   }
 
   setupOutput(builder, outputNode) {
-    return super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, positionView.length(), horizon), outputNode.a));
+    const out = super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, positionView.length(), horizon), outputNode.a));
+    // An opaque surface's alpha is read by nothing but the ambient pass's composite (render/nodePostFx.jsx): the share of
+    // the screen's occlusion it takes. A blade a pixel wide is a wall to that pass, and a field of them turns to soot; it
+    // carries its own shade from root to tip instead.
+    return vec4(out.rgb, float(1).sub(clamp(coverVaryings.fx.x.mul(1.3), 0, 0.85)));
   }
 }
