@@ -15,6 +15,7 @@ import { getViewmodel, oneDepthCopy } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { shaftStrength } from './sunShafts.js';
 import { litStateVersion } from './litStateVersion.js';
+import { liveEffect } from './liveEffect.js';
 
 /**
  * ITEM c — EACH EFFECT BUILT ONCE, TOGGLED IN PLACE, DISPOSED ON UNMOUNT.
@@ -116,19 +117,10 @@ export function applyPostTier(fx, q, sunAboveHorizon, strength = 1) {
   return changed;
 }
 
-/** PURE. The live instances in the composer's passes — found, never cached, so a rebuilt chain is always followed. */
+/** The live instances in the composer's passes, for `applyPostTier`. */
 export function liveEffects(composer, out = { godRays: null, bloom: null }) {
-  out.godRays = null;
-  out.bloom = null;
-  if (!composer) return out;
-  for (const pass of composer.passes || []) {
-    const effects = pass && pass.effects;
-    if (!Array.isArray(effects)) continue;
-    for (const e of effects) {
-      if (e instanceof GatedGodRaysEffect) out.godRays = e;
-      else if (e instanceof BloomEffect) out.bloom = e;
-    }
-  }
+  out.godRays = liveEffect(composer, GatedGodRaysEffect);
+  out.bloom = liveEffect(composer, BloomEffect);
   return out;
 }
 
