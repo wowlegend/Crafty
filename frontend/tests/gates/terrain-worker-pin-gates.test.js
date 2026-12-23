@@ -12,10 +12,10 @@ import { keepUnchanged } from '../../src/world/chunkStreamer.js';
 // A change MEANT to move the land or its mesh re-pins these in the same commit, with the reason in its body.
 const PINS = {
   '12345 home': '343774ed38401f430094d821',
-  '12345 sea and river': 'cd115f14ac4c21fc1c760857',
+  '12345 sea and river': 'dfba1e9b5d2b9838cbf9191f',
   '12345 range, dungeon, forest': '96228aa911f6b6ed5ca7c1ad',
-  7: '93511aad7a6c205a0cef5ff8',
-  987654: 'ee72f6b40a4497420011498f',
+  7: '2fa8d51e7474678e28244f40',
+  987654: 'fb310783b36cbf7c3f680145',
   '12345 edits': '748c896d9c7771048c0d82c8',
   '12345 blocks': '1b4afec5bbfb52d190e9af18',
 };

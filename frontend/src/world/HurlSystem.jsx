@@ -9,6 +9,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel';
 import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS } from '../game/hurl';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
+import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.js';
 
 /**
@@ -103,7 +104,7 @@ export function HurlSystem() {
         fireFlash(r.hit.pos, anvil > 1 ? 2.2 : 1.6); // M7: the impact core (anvil hits flash bigger)
         if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(r.hit.pos); // M7-T3: gold WALL HIT!
         if (anvil > 1 && store.playSpatialSound) store.playSpatialSound('anvilHit', [r.hit.pos.x, r.hit.pos.y, r.hit.pos.z], 1, 35); // AUDIO: the gold ping
-        if (GameMethods.damageMob) GameMethods.damageMob(r.hit.id, HURL_DAMAGE * anvil, element);
+        if (GameMethods.damageMob) GameMethods.damageMob(r.hit.id, Math.round(Math.max(HURL_DAMAGE, playerBlow(store) * 1.6) * anvil), element);
         const entity = mobsQuery.entities.find((e) => e.id === r.hit.id);
         if (entity) entity.knockback = [r.hit.dir.x * HURL_KNOCK, 2, r.hit.dir.z * HURL_KNOCK];
       }
