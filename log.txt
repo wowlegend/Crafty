@@ -1,0 +1,11 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+  no picture: page.screenshot: Timeout 20000ms exceeded.
+  ... first fight, 95 s: 119 steps, {"at":[1.2,53,1.3],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 95 s: 119 steps, {"at":[1.2,53,1.3],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 138 s: 141 steps, {"at":[-2.5,52.9,6.5],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP first fight (3 s played in 160 s) {} {"steps":97,"swings":1,"casts":2,"metres":23}
+::error title=The robot stopped at "first fight" (keys)::this leg ran out of real time | {"at":[-11.3,52.6,17.6],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 18.1 m"],"panel":[]}
+  no picture: page.evaluate: Stuck: this leg ran out of real time | {"at":[-11.6,52.4,18],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["skitterling 17.6 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 5 legs, 0 min of play in 2.8 min; stopped at "first fight"
