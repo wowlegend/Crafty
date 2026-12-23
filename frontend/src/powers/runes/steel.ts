@@ -160,10 +160,10 @@ export const steel: Record<Place, Deed> = {
   },
   /** Return: what was parried goes back where it came from. */
   guard: {
-    parried(by, n) {
-      const b = me(), el = bladeHolds();
-      if (!b || !by) return;
-      const x = by.position.x - b.x, z = by.position.z - b.z, d = Math.hypot(x, z) || 1;
+    parried(by, n, from) {
+      const b = me(), el = bladeHolds(), to = by?.position ?? from;
+      if (!b || !to) return;
+      const x = to.x - b.x, z = to.z - b.z, d = Math.hypot(x, z) || 1;
       flights.push({ kind: 'crescent', el: el ?? 'steel', x: b.x, y: b.y + 0.2, z: b.z, vx: (x / d) * 26, vy: 0, vz: (z / d) * 26, born: worldNow(), life: 750, r: 1.5 + 0.25 * n, hit: new Set(), worth: 1 + 0.4 * n, by: 'player', size: 1, tilt: 1.3 });
       slash(2, b);
     },

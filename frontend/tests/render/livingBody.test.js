@@ -109,6 +109,20 @@ it('plants a foot on whatever ground is under it', () => {
   for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(0.09, 1); }
 });
 
+it('brings a foot that a landing left wide back under it, with a step and not a slide', () => {
+  const DT = 1 / 60, h = hero(), rest = hero();
+  rest.go(1.5);
+  Object.assign(h.at, { ground: false, vy: 6 });
+  h.go(0.4, () => { h.at.vy -= 32 * DT; h.at.y = Math.max(0, h.at.y + h.at.vy * DT); });
+  Object.assign(h.at, { ground: true, vy: 0, y: 0 });
+  h.go(0.3);
+  let slid = 0;
+  const was = FEET.map((f) => h.where(f).clone());
+  h.go(3, () => FEET.forEach((f, i) => { const p = h.where(f); if (Math.max(p.y, was[i].y) < 0.1) slid = Math.max(slid, Math.hypot(p.x - was[i].x, p.z - was[i].z) / DT); was[i].copy(p); }));
+  for (const f of FEET) { const a = h.where(f), b = rest.where(f); expect(Math.hypot(a.x - b.x, a.z - b.z), f).toBeLessThan(0.09); }
+  expect(slid, 'a planted sole slid, m/s').toBeLessThan(1.2);
+});
+
 it('lays its soles on the slope it stands on, and keeps them level on a step and beside a wall', () => {
   const toes = (floor) => {
     const h = hero();
@@ -123,6 +137,13 @@ it('lays its soles on the slope it stands on, and keeps them level on a step and
     for (const i of [0, 1]) expect(none[i].up.angleTo(flat[i].up), FEET[i]).toBeLessThan(0.12);
   }
   for (const i of [0, 1]) expect(toes((x) => (x > 0 ? Infinity : 0))[i].y).toBeCloseTo(flat[i].y, 1);
+  // At the edge of a paving, wherever it runs between the feet: it stands on both legs, not on one with the other knee up.
+  for (const edge of [2.02, 2.08, 2.14]) {
+    const h = hero(), level = hero();
+    Object.assign(h.at, { z: 2, y: 0.05, floor: (x, z) => (z > edge ? -0.22 : 0) }); level.at.z = 2;
+    h.go(1); level.go(1);
+    expect(h.where('hips').y - 0.05, `edge ${edge}`).toBeCloseTo(level.where('hips').y, 1);
+  }
   // On a ship's deck, two metres over the bed of the bay.
   const h = hero();
   Object.assign(h.at, { y: 2, floor: (x, z) => z * 0.35 });
