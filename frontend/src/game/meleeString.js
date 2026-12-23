@@ -10,23 +10,27 @@
 // FINISHER_RECOVERY_MS. A press with at most BUFFER_MS of cooldown left is BUFFERED and fires the moment the cooldown
 // ends, so a player who clicks a hair early is not punished; earlier presses drop. A dodge keeps the string alive
 // (it restarts an OPEN window, never a lapsed one); lost input, a form, death or a thrown heavy ends it.
+//
+// The weapon in hand sets the numbers (game/weapons.js weaponMoves): how many steps, how long each waits, how wide it
+// sweeps. gateSwing takes them with the press; the exported constants are the plain sword's.
+import { SWORD_MOVES } from './weapons.js';
 
 /** The string's length: the third swing is the finisher. */
-export const STRING_STEPS = 3;
+export const STRING_STEPS = SWORD_MOVES.steps;
 /** The light swing's cooldown, ms (the controller's MELEE_COOLDOWN before the string). */
-export const SWING_COOLDOWN_MS = 300;
+export const SWING_COOLDOWN_MS = SWORD_MOVES.cooldownMs;
 /** The next swing must START within this of the previous one, else the string restarts at step 1. */
-export const STRING_WINDOW_MS = 650;
+export const STRING_WINDOW_MS = SWORD_MOVES.windowMs;
 /** A press with this much cooldown left, or less, is buffered and fires when the cooldown ends. */
 export const BUFFER_MS = 200;
 /** After a finisher, the next swing waits this long (the commitment). */
-export const FINISHER_RECOVERY_MS = 500;
+export const FINISHER_RECOVERY_MS = SWORD_MOVES.recoveryMs;
 /** The finisher's damage, x the light swing's. */
-export const FINISHER_MULT = 1.5;
+export const FINISHER_MULT = SWORD_MOVES.shapes[3].damageMult;
 /** The finisher's full arc: a mob 60 degrees off the view axis is inside it, and outside the 90 degree light cone. */
-export const FINISHER_ARC_RAD = (140 * Math.PI) / 180;
+export const FINISHER_ARC_RAD = SWORD_MOVES.shapes[3].arcRad;
 /** The finisher's shove, x the light swing's knockback. */
-export const FINISHER_SHOVE_MULT = 2.0;
+export const FINISHER_SHOVE_MULT = SWORD_MOVES.shapes[3].shoveMult;
 /** The walk slows while a swing is thrown: 0.6 for 120 ms after a light swing, 0.4 for 220 ms after a finisher. */
 export const SWING_WALK_MULT = 0.6;
 export const SWING_WALK_MS = 120;
@@ -47,12 +51,15 @@ const S = {
   walkMult: 1,
 };
 
-const nextStep = (now) => (now <= S.windowEndsAt && S.last < STRING_STEPS ? S.last + 1 : 1);
+// The moves of the weapon the last press was made with.
+let M = SWORD_MOVES;
+
+const nextStep = (now) => (now <= S.windowEndsAt && S.last < M.steps ? S.last + 1 : 1);
 
 function fire(now, step = nextStep(now)) {
-  const finisher = step === STRING_STEPS;
-  S.readyAt = now + (finisher ? FINISHER_RECOVERY_MS : SWING_COOLDOWN_MS);
-  S.windowEndsAt = now + STRING_WINDOW_MS;
+  const finisher = step === M.steps;
+  S.readyAt = now + (finisher ? M.recoveryMs : M.cooldownMs);
+  S.windowEndsAt = now + M.windowMs;
   S.last = finisher ? 0 : step;
   S.lastSwingAt = now;
   S.lastSwingStep = step;
@@ -66,8 +73,9 @@ function fire(now, step = nextStep(now)) {
 
 // Shared results, so a press allocates nothing.
 const result = (action, step) => Object.freeze({ action, step });
-const FIRE = [null, result('fire', 1), result('fire', 2), result('fire', 3)];
-const BUFFER = [null, result('buffer', 1), result('buffer', 2), result('buffer', 3)];
+const STEPS = [1, 2, 3, 4, 5];
+const FIRE = [null, ...STEPS.map((n) => result('fire', n))];
+const BUFFER = [null, ...STEPS.map((n) => result('buffer', n))];
 const DROP = result('drop', 0);
 
 /** What a press at `now` does (no side effect): 'fire' now, 'buffer' until readyAt, or 'drop'. */
@@ -80,7 +88,7 @@ function classify(now) {
 
 /**
  * The player pressed the light attack at `now`.
- * @returns {{action:'fire'|'buffer'|'drop', step:0|1|2|3}} a shared, frozen-shape result; do not mutate it
+ * @returns {{action:'fire'|'buffer'|'drop', step:number}} a shared, frozen-shape result; do not mutate it
  */
 export function pressSwing(now) {
   const kind = classify(now);
@@ -122,7 +130,7 @@ export function cancelIntoDodge(now) {
   S.walkUntil = 0;
   S.walkMult = 1;
   S.cancelAt = now;
-  if (now <= S.windowEndsAt) S.windowEndsAt = now + STRING_WINDOW_MS;
+  if (now <= S.windowEndsAt) S.windowEndsAt = now + M.windowMs;
 }
 
 /**
@@ -132,7 +140,7 @@ export function cancelIntoDodge(now) {
 export function endString(now = 0) {
   S.last = 0;
   S.buffered = false;
-  if (now > 0) S.readyAt = Math.max(S.readyAt, now + SWING_COOLDOWN_MS);
+  if (now > 0) S.readyAt = Math.max(S.readyAt, now + M.cooldownMs);
 }
 
 /**
@@ -141,13 +149,18 @@ export function endString(now = 0) {
  *   form         a beast form is active
  *   bufferedStep a press the string buffered earlier: it has been through the string already, so it skips the rest
  *   heavyHeld    a heavy is charging (heavyAttack.isHeavyHeld): the arm is drawn back, no light swing
+ *   moves        the weapon in hand (game/weapons.js); a new one starts its string at 1, whatever the last one was on
  *   refused      heavyAttack.meleeRefusal's verdict for a form's swing, which keeps its own cooldown
  * A heavy or a form's swing ENDS THE STRING AT `now`, holding the next light swing SWING_COOLDOWN_MS, because the light
  * path consults only the string's readyAt: a form's swing that stamped only the controller's lastAttackTime would let
  * the first human light swing after a form ended land inside the 300 ms cooldown.
- * @returns {number} the string step (1-3) of a light swing, 0 for a heavy or a form's swing, -1 for no swing
+ * @returns {number} the string step (1 to moves.steps) of a light swing, 0 for a heavy or a form's swing, -1 for no swing
  */
-export function gateSwing(now, { heavy = false, form = false, bufferedStep = 0, heavyHeld = false, refused = null } = {}) {
+export function gateSwing(now, { heavy = false, form = false, bufferedStep = 0, heavyHeld = false, refused = null, moves = SWORD_MOVES } = {}) {
+  if (moves !== M) {
+    M = moves;
+    S.last = 0;
+  }
   if (!heavy && !form) {
     if (bufferedStep) return bufferedStep;
     if (heavyHeld) return -1;
@@ -164,21 +177,14 @@ export function stringWalkMult(now) {
   return now < S.walkUntil ? S.walkMult : 1;
 }
 
-const LIGHT_SHAPE = Object.freeze({ arcRad: Math.PI / 2, damageMult: 1, shoveMult: 1, finisher: false });
-const FINISHER_SHAPE = Object.freeze({ arcRad: FINISHER_ARC_RAD, damageMult: FINISHER_MULT, shoveMult: FINISHER_SHOVE_MULT, finisher: true });
-/** The swing's cone and weight for string step `step`. */
-export function swingShape(step) {
-  return step === STRING_STEPS ? FINISHER_SHAPE : LIGHT_SHAPE;
+/** The swing's cone and weight for string step `step`; step 0 (a beast form's swing) is the light cone. */
+export function swingShape(step, moves = M) {
+  return moves.shapes[step] || moves.shapes[1];
 }
 
-const SWEEPS = [
-  Object.freeze({ dir: 1, durationS: 0.2, widthMult: 1 }),   // step 1 (and no string swing): today's sweep
-  Object.freeze({ dir: -1, durationS: 0.2, widthMult: 1 }),  // step 2: the arc comes back
-  Object.freeze({ dir: 1, durationS: 0.28, widthMult: 1.5 }), // step 3: the finisher sweeps wide
-];
 /** The FPV hand's sweep for string step `step`: the arc alternates, and the finisher is wider and longer. */
-export function slashSweep(step) {
-  return step === 2 ? SWEEPS[1] : step === STRING_STEPS ? SWEEPS[2] : SWEEPS[0];
+export function slashSweep(step, moves = M) {
+  return moves.sweeps[step - 1] || moves.sweeps[0];
 }
 
 /**
@@ -195,7 +201,7 @@ export function handSwing(latch, startS, isMelee, nowMs, elapsedS) {
     latch.startS = startS;
     latch.melee = isMelee;
     const s = slashSweep(S.lastSwingStep);
-    latch.sweep = S.lastSwingStep && nowMs - S.lastSwingAt <= 1000 * s.durationS ? s : SWEEPS[0];
+    latch.sweep = S.lastSwingStep && nowMs - S.lastSwingAt <= 1000 * s.durationS ? s : slashSweep(1);
   }
   return latch.melee && elapsedS < latch.sweep.durationS ? latch.sweep : null;
 }
@@ -207,6 +213,7 @@ export function readString() {
 
 /** @internal Test seam: resets module state between cases. */
 export function _resetStringForTest() {
+  M = SWORD_MOVES;
   S.last = 0;
   S.readyAt = 0;
   S.windowEndsAt = 0;

@@ -1,3 +1,5 @@
+import { ALL_WEAPONS } from '../game/weapons.js';
+
 // S1C-M3 item registry — the single source of truth for item name / icon / rarity.
 // Keyed by a STABLE id (emoji-free). `icon` is an `Icon` primitive name (see
 // src/ui/primitives/Icon.jsx); `rarity` is one of common/rare/epic/legendary.
@@ -47,7 +49,11 @@ export const ITEMS = {
   relic_snare_knot:   { name: 'Snare Knot',          icon: 'string',     rarity: 'epic' },
   relic_prism_shard:  { name: 'Prism Shard',         icon: 'rune',       rarity: 'epic' },
   dragon_scale:       { name: 'Dragon Scale',             icon: 'shield', rarity: 'epic' },
+  weapon_crate:       { name: 'Weapon Crate',        icon: 'chest-closed', rarity: 'legendary' },
 };
+// The crate's weapons and their giants (game/weapons.js), by the shape each kind has.
+const WEAPON_ICON = { sword: 'sword', knives: 'dagger', spear: 'arrow', axe: 'mace', great: 'sword', hammer: 'hammer' };
+for (const w of ALL_WEAPONS) ITEMS[`${w.giant ? 'giant-' : ''}${w.slug}`] = { name: w.name, icon: WEAPON_ICON[w.style], rarity: w.rarity };
 
 // Lookup maps built from ITEMS (clean display name -> id / rarity).
 export const NAME_TO_ID = {};

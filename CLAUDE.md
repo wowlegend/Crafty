@@ -18,8 +18,9 @@ something a player would notice is a cost: delete it.
 
 1. Branch, commit, push, open a PR. Its checks (`ci.yml`) take about five minutes: lint, the build, the shipped bundle
    booting, the logic tests, and five groups of play specs.
-2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) merges every ready PR
-   onto main together, checks the result once and moves main, which deploys. No lock, no turn to wait for, no need to
+2. `cd frontend && node scripts/dev/land.mjs go --wait`. The train (`.github/workflows/land.yml`) puts a
+   ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
+   moves main as they pass, which deploys. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
 3. Stopped means a conflict or a red check: merge `origin/main` into the branch, fix it, push, `go` again.
