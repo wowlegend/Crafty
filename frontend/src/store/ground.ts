@@ -68,6 +68,8 @@ export interface GroundTakes {
 export const ground = (set: SetState, get: GetState) => ({
   isSpawnChunkLoaded: false,
   setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
+  // What the world shows as it stands is built and on the card (render/nodePostFx.tsx): play can begin without a stop.
+  worldDrawn: false,
   terrainWorker: null,
   // The world a page opens with is loaded before there is a worker to send its blocks to (game/worldBoot.ts). A load then marks them
   // pending, and the worker is given them as it starts, ahead of the first chunk it is asked for (world/terrainStream.ts).

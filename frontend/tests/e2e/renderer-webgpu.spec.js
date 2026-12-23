@@ -19,7 +19,7 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   expect(renderer.terrainMaterial, 'the chunks draw with the classic terrain material under the WebGPU renderer').toBe('terrain (node)');
 
   await startPlay(page);
-  await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
+  await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 })
     .catch((e) => { throw new Error(`SETUP: the spawn chunk never loaded under the WebGPU renderer — ${e.message}`); });
 
   // Frames advance: the frame cap's counter (render/FrameCap.jsx) counts the renders R3F makes.

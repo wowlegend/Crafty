@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from './modelDecoder.ts';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './modelLoader.ts';
 import { GreatGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
 import { dragonEdge } from './characterStyle.ts';
 import { skyLevel } from './skyLight.ts';
@@ -130,6 +130,6 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
 
 /** Load the dragon model at `url`: the glTF, and this component to draw it (render/dragonModel.js caches the pair). */
 export async function loadDragon(url: string) {
-  const gltf = foldFar(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
+  const gltf = foldFar(await loadModel(url));
   return { gltf, Body: DragonBody };
 }

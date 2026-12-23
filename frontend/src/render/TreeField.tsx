@@ -12,7 +12,7 @@ import { foliageLayers, foliageTextures, type FoliageLayers } from './trees/foli
 import { TREE_KIND } from '../world/treeKinds.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { getClimateSeed } from '../world/climate.ts';
-import { greatTreesAround } from './trees/greatTrees.ts';
+import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
@@ -89,9 +89,9 @@ export function createTreeStage({ group, webgpu, grow }: { group: Pick<Group, 'a
       else { shapes.set(message.shape, message.grown); crowns.shape(message.shape, message.twigs); }
     },
     frame({ camera, loaded, tier, key, now, time }: StageFrame) {
-      const changed = forest.sync(loaded);
+      if (forest.sync(loaded)) looked = null;
       const { x, z } = camera.position, seed = getClimateSeed();
-      if (changed || !looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) {
+      if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed)) {
         looked = { x, z, seed };
         forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
       }

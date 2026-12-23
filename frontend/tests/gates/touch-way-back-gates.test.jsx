@@ -45,7 +45,7 @@ beforeAll(async () => {
 beforeEach(() => {
   resetInput();
   useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((k) => [k, false])), gameStarted: true, isAlive: true,
-    isSpawnChunkLoaded: true, requestPointerLock: null, selectedVillager: { id: 'gate-v', npcName: 'Gate' } });
+    isSpawnChunkLoaded: true, worldDrawn: true, requestPointerLock: null, selectedVillager: { id: 'gate-v', npcName: 'Gate' } });
 });
 afterEach(() => { cleanup(); resetInput(); });
 
