@@ -183,8 +183,12 @@ export function withBossTarget(mobs: readonly Mob[], rec = bossCombat, now = wor
 }
 
 /** What a blow's damage is divided by to come off its health. The fight is as long as this is high: a level 6 player with an
- *  iron sword wins in about a minute and a half. */
-export const BOSS_HIDE = 17;
+ *  iron sword, whose blow is MEETS times a beginner's, wins in a minute to a minute and a half: only half of what is swung meets a limb. */
+export const BOSS_HIDE = 15;
+/** It meets whoever fights it, or a level 12 sword ends it in twenty seconds and the first one takes three minutes: `blows` is
+ *  theirs, times a beginner's (night/might.ts). A better sword still ends it sooner. */
+const MEETS = 2.5;
+export const bossHide = (blows: number) => BOSS_HIDE * (blows < MEETS ? Math.max(0.5, blows / MEETS) ** 0.9 : (blows / MEETS) ** 0.5);
 /** Its balance: this share of its health in blows brings it down for BREAK_MS; a blow into a move winding up counts
  *  COUNTER times. Left alone it steadies, and after a fall it holds for a while. */
 export const STRAIN_SHARE = 0.07;
