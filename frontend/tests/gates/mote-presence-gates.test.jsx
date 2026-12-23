@@ -18,7 +18,7 @@ import * as THREE from 'three';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
 const { LightMotes } = await import('../../src/render/LightMotes.jsx');
-const { sampleMood, publishSkyFrame } = await import('../../src/render/mood.js');
+const { sampleMood, skyFrameRef } = await import('../../src/render/mood.js');
 const {
   FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_NEAR, motePresence, moteNearFade, moteNearFadeGlsl,
 } = await import('../../src/render/motePresence.js');
@@ -29,7 +29,7 @@ let r = null;
 afterEach(async () => {
   if (r) await r.unmount();
   r = null;
-  publishSkyFrame(sampleMood(0));
+  sampleMood(0, undefined, skyFrameRef.current);
 });
 
 describe('the presence: fireflies by night, none by day or under the boss', () => {
@@ -67,7 +67,7 @@ describe('the near fade keeps motes off the lens', () => {
 
 describe('<LightMotes> reads the presence every frame', () => {
   it('hidden at noon, shown at midnight with the firefly colour and the presence as opacity, the fade compiled in', async () => {
-    publishSkyFrame(sampleMood(0, MIDNIGHT));
+    sampleMood(0, MIDNIGHT, skyFrameRef.current);
     r = await mountR3F(<LightMotes count={8} />);
     await r.step(1);
     let mesh = null;
@@ -79,12 +79,12 @@ describe('<LightMotes> reads the presence every frame', () => {
     expect(mesh.material.vertexShader, 'the vertex shader lacks the near fade').toContain(moteNearFadeGlsl('length(mv.xyz)'));
     expect(mesh.material.fragmentShader, 'the fragment shader does not apply the near fade').toMatch(/\*\s*vNear\b/);
 
-    publishSkyFrame(sampleMood(0, NOON));
+    sampleMood(0, NOON, skyFrameRef.current);
     await r.step(1);
     expect(mesh.visible, 'motes drawn by day').toBe(false);
     expect(mesh.material.uniforms.uOpacity.value).toBe(0);
 
-    publishSkyFrame(sampleMood(2, MIDNIGHT));
+    sampleMood(2, MIDNIGHT, skyFrameRef.current);
     await r.step(1);
     expect(mesh.visible, 'motes drawn under the boss').toBe(false);
   });

@@ -7,8 +7,8 @@
 // turns autoUpdate off and asks this schedule each frame. A render is due:
 //   - IMMEDIATELY when the world's meshes changed (a chunk mounted, remeshed or left: a placed block must cast within two
 //     frames; a treasure chest came or went). A tier change forces its own render (render/shadowReset.js).
-//   - otherwise when the sun has turned SUN_STEP_DEG since the LAST RENDER, the snapped frustum centre moved, or a dynamic
-//     caster is present — and never more often than SHADOW_MAX_HZ.
+//   - otherwise when the map's aim turned or moved (render/shadowAim.js: whole steps of both), or a dynamic caster is
+//     present — and never more often than SHADOW_MAX_HZ.
 //
 // F2, with the real arc: 0.5 deg steps of the sun (mood.js sunArcDirection) are about 723 renders a cycle, whatever the
 // day length; at the 480 s day (game/dayNight.js) that is about 1.5 a second. The loaded square's mobs and villagers
@@ -18,8 +18,6 @@
 // updates at 30 Hz; a long shadow can step by up to 0.5 deg between sun steps.
 
 export const SHADOW_MAX_HZ = 30;
-export const SUN_STEP_DEG = 0.5;
-const COS_STEP = Math.cos((SUN_STEP_DEG * Math.PI) / 180);
 // Half a millisecond of slack so a 60 fps frame landing a hair before the 33.3 ms mark is not pushed to the next one.
 const MIN_INTERVAL_MS = 1000 / SHADOW_MAX_HZ - 0.5;
 
@@ -50,17 +48,19 @@ export function createShadowSchedule() {
 /** What has changed since `s` last rendered: `world` for a mesh, `any` for that or anything else that moves a shadow. */
 function stale(s, f) {
   const world = f.worldEpoch !== s.world;
-  const sunTurned = !s.sun || s.sun[0] * f.sunDir[0] + s.sun[1] * f.sunDir[1] + s.sun[2] * f.sunDir[2] <= COS_STEP;
-  const centreMoved = f.centre.x !== s.cx || (f.centre.y ?? 0) !== s.cy || f.centre.z !== s.cz;
+  const { dir, centre } = f.aim;
+  const sunTurned = !s.sun || dir.x !== s.sun[0] || dir.y !== s.sun[1] || dir.z !== s.sun[2];
+  const centreMoved = centre.x !== s.cx || centre.y !== s.cy || centre.z !== s.cz;
   return { world, any: world || sunTurned || centreMoved || f.dynamic };
 }
 
 function record(s, f) {
   s.lastAt = f.now;
-  s.sun = [f.sunDir[0], f.sunDir[1], f.sunDir[2]];
-  s.cx = f.centre.x;
-  s.cy = f.centre.y ?? 0;
-  s.cz = f.centre.z;
+  const { dir, centre } = f.aim;
+  s.sun = [dir.x, dir.y, dir.z];
+  s.cx = centre.x;
+  s.cy = centre.y;
+  s.cz = centre.z;
   s.world = f.worldEpoch;
   s.renders += 1;
 }
@@ -68,8 +68,7 @@ function record(s, f) {
 /**
  * Whether the shadow should render this frame. Records the render when it returns true.
  * @param {{lastAt:number, sun:number[]|null, cx:number, cy:number, cz:number, world:number, renders:number}} s  mutated
- * @param {{ now:number, sunDir:number[], centre:{x:number,y?:number,z:number}, worldEpoch:number, dynamic:boolean }} f
- *   sunDir is a unit vector; centre is the snapped frustum centre.
+ * @param {{ now:number, aim:{dir:{x:number,y:number,z:number}, centre:{x:number,y:number,z:number}}, worldEpoch:number, dynamic:boolean }} f
  */
 export function shadowDue(s, f) {
   const { world, any } = stale(s, f);

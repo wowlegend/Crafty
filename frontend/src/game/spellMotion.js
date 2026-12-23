@@ -15,7 +15,7 @@
 //
 // RETURNS { shapeScale:[x,y,z], shapeSpin:[rx,ry,rz]|null, outerScale:[x,y,z] }
 //   - shapeScale  : non-uniform scale for the silhouette group (was setScalar(pulse)).
-//   - shapeSpin   : per-frame ROTATION DELTA (radians) to ADD; null = do not spin. Caller applies only when !capture.
+//   - shapeSpin   : how fast it turns about each axis, radians a second; null = do not spin. Caller applies only when !capture.
 //   - outerScale  : scale for the outer glow shell (was setScalar(pulse)).
 
 // Deterministic stepped strobe: a square on/off wave with `duty` cycle, derived from a continuous phase.
@@ -31,7 +31,7 @@ export function computeSpellMotion(motion, phase, flicker = 0.12) {
       const sz = 1 + Math.sin(phase * 1.3 + 1.1) * flicker * 0.6;
       return {
         shapeScale: [sx, sy, sz],
-        shapeSpin: [0.012, 0.02, 0.008], // gentle turbulent drift, not a tidy tumble
+        shapeSpin: [0.72, 1.2, 0.48], // gentle turbulent drift, not a tidy tumble
         outerScale: [sx, sy * 1.1, sz], // glow licks a touch taller than the body
       };
     }
@@ -48,12 +48,12 @@ export function computeSpellMotion(motion, phase, flicker = 0.12) {
     }
     case 'orbit': {
       // arcane: a smooth orbital wheel. Steady single-axis rotation, no scale-breathing (serene/uncanny).
-      return { shapeScale: [1, 1, 1], shapeSpin: [0, 0.03, 0], outerScale: [1, 1, 1] };
+      return { shapeScale: [1, 1, 1], shapeSpin: [0, 1.8, 0], outerScale: [1, 1, 1] };
     }
     default: {
       // back-compat: the legacy uniform pulse + uniform spin, so untagged/unknown types are unchanged.
       const pulse = 1 + Math.sin(phase) * flicker;
-      return { shapeScale: [pulse, pulse, pulse], shapeSpin: [0.06, 0.05, 0.04], outerScale: [pulse, pulse, pulse] };
+      return { shapeScale: [pulse, pulse, pulse], shapeSpin: [3.6, 3, 2.4], outerScale: [pulse, pulse, pulse] };
     }
   }
 }

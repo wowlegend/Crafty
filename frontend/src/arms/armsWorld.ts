@@ -5,11 +5,11 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
-import { canPlayerDamage } from '../combat/targeting.js';
+import { canPlayerDamage } from '../combat/targeting.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { worldNow } from '../game/worldClock.js';
-import { bodySizeOf } from '../game/mobSlide.js';
-import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.js';
+import { worldNow } from '../game/worldClock.ts';
+import { bodySizeOf } from '../game/mobSlide.ts';
+import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.ts';
 
 /** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
 export interface Flight extends Point {
