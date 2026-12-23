@@ -125,12 +125,28 @@ describe('a blade', () => {
     f.press('light'); run(0.05);
     expect(f.me.target).toBeNull();
   });
-  it('does not go through a wall', () => {
-    husk(1.4);
+  it('goes past an ox that stands on its way to a foe, and is for the ox where nobody else is', () => {
+    const ox = husk(1.2, { type: 'cow', passive: true }), foe = husk(2.2);
+    ox.position.x = 0.4;
     const { f, struck, run } = fighter();
-    f.books = { ...f.books!, reaches: () => false };
+    f.press('light'); run(1);
+    expect(struck).toEqual([foe.id]);
+    ecs.remove(foe); ox.position.x = 0; run(1);
+    f.press('light'); run(1);
+    expect(struck).toEqual([foe.id, ox.id]);
+  });
+  it('does not go through a wall, nor turn to who stands behind it', () => {
+    const out = husk(-1.4), { f, struck, run } = fighter();
+    f.books = { ...f.books!, reaches: (e) => e !== out };
+    f.behind = true;
+    f.press('light'); run(0.05);
+    expect(f.me.target).toBeNull();
+    out.position.z = 1.4; run(1);
     f.press('light'); run(1);
     expect([struck, f.faces(3)]).toEqual([[], false]);
+    const by = husk(2.2); run(0.05);
+    f.press('light'); run(0.05);
+    expect(f.me.target?.id).toBe(by.id);
   });
   it('comes back off a crust: no hold, no push, and it is told as what it is', () => {
     const e = husk(1.4, { crusted: true }), { f, run } = fighter('hammer'), told: string[] = [];
