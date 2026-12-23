@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   RenderPipeline, PassNode, RTTNode, Node, BlendMode, type MRTNode, type NodeBuilder, type NodeFrame, type Renderer, type TextureNode, type UniformNode,
@@ -28,8 +28,8 @@ import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
 import { Crowd } from './crowd.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { compileWorld, createWarmGate } from './warmWorld.ts';
-import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
+import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
+import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { crisp } from './crisp.ts';
@@ -541,12 +541,53 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
+/** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
+const WARM_MS = 10, UNSEEN_MS = 500;
+/** Frames after the land stands before what is seen from there is asked for: the player is put on it, and the camera follows. */
+const STANDS = 3;
+
+/** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
+function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
+  const found = new Set<object>();
+  for (const node of [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
+    for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
+      const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
+      if (material && material.name !== 'TAAU.seed') found.add(material);
+    }
+  }
+  return found;
+}
+
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
+/** Builds some of what the picture waits for, and goes on between frames until nothing does. */
+function warm(chain: StagedChain, gl: WebGPURenderer) {
+  const { stage, built, pipeline } = chain;
+  if (chain.gone || !stage || !built) return;
+  let quads = quadMaterials(chain);
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) });
+  pipeline.render();
+  chain.warmed = true;
+  const left = stage.waiting().size > 0;
+  markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
+  if (!left || chain.again) return;
+  chain.again = true;
+  setTimeout(() => {
+    chain.again = false;
+    const { worldDrawn, titleCovering } = useGameStore.getState();
+    if (worldDrawn && !titleCovering) return;
+    (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
+    warm(chain, gl);
+  }, 0);
+}
+
 /** The chain, built once per mount; it renders the frame (priority 1). */
 function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
   // Read by the frame loop through a ref, never as React state (Game-Loop Isolation).
   const budget = useRef(budgetDpr);
   budget.current = budgetDpr;
+  const whole = useRef(-Infinity);
   const [chain] = useState(() => {
     const { gl: canvas, scene, camera } = get();
     // This chain mounts only where R3F's canvas holds three's WebGPURenderer.
@@ -562,13 +603,17 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
-    // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
-    const warm = (gl as Partial<WebGPURenderer>).compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
-    const three = canvas as unknown as Partial<StagedRenderer>;
+    const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, warm, stage };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
   });
-  useEffect(() => () => disposeChain(chain), [chain]);
+  const tier = useGameStore((s) => s.qualityTier);
+  // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
+  useLayoutEffect(() => {
+    chain.built = chain.stage && untilBuilt(chain.stage.waiting);
+    if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
+  }, [chain, tier]);
+  useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
@@ -593,9 +638,20 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
-    if (chain.warm?.hold(st.titleCovering)) return;
-    chain.pipeline.render();
-    chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
+    if (!chain.stage) { chain.pipeline.render(); return; }
+    if (st.worldDrawn && !st.titleCovering) {
+      if (chain.warmed) chain.stage.play();
+      chain.warmed = false;
+      chain.pipeline.render();
+      chain.stage.play(); // from the second frame on: a new chain's first shows the whole world or nothing
+      return;
+    }
+    // What is seen is asked for once the player stands where the save left them.
+    chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
+    // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
+    const now = performance.now();
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); chain.warmed = false; }
+    else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;
 }

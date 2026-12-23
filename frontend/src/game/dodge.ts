@@ -1,4 +1,4 @@
-// dodge.ts — pure dodge-mechanic math, extracted from the Player loop (Components.jsx) characterization-
+// dodge.ts — pure dodge-mechanic math, extracted from the Player loop (player/dodge.ts) characterization-
 // first (S3 de-monolith; the spawnPlacement/locomotion precedent). No THREE / no store / no refs — just
 // the planar direction + the i-frame burst curve + the invincibility window. The Player loop keeps the
 // dodge STATE (isActive/timeElapsed/duration/cooldown/iframeDuration) + the imperative velocity writes;

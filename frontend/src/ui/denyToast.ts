@@ -1,6 +1,6 @@
 // denyToast.ts — the throttled, capture-safe denial notifier (UX-legibility interleave, 2026-06-13).
 // Wraps deniedReason's lines + the store's addNotification toast pipe. A single ~1s throttle
-// prevents per-frame spam from the F-held cast path (Components casts every frame F is held). Capture
+// prevents per-frame spam from the F-held cast path (player/keys.ts casts every frame F is held). Capture
 // guard: denial toasts NEVER fire in capture, so the visual baselines stay byte-identical (the toasts
 // are the only net-new feedback on a path that does run during capture).
 import { deniedReason, type DenyKind } from '../game/deniedReason.ts';

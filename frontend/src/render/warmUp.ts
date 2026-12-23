@@ -14,8 +14,8 @@ export function makeWarmUp(frames = WARM_FRAMES) {
     const s = useGameStore.getState();
     if (s.qualityTier !== tier) { tier = s.qualityTier; left = frames; }
     if (left <= 0) return false;
-    // Before the world is up the post chain and the world's lights may not be mounted, and either changes the program.
-    if (s.isSpawnChunkLoaded) left -= 1;
+    // Before the world is up and drawn the post chain and the world's lights may not be mounted, and either changes the program.
+    if (s.isSpawnChunkLoaded && s.worldDrawn) left -= 1;
     return true;
   };
 }

@@ -130,7 +130,7 @@ export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
 
-/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (Components.jsx). */
+/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (player/Player.tsx). */
 export type PlayerBody = RapierRigidBody & { applyImpulse(shove: Point): void };
 
 interface Filled {

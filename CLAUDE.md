@@ -73,7 +73,7 @@ finds its `x.ts`), types for what crosses the file's edge and inference inside. 
 
 | Before you edit | Read `.claude/rules/` |
 |---|---|
-| anything in `frontend/src/` | `game-code.md`, and `coop.md` when it places, moves, times or rewards something in the world |
+| anything in `frontend/src/` | `structure.md` (what goes where) and `game-code.md`; `coop.md` too when it places, moves, times or rewards something in the world |
 | input, menus, panels, the HUD, pointer lock | `input-and-pointer-lock.md` |
 | the player's movement, a body, a `useFrame` that moves something | `physics.md` |
 | the ground, its mesh or its materials | `voxel-mesher.md` |

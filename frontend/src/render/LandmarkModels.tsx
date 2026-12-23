@@ -12,7 +12,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed } from '../world/climate.ts';
-import { landmarksInSight, type Mark } from '../world/landmarkField.ts';
+import { greatOnesFound, landmarksInSight, type Mark } from '../world/landmarkField.ts';
 import { nearestShrine } from '../world/shrines.ts';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion, type LandmarkKind } from '../world/landmarkDesigns.ts';
 import { loadPlace } from './placeModels.ts';
@@ -104,7 +104,7 @@ export default function LandmarkModels() {
   const group = useRef<THREE.Group>(null);
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
-    const solid = makePlaceMaterial();
+    const solid = makePlaceMaterial({ opens: true });
     const s = {
       solid: solid.material, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
@@ -132,6 +132,7 @@ export default function LandmarkModels() {
     }
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
     if (!state.stale && state.key === key && state.lit === litShrines) return;
+    if (!greatOnesFound(p.x, p.z, 3)) return; // those found before stand meanwhile
     state.key = key; state.lit = litShrines; state.stale = false;
     const seen = new Set<string>();
     let casters = false;

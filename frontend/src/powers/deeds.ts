@@ -18,6 +18,7 @@ import { fling, hang, heightOf } from './bodies.ts';
 import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show, stage } from './stage.ts';
+import { met } from './met.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
@@ -91,6 +92,7 @@ export const world: World = {
   show(what, on, info = {}) {
     const at = heart(on), low = feet(on);
     if (info.by === 'player') fillHeart(what as Meeting);
+    if (info.by === undefined || info.by === 'player') met[what] = (met[what] ?? 0) + 1;
     // Told to friends whenever it is this player's doing or their beasts', even from inside a flight they follow for themselves.
     const was = stage.hush;
     // What a friend's own hand sets off here (a body they threw, fire of theirs that spreads) is worked out on this page alone.

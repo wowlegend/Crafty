@@ -45,7 +45,7 @@ try {
   await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); window.__e2eLean = 'blind'; });
   if (!arg('opening')) await page.addInitScript(() => localStorage.setItem('crafty_onboarded', '1'));
   await page.goto(`${url}/?renderer=${renderer}&seed=1${arg('query', '')}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
+  await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore?.getState()) && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
   await page.waitForFunction(() => {
     window.__craftyTest.call('forcePlay');
