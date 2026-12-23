@@ -69,7 +69,8 @@ export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolP
       ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(tree.data.slice(i * 4, i * 4 + 4)), 4)));
       g.setIndex(new THREE.BufferAttribute(grown.index, 1));
       g.instanceCount = 1;
-      const mesh = new THREE.Mesh(g, body);
+      const own = g.getAttribute('treeLook') as THREE.InstancedBufferAttribute;
+      const mesh = Object.assign(new THREE.Mesh(g, body), { share(share: number) { own.array[3] = share; own.needsUpdate = true; } });
       mesh.castShadow = mesh.receiveShadow = true;
       return mesh;
     },
