@@ -41,15 +41,15 @@ export function meadowGeometry(meadow) {
 const live = new Set();
 
 const MeadowChunk = React.memo(function MeadowChunkView({ cx, cz, tile }) {
-  const { geometry, columns } = useMemo(() => {
+  const { geometry, columns, layers } = useMemo(() => {
     const meadow = tileClumps(cx, cz, tile);
-    return { geometry: meadowGeometry(meadow), columns: meadow.columns };
+    return { geometry: meadowGeometry(meadow), columns: meadow.columns, layers: meadow.layers };
   }, [cx, cz, tile]);
   useEffect(() => {
-    const entry = { geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns };
+    const entry = { geometry, x0: cx * CHUNK_SIZE, z0: cz * CHUNK_SIZE, columns, layers };
     live.add(entry);
     return () => { live.delete(entry); geometry.dispose(); };
-  }, [geometry, cx, cz, columns]);
+  }, [geometry, cx, cz, columns, layers]);
   return <mesh geometry={geometry} material={material} receiveShadow />;
 });
 
@@ -68,7 +68,7 @@ export function Meadow({ shown }) {
     const positions = uniforms.entityPositions.value;
     for (let i = 0; i < slots.length; i++) positions[i].set(slots[i][0], slots[i][1], slots[i][2]);
     const cam = state.camera.position;
-    for (const e of live) e.geometry.instanceCount = !shown() ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row) * e.columns;
+    for (const e of live) e.geometry.instanceCount = !shown() ? 0 : Math.min(e.layers, layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row)) * e.columns;
   });
   return [...loadedCover.chunks].filter(([, c]) => c.tile.any).map(([key, c]) => {
     const [cx, cz] = key.split('_').map(Number);
