@@ -4,7 +4,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { slideMob } from '../../game/mobSlide.ts';
 import { again, hang, isLoose } from '../bodies.ts';
 import { bladeHolds } from '../caster.ts';
-import { nearest, world } from '../deeds.ts';
+import { nearest, ringsRound, world } from '../deeds.ts';
 import { mantle, open, orbs, type Orb } from '../fields.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -77,7 +77,7 @@ export const pull: Record<Place, Deed> = {
     sent(el, _on, n) {
       const p = me();
       Object.assign(mantle, { el, until: worldNow() + 6000 + 2000 * n, next: 0, n });
-      if (p) { show('ring', el, { x: p.x, y: p.y - 0.85, z: p.z }, 700, 4); show('burst', el, p, 400, 1.4); }
+      if (p) { show('ring', el, { x: p.x, y: p.y - 0.85, z: p.z }, 700, 4); show('burst', el, p, 400, 1.4); ringsRound({ x: p.x, y: p.y - 0.9, z: p.z }, 2.6, 3); }
       sound('rune', eye.hand, 0.7, 24);
     },
     clear() { mantle.el = null; },
