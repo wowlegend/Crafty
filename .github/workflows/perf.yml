@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/project-thread-859p60']
+    branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [fight]
+        what: [start, passes]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,16 +51,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - name: A fight, with the blade alone and with the powers
-        if: matrix.what == 'fight'
-        shell: bash --noprofile --norc {0}
-        run: |
-          npm run build > /dev/null
-          sleep 60; uptime
-          for tier in high med high med; do node scripts/perf/play-perf.mjs --tier $tier --only fight --seconds 8 --label head; done
-          uptime
-          CRAFTY_READABLE=1 npm run build > /dev/null; sleep 30
-          node scripts/perf/play-perf.mjs --tier high --only fight --seconds 8 --profile --label head
       - name: Build this commit
         if: matrix.what == 'passes' || matrix.what == 'profile'
         env:
