@@ -32,6 +32,8 @@ const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { MANA } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
+const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
+const { playerBlow } = await import('../../src/utils/combat.ts');
 const { lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
@@ -402,4 +404,17 @@ it('a reward worth several levels teaches everything they bring, and a save open
   expect(said()).toEqual(['notice.element.frost', 'notice.element.storm', 'notice.bind']);
   act(() => { useGameStore.setState((s) => ({ level: 20, worldLoadedAt: s.worldLoadedAt + 1 })); emit(EVENTS.levelUp, 20); });
   expect(said()).toHaveLength(3);
+});
+
+it('a quick spell takes what the gear page says of it', () => {
+  look(0, 1, -5);
+  for (const [n, el] of [[STORM, 'storm'], [FROST, 'frost'], [FIRE, 'fire']]) {
+    const e = mob('zombie', 0, -5);
+    press(n);
+    release(n);
+    run(300);
+    expect(1e4 - e.health, el).toBe(Math.round(playerBlow(S()) * QUICK_SHARE[el]));
+    ecs.remove(e);
+    run(400);
+  }
 });
