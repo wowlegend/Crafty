@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nearestLandmark, landmarkAt } from '../../src/world/shrines.js';
+import { nearestLandmark, nearestShrine, landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 
 // S8a: the pure deterministic nearest-landmark (shrine) finder. The HUD compass marker, the reward-chest
@@ -44,5 +44,16 @@ describe('nearestLandmark skips what it is told to (a relit shrine, W3-B)', () =
     expect(`${next.cx}_${next.cz}`).not.toBe(key);
     expect(next.dist).toBeGreaterThanOrEqual(first.dist);
     expect(nearestLandmark(0, 0, 16, () => false)).toEqual(first);
+  });
+});
+
+describe('nearestShrine: where the compass, the map, the beam and the objective send the player', () => {
+  it('from home it is the shrine that can be lit, past the stone arch that stands nearer', () => {
+    expect(nearestLandmark(0, 0, 16), 'SETUP: no arch stands nearer than the first shrine any more').toMatchObject({ type: 1 });
+    expect(nearestShrine(0, 0)).toMatchObject({ worldX: 40, worldZ: -104, type: 0 });
+  });
+  it('with that one lit it is the next one still dark, never an arch', () => {
+    expect(nearestShrine(40, -104, 16, (k) => k === '2_-7')).toMatchObject({ worldX: 104, worldZ: -72, type: 0 });
+    for (let x = -800; x <= 800; x += 160) for (let z = -800; z <= 800; z += 160) expect(nearestShrine(x, z)?.type ?? 0, `from (${x}, ${z})`).toBe(0);
   });
 });

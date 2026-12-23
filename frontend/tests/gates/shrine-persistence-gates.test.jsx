@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { useQuestSystem, useTreasureChests, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { followed } from '../../src/ui/following.js';
 import { useGameStore } from '../../src/store/useGameStore';
-import { nearestLandmark } from '../../src/world/shrines.js';
+import { nearestLandmark, nearestShrine } from '../../src/world/shrines.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bootWorld, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
@@ -28,14 +28,14 @@ vi.mock('../../src/world/worldMint.ts', async () => { const { DEFAULT_WORLD_SEED
  *
  * Each page runs the real quest and chest hooks and what the compass follows over the real store; a reload is the
  * real boot (game/worldBoot.js) from the real localStorage index into a fresh store, with the hooks mounted after it, as
- * startGame does. The player stands on a real landmark (world/shrines.js, the live hash). Presence first: on a first
+ * startGame does. The player stands at a real shrine (world/shrines.js, the live hash). Presence first: on a first
  * visit the chest spawns and the tracker names the shrine, so an absence after the reload is the record, not a dead poll.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh on src/QuestSystem.jsx, src/store/useGameStore.jsx, src/game/saveSchema.js
  * and the tracker, receipts in the commit.
  */
 
-const shrine = nearestLandmark(0, 0);
+const shrine = nearestShrine(0, 0);
 const KEY = `${shrine.cx}_${shrine.cz}`;
 const AT_SHRINE = { x: shrine.worldX, y: 60, z: shrine.worldZ };
 const AWAY = { x: shrine.worldX + 200, y: 60, z: shrine.worldZ + 200 };
@@ -111,6 +111,16 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     poll();
     poll();
     expect(shrineChests(), 'the reload re-armed the shrine\'s chest the player had opened').toHaveLength(0);
+  });
+
+  it('a stone arch pays its chest and is no shrine: the objective still names one', () => {
+    const arch = nearestLandmark(0, 0);
+    expect(arch.type, 'SETUP: the landmark nearest home is no arch any more').toBe(1);
+    const view = page({ x: arch.worldX, y: 60, z: arch.worldZ }, { boot: false });
+    poll();
+    expect(shrineChests(), 'the arch gave no chest').toHaveLength(1);
+    expect(useGameStore.getState().reachedShrines, 'the arch counted as a shrine reached').toEqual([]);
+    expect(objective(view)).toBe('shrine');
   });
 
   it('the shrine chest opened and the page closed before a drop is picked up: the reload holds its loot with the record', () => {

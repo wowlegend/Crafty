@@ -13,7 +13,7 @@ import { questTitle, questDescription, questTitleVar } from './game/questText.js
 import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
-import { nearestLandmark } from './world/shrines.js';
+import { nearestLandmark, nearestShrine } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
 import { getItemRarity } from './data/items.js';
 import { tierLootChance } from './game/lootTier.js';
@@ -320,7 +320,7 @@ export const useQuestSystem = () => {
         }));
     }, [addNotification]);
 
-    // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of the nearest landmark, and the world records it
+    // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of it, and the world records it
     // (the store's reachedShrines, saved with the world, keyed by chunk); the HUD ObjectiveTracker turns from "reach the
     // frontier shrine" to "shatter the Blight Heart" once one is. The quest is CREDITED FROM THAT RECORD, every poll,
     // whenever it is in the feed: a shrine reached before Pilgrimage is offered counts when it is, so a reach made while the
@@ -335,7 +335,7 @@ export const useQuestSystem = () => {
             const store = useGameStore.getState();
             const playerPos = store.playerPosition;
             if (!playerPos) return;
-            const s = nearestLandmark(playerPos.x, playerPos.z);
+            const s = nearestShrine(playerPos.x, playerPos.z, 1);
             if (s && Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) <= 10) store.reachShrine(`${s.cx}_${s.cz}`);
             const reached = useGameStore.getState().reachedShrines.length;
             const q = questsRef.current.find((x) => x.type === 'reach_shrine' && !x.completed && !x.claimed);
@@ -626,7 +626,7 @@ export const useTreasureChests = () => {
         // which enforces its own 5-cap.
     }, []);
 
-    // S8c-bis: a guaranteed reward chest at each frontier shrine -- the deferred S8 destination payoff.
+    // S8c-bis: a guaranteed reward chest at each landmark, shrine or arch -- the deferred S8 destination payoff.
     // Lives HERE (the hook that owns setChests) so no cross-hook bridge is needed. Deterministic +
     // once-per-shrine + capture-guarded (shrines can sit near origin, so the guard keeps chests out of the deterministic
     // baselines). ONCE PER SHRINE, PER WORLD: opening its chest records the shrine as rewarded in the store (saved with the
