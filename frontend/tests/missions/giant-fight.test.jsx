@@ -30,17 +30,18 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
-const { begin, wakeFight } = await import('../../src/missions/giant/brain.ts');
+const { begin, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
 
 const p = makeGiantPlayer(h);
 beforeAll(() => p.begin({ x: 0, y: GROUND, z: 72 }), 60000);
 afterAll(p.end);
 beforeEach(() => { p.rate(60); p.keys(); });
 const on = () => { const q = p.where(); return `${p.S().giantFight?.act ?? 'asleep'} at ${JSON.stringify(q)}`; };
+let acts = 50;
 /** Awake where it slept, and in this act; `len` seconds of it. */
 const hold = (act, len, more = {}) => {
   const t = p.worldNow(), at = { x: 0, z: 0, yaw: 0 };
-  p.store.setState({ giantFight: begin({ ...wakeFight(t, 0, 0), n: 50 }, { act, len, ...more }, at, t) });
+  p.store.setState({ giantFight: begin({ ...wakeFight(t, 0, 0), n: (acts += 5) }, { act, len, ...more }, at, t) });
 };
 
 describe('the giant', () => {
@@ -150,6 +151,35 @@ describe('the giant', () => {
       p.seconds(2.4);
       expect(out(), 'out from under it').toBeGreaterThan(24);
       expect(out(), 'and no further').toBeLessThan(42);
+    }
+  });
+  it('brings its claw down on whoever stands before it, and leaves nobody inside it', () => {
+    p.giant({});
+    const home = { x: 0, z: 0, yaw: 0 }, aim = { x: 0, z: 45 }, slams = [];
+    for (const [r, deg] of [[33, 28], [36, -30], [38, 20], [40, -25], [44, 10], [52, 0]]) {
+      const a = (deg * Math.PI) / 180, foe = { x: Math.sin(a) * r, z: Math.cos(a) * r, on: false, r: Infinity, shell: null };
+      const next = nextAct({ ...wakeFight(0, 0, 0), act: 'stand' }, home, [foe], ['rise']);
+      if (next.act === 'slam') slams.push(Math.hypot(next.aim.x - foe.x, next.aim.z - foe.z));
+    }
+    expect(slams.length).toBeGreaterThan(1);
+    expect(Math.max(...slams), 'metres from them to where it falls').toBeLessThan(5);
+    const inIt = () => {
+      let n = 0;
+      h.world.intersectionsWithShape(h.body.translation(), { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(0.5, 0.35), (c) => { if (c.shapeType() === RAPIER.ShapeType.Cuboid && c.halfExtents().x < 10) n += 1; return true; }, undefined, undefined, undefined, h.body);
+      return n;
+    };
+    // On its mark, short of it, and under the claw behind it.
+    for (const back of [0, 3, 8]) {
+      const u = { x: -15 / Math.hypot(15, 25.5), z: 25.5 / Math.hypot(15, 25.5) };
+      p.place({ x: 70, y: GROUND, z: 0 });
+      hold('stand', 99);
+      p.seconds(1);
+      p.place({ x: aim.x - u.x * back, y: GROUND, z: aim.z - u.z * back });
+      p.hurts.length = 0;
+      hold('slam', 5.4, { aim, arm: 0 });
+      p.seconds(1.7);
+      expect(p.hurts, `${back} m behind its tip`).toHaveLength(1);
+      expect(inIt(), `${back} m behind its tip, in the claw`).toBe(0);
     }
   });
 });
