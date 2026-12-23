@@ -15,6 +15,7 @@ import {
   moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
   lightningFlashRef,
 } from './mood.js';
+import { advanceWind } from './wind.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
@@ -393,6 +394,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
+    advanceWind(delta, st.weatherMoodBoost);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
     drawnAtRef.current = performance.now();

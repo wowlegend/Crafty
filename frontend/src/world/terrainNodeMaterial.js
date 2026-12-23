@@ -4,6 +4,7 @@ import {
   renderGroup, modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { biomeTintMask } from './terrainTint.js';
@@ -12,7 +13,7 @@ import { sunDirRef, cloudCoverRef } from '../render/mood.js';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
-import { landGradeNode, cloudShadeNode, HazedStandardNodeMaterial } from '../render/landNodes.js';
+import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
 } from './smoothSurface.js';
@@ -163,7 +164,7 @@ export function createTerrainNodeMaterial() {
     return e;
   });
 
-  const material = new HazedStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide }, u.skyHorizon);
+  const material = new MeshStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide });
   material.vertexColors = false;
   material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
   material.colorNode = albedo();
