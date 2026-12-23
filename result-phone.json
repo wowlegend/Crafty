@@ -1,0 +1,116 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.445900000000009,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives"
+   },
+   "game": 29.964,
+   "real": 7.3705,
+   "did": {
+    "steps": 908,
+    "swings": 14,
+    "casts": 4,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 194
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 12,
+      "crowd": 18,
+      "run": {
+       "page": 396,
+       "card": 600,
+       "cardMost": 600
+      },
+      "dawn": {
+       "page": 422,
+       "card": 742,
+       "cardMost": 750
+      }
+     },
+     {
+      "minutes": 15,
+      "crowd": 9,
+      "run": {
+       "page": 433,
+       "card": 767,
+       "cardMost": 767
+      },
+      "dawn": {
+       "page": 431,
+       "card": 760,
+       "cardMost": 767
+      }
+     },
+     {
+      "minutes": 8,
+      "crowd": 1,
+      "run": {
+       "page": 441,
+       "card": 772,
+       "cardMost": 772
+      },
+      "dawn": {
+       "page": 430,
+       "card": 766,
+       "cardMost": 772
+      }
+     }
+    ],
+    "most": 772,
+    "mobs": 13
+   },
+   "game": 2086.755,
+   "real": 408.15389999999996,
+   "did": {
+    "steps": 63235,
+    "swings": 885,
+    "casts": 155,
+    "dodges": 324,
+    "heavies": 18,
+    "roars": 14,
+    "jumps": 125,
+    "falls": 3,
+    "metres": 15197
+   },
+   "said": [
+    "1224s walking to corner 5 (-113, -197) took over 150 s | {\"at\":[30.6,55.7,-300],\"health\":\"310/310\",\"alive\":true,\"level\":8,\"coi",
+    "1321s fell: {\"at\":[106.2,54.5,-214.1],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":588,\"day\":true,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.8 m\",\"emberhusk 5.6 m\",\"moss_brute 9.7 m\",\"emberhusk 12.2 m\"],\"panel\":[]}",
+    "1591s fell: {\"at\":[4.3,53,-6.8],\"health\":\"0/310\",\"alive\":false,\"level\":8,\"coins\":624,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 1.1 m\",\"zombie 2.6 m\",\"emberhusk 5.6 m\",\"spider 6.6 m\"],\"panel\":[]}",
+    "2061s fell: {\"at\":[116.6,54.4,-197.3],\"health\":\"0/350\",\"alive\":false,\"level\":10,\"coins\":895,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"moss_brute 0.8 m\",\"emberhusk 7.4 m\",\"emberhusk 7.7 m\",\"emberhusk 8.6 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
