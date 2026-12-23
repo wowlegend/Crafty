@@ -27,6 +27,10 @@ export const STRINGS = {
     'ui.paused': 'Paused',
     'ui.resume': 'Resume',
     'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
+    // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
+    'ui.awake': 'The world is awake',
+    'ui.awake_hint': 'Click to step into it.',
+    'ui.play': 'Play',
     // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
@@ -224,7 +228,6 @@ export const STRINGS = {
     'error.body': 'The game hit an unexpected error. Reload to get back to the frontier.',
     'ui.reload': 'Reload',
     // Icon-only controls: the aria-label IS the only name a screen reader gets.
-    'a11y.tapToPlay': 'Tap to play',
     'a11y.action': 'Action',
     'a11y.cast': 'Cast',
     'a11y.jump': 'Jump',

@@ -4,7 +4,8 @@
 import React, { useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from './store/useGameStore';
-import { isTouchUIMode } from './input/touchDevice';
+import { isTouchDevice, isTouchUIMode } from './input/touchDevice';
+import { setActive } from './input/inputState';
 import { requestGameLock } from './input/pointerLock.js';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { useHudMode } from './ui/hudLayout.js';
@@ -198,6 +199,9 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());
+          // A finger has no lock to be granted, and the death dropped its input (Components.jsx resetInput): without this
+          // the player rose behind PAUSED while the five safe seconds ran out.
+          if (isTouchDevice()) setActive(true);
         }} />
       )}
       {victoryPending && (

@@ -66,6 +66,7 @@
 .standstill { position: fixed; inset: 0; z-index: theme('zIndex.modal'); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
   background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink) / 0.8); }
 .standstill-solid { background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink)); }
+.standstill-late { animation: menu-in 150ms ease-out 400ms both; }
 .standstill h2 { font: 600 44px/1 theme('fontFamily.display'); } .standstill p { max-width: 25em; font-size: 19px; line-height: 1.4; text-wrap: balance; } .standstill .btn { min-width: 220px; margin-top: 12px; }
 .standstill-fire { width: 58px; height: 87px; margin-bottom: 6px; }
 

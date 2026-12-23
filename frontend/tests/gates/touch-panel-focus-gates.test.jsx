@@ -105,21 +105,6 @@ describe('touch focus gate — a world-opened panel must stop look-drag routing'
     });
   });
 
-  it('lays no tap-to-play over a panel, whichever it is: it would take the panel\'s next tap', async () => {
-    const { default: TouchControls } = await import('../../src/ui/TouchControls.jsx');
-    const { queryByTestId, rerender } = render(<TouchControls isWorldBuilt />);
-    setActive(false); // paused, as Settings leaves it on the way to the World Manager
-    rerender(<TouchControls isWorldBuilt />);
-    expect(queryByTestId('touch-tap-to-play'), 'SETUP: no tap-to-play even with every panel closed').not.toBeNull();
-    const over = [];
-    for (const flag of PANEL_FLAGS) {
-      act(() => { useGameStore.setState({ [flag]: true }); });
-      if (queryByTestId('touch-tap-to-play')) over.push(flag);
-      act(() => { useGameStore.setState({ [flag]: false }); });
-    }
-    expect(over).toEqual([]);
-  });
-
   it('has a non-empty PANEL_FLAGS to iterate — the denominator', () => {
     // An empty list would make the it.each above expand to zero cases and the file report green.
     expect(PANEL_FLAGS.length).toBeGreaterThan(10);
