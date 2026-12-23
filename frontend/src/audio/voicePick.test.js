@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import manifest from './sfxManifest.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { pickVoice, hitVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+import { pickVoice, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
 
 describe('pickVoice', () => {
   it('never plays the same recorded take twice running, and plays them all', () => {
@@ -30,6 +30,15 @@ describe('the recorded bank answers for what the game asks', () => {
     for (const type of Object.keys(MOB_TYPES)) has(hitVoice(type));
     for (const block of VOICED_BLOCKS) { has(breakVoice(block)); has(placeVoice(block)); }
     for (const name of ['hit:scale', 'swing', 'swing:heavy']) has(name);
+  });
+  it('every mob in its own voice: seeing you, hurt, falling', () => {
+    for (const [type, { passive }] of Object.entries(MOB_TYPES)) {
+      if (!passive) { has(noticeVoice(type)); has(`death:${type}`); }
+      has(`hurt:${type}`);
+    }
+    const mob = { type: 'zombie', health: 50 };
+    expect([painVoice(mob, 0), painVoice(mob, 300), painVoice(mob, 600)]).toEqual(['hurt:zombie', null, 'hurt:zombie']);
+    expect(painVoice({ ...mob, health: 0 }, 610)).toBe('death:zombie');
   });
   it('tells bone from stone from flesh, by name or engine id', () => {
     expect([hitVoice('skeleton'), hitVoice('moss_brute'), hitVoice('zombie')]).toEqual(['hit:bone', 'hit:stone', 'hit:flesh']);

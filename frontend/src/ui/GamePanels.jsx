@@ -8,6 +8,8 @@ import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal } from './primitive
 import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'lucide-react';
 import { getItemRarity } from '../data/items.js';
 import { getItemSlot, getWeaponBaseDamage } from '../game/equipment.js';
+import { CRATE } from '../game/crates.js';
+import { WeaponLines } from './crates/weaponText.jsx';
 import { relicByName, relicTier } from '../game/relics.js';
 import { isForgeMaterial } from '../game/forge.js';
 import { WARD_RADIUS_M } from '../game/lights.js';
@@ -44,9 +46,11 @@ const AVA = {
 // rarity label). The TILE rarity fill is handled by the <Slot rarity> primitive.
 const RARITY_TEXT = {
     common: 'text-rarity-common',
+    uncommon: 'text-rarity-uncommon',
     rare: 'text-rarity-rare',
     epic: 'text-rarity-epic',
     legendary: 'text-rarity-legendary',
+    mythic: 'text-rarity-mythic',
 };
 
 // Paper-doll gear cell — bold-flat. Equipped -> a gold `Slot gear` with the 2-tone
@@ -97,6 +101,7 @@ function itemUse(t, itemName) {
     // The consumable registry, so the XP gems read as consumables, not as blocks.
     if (isConsumable(itemName)) return t('inspect.consumable');
     if (itemName === 'chest') return t('inspect.chest');
+    if (itemName === CRATE) return t('crate.use');
     if (itemName === 'lantern') return t('inspect.lantern', { m: WARD_RADIUS_M });
     // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.
     if (idForBlock(itemName) !== null) return isForgeMaterial(itemName) ? t('inspect.blockForge') : t('inspect.block');
@@ -106,6 +111,7 @@ function itemUse(t, itemName) {
 const GearInspector = ({ itemName, equippedGear }) => {
     const t = useT();
     const relicTiers = useGameStore((s) => s.relicTiers);
+    const temper = useGameStore((s) => s.weaponTemper?.[itemName] || 0);
     const stats = EQUIPMENT_STATS[itemName];
     const slot = getItemSlot(itemName);
     const rarity = getItemRarity(itemName);
@@ -163,6 +169,8 @@ const GearInspector = ({ itemName, equippedGear }) => {
                 <div className={`text-[9px] uppercase tracking-widest font-bold ${rarityText}`}>{rarity} {slot}</div>
             </div>
 
+            <WeaponLines name={itemName} temper={temper} className="text-xs text-center" />
+
             {/* Attributes List */}
             <div className="space-y-1 mt-1 text-xs">
                 {rows.map(({ key, value, active, diff }) => (
@@ -197,7 +205,8 @@ export const Inventory = ({ onClose }) => {
         getEffectiveAttributes: state.getEffectiveAttributes,
         getPlayerLevel: state.getPlayerLevel,
         // A subscription so the combat readout re-derives when the level, and with it the stats, changes.
-        level: state.level
+        level: state.level,
+        weaponTemper: state.weaponTemper
     })));
 
     const [hoveredItem, setHoveredItem] = React.useState(null);
@@ -241,7 +250,7 @@ export const Inventory = ({ onClose }) => {
     
     // Weapon base damage
     const equippedWeapon = gameState.equipment?.weapon;
-    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon);
+    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon, gameState.weaponTemper);
 
     const meleeDmg = Math.round(baseWeaponDmg + effective.strength * 1.5);
     const critChance = Math.min(75, Math.round((0.05 + effective.agility * 0.005) * 100));
@@ -404,7 +413,11 @@ export const Inventory = ({ onClose }) => {
                                             // A tap acts on what the item is: gear is worn, a potion is drunk, a block
                                             // becomes the build block. Anything else (a gem, a forge material) only
                                             // shows its card, so a tap never selects an item that cannot be placed.
-                                            if (isEquip) handleEquip(type);
+                                            if (type === CRATE) {
+                                                const s = useGameStore.getState();
+                                                s.setShowInventory(false);
+                                                s.setShowCrates(true);
+                                            } else if (isEquip) handleEquip(type);
                                             else if (isConsumable(type)) handleConsume(e, type);
                                             else if (idForBlock(type) !== null) {
                                                 gameState.setSelectedBlock(type);
@@ -641,7 +654,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
     );
 });
 
-export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits }) => {
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenFriends, onOpenCredits }) => {
     const gameState = useGameStore(useShallow(state => ({
         lookSensitivity: state.lookSensitivity, setLookSensitivity: state.setLookSensitivity,
         juiceIntensity: state.juiceIntensity, setJuiceIntensity: state.setJuiceIntensity,
@@ -819,6 +832,11 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         <Icon name="compass" size={18} className="flex-none" /> How to Play
                     </Button>
 
+                    {onOpenFriends && (
+                        <Button variant="secondary" size="md" onClick={onOpenFriends} className="w-full gap-2" data-testid="settings-friends">
+                            <Icon name="heart" size={18} className="flex-none" /> {t('menu.friends')}
+                        </Button>
+                    )}
                     {onOpenWorldManager && (
                         <Button
                             variant="secondary"

@@ -1,13 +1,13 @@
 import { MeshLambertNodeMaterial, PhongLightingModel } from 'three/webgpu';
 import {
   Fn, uniform, vec2, vec3, vec4, float, ivec2, int, floor, fract, mix, clamp, dot, pow, max, normalize, smoothstep, texture, textureLoad,
-  diffuseColor, normalView, positionView, positionViewDirection, positionLocal, positionPrevious, varyingProperty, cameraViewMatrix,
+  diffuseColor, normalView, positionViewDirection, positionLocal, positionPrevious, varyingProperty, cameraViewMatrix,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { aerialNode, cloudShadeNode, landGradeNode } from './landNodes.js';
+import { cloudShadeNode, landGradeNode } from './landNodes.js';
 import { COVER_SIZE } from './coverMap.js';
 import { activeTerrainMaterial } from '../world/terrainMaterial.js';
-import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from './mood.js';
+import { moodRef, sunDirRef, cloudCoverRef } from './mood.js';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
 // WebGPU path only (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
@@ -53,7 +53,6 @@ const cover = live(0, () => cloudCoverRef.current);
 // The land's own cloud clock, so a cloud's shadow crosses the grass and the ground under it as one.
 const time = live(0, () => activeTerrainMaterial().userData.shader?.uniforms.uTime.value ?? 0);
 const mood = live(0, () => moodRef.current);
-const horizon = live(new THREE.Color(0.6, 0.75, 0.9), (_, self) => { self.value.copy(skyFrameRef.current.skyHorizon); });
 
 /** The night's share, 0 by day to 1 once the sun is down. */
 export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
@@ -128,7 +127,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
   }
 
   setupOutput(builder, outputNode) {
-    const out = super.setupOutput(builder, vec4(aerialNode(outputNode.rgb, positionView.length(), horizon), outputNode.a));
+    const out = super.setupOutput(builder, outputNode);
     // An opaque surface's alpha is read by nothing but the ambient pass's composite (render/nodePostFx.jsx): the share of
     // the screen's occlusion it takes. A blade a pixel wide is a wall to that pass, and a field of them turns to soot; it
     // carries its own shade from root to tip instead.

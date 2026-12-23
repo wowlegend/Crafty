@@ -79,6 +79,8 @@ describe('the meadow thinning with distance', () => {
     expect(layersAt(10, row)).toBe(12);
     expect(layersAt(40, row)).toBe(Math.ceil(0.25 * 12));
     expect(layersAt(70, row)).toBe(0);
+    expect(layersAt(10, row, 2), 'a chunk built for a lower tier draws what it holds').toBe(2);
+    expect(layersAt(40, row, 4), 'and no more than its distance earns').toBe(3);
   });
 
   it('measures a chunk from its nearest point, zero inside it', () => {

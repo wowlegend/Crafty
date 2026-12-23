@@ -72,7 +72,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   // `y` for the mob-floor E2E (R7.1): a mob under a roof must stay on the ground, which only its y can show.
   // windupUntil / staggerUntil for the perfect-dodge E2E: the press is timed against the first, judged by the second.
   registerTestHook('readMobs', () => mobsQuery.entities.map((e) => ({
-    id: e.id, type: e.type, role: e.role ?? null, health: e.health, passive: !!e.passive, x: e.position.x, y: e.position.y, z: e.position.z,
+    id: e.id, type: e.type, role: e.role ?? null, remote: !!e.remote, health: e.health, passive: !!e.passive, x: e.position.x, y: e.position.y, z: e.position.z,
     knockback: !!e.knockback, windupUntil: e.windupUntil || 0, staggerUntil: e.staggerUntil || 0,
   })));
   // A mob's LIVE look, read from the materials mounted on the scene (the feedback-grammar E2E): the meshes whose world
@@ -184,7 +184,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('plantWindup', (id, dueMs) => {
     const e = mobsQuery.entities.find((m) => m.id === id);
     if (!e || !(e.health > 0)) return null;
-    const wnow = worldNow(); // not `now`: world-delta-census pins which files carry that line
+    const wnow = worldNow();
     e.isAggro = true;
     e.lastAttackTime = 0;
     e.staggerUntil = 0;
@@ -200,7 +200,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('worldNow', () => worldNow());
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t) => useGameStore.getState().setTimeOfDay(t));
-  // `setWeatherMoodBoost(n)` pins the storm overlay's input: the live weather flips clear and storm every 90 s
+  // `setWeatherMoodBoost(n)` pins the storm overlay's input: the live weather writes it as it changes
   // (render/WeatherSystem.jsx), so a spec reading the sky pins it first. It reads back what the store now holds.
   registerTestHook('setWeatherMoodBoost', (n) => {
     useGameStore.getState().setWeatherMoodBoost(n);
@@ -267,8 +267,8 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   registerTestHook('setQualityTier', (tier) => useGameStore.getState().setQualityTier(tier));
   registerTestHook('setDangerLevel', (n) => useGameStore.getState().setDangerLevel(n));
   // Character-render fixture: a deterministic close-up of ONE zombie, framed
-  // against the sky horizon. Capture pauses physics -> getMobGroundLevel (raycast)
-  // is null, so we place the subject at a FIXED elevated Y and frame the camera so
+  // against the sky horizon. The subject stands at a FIXED elevated Y, not on the ground
+  // (which may not have streamed in), and the camera is framed so
   // the terrain sits below the frame (clean sky backdrop showcases toon/rim/outline).
   registerTestHook('spawnCharacterCloseup', () => {
     const store = useGameStore.getState();
@@ -339,12 +339,12 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     if (store.worldBlocks && store.worldBlocks.size > 0) {
       for (let y = 150; y > 0; y--) if (store.worldBlocks.has(`0_${y}_0`)) { blockGroundY = y; break; }
     }
-    // DO NOT consult the physics probe here. `getMobGroundLevel` is a rapier `castRay` that needs
-    // streamed ORIGIN COLLIDERS, so whether it answers is a TIMING race — measured across runs it
+    // DO NOT consult the ground probe here. `getMobGroundLevel` reads the chunks' meshes and needs the
+    // ORIGIN'S CHUNKS streamed in, so whether it answers is a TIMING race — measured across runs it
     // resolved sometimes and not others, and the settle landed at 53.2 / 61.2 / 50.2 on identical code.
     // Different ground source -> different Y -> different BACKDROP -> the frames cannot be baselined.
     // Capture wants DETERMINISM over gameplay-accuracy, so take the pure path every time: it is always
-    // available, needs zero physics steps, and cannot vary with machine load. The probe stays the right
+    // available, needs no chunk, and cannot vary with machine load. The probe stays the right
     // answer for real gameplay; it is simply the wrong tool for a fixture.
     const probeAvailable = !!store.getMobGroundLevel;
     // NO physicsY: this hook never reads physics, so the diagnostic below names only causes that can occur (the
@@ -357,13 +357,9 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     // never be exhausted and it returned false forever: THAT is why two runs logged "never resolved a
     // ground" and then silently agreed on the declared y=100. A retry counter that never counts is not
     // a retry counter.
-    // The physics probe cannot work under capture: `getMobGroundLevel` is a rapier `world.castRay` (Terrain.jsx), and
-    // physics is `paused={isCaptureMode}`, so a world that never steps never updates its query pipeline and the ray
-    // hits nothing, returning null for ever.
-    //
-    // So under capture, ask the TERRAIN FORMULA instead of the physics engine: `surfaceBlockAt` uses the same
+    // Under capture, ask the TERRAIN FORMULA: `surfaceBlockAt` uses the same
     // seeded noise as terrain.worker.js (the world's seed, through worldNoise.js) and the same `computeHeight`, so
-    // it is the generator's own answer — pure, deterministic, and available with zero physics steps. Far
+    // it is the generator's own answer — pure, deterministic, and available before any chunk is. Far
     // better than SPAWN_FALLBACK_Y=60, which left the beast hovering ~8 units above real ground (~52).
     if (blockGroundY === null) {
       // The settle always places at the ORIGIN, and the origin is the Hearth. `surfaceBlockAt` is the generator's raw
@@ -682,15 +678,7 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
     // pulled back ~14u so the Bulwark (the widest) fits with air on both sides.
     enterCaptureMode({ camera: { position: [OX, OY + 1.6, OZ + 14.0], lookAt: [OX, OY + 1.0, OZ] } });
   });
-  // Primitives-showcase fixture: drives the locale, shows the DEV gallery overlay,
-  // and (for zh-CN) loads CJK fonts. A caller screenshotting it waits for
-  // document.fonts.ready, or the frame shows the pre-swap font.
-  registerTestHook('showPrimitivesShowcase', (locale = 'en') => {
-    const store = useGameStore.getState();
-    store.setHudHidden(true);
-    store.setLocale(locale);          // zh-CN triggers the lazy CJK load (async)
-    store.setShowcaseView(true);
-  });
+
   registerTestHook('exitCapture', () => {
     exitCaptureMode();
     useGameStore.getState().setCaptureMode(false);

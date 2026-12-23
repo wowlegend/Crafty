@@ -1,0 +1,599 @@
+{
+ "model": "Sony Woosh-DFlow (weights CC BY-NC 4.0)",
+ "sounds": {
+  "roar-1": {
+   "text": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "roar-2": {
+   "text": "A colossal dragon roars, deep guttural roar with rasping breath, close, powerful",
+   "seed": 7,
+   "of": 8,
+   "take": 1
+  },
+  "aggroGrowl_zombie-1": {
+   "text": "A zombie groans and growls, undead man moaning hoarsely, close",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "aggroGrowl_zombie-2": {
+   "text": "A zombie groans and growls, undead man moaning hoarsely, close",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "hurt_zombie-1": {
+   "text": "A zombie grunts in pain, short hoarse undead grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 1
+  },
+  "hurt_zombie-2": {
+   "text": "A zombie grunts in pain, short hoarse undead grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "hurt_zombie-3": {
+   "text": "A zombie grunts in pain, short hoarse undead grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "death_zombie-1": {
+   "text": "A zombie dies with a long gurgling groan and collapses",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "aggroGrowl_skeleton-1": {
+   "text": "A skeleton rattles, dry bones clattering with a raspy hiss",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "aggroGrowl_skeleton-2": {
+   "text": "A skeleton rattles, dry bones clattering with a raspy hiss",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "aggroGrowl_spider-1": {
+   "text": "A giant spider hisses and chitters aggressively",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "aggroGrowl_spider-2": {
+   "text": "A giant spider hisses and chitters aggressively",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "hurt_spider-1": {
+   "text": "A giant insect squeals in pain, short screech",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "hurt_spider-2": {
+   "text": "A giant insect squeals in pain, short screech",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "hurt_spider-3": {
+   "text": "A giant insect squeals in pain, short screech",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "death_spider-1": {
+   "text": "A giant spider dies, screeching and curling up with a crunch",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "aggroGrowl_skitterling-1": {
+   "text": "Small alien insect creature chittering fast, high pitched clicks",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "aggroGrowl_skitterling-2": {
+   "text": "Small alien insect creature chittering fast, high pitched clicks",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "hurt_skitterling-1": {
+   "text": "Tiny creature squeak, short",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "hurt_skitterling-2": {
+   "text": "Tiny creature squeak, short",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "hurt_skitterling-3": {
+   "text": "Tiny creature squeak, short",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "death_skitterling-1": {
+   "text": "Small bug creature squeals and gets squashed",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "aggroGrowl_duskhound-1": {
+   "text": "A big vicious wolf snarls and growls at close range",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "aggroGrowl_duskhound-2": {
+   "text": "A big vicious wolf snarls and growls at close range",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "hurt_duskhound-1": {
+   "text": "A dog yelps in pain, short yelp",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "hurt_duskhound-2": {
+   "text": "A dog yelps in pain, short yelp",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "hurt_duskhound-3": {
+   "text": "A dog yelps in pain, short yelp",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "death_duskhound-1": {
+   "text": "A wolf whimpers and dies",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "aggroGrowl_moss_brute-1": {
+   "text": "Huge troll monster deep roar",
+   "seed": 11,
+   "of": 6,
+   "take": 6
+  },
+  "aggroGrowl_moss_brute-2": {
+   "text": "Huge troll monster deep roar",
+   "seed": 11,
+   "of": 6,
+   "take": 1
+  },
+  "hurt_moss_brute-1": {
+   "text": "A huge ogre grunts in pain, deep short grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "hurt_moss_brute-2": {
+   "text": "A huge ogre grunts in pain, deep short grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "hurt_moss_brute-3": {
+   "text": "A huge ogre grunts in pain, deep short grunt",
+   "seed": 7,
+   "of": 8,
+   "take": 1
+  },
+  "death_moss_brute-1": {
+   "text": "A huge stone giant groans and crashes to the ground, heavy thud, rocks",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "aggroGrowl_emberhusk-1": {
+   "text": "Fire monster roars, burning flames whoosh",
+   "seed": 11,
+   "of": 6,
+   "take": 5
+  },
+  "aggroGrowl_emberhusk-2": {
+   "text": "Demon growl with crackling fire",
+   "seed": 12,
+   "of": 6,
+   "take": 6
+  },
+  "hurt_emberhusk-1": {
+   "text": "A fire demon grunts in pain, short",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "hurt_emberhusk-2": {
+   "text": "A fire demon grunts in pain, short",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "hurt_emberhusk-3": {
+   "text": "A fire demon grunts in pain, short",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "death_emberhusk-1": {
+   "text": "Fire monster dying roar, flames hiss out",
+   "seed": 11,
+   "of": 6,
+   "take": 3
+  },
+  "attack-1": {
+   "text": "A monster claws with a fierce short snarl and swipe",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "attack-2": {
+   "text": "A monster claws with a fierce short snarl and swipe",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "attack-3": {
+   "text": "A monster claws with a fierce short snarl and swipe",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "hit_bone-1": {
+   "text": "A sword strikes bone, sharp crack",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "hit_bone-2": {
+   "text": "A sword strikes bone, sharp crack",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "hit_bone-3": {
+   "text": "A sword strikes bone, sharp crack",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "hit_stone-1": {
+   "text": "A sword strikes solid rock, hard clank and chips",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "hit_stone-2": {
+   "text": "A sword strikes solid rock, hard clank and chips",
+   "seed": 7,
+   "of": 8,
+   "take": 1
+  },
+  "hit_stone-3": {
+   "text": "A sword strikes solid rock, hard clank and chips",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "parry-1": {
+   "text": "Sword parry, bright steel clash ringing",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "parry-2": {
+   "text": "Sword parry, bright steel clash ringing",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "slam-1": {
+   "text": "A giant fist slams the ground, massive impact with debris",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "slam-2": {
+   "text": "A giant fist slams the ground, massive impact with debris",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "thunder-1": {
+   "text": "A loud thunder clap with long rolling rumble",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "thunder-2": {
+   "text": "A loud thunder clap with long rolling rumble",
+   "seed": 7,
+   "of": 8,
+   "take": 6
+  },
+  "ignite-1": {
+   "text": "Something bursts into flames, fire ignition whoosh",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "ignite-2": {
+   "text": "Something bursts into flames, fire ignition whoosh",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "freeze-1": {
+   "text": "Ice rapidly freezing, crackling and creaking frost",
+   "seed": 11,
+   "of": 6,
+   "take": 1
+  },
+  "freeze-2": {
+   "text": "Ice rapidly freezing, crackling and creaking frost",
+   "seed": 11,
+   "of": 6,
+   "take": 3
+  },
+  "magicCast-1": {
+   "text": "Casting a magic spell, bright shimmering energy whoosh",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "magicCast-2": {
+   "text": "Casting a magic spell, bright shimmering energy whoosh",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "magicHit-1": {
+   "text": "Fantasy spell impact, burst of energy with sparkles",
+   "seed": 11,
+   "of": 6,
+   "take": 4
+  },
+  "magicHit-2": {
+   "text": "Fantasy spell impact, burst of energy with sparkles",
+   "seed": 11,
+   "of": 6,
+   "take": 6
+  },
+  "zap-1": {
+   "text": "Electric lightning zap, sharp crackling discharge",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "zap-2": {
+   "text": "Electric lightning zap, sharp crackling discharge",
+   "seed": 7,
+   "of": 8,
+   "take": 8
+  },
+  "rune-1": {
+   "text": "Magical low hum swells with a bell chime",
+   "seed": 12,
+   "of": 6,
+   "take": 4
+  },
+  "siegeHorn-1": {
+   "text": "A deep war horn blows in the distance, ominous",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "anvilHit-1": {
+   "text": "A blacksmith hammer strikes an anvil once, ringing",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "anvilHit-2": {
+   "text": "A blacksmith hammer strikes an anvil once, ringing",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "coin-1": {
+   "text": "Gold coins clinking together",
+   "seed": 11,
+   "of": 6,
+   "take": 4
+  },
+  "coin-2": {
+   "text": "A coin drops on a pile of coins, clink",
+   "seed": 12,
+   "of": 6,
+   "take": 4
+  },
+  "coin-3": {
+   "text": "Gold coins clinking together",
+   "seed": 11,
+   "of": 6,
+   "take": 5
+  },
+  "crate-1": {
+   "text": "Heavy wooden chest lid creaks open",
+   "seed": 11,
+   "of": 6,
+   "take": 3
+  },
+  "splash-1": {
+   "text": "Body dives into lake, splash",
+   "seed": 12,
+   "of": 6,
+   "take": 2
+  },
+  "splash-2": {
+   "text": "Person jumps into water, big splash",
+   "seed": 11,
+   "of": 6,
+   "take": 1
+  },
+  "splashCast-1": {
+   "text": "A fishing lure plops into a calm lake",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "fishCatch-1": {
+   "text": "A big fish splashes out of the water, struggling",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "reel-1": {
+   "text": "A fishing reel cranks quickly, clicking",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "hookShot-1": {
+   "text": "A grappling hook fires, chain whizzing out and clanks into wood",
+   "seed": 7,
+   "of": 8,
+   "take": 3
+  },
+  "shipCreak-1": {
+   "text": "An old wooden sailing ship creaks and groans on the waves",
+   "seed": 7,
+   "of": 8,
+   "take": 2
+  },
+  "shipCreak-2": {
+   "text": "An old wooden sailing ship creaks and groans on the waves",
+   "seed": 7,
+   "of": 8,
+   "take": 4
+  },
+  "crabRoar-1": {
+   "text": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "crabRoar-2": {
+   "text": "A colossal crab monster screeches, deep chitinous clicking, underwater rumble",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "crabStep-1": {
+   "text": "A gigantic crab leg slams into wet sand, enormous thud",
+   "seed": 7,
+   "of": 8,
+   "take": 1
+  },
+  "crabStep-2": {
+   "text": "A gigantic crab leg slams into wet sand, enormous thud",
+   "seed": 7,
+   "of": 8,
+   "take": 7
+  },
+  "freezeShatter-1": {
+   "text": "A large block of ice shatters into pieces",
+   "seed": 7,
+   "of": 8,
+   "take": 5
+  },
+  "dragonBreath-1": {
+   "text": "Dragon breathes fire, roaring flame jet",
+   "seed": 11,
+   "of": 6,
+   "take": 3
+  },
+  "wingFlap-1": {
+   "text": "Giant dragon wings flap, heavy whoosh",
+   "seed": 11,
+   "of": 6,
+   "take": 6
+  },
+  "wingFlap-2": {
+   "text": "Giant dragon wings flap, heavy whoosh",
+   "seed": 11,
+   "of": 6,
+   "take": 1
+  },
+  "greatBell-1": {
+   "text": "Huge bronze church bell tolls once, deep",
+   "seed": 11,
+   "of": 6,
+   "take": 3
+  },
+  "aggroGrowl_dragon-1": {
+   "text": "Huge dragon growls, low guttural rumble",
+   "seed": 21,
+   "of": 6,
+   "take": 2
+  },
+  "aggroGrowl_dragon-2": {
+   "text": "Huge dragon growls, low guttural rumble",
+   "seed": 21,
+   "of": 6,
+   "take": 3
+  },
+  "death_dragon-1": {
+   "text": "Huge dragon dying roar, fading into a groan",
+   "seed": 21,
+   "of": 6,
+   "take": 2
+  },
+  "crustCrack-1": {
+   "text": "Rock shell shatters, pieces fall",
+   "seed": 22,
+   "of": 6,
+   "take": 4
+  },
+  "toll-1": {
+   "text": "Ship bell struck once, bright ringing",
+   "seed": 22,
+   "of": 6,
+   "take": 1
+  },
+  "tideBell-1": {
+   "text": "Temple bell struck softly, long ring",
+   "seed": 22,
+   "of": 6,
+   "take": 6
+  },
+  "clang-1": {
+   "text": "Sword clangs off stone armor",
+   "seed": 21,
+   "of": 6,
+   "take": 4
+  },
+  "clang-2": {
+   "text": "Metal bar hits rock, sharp clang",
+   "seed": 22,
+   "of": 6,
+   "take": 3
+  },
+  "tideTurn-1": {
+   "text": "Large wave surges through a tunnel",
+   "seed": 22,
+   "of": 6,
+   "take": 3
+  }
+ }
+}

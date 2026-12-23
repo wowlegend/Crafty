@@ -1,25 +1,49 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { coopApi } from './scripts/dev/coopApi.mjs';
 
-// The game-icon set is a lazy chunk so its ~75 KB of path data stays out of the boot chunk, but the title button's
-// sword needs it by the end of the button's 0.9 s fade-in. A dynamic import is requested only once the boot chunk
-// has downloaded and run; a modulepreload in index.html starts the fetch beside the boot chunk's own.
-const GAME_ICONS_MODULE = '/src/ui/primitives/gameIcons.js';
-function preloadGameIcons() {
+// The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
+// it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
+// fill the line behind the title's own files. The WebGPU renderer's chunk is asked for only where the page has WebGPU, by a
+// line of script, since a tag cannot ask that.
+const SCENE_MODULE = '/src/GameScene.jsx';
+const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+export function preloadScene() {
     let base = '/';
     return {
-        name: 'crafty:preload-game-icons',
+        name: 'crafty:preload-scene',
         apply: 'build',
         configResolved(config) { base = config.base; },
         transformIndexHtml: {
             order: 'post',
             handler(html, ctx) {
-                const chunk = Object.values(ctx.bundle ?? {}).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(GAME_ICONS_MODULE));
-                if (!chunk) throw new Error(`crafty:preload-game-icons: no chunk is built from ${GAME_ICONS_MODULE}, so there is nothing to preload`);
-                return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `${base}${chunk.fileName}` }, injectTo: 'head' }];
+                if (!ctx.path.endsWith('/index.html')) return html; // the e2e build's probe page
+                const bundle = ctx.bundle ?? {};
+                const chunkOf = (module) => {
+                    const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(module));
+                    if (!chunk) throw new Error(`crafty:preload-scene: no chunk is built from ${module}, so there is nothing to preload`);
+                    return chunk;
+                };
+                const closure = (chunk, seen = new Set()) => {
+                    if (seen.has(chunk.fileName)) return seen;
+                    seen.add(chunk.fileName);
+                    for (const f of chunk.imports) if (bundle[f]?.type === 'chunk') closure(bundle[f], seen);
+                    return seen;
+                };
+                const inPage = (f) => html.includes(f);
+                const scene = [...closure(chunkOf(SCENE_MODULE))].filter((f) => !inPage(f));
+                const webgpu = [...closure(chunkOf(WEBGPU_MODULE))].filter((f) => !inPage(f) && !scene.includes(f));
+                return [
+                    ...scene.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `${base}${f}` }, injectTo: 'head' })),
+                    {
+                        tag: 'script',
+                        children: `if(navigator.gpu&&!/[?&]renderer=webgl(&|$)/.test(location.search))for(const f of ${JSON.stringify(webgpu.map((f) => `${base}${f}`))})document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',crossOrigin:'',fetchPriority:'low',href:f}))`,
+                        injectTo: 'head',
+                    },
+                ];
             },
         },
     };
@@ -27,8 +51,8 @@ function preloadGameIcons() {
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
-// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, and the manifest and
-// icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
+// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
+// the manifest and icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
 // through, so neither is precached.
 //
 // The version is a digest of that list, of every byte in it and of the worker itself: the page, the icons and the
@@ -54,7 +78,7 @@ const isNodeAddon = (id) => {
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
-const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
@@ -94,22 +118,43 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
 // server, which almost every instrument in this repo drives, and every probe that reads the console would report clean
 // over a stream emptied at transform time (tests/scripts/vite-console-drop.test.js). Vite bundles web workers in a pass
 // of their own that reads `worker.rolldownOptions`, not `build.rolldownOptions`, so both carry it.
-const buildMinify = (command) => (command === 'build' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined);
+// CRAFTY_READABLE=1 keeps the names, for a CPU profile that says which function the time went to (.github/workflows/perf.yml).
+const buildMinify = (command, mode) => (command !== 'build' ? undefined : process.env.CRAFTY_READABLE || mode === 'e2e' ? false : { compress: { dropConsole: true, dropDebugger: true } });
+
+// The e2e build only: a spec reaches the game's own modules in the page by their source path, as `import('/src/net/role.js')`.
+// The dev server answers those; here each path a spec names is a chunk under that name, onto the very module the game runs.
+const E2E = new URL('./tests/e2e/', import.meta.url);
+const specModules = () => ({
+    name: 'crafty:spec-modules',
+    buildStart() {
+        const text = readdirSync(E2E).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(f, E2E), 'utf8')).join('\n');
+        for (const path of new Set([...text.matchAll(/['"`]\/(src\/[\w./-]+\.jsx?)['"`]/g)].map((m) => m[1]))) {
+            this.emitFile({ type: 'chunk', id: fileURLToPath(new URL(`./${path}`, import.meta.url)), fileName: path, preserveSignature: 'strict' });
+        }
+    },
+});
 
 // `command` is 'serve' for `vite dev` / `vite preview`'s server, and 'build' for a production build. The config is a
 // FUNCTION so the console drop can depend on it.
-export default defineConfig(({ command }) => ({
+//
+// `vite build --mode e2e` is the build the play specs run on (playwright.config.js): what players get, bundled the same
+// way with React's production build, plus the test bridge and the names, which specs read. A page loads its few files
+// at once where the dev server sends it several hundred modules.
+export default defineConfig(({ command, mode }) => ({
+    ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
         react(),
-        preloadGameIcons(),
+        preloadScene(),
         serviceWorker(),
+        coopApi(),
+        ...(command === 'build' && mode === 'e2e' ? [specModules()] : []),
     ],
     server: {
         port: 3000,
         open: true,
     },
     build: {
-        outDir: 'build',
+        outDir: mode === 'e2e' ? 'build-e2e' : 'build',
         sourcemap: false,
         // The browsers Crafty supports: the first versions that ship WebGPU on by default where they ship it (Chrome and
         // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones (Kevin, 2026-12-17: old versions "go
@@ -119,22 +164,25 @@ export default defineConfig(({ command }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
+            ...(mode === 'e2e' ? { input: ['index.html', 'tests/e2e/_fog-probe.html'] } : {}),
             // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
             // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
             // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
             // that package's N8AO component.
-            treeshake: { moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
+            // annotations: devtest/testBridge.js marks its hooks as droppable for the players' build; the e2e build needs them.
+            treeshake: { annotations: mode !== 'e2e', moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
             output: {
-                minify: buildMinify(command),
+                minify: buildMinify(command, mode),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
                 // import, so no gameplay stutter), but an app-code deploy no longer busts the multi-MB vendor
                 // bytes and the browser fetches them in parallel. Each group names its packages exactly and
                 // carries a priority: Rolldown pulls a matched module's dependencies into its group, so without
                 // priorities three and rapier land inside r3f (measured on Vite 8.4 / Rolldown: one 3.6 MB chunk).
-                // The same pull puts React, react-dom and zustand, which @react-three/* imports, in the r3f chunk: a
-                // React bump moves that chunk's hash, and the r3f budget in scripts/ci/bundle-budget.mjs counts them.
                 codeSplitting: {
                     groups: [
+                        // React, the store library and Vite's own import() helper: the title's, so a chunk of their own. Left to
+                        // the groups below they land in r3f, and the title waits for the scene's libraries.
+                        { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite\/preload-helper/, priority: 40 },
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
                         { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !isNodeAddon(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
@@ -144,5 +192,5 @@ export default defineConfig(({ command }) => ({
         },
     },
     // Only for a build: the worker pass spreads this output over its own default minify, so an undefined would turn it off.
-    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command) } } } : {},
+    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {},
 }));

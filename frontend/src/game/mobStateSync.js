@@ -18,6 +18,7 @@ export const MOB_STATE_FIELDS = Object.freeze([
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'isCoverSeeking', // output only (the worker recomputes it); sent anyway, harmlessly, to keep ONE list
   'chargeX', 'chargeZ', 'chargeAt', 'chargeReadyAt', // the latched shoulder charge (game/mobMovement.js)
+  'prey', // the id of the player it goes for (game/mobPrey.js)
 ]);
 
 /**
@@ -53,6 +54,7 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
     chargeZ: e.chargeZ || 0,
     chargeAt: e.chargeAt || 0,
     chargeReadyAt: e.chargeReadyAt || 0,
+    prey: e.prey ?? 0,
     damage: e.damage,
     type: e.type,
     speed,

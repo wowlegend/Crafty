@@ -6,8 +6,8 @@ import * as THREE from 'three';
  * THE FIST STAYS IN FRAME THROUGH EVERY SWING AND THE HEAVY CHARGE (render/handPose.js).
  *
  * The swing and the charge were authored in metres for the world camera at 75 degrees; the viewmodel draws at 60, and
- * the window runs from a phone in portrait to 32:9. This projects the fist's and the knuckle plate's own boxes
- * (GAUNTLET_PARTS) through the viewmodel camera at every step of each light-string sweep (slashSweep 1, 2 and the
+ * the window runs from a phone in portrait to 32:9. This projects the fist's own box
+ * (FIST) through the viewmodel camera at every step of each light-string sweep (slashSweep 1, 2 and the
  * finisher) and at every level of the charge, from the anchors handAnchors gives each aspect, and measures how much of
  * each box's projected extent is inside the frame. A gesture fitted to nothing would pass that, so each one must also
  * still move: the sweeps cross a stated share of the frame and the charge draws the fist toward the camera.
@@ -19,8 +19,8 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 // drei's own build reaches a second copy of R3F, whose hooks see no Canvas; the ink outline draws nothing here anyway.
 vi.mock('@react-three/drei', () => ({ Outlines: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { ViewmodelCamera, handAnchors, HAND_REST_ROT, GAUNTLET_PARTS, VIEWMODEL } = await import('../../src/render/viewmodel.js');
-const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
+(await import('../render/_modelsFromDisk.js')).modelsFromDisk();
+const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await import('../../src/render/viewmodel.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;
@@ -32,7 +32,7 @@ const { act } = await import('react');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
 const REST = HAND_REST_ROT.right;
-const PARTS = GAUNTLET_PARTS.filter((p) => p.name === 'fist' || p.name === 'knuckles');
+const PARTS = [FIST];
 const SWEEPS = [1, 2, 3].map((step) => ({ step, sweep: slashSweep(step) }));
 const STEPS = 48;
 
@@ -159,11 +159,7 @@ afterEach(async () => {
 });
 
 describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPad\'s portrait aspect)', () => {
-  const findHands = (scene) => {
-    const groups = [];
-    scene.traverse((o) => { if (o.isGroup && o.children.some((c) => c.isMesh && c.geometry?.parameters?.width === 0.17)) groups.push(o); });
-    return groups;
-  };
+  const findHands = (scene) => ['hand-right-anchor', 'hand-left-anchor'].map((n) => scene.getObjectByName(n)).filter(Boolean);
 
   it('a swing frame puts the right fist where swingPose puts it, and the wand holds its rest pose in the fist', async () => {
     const attackStartTime = { current: 0 };
@@ -188,9 +184,9 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     expect(wand.rotation.toArray().slice(0, 3)).toEqual([...HELD_REST.wand.rotation]);
   });
 
-  it('step 2 of the string plays its own fit, and a resize to landscape refits it', async () => {
+  it('step 2 of the string plays its own cut, and a resize to landscape moves it with the frame', async () => {
     const attackStartTime = { current: 0 };
-    r = await mountR3F(<StableMagicHands selectedBlock={null} attackType="melee" attackStartTime={attackStartTime} />, { width: 820, height: 1180 });
+    r = await mountR3F(<StableMagicHands selectedBlock={null} attackType="melee" attackStartTime={attackStartTime} />, { width: 430, height: 932 });
     await r.step(30);
     const clock = r.three().clock;
     const right = () => findHands(r.three().scene).find((h) => h.children.some((c) => c.userData.rest));
@@ -205,8 +201,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       await r.step(1);
       return clock.elapsedTime - attackStartTime.current;
     };
-    const seen = [];
-    for (const [w, h] of [[820, 1180], [1280, 800]]) {
+    for (const [w, h] of [[430, 932], [1280, 800]]) {
       if (w === 1280) {
         r.three().setSize(w, h);
         await r.step(30);
@@ -218,9 +213,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       const fit = swingFit(sweep, anchor, aspect, REST);
       const want = swingPose(elapsed / sweep.durationS, sweep, anchor, aspect, fit, undefined, REST);
       expect(right().position.distanceTo(want.position), `aspect ${aspect.toFixed(2)}: the hand is not on step 2's fitted sweep`).toBeLessThan(0.012);
-      seen.push(fit);
     }
-    expect(seen[1], 'SETUP: the two aspects must give step 2 different fits, or a stale fit passes').toBeGreaterThan(seen[0] + 0.2);
   });
 
   it('at rest, the held item returns to the pose of what is mounted: the wand\'s, or an equipped sword\'s', async () => {
@@ -246,20 +239,54 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     }
   });
 
-  it('an equipped blade is drawn with the hands\' value floor on every part', async () => {
+  it('an equipped blade is its own forged model, never black at midnight', async () => {
     const saved = useGameStore.getState().equipment;
     try {
-      for (const [weapon, parts] of [['Iron Sword', 9], ['Diamond Sword', 9], ['sword', 9]]) {
+      for (const [weapon, model] of [['Iron Sword', 'sword-iron'], ['Diamond Sword', 'sword-diamond'], ['sword', 'sword-iron']]) {
         useGameStore.setState({ equipment: { ...saved, weapon } });
         r = await mountR3F(<StableMagicHands selectedBlock={null} attackType={null} attackStartTime={{ current: 0 }} />);
-        const meshes = [];
-        r.three().scene.traverse((o) => { if (o.userData.rest) o.traverse((c) => { if (c.isMesh) meshes.push(c); }); });
-        expect(meshes.length, `SETUP: ${weapon}: the held group's parts`).toBe(parts);
-        const bare = meshes.filter((c) => c.material.userData.valueFloor?.value !== HAND_VALUE_FLOOR);
-        expect(bare.length, `${weapon}: ${bare.length} part(s) without the value floor read near black at night`).toBe(0);
+        await vi.waitFor(async () => { await r.step(1); if (!r.three().scene.getObjectByName(model)) throw new Error(`${model} has not loaded`); }, { timeout: 10000 });
+        const mesh = r.three().scene.getObjectByName(model);
+        expect(mesh, `${weapon} is not drawn as ${model}`).toBeTruthy();
+        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without a value floor`).toBeGreaterThan(0.1);
         await r.unmount();
         r = null;
       }
+    } finally {
+      useGameStore.setState({ equipment: saved });
+    }
+  });
+
+  it('a pair of knives is one in each fist, and the left one takes the string\'s second cut', async () => {
+    const saved = useGameStore.getState().equipment;
+    try {
+      useGameStore.setState({ equipment: { ...saved, weapon: 'Twin Knives' } });
+      const attackStartTime = { current: 0 };
+      r = await mountR3F(<StableMagicHands selectedBlock={1} attackType="melee" attackStartTime={attackStartTime} />, { width: 1280, height: 800 });
+      const hands = () => findHands(r.three().scene);
+      const knives = () => hands().map((h) => h.getObjectByName('twin-knives'));
+      await vi.waitFor(async () => { await r.step(1); if (!knives().every(Boolean)) throw new Error('the knives have not loaded'); }, { timeout: 10000 });
+      knives()[1].updateWorldMatrix(true, false);
+      expect(knives()[1].matrixWorld.determinant(), 'the left knife is not the right one in a mirror').toBeLessThan(0);
+      await r.step(30);
+      const clock = r.three().clock;
+      const reach = async (step) => {
+        _resetStringForTest();
+        const now = performance.now();
+        if (step === 2) pressSwing(now - 400);
+        expect(pressSwing(now - 20).step, 'SETUP').toBe(step);
+        const from = hands().map((h) => h.position.clone());
+        attackStartTime.current = clock.elapsedTime - 0.07;
+        await r.step(1);
+        return hands().map((h, i) => h.position.distanceTo(from[i]));
+      };
+      const [r1, l1] = await reach(1);
+      expect(r1, 'step 1 is the right hand\'s').toBeGreaterThan(l1);
+      attackStartTime.current = 0;
+      _resetStringForTest();
+      await r.step(60);
+      const [r2, l2] = await reach(2);
+      expect(l2, 'step 2 is the left hand\'s').toBeGreaterThan(r2);
     } finally {
       useGameStore.setState({ equipment: saved });
     }

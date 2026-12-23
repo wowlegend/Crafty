@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
+import { realDelta } from '../game/worldClock.js';
 import { mobsQuery } from '../ecs/world';
 import { collectBendSources, BEND_SLOTS, INACTIVE } from '../game/grassBend.js';
 import { loadedCover } from '../world/loadedCover.js';
@@ -61,7 +62,7 @@ function Grass({ map }) {
   const out = useMemo(() => meshes.map((m) => m.geometry.attributes.aPatch.array), [meshes]);
   useEffect(() => () => { for (const m of meshes) m.geometry.dispose(); }, [meshes]);
   useEffect(() => () => material.dispose(), [material]);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera }, frameDelta) => {
     map.sync(loadedCover);
     const { u, slots, eye } = material.userData;
     eye.value.copy(camera.position);
@@ -73,7 +74,7 @@ function Grass({ map }) {
     const bodies = collectBendSources(player, mobsQuery);
     for (let i = 0; i < bodies.length; i++) slots[i].set(bodies[i][0], bodies[i][1], bodies[i][2], 1);
     // The player's wake: the grass behind is still rising.
-    const lag = 1 - Math.exp(-Math.min(delta, 0.1) * 3.2);
+    const lag = 1 - Math.exp(-realDelta(frameDelta) * 3.2);
     for (let i = 0; i < WAKE; i++) {
       const w = slots[BEND_SLOTS + i], ahead = slots[i === 0 ? 0 : BEND_SLOTS + i - 1];
       if (!(w.y < INACTIVE) || Math.hypot(w.x - ahead.x, w.z - ahead.z) > 6) w.copy(ahead);

@@ -7,7 +7,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // GainNode each), so its fade, the music slider and Mute All act on a gain an iPhone cannot lock. jsdom has no Web
 // Audio, so tests/gates/apple-audio-gates.test.jsx runs that route on a model; this runs it in Chromium. Before any
 // script on the page, the media element, the context and createMediaElementSource are wrapped so the spec can see them,
-// and each wrapper calls the real one (eslint.config.js bans a stub here). The spec enters play the way the suite does
+// and each wrapper calls the real one (oxlint.config.ts bans a stub here). The spec enters play the way the suite does
 // (_boot.js startPlayActive: the `low` tier, the input gate held), reads that the day track is paused, makes one
 // trusted key press (F2, which the game binds to nothing; a keydown carries user activation), and reads that the day
 // track plays through a running context and its clock advances, that Mute All pauses every track and that unmute
@@ -87,7 +87,7 @@ test.describe('the soundtrack in Chromium', () => {
     await page.waitForFunction(() => window.__musicProbe.routes === 3, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the three tracks were never routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
     expect((await state('the tracks')).tracks.map((t) => t.src).sort(), 'SETUP: the tracks the MusicPlayer made')
-      .toEqual(['boss.mp3', 'day.mp3', 'night.mp3']);
+      .toEqual(['boss.mp3', 'day.mp3', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
 
     await startPlayActive(page);
     // Before the key press the day track must be paused, or the reads below could not tell a track the gesture started

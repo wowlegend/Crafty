@@ -39,10 +39,9 @@ export function advanceCaptureFrame(timeline = typeof document !== 'undefined' ?
   // rendered frame may move the world off it — otherwise the declared phase is a suggestion and the
   // captured one is still whatever the machine drew. See setCaptureFrame.
   if (_frozen) return;
-  // ONE TICK PER ANIMATION FRAME, NOT PER CANVAS. This app mounts more than one R3F Canvas —
-  // TitleDiorama for the `menu` frame, GameScene for the world — each with its own render loop. Letting
-  // both advance would cost 2 ticks per frame, and because the diorama is `React.lazy`, the RATE would
-  // change the moment its chunk resolved. Elapsed time would then depend on when a network-ish event
+  // ONE TICK PER ANIMATION FRAME, NOT PER CANVAS. The app may mount more than one R3F Canvas,
+  // each with its own render loop. Letting both advance would cost 2 ticks per frame, and with one of them
+  // lazy the RATE would change the moment its chunk resolved. Elapsed time would then depend on when a network-ish event
   // landed: the same run-dependent phase this clock exists to remove, reintroduced by its own fix.
   //
   // `document.timeline.currentTime` advances exactly once per animation frame and reads identically for

@@ -190,9 +190,9 @@ describe('the light string', () => {
     expect(swingShape(3)).toEqual({ arcRad: (140 * Math.PI) / 180, damageMult: 1.5, shoveMult: 2, finisher: true });
     // a mob 60 degrees off-axis is outside a 90 degree cone and inside the finisher's: the full arc must exceed 120
     expect(FINISHER_ARC_RAD).toBeGreaterThan((120 * Math.PI) / 180);
-    expect(slashSweep(1)).toEqual({ dir: 1, durationS: 0.2, widthMult: 1 });
-    expect(slashSweep(2)).toEqual({ dir: -1, durationS: 0.2, widthMult: 1 });
-    expect(slashSweep(3)).toEqual({ dir: 1, durationS: 0.28, widthMult: 1.5 });
+    expect(slashSweep(1)).toMatchObject({ dir: 1, durationS: 0.2, widthMult: 1 });
+    expect(slashSweep(2)).toMatchObject({ dir: -1, durationS: 0.2, widthMult: 1 });
+    expect(slashSweep(3)).toMatchObject({ dir: 1, durationS: 0.28, widthMult: 1.5 });
     expect(slashSweep(0)).toEqual(slashSweep(1)); // no string swing: today's sweep
     expect([STRING_STEPS, FINISHER_MULT, FINISHER_SHOVE_MULT, STRING_WINDOW_MS, BUFFER_MS, FINISHER_RECOVERY_MS]).toEqual([3, 1.5, 2, 650, 200, 500]);
   });

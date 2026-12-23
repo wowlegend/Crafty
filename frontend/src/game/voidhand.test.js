@@ -66,9 +66,9 @@ describe('HELD -> hurl / slam / drop', () => {
 });
 
 describe('S2-B2-M8: phantom tint content enumeration', () => {
-  it('covers the FULL worker block-type space (1-9) with distinct, readable tints', () => {
+  it('covers every block a hand can hold (1-16) with distinct, readable tints', () => {
     const keys = Object.keys(PHANTOM_BLOCK_COLORS).map(Number).sort((a, b) => a - b);
-    expect(keys).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]); // 9 types >= the spec's "8+"
+    expect(keys).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     const values = Object.values(PHANTOM_BLOCK_COLORS);
     expect(new Set(values).size).toBe(values.length); // every tint distinct
     for (const v of values) expect(v).toMatch(/^#[0-9A-Fa-f]{6}$/);

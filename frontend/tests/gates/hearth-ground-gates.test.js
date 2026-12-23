@@ -77,8 +77,8 @@ function chunkTopAt(cx, cz, x, z, smoothOnly) {
 }
 
 /**
- * Every face drawn over world (x, z), with whether a ray cast down meets its front: the chunk meshes wind every face
- * toward the air, and Rapier tells a trimesh's front from its back the same way (world/mobFloorProbe.js enteringSolid).
+ * Every face drawn over world (x, z), with whether a line down meets its front: the chunk meshes wind every face toward
+ * the air.
  */
 function facesAt(x, z) {
   const out = [];
@@ -102,19 +102,14 @@ function facesAt(x, z) {
   return out;
 }
 
-/** The two ground probes the game binds to Rapier (world/mobFloorProbe.js), read off the drawn faces instead. */
+/** The game's two ground questions (world/groundIndex.js), answered from every triangle and not from its bins. */
 function columnTop(x, z) {
   const f = facesAt(x, z);
   return f.length ? Math.max(...f.map((h) => h.y)) : null;
 }
 function floorAt(x, z, feet, clearance, reach) {
-  const f = facesAt(x, z);
-  const castDown = (y) => {
-    let best = null;
-    for (const h of f) if (h.y < y && (!best || h.y > best.y)) best = h;
-    return best;
-  };
-  return floorInColumn(columnFaces(castDown, feet), feet, clearance, reach);
+  const f = facesAt(x, z).sort((a, b) => b.y - a.y);
+  return floorInColumn(columnFaces(f.map((h) => h.y), f.map((h) => h.entering), f.length, []), feet, clearance, reach);
 }
 
 /** Every walk straight out from the pad: one per column of each side, from the pad's last column to REACH past it. */

@@ -1,0 +1,75 @@
+name: perf (real GPU)
+
+# What a player waits for and what a frame costs, on the runner whose browser draws on a real GPU (look.yml says why
+# macos-26). frontend/scripts/perf/play-perf.mjs measures; nothing here judges, so it is not a required check. The
+# numbers are the job's log, since a cloud session can read a log and not an artifact. A paravirtual GPU on three cores
+# is slower than a player's machine: read a change against the run before it, not against 60 frames a second.
+#
+# Only the speed work's branch runs it by itself: these runners are few, and the landings' full suite and the look frames
+# wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
+on:
+  push:
+    branches: ['claude/project-thread-agtodd']
+    paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+env:
+  # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
+  # work. Two builds on one runner compare; two runners do not.
+  BASE: bfe3b292cd
+
+jobs:
+  measure:
+    name: play perf (${{ matrix.what }})
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [numbers, profile]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: Build this commit and the base
+        env:
+          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
+        run: |
+          npm run build
+          git worktree add -q ../../base "$BASE"
+          ln -s "$PWD/node_modules" ../../base/frontend/node_modules
+          (cd ../../base/frontend && npx vite build --outDir "$OLDPWD/build-base" --emptyOutDir)
+      - name: Load, walk, night and stream, the two builds in turn
+        if: matrix.what == 'numbers'
+        # Each goes on whatever the one before it did, and the builds' load drains first.
+        shell: bash --noprofile --norc {0}
+        run: |
+          sleep 40; uptime
+          node scripts/perf/play-perf.mjs --tier high --label head
+          node scripts/perf/play-perf.mjs --tier high --label base --build build-base
+          node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label head
+          node scripts/perf/play-perf.mjs --tier med --only walk,night,stream --label base --build build-base
+      - name: Which functions the main thread's time goes to
+        if: matrix.what == 'profile'
+        run: |
+          sleep 40; uptime
+          node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile --label head

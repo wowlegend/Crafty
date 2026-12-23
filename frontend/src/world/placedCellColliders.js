@@ -42,18 +42,21 @@ export function createEditSeq() {
  * @param {import('@dimforge/rapier3d-compat').World} world the physics world the player's controller sweeps
  * @param {typeof import('@dimforge/rapier3d-compat')} rapier the Rapier module (ColliderDesc)
  * @param {() => number} nextSeq the placement numbering (createEditSeq), as long-lived as the worker that echoes it
+ * @param {{addCell: Function, removeCell: Function}} [ground] the ground index (world/groundIndex.js), told of each cuboid
+ *   as it is made and removed, so a mob's floor and the collider under it never part
  */
-export function createPlacedCellColliders(world, rapier, nextSeq) {
-  /** @type {{collider: object, cx: number, cz: number, seq: number, landed: boolean}[]} */
+export function createPlacedCellColliders(world, rapier, nextSeq, ground) {
+  /** @type {{collider: object, x: number, y: number, z: number, cx: number, cz: number, seq: number, landed: boolean}[]} */
   const cells = [];
   const unindexed = [];
   const chunks = new Set(); // `${cx}_${cz}` of every chunk whose mesh has landed
 
   const drop = (i) => {
-    const { collider } = cells[i];
+    const { collider, x, y, z } = cells[i];
     const u = unindexed.indexOf(collider);
     if (u >= 0) unindexed.splice(u, 1);
     if (world.getCollider(collider.handle)) world.removeCollider(collider, true);
+    ground?.removeCell(x, y, z);
     cells.splice(i, 1);
   };
 
@@ -64,7 +67,8 @@ export function createPlacedCellColliders(world, rapier, nextSeq) {
       // The worker drops an edit outside the chunk's height, so no mesh would ever retire a cuboid there.
       if (y < 0 || y >= CHUNK_HEIGHT) return seq;
       const collider = world.createCollider(rapier.ColliderDesc.cuboid(0.5, 0.5, 0.5).setTranslation(x + 0.5, y + 0.5, z + 0.5));
-      cells.push({ collider, cx: chunkOf(x), cz: chunkOf(z), seq, landed: false });
+      cells.push({ collider, x, y, z, cx: chunkOf(x), cz: chunkOf(z), seq, landed: false });
+      ground?.addCell(x, y, z);
       unindexed.push(collider);
       return seq;
     },

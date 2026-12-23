@@ -19,7 +19,7 @@ import * as THREE from 'three';
  * NOT SCANNED: a quest that is not a hunt keeps the words it was authored with (game/questText.js, the quest-text lane);
  * an NPC's name on the compass is the name on its tag; an item and an achievement keep the names they were authored
  * with in every language, so their toasts here carry a dawn loot name and a Chinese title in those places; the
- * combat log's plain-text entries. No call site passes an English literal (tests/gates/notice-literal-gates.test.js).
+ * combat log's plain-text entries.
  */
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { isTouchUIMode } from '../../src/input/touchDevice';

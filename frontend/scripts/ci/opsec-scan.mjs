@@ -160,7 +160,7 @@ function gitFiles(all) {
   return execSync(cmd, { encoding: 'utf8', cwd: REPO }).split('\n').map((s) => s.trim()).filter(Boolean);
 }
 
-export const REPO = resolve(process.cwd().includes('/frontend') ? '..' : '.');
+export const REPO = resolve(/[\\/]frontend/.test(process.cwd()) ? '..' : '.');
 
 /** The verdict, separated from I/O so the selftest can drive it. `all`: the scan read every tracked file. */
 export function verdict(findings, scanned, { all = false } = {}) {
