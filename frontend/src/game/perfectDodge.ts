@@ -30,9 +30,11 @@ export const RIPOSTE_MULT = 1.5;
 /** The world freeze a perfect dodge lands with: the heavy tier, so the deflection has the weight of a hit. */
 export const PERFECT_HITSTOP_MS = HITSTOP.heavy;
 
+/** What a dodge can answer: a mob, or the dragon's record (game/bossCombat.ts). */
+type Foe = Pick<Mob, 'passive' | 'health' | 'windupUntil' | 'staggerUntil'> & { position: Point };
 /** The mobs a dodge pressed at `now` perfectly answers: their strike is due within the window, and they can reach. */
-export function perfectDodgeTargets(mobs: Iterable<Mob> | null | undefined, player: Point, now: number): Mob[] {
-  const out: Mob[] = [];
+export function perfectDodgeTargets<T extends Foe>(mobs: Iterable<T> | null | undefined, player: Point, now: number): T[] {
+  const out: T[] = [];
   for (const m of mobs || []) {
     if (!m || m.passive || !(m.health > 0) || !m.windupUntil || isStaggered(m, now)) continue;
     const due = m.windupUntil - now;
@@ -49,7 +51,7 @@ export function perfectDodgeTargets(mobs: Iterable<Mob> | null | undefined, play
  * The dodge start's step (Components.jsx): stagger every mob this press perfectly answers and cancel the strike it
  * was winding up. Mutates their staggerUntil and windupUntil; returns them — empty is an ordinary dodge.
  */
-export function applyPerfectDodge(mobs: Iterable<Mob> | null | undefined, player: Point, now: number): Mob[] {
+export function applyPerfectDodge<T extends Foe>(mobs: Iterable<T> | null | undefined, player: Point, now: number): T[] {
   const targets = perfectDodgeTargets(mobs, player, now);
   for (const m of targets) {
     m.staggerUntil = now + STAGGER_MS;
@@ -73,7 +75,7 @@ export function isStaggered(e: Pick<Mob, 'staggerUntil'> | null | undefined, now
 }
 
 /** Damage dealt to `e` at `now`: the riposte multiplier while it is staggered — a whole number, as every hit is (R8.2). */
-export function riposteDamage(damage: number, e: Mob | null | undefined, now: number) {
+export function riposteDamage(damage: number, e: Pick<Mob, 'staggerUntil'> | null | undefined, now: number) {
   return isStaggered(e, now) ? Math.round(damage * RIPOSTE_MULT) : damage;
 }
 

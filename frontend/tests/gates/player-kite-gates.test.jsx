@@ -46,7 +46,7 @@ const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { travelPose } = await import('../../src/travel/travel.js');
+const { hookCue, travelPose } = await import('../../src/travel/travel.ts');
 const { markChunkLoaded, markChunkUnloaded } = await import('../../src/world/loadedChunks.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
@@ -352,6 +352,25 @@ describe('the hook, thrown by the real Player', () => {
     run(0.1);
     tapJump(); // and onto the wind
     expect(travelPose.mode).toBe('glide');
+  });
+  it('with the ship\'s wheel in hand no hook is offered, and a press then does not throw one at letting go', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 35.4, -5]);
+    run(0.3);
+    expect(hookCue.on, 'SETUP: no mark on the cliff before the wheel is taken').toBe(true);
+    let steering = true;
+    const nothing = () => null;
+    GameMethods.ship = { begin: nothing, film: nothing, waterFace: nothing, move: nothing, verb: nothing, seenFromOutside: nothing, aboard: () => steering, footing: () => (steering ? { grounded: true, steering, over: 0, roll: 0 } : null) };
+    try {
+      frame(60);
+      expect(hookCue.on).toBe(false);
+      tapHook();
+      run(0.3);
+      steering = false;
+      run(0.5);
+      expect([travelPose.mode, travelPose.line]).toEqual([null, 0]);
+      expect(at().z).toBeCloseTo(8, 0);
+    } finally { delete GameMethods.ship; }
   });
   it('thrown at the sky, or without a hook, it moves nobody', () => {
     standPlayer(60);

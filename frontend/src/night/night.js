@@ -107,6 +107,7 @@ export function installNight() {
       s.triggerCameraShake?.(1);
     },
     drop: (item, at) => GameMethods.spawnLootDrop?.(item, 0, at),
+    coach: (coach) => { if (useGameStore.getState().coach !== coach) useGameStore.setState({ coach }); },
   });
   if (first.stage() !== 'done') {
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });

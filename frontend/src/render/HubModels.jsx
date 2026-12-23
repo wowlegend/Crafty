@@ -125,7 +125,7 @@ export default function HubModels({ index, load = loadVillageModels }) {
   }, [load, paint]);
   useEffect(() => {
     if (!village) return undefined;
-    const { tower } = village, at = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
+    const { tower } = village, at = /** @type {[number, number, number]} */ ([WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z]);
     // Each waits for a player it would close on.
     let waiting = isCaptureMode() ? [] : villageWalls(ground, PAD_TOP).map((w) => ({ in: (p) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
     if (tower && !isCaptureMode()) waiting.push({ in: (p) => inStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0) });

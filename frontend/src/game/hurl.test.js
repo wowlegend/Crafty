@@ -35,6 +35,15 @@ describe('hurl core (S2-B2-M3)', () => {
     expect(mag).toBeCloseTo(1, 3); // normalized flight dir for knockback + the M4 wall ray
   });
 
+  it('flies on through a monster already dead, which stays in the world while it dissolves, to the live one behind it', () => {
+    const fallen = { ...mob('fallen', 2, 10, 0), health: 0, dyingUntil: 1600 };
+    const live = { ...mob('live', 6, 10, 0), health: 50 };
+    const h = makeHurl({ x: 0, y: 10, z: 0 }, { x: 1, y: 0, z: 0 });
+    let r = { done: false, hit: null };
+    for (let i = 0; i < 60 && !r.done; i++) r = stepHurlChunked(h, 1 / 60, [fallen, live]);
+    expect(r.hit?.id).toBe('live');
+  });
+
   it('misses mobs outside the radius and expires at TTL', () => {
     const h = makeHurl({ x: 0, y: 10, z: 0 }, { x: 1, y: 0, z: 0 });
     const far = mob('b', 0, 10, 9);

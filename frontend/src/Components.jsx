@@ -106,8 +106,8 @@ import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD, HAUL_OUT_RAD, HAUL_OUT_S } from './game/grounding.js';
-import { routeMouseVerb, AIM_CONE_RANGE, AIM_CONE_ARC } from './input/verbRouter';
-import { aimContext } from './input/aimContext.js';
+import { routeMouseVerb } from './input/verbRouter.ts';
+import { aimContext, aimedMobs } from './input/aimContext.ts';
 import { reticleState, setReticle } from './input/reticle.js';
 import { routeExpressVerb } from './input/expressVerbs.js';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.js';
@@ -129,7 +129,7 @@ import { PLAYER_SPAWN } from './game/playerSpawn.js';
 import { MOUNTS, rideEye, rideLoco, rideNow, rideSight, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { landStands } from './world/loadedChunks.js';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
-import { travelPlayer } from './travel/playerTravel.js';
+import { handsFull, travelPlayer } from './travel/playerTravel.ts';
 import { TravelSlot } from './travel/TravelSlot.jsx';
 import { FishingSlot } from './fishing/FishingSlot.jsx';
 
@@ -200,6 +200,7 @@ export const Player = ({ isWorldBuilt }) => {
   const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
+  /** @type {import('react').RefObject<import('./game/transformCam.ts').TransformCam>} */
   const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
   // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
   // every frame so the hot path allocates nothing.
@@ -1342,8 +1343,8 @@ export const Player = ({ isWorldBuilt }) => {
       }));
 
       // W3 M-HUD.7: mirror the looked-at mob/NPC for the HUD TargetFrame nameplate. Reuses the EXACT
-      // aim-cone seam performVerb uses for aimedMobDist (checkMobsInMeleeCone + AIM_CONE_RANGE/ARC off
-      // the true, unflattened look dir) and picks the NEAREST cone hit. JSON-safe + transient store
+      // aim performVerb uses for aimedMobDist (input/aimContext.ts aimedMobs, off
+      // the true, unflattened look dir) and picks the NEAREST. JSON-safe + transient store
       // write (Game-Loop-Isolation); null when nothing is aimed at. Same ~150ms throttle as the
       // cooldown mirror above (piggybacks _lastCdMirror).
       const _aimDir = new THREE.Vector3();
@@ -1351,13 +1352,10 @@ export const Player = ({ isWorldBuilt }) => {
       const _aimPos = swingOrigin(currentTrans, new THREE.Vector3()); // performVerb's aim apex
       let _aimed = null;
       let _aimedDist = Infinity;
-      if (GameMethods.checkMobsInMeleeCone) {
-        for (const m of GameMethods.checkMobsInMeleeCone(_aimPos, _aimDir, AIM_CONE_RANGE, AIM_CONE_ARC)) {
-          if (!m || m.health <= 0) continue;
-          const dx = m.position.x - _aimPos.x, dy = m.position.y - _aimPos.y, dz = m.position.z - _aimPos.z;
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (d < _aimedDist) { _aimedDist = d; _aimed = m; }
-        }
+      for (const m of aimedMobs(GameMethods, _aimPos, _aimDir)) {
+        if (!m || m.health <= 0) continue;
+        const d = _aimPos.distanceTo(m.position);
+        if (d < _aimedDist) { _aimedDist = d; _aimed = m; }
       }
       useGameStore.getState().setTargetEntity(_aimed
         ? { id: _aimed.id, type: _aimed.type, npcName: _aimed.npcName, nameKey: _aimed.nameKey, role: _aimed.role, health: _aimed.health, maxHealth: _aimed.maxHealth, isAlly: !!_aimed.isAlly, elite: _aimed.elite ?? null }
@@ -1519,7 +1517,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = aboard?.steering ? null : travelPlayer(travelRef.current, {
+    const trip = aboard?.steering ? handsFull(travelRef.current, input) : travelPlayer(travelRef.current, {
       over: aboard?.over, dt: delta, grounded: isGrounded || swimming, face: waterFace, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });

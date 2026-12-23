@@ -96,10 +96,12 @@ interface Session {
   /** Whether a blow of this player's met a friend they are battling (net/duelRun.ts). */
   swing(at: Point, dir: Point, range: number, angle: number, kind: string): boolean;
   boltHits(at: Point, r: number): boolean;
+  /** The middles of the friends this player is battling now, for a click to be aimed at (input/aimContext.ts). */
+  rivals(): readonly Point[];
   /** The guest's own save, in place of the world's; set for as long as the page shows another's world. */
   save(position: Point): boolean;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, cast: null, swing: null, boltHits: null, save: null,
+  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, save: null,
 };

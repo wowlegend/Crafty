@@ -2,12 +2,12 @@
 paths:
   - "frontend/src/Components.jsx"
   - "frontend/src/GameScene.jsx"
-  - "frontend/src/game/frameStep.js"
-  - "frontend/src/game/grounding.js"
-  - "frontend/src/game/kinematicMove.js"
-  - "frontend/src/game/locomotion.js"
-  - "frontend/src/game/spawnPlacement.js"
-  - "frontend/src/game/worldClock.js"
+  - "frontend/src/game/frameStep.ts"
+  - "frontend/src/game/grounding.ts"
+  - "frontend/src/game/kinematicMove.ts"
+  - "frontend/src/game/locomotion.ts"
+  - "frontend/src/game/spawnPlacement.ts"
+  - "frontend/src/game/worldClock.ts"
 ---
 # Physics and movement
 

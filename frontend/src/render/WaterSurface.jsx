@@ -6,7 +6,7 @@ import { realDelta } from '../game/worldClock.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import WaterMapWorker from '../world/waterMap.worker.js?worker';
+import WaterMapWorker from '../world/waterMap.worker.ts?worker';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
 import { getClimateSeed } from '../world/climate.js';
