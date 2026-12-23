@@ -386,6 +386,7 @@ const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker betwee
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
 const SHADOW_M = 80; // past the sun's shadow at any tier
+const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture<Args extends unknown[]>(width: number, height: number, draw: (ctx: CanvasRenderingContext2D, ...args: Args) => void) {
@@ -579,7 +580,7 @@ function Friend({ f }: { f: Known }) {
       }
       if (l.now) {
         hero.ready(m.cast);
-        l.now.step(f, m, feet, dt, now);
+        l.now.step(f, m, feet, dt, now, dist < FEET_M ? useGameStore.getState().getMobFloor ?? undefined : undefined);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);

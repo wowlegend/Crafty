@@ -30,6 +30,7 @@ function hero() {
       }
     },
     where: (name) => root.getObjectByName(name).getWorldPosition(new Vector3()),
+    up: (name) => new Vector3(0, 1, 0).transformDirection(root.getObjectByName(name).matrixWorld),
   };
 }
 const FEET = ['foot_L', 'foot_R'];
@@ -66,6 +67,27 @@ it('plants a foot on whatever ground is under it', () => {
   h.at.z = 2; h.at.y = slope(0, 2);
   h.go(1);
   for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(0.09, 1); }
+});
+
+it('lays its soles on the slope it stands on, and keeps them level on a step and beside a wall', () => {
+  const toes = (floor) => {
+    const h = hero();
+    h.at.floor = floor;
+    h.at.z = 2; h.at.y = floor(0, 2) ?? 0;
+    h.go(1);
+    return FEET.map((f) => ({ up: h.up(f), y: h.where(f).y - h.at.y }));
+  };
+  const flat = toes(() => 0), hill = toes((x, z) => (z - 2) * 0.35);
+  for (const i of [0, 1]) expect(flat[i].up.angleTo(hill[i].up), FEET[i]).toBeCloseTo(Math.atan(0.35), 1);
+  for (const none of [toes(() => null), toes((x) => (x > 0 ? Infinity : 0)), toes((x, z) => (z > 2.12 ? 0.5 : 0))]) {
+    for (const i of [0, 1]) expect(none[i].up.angleTo(flat[i].up), FEET[i]).toBeLessThan(0.12);
+  }
+  for (const i of [0, 1]) expect(toes((x) => (x > 0 ? Infinity : 0))[i].y).toBeCloseTo(flat[i].y, 1);
+  // On a ship's deck, two metres over the bed of the bay.
+  const h = hero();
+  Object.assign(h.at, { y: 2, floor: (x, z) => z * 0.35 });
+  h.go(1);
+  FEET.forEach((f, i) => { expect(h.where(f).y - 2, f).toBeCloseTo(flat[i].y, 1); expect(h.up(f).angleTo(flat[i].up), f).toBeLessThan(0.02); });
 });
 
 it('stops on its feet from a run: a braking step, and then not a slide', () => {

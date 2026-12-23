@@ -21,8 +21,8 @@ export interface Told {
   doing?: string;
   /** How far up it looks, radians. */
   look?: number;
-  /** The ground's height at a place near `y`. Without it the ground is level: a body far off needs no more. */
-  floor?: (x: number, z: number, y: number) => number;
+  /** The ground's height at a place near `y`; null or Infinity where there is none to stand on. Without it the ground is level: a body far off needs no more. */
+  floor?: (x: number, z: number, y: number) => number | null;
 }
 
 const LEGS = ['L', 'R'] as const;
@@ -32,6 +32,9 @@ const HOLD_MPS = 2.6;     // over this the stride itself keeps the soles still, 
 const TURN = 1.05, ABOUT = 2.3;
 const APEX_MS = 430;      // where in `air` it hangs at the top
 const LEAN = 0.0085;
+const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
+const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
+const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
 const _w = new Float32Array(4), _r = new Float32Array(4), _b = new Float32Array(3);
 
 interface Leg {
@@ -44,6 +47,8 @@ interface Leg {
   down: boolean; lockX: number; lockZ: number;
   /** What the foot is moved by from where the clip has it, in the world. */
   offX: number; offZ: number; lift: number;
+  /** How the ground slopes under it, along the body and across: metres up a metre. */
+  rises: number; leans: number;
 }
 
 export class LivingBody extends BodyMotion {
@@ -85,7 +90,7 @@ export class LivingBody extends BodyMotion {
     const ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from((root.getObjectByName(n)?.position ?? { toArray: () => [0, 0, 0] }).toArray() as number[]);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
     for (const s of LEGS) {
-      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, offX: 0, offZ: 0, lift: 0 };
+      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, offX: 0, offZ: 0, lift: 0, rises: 0, leans: 0 };
       leg.rest = off('hips')[1] + leg.at[1] + leg.toShin[1] + leg.toFoot[1];
       leg.long = Math.hypot(...leg.toShin) + Math.hypot(...leg.toFoot);
       if (leg.thigh >= 0 && leg.shin >= 0 && leg.foot >= 0) this.legs.push(leg);
@@ -230,11 +235,11 @@ export class LivingBody extends BodyMotion {
     const afoot = t.ground && !t.doing;
     for (const l of legs) { this.reach(q, l, l.p, l.q); if (afoot && !this.clip) l.p[2] = q[P + 2] + (l.p[2] - q[P + 2]) * this.stretch; }
 
-    // The body goes into its speed: ahead as it sets off, back as it brakes, into a bend.
+    // The body goes into its speed: ahead as it sets off, back as it brakes, into a bend; and up a hill it leans to the hill, down one it hangs back.
     const ax = dt > 0 ? (t.vx - this.wasX) / dt : 0, az = dt > 0 ? (t.vz - this.wasZ) / dt : 0;
     this.wasX = t.vx; this.wasZ = t.vz;
-    const most = 0.24, free = afoot && this.mine ? 1 : 0;
-    this.leanX += (free * Math.max(-most, Math.min(most, (ax * s + az * c) * LEAN)) - this.leanX) * k;
+    const most = 0.24, free = afoot && this.mine ? 1 : 0, hill = legs.length ? (legs[0].rises + legs[legs.length - 1].rises) * 0.16 * Math.min(1, this.v / 3) : 0;
+    this.leanX += (free * Math.max(-most, Math.min(most, (ax * s + az * c) * LEAN + hill)) - this.leanX) * k;
     this.leanZ += (free * Math.max(-most, Math.min(most, (ax * c - az * s) * LEAN)) - this.leanZ) * k;
     this.lay(q, at.hips, this.leanX, 0, -this.leanZ);
     q[P + 2] += Math.sin(this.leanX) * q[P + 1]; q[P] += Math.sin(this.leanZ) * q[P + 1];
@@ -266,10 +271,20 @@ export class LivingBody extends BodyMotion {
     }
 
     // The ground under each foot, and the hips no higher than the lower one lets them be.
+    // A deck, a paving, a roof is no part of that ground: what it stands on then is level.
     let low = 0;
+    const under = afoot && t.floor ? t.floor(t.x, t.z, t.y) : null, land = under !== null && Math.abs(under - t.y) < OFF_M;
     for (const l of legs) {
-      const want = afoot && t.floor ? Math.max(-0.5, Math.min(0.5, (t.floor(t.x + this.size * (l.p[0] * c + l.p[2] * s) + l.offX, t.z + this.size * (l.p[2] * c - l.p[0] * s) + l.offZ, t.y) - t.y) / this.size)) : 0;
-      l.lift += ((Number.isFinite(want) ? want : 0) - l.lift) * (1 - Math.exp(-dt * 22));
+      let want = 0, rises = 0, leans = 0;
+      if (land && t.floor) {
+        const x = t.x + this.size * (l.p[0] * c + l.p[2] * s) + l.offX, z = t.z + this.size * (l.p[2] * c - l.p[0] * s) + l.offZ, y = t.floor(x, z, t.y);
+        if (y !== null && Number.isFinite(y)) {
+          want = Math.max(-0.5, Math.min(0.5, (y - t.y) / this.size));
+          rises = slope((t.floor(x + s * TOE_M, z + c * TOE_M, t.y) ?? y) - y); leans = slope((t.floor(x + c * TOE_M, z - s * TOE_M, t.y) ?? y) - y);
+        }
+      }
+      l.lift += (want - l.lift) * (1 - Math.exp(-dt * 22));
+      l.rises += (rises - l.rises) * (1 - Math.exp(-dt * 16)); l.leans += (leans - l.leans) * (1 - Math.exp(-dt * 16));
       low = Math.min(low, l.lift);
     }
     this.low += (low - this.low) * (1 - Math.exp(-dt * 14));
@@ -293,7 +308,12 @@ export class LivingBody extends BodyMotion {
       hip = Math.min(hip, to[1] - l.at[1] + Math.sqrt(Math.max(0.05, long * long - aside * aside)));
     }
     q[P + 1] = hip;
-    for (const l of legs) this.plant(q, l, l.to);
+    for (const l of legs) {
+      // The sole lies on the slope while it is down, and comes level as the foot is carried through.
+      const on = Math.max(0, 1 - Math.max(0, l.p[1] - l.rest - SOLE_M) * 5);
+      lead(l.q, 0, -Math.atan(l.rises) * on, 0, Math.atan(l.leans) * on);
+      this.plant(q, l, l.to);
+    }
   }
 
   /** A turn laid on a joint, if it has it. */
@@ -349,6 +369,8 @@ export class LivingBody extends BodyMotion {
 }
 
 const f0 = (ahead: number, v: number): number => (v > 0 ? Math.max(0, ahead / v) : 0);
+/** A rise over a sole's length as a slope; a step's edge, or no ground there, is none. */
+const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M : 0);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));
 
