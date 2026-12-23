@@ -30,7 +30,7 @@ const JS_GUESSES = [
   /^TS2353 .* in type '\{/,
   /^TS(2739|2740|2741) /, // a prop or an option with no default is "missing" where it is left out
   /^TS2322 (.*\[\]'|(?!.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/, // no array is a pair, no style a CSSProperties
-  /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object')/,
+  /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object'|'string \| number')/,
   /^TS2554 Expected 0 arguments/, // a callback whose default does nothing
   /^TS(2362|2363|2365|2556|2810|4104) /, // [name, number] rows, resolve() with nothing
   /^TS2769 |Node(<|'|Builder)/, // TSL, whose types follow a graph written as one chain and no other

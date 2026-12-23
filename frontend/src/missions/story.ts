@@ -1,7 +1,7 @@
 // story.ts — the order the missions are told in, when the next one may be heard of, and what ends the story. Pure.
 export const STORY: readonly string[] = ['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'];
 
-type Records = Record<string, object> | undefined;
+type Records = Record<string, object | undefined> | undefined;
 const done = (record: object | undefined): boolean => (record as { done?: unknown } | undefined)?.done === true;
 
 /** Whether the mission told before `id` is done: the nearest earlier one that `built` has, so a mission still being made

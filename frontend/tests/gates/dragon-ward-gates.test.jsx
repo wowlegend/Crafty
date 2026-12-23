@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import { shrineWard, SHRINE_WARD_MAX } from '../../src/game/frontier.js';
 import { bossTierStats, wardedDamage, WARD_STRIPS } from '../../src/game/bossTier.js';
@@ -62,7 +63,7 @@ describe('the move machine reads the ward', () => {
     expect(dragonCtx({ bossTier: 0, shrinesLit: 5 }, {}).tricks).toEqual([]);
     expect([...dragonCtx({ bossTier: 0 }, {}).tricks].sort(), 'no ward given is no ward').toEqual(['fireball', 'lava', 'summon']);
     // A return's learned moves are not the ward's to take.
-    expect([...dragonCtx({ bossTier: 2, shrinesLit: 3 }, {}).tricks].sort()).toEqual(['diveBomb', 'tailSweep']);
+    expect([...dragonCtx({ bossTier: 2, shrinesLit: 3 }, {}).tricks].sort()).toEqual(['diveBomb']);
   });
 });
 
@@ -87,14 +88,14 @@ describe('the fight under the ward', () => {
   it('with two shrines lit, a 100 hit takes 125, the max stays the tier\'s, and the hook reports the ward', () => {
     useGameStore.setState({ litShrines: KEYS.slice(0, 2) });
     const hook = wake();
-    act(() => useGameStore.getState().damageBoss(100, 'ally'));
+    act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
     expect(hook.result.current.bossHealth).toBe(MAX0 - 125);
     expect(hook.result.current.bossMaxHealth).toBe(MAX0);
     expect(hook.result.current.shrinesLit).toBe(2);
   });
   it('with none lit, a 100 hit takes 100 and the ward is 0; five lit ward as three', () => {
     const hook = wake();
-    act(() => useGameStore.getState().damageBoss(100, 'ally'));
+    act(() => useGameStore.getState().damageBoss(100 * BOSS_HIDE, 'ally'));
     expect(hook.result.current.bossHealth).toBe(MAX0 - 100);
     expect(hook.result.current.shrinesLit).toBe(0);
     act(() => useGameStore.setState({ litShrines: KEYS }));

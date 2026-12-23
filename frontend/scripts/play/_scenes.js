@@ -6,13 +6,16 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { on, EVENTS } from '../../src/game/eventBus.js';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
+import { CRATE } from '../../src/game/crates.js';
 import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
 
 const clock = window.__clock;
 const now = () => performance.now();
+const r2 = (x) => +x.toFixed(2);
 const r1 = (x) => +x.toFixed(1);
 const since = (t0) => r1((now() - t0) / 1000);
 /** How long a dead player looks at the death screen before pressing Respawn. */
@@ -118,14 +121,15 @@ async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, 
 
 const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
 
-/** A new profile's first minutes, played as the game asks: to the cold brazier, light it, meet what comes, then the
- *  story's first errand (Old Pike: slay one; back to him). It ends when that is handed in. */
+/** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
+ *  then Old Pike. It ends when his first errand is handed in. */
 async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   setSimSeed(seed);
   clock.seed(seed);
   const beats = [];
   const t0 = now();
   const beat = (name) => { if (!beats.some((b) => b.name === name)) beats.push({ name, t: since(t0) }); };
+  useGameStore.setState({ gameStarted: true }); // as the first pointer lock does
   const cold = S().hearthLit === false;
   const bot = makeBot({ skill, seed, tune });
   const off = on(EVENTS.kindle, () => { beat('kindled'); bot.mind.sight = 26; });
@@ -133,7 +137,7 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   // Until the fire is lit it makes for the brazier and fights only what is upon it; then the lent beast form is there to try.
   bot.mind.sight = 10;
   bot.mind.eager = true;
-  let nextPress = 0, handedIn = false;
+  let nextPress = 0, handedIn = false, first = cold;
   const talkAt = (x, z, reach) => {
     if (bot.walk(x, z, dt, reach) && now() > nextPress) { nextPress = now() + 900; pressTalk(); return true; }
     return false;
@@ -141,7 +145,10 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   const out = await run({
     bot, seconds, stepMs, until: () => handedIn,
     each: (doing, w) => {
+      // The first fight is over once its crate has been opened.
+      if (S().crates.opened > 0) first = false;
       if (w.kills.length) beat('first kill');
+      if (mobsQuery.entities.some((e) => e.type === 'moss_brute' && e.isAggro)) beat('brute');
       if (S().beastFormActive) beat('beast');
       if (S().level > 1) beat('level 2');
       if (!S().isAlive) beat('died');
@@ -150,7 +157,10 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
       if (spine?.done) beat('errand done');
       if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
       if (doing !== 'idle') return;
-      if (S().hearthLit === false) { if (talkAt(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 2.2)) beat('at the brazier'); return; }
+      if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
+      const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
+      if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
+      if (S().hearthLit === false || first) return;
       if (currentBeat(spine)?.giver && (!spine.accepted || spine.done)) {
         const who = mobsQuery.entities.find((e) => e.isNPC && e.role === currentBeat(spine).giver);
         if (who) talkAt(who.position.x, who.position.z, 2.5);
@@ -196,4 +206,45 @@ async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = nul
   return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
 }
 
-export const SCENES = { duel, opening, night };
+/** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how
+ *  long it lasted, how much of it the dragon was in a sword's reach, and which moves it made. */
+async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', tier = 0, seconds = 240 }) {
+  await freshDuel(seed, stepMs);
+  outfit({ level, weapon });
+  const p = body();
+  useGameStore.setState((q) => ({ unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 }, ember: 100 })); // the Hearth's gift, long since had
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
+  await settle(100, stepMs);
+  window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
+  const phases = [];
+  const moves = {};
+  const hurtBy = {};
+  let last = null, hp = S().playerHealth;
+  const bot = makeBot({ skill, seed, tune });
+  const out = await run({
+    bot, seconds, stepMs, until: (w) => w.deaths > 0 || S().bossDefeated,
+    each: () => {
+      const max = window.__dragonMax ??= S().bossHealth;
+      const f = S().bossHealth / max;
+      const i = f > 0.6 ? 0 : f > 0.3 ? 1 : 2;
+      const ph = (phases[i] ??= { sec: 0, reach: 0, down: 0, strain: 0 });
+      ph.strain = Math.max(ph.strain, r2(bossCombat.strain));
+      ph.sec += stepMs / 1000;
+      const at = body();
+      if (bossCombat.hitPoints.some((h) => Math.hypot(h.x - at.x, h.y - at.y, h.z - at.z) < 4.2)) ph.reach += stepMs / 1000;
+      if (bossCombat.staggerUntil > worldNow()) ph.down += stepMs / 1000;
+      if (bossCombat.move && bossCombat.move !== last) moves[bossCombat.move] = (moves[bossCombat.move] || 0) + 1;
+      last = bossCombat.move;
+      if (S().playerHealth < hp - 0.5) { const by = S().lastDamageSource || 'hit'; hurtBy[by] = (hurtBy[by] || 0) + Math.round(hp - S().playerHealth); }
+      hp = S().playerHealth;
+    },
+  });
+  delete window.__dragonMax;
+  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
+  await settle(3500, stepMs);
+  useGameStore.setState({ endingPending: false, gameWon: false });
+  return result;
+}
+
+export const SCENES = { duel, opening, night, dragon };

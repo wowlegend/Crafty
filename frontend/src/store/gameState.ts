@@ -1,0 +1,209 @@
+/**
+ * What useGameStore holds. Most of it is read off the store's own first state, so a new field needs nothing here. `Filled` is
+ * for what that state cannot say: a field that starts null, empty or as a bare list, and what it holds afterwards. Give yours
+ * a line there and every reader of it is checked, in JavaScript too.
+ */
+import type { RefObject } from 'react';
+import type { Camera, Object3D } from 'three';
+import type { Place, Point, Triple } from '../types/place.ts';
+import type { RapierRigidBody } from '@react-three/rapier';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Pup } from '../pets/pup.ts';
+import type { firstState } from './useGameStore.jsx';
+
+export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
+export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
+/** 'x_z', the chunk a shrine stands in (world/shrines.js). */
+export type ShrineKey = string;
+
+export type NoticeKind = 'info' | 'success' | 'warning' | 'error' | 'quest' | 'reward' | 'achievement' | (string & {});
+export interface NoticeOptions {
+  /** What the words need: `{ title }`, `{ n }`. */
+  vars?: Record<string, unknown>;
+  /** Show it even where the same one is still on screen. */
+  each?: boolean;
+  [more: string]: unknown;
+}
+/** A dictionary key or plain words, as a toast. */
+export type AddNotification = (message: string, kind?: NoticeKind, options?: NoticeOptions) => void;
+
+/** The input a press or a release came from: only the one that pressed can release. */
+export type PressSource = 'mouse' | 'touch' | 'key';
+export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
+
+export interface SpawnOptions {
+  /** Makes it a game spawn, held to the budget and written in the log. */
+  source?: string;
+  group?: string | number | null;
+  /** Merged onto the mob before it enters the world. */
+  tag?: Record<string, unknown>;
+  onAdd?: (mob: any) => void;
+  creatureOnly?: boolean;
+}
+export interface GroupOptions {
+  source: string;
+  /** At most this many members this tick, and never more than the crowd's cap leaves. */
+  tickLeft?: number;
+  capFree?: number;
+}
+
+export interface Siege {
+  night: number;
+  bearings: number[];
+  halfAngles: number[];
+  wave: number;
+  captainId: number | null;
+  members: number[];
+  placing: boolean;
+  [more: string]: unknown;
+}
+export interface ShrineHold {
+  key: ShrineKey;
+  x: number;
+  y: number | null;
+  z: number;
+  startedAt: number;
+  durationMs: number;
+  outsideSince: number | null;
+}
+export interface QuestSpine { index: number; accepted: boolean; done: boolean }
+export interface AbilityCooldown { ready: boolean; remaining: number; duration: number }
+export interface Chest { inventory: Record<string, number>; name?: string }
+export interface Ally { type: string; wins?: number }
+
+type Published<F extends (...args: any[]) => unknown> = F | null;
+
+interface Filled {
+  // The world's slot, and what the page that loaded it says of it
+  _sessionWorldId: string | null;
+  _slotSavedAt: string | null;
+  _bootAttempt: string | null;
+  _bootNotices: Parameters<AddNotification>[];
+  slotConflict: { id: string } | null;
+  continueWorld: { id: string | null; name: string | null; level: number; savedAt: string | null } | null;
+  bootHeld: { id: string; name: string | null; reason: 'stopped' | 'unreadable' } | null;
+  resumeSpawn: Point | null;
+
+  // The ground
+  terrainWorker: Worker | null;
+  worldBlocks: Map<string, number>;
+  /** The loaded chunks' keys, 'x_z'. */
+  getGeneratedChunks: Published<() => Set<string>>;
+  /** The top of the column, whatever it is of; null before its chunk has a collider. */
+  getMobGroundLevel: Published<(x: number, z: number) => number | null>;
+  /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
+  getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
+  debugChunks: any;
+
+  // The player
+  playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
+  playerVisualAnchorRef: RefObject<Object3D | null> | null;
+  beastGroupRef: RefObject<Object3D | null> | null;
+  gameCamera: Camera | null;
+  requestPointerLock: Published<() => void>;
+  performVerb: Published<(button: 0 | 2) => Verb | undefined>;
+  pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Verb | undefined>;
+  releasePrimary: Published<(source: PressSource, at?: number) => void>;
+  targetEntity: { id: number; type: string; name: string; health: number; maxHealth: number; isAlly: boolean } | null;
+  /** The last hit taken: where it came from, as an angle to the view, and when. */
+  lastHitDir: { angle: number | null; t: number } | null;
+  lastHurtAt: number | null;
+  damageLockouts: Record<string, number>;
+
+  // What they carry and have learnt
+  equipment: Record<Slot, string | null>;
+  relicTiers: Record<string, number>;
+  inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
+  unlockedTalents: Record<string, any>;
+  activeBeastForm: Element | null;
+  heldPhantom: { color: string } | null;
+  aspectHint: any;
+  abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
+  squad: Ally[];
+  /** The storm pup, or null before its mission gave it. */
+  pup: Pup | null;
+  chests: Map<string, Chest>;
+  activeChestCoords: any;
+  selectedVillager: any;
+  treasureChestsList: { id: string; position: Triple | number[]; [more: string]: unknown }[];
+  openNearbyChest: Published<() => unknown>;
+
+  // Quests, shrines and missions
+  questState: any;
+  questSpine: QuestSpine | null;
+  spineCard: { mode: string; index: number; who?: string; at: number } | null;
+  spineTalk: Published<(...args: any[]) => unknown>;
+  spineViews: any;
+  reachedShrines: ShrineKey[];
+  rewardedShrines: ShrineKey[];
+  litShrines: ShrineKey[];
+  shrineHold: ShrineHold | null;
+  holdShrine: Published<() => unknown>;
+  holdViews: any;
+  /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
+  missions: Record<string, Record<string, any> | undefined>;
+  missionHere: string | null;
+  missionCard: { id: string; at: number } | null;
+  missionViews: any;
+
+  // The night
+  siege: Siege | null;
+  lastNightfall: { night: number; gameTime: number } | null;
+  dawnRush: { night: number; startedAt: number } | null;
+  kindleHearth: Published<() => unknown>;
+  relightHearth: Published<() => unknown>;
+  /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
+  ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
+
+  // Monsters and the dragon
+  /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
+  spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
+  recentSpawns: any;
+  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  /** A friend's spell, for show: it flies and bursts and harms nothing. */
+  friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
+  damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
+  suspendBossEncounter: Published<() => void>;
+  getBossPosition: Published<() => any>;
+  forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
+  lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
+  creatureSpawn: Published<(...args: any[]) => any>;
+  creatureSkillStep: Published<(...args: any[]) => any>;
+  legendCrest: any;
+
+  // Spells, sounds and effects
+  castSpell: Published<(spell?: string) => boolean | undefined>;
+  /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
+  playSpatialSound: Published<(name: string, at: Place, rate?: number, distance?: number, jitter?: boolean) => void>;
+  playAttackSounds: Published<() => void>;
+  playHitSound: Published<() => void>;
+  playDefeatSound: Published<() => void>;
+  triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
+  spawnDeterministicCast: Published<(options?: any) => void>;
+  endDeterministicCast: Published<() => void>;
+
+  // The quest log's ears
+  addNotification: AddNotification | null;
+  onSpellCast: Published<() => void>;
+  onSpellHit: Published<() => void>;
+  onBlockPlace: Published<() => void>;
+  onBlockBreak: Published<() => void>;
+  onChestOpen: Published<() => void>;
+  onPlayerDeath: Published<() => void>;
+  onNightSurvived: Published<() => void>;
+  onLevelChanged: Published<(level: number) => void>;
+
+  renderDistancePin: string | null;
+}
+
+type First = ReturnType<typeof firstState>;
+type OnlyIn<All, Part extends keyof All> = Part;
+/** A line of `Filled` that names no field of the store is a mistake, and stops here. */
+type Named = OnlyIn<First, keyof Filled>;
+
+/** A first value that is frozen (`Object.freeze({ opened: 0 })`) is read as holding 0 for ever: this gives it back its kind. */
+type Widened<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean
+  : T extends ((...args: never[]) => unknown) | readonly unknown[] | Map<unknown, unknown> | Set<unknown> ? T : T extends object ? { -readonly [K in keyof T]: Widened<T[K]> } : T;
+
+export interface GameState extends Omit<{ [K in keyof First]: Widened<First[K]> }, Named>, Filled {}
+export type GameStore = UseBoundStore<StoreApi<GameState>>;

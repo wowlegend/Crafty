@@ -6,9 +6,14 @@
  * Needs a build: `npx vite build --outDir <dir>`.
  * Usage: node scripts/visual/travel-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 960x540]
  *          [--at x,up,z] [--heading 90] [--cycle 0.25] [--seed N] [--steps "0:6,-25:8,20:6,0/40:6"] [--query "&x=1"]
+ *   --via x,z stands there first, for a place past the land loaded at the start.
+ *   --dice N makes every roll N (0 to 1).
+ *   --found owns only what is found on the way (no `?travel=1`).
+ *   --hud also saves the page's own layer, see-through, beside each picture (NAME.hud, a PNG).
+ *   --touch is a phone held sideways.
  *   --fps N gives each drawn frame 1/N s of the game's time, however long it took to draw (20 unless asked).
  *   a step is pitch[/turn]:frames[:key], in degrees; the key is tapped first (KeyQ throws the hook), or kept down when it
- *   ends in `!`. `up` is metres over the ground at (x, z); --walk stays on the ground with no kite.
+ *   ends in `!`; `KeyG@Now` waits for that word on the screen first. `up` is metres over the ground at (x, z); --walk stays on the ground with no kite.
  */
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -35,13 +40,13 @@ async function main() {
   const say = (m) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
   const server = serveVite(PORT, { preview: true, outDir: resolve(arg('--build-dir', 'build')) });
   let browser = null;
+  const errors = new Map();
   try {
     await server.waitReady();
     const bin = eyes.localChromium();
     const lvp = eyes.llvmpipeChromium?.(bin); // PR #171's faster driver, where it is there
     browser = await chromium.launch(eyes.softwareLaunch(lvp ?? bin, renderer, lvp ? 'llvmpipe' : undefined));
-    const page = await browser.newPage({ viewport: { width, height } });
-    const errors = new Map();
+    const page = await browser.newPage({ viewport: { width, height }, ...(process.argv.includes('--touch') ? { hasTouch: true, isMobile: true } : {}) });
     page.on('pageerror', (e) => { const k = String(e.message).slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); });
     page.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 200); errors.set(k, (errors.get(k) ?? 0) + 1); } });
     // On the faster driver a page screenshot leaves the WebGPU canvas out, so the canvas is read back itself.
@@ -59,7 +64,7 @@ async function main() {
       });
     });
     await page.addInitScript(initScript, initArgs());
-    await page.goto(`${server.url}/?lookbook=1&travel=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${server.url}/?lookbook=1${process.argv.includes('--found') ? '' : '&travel=1'}&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
     await page.evaluate((t) => window.__craftyLookbook.pinTier(t), arg('--tier', 'med'));
     await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 90000, polling: 500 });
@@ -70,8 +75,16 @@ async function main() {
     const y = await page.evaluate(([gx, gz]) => window.__craftyLookbook.groundAt({ x: gx, z: gz }), [x, z]);
     const ground = typeof y === 'number' ? y : y?.y ?? 50;
     await page.evaluate((s) => { window.__frameMs = s; }, 1000 / Number(arg('--fps', '20')));
+    if (arg('--via', '')) { // on the way to somewhere past the land that is loaded: stand here until more of it is
+      const [vx, vz] = arg('--via', '').split(',').map(Number);
+      await page.evaluate(([gx, gz]) => { const l = window.__craftyLookbook, g = l.groundAt({ x: gx, z: gz }); l.stand({ position: [gx, (g?.y ?? g) + 1.2, gz] }); }, [vx, vz]);
+      await page.waitForTimeout(6000);
+      await frames(page, 4);
+    }
     await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [[x, ground + up, z], heading]);
     await frames(page, 6); // past the coyote time, in which a press is still the old ground's jump
+    // The dice, held at one face: what a cast brings up, and when, is then the same every time.
+    if (arg('--dice', '')) await page.evaluate((v) => { Math.random = () => v; }, Number(arg('--dice', '')));
     if (!process.argv.includes('--walk')) {
       await page.keyboard.down('Space');
       await frames(page, 2);
@@ -79,7 +92,9 @@ async function main() {
     }
     let n = 0;
     for (const step of arg('--steps', '0:6,-25:8,20:6,0/40:5').split(',')) {
-      const [look, count, key] = step.split(':');
+      const [look, count, keyAt] = step.split(':');
+      const [key, cue] = (keyAt ?? '').split('@');
+      for (let i = 0; cue && i < 90 && !(await page.evaluate((t) => document.body.innerText.includes(t), cue)); i++) await frames(page, 1);
       const [pitch, turn = '0'] = look.split('/');
       heading += Number(turn);
       await page.evaluate(([h, p]) => window.__craftyLookbook.look({ heading: h, pitch: p }), [heading, Number(pitch)]);
@@ -93,11 +108,18 @@ async function main() {
       const name = `${String(n++).padStart(2, '0')}-pitch${pitch}-turn${turn}.png`;
       if (grab) writeFileSync(join(out, name), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
       else await page.screenshot({ path: join(out, name), timeout: 60000 });
+      if (process.argv.includes('--hud')) { // the words over it, on their own: the canvas is not in a page picture here
+        const hide = await page.addStyleTag({ content: 'canvas{visibility:hidden!important} html,body,#root{background:transparent!important}' });
+        await page.screenshot({ path: join(out, name.replace('.png', '.hud')), type: 'png', omitBackground: true, timeout: 60000 });
+        await hide.evaluate((el) => el.remove());
+      }
       const i = await info(page);
       say(`${name} body ${JSON.stringify(i.body ?? i.position ?? i.player ?? null)}`);
     }
-    for (const [text, k] of errors) say(`page error x${k}: ${text}`);
   } finally {
+    const words = await browser?.contexts()[0]?.pages()[0]?.evaluate(() => document.body.innerText.slice(0, 300)).catch(() => '');
+    if (process.argv.includes('--words')) say(`on screen: ${words?.replace(/\n+/g, ' | ')}`);
+    for (const [text, k] of errors) say(`page error x${k}: ${text}`);
     await server.shutdown(browser);
   }
 }

@@ -3,6 +3,7 @@ import { isCaptureMode } from './devtest/captureMode';
 import { bearingToMarker, bearingDeg } from './game/compass';
 import { nearestLandmark } from './world/shrines.js';
 import { blightHeartSite } from './world/blightHeart.js';
+import { weaponMoves } from './game/weapons.js';
 import { dayPhase } from './game/dayPhase.js';
 import { useT } from './i18n/i18n.js';
 import React, { useRef, useEffect, useState } from 'react';
@@ -20,18 +21,14 @@ import {
 import { EndingSlot } from './ui/ending/EndingSlot.tsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { QuestTracker, NotificationStack, ChestIndicator } from './QuestSystem';
-import { CombatLog } from './ui/CombatLog';
 import DamageDirection from './ui/DamageDirection';
 import LowHealthVignette from './ui/LowHealthVignette';
 import HeartbeatAudio from './ui/HeartbeatAudio';
 import DayNightAudio from './ui/DayNightAudio';
 import DuskWarning from './ui/DuskWarning';
-import MusicPlayer from './ui/MusicPlayer';
 import UISounds from './ui/UISounds';
 import AspectHintToast from './ui/AspectHintToast';
 import { AbilityBar } from './ui/AbilityBar';
-import { TargetFrame } from './ui/TargetFrame';
-import { RadialMinimap } from './ui/RadialMinimap';
 import { Compass } from './ui/Compass.jsx';
 import { Panel, Icon } from './ui/primitives/index.js';
 import { EmberBar } from './ui/EmberBar.jsx';
@@ -45,6 +42,19 @@ import { lineNotification } from './ui/notifications.js';
 import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 import { PanelBoundary, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.js';
 import { requestGameLock } from './input/pointerLock.js';
+
+// The music waits for the player's first press anyway.
+const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.jsx'));
+
+const loadLate = onceRetrying(() => import('./ui/hudLate.js'));
+/** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
+const late = (name) => {
+  const Piece = React.lazy(() => loadLate().then((m) => ({ default: m[name] })));
+  return function LatePiece(props) { return <PanelBoundary><React.Suspense fallback={null}><Piece {...props} /></React.Suspense></PanelBoundary>; };
+};
+const CombatLog = late('CombatLog');
+const TargetFrame = late('TargetFrame');
+const RadialMinimap = late('RadialMinimap');
 
 // The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
@@ -89,6 +99,18 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
+function TravelHint({ live }) {
+  const word = useGameStore((s) => (live ? s.travelHint : null));
+  const t = useT();
+  return word ? (
+    <div data-testid="travel-hint" role="status" className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 max-w-[88vw] text-center text-text font-display text-base tracking-wide"
+      style={{ top: 'calc(50% + 72px)', textShadow: '0 1px 5px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6)' }}>
+      {t(`kite.word.${word}`)}
+    </div>
+  ) : null;
+}
+
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
@@ -111,6 +133,21 @@ const CoinReadout = React.memo(() => {
     <div data-testid="coin-readout" className="absolute z-20 pointer-events-none h-5 flex items-center gap-1" style={place}>
       <Icon name="coins" size={18} className="flex-none text-warn" />
       <span className="text-sm leading-none font-bold tabular-nums text-text" style={ON_WORLD_TEXT}>{coins}</span>
+    </div>
+  );
+});
+
+// Everfrost's gathered cold, under the crosshair while the sword is held (arms/strike.js): it fills as the player fights,
+// and full it glows, which is when a held blow freezes everything.
+const FrostCharge = React.memo(() => {
+  const charge = useGameStore((s) => (s.frostCharge > 0 && weaponMoves(s.equipment?.weapon).art === 'freeze' && !s.beastFormActive ? s.frostCharge : 0));
+  if (!charge) return null;
+  const full = charge >= 1;
+  return (
+    <div data-testid="frost-charge" data-full={full} className="absolute left-1/2 -translate-x-1/2 top-[57%] z-20 pointer-events-none flex items-center gap-1.5"
+      style={{ color: full ? '#E9FBFF' : '#8FD9F2', opacity: full ? 1 : 0.8, filter: full ? 'drop-shadow(0 0 8px #6FD8FF)' : 'none' }}>
+      <Icon name="ice" size={full ? 22 : 16} />
+      <span className="block w-[72px] h-[5px] bg-ink/70"><i className="block h-full bg-current" style={{ width: `${Math.round(charge * 100)}%` }} /></span>
     </div>
   );
 });
@@ -399,6 +436,7 @@ export function HUD({
 
             <ObjectiveTracker />
 
+            <FrostCharge />
             <CoinReadout />
 
             <DayPhaseDial />
@@ -446,11 +484,12 @@ export function HUD({
       <HeartbeatAudio />
       <DayNightAudio />
       <DuskWarning />
-      <MusicPlayer />
+      <PanelBoundary><React.Suspense fallback={null}><MusicPlayer /></React.Suspense></PanelBoundary>
       <DamageDirection />
       <HoldBarSlot />
       <SpineCardSlot />
       <MissionCardSlot />
+      <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

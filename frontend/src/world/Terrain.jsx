@@ -24,8 +24,10 @@ import { Cube, Emissive } from '../render/mascots/voxelKit';
 import { blightHeartSite } from './blightHeart.js';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
-import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
+import { StructureColliders } from './StructureColliders.jsx';
+import { LookoutSlot } from '../travel/LookoutSlot.jsx';
+import { LAND_ONLY } from './structureColliders.js';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
@@ -40,8 +42,10 @@ import { createGroundIndex } from './groundIndex.js';
 import { groundMode } from './groundMode.js';
 import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
+import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
+const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
@@ -216,7 +220,7 @@ const TargetOutline = () => {
         // Every world query here passes EXCLUDE_DYNAMIC: the only dynamic bodies are the block-break debris
         // (world/BlockParticleSystem.jsx), and a ray that met them for their 2 s aimed at the empty cell they tumble through.
         // The cells placed since the last step are cast against too (world/buildRay.js): the outline frames what the click hits.
-        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed());
+        const hit = castRayNearest(world, ray, 8.0, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, filterPredicate, GameMethods.placedCells?.unindexed(), LAND_ONLY);
         if (hit) {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
@@ -338,9 +342,10 @@ const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
-// A mission's place: its water, bells, doors and lights (missions/scene.jsx), mounted while the player is near it.
+// A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
+// mission gave them, wherever they are.
 const MissionSlot = () => {
-    const Scene = useGameStore((s) => (s.missionHere ? s.missionViews?.Scene : null));
+    const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
@@ -704,7 +709,9 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreasureChestsRender />
             <HomeAnchorRender />
             <HubRender />
-            <LandmarkField />
+            <PanelBoundary><React.Suspense fallback={null}><LandmarkField /></React.Suspense></PanelBoundary>
+            <StructureColliders />
+            <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
             <FarBeacon />

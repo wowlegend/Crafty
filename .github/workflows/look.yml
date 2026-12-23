@@ -11,21 +11,14 @@ name: look (real GPU)
 # storybook reference and main's last frames (scripts/visual/look-judge.mjs) and publishes them. Advice, never a check: a
 # landing does not wait for it. The frames are for reading.
 #
-# The account has five macOS runners and the full suite needs three after every landing. So main is shot as it moves (a
-# landing that comes while one waits replaces it) and a PR only when somebody will read its frames: it carries `look`.
+# The account has five macOS runners and the full suite needs three after every landing. So main is shot once an hour, as
+# the baseline, and a PR only when somebody will read its frames: it carries `look`.
 on:
   pull_request:
     branches: [main]
     types: [labeled, synchronize, reopened]
-  push:
-    branches: [main]
-    paths:
-      - 'frontend/src/**'
-      - 'frontend/public/**'
-      - 'frontend/index.html'
-      - 'frontend/vite.config.*'
-      - 'frontend/scripts/visual/**'
-      - 'frontend/package-lock.json'
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -43,23 +36,20 @@ jobs:
     if: >-
       github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'look')
       && (github.event.action != 'labeled' || github.event.label.name == 'look'))
-    # On the job, not the workflow: another label's run, which does nothing, must not cancel the one that is shooting.
-    concurrency:
-      # One for main, whether a push or the train started it.
-      group: look-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-      # On main a run is the baseline the next PRs are judged against: landings minutes apart must not cancel each one's.
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    # One Mac of the account's five takes pictures, whoever asks, in turn; `mac-other` (coop.yml, perf.yml) has another, and
+    # the full suite after a landing keeps three. Before this it stood up to a quarter of an hour in line behind these.
+    concurrency: { group: mac-pictures, queue: max }
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      # A PR that landed while this waited for one is shot on main instead.
-      - name: Still open
+      # A PR that landed while this waited is shot on main instead, and one that was pushed to has a later run waiting.
+      - name: Still the newest
         if: github.event_name == 'pull_request'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q .state)" = open ] && exit 0
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" -q '.state + .head.sha')" = "open${{ github.event.pull_request.head.sha }}" ] && exit 0
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"; sleep 60
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

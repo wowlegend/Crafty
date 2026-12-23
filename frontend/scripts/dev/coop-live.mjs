@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Two friends on the live site from two machines: whether the invite service and a straight link between two networks work
- * where players are. .github/workflows/coop.yml runs it by hand (`workflow_dispatch`), one job a side.
+ * where players are. .github/workflows/coop.yml runs it, one job a side.
  *
  *   node scripts/dev/coop-live.mjs host   opens a world, puts its code at refs/coop-code/$GITHUB_RUN_ID, lets the first
  *                                         friend in and waits until they stand in it
  *   node scripts/dev/coop-live.mjs join   finds the code there, knocks and plays
+ *   node scripts/dev/coop-live.mjs nat    says only what kind of network this machine is on
  *
  * COOP_SITE names another site; COOP_SHOTS keeps pictures.
  */
@@ -30,6 +31,44 @@ try {
   const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/live-${name}.png` }); } };
   const play = () => page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 90000 });
 
+  // How every link the game makes is getting on, once a second: a link that failed is closed, and has nothing left to tell.
+  await page.addInitScript(() => {
+    const Real = window.RTCPeerConnection;
+    window.__links = [];
+    window.RTCPeerConnection = class extends Real {
+      constructor(...a) {
+        super(...a);
+        const told = window.__links[window.__links.length] = { state: 'new' };
+        setInterval(async () => {
+          if (this.connectionState === 'closed') return;
+          const all = [...(await this.getStats()).values()];
+          const kind = (id) => { const c = all.find((r) => r.id === id); return `${c?.candidateType}${c?.address?.includes(':') ? '6' : ''}`; };
+          told.state = this.connectionState;
+          told.pairs = all.filter((r) => r.type === 'candidate-pair').map((r) => `${kind(r.localCandidateId)}>${kind(r.remoteCandidateId)} ${r.state} asked ${r.requestsSent} answered ${r.responsesReceived} heard ${r.requestsReceived}`);
+        }, 1000);
+      }
+    };
+  });
+  const told = async () => console.log(`[${side}] links:`, await page.evaluate(() => JSON.stringify(window.__links)).catch(String));
+
+  // What the network outside makes of this machine: one port for every server lets friends in, a new one for each does not.
+  await page.goto(`${SITE}/api/coop`);
+  console.log(`[${side}] network:`, await page.evaluate(async () => {
+    const { iceServers } = await (await fetch('/api/coop')).json();
+    const urls = iceServers.flatMap((s) => s.urls);
+    const seen = async (list) => {
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: list }] });
+      pc.createDataChannel('x');
+      const found = [];
+      const done = new Promise((ok) => { pc.onicecandidate = (e) => { if (!e.candidate) ok(); else if (e.candidate.type === 'srflx') found.push(`${e.candidate.url} saw port ${e.candidate.port}`); }; setTimeout(ok, 6000); });
+      await pc.setLocalDescription(await pc.createOffer());
+      await done;
+      pc.close();
+      return found;
+    };
+    return JSON.stringify({ alone: await Promise.all(urls.map((u) => seen([u]))), together: await seen(urls) });
+  }));
+  if (side === 'nat') process.exit(0);
   if (side === 'host') {
     await page.goto(`${SITE}/?coop`);
     await page.getByTestId('title-friends').click({ timeout: 60000 });
@@ -41,18 +80,22 @@ try {
     git('push', '-f', 'origin', `${blob}:${REF}`);
     console.log('the world is open');
     await see('coop-knock', 6 * 60000);
-    await page.getByTestId('coop-knock').getByRole('button').first().click();
+    await page.keyboard.press('KeyO'); // the mouse is the game's while it plays
   } else {
     let code = null;
-    for (let i = 0; i < 60 && !code; i++) {
+    for (let i = 0; i < 300 && !code; i++) {
       try { git('fetch', '-q', 'origin', REF); code = git('cat-file', '-p', 'FETCH_HEAD'); } catch { await sleep(5000); }
     }
     if (!code) throw new Error('no world was opened');
     await page.goto(`${SITE}/?join=${code}`);
     await page.getByTestId('join-knock').click({ timeout: 60000 });
-    await play().catch(async (e) => { await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-status').textContent().catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
+    await play().catch(async (e) => { await told(); await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
   }
-  await page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 3 * 60000 });
+  const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 90000 });
+  beside.catch(() => {}); // awaited below, after the links have told
+  await sleep(15000);
+  await told();
+  await beside;
   await sleep(6000);
   await shot(side);
   console.log(`[${side}] beside: ${await page.getByTestId('coop-party').innerText()}`);

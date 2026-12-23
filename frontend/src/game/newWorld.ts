@@ -6,12 +6,6 @@ import { buildSaveData, savePosition } from './saveSchema.js';
 import { deleteWorld, listWorlds, mintWorldId, renameWorld, writeWorld } from './worldSaves.js';
 import { goToWorld } from './worldSwitch.js';
 
-/** A land nobody chose: any seed a world may have (world/worldSeed.js), and never `not`. */
-export function freshSeed(not?: number): number {
-  const [a = 0, b = 0] = crypto.getRandomValues(new Uint32Array(2));
-  return a === not ? b : a;
-}
-
 const PLACEHOLDER = /^Save_/;
 /** `name`, or its next numeral when a world has it: Skyhold, Skyhold II, Skyhold III. */
 export function nextName(name: string, taken: readonly string[]): string {

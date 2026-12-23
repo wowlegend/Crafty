@@ -9,8 +9,10 @@ import { useT } from '../../i18n/i18n.js';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
 import { goToWorld } from '../../game/worldSwitch.js';
-import { COOP } from '../../net/coopFlag.js';
 import { net } from '../../net/role.js';
+import { recoverFromContextLoss } from '../../game/contextRecovery.js';
+import { sessionStore } from '../../game/worldSwitch.js';
+import { reloadPage } from '../../game/pageReload.js';
 import { Wordmark } from './Wordmark.jsx';
 import { TitleBackdrop } from './TitleBackdrop.jsx';
 
@@ -29,6 +31,11 @@ const Line = ({ icon, children, ...props }) => (
   <button type="button" className="title-line" {...props}><Icon name={icon} size={22} className="flex-none" /><span>{children}</span></button>
 );
 
+/** How long a browser is given to bring its graphics back before the title reloads the page, and the note that it has. */
+const RESTORE_WAIT_MS = 4000;
+const RECOVERED = 'crafty_title_recovered';
+const recover = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage });
+
 export function TitleScreen({ onPlay, onOpen }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
@@ -42,6 +49,20 @@ export function TitleScreen({ onPlay, onOpen }) {
     const id = setTimeout(() => setReveal(true), 350);
     return () => clearTimeout(id);
   }, [built]);
+
+  // Graphics lost behind the title (a phone short of memory): the painting stands in again, and there is no game to lose, so
+  // the page recovers by itself when the browser has not. Once a tab, or a phone that loses it every time would loop.
+  const lost = useGameStore((s) => s.isWebGLContextLost);
+  useEffect(() => {
+    if (!lost) return undefined;
+    const id = setTimeout(() => {
+      const store = sessionStore();
+      if (!store || store.getItem(RECOVERED)) return;
+      store.setItem(RECOVERED, '1');
+      recover();
+    }, RESTORE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [lost]);
 
   const list = useRef(null);
   const onKeyDown = useCallback((e) => {
@@ -59,7 +80,7 @@ export function TitleScreen({ onPlay, onOpen }) {
 
   return (
     <m.div className="title" data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
-      <TitleBackdrop className="title-paint" style={{ opacity: reveal ? 0 : 1 }} />
+      <TitleBackdrop className="title-paint" style={{ opacity: reveal && !lost ? 0 : 1 }} />
       <div className="title-shade" />
       <div className="title-stage">
         <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>
@@ -68,7 +89,7 @@ export function TitleScreen({ onPlay, onOpen }) {
         </m.div>
         <m.nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}>
           <div>
-            <Button variant="primary" size={null} onClick={onPlay} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
+            <Button variant="primary" size={null} onClick={lost ? recover : onPlay} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
               {world ? t('menu.continue') : t('menu.start')}
             </Button>
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
@@ -79,7 +100,7 @@ export function TitleScreen({ onPlay, onOpen }) {
           </div>
           {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => goToWorld({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => goToWorld({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
-          {COOP && !visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
+          {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
         </m.nav>

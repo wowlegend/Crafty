@@ -8,7 +8,8 @@ import { EndingScreen, STILL_MS, TELLING_MS } from './EndingScreen.tsx';
 import { showEnding } from './ending.ts';
 
 const { startWorld, goHome } = vi.hoisted(() => ({ startWorld: vi.fn(() => true), goHome: vi.fn() }));
-vi.mock('../../game/newWorld.ts', () => ({ startWorld, givenName: () => 'Skyhold', keptName: () => 'Skyhold', freshSeed: (not: number) => not + 1 }));
+vi.mock('../../game/newWorld.ts', () => ({ startWorld, givenName: () => 'Skyhold', keptName: () => 'Skyhold' }));
+vi.mock('../../world/worldMint.ts', () => ({ mintWorldSeed: () => 778 }));
 vi.mock('../../net/session.js', () => ({ goHome }));
 
 const S = () => useGameStore.getState();

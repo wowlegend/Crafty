@@ -10,7 +10,8 @@ import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
 import { SpawnerSystem } from './systems/SpawnerSystem';
 import { isRenderableMob } from './systems/corpseSweep.js';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
-import { xpOrbsQuery, lootDropsQuery, useEntities } from './systems/_npcShared';
+import { xpOrbsQuery, lootDropsQuery } from './ecs/world.ts';
+import { useEntities } from './systems/_npcShared';
 import { XPOrbSystem } from './systems/XPOrbSystem';
 import { LootSystem } from './systems/LootSystem';
 import { CombatSystem } from './systems/CombatSystem';
@@ -149,6 +150,8 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           isXP={dmg.isXP}
           isAnvil={dmg.isAnvil}
           isPerfect={dmg.isPerfect}
+          isCounter={dmg.isCounter}
+          big={dmg.big}
           type={dmg.type}
           position={dmg.position}
           onComplete={removeDamageNumber}
@@ -161,6 +164,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           id={wave.id}
           position={wave.position}
           type={wave.type}
+          big={wave.big}
           onComplete={(id) => setShockwaves(prev => prev.filter(w => w.id !== id))}
         />
       ))}

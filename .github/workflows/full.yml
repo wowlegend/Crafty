@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the last run's times
 
 concurrency:
   group: full-suite
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3] # of the account's five Macs; look.yml has the other two
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,7 +45,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium webkit
-      - run: npx playwright test --shard=${{ matrix.shard }}/3 --grep-invert="@local-only" --retries=1 --global-timeout=1500000
+      - run: npx playwright test $(node scripts/ci/shards.mjs ${{ matrix.shard }} 3) --grep-invert="@local-only" --retries=1 --global-timeout=1500000
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

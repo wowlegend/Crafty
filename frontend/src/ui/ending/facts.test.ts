@@ -19,6 +19,13 @@ describe('what the ending tells of a journey', () => {
     expect(ids(all)).toEqual(['nights', 'level', 'slain', 'missions', 'friend']);
     expect(ids({ ...all, squad: [] })).toContain('shrines');
   });
+  it('the pup is the friend it names, before any creature', () => {
+    const friend = (s: Parameters<typeof journeyFacts>[0]) => journeyFacts(s).find((f) => f.id === 'friend')?.friend;
+    const squad = [{ type: 'frostkit' }];
+    expect(friend({ squad })).toEqual({ type: 'frostkit' });
+    expect(friend({ squad, pup: { name: 'Comet' } })).toEqual({ name: 'Comet' });
+    expect(friend({ pup: { name: null } })).toEqual({ name: null });
+  });
   it('has a word for each in every language', () => {
     for (const table of Object.values(WORDS)) for (const id of ['nights.one', 'nights.other', 'level', 'slain.one', 'slain.other', 'missions.one', 'missions.other', 'shrines.one', 'shrines.other', 'friend']) expect(table[`ending.fact.${id}`], id).toBeTruthy();
     expect(Object.keys(WORDS['zh-CN'])).toEqual(Object.keys(WORDS.en));
