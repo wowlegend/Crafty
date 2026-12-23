@@ -32,6 +32,7 @@ import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
 import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { noticeVoice } from '../audio/voicePick.js';
 import { simSeed } from '../game/simRandom.js';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
@@ -112,7 +113,7 @@ export const AIWorkerSystem = () => {
               const nowS = performance.now() / 1000;
               if (nowS - _lastAggroGrowl > AGGRO_GROWL_COOLDOWN_SEC) {
                 _lastAggroGrowl = nowS;
-                store.playSpatialSound('aggroGrowl', [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
+                store.playSpatialSound(noticeVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
               }
             }
             // Position, heading, aggro and EVERY worker-owned state field, from the one list the payload
