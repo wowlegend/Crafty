@@ -33,7 +33,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => h.owns.includes(name) }));
 

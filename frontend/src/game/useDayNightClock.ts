@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { useGameStore } from '../store/useGameStore';
-import { getInput } from '../input/inputState';
-import { isCaptureMode } from '../devtest/captureMode';
-import { clockStep, shouldAdvanceClock } from './dayNight';
-import { isWorldFrozenNow } from './worldClock.js';
-import { inSession, leadsWorld } from '../net/role.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { getInput } from '../input/inputState.ts';
+import { isCaptureMode } from '../devtest/captureMode.js';
+import { clockStep, shouldAdvanceClock } from './dayNight.ts';
+import { isWorldFrozenNow } from './worldClock.ts';
+import { inSession, leadsWorld } from '../net/role.ts';
 
 // useDayNightClock -- the React wiring that makes `gameTime` advance over real time
 // so the day/night cycle actually runs. GAME-LOOP ISOLATION (CRITICAL): this is a
@@ -21,9 +21,9 @@ import { inSession, leadsWorld } from '../net/role.js';
 //   - !isCaptureMode()    -- the visual-regression bridge pins lighting via
 //                            setTimeOfDay; the ticker must NOT fight it (determinism)
 //   - the page is shown   -- a hidden page has no clock (dayNight.js shouldAdvanceClock says why)
-export function useDayNightClock({ isWorldBuilt, isAlive } = {}) {
+export function useDayNightClock({ isWorldBuilt, isAlive }: { isWorldBuilt?: boolean; isAlive?: boolean } = {}) {
   useEffect(() => {
-    let last = null;
+    let last: number | null = null;
     const id = setInterval(() => {
       // A tick covers the time since the one before it: a machine that ticks late keeps the same day.
       const now = performance.now(), seconds = last === null ? 1 : Math.min((now - last) / 1000, 5);

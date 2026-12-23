@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { projectileGravity, PROJECTILE_GRAVITY } from '../../src/game/projectilePhysics.js';
+import { projectileGravity, PROJECTILE_GRAVITY } from '../../src/game/projectilePhysics.ts';
 
 // B8 — FIREBALL (the DEFAULT starting spell) COULD NOT HIT ANYTHING PAST ~12 METRES. (18-domain review, HIGH.)
 //

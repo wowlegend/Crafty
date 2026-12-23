@@ -1,20 +1,21 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGameStore } from '../store/useGameStore';
-import { GameMethods } from '../GameMethods';
-import { mobsQuery } from '../ecs/world';
-import { isCaptureMode } from '../devtest/captureMode';
-import { makeZoneRegistry, castZone, stepZones, clearZones, tickZoneEffects } from '../game/elementZones';
-import { consumeZoneRequest } from '../game/elemancerChannel';
-import { worldDelta, worldNow } from '../game/worldClock.js';
-import { isHostile } from '../combat/targeting';
+import type { VoiceName } from '../audio/voiceNames.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { isCaptureMode } from '../devtest/captureMode.js';
+import { makeZoneRegistry, castZone, stepZones, clearZones, tickZoneEffects, type ZoneKind } from '../game/elementZones.ts';
+import { consumeZoneRequest } from '../game/elemancerChannel.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { isHostile } from '../combat/targeting.ts';
 
 // A chain leaps only to a live hostile, never to a bound ally.
-const isChainTarget = (e) => isHostile(e) && !e.isAlly;
+const isChainTarget = (e: Mob) => isHostile(e) && !e.isAlly;
 
 const AI_TICK_SEC = 1 / 15; // the bridge cadence (the SquadAISystem stencil)
-/** @type {Record<string, import('../audio/voiceNames.ts').VoiceName>} */
-const SFX_BY_KIND = { burning: 'ignite', frozen: 'freeze', conductive: 'zap', resonant: 'rune' };
+const SFX_BY_KIND: Readonly<Record<ZoneKind, VoiceName>> = { burning: 'ignite', frozen: 'freeze', conductive: 'zap', resonant: 'rune' };
 const FX_TICK_SEC = 0.3;    // zone effects at ~3.3Hz — the React-thrash damper (<=4Hz, load-bearing)
 const FX_MIN_GAP_SEC = 0.25; // the damper's bound: two effects ticks are never closer than 4 Hz's period of world time
 

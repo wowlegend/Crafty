@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { WEATHER, WEATHER_FIELDS, PLANS, planFor, weatherAt, fallsOn } from './weather.js';
+import { WEATHER, WEATHER_FIELDS, PLANS, planFor, weatherAt, fallsOn } from './weather.ts';
 import { CYCLE_UNITS } from './dayNight.js';
 
 const SEEDS = [1, 12345, 987654, -7];

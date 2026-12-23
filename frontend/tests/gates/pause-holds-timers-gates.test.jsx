@@ -175,7 +175,7 @@ describe.each([
   });
 
   it('outlives a hold longer than its life, and then expires on world time', async () => {
-    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.jsx');
+    const { ElementZoneSystem, getLiveZones } = await import('../../src/world/ElementZoneSystem.tsx');
     const { requestZone } = await import('../../src/game/elemancerChannel.ts');
     const { ZONE_DEFS } = await import('../../src/game/elementZones.ts');
     const life = ZONE_DEFS.burning.ttl;

@@ -1,5 +1,8 @@
+/** What a quest counts, and what happened (QuestSystem.jsx updateQuestProgress). */
+export type QuestType = 'kill' | 'kill_type' | 'block_break' | 'spell_hit' | 'reach_shrine' | 'chest_open' | 'survive_nights';
+
 /**
- * questMatch.js — the pure "does this kill/action advance this quest?" predicate.
+ * questMatch.ts — the pure "does this kill/action advance this quest?" predicate.
  *
  * Extracted from QuestSystem.updateQuestProgress, which had two bugs in one 5-line matcher:
  *
@@ -16,7 +19,7 @@
  *   - a 'kill_type' quest advances ONLY when the killed mob IS its target.
  *   - every other quest type advances on an exact dispatch-type match.
  */
-export function questMatches(quest, type, extra = {}) {
+export function questMatches(quest: { readonly type: QuestType; readonly mobType?: string } | null | undefined, type: QuestType, extra: { readonly mobType?: string } = {}): boolean {
   if (!quest) return false;
   if (quest.type === 'kill') return type === 'kill';
   if (quest.type === 'kill_type') return type === 'kill_type' && quest.mobType === extra.mobType;

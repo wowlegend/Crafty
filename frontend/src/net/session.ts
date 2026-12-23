@@ -4,7 +4,7 @@
 import { create } from 'zustand';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
-import { deeds } from '../game/playerDeeds.js';
+import { deeds } from '../game/playerDeeds.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';

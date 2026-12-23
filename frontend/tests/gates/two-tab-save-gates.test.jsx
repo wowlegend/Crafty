@@ -44,7 +44,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
+vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
 
 const WORLD = 'local_skyhold';
 let clock = Date.parse('2026-10-30T12:00:00Z');

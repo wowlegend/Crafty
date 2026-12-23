@@ -5,7 +5,7 @@ import { ITEMS } from '../../src/data/items.js';
 import { getItemSlot } from '../../src/game/equipment.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.ts';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers } from '../../src/game/forge.js';
-import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
+import { LOOT_BUY_PRICE } from '../../src/game/merchant.ts';
 import { CRATE } from '../../src/game/crates.js';
 import { ALL_WEAPONS } from '../../src/game/weapons.js';
 import { ALL_RELICS } from '../../src/game/relics.js';

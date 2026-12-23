@@ -8,11 +8,11 @@ import { LocaleToggle } from '../LocaleToggle.jsx';
 import { useT } from '../../i18n/i18n.js';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
-import { goToWorld } from '../../game/worldSwitch.js';
+import { goToWorld } from '../../game/worldSwitch.ts';
 import { net } from '../../net/role.js';
-import { recoverFromContextLoss } from '../../game/contextRecovery.js';
-import { sessionStore } from '../../game/worldSwitch.js';
-import { reloadPage } from '../../game/pageReload.js';
+import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
+import { sessionStore } from '../../game/worldSwitch.ts';
+import { reloadPage } from '../../game/pageReload.ts';
 import { Wordmark } from './Wordmark.jsx';
 import { TitleBackdrop } from './TitleBackdrop.jsx';
 

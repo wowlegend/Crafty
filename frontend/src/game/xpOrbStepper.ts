@@ -1,11 +1,10 @@
 /**
- * xpOrbStepper.js -- PURE per-frame magnet-pickup physics (no THREE/React; node-testable). Extracted
+ * xpOrbStepper.ts -- PURE per-frame magnet-pickup physics (no THREE/React; node-testable). Extracted
  * byte-equivalent from SimplifiedNPCSystem's XPOrbSystem + LootSystem (the god-file de-monolith,
  * charter S3). The XP-orb and loot steppers are the SAME physics with DIFFERENT params (spec S3-M6),
  * now unified behind `_stepMagnet`. Mutates orb.position/velocity/age via .x/.y/.z arithmetic (works
  * on a THREE.Vector3 entity AND a plain test object) and returns {collected, expired?} -- the component owns the
- * (different) collect side-effects. ctx = { playerPos:{x,y,z}, groundYAt:(x,z,y)=>number|null } — `y` is the
- * orb's own height, so the caller can answer with the floor of the air gap the orb is in (QUEUE R7.9: the column
+ * (different) collect side-effects. In ctx.groundYAt `y` is the orb's own height, so the caller can answer with the floor of the air gap the orb is in (QUEUE R7.9: the column
  * top under a tree is the canopy, and a drop there snapped up onto the leaves).
  *
  * A pickup is a POOL entry with a lifetime (AUDIT:leaks:stranded-pickups-never-despawn): one the player never walks to
@@ -16,6 +15,13 @@
  * out of reach. The pool's size bound (MAX_XP_ORBS, MAX_LOOT_DROPS) is enforced by cutXPOrbs and cutLootDrops, which cut
  * the pickups out of reach first and collect in hand any they must cut within it.
  */
+
+import type { Point } from '../types/place.ts';
+
+/** What lies on the ground to be picked up: an XP orb or a drop (ecs/entity.ts). */
+interface Pickup { age: number; position: Point; velocity: Point }
+export interface Step { readonly collected: boolean; readonly expired?: boolean }
+export interface StepCtx { playerPos: Point; groundYAt?: ((x: number, z: number, y: number) => number | null) | null }
 
 /** World seconds a pickup waits for the player (it ages on the world clock, so a pause or a hitstop does not spend it). */
 export const PICKUP_LIFETIME_S = 90;
@@ -33,15 +39,16 @@ export const MAX_LOOT_DROPS = 32;
 const COLLECT_DIST = 1.2;
 
 /** What a cut does to a pickup out of reach: owed to the player, banked quietly. */
-const BANKED = Object.freeze({ collected: true, expired: true });
+const BANKED: Step = Object.freeze({ collected: true, expired: true });
 /** What a cut does to a pickup within reach: an ordinary collect, with the pop and the sound; the player is about to have it. */
-const IN_HAND = Object.freeze({ collected: true });
+const IN_HAND: Step = Object.freeze({ collected: true });
 
-const ORB_PARAMS = Object.freeze({ magnetRange: 12, pullBase: 80, pullFloor: 4 });
-const DROP_PARAMS = Object.freeze({ magnetRange: 7, pullBase: 40, pullFloor: 3 });
+interface Magnet { readonly magnetRange: number; readonly pullBase: number; readonly pullFloor: number }
+const ORB_PARAMS: Magnet = { magnetRange: 12, pullBase: 80, pullFloor: 4 };
+const DROP_PARAMS: Magnet = { magnetRange: 7, pullBase: 40, pullFloor: 3 };
 
 // How far the player is from a pickup: the distance the magnet and the collect are both read at (a point 0.5 below the camera).
-function distanceToPlayer(orb, pp) {
+function distanceToPlayer(orb: Pick<Pickup, 'position'>, pp: Point): number {
   const p = orb.position;
   const dx = pp.x - p.x, dy = (pp.y - 0.5) - p.y, dz = pp.z - p.z;
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -52,30 +59,27 @@ function distanceToPlayer(orb, pp) {
  * bound (the frame that needs no cut allocates nothing). The pickups out of reach go first, the oldest first: they are the
  * ones the player is not about to collect, and banking them is silent. If the overflow is larger than they are, the oldest
  * within reach are cut too and COLLECTED IN HAND: a pickup the player is standing in is theirs with its sound and its number,
- * and banking it in silence would take both from a player who is looking at it.
- * @param {{age:number, position:{x:number,y:number,z:number}}[]} entities  a pickup query's entities
- * @param {number} max
- * @param {{x:number,y:number,z:number}} playerPos
- * @param {number} magnetRange  the kind's magnet: within it, a pickup is within reach
- * @returns {Map<object, {collected:boolean, expired?:boolean}>|null}
+ * and banking it in silence would take both from a player who is looking at it. `magnetRange` is the kind's magnet:
+ * within it, a pickup is within reach.
  */
-function cutOverBound(entities, max, playerPos, magnetRange) {
+type Lying = Pick<Pickup, 'age' | 'position'>;
+function cutOverBound<P extends Lying>(entities: readonly P[], max: number, playerPos: Point, magnetRange: number): Map<P, Step> | null {
   const over = entities.length - max;
   if (over <= 0) return null;
   const ranked = entities.map((e) => ({ e, near: distanceToPlayer(e, playerPos) < magnetRange }));
   ranked.sort((a, b) => (a.near === b.near ? 0 : a.near ? 1 : -1) || b.e.age - a.e.age);
-  const cut = new Map();
+  const cut = new Map<P, Step>();
   for (let i = 0; i < over; i++) cut.set(ranked[i].e, ranked[i].near ? IN_HAND : BANKED);
   return cut;
 }
 
 /** The XP orbs to cut past MAX_XP_ORBS, with what the cut does to each (see cutOverBound). */
-export const cutXPOrbs = (entities, playerPos) => cutOverBound(entities, MAX_XP_ORBS, playerPos, ORB_PARAMS.magnetRange);
+export const cutXPOrbs = <P extends Lying>(entities: readonly P[], playerPos: Point) => cutOverBound(entities, MAX_XP_ORBS, playerPos, ORB_PARAMS.magnetRange);
 /** The loot drops to cut past MAX_LOOT_DROPS, with what the cut does to each (see cutOverBound). */
-export const cutLootDrops = (entities, playerPos) => cutOverBound(entities, MAX_LOOT_DROPS, playerPos, DROP_PARAMS.magnetRange);
+export const cutLootDrops = <P extends Lying>(entities: readonly P[], playerPos: Point) => cutOverBound(entities, MAX_LOOT_DROPS, playerPos, DROP_PARAMS.magnetRange);
 
-// Shared magnet-pickup step. params = { magnetRange, pullBase, pullFloor }.
-function _stepMagnet(orb, delta, ctx, { magnetRange, pullBase, pullFloor }) {
+// Shared magnet-pickup step.
+function _stepMagnet(orb: Pickup, delta: number, ctx: StepCtx, { magnetRange, pullBase, pullFloor }: Magnet): Step {
   const p = orb.position, v = orb.velocity;
   orb.age += delta;
   if (orb.age < 0.8) {
@@ -111,11 +115,11 @@ function _stepMagnet(orb, delta, ctx, { magnetRange, pullBase, pullFloor }) {
 }
 
 /** XP-orb: magnet range 12, pull base 80, floor 4 (the original XPOrbSystem params). */
-export function stepXPOrb(orb, delta, ctx) {
+export function stepXPOrb(orb: Pickup, delta: number, ctx: StepCtx): Step {
   return _stepMagnet(orb, delta, ctx, ORB_PARAMS);
 }
 
 /** Loot drop: magnet range 7, pull base 40, floor 3 (the original LootSystem params). */
-export function stepLootDrop(orb, delta, ctx) {
+export function stepLootDrop(orb: Pickup, delta: number, ctx: StepCtx): Step {
   return _stepMagnet(orb, delta, ctx, DROP_PARAMS);
 }

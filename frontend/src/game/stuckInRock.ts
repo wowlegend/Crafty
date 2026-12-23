@@ -1,4 +1,4 @@
-// stuckInRock.js — the stuck-in-rock recovery: a body whose centre, or the point just above its lowest point, is inside
+// stuckInRock.ts — the stuck-in-rock recovery: a body whose centre, or the point just above its lowest point, is inside
 // solid ground, or whose capsule reaches into it sideways, is stood on the nearest clear spot, wherever it is
 // (Components.jsx, on every frame in play, after the spawn branch).
 //
@@ -22,7 +22,12 @@
 // face above it, and in play, where that cell is clear, as many again up the lowest point's cell, then one capsule query
 // against the trimeshes: two scans and a query a reading, each allocating Rapier's ray, hit and shape objects; the fit
 // runs only when the body is moved.
+import type * as Rapier from '@dimforge/rapier3d-compat';
+import type { Point } from '../types/place.ts';
 import { cellSolid, fitLoadedSpot } from './formFit.js';
+
+/** Rapier's module, as useRapier() hands it over. */
+type RapierApi = Pick<typeof Rapier, 'Capsule' | 'ShapeType' | 'QueryFilterFlags' | 'Ray'>;
 
 export const STUCK_CHECK_SEC = 0.1;
 export const STUCK_CONFIRM_SEC = 0.2;
@@ -42,16 +47,17 @@ const LOWEST_READ_UP = 0.02;
 // offset (0.05 m) clear of every face, so a capsule shrunk by REACH_READ_TOL that still meets a terrain trimesh is that far
 // into the rock. Only trimeshes count, as cellSolid's: a placed cell's stand-in, debris and the player are not terrain.
 const REACH_READ_TOL = 0.01;
-const UPRIGHT = Object.freeze({ w: 1, x: 0, y: 0, z: 0 });
+const UPRIGHT = { w: 1, x: 0, y: 0, z: 0 } as const;
 
-function reachesIntoRock(world, rapier, body, c, at) {
+function reachesIntoRock(world: Rapier.World, rapier: RapierApi, body: Rapier.RigidBody, c: Rapier.Collider, at: Point): boolean {
   const shape = new rapier.Capsule(c.halfHeight(), Math.max(0, c.radius() - REACH_READ_TOL));
-  const terrain = (o) => o.shapeType() === rapier.ShapeType.TriMesh;
+  const terrain = (o: Rapier.Collider) => o.shapeType() === rapier.ShapeType.TriMesh;
   return !!world.intersectionWithShape(at, UPRIGHT, shape, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, terrain);
 }
 
-/** A watch: the seconds since its last reading, and how long its readings have been solid (-1: the last one was not). */
-export function makeStuckWatch() {
+/** The seconds since its last reading, and how long its readings have been solid (-1: the last one was not). */
+export interface StuckWatch { sinceRead: number; solidFor: number }
+export function makeStuckWatch(): StuckWatch {
   return { sinceRead: 0, solidFor: -1 };
 }
 
@@ -65,7 +71,7 @@ export function makeStuckWatch() {
  *   unindexed  the colliders made since the last world step (world/placedCellColliders.js), which queries cannot see yet:
  *              no reading is taken while there are any
  */
-export function stuckInRock(watch, world, rapier, body, stepSec, probe, unindexed) {
+export function stuckInRock(watch: StuckWatch, world: Rapier.World, rapier: RapierApi, body: Rapier.RigidBody, stepSec: number, probe: (x: number, z: number) => number | null, unindexed: Rapier.Collider[] | undefined): (Point & { by: string }) | null {
   watch.sinceRead += stepSec;
   if (watch.sinceRead < STUCK_CHECK_SEC - EPS) return null;
   // A READING WAITS FOR THE WORLD STEP AFTER A COLLIDER IS MADE. A chunk's trimesh made since the last step is not in the

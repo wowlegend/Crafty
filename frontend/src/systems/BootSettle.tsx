@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { settleBoot } from '../game/worldBoot.js';
-import { sessionStore } from '../game/worldSwitch.js';
+import { sessionStore } from '../game/worldSwitch.ts';
 
 /**
  * Takes back the boot's attempt once the world has run a frame (game/worldBoot.js BOOT_ATTEMPT_KEY). It mounts with the

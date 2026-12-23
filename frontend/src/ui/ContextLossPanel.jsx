@@ -2,9 +2,9 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Button, Icon } from './primitives/index.js';
-import { recoverFromContextLoss } from '../game/contextRecovery.js';
-import { sessionStore } from '../game/worldSwitch.js';
-import { reloadPage } from '../game/pageReload.js';
+import { recoverFromContextLoss } from '../game/contextRecovery.ts';
+import { sessionStore } from '../game/worldSwitch.ts';
+import { reloadPage } from '../game/pageReload.ts';
 
 // THE WAY BACK FROM A LOST WEBGL CONTEXT (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item e).
 // GameScene marks isWebGLContextLost on `webglcontextlost` and clears it on `webglcontextrestored`; until now nothing

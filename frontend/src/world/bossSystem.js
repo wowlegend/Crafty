@@ -9,7 +9,7 @@ import { STAGGER_MS } from '../game/perfectDodge.js';
 import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
-import { SLOWMO, slowMoAllowed } from '../game/slowMo.js';
+import { SLOWMO, slowMoAllowed } from '../game/slowMo.ts';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.ts';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.js';

@@ -57,7 +57,7 @@ vi.mock('../../src/SoundManager', () => ({
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.js', () => ({
+vi.mock('../../src/game/pageReload.ts', () => ({
   reloadPage: () => {
     const disk = {};
     for (let i = 0; i < localStorage.length; i++) disk[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));

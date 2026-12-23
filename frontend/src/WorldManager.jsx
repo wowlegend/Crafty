@@ -13,8 +13,8 @@ import { useT } from './i18n/i18n.js';
 import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
-import { goToWorld } from './game/worldSwitch.js';
-import { reloadPage } from './game/pageReload.js';
+import { goToWorld } from './game/worldSwitch.ts';
+import { reloadPage } from './game/pageReload.ts';
 
 export const WorldManager = ({ onClose }) => {
   const t = useT();

@@ -42,7 +42,7 @@ vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () =>
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
@@ -55,7 +55,7 @@ const { _resetShake } = await import('../../src/game/cameraShakeChannel.ts');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.js');
-const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.js');
+const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

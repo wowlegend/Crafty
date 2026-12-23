@@ -1,5 +1,5 @@
 /**
- * voidhand.js — S2-B2-M1: the VOIDHAND grab state machine (pure reducer). Twin of beastTransform.js.
+ * voidhand.ts — S2-B2-M1: the VOIDHAND grab state machine (pure reducer). Twin of beastTransform.js.
  *
  * The grab verb's logic: tap GRAB -> ANTICIPATION (charge) -> commit (spawn a phantom block, orbiting) ->
  * HELD -> release via HURL (attack intent) / SLAM (cast intent) / auto-DROP (max-hold) -> cooldown.
@@ -23,7 +23,7 @@ export const GRAB_COOLDOWN_SEC = 0.6; // after a release, before grab can charge
  *  the v1 grab tint resolves only worldBlocks-KNOWN (player-edited) voxels, whose placeable
  *  space is {1,2,3,4,6,7}; 5/8/9 tints are data-ready for the deferred pristine-voxel query.
  *  Pure data, gate-safe. */
-export const PHANTOM_BLOCK_COLORS = {
+export const PHANTOM_BLOCK_COLORS: Readonly<Record<number, string>> = {
   1: '#6FA34D', // grass
   2: '#8B6A42', // dirt
   3: '#8A8E94', // stone-family
@@ -42,21 +42,26 @@ export const PHANTOM_BLOCK_COLORS = {
   16: '#FFC46B', // lantern
 };
 
-/** The SM's own state (charge + timers). The held/active truth lives in the store, not here. */
-export function makeVoidhandState() {
+/** The SM's own state (charge + timers, the clock's seconds). The held/active truth lives in the store, not here. */
+export interface VoidhandState { charging: boolean; chargeStart: number; heldSince: number; cooldownUntil: number; thrown: number }
+export type VoidhandAction = 'none' | 'startGrab' | 'short' | 'cancel' | 'unpaid' | 'grab' | 'hurl' | 'slam' | 'drop';
+/** `grabEdge`, `attack` and `cast` were pressed this frame; `active`: the input is live. */
+export interface VoidhandCtx {
+  held: boolean; grabEdge: boolean; attack: boolean; cast: boolean; active: boolean; alive: boolean; now: number; canGrab: boolean; canPay: boolean;
+  throws?: number; holdSec?: number;
+}
+export function makeVoidhandState(): VoidhandState {
   return { charging: false, chargeStart: 0, heldSince: 0, cooldownUntil: 0, thrown: 0 };
 }
 
-const throwsOf = (ctx) => (Number.isFinite(ctx.throws) && ctx.throws >= 1 ? Math.floor(ctx.throws) : 1);
-const holdOf = (ctx) => (Number.isFinite(ctx.holdSec) ? ctx.holdSec : MAX_HOLD_SEC);
+const throwsOf = ({ throws = 1 }: VoidhandCtx) => (Number.isFinite(throws) && throws >= 1 ? Math.floor(throws) : 1);
+const holdOf = ({ holdSec = MAX_HOLD_SEC }: VoidhandCtx) => (Number.isFinite(holdSec) ? holdSec : MAX_HOLD_SEC);
 
 /**
- * decideVoidhand(sm, ctx) -> { sm, action, keep }.
- * ctx: { held, grabEdge(pressed this frame), attack(edge), cast(edge), active(input live), alive, now, canGrab, canPay,
- *        throws, holdSec } — `throws` (default 1) and `holdSec` (default MAX_HOLD_SEC) are the grab's verb numbers
- *        (game/verbMods.js grabThrows, holdSec) as the build stands this tick, read every tick, so a relic taken off
- *        mid-hold takes its block with it and one slot never lends one relic's throw to the next relic's verb.
- * action: 'none' | 'startGrab' | 'short' | 'cancel' | 'unpaid' | 'grab' | 'hurl' | 'slam' | 'drop'
+ * One frame of the grab. `throws` (default 1) and `holdSec` (default MAX_HOLD_SEC) are the grab's verb numbers
+ * (game/verbMods.ts grabThrows, holdSec) as the build stands this tick, read every tick, so a relic taken off
+ * mid-hold takes its block with it and one slot never lends one relic's throw to the next relic's verb.
+ * The action:
  *   - 'grab'  -> Components spawns the phantom + setVoidhandHeld(true) + spends GRAB_COST from the ember bar
  *   - 'hurl'/'slam' -> launch the phantom (the 2 attack intents re-skinned); with `keep` the grab held another block,
  *     which stays in hand, else setVoidhandHeld(false)
@@ -65,7 +70,7 @@ const holdOf = (ctx) => (Number.isFinite(ctx.holdSec) ? ctx.holdSec : MAX_HOLD_S
  * frame it is read. A press that would start the charge but for the price is 'short'; a charge whose price another verb
  * spent before it committed is 'unpaid'. Neither starts anything nor arms a cooldown.
  */
-export function decideVoidhand(sm, ctx) {
+export function decideVoidhand(sm: VoidhandState, ctx: VoidhandCtx): { sm: VoidhandState; action: VoidhandAction; keep?: boolean } {
   const out = { ...sm };
 
   // HELD (the store says we're holding a phantom): release via a verb, death, or the max-hold timer.

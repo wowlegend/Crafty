@@ -11,7 +11,7 @@
 // the call sequence between runs, so a shared stream desyncs. Instead each system
 // instance (e.g. `weather-snow-12`) gets its OWN deterministic stream derived from a
 // fixed base seed + the key string, making the value independent of call order.
-import { makeSeededRandom } from '../game/seededRandom.js';
+import { makeSeededRandom } from '../game/seededRandom.ts';
 
 let _captureMode = false;
 let _opts = {

@@ -19,7 +19,7 @@ import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
 import { DragonFire, makeFire } from './DragonFire.jsx';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
-import { dragonCollapse } from '../game/slowMo.js';
+import { dragonCollapse } from '../game/slowMo.ts';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';

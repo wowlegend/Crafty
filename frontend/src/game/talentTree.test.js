@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ASPECT_TREES, TALENT_LIMITS, talentNode, refundUnknownTalents, canUnlockTalent, talentBlockedBy, respecTalents } from './talentTree.js';
-import { VERB_BASE } from './verbMods.js';
+import { VERB_BASE } from './verbMods.ts';
 import { KEY_MAP } from './keyMap.ts';
 
 // THE TREES (DECISIONS 2026-10-28 W1-H item 6): every node changes a verb. A root unlocks its Aspect's verb (the one

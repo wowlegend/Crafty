@@ -6,7 +6,7 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { loadNight } from '../night/nightLoader.js';
 import { useGameStore } from '../store/useGameStore';
-import { isCalm } from '../game/vitality.js';
+import { isCalm } from '../game/vitality.ts';
 import { getStance } from '../game/combatStance.ts';
 import { worldNow } from '../game/worldClock.js';
 import { playerPoint } from '../game/playerPoint.js';

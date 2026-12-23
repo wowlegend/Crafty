@@ -8,7 +8,7 @@ import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.ts';
 import { HITSTOP } from '../../src/game/trauma.js';
-import { SLOWMO } from '../../src/game/slowMo.js';
+import { SLOWMO } from '../../src/game/slowMo.ts';
 import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
 import { dragonMounted } from '../../src/render/dragonLoader.js';
 import { bossCombat } from '../../src/game/bossCombat.ts';
