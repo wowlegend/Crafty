@@ -107,7 +107,7 @@ beforeEach(() => {
   GameMethods.placedCells = { answered: () => true, unindexed: () => [] };
   resetInput();
   useGameStore.setState({
-    ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), victoryPending: false, isWebGLContextLost: false,
+    ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false,
     isCaptureMode: false, isAlive: true, gameStarted: true, atTitle: false, addNotification: () => {}, resumeSpawn: { x: SEA.x, y: 40, z: SEA.z },
     getMobGroundLevel: (x, z) => 255 - (h.world.castRay(new RAPIER.Ray({ x: x + 0.1, y: 255, z: z + 0.1 }, { x: 0, y: -1, z: 0 }), 300, true, undefined, undefined, undefined, h.body)?.timeOfImpact ?? NaN),
     terrainWorker: { postMessage: () => {} }, worldBlocks: new Map(), chests: new Map(),
