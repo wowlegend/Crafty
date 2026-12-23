@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [card, busy]
+        what: [card]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,13 +82,12 @@ jobs:
         if: matrix.what == 'card'
         shell: bash --noprofile --norc {0}
         run: |
-          sleep 20; node scripts/perf/device-test.mjs --times 5
-          for tier in high med low; do
-            node scripts/perf/play-perf.mjs --tier $tier --only walk --passes --seconds 4 --size 1280x800 --label $tier
-            node scripts/perf/play-perf.mjs --tier $tier --only walk --passes --seconds 4 --size 1920x1200 --label $tier-large
-          done
-          node scripts/perf/play-perf.mjs --tier high --only walk --passes --seconds 4 --size 956x440 --dpr 3 --label high-phone
-          node scripts/perf/device-test.mjs --times 5
+          sleep 20; node scripts/perf/device-test.mjs --times 6
+          # So large that the card is what a frame waits for, and two sizes: the difference is what a pixel costs.
+          for size in 2560x1600 3840x2400; do for tier in high med low; do
+            node scripts/perf/play-perf.mjs --tier $tier --only walk --seconds 5 --size $size --label $tier-$size
+          done; done
+          node scripts/perf/device-test.mjs --times 6
       - name: How busy the machine is each second, at 60 and at 120 frames
         if: matrix.what == 'busy'
         shell: bash --noprofile --norc {0}

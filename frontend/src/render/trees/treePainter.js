@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { treeGeometry, setCapacity, leafTexture, INSTANCE_FLOATS } from './treeGeometry.js';
 import { LAYER_SIZE } from './leafLayers.js';
+import { PiecePool, drawPiece } from '../pieces.ts';
+import { drawsPieces } from '../quickDraws.ts';
 
 let makeNodeMaterials = null;
 /** `make(texture)` answers { body, shadow }: render/webgpuRenderer.js installs it. */
@@ -13,7 +15,58 @@ export function setTreeMaterials(make) { makeNodeMaterials = make; }
 const ROOM = 16;
 
 export function treePainter(levels, webgpu) {
-  return webgpu && makeNodeMaterials ? nodePainter(leafTexture(levels)) : plainPainter(levels);
+  if (!webgpu || !makeNodeMaterials) return plainPainter(levels);
+  return drawsPieces ? poolPainter(leafTexture(levels)) : nodePainter(leafTexture(levels));
+}
+
+/** Every shape and level in one pool, and the whole forest in two meshes: what stands in view, and what casts a shadow. */
+export function poolPainter(layers, make = makeNodeMaterials) {
+  const { body, shadow } = make(layers);
+  const pool = new PiecePool(
+    [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4]) }],
+    { stride: INSTANCE_FLOATS, parts: ['treeAt', 'treeTurn', 'treeLook'].map((name, i) => [name, 4, i * 4]) },
+  );
+  const stand = pool.mesh(body), cast = pool.mesh(shadow);
+  stand.name = 'trees'; cast.name = 'tree-shadows';
+  stand.receiveShadow = true; cast.castShadow = true;
+  shadow.castsOnly = true;
+  const shapes = new Map(); // `${shape}-${level}` -> where it lies in the pool
+  return {
+    casts: 'apart',
+    uniforms: body.uniforms,
+    meshes: [stand, cast],
+    /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow. True when a new shape casts. */
+    all(draws, grownOf) {
+      let n = 0, fresh = false;
+      stand.pieces.count = cast.pieces.count = 0;
+      for (const d of draws) n += d.count;
+      pool.roomFor(n);
+      const a = pool.placed;
+      let at = 0;
+      // The near trees first: what they hide is not shaded.
+      for (let level = 0; level < 3; level++) for (const d of draws) {
+        if (d.level !== level || d.count === 0) continue;
+        const key = `${d.shape}-${level}`;
+        let shape = shapes.get(key);
+        if (!shape) {
+          const grown = grownOf(d.shape)?.[level];
+          if (!grown) continue;
+          shapes.set(key, shape = pool.add([grown.place, grown.look], grown.index));
+          fresh = true;
+        }
+        for (let i = 0; i < d.count; i++) {
+          const o = (at + i) * INSTANCE_FLOATS, from = d.trees[i].data;
+          for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];
+          a[o + INSTANCE_FLOATS - 1] = d.shares[i];
+        }
+        drawPiece(d.shadow ? cast.pieces : stand.pieces, shape, at, d.count);
+        at += d.count;
+      }
+      pool.sent(at);
+      return fresh;
+    },
+    dispose() { layers.dispose(); body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
+  };
 }
 
 function nodePainter(layers) {

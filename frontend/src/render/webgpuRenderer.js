@@ -34,6 +34,7 @@ import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { installUniformArena } from './uniformArena.js';
+import { installQuickDraws } from './quickDraws.ts';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setSunCascadeFactory } from './sunCascades.js';
 import { setSurfaceFactory } from './surface.ts';
@@ -51,7 +52,10 @@ export async function createWebGPURenderer(defaults, options) {
   terrainTextures(); // built while the browser opens the device, not after
   await ready;
   const backend = /** @type {any} */ (renderer.backend);
-  if (backend?.isWebGPUBackend) installUniformArena(backend);
+  if (backend?.isWebGPUBackend) {
+    installUniformArena(backend);
+    if (!location.search.includes('slowdraws')) installQuickDraws(/** @type {any} */ (renderer));
+  }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
   setWaterSurface(WaterSurface);
