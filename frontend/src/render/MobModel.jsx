@@ -338,14 +338,14 @@ const MobModel = React.memo(({ entity }) => {
           <MobToonMaterial color={tones.head} />
           {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </mesh>
-        {/* Eyes for hostile mobs */}
+        {/* Eyes for hostile mobs, flush with the head: its shadow is theirs, so they are not drawn in the shadow maps */}
         {hasHostileEyes(entity, mobConfig) && (
           <>
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.15, 0.1, 0.02]} />
               <meshBasicMaterial color={HOSTILE_EYE} />
             </mesh>
@@ -355,11 +355,11 @@ const MobModel = React.memo(({ entity }) => {
         {entity.type === 'villager' && (
           <>
             {/* Green eyes */}
-            <mesh castShadow receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
+            <mesh receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
               <boxGeometry args={[0.1, 0.08, 0.02]} />
               <meshBasicMaterial name="eye" color="#00aa44" />
             </mesh>
@@ -408,7 +408,7 @@ const MobModel = React.memo(({ entity }) => {
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
             <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-[10px] tracking-wider uppercase">
-              <Icon name="rune" size={12} /> {t('mob.villager.one')}
+              <Icon name="rune" size={12} /> {t('compass.villager')}
             </div>
             <div className="text-[11px] leading-snug">{t(dialogue)}</div>
           </Panel>

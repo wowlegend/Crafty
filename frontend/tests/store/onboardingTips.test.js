@@ -14,7 +14,7 @@ describe('the first session\'s tips', () => {
         if (locale !== 'en') expect(line).not.toBe(tIn('en', ONBOARDING_TIPS[i].text));
       });
     }
-    expect(tIn('en', ONBOARDING_TIPS[1].text)).toMatch(/blight heart/i);
+    expect(tIn('en', ONBOARDING_TIPS[1].text)).toMatch(/compass/i);
   });
 
   it('are said again in order from How to Play, and not at all before the notices are ready', () => {

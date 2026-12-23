@@ -158,7 +158,6 @@ function PlainSea() {
       const { fog } = state.scene;
       if (fog && 'density' in fog) { fog.color.copy(murk.material.color); fog.density = MURK_DENSITY; }
     }
-    writeOceanLight(oceanUniforms, skyFrameRef.current);
     const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
     // B8: the plane only COVERS so far around the camera, so skip its render (and, since 9860eaa9, its
     // vertex-shader wave pass — the CPU loop is gone) when no water, sea or river, is within reach — deep inland / inside an inland cave, where the plane
@@ -169,6 +168,7 @@ function PlainSea() {
     const visible = isCaptureMode() || s.any;
     mesh.visible = visible;
     if (!visible) return;
+    writeOceanLight(oceanUniforms, skyFrameRef.current);
     oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
     // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
     mesh.position.set(cx, SEA_LEVEL, cz);

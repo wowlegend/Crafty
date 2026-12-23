@@ -2,8 +2,12 @@ import React from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button } from '../../ui/primitives/index.js';
-import { COLOURS, nameText, randomName } from '../names.js';
+import { COLOURS, colourHex, nameText, randomName } from '../names.js';
 import { setCard, useCoop } from '../session.js';
+import '../../theme/friends.css';
+
+/** A player's own colour, as the cut gem that stands for them everywhere. */
+export const Gem = ({ colour, className = '' }) => <i aria-hidden className={`gem ${className}`} style={{ '--who': colourHex(colour) }} />;
 
 /** Which name and colour friends will see. The name is drawn from a list, never typed (net/names.js says why). */
 export function CardPicker() {
@@ -11,19 +15,17 @@ export function CardPicker() {
   const card = useCoop((s) => s.card);
   const locale = useGameStore((s) => s.locale);
   return (
-    <div className="flex flex-col gap-3">
-      <div className="text-sm text-text-muted">{t('coop.you')}</div>
-      <div className="flex items-center gap-3">
-        <span className="h-6 w-6 rotate-45 border-2 border-ink" style={{ background: COLOURS[card.colour] }} />
-        <span className="font-display text-xl text-text" data-testid="coop-name">{nameText(card.name, locale)}</span>
-        <Button variant="secondary" size="sm" onClick={() => setCard({ name: randomName() })} data-testid="coop-shuffle">{t('coop.shuffle')}</Button>
+    <div className="me-card">
+      <div className="me-who">
+        <Gem colour={card.colour} className="me-gem" />
+        <span className="me-name" data-testid="coop-name">{nameText(card.name, locale)}</span>
       </div>
-      <div className="flex gap-2">
+      <div className="me-colours" role="group" aria-label={t('coop.you')}>
         {COLOURS.map((c, i) => (
-          <button key={c} type="button" aria-label={`${i + 1}`} aria-pressed={card.colour === i} onClick={() => setCard({ colour: i })}
-            className={`h-10 w-10 rounded-sm border-[3px] ${card.colour === i ? 'border-accent-raise' : 'border-ink'}`} style={{ background: c }} />
+          <button key={c} type="button" aria-label={`${i + 1}`} aria-pressed={card.colour === i} onClick={() => setCard({ colour: i })}><Gem colour={i} /></button>
         ))}
       </div>
+      <Button variant="secondary" onClick={() => setCard({ name: randomName() })} data-testid="coop-shuffle">{t('coop.shuffle')}</Button>
     </div>
   );
 }

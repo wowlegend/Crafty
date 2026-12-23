@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { getLiveZones } from './ElementZoneSystem';
+import { makeWarmUp } from '../render/warmUp.js';
 
 const ZONE_POOL = 24; // the design's decal cap (rings + their ink skirts share it)
 const CHAR_POOL = 16; // scorch ring-buffer (oldest-overwritten)
@@ -47,6 +48,7 @@ export function ElementZoneRenderSystem() {
   const charWriteRef = useRef(0);
   const prevIsDayRef = useRef(true);
   const dawnGraceRef = useRef(0);
+  const warming = useMemo(() => makeWarmUp(), []);
 
   // flat-on-ground baked ONCE into the geometries (rings/discs are XY-plane natives)
   const ringGeo = useMemo(() => {
@@ -114,6 +116,7 @@ export function ElementZoneRenderSystem() {
       }
     }
     prevZonesRef.current.clear();
+    const warm = warming();
     for (const z of zones) prevZonesRef.current.set(z.id, { x: z.pos.x, y: z.pos.y, z: z.pos.z, kind: z.kind, r: z.radius });
 
     // the zone rings: element color + a gentle breath (the resonant rune breathes ~2x —
@@ -138,9 +141,12 @@ export function ElementZoneRenderSystem() {
     }
     ring.count = n;
     skirt.count = n;
-    ring.instanceMatrix.needsUpdate = true;
-    skirt.instanceMatrix.needsUpdate = true;
-    if (ring.instanceColor) ring.instanceColor.needsUpdate = true;
+    ring.visible = skirt.visible = n > 0 || warm;
+    if (n > 0) {
+      ring.instanceMatrix.needsUpdate = true;
+      skirt.instanceMatrix.needsUpdate = true;
+      if (ring.instanceColor) ring.instanceColor.needsUpdate = true;
+    }
 
     // the scorch
     const chars = charsRef.current;
@@ -153,19 +159,20 @@ export function ElementZoneRenderSystem() {
       char.setMatrixAt(i, _m);
     }
     char.count = cn;
-    char.instanceMatrix.needsUpdate = true;
+    char.visible = cn > 0 || warm;
+    if (cn > 0) char.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group>
       {/* char FIRST (normal blend under), rings after (additive on top) */}
-      <instancedMesh ref={charRef} args={[charGeo, undefined, CHAR_POOL]} count={0} frustumCulled={false}>
+      <instancedMesh ref={charRef} args={[charGeo, undefined, CHAR_POOL]} count={0} matrixAutoUpdate={false} frustumCulled={false}>
         <meshBasicMaterial color={CHAR_INK} transparent opacity={0.5} depthWrite={false} />
       </instancedMesh>
-      <instancedMesh ref={skirtRef} args={[skirtGeo, undefined, ZONE_POOL]} count={0} frustumCulled={false}>
+      <instancedMesh ref={skirtRef} args={[skirtGeo, undefined, ZONE_POOL]} count={0} matrixAutoUpdate={false} frustumCulled={false}>
         <meshBasicMaterial color="#10131a" transparent opacity={0.42} depthWrite={false} />
       </instancedMesh>
-      <instancedMesh ref={ringRef} args={[ringGeo, undefined, ZONE_POOL]} count={0} frustumCulled={false}>
+      <instancedMesh ref={ringRef} args={[ringGeo, undefined, ZONE_POOL]} count={0} matrixAutoUpdate={false} frustumCulled={false}>
         <meshBasicMaterial toneMapped={false} transparent opacity={0.55}
           blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </instancedMesh>
