@@ -47,8 +47,7 @@ import { easeShove, feelHit, stepFight, stepStride, stepTrip, sweep } from './st
 import { kickView, settleSwing, stepSwing } from './swing.ts';
 import { stepView } from './view.ts';
 
-// The thread to a creature, the beast's body and the fight's come behind the first frame: a failed fetch costs the look, not the form.
-const SnareTetherSystem = lazySlot(() => import('../world/SnareTetherSystem.tsx').then((m) => ({ default: m.SnareTetherSystem })));
+// The beast's body and the fight's come behind the first frame: a failed fetch costs the look, not the form.
 const FightHero = lazySlot(() => import('../fight/FightHero.tsx'));
 const BeastAvatar = lazySlot(() => import('../render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 
@@ -201,8 +200,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         <SquadAISystem />
         <ElementZoneSystem />
       </RigidBody>
-      {/* In the world's own space, so not under the body, which stands at the player's place already. */}
-      <SnareTetherSystem />
       {!inCapture && <FightHero body={p.body} wallAt={wallAt} />}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
