@@ -1,6 +1,6 @@
 import {
   Fn, If, uniform, uniformArray, texture, textureLoad, ivec2, float, int, floor, max, mix, dot, clamp, log2,
-  smoothstep, cameraPosition,
+  smoothstep, cameraPosition, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell } from './farLevels.js';
@@ -143,3 +143,13 @@ export const landShadowNode = Fn(([point]) => {
   return out;
 });
 
+/** The far land's own ground colour at a point `far` metres off, and 1 where the maps are in: what the near ground's turf
+ *  turns to before the loaded chunks end, so that no line shows where they do. For the vertex stage. */
+export const farColour = Fn(([xz, far]) => {
+  const out = vec4(0).toVar();
+  If(finest.lessThan(FAR_LEVELS), () => {
+    const p = place.element(levelFor(far));
+    out.assign(vec4(texture(maps.b, uvOn(p, xz)).depth(int(p.z)).level(0).rgb, 1));
+  });
+  return out;
+});

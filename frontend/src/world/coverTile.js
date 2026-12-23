@@ -100,7 +100,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
       wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa]);
       wild[o + 2] = byte(shares[I.mesa]);
-      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.2, 2.6, outpostDistance(wx + 0.5, wz + 0.5)))));
+      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
       site.clear[i] = clear;

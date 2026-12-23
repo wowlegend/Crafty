@@ -19,9 +19,9 @@ OUT = Path(__file__).resolve().parents[2] / 'public' / 'ground'
 # much grain is added where the photo is smooth to the texel
 LAYERS = [
     ('grass', 0.55, 0.85, 0.5, 0),          # turf
-    ('forest-floor', 0.95, 0.85, 0.5, 0),   # litter
-    ('dirt', 0.95, 0.95, 0.5, 0),
-    ('dirt-pebbles', 0.8, 0.8, 0.5, 0),     # path
+    ('forest-floor', 0.75, 0.9, 0.5, 0),   # litter
+    ('dirt', 0.7, 1.1, 0.5, 0),
+    ('dirt-pebbles', 0.6, 1.25, 0.6, 0),     # path
     ('rock-cliff', 0.35, 0.8, 0.75, 0),     # cliff
     ('rock-slate', 0.35, 0.8, 0.6, 0),      # crag
     ('moss', 0.7, 0.8, 0.5, 0),

@@ -41,7 +41,9 @@ const details: N = texture(arrayOf(even(128, 128, 170, 255), 4, false));
 
 let asked = false;
 let since = Infinity;
-function fetchSheets() {
+/** Fetch the pictures, once. */
+export function fetchGround() {
+  if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
   const worker = new SheetWorker();
@@ -56,7 +58,7 @@ function fetchSheets() {
 }
 /** 0 while the pictures are away, rising to 1 as they are laid. The first frame that asks fetches them. */
 export const laid: N = uniform(0).onFrameUpdate(() => {
-  if (!asked) fetchSheets();
+  fetchGround();
   return since === Infinity ? 0 : Math.min(1, (performance.now() - since) / 500);
 });
 /** 1 where the tier pays for every read. */
@@ -95,9 +97,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8C6C4A'), dirt: c3('#9A6B42'), path: c3('#B08058'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D08F5C'),
-  snow: c3('#F4F7FC'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
-  grey: [c3('#A0968A'), c3('#CFC5B4')], rust: [c3('#B0683D'), c3('#E8BE86')],
+  litter: c3('#8C7150'), dirt: c3('#94704E'), path: c3('#A98C70'), moss: c3('#7C9A3C'), sand: c3('#EEDCB2'), redSand: c3('#D4A27A'),
+  snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
+  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#C88D60'), c3('#EDD0A2')],
 };
 /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
@@ -134,11 +136,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
 
   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
-  const thin = smoothstep(0.09, 0.22, slope.add(wander.mul(0.07))).mul(0.85);
-  const leaves = wild.x.mul(smoothstep(0.5, 0.68, broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
+  const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
+  const leaves = wild.x.mul(mix(float(1), float(0.4), smoothstep(20, 55, far))).mul(smoothstep(0.5, 0.68, broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
   const kept = grown.mul(float(1).sub(trail));
   const mossy = float(1).sub(arid).mul(smoothstep(0.08, 0.2, slope)).mul(0.55).add(wild.x.mul(0.12));
-  const ripples = smoothstep(0.42, 0.6, broad.r.add(small.a.sub(0.5).mul(0.3)));
+  const ripples = smoothstep(0.56, 0.72, broad.r.add(small.a.sub(0.5).mul(0.3)));
   const w: N[] = [];
   w[LAYER.turf] = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves));
   w[LAYER.litter] = kept.mul(float(1).sub(thin)).mul(leaves);
@@ -156,30 +158,33 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
       .ElseIf(s.greaterThan(next), () => { next.assign(s); second.assign(i); });
   });
   const wetland = wet.mul(open).toVar();
+  const away = smoothstep(14, 36, far).toVar();
+  const plainness = (layer: N): N => smoothstep(8, 26, far).mul(smoothstep(6.5, 7, layer)).mul(smoothstep(9.5, 9, layer));
   const tone = (layer: N, rel: N): N => {
     const colour = select(layer.lessThan(0.5), turf.rgb, select(layer.lessThan(1.5), SURFACE.litter, select(layer.lessThan(2.5), mix(SURFACE.dirt, SURFACE.redSand, arid.mul(0.6)),
       select(layer.lessThan(3.5), SURFACE.path, select(layer.lessThan(6.5), mix(SURFACE.moss, turf.rgb, 0.5), select(layer.lessThan(8.5), mix(SURFACE.sand, SURFACE.redSand, wild.z),
         select(layer.lessThan(9.5), SURFACE.snow, mix(SURFACE.gravel, SURFACE.redGravel, arid))))))));
-    return colour.mul(mix(vec3(1), rel.mul(4), laid));
+    // Sand and snow go smooth with distance: their ripples, read large, would be blots.
+    const plain = plainness(layer).mul(0.6);
+    return colour.mul(mix(vec3(1), rel.mul(4), laid.mul(float(1).sub(plain))));
   };
 
   const albedo = vec3(0).toVar(), lean = vec3(0).toVar(), rough = float(0.8).toVar(), ao = float(1).toVar(), high = float(0.5).toVar();
-  const away = smoothstep(9, 24, far).toVar();
   const lying = float(1).sub(smoothstep(60, 220, far).mul(0.6)).toVar();
   If(bare.lessThan(0.98), () => {
     const c = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d = vec4(0, 0, 0.7, 1).toVar();
     layFlat(p.xz, dx.xz, dy.xz, first, away, c, d);
     albedo.assign(tone(first, c.rgb));
-    lean.assign(vec3(d.x, 0, d.y).mul(BUMP.element(int(first))));
+    lean.assign(vec3(d.x, 0, d.y).mul(BUMP.element(int(first))).mul(float(1).sub(plainness(first).mul(0.65))));
     rough.assign(d.z); ao.assign(d.w); high.assign(c.w);
     const edge = most.sub(next).toVar();
     If(edge.lessThan(0.5).and(next.greaterThan(0.02)), () => {
       const c2 = vec4(0.25, 0.25, 0.25, 0.5).toVar(), d2 = vec4(0, 0, 0.7, 1).toVar();
       layFlat(p.xz, dx.xz, dy.xz, second, away, c2, d2);
       // Even at the seam, and each surface's own from half a share off it.
-      const over = smoothstep(-0.16, 0.16, c2.w.sub(c.w).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next)).toVar();
+      const over = smoothstep(float(-0.16).sub(away.mul(0.2)), float(0.16).add(away.mul(0.2)), c2.w.sub(c.w).mul(0.7).mul(laid).sub(edge.mul(0.75))).mul(smoothstep(0.02, 0.1, next)).toVar();
       albedo.assign(mix(albedo, tone(second, c2.rgb), over));
-      lean.assign(mix(lean, vec3(d2.x, 0, d2.y).mul(BUMP.element(int(second))), over));
+      lean.assign(mix(lean, vec3(d2.x, 0, d2.y).mul(BUMP.element(int(second))).mul(float(1).sub(plainness(second).mul(0.65))), over));
       rough.assign(mix(rough, d2.z, over)); ao.assign(mix(ao, d2.w, over)); high.assign(mix(high, c2.w, over));
     });
   });
@@ -213,7 +218,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const up = normalize(n.add(bent.mul(1.2))).y;
     const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
     const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
-    const rock = rockColour(bed, arid).mul(mix(vec3(1), rel, laid)).mul(stained).toVar();
+    const rock = rockColour(bed, arid).mul(mix(vec3(1.05), rel.mul(1.12), laid.mul(0.9))).mul(stained).toVar();
     // Moss on the kinder faces, lichen high on the bare ones.
     const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
     rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));
@@ -222,7 +227,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     rock.assign(mix(rock, SURFACE.snow, cap));
     albedo.assign(mix(albedo, rock, over));
     lean.assign(mix(lean, bent.mul(mix(float(1.5), float(0.6), cap)), over));
-    rough.assign(mix(rough, r, over)); ao.assign(mix(ao, o, over));
+    rough.assign(mix(rough, r, over)); ao.assign(mix(ao, mix(float(1), o, 0.75), over));
   });
 
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
@@ -239,7 +244,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const glint = snow.mul(float(1).sub(bare)).mul(smoothstep(0.985, 0.99, spark)).mul(float(1).sub(smoothstep(5, 14, far))).mul(fine).toVar();
   const crystal = vec3(fract(spark.mul(917)).sub(0.5), 0, fract(spark.mul(5113)).sub(0.5)).mul(1.4);
 
-  out.albedo.assign(min(albedo, vec3(0.94)));
+  out.albedo.assign(min(albedo, vec3(0.94, 0.95, 0.99)));
   out.normal.assign(normalize(n.add(lean.mul(laid).mul(lying)).add(crystal.mul(glint))));
   out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
