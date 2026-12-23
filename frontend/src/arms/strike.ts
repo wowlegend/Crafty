@@ -10,7 +10,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
-import { GameMethods } from '../GameMethods';
+import { GameMethods, type DamageKind } from '../GameMethods';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import { isPointInCone } from '../combat/cone.ts';
 import { isHostile } from '../combat/targeting.ts';
@@ -47,7 +47,7 @@ export interface Strike {
   /** The damage before the step's or the heavy's own part. */
   dealt: number;
   isCrit: boolean;
-  sparkType: string;
+  sparkType: DamageKind;
   /** The last blow of its swing: only a flurry has more than one. */
   last: boolean;
   /** It struck something with Everfrost, which charges. */
