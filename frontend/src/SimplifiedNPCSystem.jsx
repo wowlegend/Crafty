@@ -1,9 +1,9 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world';
 import { GameMethods } from './GameMethods';
+import { useGameStore } from './store/useGameStore';
 import { DamageNumber, ImpactShockwave } from './render/combatVfx';
 import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
-import { CoinField, CrateDropRender } from './render/bloodSpoils.jsx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
@@ -63,6 +63,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const companions = useEntities(companionsQuery);
   const xpOrbs = useEntities(xpOrbsQuery);
   const lootDrops = useEntities(lootDropsQuery);
+  const blood = useGameStore((s) => s.bloodViews); // the blood moon's coins and crates (night/spoilsViews.jsx)
 
   const removeDamageNumber = (id) => {
     setDamageNumbers(prev => prev.filter(d => d.id !== id));
@@ -139,10 +140,10 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       ))}
 
       {xpOrbs.map(orb => (orb.coin ? null : <XPOrbRender key={orb.id} entity={orb} />))}
-      <CoinField />
+      {blood && <blood.Coins />}
 
-      {lootDrops.map(loot => (loot.crate
-        ? <CrateDropRender key={loot.id} entity={loot} />
+      {lootDrops.map(loot => (loot.crate && blood
+        ? <blood.Crate key={loot.id} entity={loot} />
         : <LootDropRender key={loot.id} entity={loot} />))}
 
       {damageNumbers.map(dmg => (

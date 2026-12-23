@@ -8,9 +8,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 const W = 0.92, D = 0.62, BODY = 0.46, DOME = 0.2;
 
-const WOOD = ['#A4581F', '#8C4818', '#B4662A', '#97501C'];
-const IRON = '#4A525C';
-const BRASS = '#E8AE3C';
+const WOOD = ['#C26A26', '#A8571C', '#D07A32', '#B46022'];
+const IRON = '#59636F';
+const BRASS = '#FFC44A';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
 

@@ -7,13 +7,15 @@ import { ON_WORLD_TEXT } from '../ui/onWorldText.js';
 import { useT } from '../i18n/i18n.js';
 import { tallyOf } from '../game/bloodTally.js';
 
+const ON_ICON = { filter: 'drop-shadow(0 1px 1px rgb(var(--ui-ink)))' };
+
 export function BloodTally() {
   const t = useT();
   const { felled, coins, crates } = useGameStore(tallyOf);
   const row = (icon, n, won) => (
     <div className="flex items-center justify-end gap-1.5 h-4">
       <span className={`text-xs leading-none font-bold tabular-nums ${won ? 'text-accent' : 'text-text'}`} style={ON_WORLD_TEXT}>{n}</span>
-      <Icon name={icon} size={14} className={`flex-none ${won ? 'text-accent' : 'text-text-muted'}`} />
+      <Icon name={icon} size={14} className={`flex-none ${won ? 'text-accent' : 'text-text'}`} style={ON_ICON} />
     </div>
   );
   return (

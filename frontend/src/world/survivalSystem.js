@@ -42,7 +42,7 @@ export const useSurvivalMode = (isDay) => {
                 isBloodMoon(state.nightCount) ? tallyOf(state) : null,
             );
             if (creditSurvivedNight) useGameStore.getState().onNightSurvived?.();
-            for (const notice of notices) notify(notice, 'warn');
+            for (const notice of notices) notify(notice, notice.type ?? 'warn');
         }
 
         prevIsDay.current = isDay;

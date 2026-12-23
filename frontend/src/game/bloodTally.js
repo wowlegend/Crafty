@@ -20,9 +20,10 @@ export function tallied(state, coins, crates) {
   return { night: state.nightCount, felled: was.felled + 1, coins: was.coins + coins, crates: was.crates + crates };
 }
 
-/** What the morning after a blood moon says of the player's own night: a notification's key and vars. */
+/** What the morning after a blood moon says of the player's own night: a notification's key and vars, and its kind where it
+ *  is good news. */
 export function tallyNotice({ felled, coins, crates }) {
   if (!felled) return { key: 'notice.blood.dawnNone' };
-  if (!crates) return { key: 'notice.blood.dawnNoCrate', vars: { felled, coins } };
-  return { key: 'notice.blood.dawn', vars: { felled, coins, crates: { key: crates === 1 ? 'blood.crates.one' : 'blood.crates.other', vars: { n: crates } } } };
+  if (!crates) return { key: 'notice.blood.dawnNoCrate', type: 'reward', vars: { felled, coins } };
+  return { key: 'notice.blood.dawn', type: 'reward', vars: { felled, coins, crates: { key: crates === 1 ? 'blood.crates.one' : 'blood.crates.other', vars: { n: crates } } } };
 }

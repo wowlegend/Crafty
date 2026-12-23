@@ -17,7 +17,8 @@ import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
 import { startDawnPayoff } from './dawnPayoff.js';
 import { startBloodPay } from './bloodPay.js';
 import { BloodTally } from './bloodViews.jsx';
-import { spillCoins, dropCrate } from '../systems/_npcShared.js';
+import { CoinField, CrateDropRender } from './spoilsViews.jsx';
+import { spillCoins, dropCrate } from './spoils.js';
 import { GameMethods } from '../GameMethods';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
@@ -56,7 +57,7 @@ export function installNight() {
     showCoins: (coins, at) => GameMethods.spawnCoinText?.(coins, at),
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
-  useGameStore.setState({ bloodViews: { Tally: BloodTally } });
+  useGameStore.setState({ bloodViews: { Tally: BloodTally, Coins: CoinField, Crate: CrateDropRender } });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
   // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
   useGameStore.setState({

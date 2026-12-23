@@ -1,6 +1,6 @@
 // voices.js — the First Night's own voices (W3-A S1): a windup voice for each hostile archetype, played at the mob the
 // moment its windup starts, plus the kindle, the wave call and the dawn swell, and the blood moon's: its horn
-// (ui/DayNightAudio.jsx), its lords' roar (night/bloodPay.js), and the thud and clink of what they drop (systems/). The buffers are synth, registered into the
+// (ui/DayNightAudio.jsx), its lords' roar (night/bloodPay.js), and the thud and clink of what they drop (night/spoils.js). The buffers are synth, registered into the
 // sound bank when the night chunk installs (night.js); the mix by ear is Kevin's.
 import { limitPeak } from '../audio/headroom.js';
 import { EVENTS } from '../game/eventBus.js';
