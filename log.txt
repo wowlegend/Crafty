@@ -1,0 +1,10 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (34 s played in 9 s) {"weapon":"Militia Sword"} {"steps":1029,"swings":24,"casts":11,"dodges":5,"roars":2,"jumps":7,"metres":139}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":64,"at":"12","left":17} {"steps":66,"metres":18}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Militia Sword"} {"steps":318,"metres":56}
+ok   powers (203 s played in 37 s) {"casts":17,"lit":9,"blows":1,"grown":5,"greats":6,"burst":1} {"steps":6153,"swings":1,"casts":17,"jumps":1,"metres":66}
+STOP watchtower (40 s played in 10 s) {} {"steps":1215,"swings":11,"casts":7,"dodges":5,"roars":1,"jumps":10,"metres":244}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-9.2,54.4,13.8],"health":"275/275","alive":true,"level":6,"coins":220,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (10 s played in 4 s) {"metres":30,"steps":65,"health":255} {"steps":310,"jumps":4,"metres":67}
+
+robot (touch): 6 of 6 legs, 4 min of play in 1.0 min, "watchtower" at the second try
