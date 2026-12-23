@@ -1,0 +1,4 @@
+ok   title (1 s played in 9 s) {} {"steps":16}
+ok   first fight (29 s played in 11 s) {"weapon":"Mason's Maul"} {"steps":889,"swings":15,"casts":11,"dodges":5,"roars":1,"jumps":1,"metres":148}
+ok   first errand (1 s played in 1 s) {"level":3,"coins":66,"at":"9","left":16} {"steps":35,"metres":9}
+ok   mine and forge (11 s played in 4 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Mason's Maul"} {"steps":324,"metres":53}
