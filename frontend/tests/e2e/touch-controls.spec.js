@@ -106,11 +106,11 @@ async function uncovered(page, testid, why) {
 
 /** Count every pointer lock the page asks for, granted or refused (the touch fixture refuses an ungestured one). */
 const countLockRequests = () => {
-  window.__lockAsks = 0;
+  window.__lockAsks = [];
   const wrap = Element.prototype.requestPointerLock;
   if (typeof wrap !== 'function') return;
   Element.prototype.requestPointerLock = function requestPointerLock(...args) {
-    window.__lockAsks += 1;
+    window.__lockAsks.push(new Error('asked').stack);
     return wrap.apply(this, args);
   };
 };
@@ -126,7 +126,7 @@ test('a finger starts the game without asking for the pointer, sees every contro
     await start.tap({ timeout: 30000 });
     await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
     await page.waitForTimeout(2000); // past the auto-lock's moment, 100 ms after the spawn chunk (App.jsx)
-    expect(await page.evaluate(() => window.__lockAsks), 'a finger on Start asked for the pointer lock').toBe(0);
+    expect(await page.evaluate(() => window.__lockAsks), 'a finger on Start asked for the pointer lock').toEqual([]);
   });
 
   await startPlayActive(page);
