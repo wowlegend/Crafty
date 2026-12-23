@@ -30,6 +30,10 @@ export const cloudCoverRef = { current: 1 };
 // <Atmosphere> — a transient ref, so a flash never re-renders React (Game-Loop Isolation).
 export const lightningFlashRef = { current: 0 };
 
+/** How far the world has lost its colour, 0 to 1: beside a broken place (missions/mend/Seal.tsx). Below 0 it is richer than itself. */
+export const colourLossRef = { current: 0 };
+const LOSS_DESAT = 0.5;
+
 const STATES = ['explore', 'dusk', 'obsidian']; // index === integer mood
 
 // Per-state lighting scalars (tunable). Colours are sourced from tokens.PALETTE.
@@ -236,6 +240,7 @@ export function sampleMood(mood, cycle, out = _scratch, blood = 0) {
   out.daylight = sc.daylight * (1 - t2);
   out.exposure = lerp(e, 1, t2);
   out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, og.saturation, t2);
+  out.grade.saturation -= LOSS_DESAT * colourLossRef.current;
   out.grade.brightness = lerp(sc.grade.brightness, og.brightness, t2);
   out.grade.contrast = lerp(sc.grade.contrast, og.contrast, t2);
   setAoFloor(out.aoFloor, out.ambient);

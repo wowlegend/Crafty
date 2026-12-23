@@ -14,16 +14,8 @@ export default defineConfig({
     testTimeout: 20000,
     // The zh-CN table is loaded before every file, as it is in the game a moment after the flip (the file says why).
     setupFiles: ['tests/_support/zhStrings.setup.js'],
-    // COVERAGE IS AN INSTRUMENT HERE, NOT A GATE — and deliberately has NO thresholds.
-    //
-    // 113 of the 131 gate tests read their target as TEXT and execute none of it, so a 2,559-test headline
-    // says little about how much of the app is ever run. Nothing in this repo could answer "which src
-    // modules does no test touch". This can. It CANNOT answer whether the GAME reaches a line — that is the
-    // dead-on-arrival class, and coverage is structurally blind to it.
-    //
-    // No ratchet, on purpose: a coverage threshold rewards EXECUTION, while gate-shape.mjs (already a
-    // pre-push gate) exists to reject assertions satisfied without verifying anything. Ratcheting coverage
-    // would push the corpus toward exactly the tests gate-shape is there to reject.
+    // `npm run coverage` says which files of src/ no test runs at all. Whether a test would notice a bug there is
+    // `npm run plant` (scripts/dev/plant.mjs).
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json'],

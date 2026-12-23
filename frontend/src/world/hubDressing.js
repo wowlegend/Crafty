@@ -11,11 +11,11 @@ export const HUB_PROPS = [
   { kind: 'lamp', at: [-6.3, -6.2], yaw: 0.9 }, { kind: 'lamp', at: [7.2, -6.2], yaw: 2.4 },
   { kind: 'lamp', at: [-6.3, 7.1], yaw: -0.8 }, { kind: 'lamp', at: [7.2, 7.1], yaw: -2.4 },
   { kind: 'lamp', at: [-2.6, 14.8], yaw: 0.2 }, { kind: 'lamp', at: [4.4, 18.8], yaw: 3.3 },
-  // the gate, the sign, the banners either side of the lodge's steps
+  // the gate, the sign, the banners either side of the way to the ring
   { kind: 'gate', at: [0.5, 11.1], yaw: 0 }, { kind: 'sign', at: [3.9, 12.5], yaw: 0.5 },
   { kind: 'banner', at: [-3.9, -7.5], yaw: 0.25 }, { kind: 'banner', at: [4.9, -7.5], yaw: -0.25 },
   // bunting, strung from one post to another: [x, z, metres up] at each end
-  { kind: 'bunting', from: [-6.3, -6.2, 3.0], to: [-3.9, -7.4, 4.5] }, { kind: 'bunting', from: [-3.9, -7.4, 4.6], to: [4.9, -7.4, 4.6] },
+  { kind: 'bunting', from: [-6.3, -6.2, 3.0], to: [-3.9, -7.4, 4.5] }, 
   { kind: 'bunting', from: [4.9, -7.4, 4.5], to: [7.2, -6.2, 3.0] }, { kind: 'bunting', from: [-6.3, 7.1, 3.0], to: [-2.2, 11.1, 3.5] },
   { kind: 'bunting', from: [3.2, 11.1, 3.5], to: [7.2, 7.1, 3.0] },
   // seats about the fire, its south side left open
@@ -24,13 +24,12 @@ export const HUB_PROPS = [
   { kind: 'well', at: [-4.4, 4.4], yaw: 0.5 }, { kind: 'cart', at: [5.2, 4.9], yaw: 2.5 },
   { kind: 'flowers', at: [-2.3, 6.9], yaw: 0.2 }, { kind: 'flowers', at: [3.2, 7], yaw: -0.3 },
   { kind: 'flowers', at: [-3.6, -8.6], yaw: 0.1 }, { kind: 'flowers', at: [4.6, -8.6], yaw: -0.2 },
-  { kind: 'woodpile', at: [7.1, -11.6], yaw: 0.5 }, { kind: 'woodpile', at: [-5.8, -12.8], yaw: 1.45 },
+  { kind: 'woodpile', at: [15.6, -11.2], yaw: 1.2 },
   { kind: 'barrel', at: [7.1, -9.8] }, { kind: 'barrel', at: [-7.7, -9.7] }, { kind: 'barrel', at: [-7.1, -10.4] },
   { kind: 'crate', at: [-8.9, -3.2], yaw: 0.4 }, { kind: 'crate', at: [-8, -3.5], yaw: 1.1 }, { kind: 'barrel', at: [10.1, -3.2] },
   { kind: 'crate', at: [-6.6, 13.8], yaw: 0.3 }, { kind: 'washing', at: [15.4, 6.2], yaw: 1.1 },
-  // fences: the cottages' gardens and the bank behind the lodge
+  // fences: the cottages' gardens
   { kind: 'fence', at: [8.2, 13.4], yaw: 1.2 }, { kind: 'fence', at: [9.3, 15.3], yaw: 0.75 }, { kind: 'fence', at: [11.2, 16.4], yaw: 0.15 }, { kind: 'fence', at: [13.4, 16.3], yaw: -0.2 },
-  { kind: 'fence', at: [-15.9, 0.2], yaw: 1.5 }, { kind: 'fence', at: [-16, 2.4], yaw: 1.6 }, { kind: 'fence', at: [-15.8, 4.6], yaw: 1.75 }, { kind: 'fence', at: [-14.8, 6.5], yaw: 2.4 },
   { kind: 'fence', at: [16.4, -1], yaw: 1.55 }, { kind: 'fence', at: [16.4, 1.2], yaw: 1.6 }, { kind: 'fence', at: [16.2, 3.4], yaw: 1.7 },
   // stepping stones: gate to road, square to each door
   ...[[0.4, 9.3], [0.9, 10.4], [0.2, 11.5], [0.8, 12.6], [0.3, 13.7], [1, 14.8], [0.7, 16], [1.4, 17.1], [1.3, 18.3], [2, 19.4], [2.2, 20.6],
@@ -41,9 +40,9 @@ export const HUB_PROPS = [
 /** The trodden ways, earth and gravel between the stones: { way: [x, z] from point to point, wide }, metres. The first is the road out. */
 export const HUB_LANES = [
   { way: [[0.5, 7.6], [0.35, 10.2], [0.55, 13.2], [1.1, 16.6], [2.0, 20.4], [2.7, 25], [2.2, 30]], wide: 1.9 },
-  { way: [[0.5, -6.6], [0.5, -8.0], [0.5, -9.4]], wide: 3.4 },
+  { way: [[0.5, -6.6], [0.4, -8.4], [0.1, -11]], wide: 3 },
   { way: [[7.2, -4.7], [8.4, -5.6], [9.8, -6.6]], wide: 2.6 }, { way: [[-6.4, -4.2], [-7.6, -4.9], [-9.0, -5.7]], wide: 2.6 },
-  { way: [[7.6, 1.5], [8.6, 1.5], [9.6, 1.5]], wide: 2.4 }, { way: [[-6.8, 2.2], [-7.8, 2.4], [-8.8, 2.5]], wide: 2.4 },
+  { way: [[7.6, 1.5], [8.6, 1.5], [9.6, 1.5]], wide: 2.4 }, { way: [[-6.8, 2.2], [-7.8, 2.4], [-8.8, 2.4]], wide: 3.2 },
   { way: [[6.6, 6.6], [7.6, 7.9], [8.9, 9.3]], wide: 2.2 }, { way: [[-5.6, 6.6], [-6.7, 7.9], [-7.8, 9.2]], wide: 2.4 },
 ];
 
@@ -64,7 +63,6 @@ export const HUB_WALLS = {
 const COTTAGE = [{ at: [0, 1.2, 0], half: [2.7, 1.7, 2.15] }, { at: [0, 3.9, 0], half: [2.75, 0.6, 1.0] }, { at: [0.95, -0.05, 2.6], half: [0.95, 0.36, 0.4] }];
 HUB_WALLS.cabin = COTTAGE;
 HUB_WALLS.house = [...COTTAGE, { at: [-1.35, 0.35, 2.62], half: [0.8, 0.55, 0.42] }, { at: [2.2, 0.3, 2.45], half: [0.34, 0.5, 0.34] }];
-HUB_WALLS.farmhouse = [...COTTAGE, { at: [2.35, 0.1, 2.5], half: [0.34, 0.45, 0.34] }];
 
 /** The same for the small things that are more than a step high, or that a body would show it had walked through. */
 export const HUB_PROP_WALLS = {
@@ -89,9 +87,8 @@ export const HUB_LIGHTS = {
   gate: [{ at: [-1.55, 2.3, 0], reach: 6, power: 1.1 }, { at: [1.55, 2.3, 0], reach: 6, power: 1.1 }],
 };
 HUB_LIGHTS.house = HUB_LIGHTS.cabin;
-HUB_LIGHTS.farmhouse = HUB_LIGHTS.cabin;
 
 /** Where smoke leaves a roof, in the building's frame, and how much of it (1 a cooking fire). */
 export const HUB_SMOKE = {
-  lodge: { at: [2.7, 8.2, -1.2], size: 1.1 }, forge: { at: [0, 7.1, -1.75], size: 1.3 }, cabin: { at: [-1.4, 6.4, -0.85], size: 0.7 }, farmhouse: { at: [-1.4, 6.4, -0.85], size: 0.7 },
+  lodge: { at: [2.7, 8.2, -1.2], size: 1.1 }, forge: { at: [0, 7.1, -1.75], size: 1.3 }, cabin: { at: [-1.4, 6.4, -0.85], size: 0.7 },
 };

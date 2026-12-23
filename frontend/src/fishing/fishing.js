@@ -15,7 +15,6 @@ import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { registerTestHook } from '../devtest/testBridge.js';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.js';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';
@@ -176,5 +175,4 @@ export function installFishing() {
   let loadedAt = state().worldLoadedAt;
   useGameStore.subscribe((s) => { if (s.worldLoadedAt !== loadedAt) { loadedAt = s.worldLoadedAt; if (line) stop(); } });
   if (!isCaptureMode()) useGameStore.setState({ fishViews: { Air: FishingAir, View: FishingView, Card: CatchCard, Gauge: LineGauge } });
-  registerTestHook('fishing', () => ({ line, look, throwLine, spot }));
 }

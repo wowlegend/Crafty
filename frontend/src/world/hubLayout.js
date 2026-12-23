@@ -2,9 +2,9 @@
 // which way it looks (its small things, walls and lights: hubDressing.js). Pure, so it is the same on every load and
 // nothing of it is saved.
 //
-// It is built round one fire. A player wakes in the middle of the square looking north, at the fire and the lodge behind
-// it; the smith is to their right and the trader to their left, a family's house beyond each, the healer and the tower at
-// their back, and the gate between those two on the road out.
+// It is built round one fire. A player wakes in the middle of the square looking north, at the fire and the great broken
+// ring behind it; the smith and a family's house are to their right, the trader and the lodge to their left, the healer
+// and the tower at their back, and the gate between those two on the road out.
 //
 // Coordinates are metres east (x) and south (z) of the origin. `yaw` turns a thing about Y so that its front (+Z in its
 // own model) looks that way. render/villageGeometry.js sets the models out; world/homeAnchor.js levels the ground: it
@@ -23,11 +23,10 @@ export const HUB_FOOT_Y = 51.5;
  *  terrace's middle, and the building, is half a metre past `pos`; the watchtower stands on `pos` itself (`off` 0), where
  *  its ladder, its board and the wind before it have always been. */
 export const HUB_BUILDINGS = [
-  { kind: 'lodge', pos: [0, -13], rot: 0 },
   { kind: 'forge', pos: [12, -8], rot: facing(12, -8, 1.5, -2.5) },
   { kind: 'stall', pos: [-12, -7], rot: facing(-12, -7, -1.5, -2.5) },
   { kind: 'house', pos: [12, 1], rot: facing(12, 1, 0, 0.5) },
-  { kind: 'farmhouse', pos: [-12, 2], rot: facing(-12, 2, 0, 1) },
+  { kind: 'lodge', pos: [-13, 2], rot: facing(-13, 2, 0, 1.2) },
   { kind: 'cabin', pos: [11, 11], rot: facing(11, 11, 0.5, 1.5) },       // the healer's cottage
   { kind: 'watchtower', pos: [-9, 12], rot: 0, off: 0 },     // the warden's, over the frontier
 ];
@@ -35,7 +34,9 @@ export const HUB_BUILDINGS = [
 /** A building's middle in the world. */
 export const standsAt = (b) => ({ x: b.pos[0] + (b.off ?? 0.5), z: b.pos[1] + (b.off ?? 0.5) });
 
-
+/** The great broken ring before the pad, straight ahead of where a player starts (missions/mend/ring.ts): its middle and foot,
+ *  and how far out from it the ground is level and is bare earth. */
+export const HOME_RING = Object.freeze({ x: 0, y: HUB_FOOT_Y + 0.55, z: -17, level: 8.5, bare: 7.6 });
 /**
  * The watchtower as it is climbed (scripts/art/build-building.py watchtower builds it to these measures), in the world:
  * the building's foot `y`, its floor's height over it, the ladder up the side the Hearth sees, and the board out over the
