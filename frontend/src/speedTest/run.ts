@@ -144,6 +144,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   const back = async () => { for (let i = 0; store().isWebGLContextLost && i < 100; i++) await wait(0.2); };
 
   try {
+    at('walk');
     frames.start();
     const stop = await PLAY.walk();
     await wait(quick ? 1 : OPENING);
