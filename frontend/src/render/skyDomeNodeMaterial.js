@@ -55,36 +55,48 @@ const starLayer = Fn(([d, cells, share, size, gain, px, time]) => {
   return select(h.z.lessThan(share), hue.mul(light), vec3(0));
 });
 
-/**
- * The sky dome's node material. `material.uniforms` holds the classic dome's uniforms under their own names, which
- * Atmosphere.jsx writes each frame, and the sky driver's (render/skyDriver.js) beside them.
- */
+const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)]));
+/** The dome's uniforms, one set for the page: the classic dome's under their own names, which Atmosphere.jsx writes each
+ *  frame, and the sky driver's (render/skyDriver.js) beside them. */
+export const skyUniforms = {
+  topColor: uniform(new THREE.Color('#2E4A7A')),
+  midColor: uniform(new THREE.Color('#6FB7C9')),
+  horizonColor: uniform(new THREE.Color('#FFD9A0')),
+  sunColor: uniform(new THREE.Color('#FFE9B0')),
+  sunDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)),
+  uStar: uniform(0),
+  uMoonDir: uniform(new THREE.Vector3(...MOON_NOON).normalize()),
+  uTime: uniform(0),
+  uCloudTint: uniform(new THREE.Color(1, 1, 1)),
+  uCloudCover: uniform(1),
+  ...palette,
+  lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
+  sunFace: uniform(new THREE.Color(1, 1, 1)),
+  starTurn: uniform(0),
+  moonPhase: uniform(0.4),
+  aurora: uniform(0),
+  rainbow: uniform(0),
+  meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
+  meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
+  meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
+  strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
+  sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
+};
+
+/** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
+const sunward = (dir) => {
+  const flat = (v) => normalize(v.xz.add(vec2(1e-5, 0)));
+  const sun = normalize(skyUniforms.sunDir);
+  const around = dot(flat(dir), flat(sun)).mul(0.5).add(0.5);
+  return smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7)));
+};
+/** The colour of the air at the horizon along a view direction: what the farthest land should fade to, so that a ridge
+ *  under a sunset glows as the sky behind it does. No texture read. */
+export const horizonAirNode = (dir) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
+
+/** The sky dome's node material. */
 export function createSkyDomeNodeMaterial() {
-  const palette = Object.fromEntries(Object.entries(makeSkyPalette()).map(([k, c]) => [k, uniform(c)]));
-  const u = {
-    topColor: uniform(new THREE.Color('#2E4A7A')),
-    midColor: uniform(new THREE.Color('#6FB7C9')),
-    horizonColor: uniform(new THREE.Color('#FFD9A0')),
-    sunColor: uniform(new THREE.Color('#FFE9B0')),
-    sunDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)),
-    uStar: uniform(0),
-    uMoonDir: uniform(new THREE.Vector3(...MOON_NOON).normalize()),
-    uTime: uniform(0),
-    uCloudTint: uniform(new THREE.Color(1, 1, 1)),
-    uCloudCover: uniform(1),
-    ...palette,
-    lightDir: uniform(new THREE.Vector3(0.3, 0.6, 0.3)), // what lights the clouds: the sun, then the moon
-    sunFace: uniform(new THREE.Color(1, 1, 1)),
-    starTurn: uniform(0),
-    moonPhase: uniform(0.4),
-    aurora: uniform(0),
-    rainbow: uniform(0),
-    meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
-    meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
-    meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
-    strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
-    sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
-  };
+  const u = skyUniforms;
   const vDir = varying(normalize(positionLocal), 'vDir');
 
   const sky = Fn(() => {
@@ -95,9 +107,8 @@ export function createSkyDomeNodeMaterial() {
     const s = max(dot(dir, sun), 0).toVar();
 
     // THE HOUR. The sun's side and the far side each have their own bands low down; overhead they meet.
-    const around = dot(normalize(dir.xz.add(vec2(1e-5, 0))), normalize(sun.xz.add(vec2(1e-5, 0)))).mul(0.5).add(0.5);
-    const near = smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7))).toVar();
-    const b0 = mix(u.horizonColor, u.near0, near.mul(0.85));
+    const near = sunward(dir).toVar();
+    const b0 = horizonAirNode(dir);
     const b1 = mix(u.far1, u.near1, near);
     const b2 = mix(u.far2, u.near2, near);
     const col = mix(b0, b1, smoothstep(0, 0.12, h)).toVar();

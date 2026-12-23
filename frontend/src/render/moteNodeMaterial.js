@@ -1,16 +1,17 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, mod, length, distance, smoothstep,
+  uniform, attribute, varying, uv, vec2, vec3, vec4, float, sin, cos, mod, mix, length, distance, smoothstep,
   positionGeometry, positionLocal, modelViewMatrix, cameraProjectionMatrix,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MOTE_NEAR } from './motePresence.js';
+import { groundNode } from './groundMapNode.js';
 import { MOTE_SWAY_AMP, moteUniformValues } from './moteMaterial.js';
 
 // The light motes' material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer draws no ShaderMaterial, so moteMaterial.js's GLSL is
-// written here again as nodes, term for term: the drift wrapped in the box round the camera, the sway, the twinkle,
-// the billboard quad, the near-camera fade and the soft round glow. Only the WebGPU path imports this module
+// written here as nodes: the drift wrapped in the box round the camera, the sway, the billboard quad and the
+// near-camera fade are its own; the blink, the hot core and keeping to the ground are this renderer's alone. Only the WebGPU path imports this module
 // (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
 
 /**
@@ -40,9 +41,14 @@ export function createMoteNodeMaterial() {
   const sway = sin(u.uTime.mul(swayFreq).add(swayPhase)).mul(MOTE_SWAY_AMP);
   const swayZ = cos(u.uTime.mul(swayFreq).mul(0.7).add(swayPhase)).mul(MOTE_SWAY_AMP * 0.6);
   const worldCenter = u.uOrigin.add(vec3(aSeed.x.add(sway), y, aSeed.z.add(swayZ)));
-  const vTwinkle = varying(float(0.55).add(sin(u.uTime.mul(aPhase.w.add(0.6)).add(aPhase.w.mul(9))).mul(0.45)), 'vTwinkle');
+  // Each blinks in its own time: a slow swell of light, then dark.
+  const pulse = sin(u.uTime.mul(aPhase.w.mul(0.9).add(0.7)).add(aPhase.w.mul(37)));
+  // They keep to the grass and the low boughs; one adrift over a valley, or in the sky, is not lit.
+  const over = worldCenter.y.sub(groundNode(worldCenter.xz));
+  const low = smoothstep(-0.2, 0.25, over).mul(float(1).sub(smoothstep(2.4, 4.6, over)));
+  const vTwinkle = varying(smoothstep(-0.35, 0.9, pulse).mul(low), 'vTwinkle');
 
-  const sizeVar = aPhase.w.mul(0.8).add(0.6);
+  const sizeVar = aPhase.w.mul(0.1).add(0.13);
   const mv = modelViewMatrix.mul(vec4(worldCenter, 1));
   const vNear = varying(smoothstep(MOTE_NEAR[0], MOTE_NEAR[1], length(mv.xyz)), 'vNear');
   const clip = cameraProjectionMatrix.mul(vec4(mv.xyz.add(positionGeometry.mul(u.uScale).mul(sizeVar)), mv.w));
@@ -51,10 +57,11 @@ export function createMoteNodeMaterial() {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
   material.vertexNode = clip;
-  // The GLSL's reversed edges, smoothstep(0.5, 0, d), written the way WGSL defines: 1 - smoothstep(0, 0.5, d).
-  const a = float(1).sub(smoothstep(0, 0.5, distance(uv(), vec2(0.5))));
-  const col = u.uColor.mul(vTwinkle.add(1.1));
-  material.colorNode = vec4(col, a.mul(a).mul(u.uOpacity).mul(vNear).mul(vTwinkle.mul(0.4).add(0.6)));
+  const d = distance(uv(), vec2(0.5)).mul(2);
+  const core = float(1).sub(smoothstep(0.05, 0.2, d));
+  const glow = float(1).sub(smoothstep(0, 1, d));
+  const col = mix(u.uColor, vec3(1, 1, 0.8), core).mul(core.mul(5).add(1.4));
+  material.colorNode = vec4(col, glow.mul(glow).mul(0.7).add(core).min(1).mul(u.uOpacity).mul(vNear).mul(vTwinkle));
   material.uniforms = u;
   material.name = 'light motes (node)';
   return material;
