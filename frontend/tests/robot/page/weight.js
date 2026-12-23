@@ -9,6 +9,7 @@ let most = 0, now = 0;
 const keep = (thing, bytes, what) => { if (!thing) return; now += bytes - (held.get(thing) ?? 0); held.set(thing, bytes); of.set(thing, what); most = Math.max(most, now); };
 const free = (thing) => { if (!held.has(thing)) return; now -= held.get(thing); held.delete(thing); of.delete(thing); };
 
+const models = new Set(); // the files asked for: each stays
 const G = window.WebGL2RenderingContext;
 const PIXEL = Object.entries({
   1: ['R8', 'R8UI', 'LUMINANCE', 'ALPHA'], 2: ['RG8', 'R16F', 'DEPTH_COMPONENT16', 'RGB565', 'RGBA4'], 3: ['RGB8', 'SRGB8', 'RGB'], 8: ['RGBA16F', 'RG32F', 'RGB16F', 'RGBA16UI', 'DEPTH32F_STENCIL8'], 16: ['RGBA32F', 'RGB32F', 'RGBA32UI', 'RGBA32I'],
@@ -18,6 +19,8 @@ const name = (f) => Object.keys(G).find((k) => G[k] === f && /^(R|S|D|L|A)/.test
 
 export function weighTheCard() {
   trackGpuMemory();
+  const ask = window.fetch;
+  window.fetch = function counted(what, ...how) { const url = String(what?.url ?? what); if (/\.glb\b/.test(url)) models.add(url); return ask.call(this, what, ...how); };
   const P = G.prototype;
   const after = (call, tell) => { const real = P[call]; P[call] = function weighed(...a) { const r = real.apply(this, a); try { tell(this, a); } catch { /* not a call that makes anything */ } return r; }; };
   const texture = (gl, target) => gl.getParameter({ [gl.TEXTURE_2D]: gl.TEXTURE_BINDING_2D, [gl.TEXTURE_3D]: gl.TEXTURE_BINDING_3D, [gl.TEXTURE_2D_ARRAY]: gl.TEXTURE_BINDING_2D_ARRAY }[target] ?? gl.TEXTURE_BINDING_CUBE_MAP);
@@ -53,6 +56,6 @@ export function cardWeight(top = 8) {
   const by = new Map();
   for (const [thing, bytes] of held) { const what = of.get(thing), e = by.get(what) ?? [0, 0]; e[0] += bytes; e[1] += 1; by.set(what, e); }
   const MB = (n) => n / 1048576;
-  if (gpu && gpu.now > MB(now)) return gpu; // the title's picture has a small WebGL of its own beside a game drawn by WebGPU
-  return { now: Math.round(MB(now)), most: Math.round(MB(most)), things: held.size, list: [...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, top).map(([what, [n, count]]) => `${MB(n).toFixed(1)} MB in ${count} of ${what}`) };
+  if (gpu && gpu.now > MB(now)) return { ...gpu, models: models.size }; // the title's picture has a small WebGL of its own beside a game drawn by WebGPU
+  return { models: models.size, now: Math.round(MB(now)), most: Math.round(MB(most)), things: held.size, list: [...by].sort((a, b) => b[1][0] - a[1][0]).slice(0, top).map(([what, [n, count]]) => `${MB(n).toFixed(1)} MB in ${count} of ${what}`) };
 }
