@@ -62,6 +62,7 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
       if (event.code !== 'Escape' && isTextEntry(event.target)) return;
       if (event.repeat && TOGGLE_KEYS.has(event.code)) return;
       const state = useGameStore.getState();
+      if (state.endingPending) return; // the ending answers its own keys (ui/ending/EndingScreen.tsx), Esc among them
       // Show Stats is not a panel (ui/panelState.js): spells, claims and every other key act with the readout up.
       const anyPanelOpen = isAnyPanelOpen(state);
       // Input acts on the world only while it is live and nothing covers the game (input/inputLive.js).
@@ -145,7 +146,7 @@ export function useInputManager(gameState: unknown, gameSystems: { isAlive: bool
   }, []);
 
   // A surface that covers the game takes the pointer back, whatever opened it: the one release for every opener (the
-  // panel keys, G, a chest from the world, VICTORY, a lost WebGL context). Under a lock every click goes to the canvas,
+  // panel keys, G, a chest from the world, the ending, a lost WebGL context). Under a lock every click goes to the canvas,
   // so a surface raised with the lock held leaves its control unclickable while the clicks act behind it. App's
   // pause-on-unlock is suppressed for the release (ui/panelState.js).
   const covered = useGameStore((s) => coveringSurfaceUp(s));

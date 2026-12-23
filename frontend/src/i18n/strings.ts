@@ -147,12 +147,11 @@ const EN = {
     // Toggle states. Below the adoption detector's 6-character floor, so nothing flagged them — but a
     // settings panel whose labels translate and whose switches still read ON/OFF is exactly the
     // half-English result the ratchet exists to prevent.
-
-    // Death / victory overlays (GameSystems) and the quest log.
+    // The death overlay (ui/hud/Over.jsx) and the quest log.
     'ui.respawn': 'Respawn',
-    'ui.keepExploring': 'Keep exploring',
     'overlay.deathLine': 'The frontier claims another wanderer.',
-    'overlay.victoryLine': 'The Blight Heart is shattered. The frontier is yours.',
+    // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
+    'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',
     'panel.controls': 'Controls',
     // A hunt's objective and titles (game/questText.js): {mob} is the creature's name in the count's plural form.
@@ -233,7 +232,7 @@ const EN = {
     'notice.bind': 'You can bind monsters: weaken one, then hold {key} on it and it fights for you',
     'notice.rune': 'A rune to choose: press {key}',
     'a11y.jump': 'Jump',
-    'a11y.dodge': 'Dodge-roll',
+    'a11y.dodge': 'Dodge-roll', 'a11y.guard': 'Guard',
     'combat.wallHit': 'Wall slam!',
     'combat.perfectDodge': 'Perfect!',
     'combat.counter': 'Counter!',

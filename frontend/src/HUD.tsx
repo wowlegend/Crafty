@@ -15,9 +15,10 @@ import { Belt } from './ui/hud/Belt.tsx';
 import { Way } from './ui/hud/Way.tsx';
 import { NotificationStack } from './ui/hud/News.tsx';
 import { ActPrompt } from './ui/hud/ActPrompt.tsx';
-import { DeathScreen, VictoryOverlay } from './ui/hud/Over.tsx';
+import { DeathScreen } from './ui/hud/Over.tsx';
 import { Crosshair } from './ui/Crosshair.tsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
+import { EndingSlot } from './ui/ending/EndingSlot.tsx';
 import { useHush } from './ui/useHush.ts';
 import { Coin } from './ui/primitives/index.ts';
 import type { Quest } from './QuestSystem.tsx';
@@ -115,10 +116,16 @@ type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { b
 
 /** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
  *  no room of its own. */
+function GiantBarSlot() {
+  const Bar = useGameStore((s) => (s.giantFight && s.missionHere === 'giant' ? s.missionViews?.Giant : null));
+  return Bar ? <Bar /> : null;
+}
+
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
   <div className="fight">
     <HoldBarSlot />
     <TargetFrame />
+    <GiantBarSlot />
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {bossSystem.bossActive && (
       <React.Suspense fallback={null}>
@@ -151,7 +158,6 @@ interface LevelUp { id: number; level: number }
 
 export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, experienceSystem, questSystem, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
-  const victoryPending = useGameStore((s) => s.victoryPending); // a rare event, not a per-frame value
   const playing = isPointerLocked && gameSystems.isAlive && isWorldBuilt;
   const hush = useHush(playing, isTouchUIMode());
   const news = <NotificationStack notifications={questSystem.notifications} max={newsMax(mode, bossSystem.bossActive)} />;
@@ -208,14 +214,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
           if (isTouchDevice()) setActive(true);
         }} />
       )}
-      {victoryPending && (
-        <VictoryOverlay onDismiss={() => {
-          useGameStore.setState({ victoryPending: false });
-          // The screen took the pointer back when it went up (InputManager); the click on the button is the gesture that can
-          // take it again. On touch there is no lock, and play was never dropped.
-          requestGameLock(useGameStore.getState());
-        }} />
-      )}
+      <EndingSlot />
 
       {isPointerLocked && <Crosshair />}
     </>
