@@ -1,0 +1,18 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (32 s played in 7 s) {"weapon":"Wood Axe"} {"steps":979,"swings":16,"casts":11,"dodges":3,"heavies":1,"roars":1,"jumps":3,"metres":137}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":65,"at":"10","left":16} {"steps":59,"metres":19}
+ok   mine and forge (10 s played in 1 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":298,"metres":54}
+ok   watchtower (11 s played in 2 s) {"metres":30,"steps":65,"health":215} {"steps":329,"jumps":3,"metres":72}
+ok   first night (213 s played in 27 s) {"night":1,"level":6,"flameLow":0.75,"lit":true} {"steps":6445,"swings":101,"casts":24,"dodges":21,"roars":3,"jumps":4,"metres":425}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       17s fell: {"at":[8.4,53,8.3],"health":"0/275","alive":false,"level":6,"coins":245,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (234 s played in 32 s) {"casts":19,"lit":13,"blows":1,"grown":4,"greats":11,"burst":1} {"steps":7091,"casts":19,"jumps":4,"metres":90}
+ok   shrine (275 s played in 38 s) {"metres":107,"level":8} {"steps":8343,"swings":129,"casts":32,"dodges":27,"heavies":3,"roars":6,"jumps":5,"metres":855}
+ok   bell (105 s played in 16 s) {"walked":143,"level":9,"picks":3,"falls":1} {"steps":3195,"swings":3,"casts":5,"dodges":2,"jumps":14,"metres":374}
+       586s walked 143 m to the bell
+ok   mirror (58 s played in 10 s) {"walked":168,"level":9,"falls":1} {"steps":1765,"swings":5,"casts":3,"roars":1,"jumps":18,"metres":356}
+       711s walked 168 m to the mirror
+ok   pup (133 s played in 22 s) {"metres":372,"rode":456,"rodeFor":28} {"steps":4019,"swings":19,"casts":7,"dodges":3,"roars":1,"jumps":17,"metres":1164}
+ok   tower (165 s played in 29 s) {"walked":402,"level":10,"falls":1} {"steps":4986,"swings":95,"casts":11,"dodges":19,"heavies":1,"roars":3,"jumps":16,"metres":927}
+       974s walked 402 m to the tower
