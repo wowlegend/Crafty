@@ -3,7 +3,6 @@
 export { Panel } from './Panel.tsx';
 export { Button } from './Button.tsx';
 export { Slot } from './Slot.tsx';
-export { StatBar } from './StatBar.tsx';
 export { SpellRing } from './SpellRing.tsx';
 export { Icon } from './Icon.tsx';
 export { Toast } from './Toast.tsx';
@@ -11,3 +10,6 @@ export { Slider } from './Slider.tsx';
 export { Modal } from './Modal.tsx';
 export { Key } from './Key.tsx';
 export { Toggle } from './Toggle.tsx';
+export { RarityPips } from './Rarity.jsx';
+export { BlockIcon } from './BlockIcon.jsx';
+export { Coin } from './Coin.tsx';

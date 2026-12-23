@@ -1,25 +1,38 @@
-import React from 'react';
+import { useEffect, useRef } from 'react';
 import { useT } from '../i18n/i18n.js';
-import { PANEL_GROUPS, openTab } from './panelGroups.js';
+import { isTouchDevice } from '../input/touchDevice';
+import { Icon, Key } from './primitives/index.js';
+import { MENU_TABS, openTab } from './panelGroups.js';
 
-// The strip of tabs over Character and Journal (ui/panelGroups.js): each tab is the panel that was there before, so a
-// tab press opens that panel's flag and closes the group's others. Above the panels' scrim (z-50), so it stays tappable.
-export const PanelTabs = ({ group, flags, onSelect }) => {
+// The head of the menu: its tabs, the keys that step along them, and the way out. It stays up from one tab to the next, so
+// turning a page never blinks. Before a game has begun only the settings can be open, and there is nothing to turn to.
+export const PanelTabs = ({ flags, onSelect, onClose }) => {
   const t = useT();
-  const open = openTab(group, flags);
+  const open = openTab(null, flags);
+  const strip = useRef(null);
+  // On a phone the strip is wider than the screen: the lit tab comes to its middle.
+  useEffect(() => {
+    const el = strip.current?.querySelector('[aria-selected="true"]');
+    if (el && strip.current.scrollWidth > strip.current.clientWidth) strip.current.scrollLeft = el.offsetLeft - (strip.current.clientWidth - el.offsetWidth) / 2;
+  }, [open]);
   if (!open) return null;
+  const tabs = flags.gameStarted === false ? MENU_TABS.filter((tab) => tab.id === open) : MENU_TABS;
+  const keys = tabs.length > 1 && !isTouchDevice();
   return (
-    <div data-testid={`panel-tabs-${group}`} role="tablist" className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex gap-1 pointer-events-auto">
-      {PANEL_GROUPS[group].map((tab) => {
-        const on = tab.id === open;
-        return (
-          <button key={tab.id} type="button" role="tab" aria-selected={on} data-testid={`panel-tab-${tab.id}`}
-            onClick={() => onSelect(tab.flag)}
-            className={`font-display px-3 py-1.5 rounded-md border-chrome border-ink text-sm tracking-wide ${on ? 'bg-accent text-text-inverse' : 'bg-panel-raise text-text-muted'}`}>
-            {t(tab.labelKey)}
+    <div className="menu-head" data-testid="panel-tabs">
+      {keys && <Key aria-hidden>Q</Key>}
+      <div ref={strip} role="tablist" className="menu-strip">
+        {tabs.map((tab) => (
+          <button key={tab.id} type="button" role="tab" aria-selected={tab.id === open} aria-label={t(tab.labelKey)} data-testid={`panel-tab-${tab.id}`}
+            onClick={() => onSelect(tab.flag)} className="menu-tab">
+            <Icon name={tab.icon} size={22} /><span>{t(tab.labelKey)}</span>
           </button>
-        );
-      })}
+        ))}
+      </div>
+      {keys && <Key aria-hidden>E</Key>}
+      <button type="button" className="menu-close" aria-label={t('ui.close')} data-testid="menu-close" onClick={onClose}>
+        <Icon name="close" size={20} />
+      </button>
     </div>
   );
 };

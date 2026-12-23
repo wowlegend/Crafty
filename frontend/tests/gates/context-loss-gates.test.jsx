@@ -54,7 +54,7 @@ describe('the panel is derived from the store flag', () => {
     render(<ContextLossPanel reload={() => {}} />);
     const panel = screen.getByTestId('context-loss-panel');
     expect(panel.textContent).toContain(STRINGS.en['ui.contextLost']);
-    expect(STRINGS.en['ui.contextLost']).toBe('Graphics were reset by the system — tap to resume');
+    expect(STRINGS.en['ui.contextLost']).toBe('Your device reset the graphics. Resume saves your world and brings it back.');
     expect(STRINGS['zh-CN']['ui.contextLost'], 'no zh-CN copy').toBeTruthy();
     expect(STRINGS['zh-CN']['ui.contextLost']).not.toBe(STRINGS.en['ui.contextLost']);
   });

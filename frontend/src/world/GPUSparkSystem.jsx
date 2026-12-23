@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode';
 import { biasAlong } from '../game/mobHitFx';
+import { makeWarmUp } from '../render/warmUp.js';
 
 const MAX_SPARKS = 1200;
 
@@ -101,6 +102,8 @@ export const GPUSparkSystem = () => {
   const meshRef = useRef(null);
   const clockRef = useRef(new THREE.Clock());
   const particleIndex = useRef(0);
+  const lit = useRef({ until: -Infinity, used: 0 }); // when the last spark dies, and how many slots have held one since
+  const warming = useMemo(() => makeWarmUp(), []);
   const captureBurstSeq = useRef(0); // stable per-burst key for the seeded capture RNG
 
   // Instanced attribute array holders
@@ -220,6 +223,8 @@ export const GPUSparkSystem = () => {
         // mid-life scale is stable; at uTime=0 the spark sits CAPTURE_SPARK_PHASE into it.
         startAttr.array[idx] = uTime;
         lifeAttr.array[idx] = capture ? CAPTURE_SPARK_LIFETIME : 0.35 + rnd() * 0.55; // 0.35 - 0.9s duration
+        lit.current.until = Math.max(lit.current.until, uTime + lifeAttr.array[idx]);
+        lit.current.used = Math.max(lit.current.used, idx + 1);
       }
 
       // Mark WebGL buffer segments for dynamic buffer uploads
@@ -237,15 +242,24 @@ export const GPUSparkSystem = () => {
   }, []);
 
   useFrame(() => {
-    if (meshRef.current) {
-      // Dev capture-determinism: pin the ember clock so any in-flight sparks hold a
-      // frozen frame across capture runs. Inert in normal gameplay — live elapsed time.
-      material.uniforms.uTime.value = isCaptureMode() ? 0 : clockRef.current.getElapsedTime();
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    // Dev capture-determinism: pin the ember clock so any in-flight sparks hold a
+    // frozen frame across capture runs. Inert in normal gameplay — live elapsed time.
+    const now = isCaptureMode() ? 0 : clockRef.current.getElapsedTime();
+    const l = lit.current;
+    if (now > l.until && l.used > 0) {
+      l.until = -Infinity;
+      l.used = 0;
+      particleIndex.current = 0;
     }
+    mesh.count = l.used;
+    mesh.visible = l.used > 0 || warming();
+    if (mesh.visible) material.uniforms.uTime.value = now;
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[null, null, MAX_SPARKS]} frustumCulled={false}>
+    <instancedMesh ref={meshRef} args={[null, null, MAX_SPARKS]} count={0} visible={false} matrixAutoUpdate={false} frustumCulled={false}>
       <planeGeometry args={[0.07, 0.07]} />
       <primitive object={material} attach="material" />
     </instancedMesh>

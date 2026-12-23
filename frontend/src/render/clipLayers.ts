@@ -3,7 +3,7 @@
 // owner gives and laid over them on the bones it keys alone, so a dragon bites with its neck while its wings keep gliding. It
 // takes those bones over a few frames and gives them back the same way.
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneSkinned } from './cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** How fast one loop fades into the next, a second; how fast a held clip takes its bones, and lets them go. */

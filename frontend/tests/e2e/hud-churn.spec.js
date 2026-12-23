@@ -42,7 +42,7 @@ test('standing still the compass writes nothing; turning, it updates', async ({ 
     return svgs.length > 0 && svgs.every((s) => s.querySelector('g, path'));
   }, null, { timeout: 30000 }).catch(() => { throw new Error('SETUP: the compass\'s game icons were never drawn'); });
   await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="compass-track"]');
+    const el = document.querySelector('[data-testid="hud-compass"]');
     const c = { writes: 0, identical: 0, found: !!el, sample: [] };
     window.__compass = c;
     if (!el) return;

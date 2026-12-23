@@ -1,9 +1,8 @@
 // The first-person hands as a viewmodel: their own scene, camera and render pass, drawn by the composer right after
 // the world (GameScene.jsx PostFX), so they take the grade, SMAA, tone mapping and bloom like everything else but never
-// sink into a wall. No JSX here, so the projection, the pass, the value floor and the anchors are node-testable
+// sink into a wall. No JSX here, so the projection, the value floor and the anchors are node-testable
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
-import { RenderPass } from 'postprocessing';
 import { REAL_RIM } from './characterStyle.js';
 import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
@@ -46,60 +45,6 @@ export class ViewmodelCamera extends THREE.PerspectiveCamera {
     squashDepth(this.projectionMatrix, this.depthSlice, this.coordinateSystem);
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
   }
-}
-
-/**
- * Draws the viewmodel scene over the composer's input buffer: no clear pass and no background, and the renderer's
- * autoClear off for the draw, because R3F's composer turns autoClear ON around composer.render (its `autoClear` prop
- * defaults to true) and three would then clear the world before drawing the hands. With `hands` given and empty (the
- * lookbook, capture, no Player) it draws nothing; the composer's depth copy after it still runs, as the frame's one.
- */
-export class ViewmodelPass extends RenderPass {
-  constructor(scene, camera, hands = null) {
-    super(scene, camera);
-    this.name = 'ViewmodelPass';
-    this.hands = hands;
-    this.clearPass.enabled = false;
-    this.ignoreBackground = true;
-    // RenderPass.render turns the shadow map's autoUpdate off for the draw and restores it after.
-    this.skipShadowMapUpdate = true;
-    // After this pass the composer copies the depth buffer into the stable depth texture (postprocessing 6.39.5
-    // EffectComposer.render, blitDepthBuffer), which GodRays copies under its light pass so the sun is drawn only where
-    // nothing nearer stands (GodRaysEffect.update). With the hands in that copy, a gauntlet in front of the sun hides it.
-    // The world's RenderPass, just before, is kept from copying too (oneDepthCopy).
-    this.needsDepthBlit = true;
-  }
-
-  render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest) {
-    if (this.hands && this.hands.children.length === 0) return;
-    const autoClear = renderer.autoClear;
-    renderer.autoClear = false;
-    try {
-      super.render(renderer, inputBuffer, outputBuffer, deltaTime, stencilTest);
-    } finally {
-      renderer.autoClear = autoClear;
-    }
-  }
-}
-
-/**
- * One depth copy a frame. The composer copies the depth buffer after every pass that sets needsDepthBlit, and the
- * world's RenderPass sets it as ViewmodelPass does, so with GodRays mounted the world's copy is overwritten by the one
- * after the hands. While `pass` is enabled and follows a RenderPass directly, that RenderPass does not copy; in
- * any other arrangement it copies again. Returns whether it changed anything. Called each frame by render/postFx.jsx.
- */
-export function oneDepthCopy(composer, pass) {
-  const passes = composer && composer.passes;
-  if (!passes) return false;
-  const i = passes.indexOf(pass);
-  let changed = false;
-  for (let j = 0; j < passes.length; j++) {
-    const p = passes[j];
-    if (!(p instanceof RenderPass) || p === pass) continue;
-    const copies = !(pass.enabled && i === j + 1);
-    if (p.needsDepthBlit !== copies) { p.needsDepthBlit = copies; changed = true; }
-  }
-  return changed;
 }
 
 /**
@@ -223,8 +168,9 @@ export function mirrorSkyLight(frame, cameraQuaternion, rig, keyVisibility = 1, 
 
 let _vm = null;
 
-/** The one viewmodel scene, camera, pass and light rig (process lifetime, like the toon gradient). `hands` is the group
- *  the hands mount into, apart from the rig, so the lookbook can count what is mounted. */
+/** The one viewmodel scene, camera and light rig (process lifetime, like the toon gradient). `hands` is the group the
+ *  hands mount into, apart from the rig, so the lookbook can count what is mounted. `pass` is null until the WebGL chain
+ *  asks for it (render/viewmodelPass.js). */
 export function getViewmodel() {
   if (_vm) return _vm;
   const scene = new THREE.Scene();
@@ -234,8 +180,7 @@ export function getViewmodel() {
   const hands = new THREE.Group();
   hands.name = 'hands';
   scene.add(rig.ambient, rig.hemi, rig.key, rig.key.target, ...rig.points, hands);
-  const pass = new ViewmodelPass(scene, camera, hands);
-  _vm = { scene, camera, pass, rig, hands };
+  _vm = { scene, camera, pass: null, rig, hands };
   return _vm;
 }
 

@@ -5,7 +5,6 @@ import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { ASPECT_VERBS, TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
-import { openTalents } from '../../src/ui/touchTray.js';
 import { t as translate } from '../../src/i18n/i18n.js';
 import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
@@ -28,7 +27,6 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 //   M8 plausible-wrong: a locked tap lets the intent through, as the desktop key does
 //   M9 a locked tap does not yield touch focus   M10 tap-to-play shown over Talents
 //   M11 a locked sector named as the bare Aspect   M12 plausible-wrong: no minimum pulse on the roar
-//   M13 src/ui/touchTray.js: openTalents leaves Settings open
 //   M0 identity (a comment edit) SURVIVED, as it must.
 // Task 3 (the held action button; subject src/ui/TouchControls.jsx unless named):
 //   N1 plausible-wrong: the button swings at the press but never charges (performVerb, not pressPrimary)
@@ -689,22 +687,5 @@ describe('the radial charge rings read the TRUE charge, never the touch', () => 
     render(<TouchControlsSurface wheelOpen />);
     expect(screen.getByTestId('aspect-glyph-roar')).toHaveAttribute('data-locked', 'false');
     expect(screen.getByTestId('touch-charge-roar')).toBeInTheDocument();
-  });
-});
-
-describe('openTalents — the touch form of the KeyU open branch', () => {
-  it('closes every other panel, then opens Talents', () => {
-    const calls = [];
-    const store = Object.fromEntries(
-      ['setShowInventory', 'setShowForge', 'setShowMagic', 'setShowBuildingTools', 'setShowSettings']
-        .map((k) => [k, (v) => calls.push([k, v])]),
-    );
-    openTalents(store, {
-      setShowAchievements: (v) => calls.push(['setShowAchievements', v]),
-      setShowSpellUpgrades: (v) => calls.push(['setShowSpellUpgrades', v]),
-    });
-    expect(calls).toHaveLength(7);
-    expect(calls.slice(0, 6).every(([, v]) => v === false)).toBe(true);
-    expect(calls[6]).toEqual(['setShowSpellUpgrades', true]);
   });
 });
