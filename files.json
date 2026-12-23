@@ -1,0 +1,731 @@
+{
+ "files": [
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark001.png",
+   "to": "Bark001.png",
+   "sha256": "42d61ad261e58825d664f35bbf7ad2b4e01d325dd35ac68aabeedb2d9bde2bf9",
+   "bytes": 116787
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark006.png",
+   "to": "Bark006.png",
+   "sha256": "9a2ecf134d9bdb9b50a3bb9a93e2e05c76016a10100365a45956162ef7cca422",
+   "bytes": 113411
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark007.png",
+   "to": "Bark007.png",
+   "sha256": "135cc68271ff7f5fb187d7406554eb0bebb3b6a4cb179204a5c8ddcf8bd780d0",
+   "bytes": 106143
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark012.png",
+   "to": "Bark012.png",
+   "sha256": "0fc6974e73114a557b531bcfd67424f7b467957fdc1d477e8b19252b6e949e90",
+   "bytes": 137588
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark013.png",
+   "to": "Bark013.png",
+   "sha256": "2766817986eeea6b59ceadbbf76de5eecdc51e202f1eb997d555f88f857eca69",
+   "bytes": 132112
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark014.png",
+   "to": "Bark014.png",
+   "sha256": "2544dce99fc83c769054d1e6b91cb423c10c7350e182a282655ffae61ad515b3",
+   "bytes": 121542
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark015.png",
+   "to": "Bark015.png",
+   "sha256": "c4f16cca4f7f33ab06925db9903d8faa84cd809af141b2359878c227a8f4cebc",
+   "bytes": 132081
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bark016.png",
+   "to": "Bark016.png",
+   "sha256": "0e48256ebfce2fff6cf5e7b3cc9c0975e4ab303d23d0f640c94688acdc2f01d7",
+   "bytes": 133296
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks051.png",
+   "to": "Bricks051.png",
+   "sha256": "0c4cedf3d3e13985641adf6da013c641826f36674aaf97982bffeb9783f49d51",
+   "bytes": 95173
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks060.png",
+   "to": "Bricks060.png",
+   "sha256": "102d6aa6853cb0628682f6287cea7903cd173fb5b9173861403bd47defe2e7e2",
+   "bytes": 83471
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks066.png",
+   "to": "Bricks066.png",
+   "sha256": "6231d6d1ee51263a8601ca7d378cf46d6db256f0310c8ee6c82fd1fdb0d98f27",
+   "bytes": 75396
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks074.png",
+   "to": "Bricks074.png",
+   "sha256": "f43bd58e57401ea8d41d2422c26064687db93dd0f2e20d8fc76bd85202b7d661",
+   "bytes": 112030
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks085.png",
+   "to": "Bricks085.png",
+   "sha256": "8ce04ee25fc2e47ca45bc1e2b4426481dda66026115ffa05412fff047a8613bc",
+   "bytes": 113019
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks089.png",
+   "to": "Bricks089.png",
+   "sha256": "aa23f804c8f16eaf66fa1a3423604d5007f491a641a09676daab3de39788865c",
+   "bytes": 124014
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks094.png",
+   "to": "Bricks094.png",
+   "sha256": "ffd2eb5c981aedbdefb2e9e844143efb49b54bf99d7a7e1eff4dc371d5215043",
+   "bytes": 118320
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks097.png",
+   "to": "Bricks097.png",
+   "sha256": "16e496e7023e049bae3c20ca6736a71d60ef8e843601c03ce4905a10edd29dd2",
+   "bytes": 123059
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks100.png",
+   "to": "Bricks100.png",
+   "sha256": "9fd2df3322936f8ed23a12737edb3206f38b8434d7448705519984e08f854e18",
+   "bytes": 115908
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Bricks112B.png",
+   "to": "Bricks112B.png",
+   "sha256": "f339246709962c8d1a7cd52222ea88503e0b492d29b3363a530d28781f4cc799",
+   "bytes": 110977
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Carpet016.png",
+   "to": "Carpet016.png",
+   "sha256": "04f1848eed195f9e1ce91013e639ec244305ed5d29a23477a82c167b5d653d71",
+   "bytes": 120895
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric030.png",
+   "to": "Fabric030.png",
+   "sha256": "fe085fad6779f919618f1b26c1fa08001dcb2316d42f567e97695df114a05c3e",
+   "bytes": 89298
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric061.png",
+   "to": "Fabric061.png",
+   "sha256": "0f73841901380f3d3126992a5a22a3284c2c3880be75a6dd32df1e0abf41e69d",
+   "bytes": 132542
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric081C.png",
+   "to": "Fabric081C.png",
+   "sha256": "01dc35aa100eb3d8784736962288326366733f789b96395252c3bed95dcbba66",
+   "bytes": 45278
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric082A.png",
+   "to": "Fabric082A.png",
+   "sha256": "ee0070ed797cbaed14aff22bf5654cf22be865d065c455595660c41e8cb9d95c",
+   "bytes": 57164
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric083.png",
+   "to": "Fabric083.png",
+   "sha256": "3f83183229c0de5c9bfe6aad87b52f06e852ccf563cf160c5906afb593fe619e",
+   "bytes": 143087
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric084.png",
+   "to": "Fabric084.png",
+   "sha256": "b0108886d3e6fd4af2a09bacee6494f527ea9c7fb55b89cf68cb0ff0241ee6dc",
+   "bytes": 121612
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric085.png",
+   "to": "Fabric085.png",
+   "sha256": "a247e524dffd189040d4c0ec674c21cad2f6f7cda24673e69ee5247cbb02f68c",
+   "bytes": 126638
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric086.png",
+   "to": "Fabric086.png",
+   "sha256": "00470e0468eef2aa62aead539ed7add17e83fc435bfe8c04c28ae3420e7949b4",
+   "bytes": 91907
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Fabric087.png",
+   "to": "Fabric087.png",
+   "sha256": "81a388133c764a867e2cf31b61e001c54551ca16a3ae9b5d6bda3b60ae5344a6",
+   "bytes": 136946
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass001.png",
+   "to": "Grass001.png",
+   "sha256": "ce99d5de60093fd1a843f74f76593602228b35c7fe1fc0fadc850f93c7f5b2a2",
+   "bytes": 128746
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass002.png",
+   "to": "Grass002.png",
+   "sha256": "3c72eed09de1bda105ecedf41a63fce1bb5448d8db1726e27b3adf5ae7bc68e2",
+   "bytes": 126145
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass003.png",
+   "to": "Grass003.png",
+   "sha256": "9decc1be22359ba9c73ad8e95ba1b5cc9dc320e4d4f9333072555e1320680c97",
+   "bytes": 127644
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass004.png",
+   "to": "Grass004.png",
+   "sha256": "ec4ecc43bbfac6dd9e92f11aee2def6b12322b9cc0f15f94d68d1d037ca3cbe4",
+   "bytes": 138416
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass005.png",
+   "to": "Grass005.png",
+   "sha256": "45c6c37da014b346751aa4ffad47be27360423cd838feedeeddc7771765c7a9d",
+   "bytes": 121480
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass006.png",
+   "to": "Grass006.png",
+   "sha256": "0d521d77ecaeb2f1666e6c79101779b6ce065b2142a60964d93a059cd12b7c46",
+   "bytes": 127436
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass007.png",
+   "to": "Grass007.png",
+   "sha256": "ec398f59e4733ff13fdbeb1f9f7fa50099ac18acbdaaae4ccbb784f4dd2d25d9",
+   "bytes": 127724
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Grass008.png",
+   "to": "Grass008.png",
+   "sha256": "02652ab68b6c04448c7b35f56b3cda2847a7eb2ff3f07f04648b0138b00f0180",
+   "bytes": 114270
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel023.png",
+   "to": "Gravel023.png",
+   "sha256": "397ad6f505576e33f892a142939ce544a5d07fa889e9764e5b4811cc6da51867",
+   "bytes": 130770
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel041.png",
+   "to": "Gravel041.png",
+   "sha256": "e6f7f384d5356a830785ce483d1161c40ef90a0f0faf0b33a027e6ec29bf3d55",
+   "bytes": 149195
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Gravel043.png",
+   "to": "Gravel043.png",
+   "sha256": "8da0dfbd5a7cec9df0be1b9c869b9c96b26e7e011ef7450b0d238b78472ed90e",
+   "bytes": 126091
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground030.png",
+   "to": "Ground030.png",
+   "sha256": "70d50fcbb5fa0457966df3478f64e88b3f374a663cf10ee76fced3206933904c",
+   "bytes": 110536
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground037.png",
+   "to": "Ground037.png",
+   "sha256": "f9db0cb9684ed8fe1faaf5d4c028d4be171d83901fdbdcf2408cfc6ce16ef6cc",
+   "bytes": 125980
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground054.png",
+   "to": "Ground054.png",
+   "sha256": "78cd4f121b4fea18bb875dc04fb9a3bb8c9e26237b1232ba89bdaacab5f25b9a",
+   "bytes": 105513
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground067.png",
+   "to": "Ground067.png",
+   "sha256": "215937eaa792ad91365c6c516d6a17d019a1f18c1102cedc0bc33b7301a7d062",
+   "bytes": 120750
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground068.png",
+   "to": "Ground068.png",
+   "sha256": "13a878093675c14619baa04bbe7938504952b56837516542013b0b8c440e35ef",
+   "bytes": 125899
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground069.png",
+   "to": "Ground069.png",
+   "sha256": "99e7c1e68a730e716ea487adba10205d66e93d2b43d8e5d4eb5fb0d8d8b57429",
+   "bytes": 115101
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground071.png",
+   "to": "Ground071.png",
+   "sha256": "5e3f7cfe3f73cedbc36ccb895c04166699374041f94bc9e2d575431f22afba41",
+   "bytes": 125469
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground072.png",
+   "to": "Ground072.png",
+   "sha256": "d37a52c90ca9b427e167c13aa5adc17f3b50dd79869a514da785c1ab1ed33551",
+   "bytes": 137070
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground076.png",
+   "to": "Ground076.png",
+   "sha256": "49eb37fce853c7dc6fee14102629ef84db5a6f5d17fee3883228896f7cc524de",
+   "bytes": 125678
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground078.png",
+   "to": "Ground078.png",
+   "sha256": "b91686e6c3ac4e64df67d3cbf6ce87f9f30932e1925f42a9334cbe4fa4e2acda",
+   "bytes": 130639
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground079S.png",
+   "to": "Ground079S.png",
+   "sha256": "80b4fcc277cc9c6166e90c0ea5992236e35084a8141b4f83af29e3ac5b86a111",
+   "bytes": 133789
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground080.png",
+   "to": "Ground080.png",
+   "sha256": "c41b0a342ba52487585d3c4f4e3bbeabd73663fc7393267774aa206dcb0f027e",
+   "bytes": 97882
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground081.png",
+   "to": "Ground081.png",
+   "sha256": "78572a8d55c7f282d7f60b90ce62ad5c48bb36ba8dbe8e3c1addfb57d10e1a5b",
+   "bytes": 129137
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground082L.png",
+   "to": "Ground082L.png",
+   "sha256": "cff6d6130a25922dc83010ef546b5f92812b7a6b78c7ccd151de5b162fbd9c8b",
+   "bytes": 136744
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground082S.png",
+   "to": "Ground082S.png",
+   "sha256": "d0299192a449507820c33508f4440f383c3607e4fc3e442f7b56d9e31d7ce964",
+   "bytes": 139662
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground085.png",
+   "to": "Ground085.png",
+   "sha256": "8cb42f162746567d08ebd8681ec5cde0ce6c2af9eb9496d31ef0b26ea33daa9d",
+   "bytes": 128489
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground086.png",
+   "to": "Ground086.png",
+   "sha256": "5891eee5e7d86bde4b497f296983f4d328f08c62d97dea3f0d4b0451a677ada5",
+   "bytes": 123656
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground093A.png",
+   "to": "Ground093A.png",
+   "sha256": "1eded2c6e9be9800246bf3d7a9bbb4fe0600e6dd4152bc9cd928b2cf8fa632ab",
+   "bytes": 84458
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground093C.png",
+   "to": "Ground093C.png",
+   "sha256": "43190203712ce6f41bccc5721c15b0ed995399b9c988e17700530d8ffa10196f",
+   "bytes": 71663
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground097.png",
+   "to": "Ground097.png",
+   "sha256": "a0cd6056f5faab3310ccc1edd1fa9e825b36720f25522d563051855f64c6033f",
+   "bytes": 79966
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground102.png",
+   "to": "Ground102.png",
+   "sha256": "786d5cf7f8a5767f745bc45ac3994c7a951599c7b34af64cb826b6dbfc896444",
+   "bytes": 108869
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground106.png",
+   "to": "Ground106.png",
+   "sha256": "7a1111389e376903c1a5da25a446e2bb566d711f4583e5d828745eeaf45584ac",
+   "bytes": 121848
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground107.png",
+   "to": "Ground107.png",
+   "sha256": "bfd1449a472fb3d67bcb5bcf96d5c1a3f5a8b4b895ec2cf1a5dcf0c2ed4fdf4e",
+   "bytes": 121891
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground108.png",
+   "to": "Ground108.png",
+   "sha256": "e23b38fea9b1a1d0396cb5edbf832dd5fb5bf243e0cb25bf8a7b61e0ff632487",
+   "bytes": 131525
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground110.png",
+   "to": "Ground110.png",
+   "sha256": "b5f56da1c533ab4723ac801488041f79958328194788245fb3cb4279dbdb663f",
+   "bytes": 136064
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Ground111.png",
+   "to": "Ground111.png",
+   "sha256": "02c242b26c4b3a83e4ae8738dc0ddff3c09fb08268a0c9d35cff0de9e2a19ca1",
+   "bytes": 123880
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather026.png",
+   "to": "Leather026.png",
+   "sha256": "3889a6e441db58447c7848d5fb63d39a63697292e30bd75a3b09318d8cf1502a",
+   "bytes": 57541
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather027.png",
+   "to": "Leather027.png",
+   "sha256": "411205a320ba10af38c56e715120752ba99da58e83247e9783fb010b001ebe87",
+   "bytes": 54987
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather030.png",
+   "to": "Leather030.png",
+   "sha256": "a6458179358a7e21813cee8b14752232d563de580e6f0e3d5ae688fd3390e023",
+   "bytes": 71350
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather033A.png",
+   "to": "Leather033A.png",
+   "sha256": "8133e4cf89a4a5a550494248693ee8a244058402718ce9cccf101bd9786fd1df",
+   "bytes": 94870
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather034C.png",
+   "to": "Leather034C.png",
+   "sha256": "20a461c33b5b68e73df3ffe271d113b0aff0cf1de29a2372a16fffe006da9a8e",
+   "bytes": 92692
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather037.png",
+   "to": "Leather037.png",
+   "sha256": "a7aa3c683f6183162bd5f92d289b6f7eaa3dd7626212f38d636a66b2260192a8",
+   "bytes": 88302
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather038.png",
+   "to": "Leather038.png",
+   "sha256": "393b95195ba23eee6ff62db5896feaf35f5dacec22d92ecb59b5d48df86f596e",
+   "bytes": 77037
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Leather039.png",
+   "to": "Leather039.png",
+   "sha256": "75274cd93fc2e2d70c6ae9d7e25669787139d877eee1a019f93998351f115ae9",
+   "bytes": 75043
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal034.png",
+   "to": "Metal034.png",
+   "sha256": "fbc311a8b01c1013ea3ee2ed8081c25b84c776f9dfa20bd1bea69cc0240649ba",
+   "bytes": 80709
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal041A.png",
+   "to": "Metal041A.png",
+   "sha256": "88749e8f7c16cafa19a652631d08cf1b33a3f6a163952b73cd1fa0b3b34683d3",
+   "bytes": 75114
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal041B.png",
+   "to": "Metal041B.png",
+   "sha256": "05a590d9b8d408c9b230a527af65d473a445da37f0a7c6b0c6bdd0ba09efae76",
+   "bytes": 107181
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048A.png",
+   "to": "Metal048A.png",
+   "sha256": "b4495e3e42ad0a3f00cf0671c5d8472c1c220519e6ddf6ad485c9a4a7f783eb6",
+   "bytes": 65101
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048B.png",
+   "to": "Metal048B.png",
+   "sha256": "ba22b95b46bc5d42edf95fc9b93b5f33528caacd15fd907e650f375e85c46f91",
+   "bytes": 74162
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal048C.png",
+   "to": "Metal048C.png",
+   "sha256": "48b9ad25cbf27fbb782fe1adcff1f286d5c4fea890009f84a6a1c19cc1ef5a83",
+   "bytes": 86194
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal052C.png",
+   "to": "Metal052C.png",
+   "sha256": "84d0dd432847dd38200e1132df1904a923010f2532d0812a6b425b71b4ada341",
+   "bytes": 82339
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal053B.png",
+   "to": "Metal053B.png",
+   "sha256": "a2c4d8c3488220af5f744cb3274182efce3c9ea3e175c2474c5658a243c89174",
+   "bytes": 99612
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal053C.png",
+   "to": "Metal053C.png",
+   "sha256": "b9ebc65220e14faf9eb4861c5b0c7ad3547ec034610e82b60695a4fd922d1c7d",
+   "bytes": 122586
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal055A.png",
+   "to": "Metal055A.png",
+   "sha256": "398b0bbb99a4c2e52c61d5ae787294dea21cfc0d820bf0dbe81f3ae87d5d90f9",
+   "bytes": 76032
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Moss002.png",
+   "to": "Moss002.png",
+   "sha256": "d48993ee64964472e8c27e950cb36b0e9450e158a7fffe1d7c00fed22c782c3c",
+   "bytes": 96793
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Pathway004.png",
+   "to": "Pathway004.png",
+   "sha256": "cebfa09b3f319dbd9c573251c7264a30db54f88730b84a5d99e5e5d7575133e1",
+   "bytes": 120721
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/PavingStones138.png",
+   "to": "PavingStones138.png",
+   "sha256": "485c122a52d1a26f20e1f262759ca90a703c0c4117ef957f8bda77773eafd092",
+   "bytes": 122806
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/PavingStones139.png",
+   "to": "PavingStones139.png",
+   "sha256": "962e96a727d57f121ee5d2f5e0357bb4675fe7690d09d63ecb02505c4e8779ef",
+   "bytes": 136405
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks023A.png",
+   "to": "Planks023A.png",
+   "sha256": "ce8f8ab3313139edccb79336ad54a444a5d8850242ac952aee9bc92f5eb3bb41",
+   "bytes": 84114
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks037A.png",
+   "to": "Planks037A.png",
+   "sha256": "2b636c508e6efa77b41ba9221c2def0bfb33f77050b8840dab4bcfb5971f6bb3",
+   "bytes": 89561
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks039.png",
+   "to": "Planks039.png",
+   "sha256": "919474a8d51e28c429e7190db60e864febf7b6a1a6f4c9881dc467e0672ffdd5",
+   "bytes": 105819
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Planks040.png",
+   "to": "Planks040.png",
+   "sha256": "9016cb25c84eec3d8abdf95e5c299626f9f4289fba81ae8d62b6bad32f4316ab",
+   "bytes": 95884
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock020.png",
+   "to": "Rock020.png",
+   "sha256": "bdbbf7dbf92a99ebb9733441961323ab56c3f32fc1d371d7b19bc620bd0fa065",
+   "bytes": 98262
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock030.png",
+   "to": "Rock030.png",
+   "sha256": "3f2eaf1a2559ae2fe1f4c230423596cee0b79153618777eade9812370e86f5c3",
+   "bytes": 117596
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock035.png",
+   "to": "Rock035.png",
+   "sha256": "69086757611c0138a17b83a688ead0df17c1e243cdf80fe85483844ab6db2703",
+   "bytes": 101525
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock051.png",
+   "to": "Rock051.png",
+   "sha256": "9a62c171c479c961843b05c39c49d24d56e401598da6fec9be2f21637933344e",
+   "bytes": 125145
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock058.png",
+   "to": "Rock058.png",
+   "sha256": "100982fbf0b1a4cdcc2a8d173bd76c57aafa2fe23fbbfba55ed45c0b802a37e0",
+   "bytes": 99548
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock059.png",
+   "to": "Rock059.png",
+   "sha256": "4156bf34f56a5c06da3b6bb6b8be9c2c34f05ee51fe7ea0da3ffaf56be2e9aa7",
+   "bytes": 100355
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock060.png",
+   "to": "Rock060.png",
+   "sha256": "f6aae842e0bca4196839c11a84da4772911f2e80920bcc65a8f19161e5c48d58",
+   "bytes": 99146
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock061.png",
+   "to": "Rock061.png",
+   "sha256": "722a40968924e5ba8a518f888ae43bbb072f1ff2ceb5242501805ad98f94614a",
+   "bytes": 93368
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock062.png",
+   "to": "Rock062.png",
+   "sha256": "97e0d213e37456d06e0143d19a543e3eaf05d4c1b61f3d1c3cb844bf80e63321",
+   "bytes": 101526
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock063.png",
+   "to": "Rock063.png",
+   "sha256": "8cc0fcabd917870f54351977a2e0f44d4c978499d47f1d8faefd3033c8fe3a4c",
+   "bytes": 121445
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Rock064.png",
+   "to": "Rock064.png",
+   "sha256": "99d7c538aac221cbfcfae00e8539471d6d3d62d7ba65873fa0504ea5a16bbf4c",
+   "bytes": 116462
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles011A.png",
+   "to": "RoofingTiles011A.png",
+   "sha256": "5e9c5009204b9cef5aeea0244026e553c61ff41135c366a10707695497a98501",
+   "bytes": 84818
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles012A.png",
+   "to": "RoofingTiles012A.png",
+   "sha256": "3e6a9d9ae1ed3f503e607ce96b8b17ae96f4b874465c4a54e8e197ad3ebf303d",
+   "bytes": 90097
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles013A.png",
+   "to": "RoofingTiles013A.png",
+   "sha256": "952c9b9b2719082d541dc43133235fa4760641d6680b858b4a429dec3b00e5f7",
+   "bytes": 77813
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles014A.png",
+   "to": "RoofingTiles014A.png",
+   "sha256": "bef22b30fb1429626fa1214400e06845036456441232c26198042e587908b630",
+   "bytes": 88514
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles014B.png",
+   "to": "RoofingTiles014B.png",
+   "sha256": "584ad9e8c1268c0f19abda8c2de23adc44980d943ad99ba30697cac45e563308",
+   "bytes": 100070
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/RoofingTiles015A.png",
+   "to": "RoofingTiles015A.png",
+   "sha256": "5df4171aecc9c96199a1b4b41e47d32d2c070f9a1ae1a39a07fdc1bbdec3d572",
+   "bytes": 80729
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/ScatteredLeaves009.png",
+   "to": "ScatteredLeaves009.png",
+   "sha256": "38c3a743873e8b1cd80291c80b12c2c5b8869f670fea23f0521eff9f3de97a9d",
+   "bytes": 142026
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow010A.png",
+   "to": "Snow010A.png",
+   "sha256": "1d623801472b444287320ecad0690cd060af1b69bb80101c905a337f8e94a871",
+   "bytes": 67901
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow012.png",
+   "to": "Snow012.png",
+   "sha256": "296896ca9fa326c90dfbd1fb2bdc49c0178aa9d42f115c42e00c9b50999752c2",
+   "bytes": 130567
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow013.png",
+   "to": "Snow013.png",
+   "sha256": "ba7bfe3e1dcf7d8d64ae2f163869b625a3400a471d43171085502885026fde38",
+   "bytes": 90000
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow014.png",
+   "to": "Snow014.png",
+   "sha256": "ea23a2ac73f4cd5494ca508a777803ab90bd4b70e3d3e2a6390a9ec1910b90e8",
+   "bytes": 79535
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Snow015.png",
+   "to": "Snow015.png",
+   "sha256": "2608d84c09818de9c5824a51a1789b578cc9eebc90d3a9e28307e1946b7eda88",
+   "bytes": 144147
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Tiles143.png",
+   "to": "Tiles143.png",
+   "sha256": "8f9a044e4332fd917847622674cc3c20af1903dea7b18d3ad6124a5c3b4e58e0",
+   "bytes": 88761
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor039.png",
+   "to": "WoodFloor039.png",
+   "sha256": "6ef3c8e7bd8866b26f80ce62b1b7df77a1ca705e45735e57c533594befc5b3b7",
+   "bytes": 71297
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor040.png",
+   "to": "WoodFloor040.png",
+   "sha256": "dc5d72cf46ab56f21f1795d1bc806237fd532ead05092da4a928d34d6542d1cb",
+   "bytes": 82266
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor041.png",
+   "to": "WoodFloor041.png",
+   "sha256": "17781dd5f51415c4687f04cc3d3dc871f5ab162a436318380b217fd9835bf025",
+   "bytes": 89807
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor043.png",
+   "to": "WoodFloor043.png",
+   "sha256": "8c2a6d08c38b0db28549288f80d315d40a404f8b9681005de1278c82c486bde9",
+   "bytes": 87340
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor062.png",
+   "to": "WoodFloor062.png",
+   "sha256": "3f7cfab5fd02d4cd1b98465ba2608dc34e802b93c5cd9feda370fc270643fcf3",
+   "bytes": 75001
+  },
+  {
+   "url": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/WoodFloor064.png",
+   "to": "WoodFloor064.png",
+   "sha256": "296525bcddb124664a8a3a054d2bbf01013bfaa5008b2f595e3bb4315c7b936b",
+   "bytes": 79665
+  }
+ ],
+ "failed": []
+}
