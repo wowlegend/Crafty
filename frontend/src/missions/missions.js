@@ -100,8 +100,14 @@ export function makeMissions(deps) {
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
     stones: again.stones,
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
-    /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
-    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { if (!known(run)) continue; const m = run.mark?.(); if (m) return m; } return null; },
+    /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
+     *  Nothing else calls while they are in the middle of one. */
+    mark() {
+      const here = missionRuns()[getState().missionHere], r = here?.record?.();
+      if (r?.seen && !r.done) return here.mark?.() ?? null;
+      for (const run of [here, ...all]) { const m = run && known(run) ? run.mark?.() : null; if (m) return m; }
+      return null;
+    },
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
