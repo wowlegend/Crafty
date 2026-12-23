@@ -65,7 +65,9 @@ export function fromShip(p: Vec, out: THREE.Vector3) {
 /** Things that stand in the sea which are not ground: circles and boxes she is kept off (the dock, a wreck). */
 export interface Stand { x: number; z: number; r?: number; half?: readonly [number, number]; yaw?: number }
 let stands: readonly Stand[] = [];
-export const setStands = (list: readonly Stand[]) => { stands = list; };
+const standsOf = new Map<string, readonly Stand[]>();
+/** `whose` keeps one owner's list from taking the place of another's. */
+export const setStands = (list: readonly Stand[], whose = 'cove') => { standsOf.set(whose, list); stands = [...standsOf.values()].flat(); };
 function stoodOn(x: number, z: number) {
   for (const s of stands) {
     const dx = x - s.x, dz = z - s.z;

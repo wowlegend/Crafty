@@ -48,11 +48,18 @@ function aim(camera: THREE.PerspectiveCamera) {
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
     if (a < off) { off = a; best = e.position; }
   }
+  let led: Target | null = null;
   for (const t of targets) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
     if (d > FAR_M + 19) continue;
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
-    if (a < off) { off = a; best = t; }
+    if (a < off) { off = a; led = t; }
+  }
+  if (led) {
+    // One that sails is led: the ball comes down where it will be.
+    const t = Math.hypot(led.x - h.x, led.z - h.z) / BALL_MPS;
+    gun.mark.set(led.x + (led.vx ?? 0) * t, led.y, led.z + (led.vz ?? 0) * t);
+    return;
   }
   if (best) { gun.mark.set(best.x, best.y, best.z); return; }
   // Down the line until it meets the land or the sea.
@@ -65,9 +72,12 @@ function aim(camera: THREE.PerspectiveCamera) {
   const x = _q.x + _f.x * d, z = _q.z + _f.z * d;
   gun.mark.set(x, Math.max(SEA_LEVEL, surfaceBlockAt(x, z).groundY as number), z);
 }
-/** Things a ball may be wanted for that are no mob: barrels, a barred cave. Whoever owns them keeps the list. */
-let targets: readonly Vec[] = [];
-export const setTargets = (list: readonly Vec[]) => { targets = list; };
+/** A thing a ball may be wanted for that is no mob: barrels, a lamp in a cave, a ship. `vx` and `vz` when it sails, and `meets`
+ *  whether a ball at a place has struck it, where it is not ground. */
+export interface Target extends Vec { vx?: number; vz?: number; meets?(p: Vec): boolean }
+let targets: readonly Target[] = [];
+/** Whoever owns them keeps the list, and may move what is in it. */
+export const setTargets = (list: readonly Target[]) => { targets = list; };
 
 export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boolean) {
   rest = Math.max(0, rest - dt);
@@ -95,7 +105,7 @@ function struck(p: Vec) {
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (e.health > 0 && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
-  return false;
+  return targets.some((t) => t.meets?.(p));
 }
 function land(b: Ball, water: boolean) {
   b.on = false;

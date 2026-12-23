@@ -8,7 +8,8 @@ const EARNED = {
   sunstone: (m) => m.mirror?.done === true,
   glider: (m) => m.mirror?.done === true,
   hook: (m) => m.tower?.done === true,
+  map: (m) => m.maps?.met === true,
 };
 
-/** Whether the player of this world has won `name`: toll, mirror, sunstone, glider or hook. */
+/** Whether the player of this world has won `name`: toll, mirror, sunstone, glider, hook or map (the pirate's, to look at). */
 export const hasPower = (name, state = useGameStore.getState()) => !!EARNED[name]?.(state.missions ?? {});

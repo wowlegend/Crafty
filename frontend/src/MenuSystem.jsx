@@ -18,7 +18,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel, PupNamePanel,
+  FieldGuidePanel, PupNamePanel, SeaMapPanel,
 } from './ui/panels/lazyPanels.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
@@ -182,6 +182,16 @@ export function MenuSystem({
             <PupNamePanel
               onClose={() => {
                 gameState.setShowPupName(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showSeaMap && (
+          <Suspense key="SeaMapPanel" fallback={null}>
+            <SeaMapPanel
+              onClose={() => {
+                gameState.setShowSeaMap(false);
                 leavePanel();
               }}
             />
