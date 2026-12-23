@@ -1,4 +1,4 @@
-// owl.ts: what the stone owl knows, pure. By day it sleeps. From dusk its eyes open and a beam of gold falls from them on
+// owl.ts: what the stone owl knows. By day it sleeps. From dusk its eyes open and a beam of gold falls from them on
 // something small in the grass: a golden mouse. Come near and it runs, and the owl's eyes go with it; the third time it
 // goes to ground before the owl, and what it kept comes up. Where it hides is worked out from the world's seed and the
 // owl's place, so every friend sees one mouse.
@@ -7,22 +7,17 @@ import { chunkTrees } from '../../world/farTrees.ts';
 import { siteHash } from '../../world/landmarkDesigns.ts';
 import type { Flat } from '../../types/place.ts';
 import type { Statue } from './statues.ts';
+import { fromStatue, type Kind, type Shared } from './kind.ts';
+import { anyPlayerWithin, me } from '../../net/players.ts';
 
-/** How often the mouse runs before it goes home. The record is how often it has: at HOME the chest is up, and from OPEN on
- *  it has been opened, for a rune (OPEN) or for coins (OPEN + 1). */
-export const CHASES = 3, HOME = CHASES, OPEN = 4;
+/** How often the mouse runs before it is home, which is what the record counts: at HOME the chest is up. */
+export const HOME = 3;
 /** How near a player sends it running, how fast it goes (metres a second), and how long the chest takes to come up, ms. */
 export const STARTLE_M = 3.4, RUN_MPS = 8.5, RISE_MS = 1500;
 /** The owl's eyes, the top of its head, and where the mouse goes to ground, in the owl's own frame: metres right, up, front. */
 export const EYES = Object.freeze({ apart: 0.43, up: 6.95, z: -3.64 });
 export const PERCH = Object.freeze({ up: 7.42, z: -4.42 });
 export const BURROW = Object.freeze({ x: 0, z: 6.5 });
-
-/** A place in the owl's frame, in the world. */
-export function fromOwl({ x, z, yaw }: Statue, at: Flat): Flat {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  return { x: x + at.x * c + at.z * s, z: z - at.x * s + at.z * c };
-}
 
 // To either side by turns, each a little further out.
 const HIDES = [[0.95, 12], [-0.62, 16], [0.3, 20]] as const;
@@ -41,10 +36,10 @@ export function hidesOf(owl: Statue): Flat[] {
   return HIDES.map(([turn, far], i) => {
     const way = (turn + (siteHash(cx, cz, 72 + i) - 0.5) * 0.3) * side;
     for (const less of NEARER) for (const more of AWRY) {
-      const p = fromOwl(owl, { x: Math.sin(way + more) * (far + less), z: Math.cos(way + more) * (far + less) });
+      const p = fromStatue(owl, { x: Math.sin(way + more) * (far + less), z: Math.cos(way + more) * (far + less) });
       if (good(p)) return p;
     }
-    return fromOwl(owl, { x: side * (i % 2 ? -5 : 5), z: 5 }); // the owl's own level ground
+    return fromStatue(owl, { x: side * (i % 2 ? -5 : 5), z: 5 }); // the owl's own level ground
   });
 }
 
@@ -58,5 +53,48 @@ export function mouseAt(hides: readonly Flat[], burrow: Flat, n: number, ms: num
   return { x: from.x + (to.x - from.x) * e - (to.z - from.z) * bend, z: from.z + (to.z - from.z) * e + (to.x - from.x) * bend, k, sat: ms - takes };
 }
 
-/** A saved count, made safe. */
-export const foundOf = (raw: unknown): number => (Number.isInteger(raw) && (raw as number) >= 0 ? Math.min(raw as number, OPEN + 1) : 0);
+/** How near it is seen to wake, and to be asleep; the chest's reach; how long the mouse sits before it can be startled again. */
+const AWAKE_M = 60, ASLEEP_M = 15, OPEN_M = 2.6, CATCH_BREATH_MS = 600;
+
+export interface Owl { hides: Flat[]; burrow: Flat }
+export function makeOwl({ found, since, move, ask, last, away, say, sound, once, night }: Shared) {
+  const known = new Map<string, Owl>();
+  const of = (s: Statue): Owl => {
+    const key = `${s.key} ${s.x} ${s.y}`;
+    let o = known.get(key);
+    if (!o) known.set(key, o = { hides: hidesOf(s), burrow: fromStatue(s, BURROW) });
+    return o;
+  };
+  const mouse = (s: Statue) => { const { hides, burrow } = of(s); return mouseAt(hides, burrow, Math.min(found(s.key), HOME), since(s.key)); };
+  const call = (s: Statue, rate = 1, reach = 90) => sound('owlCall', { x: s.x, y: s.y + EYES.up, z: s.z }, rate, reach);
+  /** Whether its chest is up, shut and in reach of the player. */
+  const chest = (s: Statue) => found(s.key) === HOME && since(s.key) > RISE_MS && away(me(), of(s).burrow) < OPEN_M;
+  const run: Kind = {
+    kind: 'owl',
+    prize: { rune: 'secret.owl.rune', coins: 'secret.owl.coins' },
+    tick(s, d) {
+      const n = found(s.key), up = night();
+      if (n >= HOME || (up ? n > 0 || d > AWAKE_M : d > ASLEEP_M) || !once(`${s.key} ${up}`)) return;
+      say(up ? 'secret.owl.awake' : 'secret.owl.asleep');
+      if (up) call(s);
+    },
+    lead(s) {
+      const n = found(s.key);
+      if (n >= HOME || !night()) return;
+      const at = mouse(s);
+      if (at.sat > CATCH_BREATH_MS && anyPlayerWithin(at.x, at.z, STARTLE_M)) move(s.key, n + 1);
+    },
+    changed(s, n, here) {
+      if (!here || n > HOME) return;
+      const { hides, burrow } = of(s), at = hides[n - 1];
+      sound('mouseRun', { x: at.x, y: s.y + 0.5, z: at.z });
+      call(s, 0.94 + 0.05 * n, 70);
+      if (n === 1) say('secret.owl.ran');
+      if (n === HOME) { say('secret.owl.home'); sound('gateOpen', { ...burrow, y: s.y }, 1.5); }
+    },
+    asked: (s, n, by) => (n === HOME && away(by, of(s).burrow) < OPEN_M + 5 ? last('owl') : null),
+    use: (s) => chest(s) && ask(s),
+    offer: (s) => (chest(s) ? 'act.chest' : null),
+  };
+  return { ...run, of, mouse };
+}

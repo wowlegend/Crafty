@@ -24,4 +24,25 @@ export const VOICES = {
       return k < 1 ? (Math.sin(p) + 0.25 * Math.sin(1.5 * p)) * Math.sin(Math.PI * k) * 0.42 : 0;
     });
   },
+  // A head of stone, talking: grit dragged through a throat as wide as a well, in five slow words.
+  stoneVoice: (ctx) => {
+    const throat = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0, mouth = 0;
+    return synth(ctx, 2.3, (t, k) => {
+      const word = Math.max(0, Math.sin(Math.PI * ((t * 2.15) % 1))) ** 0.7 * Math.sin(Math.PI * Math.min(1, k * 1.02)) ** 0.4, i = Math.floor(t * 2.15);
+      const p = throat(58 + 7 * Math.sin(i * 2.4) - 8 * k), buzz = ((p / TAU) % 1) * 2 - 1;
+      low += (buzz + noise() * 0.5 - low) * (0.05 + 0.05 * Math.sin(i * 1.7 + 1) * word);
+      mouth += (low - mouth) * 0.2;
+      return (mouth * 2.2 + 0.35 * Math.sin(p)) * word * 0.8;
+    });
+  },
+  stoneLaugh: (ctx) => {
+    const throat = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0;
+    return synth(ctx, 2.2, (t, k) => {
+      const beat = (t * 4.4) % 1, ha = Math.exp(-beat * 3.2) * Math.min(1, beat * 18) * (1 - k * 0.55), p = throat(92 - 26 * k + 22 * (1 - beat));
+      low += (((p / TAU) % 1) * 2 - 1 + noise() * 0.7 * Math.exp(-beat * 6) - low) * 0.11;
+      return (low * 1.9 + 0.3 * Math.sin(p)) * ha * Math.min(1, (1 - k) * 6);
+    });
+  },
 } satisfies Voices;

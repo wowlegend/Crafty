@@ -121,6 +121,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     use: () => all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
+    cast: secrets.cast,
     mend, ring, secrets,
     stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
     catches: () => all.some((run) => run.catches?.()),

@@ -162,6 +162,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   ring: HomeRing;
   /** What the statues between the missions hold. */
   secrets: Secrets;
+  /** This player cast a spell of `el` from `at` along `dir`. */
+  cast: Secrets['cast'];
   /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
   stepsAt(x: number, z: number): number | null;
   mark(): CompassMark | null;
