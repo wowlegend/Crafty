@@ -8,7 +8,8 @@ import type { Point } from '../types/place.ts';
 /** Another player takes a chasing mob over at this share of the distance to the one it chases. */
 export const TURN_AT = 0.6;
 
-export interface Prey extends Point { id: number }
+/** `vx`, `vz`: how it moves, metres a second. */
+export interface Prey extends Point { id: number; vx?: number; vz?: number }
 
 /** `players` holds at least one. */
 export function pickPrey<P extends Prey>(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly P[]): P {

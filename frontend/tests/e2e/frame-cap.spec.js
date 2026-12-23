@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { TITLE_FPS } from '../../src/render/canvasPace.js';
+import { TITLE_FPS, TITLE_IDLE_FPS } from '../../src/render/canvasPace.js';
 
 // HOW OFTEN THE GAME DRAWS, IN THE RUNNING CANVAS: the cap a player picks binds and lets go, the title paces the canvas it
 // covers, a panel and an unfocused window pace it down, and the tier governor judges none of those as a slow machine.
@@ -200,7 +200,8 @@ test('behind the title the canvas is paced by its pacer and the governor is off;
 
   const title = await pace();
   expect(title.title, `SETUP: the title screen is not up at boot: ${JSON.stringify(title)}`).toBe(true);
-  expect([title.loop, title.fps], `the covered canvas drew at ${title.fps} (${title.loop}) behind the title: ${JSON.stringify(title)}`).toEqual(['demand', TITLE_FPS]);
+  const paced = (p) => p.loop === 'demand' && [TITLE_FPS, TITLE_IDLE_FPS].includes(p.fps); // the slower once nobody touches it
+  expect(paced(title), `the covered canvas drew at ${title.fps} (${title.loop}) behind the title: ${JSON.stringify(title)}`).toBe(true);
 
   // The governor case: `med` on the title (set, not inherited from selectTier: `low` is a tier a decline could not move),
   // then a long draw.
@@ -220,7 +221,7 @@ test('behind the title the canvas is paced by its pacer and the governor is off;
   await page.evaluate(() => window.useGameStore.getState().setFrameCap(0)); // Unlimited: the title still paces it
   await page.waitForTimeout(300);
   const titleFree = await pace();
-  expect([titleFree.loop, titleFree.fps], `Unlimited drew the covered canvas at the display rate: ${JSON.stringify(titleFree)}`).toEqual(['demand', TITLE_FPS]);
+  expect(paced(titleFree), `Unlimited drew the covered canvas at the display rate: ${JSON.stringify(titleFree)}`).toBe(true);
   await page.evaluate(() => window.useGameStore.getState().setFrameCap(60));
 
   await startPlayActive(page);

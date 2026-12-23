@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 
 // THE GRAPHICS LOST BEHIND THE TITLE. A phone short of memory drops them, and the title stood on a black canvas under
-// "Graphics were reset by the system" with a second button over its own. Now the painting stands in, the page reloads by
+// "Graphics were reset by the system" with a second button over its own. The page reloads by
 // itself once if the browser has not brought them back, and Start is a way back too.
 const reload = vi.fn();
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
@@ -12,7 +12,6 @@ import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { TitleScreen } from '../../src/ui/title/TitleScreen.jsx';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
 
-const paint = () => Number(document.querySelector('.title-paint').style.opacity);
 const mount = (onPlay = () => {}) => render(<MotionProvider><TitleScreen onPlay={onPlay} onOpen={() => {}} /><ContextLossPanel /></MotionProvider>);
 
 beforeEach(() => {
@@ -24,12 +23,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ isWebGLContextLost: false, titleCovering: false }); });
 
 describe('graphics lost behind the title', () => {
-  it('the painting comes back, no panel covers the title, and the page reloads by itself once a tab', () => {
+  it('no panel covers the title, and the page reloads by itself once a tab', () => {
     mount();
-    act(() => vi.advanceTimersByTime(1000));
-    expect(paint(), 'SETUP: the painting still covers a built world').toBe(0);
     act(() => useGameStore.setState({ isWebGLContextLost: true }));
-    expect(paint()).toBe(1);
     expect(screen.queryByTestId('context-loss-panel')).toBeNull();
     act(() => vi.advanceTimersByTime(5000));
     expect(reload).toHaveBeenCalledTimes(1);
@@ -46,7 +42,6 @@ describe('graphics lost behind the title', () => {
     act(() => useGameStore.setState({ isWebGLContextLost: false }));
     act(() => vi.advanceTimersByTime(20000));
     expect(reload).not.toHaveBeenCalled();
-    expect(paint()).toBe(0);
   });
 
   it('Start while they are lost brings them back instead of starting a black game', () => {
