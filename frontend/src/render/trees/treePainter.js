@@ -3,17 +3,19 @@
 // lambert, a leaf cut out of the first painted layer, no wind and no cross-fade.
 import * as THREE from 'three';
 import { treeGeometry, setCapacity, leafTexture, INSTANCE_FLOATS } from './treeGeometry.js';
-import { LAYER_SIZE } from './leafLayers.js';
 
 let makeNodeMaterials = null;
-/** `make(texture)` answers { body, shadow }: render/webgpuRenderer.js installs it. */
+/** `make({ detail, relief })` answers { body, shadow }: render/webgpuRenderer.js installs it. */
 export function setTreeMaterials(make) { makeNodeMaterials = make; }
 
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
 
-export function treePainter(levels, webgpu) {
-  return webgpu && makeNodeMaterials ? nodePainter(leafTexture(levels)) : plainPainter(levels);
+export function treePainter(layers, webgpu, tier = 'high') {
+  if (!webgpu || !makeNodeMaterials) return plainPainter(layers.detail);
+  // The finest mip is three quarters of the memory: only the high tier holds it.
+  const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
+  return nodePainter({ detail: leafTexture(layers.detail.slice(from)), relief: leafTexture(layers.relief.slice(from)) });
 }
 
 function nodePainter(layers) {
@@ -42,14 +44,14 @@ function nodePainter(layers) {
       trees.needsUpdate = true;
       g.instanceCount = d.count;
     },
-    dispose() { layers.dispose(); body.dispose(); shadow.dispose(); },
+    dispose() { layers.detail.dispose(); layers.relief.dispose(); body.dispose(); shadow.dispose(); },
   };
 }
 
 function plainPainter(levels) {
-  const px = levels[0].data.slice(0, LAYER_SIZE * LAYER_SIZE * 4);
+  const { width: size } = levels[0], px = levels[0].data.slice(0, size * size * 4);
   for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255;
-  const map = new THREE.DataTexture(px, LAYER_SIZE, LAYER_SIZE);
+  const map = new THREE.DataTexture(px, size, size);
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = true;
