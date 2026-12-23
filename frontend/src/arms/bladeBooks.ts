@@ -15,7 +15,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
 import { bossCombat } from '../game/bossCombat.ts';
 import type { Great } from '../fight/dragonFoe.ts';
-import { bladeMeets, bladeOnDragon, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
+import { callAxe } from './armsWorld.ts';
+import { bladeMeets, bladeOnDragon, bladeRuns, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
 
 /** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
 const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
@@ -61,11 +62,13 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
       if (s.heavy?.kind === 'flurry') s.dealt *= s.heavy.blows;
-      const landing = bladeSwings(s, { camera, body: body.current, wallAt });
+      const { yaw } = playerFight.me, landing = bladeSwings(s, { camera, body: body.current, wallAt, way: { x: Math.sin(yaw), z: Math.cos(yaw) } });
       open = landing !== 'taken';
       met = landing === 'met';
       return !open;
     },
+    takes: callAxe,
+    runs: (move, at, way) => bladeRuns(strikeOf(move), at, way),
     over() {
       if (open) GameMethods.powers?.done(met);
       open = false;
