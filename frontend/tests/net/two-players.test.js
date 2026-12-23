@@ -504,22 +504,29 @@ describe('each sees the other', () => {
     Object.assign(w.wire, { delay: 80, loss: 0.15 });
     for (const me of w.both) {
       const seen = () => me.other.friends()[0];
-      let x = 0, worst = 0, last = null, jump = 0;
+      let x = 0, last = null;
+      const behind = [], jumps = [];
       await w.seconds(6, () => {
         me.go({ x: (x += 0.15), z: me === w.host ? 0 : 4 });
-        if (x > 5) { worst = Math.max(worst, Math.abs(seen().x - x)); jump = Math.max(jump, Math.abs(seen().x - last)); }
+        if (x > 5) { behind.push(Math.abs(seen().x - x)); jumps.push(Math.abs(seen().x - last)); }
         last = seen().x;
       });
-      expect(worst, `${me.name} is seen this far behind, metres`).toBeLessThan(2.2);
-      expect(jump, `${me.name} is seen to jump, metres`).toBeLessThan(1.2);
+      // Three packets in a row are lost once in a few hundred at this loss, and what one such run does is luck: it may show
+      // for a moment, and the rest of the walk is what is promised.
+      const most = (list) => list.sort((a, b) => a - b)[Math.floor(list.length * 0.97)];
+      expect(most(behind), `${me.name} is seen this far behind, metres`).toBeLessThan(2);
+      expect(most(jumps), `${me.name} is seen to jump, metres`).toBeLessThan(0.6);
+      expect(behind.at(-1), `${me.name} is lost for a moment, metres`).toBeLessThan(4);
       await w.seconds(0.6);
       expect(seen().x).toBeCloseTo(x, 1);
     }
   });
 
   it('less often on a page that falls behind, which more would only put further behind', async () => {
+    const line = () => w.host.game.session.currentPlay().link(w.friend.at().id);
+    expect(await w.until(() => line().rtt < 100, 30), 'SETUP: the line did not get quick again').toBe(true);
     const told = async () => {
-      const link = w.host.game.session.currentPlay().link(w.friend.at().id), send = link.sendFast;
+      const link = line(), send = link.sendFast;
       let n = 0;
       link.sendFast = (b) => { n += 1; send(b); };
       await w.seconds(2);
@@ -703,6 +710,17 @@ describe('one crowd of monsters', () => {
     expect(Math.abs(friend.mob(id).waveAt + ahead() - here.waveAt)).toBeLessThan(250);
   });
 
+  it('one the other\'s browser runs is slowed by a creature or a spell of yours that does not hurt it', async () => {
+    const { host, friend } = w;
+    const id = host.spawn('zombie', 10, 0);
+    await w.seconds(1);
+    Object.assign(friend.mob(id), { spellSlowMult: 0.6, spellSlowUntil: friend.page.window.performance.now() + 2000 });
+    await w.seconds(0.4);
+    expect(host.mob(id).spellSlowMult).toBe(0.6);
+    expect(host.mob(id).spellSlowUntil - host.page.window.performance.now()).toBeGreaterThan(1200);
+    expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
@@ -741,7 +759,7 @@ describe('what the leader\'s world does, the friend\'s does', () => {
 
   it('the dragon: its place, its health and what it winds up', async () => {
     const { host, friend } = w;
-    const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.js'), await friend.page.load('/src/net/dragonFeed.ts')];
+    const [{ bossCombat, resetBossCombat }, { dragonFeed }] = [await host.page.load('/src/game/bossCombat.ts'), await friend.page.load('/src/net/dragonFeed.ts')];
     host.store.setState({ bossActive: true, bossHealth: 420 });
     Object.assign(bossCombat, { active: true, health: 420, yaw: 1.2, staggerUntil: host.game.clock.worldNow() + 900 });
     Object.assign(bossCombat.position, { x: 12.5, y: 33.25, z: -4 });
@@ -815,7 +833,7 @@ async function stopped(w, p) {
   const goes = {
     time: p.game.clock.worldNow() - before.world > 6000,
     day: p.S().gameTime - before.day > 4,
-    monster: !!now && Math.hypot(now.position.x - 20, now.position.z - 20) < 2,
+    monster: !!now && Math.hypot(now.position.x - 20, now.position.z - 20) < 5, // it waits its turn a few steps off (game/mobBrain.ts)
     blows: p.S().playerHealth < p.S().maxHealth,
   };
   p.store.setState({ isPlayerInvincible: () => true });

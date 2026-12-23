@@ -13,6 +13,8 @@ import { questTitle, questDescription, questTitleVar } from './game/questText.js
 import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
+import { FIRST_CHEST } from './world/hubLayout.js';
+import { outpostDistance } from './world/homeAnchor.js';
 import { nearestLandmark } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
 import { getItemRarity } from './data/items.js';
@@ -21,7 +23,7 @@ import { questRewards } from './game/questRewards.js';
 import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
-import { toNotification, admits, TOAST_MS } from './ui/notifications.js';
+import { toNotification, admits, hushed, waits, WAIT_MS, TOAST_MS } from './ui/notifications.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -96,6 +98,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
+/** @type {readonly import('./game/feats.ts').Mark[]} */
 const MILESTONES = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },
@@ -260,8 +263,12 @@ export const useQuestSystem = () => {
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
+    const waiting = useRef([]); // what a new player's first fight held back
     const addNotification = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
+        const { coach } = useGameStore.getState();
+        if (hushed(n, coach)) return;
+        if (waits(n, coach)) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
@@ -271,6 +278,12 @@ export const useQuestSystem = () => {
             setNotifications(prev => prev.filter(x => x.id !== id));
         }, TOAST_MS);
     }, []);
+    const coached = useGameStore((s) => !!s.coach || s.showCrates);
+    useEffect(() => {
+        if (coached) return undefined;
+        const id = setInterval(() => { const next = waiting.current.shift(); if (next) addNotification(...next); else clearInterval(id); }, WAIT_MS);
+        return () => clearInterval(id);
+    }, [coached, addNotification]);
 
     // Check and unlock achievements.
     //
@@ -562,6 +575,7 @@ export const useTreasureChests = () => {
             const dist = 20 + CHEST_PLACE() * 40;
             const x = playerPos.x + Math.cos(angle) * dist;
             const z = playerPos.z + Math.sin(angle) * dist;
+            if (outpostDistance(x, z) < 2.5) return; // none in a house or on the square: the next comes in its turn
 
             // Get ground height securely
             let y = 15;
@@ -596,8 +610,9 @@ export const useTreasureChests = () => {
         const playerPos = useGameStore.getState().playerPosition;
         if (playerPos && chests.length === 0) {
             const angle = CHEST_PLACE() * Math.PI * 2;
-            const x = playerPos.x + Math.cos(angle) * 15;
-            const z = playerPos.z + Math.sin(angle) * 15;
+            const home = Math.hypot(playerPos.x, playerPos.z) < 25; // in the village it lies by the road, not in a wall
+            const x = home ? FIRST_CHEST.x : playerPos.x + Math.cos(angle) * 15;
+            const z = home ? FIRST_CHEST.z : playerPos.z + Math.sin(angle) * 15;
 
             let y = 15;
             let resolved = false;

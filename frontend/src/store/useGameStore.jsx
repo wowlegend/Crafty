@@ -31,6 +31,7 @@ import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
+import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
@@ -94,6 +95,7 @@ const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
+/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
   if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
@@ -289,6 +291,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
+    getGroundRev: null,
+    setGetGroundRev: (fn) => set({ getGroundRev: fn }),
 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
@@ -665,7 +669,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnMob: null, // systems/SpawnerSystem.jsx
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
-    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
@@ -693,6 +697,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    coach: null, // the first fight's line (night/firstFight.ts)
     missionShot: null, // a filmed moment (missions/shot.ts)
     havens: [], // the places the missions have mended (missions/mend/mend.ts)
     callStone: null, journey: null,
@@ -922,6 +927,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -1273,7 +1279,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
@@ -1505,7 +1513,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
+                missionCard: null, missionShot: null, coach: null, riftPowers: null, riftChoosing: false,
                 callStone: null, journey: null,
                 dragonCalled: boss.called === true,
                 chests,

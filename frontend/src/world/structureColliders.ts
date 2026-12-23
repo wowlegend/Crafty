@@ -1,0 +1,61 @@
+// structureColliders.js: what makes a landmark or a house of the village solid.
+//
+// They are drawn models, not terrain. These colliders are the player's (and the hook's, an arrow's, a sound's): they
+// stand in their own Rapier group, and a query that asks about the GROUND passes LAND_ONLY and does not see them. So
+// rain, loot, chests, spawns and a mob's footing keep to the land under a building, and the pick and the block in hand
+// reach past it. render/LandmarkModels.jsx and render/HubModels.jsx stand them up beside the models they draw.
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { BufferGeometry, Quaternion } from 'three';
+import type { Point, Triple } from '../types/place.ts';
+
+const STRUCTURE_BIT = 0x8000;
+const ALL = 0xffff;
+/** Collision groups, Rapier's packing: membership in the high half, what it meets in the low. */
+export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
+export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
+
+const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
+
+/** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number) {
+  const p = geometry.getAttribute('position');
+  const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
+  return world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
+    .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
+}
+
+/** A wall as a box (render/villageGeometry.js villageWalls): its middle, how it is turned and its half sizes. */
+export interface Wall { p: Point; q: Quaternion; half: Triple }
+export function wallCollider(world: RAPIER.World, rapier: typeof RAPIER, w: Wall) {
+  return world.createCollider(rapier.ColliderDesc.cuboid(...w.half).setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q).setCollisionGroups(STRUCTURE_GROUPS));
+}
+
+const BODY_M = 0.5;
+/** Whether a body at `p` stands in the wall `w`: a save, or a friend's call, can stand a player there, and it closes once
+ *  they are out. */
+export function inWall(w: Wall, p: Point) {
+  const c = 1 - 2 * w.q.y * w.q.y, s = 2 * w.q.y * w.q.w; // walls turn about the vertical alone
+  const dx = p.x - w.p.x, dz = p.z - w.p.z;
+  return Math.abs(dx * c - dz * s) < w.half[0] + BODY_M && Math.abs(p.y - w.p.y) < w.half[1] + 1.5 && Math.abs(dx * s + dz * c) < w.half[2] + BODY_M;
+}
+
+/** Whether a body at `p` stands inside the stone of a closed model standing at `pos`, turned by `rot`: what lies over it
+ *  has been entered more often than left. */
+export function inStone(geometry: BufferGeometry, pos: Triple, rot: number, p: Point) {
+  const c = Math.cos(rot), s = Math.sin(rot), dx = p.x - pos[0], dz = p.z - pos[2];
+  const x = dx * c - dz * s, z = dx * s + dz * c, y = p.y - pos[1];
+  const a = geometry.getAttribute('position').array, ix = geometry.index?.array;
+  if (!ix) return false; // every model has one
+  let over = 0;
+  for (let t = 0; t < ix.length; t += 3) {
+    const i = ix[t] * 3, j = ix[t + 1] * 3, k = ix[t + 2] * 3;
+    const ux = a[j] - a[i], uz = a[j + 2] - a[i + 2], vx = a[k] - a[i], vz = a[k + 2] - a[i + 2];
+    const area = uz * vx - ux * vz; // twice the area seen from above, positive for a top
+    if (Math.abs(area) < 1e-9) continue;
+    const px = x - a[i], pz = z - a[i + 2];
+    const u = (pz * vx - px * vz) / area, v = (uz * px - ux * pz) / area;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    if (a[i + 1] + (a[j + 1] - a[i + 1]) * u + (a[k + 1] - a[i + 1]) * v > y) over += Math.sign(area);
+  }
+  return over > 0;
+}
