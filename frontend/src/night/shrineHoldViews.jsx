@@ -8,22 +8,18 @@ import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
 import { useT } from '../i18n/i18n.js';
+import { GroundRing } from '../render/GroundRing.jsx';
 import { HOLD, holdProgress } from './shrineHold.js';
 
 const EMBER = '#FFB347';
 const WARN = '#E0482E';
+const OUTSIDE_TINT = '#FF3A2A'; // over the ring's own embers: red
 
 /** The ring the player holds, a band at its edge on the ground round the shrine. Ember inside, red while outside. */
 export function HoldRing() {
   const hold = useGameStore((s) => s.shrineHold);
   if (!hold) return null;
-  const outside = hold.outsideSince !== null;
-  return (
-    <mesh position={[hold.x, hold.y ?? 0, hold.z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
-      <ringGeometry args={[HOLD.defendRadius - 0.45, HOLD.defendRadius, 64]} />
-      <meshBasicMaterial color={outside ? WARN : EMBER} transparent opacity={0.75} depthWrite={false} toneMapped={false} />
-    </mesh>
-  );
+  return <GroundRing x={hold.x} y={hold.y ?? 0} z={hold.z} radius={HOLD.defendRadius} tint={hold.outsideSince === null ? '#ffffff' : OUTSIDE_TINT} name="hold-ring" />;
 }
 
 /** The bar: how much of the hold is done and, outside the ring, how long is left to get back. */
