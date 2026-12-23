@@ -44,26 +44,39 @@ export class Chips {
     this.mesh.matrixAutoUpdate = false;
   }
 
-  /** `n` pieces of `s` from about (x, y, z), a block's own size apart, or thrown low and near with `force` under 1. */
-  burst(s: Stuff, x: number, y: number, z: number, n: number, force = 1) {
-    const R = this.random, ground = this.floor(x, z, y) ?? y - 0.5;
+  /** `n` pieces of `s` out of the metre about (x, y, z). */
+  burst(s: Stuff, x: number, y: number, z: number, n: number) {
+    // Until the land is made again without it the block is solid ground: its own bed is what its pieces fall on.
+    const R = this.random, bed = this.floor(x, z, y) ?? y - 0.5;
     for (let i = 0; i < n; i++) {
-      let at = this.live;
-      if (at < MOST) this.live++; else at = this.turn = (this.turn + 1) % MOST;
-      const c = this.chips[at] ??= { q: new THREE.Quaternion() } as Chip;
-      const a = R() * Math.PI * 2, v = (0.7 + R() * 2.1) * force, size = s.size[0] + (s.size[1] - s.size[0]) * R() ** 1.7, r = 0.36 * (force < 1 ? 1.5 : 1);
-      c.x = x + Math.cos(a) * r * R() ** 0.5; c.z = z + Math.sin(a) * r * R() ** 0.5; c.y = force < 1 ? y : y + (R() - 0.5) * 0.7;
-      c.vx = Math.cos(a) * v; c.vz = Math.sin(a) * v; c.vy = (1.1 + R() * 2.9) * force;
-      c.age = 0; c.life = s.life * (0.75 + R() * 0.5);
-      c.sx = size * s.shape[0] * (0.8 + R() * 0.4); c.sy = size * s.shape[1] * (0.8 + R() * 0.4); c.sz = size * s.shape[2] * (0.8 + R() * 0.4);
-      c.half = Math.min(c.sx, c.sy, c.sz) * 0.45;
-      c.q.set(R() - 0.5, R() - 0.5, R() - 0.5, R() - 0.5).normalize();
-      _axis.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
-      c.ax = _axis.x; c.ay = _axis.y; c.az = _axis.z; c.spin = (4 + R() * 12) * force;
-      c.floor = ground; c.bounce = s.bounce; c.fall = s.fall; c.drag = s.drag; c.seed = R() * 10;
-      _c.set(s.colours[Math.floor(R() * s.colours.length)]).multiplyScalar((s.clear ? 1.3 : 0.78) + R() * 0.4);
-      this.colours[at * 3] = _c.r; this.colours[at * 3 + 1] = _c.g; this.colours[at * 3 + 2] = _c.b;
+      const a = R() * Math.PI * 2, v = 0.7 + R() * 2.1, r = 0.36 * R() ** 0.5;
+      this.lay(s, x + Math.cos(a) * r, y + (R() - 0.5) * 0.7, z + Math.sin(a) * r, Math.cos(a) * v, 1.1 + R() * 2.9, Math.sin(a) * v, 4 + R() * 12, bed);
     }
+  }
+  /** Up to `n` crumbs of `s` that jump out from under the four edges of the block over (x, y, z), where there is room for them. */
+  crumbs(s: Stuff, x: number, y: number, z: number, n: number) {
+    const R = this.random;
+    for (let i = 0; i < n; i++) {
+      const a = R() * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a), r = 0.56 / Math.max(Math.abs(cx), Math.abs(cz)), v = 0.5 + R() * 1.1;
+      const bed = this.floor(x + cx * r, z + cz * r, y + 0.2);
+      if (bed !== null) this.lay(s, x + cx * r, Math.max(y, bed + 0.05), z + cz * r, cx * v, 0.6 + R() * 1.2, cz * v, 3 + R() * 6, bed);
+    }
+  }
+  private lay(s: Stuff, x: number, y: number, z: number, vx: number, vy: number, vz: number, spin: number, floor: number) {
+    const R = this.random, size = s.size[0] + (s.size[1] - s.size[0]) * R() ** 1.7;
+    let at = this.live;
+    if (at < MOST) this.live++; else at = this.turn = (this.turn + 1) % MOST;
+    const c = this.chips[at] ??= { q: new THREE.Quaternion() } as Chip;
+    c.x = x; c.y = y; c.z = z; c.vx = vx; c.vy = vy; c.vz = vz;
+    c.age = 0; c.life = s.life * (0.75 + R() * 0.5);
+    c.sx = size * s.shape[0] * (0.8 + R() * 0.4); c.sy = size * s.shape[1] * (0.8 + R() * 0.4); c.sz = size * s.shape[2] * (0.8 + R() * 0.4);
+    c.half = Math.min(c.sx, c.sy, c.sz) * 0.45;
+    c.q.set(R() - 0.5, R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    _axis.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    c.ax = _axis.x; c.ay = _axis.y; c.az = _axis.z; c.spin = spin;
+    c.floor = floor; c.bounce = s.bounce; c.fall = s.fall; c.drag = s.drag; c.seed = R() * 10;
+    _c.set(s.colours[Math.floor(R() * s.colours.length)]).multiplyScalar((s.clear ? 1.3 : 0.78) + R() * 0.4);
+    this.colours[at * 3] = _c.r; this.colours[at * 3 + 1] = _c.g; this.colours[at * 3 + 2] = _c.b;
   }
 
   step(dt: number, camera: THREE.Camera) {
@@ -77,17 +90,24 @@ export class Chips {
         const last = --this.live;
         chips[i] = chips[last]; chips[last] = c;
         colours.copyWithin(i * 3, last * 3, last * 3 + 3);
+        (mesh.instanceMatrix.array as Float32Array).copyWithin(i * 16, last * 16, last * 16 + 16); // laid out already this frame
         continue;
       }
       if (c.spin || c.vy) {
-        const slow = Math.exp(-c.drag * dt);
+        const slow = Math.exp(-c.drag * dt), x = c.x, y = c.y, z = c.z;
         c.vx *= slow; c.vz *= slow; c.vy = c.vy * slow - c.fall * dt;
         if (c.drag > 2) { c.x += Math.sin(c.age * 5 + c.seed) * dt * 0.5; c.z += Math.cos(c.age * 4 + c.seed) * dt * 0.5; } // a leaf sways down
         c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
         c.q.premultiply(_t.setFromAxisAngle(_axis.set(c.ax, c.ay, c.az), c.spin * dt));
+        if (Math.floor(c.x) !== Math.floor(x) || Math.floor(c.z) !== Math.floor(z)) {
+          // Over another column: a wall of it turns the piece back.
+          const under = this.floor(c.x, c.z, Math.max(y, c.y) + 0.05);
+          if (under === null) { c.x = x; c.z = z; c.vx *= -0.35; c.vz *= -0.35; } else c.floor = under;
+        }
         if (c.vy < 0 && c.y < c.floor + c.half) {
-          const under = this.floor(c.x, c.z, c.y + 0.4);
-          if (under !== null && Number.isFinite(under)) c.floor = under;
+          // The land slopes within its columns, and may have been dug since.
+          const under = this.floor(c.x, c.z, y + 0.05);
+          if (under !== null) c.floor = under;
           if (c.y < c.floor + c.half) {
             c.y = c.floor + c.half;
             if (-c.vy * c.bounce > 0.5) { c.vy *= -c.bounce; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.6; } else {

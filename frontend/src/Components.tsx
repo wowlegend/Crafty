@@ -182,7 +182,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const prevJumpIntentRef = useRef(false); // edge-detect the jump intent so a held key only stamps the buffer once
   const lastStepRef = useRef(0);        // locomotion-audio: stride throttle (footstep cadence)
   const prevGroundedRef = useRef(true); // locomotion-audio: landing-edge detection
-  const airTopRef = useRef(-Infinity); // how high the feet have been since they left the ground
+  const fallRef = useRef(0); // how fast the player was coming down the frame before
   const kickRef = useRef(makeKick());   // game-feel: per-verb camera-kick impulse (decays in the follow-cam)
   const seenHitRef = useRef(0);         // E-ter: last consumed `lastHitDir.t`, so one hit = one hurt-kick
   const controllerRef = useRef<Rapier.KinematicCharacterController | null>(null);
@@ -1589,10 +1589,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         const t = aboard ? 'wood' : footstepTypeAt(px, pz);
         sStore.playSpatialSound?.(`land:${t}`, [px, camera.position.y, pz], 1, 8);
         lastStepRef.current = time;
-        kickUp(currentTrans.x, feetY, currentTrans.z, t, Math.max(0, airTopRef.current - feetY));
+        kickUp(currentTrans.x, feetY, currentTrans.z, t, -fallRef.current);
         addKick(kickRef.current, KICK_PROFILES.land); // game-feel: landing dip (vertical; capture-immune via the follow-cam early-return)
       }
-      airTopRef.current = isGrounded ? feetY : Math.max(airTopRef.current, feetY);
+      fallRef.current = isGrounded || swimming ? 0 : velocityY.current;
       prevGroundedRef.current = isGrounded;
     }
 
