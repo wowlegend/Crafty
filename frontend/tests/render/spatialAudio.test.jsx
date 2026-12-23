@@ -68,6 +68,15 @@ describe('a sound in the world', () => {
     expect([before.positionX, before.positionY, before.positionZ]).toEqual([60, 12, -80]);
   });
 
+  it('beside you it is heard, whatever a crowd far off makes of the same sound', async () => {
+    const ctx = await mount();
+    const play = useGameStore.getState().playSpatialSound;
+    for (let i = 0; i < 12; i++) play('hit:flesh', [60 + i, 0, 0]);
+    expect(ctx.sources.length, 'SETUP: the far crowd is not held to three').toBe(3);
+    play('hit:flesh', [2, 0, 0]);
+    expect(ctx.sources.length, 'the blow beside you gave way to three across the field').toBe(4);
+  });
+
   it('leaves nothing behind once it has ended', async () => {
     const ctx = await mount();
     const { scene } = r.three();

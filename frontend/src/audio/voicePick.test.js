@@ -24,7 +24,8 @@ describe('pickVoice', () => {
 });
 
 it('one blow through twelve husks is three blows to the ear, and the next blow is heard', () => {
-  const struck = (name, now) => Array.from({ length: 12 }, () => roomFor(name, now)).filter(Boolean).length;
+  const mix = {};
+  const struck = (name, now) => Array.from({ length: 12 }, () => roomFor(mix, name, now)).filter(Boolean).length;
   expect(struck('hit:flesh', 1000)).toBe(3);
   expect(struck('death:zombie', 1010), 'another sound at the same moment has its own room').toBe(3);
   expect(struck('hit:flesh', 1040)).toBe(0);

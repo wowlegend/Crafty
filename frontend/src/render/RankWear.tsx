@@ -1,8 +1,6 @@
 // RankWear.tsx: a rank's pieces (rankPieces.ts) on an authored body. They are laid out on the model's own measured head and
-// chest and hang from that bone, so a crown sits on the skull it belongs to and turns with it. All of one stuff on one bone
+// chest and follow that bone, so a crown sits on the skull it belongs to and turns with it. All of one stuff on one bone
 // are one mesh, made once a model.
-import { Fragment } from 'react';
-import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STUFFS, rankPieces, type Piece, type Stuff, type WearDims } from './rankPieces.ts';
@@ -42,8 +40,8 @@ export function wearDims(mesh: Skinned) {
   return d;
 }
 
-/** Everything of one stuff on one bone, in that bone's own frame. */
-interface Worn { bone: number; stuff: Stuff; geometry: THREE.BufferGeometry }
+/** Everything of one stuff on one bone, in that bone's own frame, and how high it stands in the body's rest frame. */
+interface Worn { bone: number; stuff: Stuff; geometry: THREE.BufferGeometry; top: number }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
 function shape({ pos, box, rot = [0, 0, 0], shard }: Piece) {
@@ -66,10 +64,18 @@ export function rankWear(mesh: Skinned, rank: string): Worn[] {
   worn = [...groups.values()].map((pieces) => {
     const names = pieces[0].on === 'head' ? new Set(['head']) : CHEST;
     const bone = mesh.skeleton.bones.findIndex((b) => names.has(b.name));
-    return { bone, stuff: pieces[0].stuff, geometry: mergeGeometries(pieces.map(shape)).applyMatrix4(mesh.skeleton.boneInverses[bone]) };
+    const geometry = mergeGeometries(pieces.map(shape));
+    geometry.computeBoundingBox();
+    return { bone, stuff: pieces[0].stuff, top: geometry.boundingBox!.max.y, geometry: geometry.applyMatrix4(mesh.skeleton.boneInverses[bone]) };
   });
   byRank.set(rank, worn);
   return worn;
+}
+
+/** How high `mesh` stands at rest, `worn` and all, over its own origin: where its nametag goes. */
+export function drawnTop({ geometry }: Skinned, worn: Worn[] | null) {
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return Math.max(geometry.boundingBox!.max.y, ...(worn ?? []).map((w) => w.top));
 }
 
 const made = new Map<Stuff, THREE.MeshStandardMaterial>();
@@ -80,15 +86,17 @@ function material(stuff: Stuff) {
   return m;
 }
 
-/** `worn` (rankWear) on `mesh`, a body's skinned mesh on its own copy of the bones. */
+/** Draws `piece` where `bone` stands. It is no child of the bone's: a body's bones are hidden (CharacterBody.jsx), and so would
+ *  be all that hangs from them. The scene's walk reaches it right after the bones, so it is never a frame behind. */
+function ride(piece: THREE.Mesh | null, bone: THREE.Bone) {
+  if (piece) piece.updateMatrixWorld = piece.updateWorldMatrix = () => { piece.matrixWorld.copy(bone.matrixWorld); return true; };
+}
+
+/** `worn` (rankWear) on `mesh`, a body's skinned mesh on its own copy of the bones, which come before this in the same group. */
 export function RankWear({ mesh, worn }: { mesh: Skinned; worn: Worn[] }) {
-  return worn.map(({ bone, stuff, geometry }) => (
-    <Fragment key={bone + stuff}>
-      {createPortal(
-        // No shadow: each piece is small, and would add a draw to the shadow map.
-        <mesh name={`rank-${stuff}`} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />,
-        mesh.skeleton.bones[bone] as unknown as THREE.Scene, undefined,
-      )}
-    </Fragment>
-  ));
+  return worn.map(({ bone: i, stuff, geometry }) => {
+    const bone = mesh.skeleton.bones[i];
+    // No shadow: each piece is small, and would add a draw to the shadow map.
+    return <mesh key={i + stuff} name={`rank-${bone.name}-${stuff}`} ref={(o) => ride(o, bone)} geometry={geometry} material={material(stuff)} receiveShadow dispose={null} />;
+  });
 }

@@ -37,7 +37,7 @@ function restartContext(ctx) {
   Promise.resolve(ctx.resume()).catch(warn);
 }
 
-const pageHidden = () => document.visibilityState === 'hidden';
+export const pageHidden = () => document.visibilityState === 'hidden';
 
 /** Restarts the context if it needs recovery, unless the page is hidden: it comes back with the page. */
 export function wakeContext(ctx) {
@@ -45,8 +45,9 @@ export function wakeContext(ctx) {
 }
 
 /** Whether a sound started now is heard now. One started on a stopped clock waits for it, and a minute of heartbeats would
- *  then beat at once. A context still waiting for its first gesture counts: the tap that starts it makes a sound itself. */
-export const canSound = (ctx) => !!ctx && ctx.state !== 'interrupted' && ctx.state !== 'closed' && !pageHidden();
+ *  then beat at once. A context that has never run counts: the tap that starts it makes a sound itself. */
+export const canSound = (ctx) => !!ctx && !pageHidden() && ctx.state !== 'interrupted' && ctx.state !== 'closed'
+  && !(ctx.state === 'suspended' && ctx.currentTime > 0);
 
 /** Calls `away` when the page is hidden (another tab, another app, a locked phone), `back` when it is shown again (also out
  *  of the back-forward cache, by pageshow). Returns the uninstaller. */
@@ -70,8 +71,9 @@ export function installAudioRecovery(getCtx) {
   const offGesture = onUserGesture(() => wakeContext(getCtx()));
   const offAway = onPageAway(() => {
     clearTimeout(frozenCheck);
+    // Whatever it says it is: a resume() still on its way would start it behind the player's back.
     const ctx = getCtx();
-    if (ctx?.state === 'running') Promise.resolve(ctx.suspend()).catch(warn);
+    if (ctx && ctx.state !== 'closed') Promise.resolve(ctx.suspend()).catch(warn);
   }, () => {
     const ctx = getCtx();
     if (!ctx || ctx.state === 'closed') return;

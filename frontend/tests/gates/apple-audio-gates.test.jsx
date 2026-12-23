@@ -382,8 +382,26 @@ describe('a page nobody sees makes no sound', () => {
     expect(made, 'SETUP: the heartbeat makes no source even in view').toHaveBeenCalledTimes(1);
     leave();
     for (let i = 0; i < 60; i++) api.playSound('heartbeat');
+    ios.ctx.slow = 60_000; // iOS may leave it stopped until the next tap
     comeBack();
+    for (let i = 0; i < 60; i++) { api.playSound('heartbeat'); await advance(500); }
     expect(made).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page left again before its sound had come back stays silent; shown while it still wakes, it has the hour\'s music', async () => {
+    const tracks = await inPlay();
+    leave();
+    ios.ctx.slow = 200;
+    comeBack();
+    await advance(50);
+    leave();
+    await advance(1000);
+    expect(ios.ctx.state, 'the wind blows on in a page nobody sees').toBe('suspended');
+    comeBack();
+    act(() => useGameStore.setState({ isDay: false }));
+    await advance(1500);
+    expect(await clockMoves(ios.ctx)).toBe(true);
+    expect(playing(tracks), state(tracks)).toEqual(['night.ogg']);
   });
 });
 
