@@ -8,9 +8,9 @@ const FRAME = 1000 / 60;
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }] = await Promise.all([
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }] = await Promise.all([
     import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
-    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'),
   ]);
   const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
   camera.rotation.order = 'YXZ';
@@ -20,7 +20,7 @@ async function browser() {
   useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
   GameMethods.ship = shipDoor;
   inputs.setActive(true);
-  const b = { store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  const b = { ecs, mobEntity, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
   b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
@@ -303,6 +303,31 @@ describe('one ship, two browsers', () => {
     expect(guest.ship.headway(), 'SETUP: at full sail').toBeGreaterThan(17);
     expect(slowest).toBeGreaterThan(10);
     expect(fastest).toBeLessThan(35);
+  });
+
+  it('a friend\'s gun hurts the monsters of a far shore though the host is at home, and once where the host sees them', () => {
+    beside(guest); run(0.3);
+    guest.ship.use();
+    const struck = { host: 0, guest: 0 };
+    for (const [name, b] of [['host', host], ['guest', guest]]) b.GameMethods.damageMob = () => { struck[name]++; };
+    const shoot = () => {
+      guest.camera.rotation.set(-0.1, 0, 0);
+      run(0.3);
+      const m = guest.gun.mark, z = guest.ecs.entities.find((e) => e.type === 'zombie').position;
+      expect(Math.hypot(m.x - z.x, m.z - z.z), 'SETUP: the gun is laid on it').toBeLessThan(1);
+      guest.ship.verb();
+      run(3);
+    };
+    host.stand(guest.at.x + 600, 60, guest.at.z); run(0.5);
+    // One of the friend's own, off her bow.
+    const h = guest.ship.hull();
+    guest.ecs.add(guest.mobEntity('zombie', 1000001, new guest.THREE.Vector3(h.x, 29, h.z - 60)));
+    shoot();
+    expect(struck).toEqual({ host: 0, guest: 1 });
+    beside(host); run(1);
+    expect(host.ecs.entities.filter((e) => e.remote && e.id === 1000001), 'SETUP: the host sees it now').toHaveLength(1);
+    shoot();
+    expect(struck, 'here the host\'s ball tells the friend\'s page').toEqual({ host: 1, guest: 1 });
   });
 
   it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {

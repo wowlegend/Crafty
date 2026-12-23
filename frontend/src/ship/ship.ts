@@ -27,7 +27,7 @@ import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, type HelmKeys, type Hull, type News } from './sail.ts';
 import { PLACES, aboard, atWheel, floorAt, walkDeck, type Footing } from './deck.ts';
 import { NOBODY, askWheel, count, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
-import { showBall, showShot, stepSeen } from './shots.ts';
+import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
@@ -523,10 +523,8 @@ function verb() {
   hull.vx += Math.sin(hull.yaw) * 0.8; hull.vz += Math.cos(hull.yaw) * 0.8;
   boom();
   if (leadsWorld()) return true;
-  // A friend's own ball is only seen; the leader flies the true one.
+  // The leader flies a friend's as the true one.
   const ball = gun.balls.reduce((a, b) => (b.on && (!a.on || b.left > a.left) ? b : a));
-  ball.on = false;
-  showBall(ball.at, ball.v, ball.left);
   act('ship.fire', { at: ball.at.toArray(), v: ball.v.toArray(), left: ball.left });
   return true;
 }
@@ -595,6 +593,6 @@ shareShip({
   flies(dt) { stepGun(dt, null, false); },
   fly(at, v, left) {
     const b = gun.balls.find((x) => !x.on);
-    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.on = true; }
+    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.told = false; b.on = true; }
   },
 });
