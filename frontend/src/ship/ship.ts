@@ -106,7 +106,7 @@ function settle() {
   // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
   if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
-  Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+  put(at);
   rider.on = rider.steering = false;
   if (fresh && leadsWorld()) setHelm(NOBODY);
   const cove = seaHere().cove as { x: number; z: number };
@@ -222,7 +222,10 @@ function comeTo(by: Actor) {
   save();
 }
 const GLIDE = { from: 11, at: 9 };
-const put = (at: Berth) => Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+function put(at: Berth) {
+  Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
+  turn.setFromEuler(_e.set(0, hull.yaw, 0)); // whoever is looked for on her before she is next stepped is looked for as she lies
+}
 function arrived() {
   splashes.push({ kind: 'land', power: 1 });
   sound('splash', hull, 0.6, 90);

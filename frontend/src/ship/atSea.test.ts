@@ -39,3 +39,16 @@ it('a world saved in full sail is loaded with her where she was, and its sailor 
   expect(shipDoor.aboard()).toBe(true);
   expect(at.y).toBeGreaterThan(shipDoor.hull().y + 1);
 });
+
+it.each([0.8, 1.6, 2.4, 3.1, -1.5])('and whichever way she lay, the sailor wakes where they stood: at %s', (yaw) => {
+  shipDoor.moor({ ...shipDoor.hull(), yaw: 0 });
+  frame();
+  const ship = { x: shipDoor.hull().x, z: shipDoor.hull().z, yaw };
+  useGameStore.setState({ ship, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+  // At the wheel, 5.5 m aft of her middle, and sunk by the time her code has come.
+  Object.assign(at, { x: ship.x + Math.sin(yaw) * 5.5, y: 26, z: ship.z + Math.cos(yaw) * 5.5 });
+  frame();
+  expect(shipDoor.aboard()).toBe(true);
+  const place = shipDoor.deckPlace()!;
+  expect(Math.hypot(place.x, place.z - 5.5)).toBeLessThan(0.3);
+});
