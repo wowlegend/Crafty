@@ -203,9 +203,9 @@ const FRIEND_M = 7.4;
  * once it is won (missions/missions.js), and a friend in a friendly battle (net/duelRun.ts), who is tried against a cone: a
  * line is a narrow one there, a ring a near one.
  */
-function reachesMore(s: Strike): boolean {
+function reachesMore(s: Strike, wallAt: Stance['wallAt']): boolean {
   const h = s.heavy;
-  let landed = !!GameMethods.mission?.swing(_from, _look, !!h);
+  let landed = !!GameMethods.mission?.swing(_from, _look, !!h, wallAt);
   if (!s.last || !net.swing) return landed;
   const [reach, arc] = !h ? [s.moves.reach, s.shape.arcRad] : h.kind === 'quake' ? [h.ahead + h.radius, 1.8]
     : h.kind === 'skewer' || h.kind === 'throw' ? [h.reach, 0.5] : [h.reach, h.arcRad];
@@ -233,7 +233,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
       onHit: (e, f) => (e ? hitMob(s, e, damage, { shove: h.shove, staggerMs: h.staggerMs, big: true, from: f }) : hitDragon(s, useGameStore.getState(), damage, !f.back)),
     });
     store.playSpatialSound?.('hurl', [_from.x, _from.y, _from.z], 1, 20);
-    reachesMore(s);
+    reachesMore(s, wallAt);
     return;
   }
 
@@ -278,7 +278,7 @@ export function landStrike(s: Strike, { camera, body, wallAt }: Stance) {
       onHit: (e, f) => (e ? hitMob(s, e, wave, { shove: 1.4, staggerMs: 400, big: false, from: f }) : hitDragon(s, useGameStore.getState(), wave, false)),
     });
   }
-  if (reachesMore(s)) landed = true;
+  if (reachesMore(s, wallAt)) landed = true;
 
   if (!landed) return;
   if (s.isCrit) store.triggerCameraShake?.(1.6);

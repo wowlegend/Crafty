@@ -26,7 +26,11 @@ export const GIANT_SCALE = 1.4;
 // Where each kind's edge runs, for the trail: a spear's and a hammer's is the head at the end of the shaft.
 const EDGE = { sword: [0.12, 0.8], knives: [0.08, 0.42], spear: [0.55, 0.95], axe: [0.3, 0.6], great: [0.14, 1.05], hammer: [0.4, 0.72] };
 // A model whose edge runs otherwise than its kind's.
-const OWN_EDGE = { stormcaller: [0.14, 0.85], sunsplitter: [0.18, 1.0], everfrost: [0.14, 0.88] };
+const OWN_EDGE = {
+  stormcaller: [0.14, 0.85], everfrost: [0.14, 0.88], sunsplitter: [0.18, 1.0], gravecleaver: [0.14, 0.96],
+  'twin-knives': [0.08, 0.36], 'galewing-knives': [0.08, 0.38], 'watchmans-pike': [0.55, 0.86],
+  'wood-axe': [0.32, 0.51], reaver: [0.42, 0.67], 'masons-maul': [0.45, 0.65], worldbreaker: [0.46, 0.66],
+};
 // Until a weapon's own model is in, the nearest blade there is stands in for it.
 const STAND_IN = { common: stoneUrl, uncommon: ironUrl, rare: ironUrl, legendary: diamondUrl, mythic: diamondUrl };
 
@@ -37,7 +41,7 @@ function armOf(name) {
   if (!ARMED.has(name)) {
     const scale = w.giant ? GIANT_SCALE : 1;
     const edge = (OWN_EDGE[w.slug] || EDGE[w.style]).map((y) => y * scale);
-    ARMED.set(name, Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, edge), scale }));
+    ARMED.set(name, Object.freeze({ ...blade(ARMS[`./models/arm-${w.slug}.glb`] || STAND_IN[w.rarity], w.trail, edge), scale, pair: w.style === 'knives' })); // a pair is held one in each hand
   }
   return ARMED.get(name);
 }

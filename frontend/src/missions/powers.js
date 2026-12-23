@@ -5,9 +5,10 @@ import { useGameStore } from '../store/useGameStore';
 const EARNED = {
   toll: (m) => m.bell?.power === true,
   mirror: (m) => m.mirror?.power === true,
+  sunstone: (m) => m.mirror?.done === true,
   glider: (m) => m.mirror?.done === true,
   hook: (m) => m.tower?.done === true,
 };
 
-/** Whether the player of this world has won `name`: toll, mirror, glider or hook. */
+/** Whether the player of this world has won `name`: toll, mirror, sunstone, glider or hook. */
 export const hasPower = (name, state = useGameStore.getState()) => !!EARNED[name]?.(state.missions ?? {});
