@@ -99,7 +99,7 @@ export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
 const effectiveWith = (level: number, equipment: Partial<GameState['equipment']>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
 // A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
-const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
+const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, { weapon: STARTING_BLADE }));
 
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
