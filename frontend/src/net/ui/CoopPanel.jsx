@@ -39,7 +39,7 @@ function JoinByCode() {
   const t = useT();
   const [text, setText] = useState('');
   const code = normalizeCode(text);
-  const go = () => { if (code) location.assign(`${location.pathname}?join=${code}`); };
+  const go = () => { if (code) location.search = `join=${encodeURIComponent(code)}`; };
   return (
     <form className="flex items-center justify-center gap-2 border-t-2 border-ink pt-4" onSubmit={(e) => { e.preventDefault(); go(); }}>
       <label className="text-sm text-text-muted" htmlFor="coop-code-in">{t('coop.enterCode')}</label>

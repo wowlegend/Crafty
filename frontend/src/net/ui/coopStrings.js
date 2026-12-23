@@ -21,7 +21,7 @@ export const COOP_STRINGS = {
     'coop.level': 'Level {n}',
     'coop.remove': 'Ask to leave',
     'coop.nobody': 'Nobody yet. Share the code or the link.',
-    'coop.close': 'Close to friends',
+    'coop.close': 'End the visit for everyone',
     'coop.leave': 'Go back to my world',
     'coop.visiting': 'You are visiting {name}',
     'coop.join.title': 'A friend invited you',
