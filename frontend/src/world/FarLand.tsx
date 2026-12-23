@@ -1,7 +1,7 @@
 // FarLand.jsx: the land past the loaded chunks under WebGPU, to FAR_REACH: hills, seas and forests from the generator's own
 // height function. A worker (world/farLand.worker.js) keeps square maps of it round the eye, each twice as coarse as the
 // one inside it; this component hands them to the GPU one array a frame, picks the patches in view (world/farPatches.js)
-// and keeps the trees that stand past the chunks (world/farTrees.js). Nothing here builds a mesh: the vertex shader stands
+// and keeps the trees that stand past the chunks (world/farTreeTiles.ts). Nothing here builds a mesh: the vertex shader stands
 // one small grid on the maps. The WebGL renderer draws the plainer rings instead (world/FarField.jsx).
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -15,6 +15,7 @@ import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches, type PlacedMap } f
 import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLandMaps.ts';
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
+import { ringSpot } from './ringSpot.ts';
 import { skyFrameRef } from '../render/mood.js';
 import { FarTrees } from './FarTrees.tsx';
 
@@ -47,7 +48,8 @@ function patchMesh(grid: ReturnType<typeof patchGrid>, material: THREE.Material,
 export interface FarSource {
   worker: Omit<Worker, 'postMessage'> & { postMessage(message: ToFar): void };
   generation: number;
-  seed: number | null;
+  /** The seed and the great ring's place its land is made of; null until the first frame. */
+  world: string | null;
   /** The maps' corners last asked for. */
   asked: string;
   maps: (PlacedMap | null)[];
@@ -63,7 +65,7 @@ export interface FarSource {
 function createSource() {
   const worker = new FarWorker();
   const state: FarSource = {
-    worker, generation: 0, seed: null, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
+    worker, generation: 0, world: null, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
     spare: FAR_LEVELS, inbox: [], arriving: null, trees: new Map(), treesVersion: 0, timings: [],
   };
   worker.onmessage = ({ data }: MessageEvent<FromFar>) => {
@@ -142,11 +144,11 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     forest.value.set(trees[0] * 0.62, trees[0] * 1.02);
     setKeyLight(skyFrameRef.current.keyDir);
 
-    const seed = getClimateSeed();
-    if (s.seed !== seed) {
-      s.seed = seed; s.generation += 1; s.asked = '';
+    const seed = getClimateSeed(), ring = ringSpot(), world = `${seed},${ring}`;
+    if (s.world !== world) {
+      s.world = world; s.generation += 1; s.asked = '';
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
-      s.worker.postMessage({ type: 'seed', seed, generation: s.generation });
+      s.worker.postMessage({ type: 'seed', seed, ring, generation: s.generation });
     }
     const want = Array.from({ length: FAR_LEVELS }, (_, l) => `${levelOrigin(x, l)},${levelOrigin(z, l)}`).join(' ');
     if (s.asked !== want) { s.asked = want; s.worker.postMessage({ type: 'place', x, z }); }

@@ -15,7 +15,7 @@ import { moveVector } from '../game/locomotion.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { hasPower } from './powers.ts';
 import { makeLadder, stepLadder, nearLadder, type Climber } from './ladder.ts';
-import { opensItself, noteFlown } from './lookout.ts';
+import { opensItself, noteFlown } from './lookoutSpot.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';

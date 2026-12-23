@@ -12,7 +12,7 @@ import { dragonFell, dueIn } from './story.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
 import { makeGuide } from './guide.ts';
-import { film, unveil, type Cut } from './shot.ts';
+import { film, unveil, type Cut } from './shotFrames.ts';
 
 /** A mission's rules, pure (missions/<id>/rules.ts). An event it has not heard of leaves the record as it is. */
 interface Rules<Story, Event extends string> {
@@ -22,7 +22,7 @@ interface Rules<Story, Event extends string> {
 }
 /** What it reads of the store and asks of it. */
 type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'bossTier' | 'bossDefeated' | 'gameWon' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
-/** A film's cut (missions/shot.ts) with its places in the site's frame. */
+/** A film's cut (missions/shotFrames.ts) with its places in the site's frame. */
 export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: string }
 
@@ -99,7 +99,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     card(name: string) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     /** Its boss, called back once the game was won, fell again. */
     beaten() { rematches.beaten(id); },
-    /** Film a moment for a player who is here (missions/shot.ts): each cut's places are local. */
+    /** Film a moment for a player who is here (missions/shotFrames.ts): each cut's places are local. */
     film(cuts: LocalCut[]) {
       if (!kit.here()) return;
       const w = (p: Local | undefined) => p && kit.world(p);

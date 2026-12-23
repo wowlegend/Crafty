@@ -9,8 +9,10 @@ import { cycleFraction } from '../game/dayPhase.ts';
 import { glInfo, contextLossCount } from './glDiagnostics.js';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import { skyFrameRef } from './mood.js';
-import { handNodeCount } from './viewmodel.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { handNodeCount } from './viewmodel.js';
+import { worldNow } from '../game/worldClock.js';
+import { castHazard, clearHazards } from '../game/mobHazards.ts';
+import { GameMethods } from '../GameMethods';
 
 /** Installs `window.__craftyLookbook` (the seam checks the page's parameter itself too); inert until a script calls it.
  *  Not DEV-gated on purpose: the probe shoots the shipped bundle. */
@@ -26,6 +28,8 @@ export function installLookbook() {
     worldNow, // a staged windup is planted on the world clock
     keyDir: () => skyFrameRef.current.keyDir,
     roots: () => _roots, // three() finds the game's scene among them
+    castHazard, clearHazards,
+    runHazards: (ms) => GameMethods.runHazards?.(ms),
     beforeFrame: addEffect, // a staged hit renews its stamp at the start of each render-loop frame
   });
 }

@@ -155,7 +155,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       }
       // Hitstop holds the WORLD, not only the player (EXTERNAL-BASELINE #3): while frozen the damp takes no
       // step (delta is the world delta), so the mob you hit stops where it stood and resumes from there.
-      const t = Math.min(1, delta * 10);
+      // A body thrown at the player is drawn close on its true place: eased as a walk is, it would arrive after its blow.
+      const t = Math.min(1, delta * (entity.rushing ? 24 : 10));
       groupRef.current.position.lerp(entity.position, t);
       const cur = groupRef.current.rotation.y;
       const dr = Math.atan2(Math.sin(entity.rotation - cur), Math.cos(entity.rotation - cur));
@@ -168,8 +169,6 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       groupRef.current.position.y = entity.position.y + lift;
       tossed.current = lift > 0;
     }
-
-    // Cover-seeking shield aura: transient visibility from the worker-mutated field (memo-proof).
 
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
@@ -222,7 +221,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       } else if (entity.windupUntil && wnow < entity.windupUntil) {
         // M2 #4 ANTICIPATION: coil back + crouch, accelerating toward the strike, so the player can
         // read (and dodge) the incoming attack. Flinch above wins if a hit landed mid-windup.
-        const wt = windupRamp(wnow, entity.windupUntil, WINDUP_MS);
+        const wt = windupRamp(wnow, entity.windupUntil, entity.windupMs || WINDUP_MS);
         const ease = authored.current ? 0 : wt * wt; // accelerate the coil near the strike; an authored body coils in its clip
         modelRef.current.scale.set(1 + ease * 0.06, 1 - ease * 0.12, 1 + ease * 0.06);
         modelRef.current.rotation.x = -0.18 * ease; // lean/coil back

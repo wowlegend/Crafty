@@ -1,10 +1,19 @@
 // dragonTelegraphs.js — what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
 // pool of decal meshes is render/BossEntity.jsx's, shown and hidden from its one frame loop. Every size and angle comes
 // from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
+<<<<<<< HEAD:frontend/src/render/dragonTelegraphs.ts
 import type { BufferGeometry, Object3D } from 'three';
 import type { Flat } from '../types/place.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_MOVES, type DragonMove } from '../game/dragonMoves.ts';
+||||||| 0195d8faa:frontend/src/render/dragonTelegraphs.js
+import { windupRamp } from '../game/attackTelegraph.js';
+import { DRAGON_MOVES } from '../game/dragonMoves.js';
+=======
+import { windupRamp } from '../game/attackTelegraph.js';
+import { DRAGON_MOVES } from '../game/dragonMoves.js';
+import { DECAL_LIFT, DRAPE_STEP } from './groundDrape.ts';
+>>>>>>> next/sky:frontend/src/render/dragonTelegraphs.js
 
 /** The unit geometry of each decal shape (scaled by the decal's radius), as RingGeometry argument lists (inner, outer,
  *  theta segments, rings, theta start, theta length), shared by the meshes and the gate that proves them: the roar's and
@@ -27,13 +36,7 @@ export const DECAL_GEOMETRY = {
 /** One mark on the ground: its middle, or for a sector the dragon, and how big; a sector and a lane point along `heading`. */
 export interface Decal extends Flat { shape: keyof typeof DECAL_GEOMETRY; radius: number; heading?: number }
 
-/** How far above the ground a decal is drawn: over the grass, which hid it. */
-export const DECAL_LIFT = 0.32;
-/** How far the ground may rise or fall between two drape samples beyond the samples' own spacing (two blocks and a
- *  little): a step inside a bite reads red on its top, while a canopy or a cliff top over the mark (the ground probe
- *  reads a column's topmost face) is a jump past it and leaves that point at the last ground walked. A slope of any
- *  length is followed, since each sample is held to the one before it toward the centre, not to the centre's height. */
-export const DRAPE_STEP = 2.2;
+export { DECAL_LIFT, DRAPE_STEP };
 /** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
 const DRAPE_SAMPLES = 8;
 

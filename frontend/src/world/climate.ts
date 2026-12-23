@@ -42,7 +42,7 @@ export interface SurfaceHere {
   isWater: boolean;
   biome: BiomeName;
   n: number;
-  /** The far field draws a river its coarse grid would step over (world/farField.js farColumn). */
+  /** The far field draws a river its coarse grid would step over (world/farRings.ts farColumn). */
   river: River | null;
 }
 
@@ -57,7 +57,7 @@ export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
 /** How far inland a column is (world/heightAt.ts), about -1 to 1: under -0.35 the sea's shelf takes it. */
 export const continentAt = (worldX: number, worldZ: number) => noise2D(worldX * 0.0011, worldZ * 0.0011);
 
-// What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.ts).
+// What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsleShapes.ts).
 const OPEN_WATER: Readonly<SurfaceHere> = { surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null };
 
 /** surfaceBlockAt for the far field's rings (world/FarField.jsx). */

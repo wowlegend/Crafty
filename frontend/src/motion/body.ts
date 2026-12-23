@@ -12,7 +12,7 @@ const UPPER: Readonly<Record<string, number>> = {
 };
 /** How much of a jolt each joint of the back gives. */
 const GIVE: Readonly<Record<string, number>> = { spine: 0.5, chest: 0.85, neck: 0.5, head: 0.9 };
-const GAITS = ['walk', 'walkF', 'walkB', 'walkL', 'walkR', 'run', 'runF', 'runB', 'runL', 'runR'] as const;
+const GAITS = ['trot', 'walk', 'walkF', 'walkB', 'walkL', 'walkR', 'run', 'runF', 'runB', 'runL', 'runR'] as const;
 
 export interface Play {
   /** Where in the clip to begin, ms. */
@@ -155,17 +155,20 @@ export class BodyMotion {
     this.idleMs = this.along(this.rest, this.idleMs + dt * 1000);
     if (!this.loops.length) return;
     const v = Math.hypot(ahead, left), sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
-    let walk = 0, run = 0;
-    for (const l of this.loops) { if (l.clip.name === 'walk' || l.clip.name === 'walkF') walk = l.clip.mps; if (l.clip.name === 'run' || l.clip.name === 'runF') run = l.clip.mps; }
+    let walk = 0, trot = 0, run = 0;
+    for (const l of this.loops) { if (l.clip.name === 'trot') trot = l.clip.mps; if (l.clip.name === 'walk' || l.clip.name === 'walkF') walk = l.clip.mps; if (l.clip.name === 'run' || l.clip.name === 'runF') run = l.clip.mps; }
     if (!walk) walk = run * 0.4;
-    const going = v > 0.12 ? Math.min(1, v / (walk * 0.6 || 1)) : 0, running = run > walk ? Math.min(1, Math.max(0, (v / walk - 1.25) / Math.max(0.2, (run / walk - 1.25) * 0.6))) : 0;
+    const going = v > 0.12 ? Math.min(1, v / (walk * 0.6 || 1)) : 0;
+    // What has four legs changes its gait at a speed, and between two of them is in neither for long.
+    const trotting = trot ? ramp(v, walk * 0.7 + trot * 0.3, walk * 0.4 + trot * 0.6) : 0;
+    const running = run <= walk ? 0 : trot ? ramp(v, trot * 0.75 + run * 0.25, trot * 0.55 + run * 0.45) : ramp(v, walk * 1.25, walk * 1.25 + Math.max(0.2 * walk, (run - walk * 1.25) * 0.6));
     const f = v > 0 ? Math.max(0, ahead / v) : 0, b = v > 0 ? Math.max(0, -ahead / v) : 0, L = v > 0 ? Math.max(0, left / v) : 0, R = v > 0 ? Math.max(0, -left / v) : 0, all = f + b + L + R || 1;
     let stride = 0, total = 0;
     const k = 1 - Math.exp(-dt * 11);
     for (const l of this.loops) {
       const name = l.clip.name, fast = name.startsWith('run'), way = name.slice(fast ? 3 : 4);
-      const share = !sides ? 1 : way === 'F' || way === '' ? f / all : way === 'B' ? b / all : way === 'L' ? L / all : R / all;
-      l.want = going * share * (fast ? running : run ? 1 - running : 1);
+      const share = !sides || name === 'trot' ? 1 : way === 'F' || way === '' ? f / all : way === 'B' ? b / all : way === 'L' ? L / all : R / all;
+      l.want = going * share * (fast ? running : (run ? 1 - running : 1) * (name === 'trot' ? trotting : 1 - trotting));
       l.weight += (l.want - l.weight) * k;
       if (l.weight < 1e-3 && l.want === 0) l.weight = 0;
       stride += l.weight * l.clip.mps * (l.clip.ms / 1000);
@@ -240,6 +243,9 @@ export class BodyMotion {
 }
 
 const _v = new Float32Array(3);
+
+/** How far `v` is on the way between two values, 0 to 1. */
+function ramp(v: number, from: number, to: number): number { return Math.min(1, Math.max(0, (v - from) / (to - from))); }
 
 /** A clip's pose at `ms`, into `out`: J turns, then the hips' place. */
 function read(clip: Clip, ms: number, out: Float32Array, J: number): void {

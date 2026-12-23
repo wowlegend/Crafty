@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIGHT_PAD, FLICK, FLICK_PX, flicked } from './fightPad.ts';
+import { FIGHT_PAD, FLICK, FLICK_PX, flicked } from './fightPadRules.ts';
 
 const at = (style: { right?: unknown; bottom?: unknown; width?: unknown }, h: number) => {
   const size = style.width as number, px = (s: string) => Number(/([+-] ?-?\d+)px\)$/.exec(s)![1].replace(/\s/g, '').replace('+-', '-'));

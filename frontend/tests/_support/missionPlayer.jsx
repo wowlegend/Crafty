@@ -89,7 +89,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
 
   const look = (p) => { h.camera.lookAt(p); h.camera.updateMatrixWorld(); };
 
-  /** Watch a filmed moment to its end (missions/shot.ts), as a person does: nothing they press moves them. */
+  /** Watch a filmed moment to its end (missions/shotFrames.ts), as a person does: nothing they press moves them. */
   const watch = () => { for (let i = 0; i < 1200 && S().missionShot; i++) act(frame); };
 
   /** Walk at a local point as a person does: face it, hold forward, and jump when held up. Returns whether it got there. */
