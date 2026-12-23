@@ -167,7 +167,7 @@ export function BeastAvatar() {
     }
 
     if (!parts || !groupRef.current) { entryRef.current = -1; return; }
-    groupRef.current.rotation.y = camera.rotation.y; // face the look dir (cam sees the back-3/4)
+    groupRef.current.rotation.y = camera.rotation.y + Math.PI; // the camera looks down -Z, the beast faces +Z
 
     // beats 2+3 — the avatar entrance (scale-pop + flash) + the swap-masking burst. FROZEN to SETTLED
     // in capture (elapsed past the windows) so the regression frame is byte-stable.

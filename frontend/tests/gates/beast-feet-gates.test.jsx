@@ -109,3 +109,24 @@ describe('each beast form\'s feet', () => {
     }
   });
 });
+
+describe('the beast runs head first', () => {
+  it('its head points where the player looks, at any yaw', async () => {
+    for (const el of Object.keys(BEAST_FORMS)) {
+      useGameStore.setState({ beastFormActive: true, activeBeastForm: el });
+      r = await mountR3F(<BeastAvatar />);
+      const { scene, camera } = r.three();
+      const avatar = useGameStore.getState().beastGroupRef.current;
+      for (const yaw of [0, 0.7, 2.5]) {
+        camera.rotation.set(0, yaw, 0, 'YXZ');
+        await r.step(1);
+        scene.updateMatrixWorld(true);
+        const look = camera.getWorldDirection(new THREE.Vector3());
+        const face = avatar.getWorldDirection(new THREE.Vector3()); // +Z, where beastAvatarParts.js puts every head
+        expect(face.dot(look), `${el} at yaw ${yaw}: the player sees its face, so it runs tail first`).toBeGreaterThan(0.99);
+      }
+      await r.unmount();
+      r = null;
+    }
+  });
+});
