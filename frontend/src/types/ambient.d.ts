@@ -33,6 +33,7 @@ declare module 'three/src/renderers/WebGLRenderer.js' {
     // The canvas may hold a WebGPURenderer instead (render/webgpuRenderer.js).
     isWebGPURenderer?: boolean;
     backend?: any;
+    onDeviceLost?(info: { api: string; message: string; reason: string; originalEvent: unknown }): void;
   }
 }
 

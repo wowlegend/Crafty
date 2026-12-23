@@ -39,6 +39,7 @@ export function stepCap(t, last, fps) {
  * a cap is on: a player who tried Unlimited on a 120 Hz panel for a moment and came back to 60 kept the [50, 90]
  * bounds, which a capped 60 can never exceed — after any decline the tier could never climb back (review #4). Under
  * the cap the loop IS a 60 Hz display, so it gets a 60 Hz display's bounds whatever was seen before.
+ * @returns {[below: number, above: number]}
  */
 export function governorBounds(refreshrate, frameCap) {
   if (frameCap > 0) return [40, 55];
