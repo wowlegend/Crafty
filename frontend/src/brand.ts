@@ -15,7 +15,7 @@ export const BRAND = Object.freeze({
   ink: UI.color.text,
   inkMuted: UI.color.textMuted,
   // Describes public/og-image.jpg; it changes whenever that card is re-shot.
-  ogImageAlt: 'The Crafty wordmark over a path that runs up through grass and flowers to a village on a green hill, past a golden tree. An island with gold in its cracks floats over the roofs.',
+  ogImageAlt: 'A hero in a red cloak cuts through three Husks in the grass, storm leaping from the blade. Behind them a village stands under a floating island and golden leaves, with the Crafty wordmark beside the fight.',
 });
 
 // `glyphRadius` is the radius, as a share of the icon size, of the circle that holds the corners of the
