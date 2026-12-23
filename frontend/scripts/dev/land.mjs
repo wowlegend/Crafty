@@ -87,6 +87,15 @@ async function byHand(pr, until) {
   if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
   let again = false;
   for (; Date.now() < until; await sleep(15_000)) {
+    // Main moved, by another like this one: its check starts only on a commit that holds main.
+    git('fetch', '--quiet', 'origin', 'main');
+    if (tryGit('merge-base', '--is-ancestor', 'origin/main', sha) === null) {
+      mergeMain();
+      sha = git('rev-parse', 'HEAD');
+      git('push', '--quiet', 'origin', 'HEAD');
+      again = false;
+      continue;
+    }
     const v = ciVerdict(sha);
     if (v === 'failure' && !again && !ownRed(sha)) {
       console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
@@ -97,13 +106,6 @@ async function byHand(pr, until) {
     }
     if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;
     if (v !== 'success') continue;
-    git('fetch', '--quiet', 'origin', 'main');
-    if (tryGit('merge-base', '--is-ancestor', 'origin/main', sha) === null) {
-      mergeMain();
-      sha = git('rev-parse', 'HEAD');
-      git('push', '--quiet', 'origin', 'HEAD');
-      continue;
-    }
     git('push', '--quiet', 'origin', `${sha}:main`);
     unlabel(pr.number, BY_HAND);
     return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}`), 0;
