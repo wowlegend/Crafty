@@ -9,6 +9,8 @@ import { aimFrom, traceBeam } from './beam.js';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.js';
 import { missionKit } from '../kit.js';
 import { hasPower } from '../powers.js';
+import { strength } from '../rematch.ts';
+import { MOB_TYPES } from '../../game/mobTypes.js';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -135,10 +137,22 @@ export function makeMirror(deps) {
     if (r.hand && !r.power && by(POWER_CHEST)) return 'power';
     return r.keeper && !r.done && by(TREASURE) ? 'treasure' : null;
   };
+  const maxHealth = () => KEEP.health + KEEP.perLevel * Math.max(1, getState().level || 1);
+  const rise = (tag) => {
+    kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, ...tag });
+    kit.sound('shadeWake', KEEPER, 1, 50);
+  };
+  /** The Gloam again, once the game is won (missions/rematch.ts): its stone stands by the court's east wall. */
+  const rematch = {
+    name: 'rematch.mirror',
+    at: () => (site() ? world({ x: 9, h: 0, z: -19.5 }) : null),
+    live: () => !!keeper(),
+    start: (tier) => { const by = strength(tier), health = Math.round(maxHealth() * by.health); rise({ again: tier, health, maxHealth: health, damage: Math.round(MOB_TYPES.duskhound.damage * by.damage) }); },
+  };
   const ahead = (at, dir) => (near(at, REACH_M) ? mirrorBy(local(at.x, at.y, at.z), 4.2, kit.localDir(dir)) : null);
 
   return {
-    id, guardian: 'The Gloam', site, world, local, record, ask, changed: kit.changed, shine, keeper, spotOf,
+    id, guardian: 'The Gloam', site, world, local, record, ask, rematch, changed: kit.changed, shine, keeper, spotOf,
     beams: () => beams,
     turnedAt: (k) => turnedAt[k],
     middle: () => (site() ? world({ x: 3, h: 0, z: -10 }) : null),
@@ -178,11 +192,11 @@ export function makeMirror(deps) {
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
     flashed(e) { if (e.mission !== id || !e.keeper) return false; request('missions.mirror.light'); return true; },
-    killed(e) { if (e?.mission === id && e.keeper) ask('keeper'); },
+    killed(e) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
 
     tick() {
       if (!site() || !leadsWorld()) return;
-      const s = getState(), r = record(), t = now();
+      const r = record(), t = now();
       kit.hearOfIt();
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
@@ -191,13 +205,11 @@ export function makeMirror(deps) {
       if (!r.seen && inside.some((p) => p.z < 16 && p.z > 0 && Math.abs(p.x) < 9 && p.h > 0 && p.h < 7)) ask('seen');
       // It is made of the court's dark, so it cannot leave it: past the door it comes apart, and forms again inside as hurt
       // as it was.
-      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.health; remove(e); keeperAt = 0; return; }
+      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {
-          const maxHealth = KEEP.health + KEEP.perLevel * Math.max(1, s.level || 1);
-          kit.place('duskhound', KEEPER, { keeper: true, crusted: true, bareUntil: 0, health: Math.min(hurt, maxHealth), maxHealth });
-          kit.sound('shadeWake', KEEPER, 1, 50);
+          rise({ health: Math.min(hurt, maxHealth()), maxHealth: maxHealth() });
           keeperAt = 0;
         }
       }
