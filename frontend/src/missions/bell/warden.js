@@ -14,7 +14,7 @@ export const WARDEN = Object.freeze({
  *  `again`th time (missions/rematch.ts) it is stronger still. */
 export function wardenTag(level, now, again = 0) {
   const health = Math.round((340 + 26 * Math.max(1, level)) * strength(again).health);
-  return { warden: true, again, damage: Math.round(MOB_TYPES.moss_brute.damage * strength(again).damage), crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden' };
+  return { warden: true, again, damage: Math.round(MOB_TYPES.moss_brute.damage * strength(again).damage), crusted: true, crustBackAt: 0, stampAt: now + WARDEN.firstStampMs, warnAt: 0, waveAt: 0, health, maxHealth: health, npcName: 'Silt Warden', nameKey: 'rematch.bell' };
 }
 
 /** The Toll reached it: whether that cracked a crust it was wearing. */

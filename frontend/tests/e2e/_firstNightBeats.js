@@ -123,7 +123,7 @@ export function beatTests(fileUrl) {
   return ids.map((id) => { const { title, body, use } = bodies.get(id); return { ...beatTest(id, title, body), use }; });
 }
 
-/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false; `why` may be a
+/** One beat as a test. `body(page, { red })`: `red(check, ok, why)` stops the beat when `ok` is false and else returns true; `why` may be a
  *  function, read only then, for a line that names values that exist only when the check fails. */
 function beatTest(id, title, body) {
   return { name: `(${id}) ${title}`, fn: async ({ page }) => {
@@ -131,6 +131,7 @@ function beatTest(id, title, body) {
     await body(page, {
       red(check, ok, why) {
         if (!ok) throw new Error(`RED (${id}) ${check}: ${typeof why === 'function' ? why() : why}`);
+        return true;
       },
     });
   } };

@@ -10,12 +10,9 @@ import { titleViewOn } from './titleView.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { skipWhileHidden } from './matrixWalk.js';
 import { t } from '../i18n/i18n.js';
-import { mobName } from '../game/mobName.ts';
-import { npcName } from '../ui/npcName.js';
+import { entityName } from '../game/creatureName.ts';
 
 const INK = '#0B141C';
-/** What it is called in the player's language: a villager by its short name, a creature by its kind. */
-const nameOf = (e, locale) => (e.type === 'villager' ? npcName(t, e.role, e.npcName) : e.npcName || mobName(t, locale, e.type, e.elite));
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
@@ -49,7 +46,7 @@ function Tag({ entity }) {
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
-    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, nameOf(entity, locale)];
+    if (!said.current || said.current[0] !== locale || said.current[1] !== entity.elite) said.current = [locale, entity.elite, entityName(t, entity)];
     const tag = nametagFor(entity, dist, st.getVerbMods().snareHpFrac, said.current[2]);
     // The one aimed at is named at the top of the screen (ui/TargetFrame.jsx), not twice.
     g.visible = tag.visible && entity.health > 0 && st.targetEntity?.id !== entity.id;

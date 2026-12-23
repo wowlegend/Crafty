@@ -111,6 +111,8 @@ interface Body extends Marks {
   isStatic?: boolean;
   role?: string;
   npcName?: string;
+  /** The line that says its own name in the player's language (game/creatureName.ts). */
+  nameKey?: string;
   glyph?: string;
   facing?: number;
   homeX?: number;
