@@ -43,7 +43,7 @@ vi.mock('@react-three/fiber', async (orig) => ({
 const {
   postFxBuilds, useBloomOnce, useGodRaysOnce, applyPostTier, setGodRaysOn, setBloomMipmap, liveEffects, PostTierDriver,
 } = await import('../../src/render/postFx.jsx');
-const { BloomSpikeDriver, liveBloom } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { BloomSpikeDriver } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -171,7 +171,6 @@ describe('the drivers follow the LIVE effects in the composer', () => {
     const fx = built();
     expect(liveEffects(composerOf(fx))).toEqual(fx);
     expect(liveEffects(null)).toEqual({ godRays: null, bloom: null });
-    expect(liveBloom(composerOf(fx))).toBe(fx.bloom);
   });
 
   it('PostTierDriver applies the store tier and horizon each frame, to whatever is live NOW', () => {
