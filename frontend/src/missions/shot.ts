@@ -4,11 +4,12 @@
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
 import { blockingSurfaceUp } from '../input/inputLive.js';
+import type { Line } from '../i18n/i18n.ts';
 
 export interface Spot { x: number; y: number; z: number }
 /** One cut: the camera goes from `from` to `to` looking at `look`, then `lookTo`, over `ms`, with `title` (a
  *  string's key) written under it. World places. */
-export interface Cut { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: string }
+export interface Cut { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: Line }
 export interface MissionShot { at: number; cuts: Cut[] }
 
 /** How long before a press may end one, so that the blow that began it does not. */
@@ -42,7 +43,7 @@ export function overdue() {
 
 type Local = Readonly<{ x: number; h: number; z: number }>;
 /** What a chest held, seen from in front of it as it rises (props.jsx Chest: `yaw` is the chest's), with its name. */
-export const unveil = (world: (p: Local) => Spot, chest: Local, title: string, yaw = 0): Cut[] => {
+export const unveil = (world: (p: Local) => Spot, chest: Local, title: Line, yaw = 0): Cut[] => {
   const x = Math.sin(yaw), z = Math.cos(yaw), at = (out: number, side: number, h: number) => world({ x: chest.x + x * out + z * side, h: chest.h + h, z: chest.z + z * out - x * side });
   return [{ from: at(2.5, 0.8, 1.2), to: at(2.1, -0.2, 1.75), look: at(0, 0, 1.1), lookTo: at(0, 0, 2), ms: UNVEIL_MS, title }];
 };

@@ -7,6 +7,7 @@ import { cloneSkinned } from '../../render/cloneSkinned.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { characterModel, loadCharacterModel } from '../../render/characterModels.js';
 import { drawAs } from '../../render/characterInstance.js';
+import { Stow } from './stow.ts';
 import { makeSprings, stepSprings } from '../../render/springBones.js';
 import { MobRealMaterial } from '../../render/MobRealMaterial.jsx';
 import { skyLevel } from '../../render/skyLight.js';
@@ -105,16 +106,22 @@ export function makeHero(gltf: GLTF, colour: string) {
   const hips = bone('hips'), spine = bone('spine'), chest = bone('chest'), neck = bone('neck'), head = bone('head');
   const legs = (['L', 'R'] as const).map((s) => ({ thigh: bone(`thigh_${s}`), shin: bone(`shin_${s}`), foot: bone(`foot_${s}`), at: BONES[`leg${s}`], knee: BONES[`shin${s}`] }));
   const cape = bone('cape'), hems = [bone('cape1_L'), bone('cape1_R')], fingers = [bone('fing0'), bone('fing1')];
-  const springs = makeSprings(root, loose);
+  const springs = makeSprings(root, loose), stow = new Stow(root, chest, R.fist, L.fist);
 
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 
   return {
     root, springs, skeleton: skin.skeleton, geometry: dye(skin.geometry, colour), like: skin.material as THREE.MeshStandardMaterial,
     glow: 0.8 / Math.max(0.05, gltf.scene.userData.glow || 1),
-    fistR: R.fist, fistL: L.fist, palm: fingers[0],
+    fistR: R.fist, fistL: L.fist, palm: fingers[0], stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
+
+    /** Before a recorded pose is laid on it: hair and cloth back where they were made, the free hand open so far, or shut so far on a shaft. */
+    ready(open: number, shut = 0) {
+      for (const s of springs) s.bone.quaternion.identity();
+      for (const f of fingers) f.quaternion.setFromAxisAngle(_z, 0.75 * open - 0.35 - 0.4 * shut);
+    },
 
     /** Take the puppet's `pose` with the hips at (x, y, z) over the soles. `open`: how far the free hand is open, 0 to 1. */
     pose(p: Float32Array, x: number, y: number, z: number, open: number) {

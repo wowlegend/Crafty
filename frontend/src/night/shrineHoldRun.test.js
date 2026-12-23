@@ -5,7 +5,7 @@ import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 
 const SITE = { key: '2_-6', x: 40, z: -88 };
 
-function rig({ refuse = () => false, mobsAt = [] } = {}) {
+function rig({ refuse = () => false, mobsAt = [], holder = null } = {}) {
   let state = {
     isDay: true, nightCount: 0, isAlive: true, isCaptureMode: false, bossActive: false, litShrines: [], shrineHold: null,
     playerPosition: { x: SITE.x, y: 60, z: SITE.z }, notes: [],
@@ -29,6 +29,7 @@ function rig({ refuse = () => false, mobsAt = [] } = {}) {
     mobs: () => mobs,
     now: () => clock,
     wallNow: () => 5000,
+    holder,
   });
   return {
     run, mobs, placed,
@@ -37,6 +38,18 @@ function rig({ refuse = () => false, mobsAt = [] } = {}) {
     at: (t) => { clock = t; return run.tick(); },
   };
 }
+
+describe('the hold, with friends', () => {
+  it('begins for the friend at the shrine while the world\'s own player lies dead, and for nobody when nobody lives', () => {
+    const at = { x: SITE.x + 1, z: SITE.z, alive: true };
+    const r = rig({ holder: () => at });
+    r.set({ isAlive: false });
+    at.alive = false;
+    expect(r.run.begin(SITE)).toEqual({ ok: false, reason: 'dead' });
+    at.alive = true;
+    expect(r.run.begin(SITE)).toEqual({ ok: true });
+  });
+});
 
 describe('the hold, run', () => {
   let r;

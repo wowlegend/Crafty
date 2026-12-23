@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'node:fs';
-import { STRINGS } from '../../src/i18n/strings.js';
+import { STRINGS } from '../../src/i18n/strings.ts';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
+import { WORDS as MAPS_WORDS } from '../../src/missions/maps/words.ts';
 import { WORDS as RIFT_WORDS } from '../../src/missions/rift/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
@@ -28,8 +30,10 @@ mergeStrings(MENU_STRINGS);
 mergeStrings(COUNTER_STRINGS);
 mergeStrings(POWER_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
+mergeStrings(ENDING_WORDS); // the ending's (ui/ending)
 mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
+mergeStrings(MAPS_WORDS); // and whose treasure map is a panel
 mergeStrings(RIFT_WORDS); // and whose Rift has a line of its own on the screen
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.
@@ -100,7 +104,7 @@ describe('i18n key resolution', () => {
     expect(
       missing,
       `These call sites pass a key the dictionary does not define. t() falls back to returning the key,\n` +
-        `so each of these renders its own key as UI text. Add it to BOTH locales in src/i18n/strings.js, or, for a line\n` +
+        `so each of these renders its own key as UI text. Add it to BOTH locales in src/i18n/strings.ts, or, for a line\n` +
         `only the night chunk speaks, to NIGHT_STRINGS in src/night/nightStrings.js.`
     ).toEqual([]);
   });

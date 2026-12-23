@@ -1,0 +1,189 @@
+// fightView.ts: where the eye is. The player looks from the hero's head, always: every ray, shot and dig leaves from there, along the look.
+// What is on the screen is laid on the camera at the end of the controller's frame and taken off again at the start of the next, so nothing
+// that aims, turns or measures ever meets it: a blow's kick, and from behind, the step back over the right shoulder. The sight is then
+// moved to where the hero's own line of aim lands on this picture, so both views aim alike.
+import { addAfterEffect, addEffect } from '@react-three/fiber';
+import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { mobsQuery } from '../ecs/world.ts';
+import { standsOff } from '../render/playerEye.ts';
+import { moveSight } from '../input/reticle.ts';
+import { playerFight } from './playerFight.ts';
+import type { Off } from './shake.ts';
+
+export type View = 'behind' | 'eyes';
+const KEY = 'crafty-view';
+const asked = (): View | null => { try { const q = new URLSearchParams(location.search).get('fight'); return q === 'eyes' || q === 'behind' ? q : localStorage.getItem(KEY) as View | null; } catch { return null; } };
+export const fightLook = {
+  /** What the player picked. What is drawn for one view asks `out` instead: a wall can bring the eye in. */
+  view: (typeof location === 'undefined' ? null : asked()) ?? 'behind' as View,
+  /** Where the head has gone from where it rests, body space, metres: a crouch and a lunge carry the eye with them. */
+  head: { x: 0, y: 0, z: 0 },
+  /** How far the eye stands off now, 0 in the head to 1 behind. */
+  out: 0,
+  /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
+  round: 0,
+  /** Until when (performance.now) the hands are at work, digging or building, or aim something held: the eye comes in over the shoulder. */
+  workUntil: 0,
+};
+const hands: Record<'R' | 'L' | 'blade', Vector3> = { R: new Vector3(), L: new Vector3(), blade: new Vector3() };
+let drawn = false;
+export const handsAt = (on: boolean) => { drawn = on; };
+/** Where the hero's hand (or the tip of what it holds) is drawn now, in either view: light and thrown things start there. False while the hero is not. */
+export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if (drawn) out.copy(hands[which]); return drawn; }
+/** The hero's body says where they are, each frame it is drawn (FightHero.tsx), and which bone holds the blade: along its +z, `HELD_SIZE` as long as in the first-person hand. */
+export const handsNow = hands;
+export const grip = { R: null as Object3D | null };
+
+export function setView(view: View) { fightLook.view = view; try { localStorage.setItem(KEY, view); } catch { /* a private window keeps it for the visit */ } }
+export const otherView = () => setView(fightLook.view === 'eyes' ? 'behind' : 'eyes');
+
+const laid: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
+let on_: PerspectiveCamera | null = null; // the camera that wears it now
+let seen: PerspectiveCamera | null = null;
+function wear(camera: PerspectiveCamera, sign: 1 | -1) {
+  camera.position.x += sign * laid.x; camera.position.y += sign * laid.y; camera.position.z += sign * laid.z;
+  camera.rotation.y += sign * laid.yaw; camera.rotation.x += sign * laid.pitch; camera.rotation.z += sign * laid.roll;
+  camera.fov += sign * laid.fov;
+}
+/** Takes the last frame's off the camera. */
+export function unseeFight() { if (on_) { wear(on_, -1); on_ = null; standsOff(false); } }
+/**
+ * A key, a click or a finger comes between two frames and finds the camera in the hero's head; the systems that run before the Player's loop
+ * find it where the last picture was taken. Returns the way to stop.
+ */
+export function stepOutBetweenFrames(): () => void {
+  const off = [addAfterEffect(() => { if (on_) { seen = on_; unseeFight(); } }), addEffect(() => { if (seen) { on_ = seen; seen = null; wear(on_, 1); standsOff(true); } })];
+  return () => { for (const f of off) f(); unseeFight(); seen = null; };
+}
+
+interface P3 { x: number; y: number; z: number }
+/** What is asked of the world: how far a ball goes from a point one way before it meets rock, and how far off what the player aims at is. */
+export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ahead(from: P3, dir: P3, far: number): number | null }
+
+/** Metres back, right and over the eye's own height; how far round; degrees off the field of view; a nod down. */
+interface Stand { back: number; side: number; up: number; round: number; fov: number; nod: number }
+const WALK: Stand = { back: 2.9, side: 0.55, up: 0.16, round: 0, fov: -4, nod: 0.04 };
+const FIGHT: Stand = { back: 2.45, side: 0.92, up: -0.06, round: 0.42, fov: -17, nod: 0.05 };
+const WORK: Stand = { back: 1.7, side: 0.62, up: 0.08, round: 0, fov: -8, nod: 0 };
+/** An upright phone sees a third of the width: hero and foe can't stand side by side there, so the eye goes up and back and the foe stands beyond the hero. */
+const TALL: Stand[] = [
+  { back: 4.4, side: 0.4, up: 0.95, round: 0.32, fov: -9, nod: 0.22 },
+  { back: 2.7, side: 0.4, up: 0.5, round: 0, fov: -8, nod: 0.08 },
+  { back: 4.2, side: 0.3, up: 0.8, round: 0, fov: -6, nod: 0.2 },
+];
+const WIDE = [FIGHT, WORK, WALK], mix: Stand = { ...WALK };
+/** The stand for this shape of picture: all of the upright one below 0.6 wide, all of the wide one from a square on. */
+function pick(which: number, aspect: number): Stand {
+  const t = narrow = Math.max(0, Math.min(1, (1 - aspect) / 0.4)), a = WIDE[which], b = TALL[which];
+  for (const k of Object.keys(mix) as (keyof Stand)[]) mix[k] = a[k] + (b[k] - a[k]) * t;
+  return mix;
+}
+/** How upright the picture is, 0 to 1: there the nod always counts, so that the hero stands over the thumbs and not behind them. */
+let narrow = 0;
+/** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
+const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
+const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
+const now: Stand = { ...WALK };
+let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
+const FAR = 60;
+const _p = new Vector3(), _at = new Vector3();
+
+/** Someone else has the camera, for a film or a title: nothing of the fight's is on it. */
+export function skipFight(camera: PerspectiveCamera) {
+  if (fightLook.out) camera.updateProjectionMatrix();
+  fightLook.out = fightLook.round = roundV = 0; tight = false;
+  playerFight.behind = false;
+  moveSight(0, 0);
+}
+
+/** Lays this frame's on. `on`: the player is on foot. */
+export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
+  const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
+  shake.amount = juice;
+  const o = shake.step(dt), behind = on && fightLook.view === 'behind';
+  const want = behind && !tight ? 1 : 0;
+  fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
+  if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;
+  playerFight.behind = fightLook.out > 0.5;
+  if (!on && !fightLook.out) { moveSight(0, 0); camera.updateProjectionMatrix(); return; }
+  const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
+  let right = o.x - h.x * near, up = o.y + h.y * near, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
+
+  if (behind || k > 0) {
+    const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = doing === 'hang' ? KITE : doing === 'ride' ? SEAT : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const ease = 1 - Math.exp(-dt * 5);
+    // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
+    now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.side += (stand.side * over - now.side) * ease;
+    now.up += (stand.up + big * 0.3 - now.up) * ease;
+    now.fov += (stand.fov + big * 3 - now.fov) * ease;
+    now.nod += (stand.nod - big * 0.05 - now.nod) * ease;
+    // The eye goes round until hero and foe stand side by side, over whichever shoulder is the shorter way; one far off the look is left there.
+    // While the player turns the view themselves it holds still.
+    still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
+    lastYaw = rotation.y;
+    let wantRound = 0, shoulder = 1;
+    if (fighting && foe) {
+      const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.min(1, 1.9 / Math.max(1, gap * 0.7));
+      if (Math.abs(off) < 1.1) {
+        const r = off + wide, l = off - wide;
+        shoulder = Math.abs(r) < Math.abs(l) + (over > 0 ? 0.35 : -0.15) ? 1 : -1;
+        wantRound = shoulder > 0 ? Math.max(0, r) : Math.min(0, l);
+      } else { shoulder = over; wantRound = fightLook.round; }
+    }
+    over = shoulder;
+    roundV += ((wantRound - fightLook.round) * 3.2 * Math.min(1, still / 0.35) - roundV) * (1 - Math.exp(-dt * 7));
+    fightLook.round += roundV * dt;
+    const heading = rotation.y + fightLook.round * k;
+    c = Math.cos(heading); s = Math.sin(heading);
+
+    // Someone who stands between the eye and the hero, or in the eye's own place: it rises over them and looks down.
+    let block = 0;
+    for (const f of playerFight.others(foe)) {
+      const x = f.x - p.x, z = f.z - p.z, back = x * s + z * c, side = x * c - z * s - now.side * 0.6;
+      if (back > 0.2 && back < now.back + 1.1) block = Math.max(block, 1 - Math.max(0, Math.abs(side) - 0.35) / 0.8);
+    }
+    rise += (Math.max(0, block) - rise) * (1 - Math.exp(-dt * 4));
+
+    // Off to the side of the head, then back along the look: as far as there is room.
+    const from = { x: p.x, y: p.y + now.up + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
+    const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
+    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
+    boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
+    // No room behind: into the eyes, until there is some again.
+    tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
+    const lift = fighting ? Math.max(0, boom - stand.back) * 0.3 : 0;
+    right += across * k; up += (now.up + rise * 0.95 + lift - sp * boom) * k; ahead -= cp * boom * k;
+
+    // The eye turns in to what the hero aims at, so the sight stays by the middle.
+    const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
+    toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
+    toeY += (-Math.atan2(now.up, boom + d) * toe - toeY) * ease2;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24) * k;
+    _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
+  } else { fightLook.round = roundV = 0; tight = false; }
+
+  laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
+  laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll;
+  laid.fov = o.fov + now.fov * k;
+  wear(camera, 1); on_ = camera; seen = null; standsOff(true);
+  camera.updateProjectionMatrix();
+  if (k > 0.02) {
+    camera.updateMatrixWorld();
+    _p.copy(_at).project(camera);
+    moveSight(_p.z < 1 ? _p.x * k : 0, _p.z < 1 ? _p.y * k : 0);
+  } else moveSight(0, 0);
+}
+
+/** How far off what the hero aims at is: rock, or a body on the line. */
+function aimedAt(p: P3, look: P3, room: Room): number {
+  let d = Math.max(1.5, room.ahead(p, look, FAR) ?? FAR);
+  for (const { position: m, health } of mobsQuery.entities) {
+    if (!(health > 0)) continue;
+    const x = m.x - p.x, y = m.y + 0.4 - p.y, z = m.z - p.z, along = x * look.x + y * look.y + z * look.z;
+    if (along > 1 && along < d && x * x + y * y + z * z - along * along < 0.8) d = along;
+  }
+  return d;
+}
+const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));

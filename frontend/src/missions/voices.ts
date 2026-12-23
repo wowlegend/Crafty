@@ -19,9 +19,11 @@ export function synth(ctx: BaseAudioContext, seconds: number, fn: (t: number, k:
 
 // A bell's partials over its hum note: [ratio, loudness, how fast it dies]. The minor third is what makes it a bell.
 const PARTIALS = [[0.5, 0.5, 0.7], [1, 0.8, 1], [1.2, 0.5, 1.4], [1.5, 0.28, 1.9], [2, 0.5, 2.2], [2.67, 0.2, 3.4], [4.1, 0.14, 5.5]];
-export const bell = (f: number, t: number, decay: number) => {
+export const bell = (f: number, t: number, decay: number) => bellAt(TAU * f * t, t, decay);
+/** A bell whose hum note stands at `phase` radians, for one whose pitch moves (audio/phase.js makePhaseAccumulator). */
+export const bellAt = (phase: number, t: number, decay: number) => {
   let v = 0;
-  for (const [r, a, d] of PARTIALS) v += a * Math.sin(TAU * f * r * t + r) * Math.exp(-t * decay * d);
+  for (const [r, a, d] of PARTIALS) v += a * Math.sin(phase * r + r) * Math.exp(-t * decay * d);
   return v + noise() * 0.5 * Math.exp(-t * 90);
 };
 

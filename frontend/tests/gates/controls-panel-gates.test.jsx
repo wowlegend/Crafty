@@ -22,7 +22,7 @@ import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSee
 
 /** What a new session reads on boot (the store seeds both flags from storage when it is created). */
 const newSession = () => useGameStore.setState({
-  controlsSeen: readControlsSeen(), controlsCardDone: readControlsCardDone(), controlsCardMs: 0, showControls: false,
+  controlsSeen: readControlsSeen(), controlsCardDone: readControlsCardDone(), controlsCardMs: 0, controlsUsed: [], showControls: false,
 });
 const cardUp = () => !!screen.queryByTestId('controls-card');
 const hud = () => render(<ControlsCardUntilSeen />);
@@ -82,7 +82,7 @@ describe('a first-time player finds the controls', () => {
     expect(firstRun(), 'the card came back after the panel was opened').toBe(false);
   });
 
-  it('after 30 s of play with the card on screen it goes for good', () => {
+  it('after its time in play with the card on screen it goes for good', () => {
     newSession();
     hud();
     play(CARD_ON_SCREEN_MS - 1000);
@@ -94,17 +94,28 @@ describe('a first-time player finds the controls', () => {
     expect(firstRun(), 'a new session showed the card again').toBe(false);
   });
 
+  it('a key leaves the card once it is used, and the card goes when moving, striking and casting are known', () => {
+    newSession();
+    hud();
+    const lit = () => [...document.querySelectorAll('[data-controls-key]:not([data-used])')].map((el) => el.getAttribute('data-controls-key'));
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' })); });
+    expect(lit()).toEqual(['LMB', 'RMB', 'Tab', 'J', 'H']);
+    act(() => { window.dispatchEvent(new MouseEvent('mousedown', { button: 0 })); window.dispatchEvent(new MouseEvent('mousedown', { button: 2 })); });
+    play(1000);
+    expect(cardUp()).toBe(false);
+  });
+
   it('only time with the card on screen counts: a pause does not run its clock', () => {
     newSession();
     const first = hud();
-    play(20000);
+    play(CARD_ON_SCREEN_MS - 10000);
     first.unmount(); // the HUD (and the card with it) is hidden: paused, in a panel
     play(60000);
     expect(useGameStore.getState().controlsCardDone, 'the card\'s time ran while it was off screen').toBe(false);
     hud();
     play(9000);
-    expect(cardUp(), 'the card folded before 30 s on screen').toBe(true);
+    expect(cardUp(), 'the card folded before its time').toBe(true);
     play(1000);
-    expect(cardUp(), 'the card did not fold at 30 s on screen in total').toBe(false);
+    expect(cardUp(), 'the card did not fold at its time on screen in total').toBe(false);
   });
 });

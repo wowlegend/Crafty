@@ -120,7 +120,7 @@ const PANEL_KEYS = ['Tab', 'KeyJ', 'KeyH', 'KeyB'];
 const closeAll = () => {
   const s = useGameStore.getState();
   s.setShowInventory(false); s.setShowQuestLog(false); s.setShowControls(false); s.setShowBuildingTools(false);
-  s.setShowMagic(false); s.setShowForge(false); s.setShowSettings(false);
+  s.setShowForge(false); s.setShowSettings(false);
 };
 
 /** Each panel key from a clean state; returns how many opened a panel, and runs `before` ahead of each key. */
@@ -166,8 +166,7 @@ describe('the real App on a touch device with no Pointer Lock API', () => {
     const App = (await import('../../src/App.jsx')).default;
     render(<ErrorBoundary><App /></ErrorBoundary>);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
-    const tap = await screen.findByTestId('touch-tap-to-play');
-    fireEvent.pointerUp(tap);
+    fireEvent.click(await screen.findByTestId('title-start'));
     expect(getInput().active, 'SETUP: the touch entry did not open the input gate').toBe(true);
     await act(async () => { useGameStore.setState({ _spawnTime: 0 }); useGameStore.getState().damagePlayer(100000, 'gate-mob'); });
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });

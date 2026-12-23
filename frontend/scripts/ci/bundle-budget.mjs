@@ -167,7 +167,7 @@ if (splitMissing.length) {
 // other chunk, the same one for every marker — the presence half proves the split happened rather than the panel
 // having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
 // back into the boot chunk; this is what sees that.
-const LAZY_PANEL_MARKERS = ['inventory-modal', 'progression-panel']; // menu/GearPage, SpellUpgradePanel
+const LAZY_PANEL_MARKERS = ['inventory-modal', 'powers-heart']; // menu/GearPage, powers/HeartPage
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
 // A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
 // ("inventory-modals") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
@@ -235,14 +235,14 @@ for (const marker of LOOKBOOK_SEAM_MARKERS) {
 }
 
 // THE NIGHT'S CHUNK (W3-A U1, DECISIONS 2026-11-01 (W3-A PR C) item 498): the First Night's code is its own chunk, rooted
-// at src/night/night.js and fetched by night/nightLoader.js once the world is built. The chunk's name is an inline literal
+// at src/night/night.ts and fetched by night/nightLoader.js once the world is built. The chunk's name is an inline literal
 // only its root carries (installNight's handle): ABSENT from the boot chunk proves no static import pulled the night into
 // it; PRESENT in exactly one other chunk proves the split happened rather than the root having been deleted.
 const NIGHT_MARKERS = ['crafty:night-chunk'];
 for (const marker of NIGHT_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.js is statically imported`);
+    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ night: "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy night chunk`);
@@ -260,7 +260,7 @@ const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
 for (const marker of ZH_MARKERS) {
   const holders = quotedHoldersOf(marker);
   if (inBoot(holders).length) {
-    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.ts is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
@@ -330,16 +330,16 @@ const RENDERER_MARKERS = [
 // followed for PR C's next index units (DECISIONS 2026-11-01 (W3-A PR C) item 495); the controls card and hint stay.
 const ON_DEMAND_MARKERS = [
   { module: 'ui/BossHealthBar.jsx', marker: 'boss-health-bar' },
-  { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
+  { module: 'render/FrameStats.tsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
   // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
   { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
   // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
   // the mesh name only its module carries.
-  { module: 'world/FarField.jsx', marker: 'far-field' },
+  { module: 'world/FarFieldView.tsx', marker: 'far-field' },
 ];
-const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
+const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.tsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);

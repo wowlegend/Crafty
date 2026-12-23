@@ -14,10 +14,10 @@ import { playerBlow as blow } from '../utils/combat.js';
 import { freezeMob } from '../game/frost.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
-import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.js';
-import { t } from '../i18n/i18n.js';
+import { ALL_RELICS, RELIC_MAX_TIER, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
+import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
+import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
+import { t, type Line } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
 import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
@@ -96,14 +96,13 @@ function thorns(from: string, amount: number, times: number) {
   if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
 
-/** The relics a player can have a use for: every battle relic, and a verb's own once the verb is learned. */
-const VERB_TALENT: Record<string, string> = Object.freeze({ roar: 'wildheart_roar', grab: 'voidhand_grasp', snare: 'soulbind_snare', imbue: 'elemancer_imbue' });
-const owns = (s: GameState, name: string) => s.equipment?.relic === name || s.inventory?.blocks?.[name] > 0
-  || [...(s.chests?.values?.() ?? [])].some((c) => c?.inventory?.[name] > 0);
+const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0
+  || [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
-export function pickRelic(s: GameState, roll: number): string {
-  const pool = [...Object.keys(BATTLE_RELICS), ...Object.entries(RELICS).filter(([, r]) => s.unlockedTalents?.[VERB_TALENT[r.verb]] > 0).map(([name]) => name)];
+export function pickRelic(s: GameState, roll: number): RelicName {
+  // The snare's own only once there is a snare.
+  const pool = (Object.keys(ALL_RELICS) as RelicName[]).filter((name) => name !== 'Snare Knot' || (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
   const fresh = pool.filter((r) => !owns(s, r));
   const from = fresh.length ? fresh : pool.filter((r) => relicTier(s.relicTiers, r) < RELIC_MAX_TIER);
   const all = from.length ? from : pool;
@@ -119,9 +118,9 @@ export function bringsRelic(type: string, entity: Pick<Mob, 'elite'>, since: num
 
 /** Where relic `name` goes: on when nothing is worn, a second of one into the first, else the bag. */
 export function takeRelic(name: string) {
-  if (!relicByName(name)) return false;
+  if (!isRelic(name)) return false;
   const s = useGameStore.getState();
-  const say = (key: string, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: itemName(t, name), does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
+  const say = (key: Line, vars = {}) => s.addNotification?.(key, 'reward', { vars: { relic: itemName(t, name), does: relicEffectText(t, name, relicTier(useGameStore.getState().relicTiers, name)), ...vars }, each: true });
   if (owns(s, name)) {
     const tier = relicTier(s.relicTiers, name) + 1;
     if (tier > RELIC_MAX_TIER) { s.addCoins?.(SPARE_COINS); say('relic.spare', { n: SPARE_COINS }); return true; }
@@ -151,7 +150,7 @@ export function startRelics() {
       if (blood) s.healPlayer?.(Math.round(s.maxHealth * blood / 100));
       if (share) burst(s, at, entity, share);
       dry += 1;
-      if (!bringsRelic(type, entity, dry, Object.keys(ALL_RELICS).some((r) => owns(s, r)), Math.random())) return;
+      if (!bringsRelic(type, entity, dry, (Object.keys(ALL_RELICS) as RelicName[]).some((r) => owns(s, r)), Math.random())) return;
       dry = 0;
       GameMethods.spawnLootDrop?.(pickRelic(s, Math.random()), 0, at);
       s.playSpatialSound?.('rune', at, 0.8, 30);

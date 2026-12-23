@@ -69,6 +69,18 @@ describe('the Forge card', () => {
     expect(tid('forge-coins').textContent).toBe('12');
   });
 
+  it('in Chinese, no sentence on the card ends or breaks in English punctuation', () => {
+    useGameStore.setState({ locale: 'zh-CN', coins: 0, inventory: { blocks: { 'Militia Sword': 2 }, tools: {}, magic: {} } });
+    render(<ForgePanel onClose={() => {}} />);
+    fireEvent.click(tid('forge-giant-Militia Sword'));
+    const told = tid('forge-giant-look').textContent;
+    look('goods:lantern');
+    fireEvent.click(tid('forge-buy-goods:lantern'));
+    const short = tid('forge-message').textContent;
+    for (const s of [told, short]) expect(s).not.toMatch(/[.,]/);
+    expect(told).toContain('。');
+  });
+
   it('a Diamond Sword kept in a chest closes the weapon line on the card', () => {
     render(<ForgePanel onClose={() => {}} />);
     expect(tid('forge-offer-weapon:Iron Sword'), 'PRESENCE: the card offers no reforge with the chest empty').toBeTruthy();
@@ -145,12 +157,12 @@ describe('the Forge card', () => {
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Ember Fang' } });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:2');
-    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your roar lasts 8 s longer.');
+    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your beast lasts 8 s longer.');
     cleanup();
     useGameStore.setState({ relicTiers: { 'Ember Fang': 2 }, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:3');
-    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：你的咆哮多持续 12 秒。');
+    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：野兽形态多持续 12 秒。');
   });
 });
 

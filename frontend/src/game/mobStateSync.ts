@@ -19,16 +19,28 @@ import type { Prey } from './mobPrey.ts';
 /** Worker-owned per-mob state: returned by every tick, stored on the entity, and sent back next tick. */
 export const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
-  'isCoverSeeking', // output only (the worker recomputes it); sent anyway, harmlessly, to keep ONE list
-  'chargeX', 'chargeZ', 'chargeAt', 'chargeReadyAt', // the latched shoulder charge (game/mobMovement.js)
-  'prey', // the id of the player it goes for (game/mobPrey.js)
+  'prey', // the id of the player it goes for (game/mobPrey.ts)
+  'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'againAt', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
 ] as const satisfies readonly (keyof Mob)[];
 type Kept = (typeof MOB_STATE_FIELDS)[number];
 
 /** One tick's word on a mob: where it is now, and every field it is sent back with. */
 export type MobUpdate = { id: number; x: number; z: number; rotation: number; isAggro: boolean } & { [K in Kept]: NonNullable<Mob[K]> };
-/** A blow a mob landed this tick, on the player `prey`. */
-export interface MobAttack extends Attack { position: [x: number, y: number, z: number]; prey: number }
+/**
+ * What a mob does to the player `prey` this tick. `type` 'melee' is a blow that has landed; the rest are for the main thread
+ * to put in the world: 'projectile' and 'lob' toward `at`, 'slam' a ring at `at` and 'line' the lane to it, both struck after
+ * `warnMs`, and 'leap' the hop of a body thrown (`lift` metres high, for `ms`).
+ */
+export interface MobAttack extends Attack {
+  position: [x: number, y: number, z: number];
+  prey: number;
+  at?: [x: number, z: number];
+  r?: number;
+  warnMs?: number;
+  ttlMs?: number;
+  lift?: number;
+  ms?: number;
+}
 
 export interface MindTick {
   type: 'TICK';
@@ -39,15 +51,25 @@ export interface MindTick {
   delta: number;
   mobs: MobPayload[];
   wanderSeed?: string | number | null;
+  /** How many may attack one player at a time. */
+  turns?: number;
 }
 export interface MindReply { type: 'TICK_RESULT'; updates: MobUpdate[]; attacks: MobAttack[] }
 
-/**
- * What AIWorkerSystem sends the worker for one mob. `speed`, `heightGrid` and `sightGrid` are computed by the caller
- * (zone and spell slows; the terrain samples, game/localPath.js mobGridsAt) because they depend on main-thread state
- * this module must not import.
- */
-export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }: { speed: number; heightGrid: Heights | null; sightGrid?: Heights | null }) {
+/** What the caller works out for a mob on the main thread: its ground, how slowed it is, and its way to its player. */
+export interface Seen {
+  /** The share of its own pace left to it: a slowing zone, a spell. */
+  slow?: number;
+  /** The floors round it, 9 by 9 (game/localPath.ts heightGridAt); null where it needs none. */
+  heightGrid?: Heights | null;
+  /** The next step of the shortest way to its player (game/chaseWays.ts), and how long that way is; null where there is none. */
+  way?: { x: number; z: number; dist: number; open: boolean } | null;
+  /** Something solid stands between it and its player, and it is near enough to strike (combat/blowPath.ts). */
+  walled?: boolean;
+  now?: number;
+}
+
+export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = null, walled = false, now = 0 }: Seen = {}) {
   return {
     id: e.id,
     passive: e.passive,
@@ -70,22 +92,37 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null }:
     routed: e.routed === true,
     moveTimer: e.moveTimer,
     wanderRoll: e.wanderRoll || 0,
-    isCoverSeeking: !!e.isCoverSeeking,
-    chargeX: e.chargeX || 0,
-    chargeZ: e.chargeZ || 0,
-    chargeAt: e.chargeAt || 0,
-    chargeReadyAt: e.chargeReadyAt || 0,
     prey: e.prey ?? 0,
-    standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobMovement.js); 0 for the usual
+    act: e.act || '',
+    actPhase: e.actPhase || '',
+    actAt: e.actAt || 0,
+    actX: e.actX || 0,
+    actZ: e.actZ || 0,
+    actHit: e.actHit === true || (e.foiledAt != null && e.foiledAt === e.actAt),
+    readyAt: e.readyAt || 0,
+    againAt: e.againAt || 0,
+    windupMs: e.windupMs || 0,
+    rushing: e.rushing === true,
+    /** It hunts the players, wherever the night set it down. */
+    hunts: e.hunts === true,
+    /** It leads others: its blows are the ones that come late. */
+    leader: e.elite === 'captain' || e.elite === 'bloodlord',
+    blind: (e.blindUntil || 0) > now,
+    way: way ? way.dist : null,
+    wayX: way ? way.x : 0,
+    wayZ: way ? way.z : 0,
+    open: way ? way.open : true,
+    walled,
+    standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobBrain.ts); 0 for the usual
     reach: Number(e.missionReach) || 0, // and how far it strikes from there
     damage: e.damage,
     type: e.type,
-    speed,
+    slow,
+    speed: e.speed * slow,
     rotation: e.rotation,
     health: e.health,
     maxHealth: e.maxHealth,
     heightGrid,
-    sightGrid,
   } satisfies { [K in Kept]: NonNullable<Mob[K]> } & Record<string, unknown>;
 }
 export type MobPayload = ReturnType<typeof buildMobPayload>;

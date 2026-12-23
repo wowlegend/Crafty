@@ -21,15 +21,15 @@ afterAll(closeServer);
 
 /** What a page of the game is made of, by the name the tests use. */
 const FILES = {
-  store: '/src/store/useGameStore.jsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.jsx',
-  worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.js',
+  store: '/src/store/useGameStore.tsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.tsx',
+  worldBoot: '/src/game/worldBoot.ts', saves: '/src/game/worldSaves.ts', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.ts',
   ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.ts', live: '/src/missions/live.ts', stamp: '/src/missions/stamp.ts', ward: '/src/missions/ward.ts', mirror: '/src/missions/mirror/run.ts',
-  climate: '/src/world/climate.js', height: '/src/world/heightAt.js', chunks: '/src/world/chunkLayout.js', edits: '/src/world/cellEdits.js', mine: '/src/world/mineAtHit.js', place: '/src/world/placeAtHit.js',
-  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.js',
+  climate: '/src/world/climate.ts', height: '/src/world/heightAt.ts', chunks: '/src/world/chunkLayout.ts', edits: '/src/world/cellEdits.ts', mine: '/src/world/mineAtHit.ts', place: '/src/world/placeAtHit.ts',
+  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.ts', panels: '/src/ui/panelState.ts',
 };
 const SYSTEMS = {
-  WorldClockTicker: '/src/systems/WorldClockTicker.jsx', SpawnerSystem: '/src/systems/SpawnerSystem.tsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.tsx',
-  CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.jsx', LootSystem: '/src/systems/LootSystem.jsx',
+  WorldClockTicker: '/src/systems/WorldClockTicker.tsx', SpawnerSystem: '/src/systems/SpawnerSystem.tsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.tsx',
+  CombatSystem: '/src/systems/CombatSystem.tsx', XPOrbSystem: '/src/systems/XPOrbSystem.tsx', LootSystem: '/src/systems/LootSystem.tsx',
 };
 const nothing = () => {};
 
@@ -40,16 +40,15 @@ async function mountSystems(page, camera) {
   const { game } = page;
   const parts = await Promise.all(Object.entries(SYSTEMS).map(async ([name, file]) => (await page.load(file))[name]));
   const { SoundProvider } = await page.load('/src/SoundManager.jsx');
-  const { useDayNightClock } = await page.load('/src/game/useDayNightClock.js');
+  const { useDayNightClock } = await page.load('/src/game/useDayNightClock.ts');
   // What GameScene mounts with the friends' bodies (net/ui/CoopScene.jsx), at its own place in the frame.
   const Friends = () => { useFrame(() => { game.session.currentPlay()?.tick(); }, -9000); useDayNightClock({ isWorldBuilt: true }); return null; };
   const canvas = page.window.document.createElement('canvas');
   const root = createRoot(canvas);
   const gl = { domElement: canvas, shadowMap: {}, xr: null, setPixelRatio: nothing, getPixelRatio: () => 1, setSize: nothing, render: nothing, dispose: nothing };
   await act(async () => { await root.configure({ gl: () => gl, camera, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } }); });
-  const props = { setDamageNumbers: nothing, setShockwaves: nothing, damageId: { current: 0 } };
   let made;
-  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i, ...props })))); });
+  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i })))); });
   let t = 0;
   return (dt) => { t += dt; advance(t, true, made.getState()); };
 }
@@ -108,7 +107,7 @@ async function start(page, { land, night }) {
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
   if (land) {
-    const w = new page.window.Worker('/src/world/terrain.worker.js');
+    const w = new page.window.Worker('/src/world/terrain.worker.ts');
     await w.ready;
     page.heard = [];
     const edits = game.edits.createCellEdits((m) => w.postMessage(m), { onBroken: (b) => game.mine.creditBrokenBlock(b) });
@@ -120,7 +119,7 @@ async function start(page, { land, night }) {
   page.step = await mountSystems(page, camera);
   await Promise.all(page.workers.map((w) => w.ready));
   game.missions.installMissions();
-  if (night) (await page.load('/src/night/night.js')).installNight();
+  if (night) (await page.load('/src/night/night.ts')).installNight();
   S().markGameStarted();
   game.input.setActive(true);
   game.session.arrive();

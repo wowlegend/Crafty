@@ -1,4 +1,4 @@
-import { useRef, useEffect, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
@@ -8,7 +8,7 @@ import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.ts';
 import { convertMobToAlly } from '../game/allegiance.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
-import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/damageSource.ts';
+import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
@@ -30,24 +30,17 @@ import { net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
+import { playerBlow } from '../utils/combat.js';
 import { HITSTOP } from '../game/trauma.ts';
+import { showNumber, showRing, showWord } from '../render/hitMarks.ts';
 
 const DROP_POP = simStream('drop-pop');
 
 const _from = { x: 0, y: 0, z: 0 };
 
-/** A number, or a word, that rises off what was struck. */
-export interface DamageNumber {
-  id: number; damage: number; position: Triple; type?: DamageKind | 'coin'; big?: boolean;
-  isXP?: boolean; isAnvil?: boolean; isPerfect?: boolean; isCounter?: boolean;
-}
-/** The ring a direct blow leaves. */
-export interface Shockwave { id: number; type: DamageKind; big: boolean; position: Triple }
-interface Shown { setDamageNumbers: Dispatch<SetStateAction<DamageNumber[]>>; setShockwaves: Dispatch<SetStateAction<Shockwave[]>>; damageId: RefObject<number> }
-
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
-export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Shown) => {
+export const CombatSystem = () => {
   const counterSaidAt = useRef(-Infinity); // one word for a blow that countered several
   const { playHit } = useGameSounds();
   useEffect(() => {
@@ -88,17 +81,17 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       // a directional lean away from the player. A t=0 flash + a fading ground decal are spawned too.
       const db = deathBurst(entity.type);
       const deathPos = new THREE.Vector3(entity.position.x, entity.position.y + 0.8, entity.position.z);
-      if (store.triggerGPUSparks) {
+      if (store.triggerGPUSparks && source !== 'player-blade') {
         store.triggerGPUSparks(deathPos, db.color, db.count, db.burst, entity.hitDirection);
       }
-      if (GameMethods.spawnDeathFx) {
+      if (GameMethods.spawnDeathFx && source !== 'player-blade') { // a body thrown by a blade says it itself (fight/felled.ts)
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
       const purse = isPlayerSource(source) && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
-        setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: purse, type: 'coin', position: [entity.position.x, entity.position.y + 0.5, entity.position.z] }]);
+        showWord('coin', [entity.position.x, entity.position.y + 0.5, entity.position.z], purse);
       }
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
@@ -132,7 +125,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
       // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
-      const broken = isDirectPlayerHit(source) && isFrozen(entity, worldNow());
+      const broken = isPlayersBlow(source) && isFrozen(entity, worldNow());
       if (broken) {
         damage = shatter(entity, damage);
         type = 'iceball';
@@ -167,7 +160,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       // Away from the body, where the mobs sense the player (systems/playerSensePoint.js), not from the camera:
       // the roar's reveal stands the camera 4.5 m behind the body, and a mob is knocked away from the blow.
       const { knockback, hitDir } = hitKnockback(entity.position, store.gameCamera ? playerSensePoint(store.gameCamera, _from) : null);
-      if (knockback) entity.knockback = knockback;
+      if (knockback && source !== 'player-blade') entity.knockback = knockback;
       entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
 
       // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
@@ -182,7 +175,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       }
 
       // Phase 11: Spatial Hit Sound
-      if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+      if (source === 'player-blade' && !broken) { /* the blade sounds its own (fight/FightHero.tsx) */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
         fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
       } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
@@ -191,7 +184,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       }
 
       // SOTA High-performance fully GPU-driven particle burst triggering
-      if (store.triggerGPUSparks) {
+      if (store.triggerGPUSparks && !(source === 'player-blade' && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
         store.triggerGPUSparks(
@@ -204,16 +197,16 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       }
 
       // Its poise wears down with every blow, and breaks (game/poise.js).
-      if (isDirectPlayerHit(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
-        const reels = pressPoise(entity, damage, worldNow());
+      if (isPlayersBlow(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
+        const reels = pressPoise(entity, damage, worldNow(), playerBlow(store));
         if (reels) {
           const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
-          store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
+          if (source !== 'player-blade') store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
           if (reels !== 'counter' && fightLine.hear) fightLine.hear.stagger(at);
           else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
-            setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+            showWord('counter', at);
           }
         }
       }
@@ -224,28 +217,17 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
         net.hit?.(entity, damage, type, source);
       } else entity.health -= damage;
       entity.lastHit = performance.now();
-      const cry = entity.dyingUntil || !isDirectPlayerHit(source) && entity.health > 0 ? null : painVoice(entity, entity.lastHit);
+      const cry = entity.dyingUntil || !isPlayersBlow(source) && entity.health > 0 ? null : painVoice(entity, entity.lastHit);
       if (cry) store.playSpatialSound?.(cry, [entity.position.x, entity.position.y + 1, entity.position.z]);
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
-      setDamageNumbers(nums => [...nums, {
-        id: damageId.current++,
-        damage,
-        type,
-        big: isCrit,
-        position: [entity.position.x, entity.position.y, entity.position.z]
-      }]);
+      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, slow: source === 'player-dot', of: entity });
 
       // spawnRing=false from spell-projectile hits, which render their own SpellImpactPop ring
-      // (EnhancedMagicSystem.createSpellImpact) — avoids the double ImpactShockwave+SpellImpactPop stack.
+      // (EnhancedMagicSystem.createSpellImpact).
       // Also direct-only: a shockwave ring is the visual report of an IMPACT, and a DoT tick is not one.
-      if (spawnRing && isDirectPlayerHit(source)) setShockwaves(waves => [...waves, {
-        id: damageId.current++,
-        type,
-        big: isCrit,
-        position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
-      }]);
+      if (spawnRing && isDirectPlayerHit(source)) showRing([entity.position.x, entity.position.y + 0.1, entity.position.z], type, isCrit);
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
@@ -287,18 +269,18 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
     // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
     // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
     // instead of detonating on her face.
-    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds);
+    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
     // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
-    // feature; deleting the merchant is not.
+    // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>
-      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad);
+      damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad, useGameStore.getState().getMobFloor);
 
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;
-  }, [setDamageNumbers, setShockwaves]);
+  }, []);
 
   return null;
 };

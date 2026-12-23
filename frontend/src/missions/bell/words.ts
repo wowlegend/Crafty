@@ -1,7 +1,7 @@
 // The Sunken Bell's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'compass.bell': 'SUNKEN BELL {m}m',
     'mission.bell.title': 'The Sunken Bell',
@@ -57,3 +57,4 @@ export const WORDS: Words = {
     'mission.bell.said.gate': '守卫倒下了，北边的大门缓缓打开。',
   },
 };
+export type BellLine = LinesOf<typeof WORDS>;

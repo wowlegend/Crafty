@@ -18,7 +18,7 @@ export const SHOAL_WAVES = 0.2;
 export const SHOAL_TO = 6;
 const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
-const GERSTNER = (WAVES as number[][]).map(([dx, dz, length, amp, speed]) => {
+const GERSTNER = WAVES.map(([dx, dz, length, amp, speed]) => {
   const l = Math.hypot(dx, dz), k = (Math.PI * 2) / length;
   return { nx: dx / l, nz: dz / l, k, amp, rate: speed * k };
 });
