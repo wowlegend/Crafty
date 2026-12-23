@@ -116,6 +116,18 @@ describe('the buildings at home stand in everyone\'s way', () => {
     expect(stuck).toEqual([]);
   });
 
+  it('a spider, which goes up any wall, is stopped by a house too', () => {
+    const index = home(), { x, z } = standsAt(HUB_BUILDINGS.find((b) => b.kind === 'house'));
+    const e = { type: 'spider', position: { x: x + 9, y: TOP + 0.5, z } }, trod = new Set();
+    for (let i = 0; i < 200; i++) {
+      e.position.x -= 0.1;
+      snapMob(e, index.floorAt, index.topAt, i);
+      trod.add(`${Math.floor(e.position.x + 0.1)},${Math.floor(e.position.z + 0.1)}`);
+    }
+    expect(trod.size, 'SETUP: it never walked').toBeGreaterThan(2);
+    expect([...trod].filter((c) => walls.has(c))).toEqual([]);
+  });
+
   it('a cellar dug under a house is open, and a drop in a house lies on its floor, not on the roof built over it', () => {
     const index = home(), { x, z } = standsAt(HUB_BUILDINGS.find((b) => b.kind === 'house'));
     const box = (lo, hi) => { index.addCell(Math.floor(x), lo, Math.floor(z)); for (let y = lo + 1; y < hi; y++) index.addCell(Math.floor(x), y, Math.floor(z)); };
