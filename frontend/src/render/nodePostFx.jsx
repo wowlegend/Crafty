@@ -76,8 +76,18 @@ export class WorldAndHandsPassNode extends PassNode {
   }
 
   updateBefore(frame) {
-    super.updateBefore(frame);
-    if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+    // three works out where everything in a scene stands at the start of every render of it, and this frame renders the
+    // world's twice and each shadow map from it. Nothing moves in between, so once is enough.
+    const { scene: world } = this;
+    const auto = world.matrixWorldAutoUpdate;
+    if (auto) world.updateMatrixWorld();
+    world.matrixWorldAutoUpdate = false;
+    try {
+      super.updateBefore(frame);
+      if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
+    } finally {
+      world.matrixWorldAutoUpdate = auto;
+    }
     const { hands, scene, camera } = this.viewmodel;
     if (hands.children.length === 0) return;
     const { renderer } = frame;
