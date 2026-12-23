@@ -4,7 +4,7 @@ import { useGameStore, EQUIPMENT_STATS } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useT } from '../i18n/i18n.js';
-import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal } from './primitives/index.js';
+import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal, Toast } from './primitives/index.js';
 import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'lucide-react';
 import { getItemRarity } from '../data/items.js';
 import { getItemSlot, getWeaponBaseDamage } from '../game/equipment.js';
@@ -16,13 +16,13 @@ import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
 import { gearStatRows } from '../game/gearCompare.js';
 import { isConsumable, consumeEffect } from '../game/consumables.js';
-import { notifyDenied } from './denyToast.js';
 import { replayOnboardingTips } from '../game/onboardingTips.js';
 import { castNumbers } from '../utils/spellCast.js';
 import { SPELL_ORDER, spellLabelKey } from '../input/spellPicker.js';
 import { ItemIcon } from './panels/itemUi';
 import './panels/panelStrings.js';
 import { LocaleToggle } from './LocaleToggle.jsx';
+import { useHudMode } from './hudLayout.js';
 
 // Re-exported for the M3 loot/rarity characterization tests, which import
 // getItemRarity from this module. M3-T3 routed rarity through the single registry
@@ -52,42 +52,58 @@ const RARITY_TEXT = {
     legendary: 'text-rarity-legendary',
 };
 
-// Paper-doll gear cell — bold-flat. Equipped -> a gold `Slot gear` with the 2-tone
-// item Icon + a Remove hover overlay; empty -> an empty `Slot` with the placeholder
-// Icon + label. Preserves onUnequip (click) + onHover (hover-inspect).
-const PaperDollSlot = ({ label, placeholderIcon, equippedItem, onUnequip, onHover }) => {
+// The six places a piece is worn. `at` hangs it where it goes on the body, when there is room to draw one.
+const WORN = [
+    { slot: 'head', icon: 'helmet', at: 'col-start-2' },
+    { slot: 'relic', icon: 'pendant' },
+    { slot: 'weapon', icon: 'sword' },
+    { slot: 'chest', icon: 'chest' },
+    { slot: 'offhand', icon: 'shield' },
+    { slot: 'boots', icon: 'boots', at: 'col-start-2' },
+];
+
+// One of them: the piece worn there, or the empty place with its name. A mouse reads what a click will do on hover; a
+// finger reads it on the card's button.
+const WornSlot = ({ slot, icon, item, size, tapped, onPress, hover }) => {
     const t = useT();
-    if (equippedItem) {
+    if (!item) {
         return (
-            <div
-                onClick={onUnequip}
-                onMouseEnter={() => onHover(equippedItem)}
-                onMouseLeave={() => onHover(null)}
-                className="relative group cursor-pointer select-none w-14 h-14"
-            >
-                <Slot gear className="w-full h-full">
-                    <ItemIcon itemName={equippedItem} size={30} />
-                </Slot>
-                {/* Remove (unequip) hover overlay */}
-                <div className="absolute inset-0 grid place-items-center rounded-md bg-danger/25 border-chrome border-danger opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-[9px] text-text font-bold uppercase tracking-wider">{t('ui.unequip')}</span>
+            <Slot className={size}>
+                <div className="flex flex-col items-center justify-center gap-0.5 text-text-muted opacity-60">
+                    <Icon name={icon} size={20} />
+                    <span className="text-[9px] font-bold leading-none">{t(`slot.${slot}`)}</span>
                 </div>
-            </div>
+            </Slot>
         );
     }
     return (
-        <Slot className="w-14 h-14 group">
-            <div className="flex flex-col items-center justify-center gap-0.5 text-text-muted opacity-50 group-hover:opacity-80 transition-opacity">
-                <Icon name={placeholderIcon} size={20} />
-                <span className="text-[7px] font-bold uppercase tracking-wider">{label}</span>
+        <div onClick={onPress} {...hover} className={`relative group cursor-pointer select-none ${size}`}>
+            <Slot gear selected={tapped} className="w-full h-full">
+                <ItemIcon itemName={item} size={30} />
+            </Slot>
+            <div className="absolute inset-0 grid place-items-center rounded-md bg-danger/25 border-chrome border-danger opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
+                <span className="text-[9px] text-text font-bold uppercase tracking-wider">{t('ui.unequip')}</span>
             </div>
-        </Slot>
+        </div>
     );
 };
 
-// Gear Inspector — bold-flat hover-inspect card. Shows the item's 2-tone Icon,
-// name, rarity+slot label, and (for gear) the per-stat diff vs. the currently
-// equipped item in the same slot. Renders inside an `inset` Panel.
+// The card about one item: its name, what it is, and either what it is for or, for gear, each stat against the piece worn
+// in the same place. `compact` lays its head on one line, where the card has a phone's strip and not a column.
+const ItemHead = ({ itemName, kind, compact, size = 36 }) => {
+    const t = useT();
+    const rarity = getItemRarity(itemName);
+    return (
+        <div className={compact ? 'flex items-center gap-3 text-left' : 'text-center'}>
+            <div className={compact ? 'flex-none' : 'grid place-items-center mb-1'}><ItemIcon itemName={itemName} size={size} /></div>
+            <div className="min-w-0">
+                <div className="font-bold text-sm text-text truncate">{itemName}</div>
+                <div className={`text-[10px] font-bold mt-0.5 ${RARITY_TEXT[rarity]}`}>{t('inspect.kind', { rarity: t(`rarity.${rarity}`), kind: t(kind) })}</div>
+            </div>
+        </div>
+    );
+};
+
 // The glyph + tone per stat, keyed rather than written out four times. These used to be inline on four
 // hardcoded rows, which is exactly what made adding a fifth stat — or showing one the inspected item
 // lacks — require an edit nobody was going to remember to make.
@@ -106,37 +122,32 @@ function itemUse(t, itemName) {
     return t('inspect.noUse');
 }
 
-const GearInspector = ({ itemName, equippedGear }) => {
+const GearInspector = ({ itemName, equippedGear, compact }) => {
     const t = useT();
     const relicTiers = useGameStore((s) => s.relicTiers);
     const stats = EQUIPMENT_STATS[itemName];
     const slot = getItemSlot(itemName);
-    const rarity = getItemRarity(itemName);
-    const rarityText = RARITY_TEXT[rarity];
 
+    const card = `p-3 select-none ${compact ? '' : 'text-center'}`;
     if (relicByName(itemName)) {
         // A relic changes a verb rather than adding a stat, so it reads its change in words, at the tier the Forge
         // tempered it to (the tier is the relic's, worn or in the bag). The words are the relic's own share: a talent on
         // the same verb is not in them (ui/relicText.js).
         const tier = relicTier(relicTiers, itemName);
         return (
-            <Panel variant="inset" className="p-3 text-center select-none" data-testid="relic-inspect">
-                <div className="grid place-items-center mb-1"><ItemIcon itemName={itemName} size={36} /></div>
-                <div className="font-bold text-sm text-text truncate">{itemName}</div>
-                <div className={`text-[10px] font-bold capitalize mt-0.5 ${rarityText}`}>{rarity} {slot}</div>
+            <Panel variant="inset" className={card} data-testid="relic-inspect">
+                <ItemHead itemName={itemName} kind={`slot.${slot}`} compact={compact} />
                 <div className="text-[10px] font-bold text-accent mt-0.5" data-testid="relic-tier">{t('relic.tier', { tier: TIER_NUMERAL[tier] })}</div>
-                <div className="text-[10px] text-text mt-2 border-t-chrome border-ink pt-2" data-testid="relic-effect">{relicEffectText(t, itemName, tier)}</div>
+                <div className="text-xs text-text mt-2 border-t-chrome border-ink pt-2" data-testid="relic-effect">{relicEffectText(t, itemName, tier)}</div>
             </Panel>
         );
     }
 
     if (!stats) {
         return (
-            <Panel variant="inset" className="p-3 text-center select-none">
-                <div className="grid place-items-center mb-1"><ItemIcon itemName={itemName} size={36} /></div>
-                <div className="font-bold text-sm text-text truncate">{itemName}</div>
-                <div className={`text-[10px] font-bold capitalize mt-0.5 ${rarityText}`}>{rarity} Item</div>
-                <div className="text-[10px] text-text-muted italic mt-2 border-t-chrome border-ink pt-2" data-testid="item-use">{itemUse(t, itemName)}</div>
+            <Panel variant="inset" className={card}>
+                <ItemHead itemName={itemName} kind="inspect.item" compact={compact} />
+                <div className="text-xs text-text-muted mt-2 border-t-chrome border-ink pt-2" data-testid="item-use">{itemUse(t, itemName)}</div>
             </Panel>
         );
     }
@@ -159,11 +170,8 @@ const GearInspector = ({ itemName, equippedGear }) => {
 
     return (
         <Panel variant="inset" className="p-3 flex flex-col gap-2 select-none">
-            {/* Header info */}
-            <div className="text-center pb-2 border-b-chrome border-ink">
-                <div className="grid place-items-center mb-1"><ItemIcon itemName={itemName} size={42} /></div>
-                <div className="font-bold text-sm text-text truncate">{itemName}</div>
-                <div className={`text-[9px] uppercase tracking-widest font-bold ${rarityText}`}>{rarity} {slot}</div>
+            <div className="pb-2 border-b-chrome border-ink">
+                <ItemHead itemName={itemName} kind={`slot.${slot}`} compact={compact} size={compact ? 36 : 42} />
             </div>
 
             {/* Attributes List */}
@@ -178,10 +186,9 @@ const GearInspector = ({ itemName, equippedGear }) => {
                 ))}
             </div>
 
-            {/* Compare Gear warning */}
             {activeEquippedName && activeEquippedName !== itemName && (
-                <div className="text-[8px] text-text-muted text-center italic border-t-chrome border-ink pt-1.5 mt-1">
-                    Compared against equipped: <span className="font-semibold text-text">{activeEquippedName}</span>
+                <div className="text-[10px] text-text-muted text-center border-t-chrome border-ink pt-1.5 mt-1">
+                    {t('inspect.compared', { item: activeEquippedName })}
                 </div>
             )}
         </Panel>
@@ -204,8 +211,29 @@ export const Inventory = ({ onClose }) => {
         level: state.level
     })));
 
-    const [hoveredItem, setHoveredItem] = React.useState(null);
     const t = useT();
+    const { short, band } = useHudMode();
+    const narrow = band === 'narrow';
+    const tight = narrow || short; // no room for the body, nor for the card and the combat numbers at once
+
+    // What the card is about: an item of the bag, or the piece worn in `slot`. A mouse shows what it is over. A finger has
+    // no hover, so its first tap shows the card (`tapped`), and the card's button, or a second tap, does what a click does;
+    // a tap on nothing puts the card away. It is asked of each press: a laptop with a touch screen has both.
+    const finger = React.useRef(false);
+    const [picked, setPicked] = React.useState(null);
+    const [refused, setRefused] = React.useState(null); // the potion Use would have wasted
+    const isHeld = picked && (picked.slot ? gameState.equipment[picked.slot] === picked.item : gameState.inventory.blocks[picked.item] > 0);
+    const shown = isHeld ? picked : null;
+    const isTapped = (item, slot = null) => shown !== null && shown.tapped && shown.item === item && shown.slot === slot;
+    const show = (item, slot = null) => {
+        setPicked({ item, slot, tapped: finger.current });
+        setRefused((r) => (r === item ? r : null));
+    };
+    const hover = (item, slot = null) => ({
+        onMouseEnter: () => { if (!finger.current) show(item, slot); },
+        onMouseLeave: () => { if (!finger.current) setPicked(null); },
+    });
+    const tappedTile = React.useRef(null);
 
     // isConsumable / consumeEffect are the PURE exact-name registry (game/consumables.js). Exact match
     // (not substring) so equippable 'Diamond Sword'/'Diamond Helmet'/etc never read as the raw 'Diamond'
@@ -215,11 +243,13 @@ export const Inventory = ({ onClose }) => {
         const fx = consumeEffect(item);
         if (!fx) return; // not a consumable (e.g. equippable gear) -> never consume/destroy it
         const s = useGameStore.getState();
-        // A potion whose every effect the cap would clamp away is refused, not spent for nothing.
+        // A potion whose every effect the cap would clamp away is refused, not spent for nothing. The panel says so
+        // itself: the HUD's toasts are not drawn while a panel is up.
         if (!fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana)) {
-            notifyDenied('already-full');
+            setRefused(item);
             return;
         }
+        setRefused(null);
         if (fx.heal && s.healPlayer) s.healPlayer(fx.heal);
         if (fx.mana && s.restoreMana) s.restoreMana(fx.mana);
         if (fx.xp && GameMethods.grantXP) GameMethods.grantXP(fx.xp, item);
@@ -254,143 +284,116 @@ export const Inventory = ({ onClose }) => {
 
     const slotsUsed = Object.values(gameState.inventory.blocks).filter(v => v > 0).length;
 
+    // What the card's button does for a finger: a worn piece comes off; for the bag it presses the tile, so what an item
+    // does is written once, on its tile.
+    const action = !shown?.tapped ? null
+        : shown.slot ? 'ui.unequip'
+        : getItemSlot(shown.item) !== null ? 'ui.equip'
+        : isConsumable(shown.item) ? 'ui.use'
+        : idForBlock(shown.item) === null ? null : 'ui.buildWith';
+    const act = () => (shown.slot ? handleUnequip(shown.slot) : tappedTile.current?.click());
+
     return (
         <Modal testId="inventory-modal" label={t('ui.inventory')} className="absolute inset-0 bg-ink/75 under-tabs grid place-items-center z-50 select-none animate-fade-in" onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[884px] max-w-[95vw] max-h-full flex flex-col overflow-hidden p-0"
+                className={`w-[884px] max-w-[95vw] max-h-full flex flex-col overflow-hidden p-0 ${narrow ? 'h-full' : ''}`}
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className={`flex-none flex items-center justify-between px-5 bg-panel-raise border-b-chrome border-ink ${tight ? 'py-2' : 'py-4'}`}>
                     <div className="flex items-baseline gap-3">
                         <span className="font-display text-xxl tracking-wide">{t('ui.inventory')}</span>
-                        <span className="text-xs font-bold tracking-[2px] uppercase text-accent">{t('ui.backpack')} · {t('ui.level_short')} {playerLevel}</span>
+                        <span className="text-xs font-bold tracking-[2px] uppercase text-accent">{!narrow && `${t('ui.backpack')} · `}{t('ui.level_short')} {playerLevel}</span>
                     </div>
                     <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
                         <Icon name="close" size={18} />
                     </Button>
                 </div>
 
-                {/* Body — 3 columns: paper doll · live inspect + combat · item grid */}
-                <div className="min-h-0 grid grid-cols-3 gap-4 px-5 pt-5 pb-5 h-[440px]">
-                    {/* ── Column 1: paper-doll well + gear slots + core attributes ── */}
-                    <div className="flex flex-col gap-3 overflow-y-auto">
-                        {/* Avatar well */}
-                        <Panel variant="inset" bg="bg-well" className="relative h-[160px] grid place-items-center overflow-hidden flex-none">
-                            <div className="relative w-24 h-[150px] scale-90">
-                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[46px] h-[46px] rounded-md" style={{ background: AVA.head }}>
-                                    <div className="absolute top-5 left-3.5 w-[7px] h-[9px] rounded-sm" style={{ background: AVA.eye }} />
-                                    <div className="absolute top-5 right-3.5 w-[7px] h-[9px] rounded-sm" style={{ background: AVA.eye }} />
-                                </div>
-                                <div className="absolute top-[54px] left-1.5 w-[18px] h-12 rounded-md" style={{ background: AVA.arm }} />
-                                <div className="absolute top-[54px] right-1.5 w-[18px] h-12 rounded-md" style={{ background: AVA.arm }} />
-                                <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[60px] h-16 rounded-md" style={{ background: AVA.torso }} />
-                                <div className="absolute top-[104px] left-1/2 -translate-x-1/2 w-[62px] h-3" style={{ background: AVA.belt }} />
-                                <div className="absolute top-[116px] left-[18px] w-6 h-[34px] rounded-md" style={{ background: AVA.leg }} />
-                                <div className="absolute top-[116px] right-[18px] w-6 h-[34px] rounded-md" style={{ background: AVA.leg }} />
-                            </div>
-                        </Panel>
-
-                        {/* Gear slots */}
-                        <div>
-                            <h3 className="font-display text-xs font-bold text-text-muted uppercase tracking-[2px] mb-2 text-center">{t('panel.gearSlots')}</h3>
-                            <div className="flex flex-col gap-2 items-center">
-                                {/* Head Slot */}
-                                <PaperDollSlot
-                                    label="Head"
-                                    placeholderIcon="helmet"
-                                    equippedItem={gameState.equipment?.head}
-                                    onUnequip={() => handleUnequip('head')}
-                                    onHover={setHoveredItem}
-                                />
-                                <div className="flex gap-2 w-full justify-center">
-                                    {/* Weapon Slot */}
-                                    <PaperDollSlot
-                                        label="Main"
-                                        placeholderIcon="sword"
-                                        equippedItem={gameState.equipment?.weapon}
-                                        onUnequip={() => handleUnequip('weapon')}
-                                        onHover={setHoveredItem}
-                                    />
-                                    {/* Chest Slot */}
-                                    <PaperDollSlot
-                                        label="Chest"
-                                        placeholderIcon="chest"
-                                        equippedItem={gameState.equipment?.chest}
-                                        onUnequip={() => handleUnequip('chest')}
-                                        onHover={setHoveredItem}
-                                    />
-                                    {/* Off-Hand Slot */}
-                                    <PaperDollSlot
-                                        label="Off"
-                                        placeholderIcon="shield"
-                                        equippedItem={gameState.equipment?.offhand}
-                                        onUnequip={() => handleUnequip('offhand')}
-                                        onHover={setHoveredItem}
-                                    />
-                                </div>
-                                <div className="flex gap-2 w-full justify-center">
-                                    {/* Boots Slot */}
-                                    <PaperDollSlot
-                                        label="Boots"
-                                        placeholderIcon="boots"
-                                        equippedItem={gameState.equipment?.boots}
-                                        onUnequip={() => handleUnequip('boots')}
-                                        onHover={setHoveredItem}
-                                    />
-                                    {/* Relic Slot: one relic, which changes an Aspect verb (game/relics.js) */}
-                                    <div data-testid="relic-slot">
-                                        <PaperDollSlot
-                                            label="Relic"
-                                            placeholderIcon="pendant"
-                                            equippedItem={gameState.equipment?.relic}
-                                            onUnequip={() => handleUnequip('relic')}
-                                            onHover={setHoveredItem}
-                                        />
+                {/* Three columns: what is worn, the card and the combat numbers, the bag. On a phone held upright they stack:
+                    the worn pieces in a row, the bag scrolling under them, and the card at the bottom, by the thumb. */}
+                <div className={narrow ? 'min-h-0 flex-1 flex flex-col gap-3 px-4 pt-3 pb-4' : `min-h-0 grid grid-cols-3 gap-4 h-[440px] ${short ? 'px-4 py-3' : 'p-5'}`}
+                    onPointerOverCapture={(e) => { finger.current = e.pointerType !== 'mouse'; }}
+                    onClick={() => { if (finger.current) setPicked(null); }}>
+                    {/* ── What is worn ── */}
+                    <div className={narrow ? 'flex-none' : 'flex flex-col gap-3 overflow-y-auto'}>
+                        {!tight && (
+                            <Panel variant="inset" bg="bg-well" className="relative h-[160px] grid place-items-center overflow-hidden flex-none">
+                                <div className="relative w-24 h-[150px] scale-90">
+                                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[46px] h-[46px] rounded-md" style={{ background: AVA.head }}>
+                                        <div className="absolute top-5 left-3.5 w-[7px] h-[9px] rounded-sm" style={{ background: AVA.eye }} />
+                                        <div className="absolute top-5 right-3.5 w-[7px] h-[9px] rounded-sm" style={{ background: AVA.eye }} />
                                     </div>
+                                    <div className="absolute top-[54px] left-1.5 w-[18px] h-12 rounded-md" style={{ background: AVA.arm }} />
+                                    <div className="absolute top-[54px] right-1.5 w-[18px] h-12 rounded-md" style={{ background: AVA.arm }} />
+                                    <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[60px] h-16 rounded-md" style={{ background: AVA.torso }} />
+                                    <div className="absolute top-[104px] left-1/2 -translate-x-1/2 w-[62px] h-3" style={{ background: AVA.belt }} />
+                                    <div className="absolute top-[116px] left-[18px] w-6 h-[34px] rounded-md" style={{ background: AVA.leg }} />
+                                    <div className="absolute top-[116px] right-[18px] w-6 h-[34px] rounded-md" style={{ background: AVA.leg }} />
+                                </div>
+                            </Panel>
+                        )}
+                        {!narrow && <h3 className="font-display text-xs font-bold text-text-muted uppercase tracking-[2px] text-center">{t('panel.gearSlots')}</h3>}
+                        <div className={narrow ? 'grid grid-cols-6 gap-2' : 'grid grid-cols-[repeat(3,3.5rem)] gap-2 justify-center'}>
+                            {WORN.map(({ slot, icon, at }) => {
+                                const item = gameState.equipment[slot];
+                                return (
+                                    <div key={slot} data-testid={`${slot}-slot`} className={tight ? undefined : at}>
+                                        <WornSlot slot={slot} icon={icon} item={item} size={narrow ? 'w-full aspect-square' : 'w-14 h-14'}
+                                            tapped={isTapped(item, slot)} hover={hover(item, slot)}
+                                            onPress={(e) => {
+                                                e.stopPropagation();
+                                                if (finger.current && !isTapped(item, slot)) show(item, slot);
+                                                else handleUnequip(slot);
+                                            }} />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* ── The card and the combat numbers; where the room is tight, the card in their place ── */}
+                    <div className={narrow ? 'order-last flex-none h-[208px] flex flex-col gap-2' : 'flex flex-col gap-3 overflow-hidden'} data-testid="inventory-card" onClick={(e) => e.stopPropagation()}>
+                        {(shown || !tight) && (
+                            <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+                                <div className="my-auto flex flex-col gap-2">
+                                    {shown ? (
+                                        <GearInspector itemName={shown.item} equippedGear={gameState.equipment} compact={tight} />
+                                    ) : (
+                                        <Panel variant="inset" className="text-center p-4">
+                                            <div className="grid place-items-center mb-2 text-text-muted opacity-40"><Icon name="upgrade" size={32} /></div>
+                                            <div className="text-xs text-text-muted font-semibold">{t('panel.gearHint')}</div>
+                                        </Panel>
+                                    )}
+                                    {refused && <Toast status="warn" display="flex" className="text-sm" data-testid="inventory-refused">{t('deny.alreadyFull')}</Toast>}
                                 </div>
                             </div>
-                        </div>
-
+                        )}
+                        {action && <Button className="flex-none w-full min-h-11" data-testid="inventory-act" onClick={act}>{t(action)}</Button>}
+                        {(!tight || !shown) && (
+                            <Panel variant="base" bg="bg-slot" className="px-4 py-3 flex-none">
+                                <h4 className="font-display text-[10px] font-bold text-accent uppercase tracking-[2px] mb-2">{t('panel.combatStats')}</h4>
+                                <div className="space-y-1.5 text-xs">
+                                    <div className="flex items-center gap-2"><Icon name="sword" size={16} className="text-stat-atk flex-none" /><span className="flex-1 text-text-muted">{t('stat.physicalHit')}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: meleeDmg })}</span></div>
+                                    <div className="flex items-center gap-2"><Icon name="force" size={16} className="text-stat-crit flex-none" /><span className="flex-1 text-text-muted">{t('stat.critStrike')}</span><span className="font-bold tabular-nums">{critChance}%</span></div>
+                                    <div className="flex items-center gap-2"><Icon name="shield" size={16} className="text-stat-def flex-none" /><span className="flex-1 text-text-muted">{t('stat.mitigation')}</span><span className="font-bold tabular-nums">-{armorMitigation}%</span></div>
+                                    <div className="flex items-center gap-2" data-testid="stat-spell"><Icon name="magic" size={16} className="text-spell-arcane flex-none" /><span className="flex-1 text-text-muted">{t(spellLabelKey(gameState.activeSpell))}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: spellDmg })}</span></div>
+                                </div>
+                            </Panel>
+                        )}
+                        {tight && !shown && <p className="mt-auto text-xs text-text-muted text-center">{t('panel.gearHint')}</p>}
                     </div>
 
-                    {/* ── Column 2: live inspect card + combat stats ── */}
-                    <div className="flex flex-col gap-3 overflow-hidden">
-                        {/* Live inspect */}
-                        <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto">
-                            {hoveredItem ? (
-                                <GearInspector itemName={hoveredItem} equippedGear={gameState.equipment} />
-                            ) : (
-                                <Panel variant="inset" className="text-center p-4">
-                                    <div className="grid place-items-center mb-2 text-text-muted opacity-40"><Icon name="upgrade" size={32} /></div>
-                                    <div className="text-xs text-text-muted font-semibold">{t('panel.gearHint')}</div>
-                                </Panel>
-                            )}
-                        </div>
-
-                        {/* Combat stats */}
-                        <Panel variant="base" bg="bg-slot" className="px-4 py-3 flex-none">
-                            <h4 className="font-display text-[10px] font-bold text-accent uppercase tracking-[2px] mb-2">{t('panel.combatStats')}</h4>
-                            <div className="space-y-1.5 text-xs">
-                                <div className="flex items-center gap-2"><Icon name="sword" size={16} className="text-stat-atk flex-none" /><span className="flex-1 text-text-muted">{t('stat.physicalHit')}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: meleeDmg })}</span></div>
-                                <div className="flex items-center gap-2"><Icon name="force" size={16} className="text-stat-crit flex-none" /><span className="flex-1 text-text-muted">{t('stat.critStrike')}</span><span className="font-bold tabular-nums">{critChance}%</span></div>
-                                <div className="flex items-center gap-2"><Icon name="shield" size={16} className="text-stat-def flex-none" /><span className="flex-1 text-text-muted">{t('stat.mitigation')}</span><span className="font-bold tabular-nums">-{armorMitigation}%</span></div>
-                                <div className="flex items-center gap-2" data-testid="stat-spell"><Icon name="magic" size={16} className="text-spell-arcane flex-none" /><span className="flex-1 text-text-muted">{t(spellLabelKey(gameState.activeSpell))}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: spellDmg })}</span></div>
-                            </div>
-                        </Panel>
-                    </div>
-
-                    {/* ── Column 3: item bag grid ── */}
-                    <div className="flex flex-col overflow-hidden">
+                    {/* ── The bag ── */}
+                    <div className={`flex flex-col overflow-hidden ${narrow ? 'flex-1 min-h-0' : ''}`}>
                         <div className="font-display text-sm font-bold tracking-[2px] uppercase text-text-muted mb-2.5 flex items-baseline justify-between">
                             <span>{t('ui.items')}</span>
-                            <span className="tabular-nums text-accent text-xs">{slotsUsed} Slots</span>
+                            <span className="tabular-nums text-accent text-xs">{t('panel.slotsUsed', { n: slotsUsed })}</span>
                         </div>
 
-                        {/* Grid scroll */}
-                        <div className="flex-1 overflow-y-auto grid grid-cols-4 gap-2 pr-1 content-start">
+                        <div className={`flex-1 overflow-y-auto grid gap-2 pr-1 content-start ${narrow ? 'grid-cols-5' : 'grid-cols-4'}`}>
                             {Object.entries(gameState.inventory.blocks).map(([type, count]) => {
                                 if (count <= 0) return null;
                                 const isEquip = getItemSlot(type) !== null;
@@ -399,9 +402,11 @@ export const Inventory = ({ onClose }) => {
                                 return (
                                     <div
                                         key={type}
-                                        onMouseEnter={() => setHoveredItem(type)}
-                                        onMouseLeave={() => setHoveredItem(null)}
+                                        ref={isTapped(type) ? tappedTile : null}
+                                        {...hover(type)}
                                         onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (finger.current && !isTapped(type)) { show(type); return; }
                                             // A tap acts on what the item is: gear is worn, a potion is drunk, a block
                                             // becomes the build block. Anything else (a gem, a forge material) only
                                             // shows its card, so a tap never selects an item that cannot be placed.
@@ -410,12 +415,12 @@ export const Inventory = ({ onClose }) => {
                                             else if (idForBlock(type) !== null) {
                                                 gameState.setSelectedBlock(type);
                                                 onClose();
-                                            } else setHoveredItem(type);
+                                            } else show(type);
                                         }}
                                         className="relative group cursor-pointer"
                                         title={type}
                                     >
-                                        <Slot rarity={rarity} className="w-full">
+                                        <Slot rarity={rarity} selected={isTapped(type)} className="w-full">
                                             <ItemIcon itemName={type} size={34} />
                                             {/* Quantity badge */}
                                             {count > 1 && (
@@ -425,16 +430,15 @@ export const Inventory = ({ onClose }) => {
                                             )}
                                         </Slot>
 
-                                        {/* Consumable "Use" overlay button */}
                                         {isConsumable(type) && (
-                                            <div className="absolute top-0.5 right-0.5 z-10">
+                                            <div className="absolute top-0.5 right-0.5 z-10 [@media(hover:none)]:hidden">
                                                 <Button
                                                     variant="primary"
                                                     size={null}
-                                                    onClick={(e) => handleConsume(e, type)}
+                                                    onClick={(e) => { if (!finger.current) handleConsume(e, type); }}
                                                     className="gap-2 text-[8px] px-1.5 py-0.5 leading-none"
                                                 >
-                                                    Use
+                                                    {t('ui.use')}
                                                 </Button>
                                             </div>
                                         )}
@@ -442,16 +446,6 @@ export const Inventory = ({ onClose }) => {
                                 );
                             })}
                         </div>
-
-                        {/* The Equip CTA that used to sit here was DELETED, not repaired. Its enable condition
-                            was `hoveredItem`, which the bag tile nulls on mouseleave -- and the button was a
-                            sibling outside every tile, so the pointer had to leave a tile to reach it and the
-                            mouseleave setState committed before it arrived. There is no pointer path that is over
-                            a tile and over the button at once, so it was permanently disabled: a native disabled
-                            button is neither clickable nor tab-focusable, and on touch onMouseEnter never fires
-                            at all. It was also redundant -- the tile's own onClick equips, which the footer tip
-                            has always told the player. A control that cannot be enabled is worse than no control,
-                            and the action it offered is still there in one fewer step. */}
                     </div>
                 </div>
 

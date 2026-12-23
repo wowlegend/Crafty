@@ -11,6 +11,15 @@ mergeStrings({
     'spellDesc.lightning': 'Strikes fast, and arcs on to the enemies nearby.',
     'spellDesc.arcane': 'Passes clean through one enemy into the next.',
 
+    'ui.use': 'Use',
+    'ui.buildWith': 'Build with it',
+    'slot.head': 'Head', 'slot.chest': 'Chest', 'slot.boots': 'Boots', 'slot.weapon': 'Weapon', 'slot.offhand': 'Off hand', 'slot.relic': 'Relic',
+    'rarity.common': 'Common', 'rarity.uncommon': 'Uncommon', 'rarity.rare': 'Rare', 'rarity.epic': 'Epic', 'rarity.legendary': 'Legendary', 'rarity.mythic': 'Mythic',
+    'inspect.kind': '{rarity} · {kind}',
+    'inspect.item': 'Item',
+    'inspect.compared': 'Compared with the {item} you wear',
+    'panel.slotsUsed': '{n} slots',
+
     'ui.cancel': 'Cancel',
     'world.manager': 'World Manager',
     'world.save': 'Save Current World',
@@ -40,6 +49,15 @@ mergeStrings({
     'spellDesc.ice': '冰冻命中的敌人，使其寸步难行。',
     'spellDesc.lightning': '迅疾的闪电，会跳向附近的敌人。',
     'spellDesc.arcane': '贯穿一个敌人，再击中后面的下一个。',
+
+    'ui.use': '使用',
+    'ui.buildWith': '用它建造',
+    'slot.head': '头部', 'slot.chest': '胸甲', 'slot.boots': '靴子', 'slot.weapon': '武器', 'slot.offhand': '副手', 'slot.relic': '遗物',
+    'rarity.common': '普通', 'rarity.uncommon': '优秀', 'rarity.rare': '稀有', 'rarity.epic': '史诗', 'rarity.legendary': '传说', 'rarity.mythic': '神话',
+    'inspect.kind': '{rarity} · {kind}',
+    'inspect.item': '物品',
+    'inspect.compared': '与身上的 {item} 对比',
+    'panel.slotsUsed': '{n} 格',
 
     'ui.cancel': '取消',
     'world.manager': '世界管理',

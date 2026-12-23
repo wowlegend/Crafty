@@ -166,38 +166,61 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
   });
 });
 
-// A FINGER DRINKS A POTION FROM THE BAG (AUDIT:ultra-1101:4-ui-1). A tap on a potion's tile made it the build block and
-// closed the bag, and Use showed only on hover, which a finger has none of. At an iPad's 1180x820 the bag opens, the
-// Health Potion's tile is tapped as a finger taps (Playwright's touchscreen), and the player is healed, one potion is
-// spent, the build block is unchanged and the bag stays open. tests/integration/inventory-consume.test.jsx holds the
-// same rule on the panel in jsdom.
-test.describe('the bag on an iPad', () => {
-  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
-  test('a tap on a Health Potion drinks it and leaves the bag open', async ({ page }) => {
-    test.setTimeout(240000);
-    await bootDev(page);
-    await startPlayActive(page);
+// THE BAG UNDER A FINGER, on a phone held upright and on an iPad. The three columns shared a phone's width: the bag's
+// slots were 17 px and the worn weapon stood outside its column, out of reach. Every slot is at least 44 px and under its
+// own centre, the card about a tapped thing and its button are on screen, and the button does what it says.
+// tests/integration/inventory-consume.test.jsx holds what each kind of item does, in jsdom.
+test('the bag on a phone and an iPad: slots a thumb can hit, and a card that says what a thing is before it is used', async ({ page }) => {
+  test.setTimeout(240000);
+  await bootDev(page);
+  await startPlayActive(page);
+  const inventory = '[data-testid="inventory-modal"]';
+  const state = () => page.evaluate(() => {
+    const s = window.useGameStore.getState();
+    return { health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock, weapon: s.equipment.weapon, open: s.showInventory };
+  });
+  /** Taps `sel` where the browser finds it: its own box, at least 44 px, on screen and not covered. */
+  const tap = async (sel, what) => {
+    await page.locator(sel).waitFor({ state: 'visible', timeout: 45000 });
+    const r = await page.evaluate((q) => {
+      const el = document.querySelector(q);
+      const b = el.getBoundingClientRect();
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      return { x, y, w: b.width, h: b.height, own: el.contains(document.elementFromPoint(x, y)) };
+    }, sel);
+    expect(r.w >= 44 && r.h >= 44 && r.own, `${what} is under 44 px, off screen or covered: ${JSON.stringify(r)}`).toBe(true);
+    await page.touchscreen.tap(r.x, r.y);
+  };
+  for (const [width, height] of [[390, 844], [1180, 820]]) {
+    const at = `at ${width}x${height}`;
+    await page.setViewportSize({ width, height });
     await page.evaluate(() => {
       const s = window.useGameStore.getState();
-      window.useGameStore.setState({ playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
-        inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Health Potion': 2 } } });
+      window.useGameStore.setState({ showInventory: true, playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
+        equipment: { ...s.equipment, weapon: 'Iron Sword' }, inventory: { ...s.inventory, blocks: { stone: 5, 'Health Potion': 2, Leather: 1 } } });
     });
-    await page.evaluate(() => window.__craftyTest.call('openModal', 'inventory'));
-    const tile = page.locator('[data-testid="inventory-modal"] [title="Health Potion"]');
-    await tile.waitFor({ state: 'visible', timeout: 45000 });
-    await tile.tap({ timeout: 30000 });
-    const read = () => page.evaluate(() => {
-      const s = window.useGameStore.getState();
-      return { health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock,
-        open: !!document.querySelector('[data-testid="inventory-modal"]') };
-    });
-    let last = null;
-    await expect.poll(async () => { last = await read(); return last.left; }, { timeout: 5000 }).toBe(1)
-      .catch(() => { throw new Error(`a tap on the Health Potion did not drink it: ${JSON.stringify(last)}`); });
+    await page.locator(inventory).waitFor({ state: 'visible', timeout: 45000 });
+    const small = await page.evaluate((q) => [...document.querySelectorAll(`${q} .slot`)].map((el) => el.getBoundingClientRect())
+      .filter((b) => b.width < 44 || b.height < 44 || b.left < 0 || b.right > innerWidth || b.bottom > innerHeight).map((b) => `${Math.round(b.width)}x${Math.round(b.height)}`), inventory);
+    expect(small, `${at}: slots under 44 px or off the screen`).toEqual([]);
+
+    await tap(`${inventory} [title="Health Potion"]`, `${at}: the potion's tile`);
+    await expect(page.getByTestId('item-use'), `${at}: the tap showed no card`).toBeVisible();
+    expect((await state()).left, `${at}: the tap that asks what it is drank it`).toBe(2);
+    await tap('[data-testid="inventory-act"]', `${at}: the card's button`);
+    await expect.poll(async () => (await state()).left, { message: `${at}: Use did not drink the potion`, timeout: 5000 }).toBe(1);
     // Health at least the potion's 30 over 10: calm regeneration may add to it while the poll waits.
-    expect({ ...last, healed: last.health >= 40 }, 'the tap drank the potion but did more than that, or healed less')
-      .toEqual({ ...last, healed: true, left: 1, block: 'dirt', open: true });
-  });
+    const after = await state();
+    expect({ ...after, health: after.health >= 40 }, `${at}: Use did more than drink the potion, or healed less`)
+      .toEqual({ health: true, left: 1, block: 'dirt', weapon: 'Iron Sword', open: true });
+
+    await tap('[data-testid="weapon-slot"] > div', `${at}: the worn weapon`);
+    await tap('[data-testid="inventory-act"]', `${at}: Unequip`);
+    await expect.poll(async () => (await state()).weapon, { message: `${at}: Unequip left the weapon on`, timeout: 5000 }).toBe(null);
+    await page.evaluate(() => window.useGameStore.setState({ showInventory: false }));
+    await expect(page.locator(inventory)).toHaveCount(0);
+  }
 });
 
 // EVERY EDGE OF A DRAWN THUMB BUTTON TAKES A TAP (AUDIT:ultra-1101:4-ui-3). The action, cast, jump and dodge hit-targets
