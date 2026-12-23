@@ -44,8 +44,7 @@ export function lookbookPose() {
   return _pose;
 }
 
-/** For useSyncExternalStore: whether a pose is set. */
-/** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
+/** Whether a pose is set. */
 export function lookbookPinned() {
   return _pose !== null;
 }

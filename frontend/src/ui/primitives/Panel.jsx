@@ -1,23 +1,17 @@
 import { forwardRef } from 'react';
 import { cn } from './cn.js';
 
-// Bold-flat panel: SOLID navy fill · uniform 4px ink border · hard offset shadow
-// · radius <=14. No glass/blur. variant picks the fill, radius and shadow; `bg`, `text`, `radius` and `shadow`
-// replace one of those defaults by name, since a same-property class in className would not reliably win.
+// A slab of the interface's night stone. `raise` is a slab standing over the world, `base` a part of one, `inset` a hollow
+// cut into one. `bg`, `text` and `shadow` replace a default by name, since a same-property class in className would not
+// reliably win.
 const VARIANTS = {
-  base:  { bg: 'bg-panel', radius: 'rounded-md', shadow: 'shadow-elev-md' },
-  raise: { bg: 'bg-panel-raise', radius: 'rounded-md', shadow: 'shadow-elev-lg' },
-  inset: { bg: 'bg-panel-inset', radius: 'rounded-sm', shadow: 'shadow-none' },
+  base: { bg: 'cut-slab', shadow: '' },
+  raise: { bg: 'cut-slab', shadow: 'shadow-elev-xl' },
+  inset: { bg: 'cut-inset', shadow: '' },
 };
 
 export const Panel = forwardRef(function Panel(
-  { variant = 'base', bg, text = 'text-text', radius, shadow, className, ...props }, ref) {
+  { variant = 'base', bg, text = 'text-text', shadow, className, ...props }, ref) {
   const v = VARIANTS[variant] ?? VARIANTS.base;
-  return (
-    <div
-      ref={ref}
-      className={cn('border-chrome border-ink font-body', bg ?? v.bg, text, radius ?? v.radius, shadow ?? v.shadow, className)}
-      {...props}
-    />
-  );
+  return <div ref={ref} className={cn('cut font-body', v.bg, bg, text, shadow ?? v.shadow, className)} {...props} />;
 });

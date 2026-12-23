@@ -1,0 +1,7 @@
+/* The Chinese faces. They stand after the Latin ones in the font stack (theme/tokens.js), so a browser fetches a -core file
+   at the first Chinese character drawn and a -rest file only for a character its -core lacks: a page in English fetches
+   none of them (the language button names the other language in the system's own face, ui/LocaleToggle.jsx). */
+@font-face { font-family: 'XiaoWei Core'; src: url('/fonts/xiaowei-core.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'XiaoWei Rest'; src: url('/fonts/xiaowei-rest.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'PuHuiTi Core'; src: url('/fonts/puhuiti-core.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'PuHuiTi Rest'; src: url('/fonts/puhuiti-rest.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
