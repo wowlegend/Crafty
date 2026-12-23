@@ -198,6 +198,7 @@ function marchMaterial(steps) {
   });
 
   const material = new NodeMaterial();
+  // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
   material.fragmentNode = march();
   material.depthTest = false;
   material.depthWrite = false;

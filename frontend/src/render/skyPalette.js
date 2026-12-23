@@ -35,7 +35,8 @@ const AUTHORED = {
 };
 
 const parse = (hex) => new THREE.Color(hex);
-const lit = ([hex, gain]) => parse(hex).multiplyScalar(gain);
+/** @param {(string | number)[]} key a colour and how much brighter it is */
+const lit = ([hex, gain]) => parse(hex).multiplyScalar(Number(gain));
 const KEYS = Object.fromEntries(Object.entries(AUTHORED).map(([name, k]) => [name, {
   near0: parse(k.near[0]), near1: parse(k.near[1]), near2: parse(k.near[2]), far1: parse(k.far[0]), far2: parse(k.far[1]),
   sunlit: lit(k.sunlit), shade: lit(k.shade), halo: lit(k.halo), ember: parse('#000000'),

@@ -1,8 +1,8 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
-import { stampHomeAnchor, stampHub, hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
+import { stampHomeAnchor, stampHub } from './homeAnchor.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
-import { BIOME_ID, BIOME_TINT } from './biomeTable.js';
+import { BIOME_TINT } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew

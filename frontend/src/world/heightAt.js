@@ -12,6 +12,7 @@
 // world's seed through worldNoise.js.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
+import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.js';
 import { missionGrade } from '../missions/sites.js';
 
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
@@ -56,10 +57,11 @@ export function landBeforeMissions(noise2D) {
   if (!f) {
     f = (x, z) => {
       const continent = noise2D(x * 0.0011, z * 0.0011);
-      if (continent < -0.3) return RIVER_SEA_LEVEL - 10;
       const n = noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
       const highland = Math.max(0, noise2D(x * 0.0018, z * 0.0018) - HIGHLAND_THRESHOLD);
-      return 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
+      const wild = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, x, z, continent);
+      // The last land before the shore reads as beach, so nothing is built at the water's edge.
+      return continent < -0.3 ? Math.min(BEACH_BAND_TOP + 2, oceanGroundY(wild, n, continent)) : wild;
     };
     naturals.set(noise2D, f);
   }

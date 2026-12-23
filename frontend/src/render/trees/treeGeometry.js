@@ -4,7 +4,7 @@ import { LAYER_SIZE, LAYERS } from './leafLayers.js';
 /** The painted layers (leafLayers.js) as one texture, its own mips and all. */
 export function leafTexture(levels) {
   // CompressedArrayTexture is the one array texture three uploads with caller-made mips; RGBAFormat goes up uncompressed.
-  const t = new THREE.CompressedArrayTexture(levels, LAYER_SIZE, LAYER_SIZE, LAYERS.length, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const t = new THREE.CompressedArrayTexture(levels, LAYER_SIZE, LAYER_SIZE, LAYERS.length, /** @type {any} */ (THREE.RGBAFormat), THREE.UnsignedByteType);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.wrapS = THREE.RepeatWrapping;

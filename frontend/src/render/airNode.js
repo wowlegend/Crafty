@@ -377,6 +377,6 @@ export class AirLife {
   }
 
   dispose() {
-    this.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.group.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
   }
 }

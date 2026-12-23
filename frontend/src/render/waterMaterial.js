@@ -12,7 +12,6 @@ import {
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { FAR_WATER_Y } from '../world/farWater.js';
 import { windAt, windTime } from './windNode.js';
-import { aerialNode } from './landNodes.js';
 import { WAKE_SIZE, WAKE_STEP } from './waterWakes.js';
 
 // The water's surface, seen from above. The world is already on screen when it draws, so it reads that picture back:
@@ -262,8 +261,7 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     lit.assign(mix(viewportSharedTexture(screenUV, 0).rgb, lit, edge));
 
     // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
-    const hazed = aerialNode(lit, dist, water.skyHorizon);
-    return vec4(gradable(mix(hazed, water.skyHorizon, smoothstep(900, 2700, dist))), 1);
+    return vec4(gradable(mix(lit, water.skyHorizon, smoothstep(900, 2700, dist))), 1);
   });
 
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
