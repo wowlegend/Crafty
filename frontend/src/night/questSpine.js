@@ -11,7 +11,7 @@ import { MOB_TYPES } from '../game/mobTypes.js';
  *  Wren, merchant Bram. `on` is the game event that meets the ask once the beat is taken on; `standing(world)` meets it
  *  from the world as it already is (a shrine lit before Pike asked counts). */
 export const BEATS = Object.freeze([
-  Object.freeze({ id: 'gate', giver: 'guide', on: 'kill', xp: 40, coins: 10 }),
+  Object.freeze({ id: 'gate', giver: 'guide', on: 'kill', standing: (w) => (w.questState?.stats?.kills || 0) > 0, xp: 40, coins: 10 }),
   Object.freeze({ id: 'forge', giver: 'smith', on: 'buy', xp: 60, coins: 0 }),
   Object.freeze({ id: 'siege', giver: 'healer', on: 'dawn', xp: 120, coins: 20 }),
   Object.freeze({ id: 'shrine', giver: 'guide', on: 'shrine', standing: (w) => (w.litShrines?.length || 0) > 0, xp: 120, coins: 30 }),

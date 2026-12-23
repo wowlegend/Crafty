@@ -2,20 +2,33 @@ import React from 'react';
 import App from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary.jsx';
 import { useGameStore } from './store/useGameStore';
-import { bootWorld } from './game/worldBoot.js';
+import { bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
+import { invitedTo } from './net/invited.js';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.js says why the load comes
- * first). `root` is a React root, or anything with its `render`.
+ * first). `root` is a React root, or anything with its `render`. A page opened from a friend's invite plays that friend's
+ * world instead (net/boot.jsx), unless this tab is on its way to a world of the player's own.
  * @param {{ render: (el: React.ReactElement) => void }} root
  */
 export function startGame(root) {
-  bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } });
-  root.render(
+  const play = () => root.render(
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
   );
+  const own = () => {
+    if (invitedTo !== null) history.replaceState(null, '', `${location.pathname}?coop`); // a refresh stays with it
+    loadOwn();
+    play();
+  };
+  if (invitedTo !== null && !bootNoteWaits(sessionStore())) {
+    import('./net/boot.jsx').then(({ joinFromInvite }) => joinFromInvite(root, invitedTo, { play, home: own }), own);
+  } else own();
+}
+
+function loadOwn() {
+  bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } });
 }

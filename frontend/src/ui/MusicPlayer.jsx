@@ -4,15 +4,16 @@ import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../SoundManager';
 import { isCaptureMode } from '../devtest/captureMode';
 import { onUserGesture } from '../audio/audioRecovery.js';
+import { MUSIC, musicScene } from '../audio/musicScene.js';
 
-// ElevenLabs-generated background music (replaces the muted procedural pad/arp — PROC_MUSIC_GAIN=0 in
-// SoundManager). Picks the track by context (boss > night/day) and SMOOTH-crossfades between them.
+// The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
 // musicEnabled-gated; capture-safe (under capture no track starts, and a gesture pauses one already playing); renders
 // nothing.
 const VOL = 0.4;
 // The crossfade's slope, in level per second: a step of 0.04 every 60 ms.
 const FADE_PER_SEC = 0.04 / 0.06;
-const TRACKS = { day: '/music/day.mp3', night: '/music/night.mp3', boss: '/music/boss.mp3' };
+// Fetched ahead: the hour's own and the fight, which cannot wait for a download. The rest load when they are first wanted.
+const AHEAD = new Set(['day', 'night', 'fight']);
 
 // A refusal is the autoplay policy, which the next gesture answers; anything else is a track that cannot play.
 const onPlayError = (e) => {
@@ -27,8 +28,8 @@ const cancelFade = (fadeRef) => {
 };
 
 export default function MusicPlayer() {
-  const { isDay, bossActive, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
-    isDay: s.isDay, bossActive: s.bossActive, musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
+  const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
+    ...musicScene(s), musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
   })));
   const { musicEnabled, audioContext } = useSounds();
   const tracksRef = useRef(null);
@@ -47,9 +48,9 @@ export default function MusicPlayer() {
     // gesture callback below and inside the playback effect, which runs on every state change.
     if (isCaptureMode() || !audioContext) return undefined;
     const tracks = {};
-    for (const [key, src] of Object.entries(TRACKS)) {
+    for (const [key, src] of Object.entries(MUSIC)) {
       const el = new Audio(src);
-      el.loop = true; el.preload = 'auto';
+      el.loop = true; el.preload = AHEAD.has(key) ? 'auto' : 'none';
       const source = audioContext.createMediaElementSource(el);
       const gain = audioContext.createGain();
       gain.gain.value = 0;
@@ -92,7 +93,7 @@ export default function MusicPlayer() {
     const tracks = tracksRef.current;
     if (isCaptureMode() || !tracks) return;
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
-    const key = !musicEnabled || masterMuted ? null : bossActive ? 'boss' : isDay ? 'day' : 'night';
+    const key = !musicEnabled || masterMuted ? null : track;
     wantRef.current = key;
     if (key && tracks[key].el.paused) playTrack(tracks[key]);
     // Smooth crossfade: every track's gain ramps from where it is toward its target (VOL * slider for the wanted track, 0
@@ -101,7 +102,7 @@ export default function MusicPlayer() {
     const now = audioContext.currentTime;
     let longest = 0;
     for (const [k, t] of Object.entries(tracks)) {
-      t.target = k === key ? VOL * musicVolume : 0;
+      t.target = k === key ? VOL * musicVolume * level : 0;
       const from = t.gain.gain.value;
       const secs = Math.abs(t.target - from) / FADE_PER_SEC;
       t.gain.gain.cancelScheduledValues(now);
@@ -123,7 +124,7 @@ export default function MusicPlayer() {
       else fadeRef.current.frame = requestAnimationFrame(onFrame);
     };
     fadeRef.current = { timer: setTimeout(settle, longest * 1000), frame: requestAnimationFrame(onFrame) };
-  }, [isDay, bossActive, musicEnabled, musicVolume, masterMuted, audioContext]);
+  }, [track, level, musicEnabled, musicVolume, masterMuted, audioContext]);
 
   return null;
 }

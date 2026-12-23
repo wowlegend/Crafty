@@ -12,8 +12,6 @@ import { enterCaptureMode, exitCaptureMode } from '../../src/devtest/captureMode
 
 // The title's 3D backdrop is an R3F canvas that MenuSystem loads lazily; jsdom has no WebGL or ResizeObserver, and
 // whether its chunk resolved inside a case depended on the machine's load (one full-suite run rendered it and threw).
-// The backdrop is not this gate's subject, so it is replaced with nothing, as boot-guard-gates does.
-vi.mock('../../src/render/TitleDiorama.jsx', () => ({ TitleDiorama: () => null }));
 
 /**
  * APPLE AUDIO, ON AN iOS DOCUMENT (deep audit 2026-10-30, lane L10; AUDIT:silent:ios-audiocontext-interrupted-never-resumed
@@ -157,7 +155,7 @@ function bootGame(device) {
   useGameStore.setState(PANELS_CLOSED);
   render(createElement(SoundProvider, null, createElement(Probe), createElement(MusicPlayer), titleMenu()));
   const tracks = ios.audios;
-  expect(tracks.length, 'SETUP: the MusicPlayer made no tracks').toBe(3);
+  expect(tracks.length, 'SETUP: the MusicPlayer made no tracks').toBeGreaterThan(3);
   return tracks;
 }
 const name = (el) => el.src.split('/').pop();
@@ -231,7 +229,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     expect(day.paused, 'Mute All paused the day track before its fade had run').toBe(false);
     await advance(900);
     expect(playing(tracks), `1 s after Mute All: ${state(tracks)}`).toEqual([]);
-    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual([0, 0, 0]);
+    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual(tracks.map(() => 0));
     act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(false)));
     await advance(2000);
     expect(playing(tracks), `after unmute: ${state(tracks)}`).toEqual(['day.mp3']);
@@ -281,8 +279,8 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     const { tracks } = await startedAt(1);
     act(() => useGameStore.setState({ isDay: false }));
     await advance(2000);
-    const night = track(tracks, 'night.mp3');
-    expect(playing(tracks), `2 s after dusk: ${state(tracks)}`).toEqual(['night.mp3']);
+    const night = track(tracks, 'night.ogg');
+    expect(playing(tracks), `2 s after dusk: ${state(tracks)}`).toEqual(['night.ogg']);
     expect(ios.audible(night), `2 s after dusk: ${state(tracks)}`).toBeGreaterThan(0);
   });
 
@@ -292,7 +290,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     act(() => ios.gesture(() => useGameStore.getState().setMasterMuted(true)));
     await advance(1000);
     expect(playing(tracks), `1 s after Mute All: ${state(tracks)}`).toEqual([]);
-    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual([0, 0, 0]);
+    expect(tracks.map((el) => ios.audible(el)), 'a muted track still reaches the speakers').toEqual(tracks.map(() => 0));
   });
 
   it('with the music slider at 0, a tap plays no track again, and raising the slider brings the day track back', async () => {

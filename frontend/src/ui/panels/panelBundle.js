@@ -15,4 +15,6 @@ export { BossHealthBar } from '../BossHealthBar';
 export { FrameStats } from '../../render/FrameStats.jsx';
 export { AchievementsPanel } from '../AchievementsPanel.jsx';
 export { ControlsPanel } from '../ControlsPanel.jsx';
+export { CratePanel } from '../crates/CratePanel.jsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.jsx';
+export { PupNamePanel } from '../PupNamePanel.tsx';

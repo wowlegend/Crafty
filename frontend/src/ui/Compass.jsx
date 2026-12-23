@@ -19,6 +19,7 @@ const KIND_LOOK = {
   hearth: { color: '#F59E0B', icon: 'fire' },
   boss: { color: '#F43F5E', icon: 'dragon' },
   home: { color: '#FBBF24', icon: 'home' },
+  mission: { color: '#FFD98A', icon: 'scroll' },
   shrine: { color: '#46E0FF', icon: 'rune' },
   blight: { color: '#A24BFF', icon: 'artifact' },
   npc: { color: '#34D399', icon: 'mascot' },
@@ -28,7 +29,7 @@ const SLOTS = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' })),
   ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' })),
   { id: 'hearth', kind: 'hearth' },
-  { id: 'boss', kind: 'boss' }, { id: 'home', kind: 'home' }, { id: 'shrine', kind: 'shrine' }, { id: 'blight', kind: 'blight' },
+  { id: 'boss', kind: 'boss' }, { id: 'home', kind: 'home' }, { id: 'mission', kind: 'mission' }, { id: 'shrine', kind: 'shrine' }, { id: 'blight', kind: 'blight' },
   ...Array.from({ length: NPC_SLOTS }, (_, i) => ({ id: `npc:${i}`, kind: 'npc' })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' })),
 ];

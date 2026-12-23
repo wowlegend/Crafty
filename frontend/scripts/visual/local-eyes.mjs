@@ -18,7 +18,10 @@
  *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02,cam:-60/40/3/290/-5@0.48] [--seed N] [--query "&x=1"]
  *          [--hud] [--eval "js"] [--driver swiftshader]
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
- *   a shot is a lookbook place (scripts/visual/_lookbook.mjs) or eye:<bearing>, at a dawn-origin time of day
+ *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
+ *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
+ *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
+ *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
  */
@@ -42,6 +45,9 @@ const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';
 const CACHE = join(homedir(), '.cache', 'crafty-eyes', CHROMIUM_NPM);
 const WORLD_TIMEOUT_MS = 90000;
+// The open side of the Hearth, and a mob turned to show its flank and its face.
+const MOB_HEADING = 60;
+const MOB_TURN = 40;
 
 /** The browser's path, fetched and unpacked on the first call. */
 export function localChromium(dir = CACHE) {
@@ -76,7 +82,7 @@ export function llvmpipeChromium(bin, dir = join(homedir(), '.cache', 'crafty-ey
   try {
     execFileSync('gcc', ['-shared', '-fPIC', '-O2', '-o', join(dir, 'libvk_swiftshader.so'), SHIM_SRC, '-ldl'], { stdio: 'ignore' });
   } catch { return null; }
-  for (const f of ['libEGL.so', 'libGLESv2.so', 'libvulkan.so.1', 'locales']) cpSync(join(bin, '..', f), join(dir, f), { recursive: true });
+  for (const f of ['libEGL.so', 'libGLESv2.so', 'libvulkan.so.1', 'locales'].filter((n) => existsSync(join(bin, '..', n)))) cpSync(join(bin, '..', f), join(dir, f), { recursive: true });
   cpSync(bin, own);
   return own;
 }
@@ -112,6 +118,14 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       if (!Number.isFinite(heading)) throw new RangeError(`local-eyes: "${raw}" needs a bearing in degrees`);
       return { name, heading, cycle };
     }
+    if (what.startsWith('hand:')) {
+      const [weapon, bearing = '120', step, t = '0.5'] = what.slice(5).split('/');
+      return { name: name.replaceAll('/', '_'), heading: Number(bearing), hold: weapon.replaceAll('.', ' '), swing: step ? { kind: 'swing', step: Number(step), t: Number(t) } : null, cycle };
+    }
+    if (what.startsWith('mob:')) {
+      const [type, moment = 'idle'] = what.slice(4).split('/');
+      return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
+    }
     if (what.startsWith('cam:')) {
       // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
       const [x, z, up, heading, pitch = 0] = what.slice(4).split('/').map(Number);
@@ -119,7 +133,7 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), cam: { x, z, up, heading, pitch }, cycle };
     }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
 }
@@ -199,14 +213,20 @@ async function main() {
         await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
       }
       if (s.cam) await groundIn(page, s.cam);
+      if (s.hold) {
+        await page.evaluate(([w, p]) => { window.__craftyLookbook.hold(w); window.__craftyLookbook.handPose(p); }, [s.hold, s.swing]);
+        await page.waitForTimeout(2500); // its file, and its first shaders
+      }
       if (js) await page.evaluate(js);
       await setCycle(page, s.cycle);
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
-      await frames(page, 2);
+      if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
+      await frames(page, s.mob ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
+      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);
