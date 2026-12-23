@@ -17,7 +17,7 @@ import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './w
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
-import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
+import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.js';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
@@ -76,6 +76,7 @@ export function makeMissions(deps) {
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
     use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
     stones: again.stones,
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */

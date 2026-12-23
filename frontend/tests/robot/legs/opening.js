@@ -95,13 +95,19 @@ export const mineAndForge = {
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
     await p.talkTo('smith', () => S().showForge, 'opening the Forge');
-    const buy = await p.until(() => [...document.querySelectorAll('[data-testid^="forge-buy-"]')].find((x) => {
-      const id = x.dataset.testid.slice('forge-buy-'.length);
-      return !x.disabled && ![...document.querySelectorAll(`[data-testid^="forge-price-${CSS.escape(id)}-"]`)].some((q) => q.dataset.short === 'true');
-    }), 5, 'something at the Forge the player can pay for');
+    // Each thing on the counter is looked at until one can be paid for.
+    let buy = null;
+    const things = await p.until(() => { const all = [...document.querySelectorAll('[data-testid^="forge-offer-"]')]; return all.length && all.map((x) => x.dataset.testid); }, 5, 'something on the Forge\'s counter');
+    for (const id of things) {
+      p.hands.tap(byId(id), id);
+      await p.step(3);
+      const b = byId(id.replace('forge-offer-', 'forge-buy-'));
+      if (b && !b.disabled && ![...document.querySelectorAll(`[data-testid^="forge-price-${CSS.escape(id.slice('forge-offer-'.length))}-"]`)].some((q) => q.dataset.short === 'true')) { buy = b; break; }
+    }
+    if (!buy) p.fail(`nothing of ${things.length} things at the Forge can be paid for`);
     p.hands.tap(buy, buy.dataset.testid);
     await p.seconds(0.6);
-    if (!/success/.test(byId('forge-message')?.outerHTML ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
+    if (!/success/.test(byId('forge-message')?.closest('[role="status"]')?.className ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
     await p.close();
     if (S().questSpine.index < 2) await p.talkTo('smith', () => S().questSpine.index > 1, 'handing the second errand in');
     await p.close();

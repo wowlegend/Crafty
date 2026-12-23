@@ -75,6 +75,7 @@ export function installSteppedClock() {
       if (m?.type === 'TICK') asked += 1;
       else if (m?.type === 'generate') land.set(`${m.payload.cx}_${m.payload.cz}`, [m.payload.cx, m.payload.cz]);
       else if (m?.type === 'unload') land.delete(`${m.payload.cx}_${m.payload.cz}`);
+      else if (m?.type === 'load_modifications') land.clear(); // another world: what was asked of the last one is not coming
       super.postMessage(m, ...rest);
     }
   };
@@ -107,6 +108,8 @@ export function installSteppedClock() {
     breathe,
     /** Whether a chunk within `r` of chunk (cx, cz) is still to come from the terrain worker. */
     landWanted(cx, cz, r) { for (const [x, z] of land.values()) if (Math.abs(x - cx) <= r && Math.abs(z - cz) <= r) return true; return false; },
+    /** Stop waiting for what is still to come, and name it. */
+    landLost() { const all = [...land.keys()]; land.clear(); return all; },
     /** Stop the clock. `hide: false` keeps the page laid out, for a player who presses what is on the screen. */
     take({ hide = true } = {}) {
       if (running) { virtual += real.now() - lastReal; running = false; }
