@@ -3,6 +3,7 @@
 // line: the chunks round the player wait here for world/Terrain.jsx to mount, which cannot happen before all of that has
 // arrived. Nothing here imports three.
 import TerrainWorker from './terrain.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { openingTier } from '../render/deviceTier.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
@@ -29,7 +30,7 @@ export function startTerrain() {
 
 function start() {
   const state = useGameStore.getState;
-  const worker: LandWorker = new TerrainWorker();
+  const worker: LandWorker = sureWorker(() => new TerrainWorker());
   let view: View | null = null; // the mounted Terrain (show, below)
   let standing: Standing = {};
   let wiped = false; // a wipe no Terrain has been told of

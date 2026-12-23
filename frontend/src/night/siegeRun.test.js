@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
-import { NIGHTS, FIRST_WAVE_S, ROUT, fierceness, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
+import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_WAVE } from './hearthLend.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { ELITE_RANKS } from '../game/eliteRank.js';
@@ -21,7 +21,7 @@ const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42 } = {}) {
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -43,6 +43,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
       return e;
     },
     players: () => players,
+    worst: () => health?.now ?? 1,
     now: () => t,
     rng: () => (roll = (roll * 48271) % 2147483647) / 2147483647,
     landScore,
@@ -251,6 +252,41 @@ describe('what each one is after', () => {
   });
 });
 
+describe('each wave answers what the last one cost', () => {
+  const husks = (w) => w.foes().filter((e) => e.type === 'zombie' && !e.elite);
+  const lastOf = (w) => husks(w).filter((e) => e.siegeWave === Math.max(...husks(w).map((q) => q.siegeWave)));
+
+  it('one that nearly killed them is followed by gentler ones, and untouched they meet harder', () => {
+    const health = { now: 1 };
+    const w = world({ health }).run(FIRST_WAVE_S);
+    const first = w.foes()[0];
+    w.fight(20, () => { health.now = 0.2; return w.state.siege.wave > 1; }).run(3);
+    const eased = lastOf(w)[0];
+    expect(eased.siegeWave).toBeGreaterThan(first.siegeWave);
+    expect(eased.damage).toBeLessThan(first.damage * 0.75);
+    expect(eased.maxHealth).toBeLessThan(first.maxHealth);
+
+    const whole = world().fight(60, () => false);
+    expect(lastOf(whole)[0].damage).toBeGreaterThan(first.damage);
+  });
+
+  it('a mend is remembered as a mend: half their health lost and drunk back is still a hard wave', () => {
+    const toll = { had: 1, low: 0.4, left: 1, waves: 3, late: false };
+    expect(nextPress(1, toll)).toBeLessThan(0.7);
+    expect(nextPress(1, { ...toll, low: 0.95 })).toBeGreaterThan(1);
+    expect(nextPress(1, { ...toll, low: 0.95, late: true })).toBeLessThan(1);
+  });
+
+  it('stays within bounds, however long it goes one way', () => {
+    let easy = 1, hard = 1;
+    for (let i = 0; i < 50; i++) {
+      easy = nextPress(easy, { had: 1, low: 0, left: 1, waves: 3, late: true });
+      hard = nextPress(hard, { had: 1, low: 1, left: 1, waves: 3, late: false });
+    }
+    expect([easy, hard]).toEqual([PRESS.least, PRESS.most]);
+  });
+});
+
 describe('what each one is made of', () => {
   it('an elite carries its rank\'s health and blow, and the blood moon ranks every one of them', () => {
     const w = world({ night: 4 });
@@ -261,8 +297,12 @@ describe('what each one is made of', () => {
     for (const e of foes) {
       const rank = ELITE_RANKS[e.elite];
       expect(['blood', 'bloodlord']).toContain(e.elite);
-      expect(e.damage, e.type).toBe(Math.round(Math.round(MOB_TYPES[e.type].damage * rank.damage) * fierceness(4)));
-      expect(Math.abs(e.maxHealth - MOB_TYPES[e.type].health * rank.hp * toughness(4)), e.type).toBeLessThan(3);
+      // Nobody was hurt in this night, so its waves only grew.
+      const blow = MOB_TYPES[e.type].damage * rank.damage * fierceness(4), body = MOB_TYPES[e.type].health * rank.hp * toughness(4);
+      expect(e.damage, e.type).toBeGreaterThanOrEqual(Math.floor(blow) - 1);
+      expect(e.damage, e.type).toBeLessThanOrEqual(blow * PRESS.most + 1);
+      expect(e.maxHealth, e.type).toBeGreaterThanOrEqual(body - 3);
+      expect(e.maxHealth, e.type).toBeLessThanOrEqual(body * PRESS.most);
     }
     const plain = world().run(FIRST_WAVE_S).foes()[0];
     expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: Math.round(MOB_TYPES.zombie.damage * fierceness(1)) });

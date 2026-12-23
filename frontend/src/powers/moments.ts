@@ -4,7 +4,7 @@
 import type { Mob } from '../ecs/entity.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { again, dropBodies, fling, isLoose } from './bodies.ts';
-import { AWAKE_MS, awake, build, wears, woken } from './build.ts';
+import { awake, awakeMs, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
 import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
@@ -22,7 +22,12 @@ import type { Way } from './states.ts';
 import type { Flat } from '../types/place.ts';
 import { sound } from './weight.ts';
 import { HEARTS_DO, becomesBeast } from './hearts.ts';
+import { teach } from './lessons.ts';
+import { clearForm, stepForm } from './titan.ts';
+import { dropWard, stepWard } from './ward.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { dismount, riding } from '../pets/ride.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 
 const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
@@ -46,6 +51,8 @@ export function down(b: Blow): boolean {
   now_ = b;
   burst = false;
   if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
+  // No rune is quicker than a giant's arm.
+  if (woken('giant') && HEARTS_DO.giant!.down!(b, 3)) { now_ = null; return true; }
   let taken = false;
   each('down', (f, n) => { if (!taken && f(b, n)) taken = true; });
   if (taken) now_ = null;
@@ -58,6 +65,7 @@ export function meets(e: Mob, way: Way) {
   // Before the break, so a rune can still see what it held.
   if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
   if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
+  if (!burst) emit(EVENTS.verbUsed, 'break');
   burst = true;
   each('meets', (f, n) => f(e, way, b, true, n));
 }
@@ -117,7 +125,10 @@ export function awaken(): boolean {
   if (woken()) return false;
   if (becomesBeast(build.heart)) return GameMethods.roar!();
   if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
-  Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + AWAKE_MS });
+  // Neither is anybody's rider.
+  if ((build.heart === 'dragon' || build.heart === 'giant') && riding()) dismount();
+  const ms = awakeMs(build.heart);
+  Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + ms });
   setWoken(awake.until);
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
@@ -131,8 +142,9 @@ export function awaken(): boolean {
   }
   shake(2.6);
   S().triggerBloomSpike?.(200);
-  lightBlade(el, AWAKE_MS);
+  lightBlade(el, ms);
   HEARTS_DO[build.heart]?.wakes?.();
+  teach(build.heart);
   return true;
 }
 export const floats = () => air.on && !air.slam;
@@ -140,6 +152,8 @@ export const floats = () => air.on && !air.slam;
 /** One frame of what the moments left under way. */
 export function stepMoments(dt: number) {
   each('step', (f, n) => f(dt, n));
+  stepForm(dt);
+  stepWard();
   if (awake.heart && worldNow() >= awake.until) { HEARTS_DO[awake.heart]?.clear?.(); awake.heart = null; emptyBlade(); }
 }
 export function clearMoments() {
@@ -148,6 +162,8 @@ export function clearMoments() {
   clearFields();
   dropCarry();
   dropBodies();
+  clearForm();
+  dropWard();
   awake.heart = null;
   rolling = false;
   now_ = null;

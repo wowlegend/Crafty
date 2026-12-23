@@ -46,6 +46,9 @@ import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';
 import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
+import { Follow } from './fight/follow.ts';
+import { padPlay } from './input/gamepad.ts';
+import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
@@ -119,7 +122,7 @@ import { stepCarriers, noteRide, rideTurn, rideDue } from './game/movingGround.t
 import { reticleState, setReticle } from './input/reticle.ts';
 import { routeExpressVerb } from './input/expressVerbs.ts';
 import { blockingSurfaceUp, isInputLive } from './input/inputLive.ts';
-import { releasePointerLock } from './input/pointerLock.ts';
+import { byFinger, releasePointerLock } from './input/pointerLock.ts';
 import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type Rapier from '@dimforge/rapier3d-compat';
 import type { CapsuleSize } from './game/beasts.ts';
@@ -378,6 +381,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
 
   const triggerMeleeAttack = useCallback((opts?: { heavy?: boolean; bufferedStep?: number }) => {
     const now = performance.now();
+    if (GameMethods.powers?.strikes(!!opts?.heavy)) { noteSwing(opts?.heavy ? 0 : 1, !!opts?.heavy); lastAttackTime.current = now; return; } // a dragon's jaws
     const store = useGameStore.getState();
     // M5: in a beast form the melee re-skins — per-form cooldown, scaled damage, element spark. Read
     // the form once (transient getState); human (null element) = the identity (cooldown/damage x1).
@@ -444,7 +448,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
     // once or when its weight comes down (arms/strike.js).
     if (heavy && moves.art === 'freeze' && store.frostCharge >= 1) blow.nova = true;
-    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : blowsOf(blow)) {
+    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : beastEl ? [{ s: blow, at: BEAST_FORMS[beastEl].landMs }] : blowsOf(blow)) {
       if (at > 0) blowsRef.current.push({ s, at: now + at });
       else landBlow(s);
     }
@@ -516,7 +520,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       if (imbue.action !== 'none') store.setImbueArmed(false);
       if (imbue.action === 'consume') {
         store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
-        emit(EVENTS.verbUsed, 'imbue');
       } else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
     }
 
@@ -638,6 +641,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
       // With someone at arm's length a click is a blow, wherever the ground is.
       if (verb === 'mine' && playerFight.ready && playerFight.faces(3.4) && !store.voidhandHeld) verb = 'attack';
+      // Neither a giant nor a dragon digs.
+      if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
       // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
       if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
@@ -679,6 +684,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       now: () => performance.now(),
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
+    padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
@@ -730,6 +736,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
       document.removeEventListener('pointerlockerror', handlePointerLockError);
       removeBlurReset();
+      padPlay.heavy = null;
       primary.remove(); // clears performVerb / pressPrimary / releasePrimary: symmetry with the playerRigidBodyRef teardown — don't retain a stale closure across remount
     }
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
@@ -747,6 +754,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   };
 
   const handsRef = useRef<THREE.Group>(null);
+  const followRef = useRef(new Follow());
   const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state: RootState, frameDelta: number) => {
@@ -1127,7 +1135,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // jump + gravity sites below.
     const locoState = useGameStore.getState();
     const mounted = rideLoco(); // in the saddle (src/pets/ride.ts), null on foot
-    const loco = mounted ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
+    const loco = mounted ?? GameMethods.powers?.strides() ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
     const now = performance.now();
     const walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
     const speed = moveSpeed(loco) * walkMult;
@@ -1303,6 +1311,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           moveB: isLocked && input.moveB,
           moveL: isLocked && input.moveL,
           moveR: isLocked && input.moveR,
+          stick: isLocked ? input.stick : null,
         });
 
         cancelHeavy(); // a dodge drops a heavy's charge
@@ -1575,11 +1584,14 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     } else {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
       velocityY.current = applyGravity(velocityY.current, loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1), bodyDt);
+      if (playerFight.drop) velocityY.current = Math.min(velocityY.current, -19); // a leap's blow drags its owner down
     }
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
+    // As the dragon the player flies (powers/form.ts), with the kite and the hook put by.
+    const wings = aboard?.steering ? null : GameMethods.powers?.flies(camera.rotation.y, camera.rotation.x, isLocked, swimming, bodyDt);
+    const trip = wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
       over: aboard?.over, dt: delta, grounded: isGrounded || swimming, face: waterFace, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
@@ -1656,12 +1668,13 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
-    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travel.ladder?.on ? 'climb' : mounted ? 'ride' : '';
+    playerFight.doing = swimming ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : mounted ? 'ride' : ''; // with no mode, a ladder
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
+      if (isLocked && delta > 0) camera.rotation.y += followRef.current.step(camera.rotation, playerFight.opponent(), padHeld() !== null || byFinger(), delta);
       const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }

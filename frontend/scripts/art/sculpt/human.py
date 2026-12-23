@@ -57,6 +57,26 @@ def _targets(macro):
     return {k: v for k, v in out.items() if v > 1e-4}
 
 
+def turn(a, b):
+    """The least rotation that takes the direction a onto b."""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    c, d = np.cross(a, b), float(a @ b)
+    k = np.array([[0, -c[2], c[1]], [c[2], 0, -c[0]], [-c[1], c[0], 0]])
+    return np.eye(3) + k + k @ k / max(1 + d, 1e-6)
+
+
+PEOPLE = {'hero': ({'gender': 0.5, 'age': 0.46, 'muscle': 0.64, 'weight': 0.28, 'proportions': 1.0}, 1.73)}
+_people = {}
+
+
+def person(name):
+    """The joints that everyone called `name` shares, whatever their build, so that one set of recorded moves fits them all."""
+    if name not in _people:
+        macro, tall = PEOPLE[name]
+        _people[name] = Human(macro, tall=tall).drawn
+    return _people[name]
+
+
 def _load():
     v, faces, groups, name = [], [], {}, None
     for line in open(f'{HOME}/3dobjs/base.obj'):
@@ -135,7 +155,7 @@ class Cloud:
 
 
 class Human:
-    def __init__(self, macro=None, detail=None, arms=12, elbow=0, fingers=0, tall=None):
+    def __init__(self, macro=None, detail=None, arms=12, elbow=0, fingers=0, tall=None, onto=None):
         v, groups = _load()
         for name, w in (_targets(macro or {}) | (detail or {})).items():
             for part in (name.replace('*', 'l'), name.replace('*', 'r')) if '*' in name else (name,):  # '*-eye-bag-incr': both sides
@@ -175,7 +195,15 @@ class Human:
         for b in ('Hips', 'Spine', 'Spine1'):
             at[BONES[b]] = v[rig['mixamorig:' + b]['head']['vertex_indices']].mean(0)
         at['chest'] = cube['spine-1'] * [1, 1, 0.5]
-        self.eyes = {s: (v[np.unique(groups[f'helper-{l}-eye'])], cube[f'{l}-eye']) for s, l in (('_L', 'l'), ('_R', 'r'))}
+        for side, l in (('_L', 'l'), ('_R', 'r')):  # the ends of the row of knuckles: which way a fist's shaft lies
+            at['index' + side], at['pinky' + side] = cube[f'{l}-finger-2-1'], cube[f'{l}-finger-5-1']
+        self.drawn = dict(at)
+        if onto:
+            v, at = self._fit(v, w, at, ix, person(onto))
+        self.eyes = {}
+        for s, l in (('_L', 'l'), ('_R', 'r')):
+            ball = v[np.unique(groups[f'helper-{l}-eye'])]
+            self.eyes[s] = ball, (ball.min(0) + ball.max(0)) / 2
         # The arms come down, the elbows and fingers bend a little: the rest a body moves out of with the least strain.
         turn = {}
         for side, sg in (('_L', 1), ('_R', -1)):
@@ -200,10 +228,12 @@ class Human:
         for b, (R, t) in world.items():
             moved += w[:, ix[b]:ix[b] + 1] * (v @ R.T + t)
         v = np.where(w.sum(1, keepdims=True) > 0.5, moved, v)
-        at = {b: world[b][0] @ p + world[b][1] for b, p in at.items()}
+        carried = {n + s: 'hand' + s for n in ('index', 'pinky') for s in ('_L', '_R')}
+        at = {b: world[carried.get(b, b)][0] @ p + world[carried.get(b, b)][1] for b, p in at.items()}
         used = np.unique(body)
         self.all = v
-        up = np.array([0, -v[used][:, 1].min(), -(at['foot_L'][2] + at['foot_R'][2]) / 2 - 0.0])
+        sole = 0.067 - (at['foot_L'][1] + at['foot_R'][1]) / 2 if onto else -v[used][:, 1].min()  # shared joints stand at one height, soles to a few mm
+        up = np.array([0, sole, -(at['foot_L'][2] + at['foot_R'][2]) / 2 - 0.0])
         self.at = {b: p + up for b, p in at.items()}
         for s in self.eyes:
             self.eyes[s] = tuple(x + up for x in self.eyes[s])
@@ -222,11 +252,46 @@ class Human:
         self.cloud = Cloud(self.v, self.n, 0.0035 * k)
         self._soft, self._plain = {}, {}
 
+    CHILD = {'hips': 'spine', 'spine': 'spine2', 'spine2': 'chest', 'chest': 'neck', 'neck': 'head', 'clav': 'arm', 'arm': 'fore', 'fore': 'hand', 'thigh': 'shin', 'shin': 'foot', 'fing0': 'fing1'}
+
+    def _fit(self, v, w, at, ix, to):
+        """The body on the joints `to`: every bone moved, turned and stretched along itself onto the one it stands for."""
+        out, done = np.zeros_like(v), {}
+        for b, i in ix.items():
+            stem, side = (b[:-2], b[-2:]) if b[-2:] in ('_L', '_R') else (b, '')
+            c = self.CHILD.get(stem)
+            c = c and (c + side if c + side in at else c)
+            M = np.eye(3)
+            if c:
+                d, e = at[c] - at[b], to[c] - to[b]
+                n = d / np.linalg.norm(d)
+                M = turn(d, e) @ (np.eye(3) + (np.linalg.norm(e) / np.linalg.norm(d) - 1) * np.outer(n, n))
+            done[b] = M, to[b] - M @ at[b]
+            out += w[:, i:i + 1] * (v @ M.T + done[b][1])
+        M, t = done['head']
+        out = np.where(w.sum(1, keepdims=True) > 0.5, out, v @ M.T + t)
+        return out, {b: np.array(to[b]) for b in at}
+
     def rig(self, grips=False):
         r = Rig()
         r.joint('root', None, (0, 0, 0))
         for b in self.bones:
             r.joint(b, self.parent[b] or 'root', self.at[b])
+        if grips:  # what a fist closes round: where, the way its shaft lies (toward the thumb) and the way its edge faces
+            r.fists = {}
+            for s, sg in (('_L', 1), ('_R', -1)):
+                h, k = self.at['hand' + s], self.at['fing0' + s]
+                d = (k - h) / np.linalg.norm(k - h)
+                up = self.at['index' + s] - self.at['pinky' + s]
+                up = up - d * (up @ d)
+                up /= np.linalg.norm(up)
+                palm = np.cross(up, d) * sg
+                shaft = up + d * 0.38
+                shaft /= np.linalg.norm(shaft)
+                edge = d - shaft * (d @ shaft)
+                r.joint('grip' + s, 'hand' + s, h + (k - h) * 0.86 + palm * 0.030)
+                r.fists[s[1]] = {'shaft': shaft.round(4).tolist(), 'edge': (edge / np.linalg.norm(edge)).round(4).tolist()}
+                r.palm = getattr(r, 'palm', {}) | {s[1]: palm}
         return r
 
     def skin(self, grow=0.0, only=None):

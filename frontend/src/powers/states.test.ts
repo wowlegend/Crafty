@@ -2,6 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import { freezeMob } from '../game/frost.ts';
 import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
 
 let now = 0;
@@ -37,6 +38,17 @@ const pass = (ms: number) => {
 };
 const seen = (what: string) => log.filter((l) => l === what).length;
 beforeEach(() => { now = 1000; due = []; mobs = []; log = []; flung = []; });
+
+it('ice on one with a boss\'s health breaks for a share of it, whatever froze it', () => {
+  for (const [who, most] of [[{ health: 1200, maxHealth: 1200, mission: 'bell' }, 0.4], [{ health: 900, maxHealth: 900, elite: 'captain' }, 0.5], [{ health: 1000, maxHealth: 1000, elite: 'bloodlord' }, 0.4]] as const) {
+    const e = husk(0, 0, who as Partial<Mob>);
+    freezeMob(Object.assign(e, { isHostile: true }), now, 5000);
+    expect(iced(e, now), 'SETUP: it froze').toBe(true);
+    burst(e, world, { x: 0, z: 1 });
+    expect(e.health).toBeGreaterThan(e.maxHealth! * (1 - most));
+    expect(e.health).toBeLessThan(e.maxHealth!);
+  }
+});
 
 it('fire lights, storm charges, and the two in one body blow up everything near', () => {
   const a = husk(0), b = husk(3), far = husk(20);

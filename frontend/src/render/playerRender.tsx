@@ -1,13 +1,10 @@
 // The player's first-person render cluster: StableMagicHands moves the sculpted hands and what they hold
 // (render/handModel.tsx), the swing's ribbon and the spell hand FX. It renders inside the viewmodel scene (render/ViewmodelLayer.jsx), in
-// view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
-// are HDR colours the composer's bloom carries (render/viewmodel.js).
+// view space, so nothing here casts or receives a shadow and nothing here lights the world.
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore, type RefObject } from 'react';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Triple } from '../types/place.ts';
 import type { SwingLatch } from '../game/meleeString.ts';
-import type { Element } from './beastForms.ts';
-import type { RimUniforms } from './characterStyle.ts';
 import type { HandRig } from './handModel.tsx';
 import type { HandHold } from './lookbookSeam.ts';
 import { lineHand, travelPose } from '../travel/travel.ts';
@@ -25,12 +22,12 @@ import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
 import { handSwing, slashSweep } from '../game/meleeString.ts';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
-import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, stepFormTint } from './viewmodel.ts';
+import { HAND_REST_ROT, VIEWMODEL, handAnchors } from './viewmodel.ts';
 import { WAND, heldBlade, type HeldBlade } from './heldItems.ts';
 import { makeSway, stepSway } from './handSway.ts';
-import handRightUrl from './models/hand-right.glb?url';
 import { GameMethods } from '../GameMethods';
-import handLeftUrl from './models/hand-left.glb?url';
+import { HERO_HANDS } from './heroHands.ts';
+import { useOwnHero } from '../game/heroes.ts';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW, type HandPose } from './handPose.ts';
 
 const _line = new THREE.Vector3();
@@ -224,7 +221,7 @@ function takeOver(hold: Hold, hand: THREE.Object3D, kind: string, since: number,
   hold.q.copy(hand.quaternion);
 }
 
-// The ember gauntlets, in view space (the viewmodel camera sits at the origin looking down -z).
+// The hero's own hands, in view space (the viewmodel camera sits at the origin looking down -z).
 export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }: { selectedBlock: string | null; attackType: 'melee' | 'spell' | null; attackStartTime: RefObject<number> }) => {
   const activeSpell = useGameStore(state => state.activeSpell) || 'fireball';
   const equippedWeapon = useGameStore(state => state.equipment?.weapon);
@@ -241,10 +238,9 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const currentSpellColor = SPELL_COLORS[activeSpell] || SPELL_COLORS.fireball;
   const orbColor = useMemo(() => new THREE.Color(currentSpellColor).multiplyScalar(ORB_GAIN), [currentSpellColor]);
 
-  const core = useMemo(() => makeCoreMaterial(), []);
-  useEffect(() => () => core.dispose(), [core]);
-  const rightModel = useHeldModel(handRightUrl);
-  const leftModel = useHeldModel(handLeftUrl);
+  const hands = HERO_HANDS[useOwnHero((s) => s.hero)] ?? HERO_HANDS[0];
+  const rightModel = useHeldModel(hands.right);
+  const leftModel = useHeldModel(hands.left);
   const blade = heldBlade(equippedWeapon);
   const heldModel = useHeldModel(blade ? blade.model : WAND.model);
   const gemMat = useMemo(() => new THREE.MeshBasicMaterial(), []);
@@ -257,20 +253,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
   const sway = useMemo(() => makeSway(), []);
   // Each hand's own bones and clips (render/handModel.jsx), stepped below.
   const fingers = useRef<Record<Side, HandRig | null>>({ right: null, left: null }).current;
-  // The beast form's colour on the hands (render/viewmodel.js stepFormTint), eased per frame: the stones' material and
-  // the hands' own edge light, found as each hand mounts (what they hold keeps its own).
-  const formTint = useMemo<{ w: number; el: Element | null }>(() => ({ w: 0, el: null }), []);
-  const rims = useRef<RimUniforms[]>([]);
-  const onHand = useCallback((side: Side, hand: HandRig | null) => {
-    fingers[side] = hand;
-    const found: RimUniforms[] = [];
-    for (const group of [rightHandRef.current, leftHandRef.current]) {
-      group?.getObjectByName('hand-model')?.traverse((o) => { const rim = (o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material?.userData?.rim; if (rim) found.push(rim); });
-    }
-    rims.current = found;
-  }, [fingers]);
-  const onRight = useCallback((hand: HandRig | null) => onHand('right', hand), [onHand]);
-  const onLeft = useCallback((hand: HandRig | null) => onHand('left', hand), [onHand]);
+  const onRight = useCallback((hand: HandRig | null) => { fingers.right = hand; }, [fingers]);
+  const onLeft = useCallback((hand: HandRig | null) => { fingers.left = hand; }, [fingers]);
   // Where the last gesture left the hand, and when: what the next one, or rest, starts from.
   const hold = useMemo(() => ({ ...makeHold(), still: false, away: 0, down: 0 }), []);
   const holdLeft = useMemo(makeHold, []);
@@ -294,7 +278,6 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
     // Read transiently: the form changes the materials, never the render (Game-Loop Isolation). World time: a hitstop
     // holds the ease with the form it follows, as it holds the hands' key fade (render/ViewmodelLayer.jsx).
     const form = useGameStore.getState();
-    stepFormTint(formTint, form.beastFormActive ? form.activeBeastForm : null, worldDelta(delta), core, rims.current);
     if (rightHandRef.current && leftHandRef.current) {
       const aspect = state.size.height > 0 ? state.size.width / state.size.height : 1;
       if (aspect !== anchors.aspect) {
@@ -502,7 +485,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
       </mesh>
 
       <group ref={rightHandRef} name="hand-right-anchor" rotation={restR}>
-        {rightModel && <rightModel.kit.Hand gltf={rightModel.gltf} core={core} onHand={onRight} />}
+        {rightModel && <rightModel.kit.Hand gltf={rightModel.gltf} onHand={onRight} />}
         {/* The transforms and userData.rest come from HELD_REST, so the authored pose and the frame loop's resets agree. */}
         <group key={blade ? 'weapon' : 'wand'} ref={wandRef} position={rest.position} rotation={rest.rotation} userData={{ rest }}>
           {heldModel && <group scale={blade?.scale || 1}><heldModel.kit.Held gltf={heldModel.gltf} /></group>}
@@ -510,7 +493,7 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime }:
         </group>
       </group>
       <group ref={leftHandRef} name="hand-left-anchor" rotation={restL}>
-        {leftModel && <leftModel.kit.Hand gltf={leftModel.gltf} core={core} onHand={onLeft} />}
+        {leftModel && <leftModel.kit.Hand gltf={leftModel.gltf} onHand={onLeft} />}
         {shownAttack === 'spell' && !GameMethods.powers && ( // the powers draw their own light in this hand
           <mesh position={[0, 0.14, -0.12]}>
             <sphereGeometry args={[0.07, 10, 10]} />

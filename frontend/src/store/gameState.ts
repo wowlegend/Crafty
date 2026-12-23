@@ -40,7 +40,7 @@ import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
-import type { Line, Vars } from '../i18n/i18n.ts';
+import type { Line } from '../i18n/i18n.ts';
 import type { Giver } from '../night/questSpine.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
@@ -212,8 +212,7 @@ interface Filled {
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  /** Under the objective and beside the vitals (ui/hud/Way.tsx, ui/hud/Vitals.tsx). Nothing sets either yet. */
-  clue: string | { key: Line; vars?: Vars } | null;
+  /** Rounds beside the vitals (ui/hud/Vitals.tsx). */
   powers: { id: string; icon: IconName; label: string }[];
   /** The Journal as it is saved (QuestSystem.jsx). */
   questState: Partial<Journal> | null;
