@@ -25,7 +25,7 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     
-    const text = isPerfect ? t('combat.perfectDodge') : isCounter ? t('combat.counter') : isAnvil ? 'WALL HIT!' : (isXP ? `+${damage} XP` : type === 'coin' ? `+${damage}` : (isCrit ? `${damage}!` : `${damage}`));
+    const text = isPerfect ? t('combat.perfectDodge') : isCounter ? t('combat.counter') : isAnvil ? t('combat.wallHit') : (isXP ? t('notice.xp', { n: damage }) : type === 'coin' ? `+${damage}` : (isCrit ? `${damage}!` : `${damage}`));
     
     // Create gradient
     const gradient = ctx.createLinearGradient(0, 30, 0, 98);
