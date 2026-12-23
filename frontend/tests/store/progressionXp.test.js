@@ -6,7 +6,7 @@ import { newBook } from '../../src/powers/book.ts';
 const reset = () => useGameStore.setState({
   level: 1, currentXP: 0, totalXP: 0,
   equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null, relic: null },
-  talentPoints: 0, unlockedTalents: {}, runeBook: newBook(),
+  runeBook: newBook(),
   playerHealth: 50, maxHealth: 150, mana: 50, maxMana: 120,
 });
 
@@ -18,7 +18,6 @@ describe('store grantXP / level-up', () => {
     useGameStore.getState().grantXP(50, 'test');
     const s = useGameStore.getState();
     expect(s.level).toBe(1); expect(s.currentXP).toBe(50); expect(s.totalXP).toBe(50);
-    expect(s.talentPoints).toBe(0);
   });
   it('levels up at the threshold, carries overflow, and gives the level\'s element and its choice', () => {
     useGameStore.getState().grantXP(xpForLevel(1) + 30, 'test'); // 100 + 30
@@ -48,45 +47,11 @@ describe('store grantXP / level-up', () => {
     expect(eff.strength).toBe(levelAttributes(3).strength + 8);
     expect(eff.agility).toBe(levelAttributes(3).agility + 4);
   });
-  it('casts each spell at the tier its level reached', () => {
-    const s = useGameStore.getState();
-    expect(s.getSpellStats('fireball').damage).toBe(50);
-    useGameStore.setState({ level: 2 });
-    expect(useGameStore.getState().getSpellStats('fireball').damage).toBe(80);
-    expect(useGameStore.getState().getSpellStats('lightning').damage).toBe(75);
-    useGameStore.setState({ level: 5 });
-    expect(useGameStore.getState().getSpellStats('lightning').damage).toBe(160);
-  });
   it('getPlayerLevel()/getPlayerXP() reflect the store fields', () => {
     useGameStore.getState().grantXP(120, 'x');
     expect(useGameStore.getState().getPlayerLevel()).toBe(2);
     const xp = useGameStore.getState().getPlayerXP();
     expect(xp.level).toBe(2); expect(xp.current).toBe(20); expect(xp.total).toBe(120);
-  });
-});
-
-describe('talent ranks through the store (limits, prerequisites, unknown ids)', () => {
-  beforeEach(() => useGameStore.setState({
-    equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null, relic: null },
-    talentPoints: 5, unlockedTalents: {},
-  }));
-  it('enforces the per-node limit from ASPECT_TREES (voidhand_reach limit 2)', () => {
-    useGameStore.getState().spendTalentPoint('voidhand_grasp');
-    expect(useGameStore.getState().unlockedTalents.voidhand_grasp, 'the prereq itself must be takeable').toBe(1);
-    for (let i = 0; i < 9; i++) useGameStore.getState().spendTalentPoint('voidhand_reach');
-    expect(useGameStore.getState().unlockedTalents.voidhand_reach).toBe(2);
-  });
-
-  it('the store REFUSES a node whose prereq is untaken — it used to allow it', () => {
-    expect(useGameStore.getState().unlockedTalents.voidhand_grasp || 0).toBe(0);
-    useGameStore.getState().spendTalentPoint('voidhand_reach');
-    expect(useGameStore.getState().unlockedTalents.voidhand_reach, 'a gated node was ranked with no prereq')
-      .toBeUndefined();
-  });
-  it('an unknown/stale talent id cannot be spent (limit 0)', () => {
-    useGameStore.getState().spendTalentPoint('frost_shield'); // old id, no longer in trees
-    expect(useGameStore.getState().unlockedTalents.frost_shield).toBeUndefined();
-    expect(useGameStore.getState().talentPoints).toBe(5); // not consumed
   });
 });
 
@@ -98,7 +63,7 @@ describe('a save from before the powers', () => {
       world_data: { blocks: [] }, player_data: { inventory: { blocks: {} }, stats: {} }, game_state: {},
     });
     const s = useGameStore.getState();
-    expect([s.unlockedTalents, s.talentPoints]).toEqual([{}, 0]);
+    expect(s.binds).toBe(0);
     expect(s.runeBook.owed).toHaveLength(4);
     expect(s.runeBook.open).toEqual(['fire', 'frost', 'storm', 'void']);
   });

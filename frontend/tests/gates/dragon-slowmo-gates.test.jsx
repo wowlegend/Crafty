@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -13,6 +13,9 @@ import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
 import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
 import { dragonMounted } from '../../src/render/dragonLoader.js';
 import { bossCombat } from '../../src/game/bossCombat.js';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 /**
  * THE SLOW-MOTION KILLING BLOW (Shadow Dragon plan, Unit 6), through the real world clock, the real store and the real
@@ -34,7 +37,7 @@ const arm = (over = {}) => useGameStore.setState({
   playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
   slowMoStart: 0, slowMoLostTotal: 0, dragonDying: false, juiceIntensity: 1, gameStarted: false,
   bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
-  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, endingPending: false, missionCard: null, ...over,
+  nightCount: 5, getMobGroundLevel: null, endingPending: false, missionCard: null, ...over,
 });
 
 const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {

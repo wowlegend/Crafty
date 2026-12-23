@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../game/bossCombat.js';
+import { bossHide } from '../game/bossCombat.js';
 import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
@@ -11,17 +11,19 @@ import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { applyZoneEffects, BURN_TICK } from '../game/elementZones.js';
 import { stepSquad } from '../game/squadAI.js';
-import { makeHurl, stepHurlChunked, HURL_DAMAGE } from '../game/hurl.js';
 import { makeBurnManager } from '../game/burnManager.js';
 import { STAGGER_MS } from '../game/perfectDodge.js';
 import { worldNow, tickWorldClock } from '../game/worldClock.js';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 // THE DRAGON ON THE ONE DAMAGE PATH, A SEEDED STORE PROBE (reset plan row 25; DECISIONS 2026-10-30 item 126). The real
 // boss hook (damageBoss) and the real CombatSystem (damageMob, which routes the dragon's id to damageBoss) are mounted
 // over a restored fight at 300 HP; the dragon's record stands at a known place; then each way the Aspect kits deal
 // damage is driven through the pure step its system runs, with the target list its system builds (bossTargets), and
-// the HP read back from the hook. NOT CHECKED: that the systems themselves (HurlSystem, SquadAISystem, ElementZoneSystem,
-// the spell's burn in EnhancedMagicSystem) build that list in the running game.
+// the HP read back from the hook. NOT CHECKED: that the systems themselves (SquadAISystem, ElementZoneSystem,
+// the burns in BurnSystem) build that list in the running game.
 //
 // Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case
@@ -62,7 +64,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
 
   it('an element zone burns it while it stands in the zone (a hazard: no riposte)', () => {
     bossCombat.staggerUntil = worldNow() + STAGGER_MS;
-    act(() => applyZoneEffects([{ kind: 'burning', pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
+    act(() => applyZoneEffects([{ pos: { x: AT.x + 3, y: AT.y, z: AT.z }, radius: 2.5 }],
       bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
     settle();
     expect(hp()).toBeCloseTo(300 - BURN_TICK / BOSS_HIDE, 1);
@@ -101,21 +103,9 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     }
   });
 
-  it('a hurled block flying at it hits it, in the air too', () => {
-    bossCombat.airborne = true;
-    const h = makeHurl({ x: AT.x - 6, y: AT.y, z: AT.z }, { x: 1, y: 0, z: 0 });
-    h.velocity.y = 0;
-    let r = { done: false, hit: null };
-    for (let i = 0; i < 120 && !r.done; i++) r = stepHurlChunked(h, 1 / 60, bossTargets([], bossCombat));
-    expect(r.hit?.id).toBe(BOSS_TARGET_ID);
-    act(() => { GameMethods.damageMob(r.hit.id, HURL_DAMAGE, 'fire'); });
-    settle();
-    expect(hp()).toBeCloseTo(300 - HURL_DAMAGE / BOSS_HIDE, 1);
-  });
-
   it('a burn ticks on it, the player\'s damage: the riposte applies while it is staggered', () => {
     const burns = makeBurnManager();
-    // The frame loop as the game runs it: the world clock ticks, then the spell system pumps the burns.
+    // The frame loop as the game runs it: the world clock ticks, then BurnSystem pumps the burns.
     const frames = (ms) => act(() => {
       for (let t = 0; t < ms; t += 20) { vi.advanceTimersByTime(20); tickWorldClock(performance.now()); burns.pump(); }
     });
@@ -136,7 +126,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
 
   it('zones and allies cannot reach it in the air; the systems\' lists leave it out', () => {
     bossCombat.airborne = true;
-    act(() => applyZoneEffects([{ kind: 'burning', pos: { x: AT.x, y: AT.y, z: AT.z }, radius: 2.5 }],
+    act(() => applyZoneEffects([{ pos: { x: AT.x, y: AT.y, z: AT.z }, radius: 2.5 }],
       bossTargets([], bossCombat, GROUND_ONLY), GameMethods.damageMob));
     const ally = { id: 1, position: { x: AT.x + 2, y: AT.y, z: AT.z }, lastAllyAttack: 0 };
     expect(stepSquad([ally], bossTargets([], bossCombat, GROUND_ONLY), { x: AT.x, y: AT.y, z: AT.z }, 10, true).attacks).toEqual([]);

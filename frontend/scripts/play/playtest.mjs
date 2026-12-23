@@ -66,7 +66,7 @@ async function main() {
   if (!['duel', 'night', 'opening', 'dragon', 'rift'].includes(scene)) { console.error('playtest.mjs duel|night|opening|dragon|rift [options]: see the top of the file'); process.exit(2); }
   const runs = Number(arg('runs', 4));
   const skills = arg('skill', 'steady').split(',');
-  const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon'), n: Number(arg('n', 1)) };
+  const opts = { stepMs: Number(arg('step', 33)), level: Number(arg('level', 1)), weapon: arg('weapon') ?? undefined, n: Number(arg('n', 1)) };
   if (arg('nights')) opts.nights = Number(arg('nights'));
   if (arg('from')) opts.from = Number(arg('from'));
   if (arg('tier')) opts.tier = Number(arg('tier'));

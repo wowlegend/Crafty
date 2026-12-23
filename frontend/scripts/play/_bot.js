@@ -10,14 +10,19 @@ import { isHostile } from '../../src/combat/targeting.js';
 import { hazards } from '../../src/game/mobHazards.ts';
 import { bossCombat } from '../../src/game/bossCombat.js';
 import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { playerFight } from '../../src/fight/playerFight.ts';
+import { CAST } from '../../src/powers/elements.ts';
 
 /** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;
  *  `clickMs` between presses; `dodge` the share of windups it answers; `heavy` the share of openings it charges for;
- *  `stand` how close it fights, metres: a new player runs right up, a skilled one swings from outside a husk's 2.5 m. */
+ *  `stand` how close it fights, metres: a new player runs right up, a skilled one swings from outside a husk's 2.5 m.
+ *  `guard` the share of windups it meets with the guard, and `lead` how long before the blow it means to raise it, `offMs`
+ *  how far it misses that by: a new player has not found the guard yet. `great` the share of casts held for the great spell. */
 export const SKILLS = {
-  new: { reactMs: 420, aimDeg: 14, turn: 220, clickMs: 420, dodge: 0.1, heavy: 0, cast: 0.15, stand: 1.9, roam: 0.35 },
-  steady: { reactMs: 290, aimDeg: 7, turn: 420, clickMs: 300, dodge: 0.5, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6 },
-  skilled: { reactMs: 210, aimDeg: 3, turn: 700, clickMs: 220, dodge: 0.85, heavy: 0.35, cast: 0.4, stand: 3.2, roam: 0.9 },
+  new: { reactMs: 420, aimDeg: 14, turn: 220, clickMs: 420, dodge: 0.1, heavy: 0, cast: 0.15, stand: 1.9, roam: 0.35, guard: 0, lead: 0, offMs: 0, great: 0.05 },
+  steady: { reactMs: 290, aimDeg: 7, turn: 420, clickMs: 300, dodge: 0.3, heavy: 0.15, cast: 0.3, stand: 2.5, roam: 0.6, guard: 0.35, lead: 260, offMs: 200, great: 0.2 },
+  skilled: { reactMs: 210, aimDeg: 3, turn: 700, clickMs: 220, dodge: 0.32, heavy: 0.35, cast: 0.4, stand: 3.2, roam: 0.9, guard: 0.6, lead: 130, offMs: 90, great: 0.35 },
 };
 
 const S = () => useGameStore.getState();
@@ -36,9 +41,8 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
   // `sight`: how far off it picks a fight, metres. `eager`: it takes the beast form for a single foe, as a player just
   // told of it does; otherwise it keeps it for two or more. `stay`: with nothing to fight it does not go back to its post.
   const mind = { sight: 40, eager: false, stay: false };
-  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0;
-  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, throws: 0, imbues: 0 };
-  let nextVerb = 0, verbUntil = 0, throwAt = 0;
+  let nextClick = 0, aimErr = 0, nextErr = 0, seen = new Map(), dodgeAt = 0, dodgeSide = 1, strafe = 1, nextStrafe = 0, holdUntil = 0, held = false, roarUntil = 0, nextCast = 0, nextPower = 0, guardAt = 0, guardTo = 0, casting = -1, castTo = 0, turnOf = 0, ran = null;
+  const m = { swings: 0, casts: 0, dodges: 0, heavies: 0, roars: 0, jumps: 0, powers: 0, guards: 0, parries: 0, greats: 0, finishes: 0 };
 
   let from = null, fromAt = 0, pushed = false, sideUntil = 0, sideWay = 'moveL', stuck = 0;
   // Walking and getting nowhere: jump, then go round, further each time it fails. What anyone does at a ledge or a wall.
@@ -57,7 +61,17 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     }
     from = { x: p.x, z: p.z }; fromAt = nowMs;
   };
-  const release = () => { for (const i of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'roar', 'jump', 'grab', 'imbue']) setIntent(i, false); };
+  /** The element whose turn it is, by its key: a tap, or held for the great one. */
+  const cast = (nowMs, great) => {
+    const open = CAST.map((el, i) => (S().runeBook.open.includes(el) ? i : -1)).filter((i) => i >= 0);
+    casting = open[turnOf++ % open.length];
+    castTo = nowMs + (great ? 620 : 70);
+    GameMethods.powers?.press(casting);
+    m.casts += 1; if (great) m.greats += 1;
+    return castTo;
+  };
+  const lower = () => { if (guardTo) { playerFight.guard(false); guardTo = 0; } };
+  const release = () => { lower(); GameMethods.powers?.releaseAll(); casting = -1; for (const i of ['moveF', 'moveB', 'moveL', 'moveR', 'dodge', 'roar', 'jump']) setIntent(i, false); };
   const targets = () => {
     const p = body();
     const out = [];
@@ -116,7 +130,10 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       const w = t.e.windupUntil || 0;
       if (w > wnow && t.d < 7 && seen.get(t.e.id) !== w) {
         seen.set(t.e.id, w);
-        if (rng() < k.dodge) { dodgeAt = nowMs + k.reactMs * (0.8 + rng() * 0.4); dodgeSide = rng() < 0.5 ? 'moveL' : 'moveR'; }
+        const roll = rng();
+        // On the ground a blow can be met; what comes down from the sky is left alone.
+        if (roll >= k.dodge && roll < k.dodge + k.guard && !s.beastFormActive) guardAt = nowMs + Math.max(k.reactMs * 0.8, w - wnow - k.lead + (rng() * 2 - 1) * k.offMs);
+        if (roll < k.dodge) { dodgeAt = nowMs + k.reactMs * (0.8 + rng() * 0.4); dodgeSide = rng() < 0.5 ? 'moveL' : 'moveR'; }
       }
     }
     for (const i of ['moveF', 'moveB', 'moveL', 'moveR']) setIntent(i, false);
@@ -126,6 +143,17 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       setIntent(dodgeSide, true); setIntent('dodge', true); m.dodges += 1;
       return 'dodge';
     }
+    if (guardAt && nowMs >= guardAt) {
+      guardAt = 0; guardTo = nowMs + 480; m.guards += 1;
+      if (held) { s.releasePrimary?.('mouse'); held = false; }
+      playerFight.guard(true);
+    }
+    if (guardTo && nowMs >= guardTo) lower();
+    if (casting >= 0 && nowMs >= castTo) { GameMethods.powers?.release(casting); casting = -1; }
+    const clip = playerFight.me.move?.clip ?? null;
+    if (clip !== ran) { if (clip === 'finish') m.finishes += 1; if (clip === 'parry') { m.parries += 1; nextClick = Math.min(nextClick, nowMs + 200); } ran = clip; }
+    // A level's gift of a rune is taken in the first quiet moment, without weighing it.
+    if (s.runeBook.owed.length && !list.some((t) => t.d < 9)) { s.offerRunes(); const o = S().runeBook.offer; if (o?.length) s.takeRune(o[Math.floor(rng() * o.length)]); }
     // A ring under its feet, or fire: once it has seen it, it goes the short way out, by a dodge when it is quick.
     for (const h of hazards) {
       if (h.kind === 'line') continue;
@@ -142,20 +170,10 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       return 'dodge';
     }
     const near = list.filter((t) => t.d < 9).length;
-    if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil + 4000) {
-      roarUntil = nowMs + 1100; m.roars += 1;
+    if (s.ember >= 100 && !s.beastFormActive && (near >= (mind.eager ? 1 : 2) || list.some((t) => t.boss && t.d < 14)) && nowMs > roarUntil) {
+      roarUntil = nowMs + 4000;
+      if (GameMethods.powers?.awaken()) m.roars += 1;
     }
-    setIntent('roar', nowMs < roarUntil);
-    // The other powers, on a pack, when the fire is not nearly a beast's worth: a monster lifted and thrown, or a spell imbued.
-    if (nowMs > verbUntil) { setIntent('grab', false); setIntent('imbue', false); }
-    if (k.verbs !== 0 && !s.beastFormActive && !s.voidhandHeld && !s.imbueArmed && near >= 2 && s.ember < 85 && nowMs > nextVerb) {
-      const has = (id, cost) => s.unlockedTalents?.[id] > 0 && s.ember >= cost;
-      const verb = has('elemancer_imbue', 30) && rng() < 0.5 ? 'imbue' : has('voidhand_grasp', 25) ? 'grab' : null;
-      nextVerb = nowMs + (verb ? 6000 : 1000);
-      if (verb) { setIntent(verb, true); verbUntil = nowMs + 90; m[verb === 'grab' ? 'throws' : 'imbues'] += 1; throwAt = nowMs + 1000 + k.reactMs; }
-    }
-    if (s.voidhandHeld && nowMs > throwAt) { throwAt = nowMs + 800; s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); return 'throw'; }
-    if (s.imbueArmed && nowMs > nextCast && list[0]?.d < 16) { nextCast = nowMs + 700; s.performVerb?.(2); m.casts += 1; }
     if (!list.length) {
       if (home && !mind.stay) {
         const d = Math.hypot(home.x - p.x, home.z - p.z);
@@ -181,13 +199,16 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       if (nowMs >= holdUntil && t.d < 4.3 && gap < 0.6) { s.releasePrimary?.('mouse'); held = false; m.heavies += 1; nextClick = nowMs + 260; }
       return 'charge';
     }
+    // Behind the guard, or with a great spell gathering, the blade waits.
+    if (guardTo || casting >= 0) return 'guard';
     if (nowMs >= nextClick && gap < 0.7) {
-      if (t.d < 4.4 && !(t.up > 4)) {
+      if (t.d < 4.4 && nowMs > nextCast + 1500 && s.mana > 40 && rng() < k.cast * 0.5) { nextCast = cast(nowMs, rng() < k.great) + 700; nextClick = castTo + 280; } // close by too, now and then
+      else if (t.d < 4.4 && !(t.up > 4)) {
         s.pressPrimary?.(0, 'mouse'); m.swings += 1;
         nextClick = nowMs + k.clickMs * (0.85 + rng() * 0.3);
         if (rng() < k.heavy * 0.3 && !s.beastFormActive) { held = true; holdUntil = nowMs + 760; } else s.releasePrimary?.('mouse');
       } else if (t.d < 20 && nowMs > nextCast && rng() < k.cast) {
-        s.performVerb?.(2); m.casts += 1; nextCast = nowMs + 700; nextClick = nowMs + 350;
+        nextCast = cast(nowMs, rng() < k.great) + 700; nextClick = castTo + 280;
       } else nextClick = nowMs + 120;
     }
     return 'fight';
