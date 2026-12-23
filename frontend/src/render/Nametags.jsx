@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
-import { Text } from './Text.jsx';
+import { CanvasTextComponent as Text } from './canvasText.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
 import { nametagY } from '../night/eliteLook.js';
@@ -11,8 +11,8 @@ import { isCaptureMode } from '../devtest/captureMode';
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
-// render layer. drei <Billboard> faces the camera; <Text> is GPU SDF (cheap, no DOM cost unlike
-// <Html>). LOD-culled by nametagFor's range gate (transient store read of the player pos in
+// render layer. drei <Billboard> faces the camera; <Text> is a label drawn once into a canvas (cheap, no DOM
+// cost unlike <Html>, no font fetched). LOD-culled by nametagFor's range gate (transient store read of the player pos in
 // useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop). Capture-
 // SUPPRESSED so the 20 visual baselines stay byte-identical. Color + health-bar width are written
 // transiently per frame; the React tree re-renders only on entity membership change (spawn/despawn)

@@ -1,11 +1,11 @@
 import React, { forwardRef, useState, useLayoutEffect, useEffect } from 'react';
 import * as THREE from 'three';
 
-// Text for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md,
-// step 2). drei's <Text> is troika's SDF glyphs, drawn by an onBeforeCompile patch that renderer does not run, so every
-// nametag would be a blank quad. This draws the same label into a canvas on a plane, with no shader of its own: the
-// props the game passes (font size in metres, the anchor, the outline) mean what they mean to troika, the face is the
-// browser's sans-serif where troika's is Roboto. Only the WebGPU path imports this module (render/webgpuRenderer.js).
+// The game's text in the world: a label drawn into a canvas on a plane, in the browser's sans-serif, with no shader of its
+// own, so either renderer draws it. It replaced drei's <Text> (troika-three-text), which three's WebGPURenderer cannot draw
+// and which fetches its font from cdn.jsdelivr.net and suspends until it has it: the nametags sit in the scene's boundary
+// beside the world and the player, so with that host blocked the world never started and the player hung where they
+// spawned (seen 2026-12-23, WebGL). `fontSize` is in metres; the anchor and the outline are drei's.
 
 // Canvas pixels per em: sharp at a nametag's size on screen, small enough to redraw when a label changes.
 const FONT_PX = 64;
@@ -14,7 +14,7 @@ const ANCHOR_X = { left: 0.5, center: 0, right: -0.5 };
 const ANCHOR_Y = { bottom: 0.5, middle: 0, top: -0.5 };
 
 /**
- * A plane that shows `text` in `color`, outlined in `outlineColor`. Like troika's Text, `text` and `color` may be
+ * A plane that shows `text` in `color`, outlined in `outlineColor`. `text` and `color` may be
  * written at any time and the label is redrawn before the next draw, once, and only if one of them changed.
  */
 export class CanvasText extends THREE.Mesh {
@@ -22,7 +22,6 @@ export class CanvasText extends THREE.Mesh {
     const canvas = document.createElement('canvas');
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
-    // troika's default material: white, both sides, blended.
     super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true }));
     this.canvas = canvas;
     this.fontSize = 0.1;
@@ -94,7 +93,7 @@ export class CanvasText extends THREE.Mesh {
   }
 }
 
-/** drei's <Text>, as the game uses it, on a CanvasText: the label is `text` or the children. */
+/** A CanvasText as a component: the label is `text` or the children. */
 export const CanvasTextComponent = forwardRef(function CanvasTextComponent({
   children, text, fontSize = 1, anchorX = 'center', anchorY = 'middle', outlineWidth = 0, outlineColor = 0x000000,
   color, ...props
