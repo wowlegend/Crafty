@@ -21,7 +21,7 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave,
-  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness,
+  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
 import { type Might, NOVICE, mightOf } from './might.ts';
 import { scaledStats } from './encounters.ts';
@@ -70,6 +70,8 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   lend?: (night: number) => void;
   /** How strong whoever is here is; a beginner when absent. */
   might?: () => Might;
+  /** The health of whoever has least of it, 0 to 1. */
+  worst?: () => number;
   /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
   flameDrain?: number;
 }
@@ -79,13 +81,15 @@ interface Queued { wave: Wave; member: Member; group: Company; at: number }
 
 /** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
 export function createSiegeDirector(deps: SiegeDeps) {
-  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {}, might = () => NOVICE } = deps;
+  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {}, might = () => NOVICE, worst = () => 1 } = deps;
   let plan: NightPlan | null = null;
   let pace: Pace | null = null;
   let queue: Queued[] = []; // waiting for a place, `at` the world time it comes
   let turn = 0; // whose turn it is, among friends, to have a group come for them
   let lent = false;
   let lostFor = 0;
+  let press = 1; // how hard it leans on them, carried from night to night (siegeDirector.ts nextPress)
+  let had = 1, low = 1; // the health of whoever has least: when the last wave came, and at its worst since
   let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.js)
   let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt: number | null = null; // the world time of the last drain
@@ -172,8 +176,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     const { hit, hold } = might();
-    mob.health = mob.maxHealth = Math.round(stats.health * toughness(night, hit));
-    mob.damage = Math.round(stats.damage * fierceness(night, hold));
+    mob.health = mob.maxHealth = Math.round(stats.health * toughness(night, hit) * press ** 0.6);
+    mob.damage = Math.round(stats.damage * fierceness(night, hold) * press);
     tracks.set(mob.id, null);
     return mob;
   };
@@ -218,6 +222,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     for (const q of queue) if (q.wave.index === was.launched - 1) standing++;
     pace = nextWave(plan, was, { now: t, standing });
     if (pace.launched === was.launched) return;
+    const left = worst();
+    if (was.launched > 0) press = nextPress(press, { had, low, left, waves: plan.waves.length - was.launched, late: was.thinnedAt === null });
+    had = low = left;
     const wave = plan.waves[pace.launched - 1];
     const groups = new Map<number, Company>();
     for (const member of wave.members) {
@@ -318,6 +325,8 @@ export function createSiegeDirector(deps: SiegeDeps) {
       const seed = getState().worldSeed ?? 0;
       plan = planNight({ night, seed, blood: isBloodNight(seed, night), landScore });
       pace = hornPace(now());
+      press = 1 + (press - 1) * PRESS.kept;
+      low = 1;
       setState({ siege: {
         night, theme: plan.theme, blood: plan.blood,
         bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
@@ -343,6 +352,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
         return;
       }
       const t = now();
+      low = Math.min(low, worst());
       routs(t);
       if (s.siege.broken) return;
       launch(plan, pace, t);
@@ -405,6 +415,7 @@ export function startSiegeDirector() {
       return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
     might: () => mightOf(store.getState(), everyone()),
+    worst: () => Math.min(...everyone().map((p) => (p.alive ? p.health ?? 1 : 0))),
     now: worldNow,
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),

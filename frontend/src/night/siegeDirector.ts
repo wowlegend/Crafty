@@ -179,6 +179,26 @@ const grown = (by: typeof TOUGH | typeof FIERCE, night: number, might: number) =
 /** What a member's health and damage are multiplied by on night `night`, before players this many times a beginner. */
 export const toughness = (night: number, hit = 1) => grown(TOUGH, night, hit);
 export const fierceness = (night: number, hold = 1) => grown(FIERCE, night, hold);
+/**
+ * How hard a night leans on whoever is there, times all that: each wave answers what the last one cost them. What is left of
+ * their health, down to `end`, is shared out over the waves still to come; a wave that took more than its share is followed by
+ * a gentler one, and one that hardly touched them by one a little fiercer. It is the same promise at every level, in any gear
+ * and whatever a sword does: danger all night, and a way through it.
+ */
+export const PRESS = Object.freeze({ least: 0.45, most: 1.35, end: 0.35, eases: 0.6, grows: 1.07, late: 0.88, kept: 0.6 });
+export interface Toll {
+  /** The health of whoever has least, 0 to 1: when the last wave came, at its worst since, and now. */
+  had: number; low: number; left: number;
+  /** Waves still to come, this one too. */
+  waves: number;
+  /** It comes though the last still stands. */
+  late: boolean;
+}
+export function nextPress(press: number, { had, low, left, waves, late }: Toll) {
+  const share = (left - PRESS.end) / Math.max(1, waves), cost = Math.max(0.01, had - low);
+  const by = Math.min(PRESS.grows, Math.max(PRESS.eases, share / cost));
+  return Math.min(PRESS.most, Math.max(PRESS.least, press * by * (late ? PRESS.late : 1)));
+}
 /** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
 const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });
 /** A new group joins every so many nights: an ordinary night's, and a blood moon's, which stays few. */
