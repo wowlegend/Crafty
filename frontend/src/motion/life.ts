@@ -157,7 +157,7 @@ export class LivingBody extends BodyMotion {
     this.face(dt, t, v);
     const grip = this.rest.two && this.mine && !this.deed && this.clip && LEGWORK.has(this.clip.name) ? this.rest.name : '', worn = this.worn ?? '';
     if (grip !== this.grip) { if (worn === this.grip) this.wear(grip || null, true); this.grip = grip; if (grip) this.upperMs = this.idleMs; }
-    if (this.rest.two && v > 1) this.idleMs = 0; // it comes to rest with both hands on it, and lets one go later
+    if (this.rest.two && (v > 1 || !this.mine)) this.idleMs = 0; // it comes to rest with both hands on it, and lets one go later
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.step(dt, t.ground ? (t.vx * s + t.vz * c) / this.size : 0, t.ground ? (t.vx * c - t.vz * s) / this.size : 0);
     if (this.clip && this.clip !== this.deed && this.done && (this.mine || !this.stays)) this.take(null, { blend: 200 });
