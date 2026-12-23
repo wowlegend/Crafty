@@ -19,6 +19,7 @@ import { EVENTS, emit } from '../game/eventBus.js';
 import { me } from './players.js';
 import { net } from './role.js';
 import { M } from './codec.js';
+import { spawnHazard } from '../game/mobHazards.js';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -293,6 +294,7 @@ export function createMobSync({ host, self, send, friends, everyone }) {
 
   /* ---------- what the others tell this browser ---------- */
 
+  const near = (p) => { const m = me(); return Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; };
   const place = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6);
   // Its type need not be known yet: the creatures' own chunk may still be on its way here, and show() draws it after.
   const packed = (m) => m && typeof m === 'object' && Number.isInteger(m.id) && m.id > 0 && typeof m.y === 'string' && m.y.length < 40;
@@ -435,11 +437,16 @@ export function createMobSync({ host, self, send, friends, everyone }) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type: typeof y === 'string' ? y.slice(0, 20) : 'melee', damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q }) {
+    arrow(from, { p, q, d, o, v }) {
       if (!place(p) || !place(q) || !may(from)) return;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q });
-      const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q);
+      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, d, o, v });
+      if (near(p)) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: inRange(d, 0, 500, undefined), owner: Number.isInteger(o) ? o : undefined, speed: inRange(v, 4, 60, undefined) });
+    },
+    // A ring, a thrown fire or a lane a monster run elsewhere put on the ground: this browser judges it against its own player.
+    hazard(from, { k, p, r, w, d, o, f, l, i, h, b }) {
+      if (typeof k !== 'string' || !place(p) || !(f == null || place(f)) || !may(from)) return;
+      if (host) for (const q of friends()) if (q.id !== from) send(q.id, { t: 'hazard', k, p, r, w, d, o, f, l, i, h, b });
+      if (near(p) || (f && near(f))) spawnHazard({ kind: /** @type {any} */ (k), x: p[0], y: p[1], z: p[2], r, warnMs: w, damage: d, owner: Number.isInteger(o) ? o : null, from: f ?? null, ttlMs: l, tickMs: i, height: h, burn: b });
     },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
@@ -477,7 +484,12 @@ export function createMobSync({ host, self, send, friends, everyone }) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q }); else send(0, { t: 'arrow', p, q }); };
+  const toAll = (msg) => { if (host) for (const f of friends()) send(f.id, msg); else send(0, msg); };
+  net.arrow = (p, q, shot = {}) => toAll({ t: 'arrow', p, q, d: shot.damage, o: shot.owner, v: shot.speed });
+  net.hazard = (h) => toAll({
+    t: 'hazard', k: h.kind, p: [h.x, h.y, h.z], r: h.r, w: Math.max(1, h.warnMs - h.age), d: h.damage, o: h.owner,
+    f: h.kind === 'lob' || h.kind === 'line' ? [h.fx, h.fy, h.fz] : null, l: h.ttlMs, i: h.tickMs, h: h.height, b: h.burn,
+  });
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     const msg = { t: 'kill', id: e.id, b: by, p: [e.position.x, e.position.y, e.position.z] };
@@ -545,7 +557,7 @@ export function createMobSync({ host, self, send, friends, everyone }) {
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
-      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,
