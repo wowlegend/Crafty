@@ -13,20 +13,24 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
-import { hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
+import { players } from '../net/players.js';
+import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.js';
 import { MISSION_STRINGS } from './strings.js';
 import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
-import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
+import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.js';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
+import { overdue } from './shot.ts';
 import { MissionScene } from './scene.jsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
 const WAKE_M = 80;
+/** The longest one stay in a mission keeps the day: past it, whoever lives there has their nights back. */
+const HOLD_DAY_MS = 12 * 60 * 1000;
 const REST_M = 105;
 const TICK_MS = 250;
 
@@ -36,6 +40,7 @@ export function makeMissions(deps) {
   /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
+  let heldFrom = null; // since when the day has waited
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
@@ -53,6 +58,9 @@ export function makeMissions(deps) {
     return null;
   };
 
+  /** Whether the player has been told of a mission or walked into it. */
+  const known = (run) => { const r = run.record?.(); return !!r && (r.heard || r.seen); };
+
   /** @type {import('./types.ts').MissionDoor} */
   const door = {
     waterFace: (x, y, z) => {
@@ -67,6 +75,19 @@ export function makeMissions(deps) {
     flashFx: sunstone.fx,
     clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
     ward: wardHere,
+    fills: builtAt,
+    /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
+     *  Hearth. Only while everyone is, never the night, and no longer than HOLD_DAY_MS at a time. */
+    holdsDay() {
+      const s = getState();
+      const waits = !!s.missionHere && s.isDay !== false && players().every((p) => all.some((run) => {
+        const r = run.record?.(), c = run.middle();
+        return r?.seen && !r.done && c && (run.inside ? run.inside(p) : Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M));
+      }));
+      if (!waits) { heldFrom = null; return false; }
+      heldFrom ??= deps.now();
+      return deps.now() - heldFrom < HOLD_DAY_MS;
+    },
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.
       if (hit && blocks?.get(hit.targetCoords) > 0) return false;
@@ -76,16 +97,16 @@ export function makeMissions(deps) {
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
     use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
     stones: again.stones,
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show. */
-    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { const m = run.mark?.(); if (m) return m; } return null; },
+    mark: () => { for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) { if (!known(run)) continue; const m = run.mark?.(); if (m) return m; } return null; },
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) {
-        const r = run.record?.();
-        if (r && !r.done && (r.heard || r.seen)) return { id: run.id, at: run.mark?.() ?? null };
+        if (known(run) && !run.record().done) return { id: run.id, at: run.mark?.() ?? null };
       }
       return null;
     },
@@ -120,6 +141,7 @@ export function makeMissions(deps) {
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
     again.tick();
+    overdue();
   };
   return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); }, reset: () => { again.reset(); resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }

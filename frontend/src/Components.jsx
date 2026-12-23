@@ -111,6 +111,7 @@ import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
+import { shotBegin, shotEnd } from './render/shotView.ts';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
@@ -1781,13 +1782,15 @@ export const Player = ({ isWorldBuilt }) => {
   // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
   useFrame((state, frameDelta) => {
     titleViewBegin(state.camera);
+    shotBegin(state.camera);
     // The ship sails first, with whoever is aboard, and with her wheel in hand the view then stands back over her stern.
     const ship = isCaptureMode() ? null : GameMethods.ship;
     ship?.begin({ camera: state.camera, dt: worldDelta(frameDelta), world, body: rigidBodyRef.current, ready: isWorldBuiltRef.current && spawnPosSet.current });
     stepPlayer(state, frameDelta);
     ship?.film(state.camera, realDelta(frameDelta));
     titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
-    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn() && !ship?.seenFromOutside();
+    shotEnd(state.camera);
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !useGameStore.getState().missionShot && !titleViewOn() && !ship?.seenFromOutside();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.

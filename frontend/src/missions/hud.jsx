@@ -20,8 +20,9 @@ export function MissionCard() {
   if (!shown) return null;
   return (
     <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
-      <h3>{t(shown.id)}</h3>
-      <p>{t(`${shown.id}.text`)}</p>
+      {shown.over && <small>{t(shown.over)}</small>}
+      <h3>{t(shown.title ?? shown.id)}</h3>
+      <p>{t(shown.text ?? `${shown.id}.text`)}</p>
     </div>
   );
 }

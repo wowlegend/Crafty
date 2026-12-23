@@ -31,10 +31,6 @@
 .cut-slab { --n: 8px; --fill: linear-gradient(180deg, rgb(var(--ui-panel-raise)), rgb(var(--ui-panel)) 40%, rgb(var(--ui-panel-inset))); }
 .cut-inset { --edge: rgb(var(--ui-line) / 0.45); --fill: rgb(var(--ui-panel-inset) / 0.85); }
 
-/* A card's bar, its header or its footer, fills the card up to the ring and leaves the corners cut. */
-.bar-top { clip-path: polygon(var(--w) var(--i), var(--i) var(--i), var(--i) var(--w), calc(100% - var(--i)) var(--w), calc(100% - var(--i)) var(--i), calc(100% - var(--w)) var(--i), calc(100% - var(--w)) 100%, var(--w) 100%); }
-.bar-bottom { clip-path: polygon(var(--w) 0, calc(100% - var(--w)) 0, calc(100% - var(--w)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--w)), var(--i) calc(100% - var(--w)), var(--i) calc(100% - var(--i)), var(--w) calc(100% - var(--i))); }
-
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;
@@ -107,14 +103,6 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 
 /* Thin scrollbars in the same stone */
 .scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--ui-line)) transparent; overscroll-behavior: contain; }
-
-/* Character and Journal hang under a strip of tabs (ui/PanelTabs.jsx), and the strip under the notch or the island. The card
-   takes what is left, so no tab ever lies on its header: `.under-tabs` is the full-screen surface, its child the card. */
-:root { --tabs-h: 36px; }
-@media (pointer: coarse) and (min-height: 461px) { :root { --tabs-h: 44px; } }
-.panel-tabs { position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
-.panel-tabs > button { min-height: var(--tabs-h); }
-.under-tabs { grid-template-rows: minmax(0, 1fr); padding-top: calc(env(safe-area-inset-top, 0px) + var(--tabs-h) + 18px); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 
 /* The fire: three tongues of cut flame and the cubes that leave it (ui/title/Flame.jsx) */
 .flame-tongue { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1.1s ease-in-out infinite alternate; }

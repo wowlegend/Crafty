@@ -280,7 +280,7 @@ function GameApp({ experienceSystem }) {
   }, []);
 
   return (
-    <div
+    <div data-app
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >

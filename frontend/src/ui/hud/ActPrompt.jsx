@@ -34,7 +34,7 @@ export const ActPrompt = React.memo(() => {
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   return (
     <button type="button" data-touch-btn data-testid="act-prompt" data-act={near.act} data-away={away} className="act cut" {...onTap(() => { if (talkOpenedPanel(talk(useGameStore.getState()))) setActive(false); })}>
-      <Icon name={ICON[near.act]} size={24} />{line}
+      <Icon name={ICON[near.act] ?? 'talk'} size={24} />{line}
     </button>
   );
 });

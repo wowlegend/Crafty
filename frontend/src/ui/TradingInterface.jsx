@@ -66,7 +66,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   };
   const drops = sellable(s);
   const arms = spares(s);
-  const name = villager ? entityName(villager) : t('trade.title');
+  const name = villager ? entityName(t, villager) : t('trade.title');
 
   return (
     <Counter label={name} testId="trade-panel" icon="coins" title={name} who={t('trade.who')}

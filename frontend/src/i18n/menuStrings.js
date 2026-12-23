@@ -145,7 +145,7 @@ export const MENU_STRINGS = {
     'feat.feat_imbue': '元素使', 'feat.feat_imbue.what': '施放一次灌注法术', 'feat.feat_siege': '守住火塘', 'feat.feat_siege.what': '击退一夜的围攻', 'feat.first_step': '第一步', 'feat.first_step.what': '进入这个世界',
     'feat.first_kill': '战士', 'feat.first_kill.what': '击败第一个敌人', 'feat.serial_killer': '连环猎手', 'feat.serial_killer.what': '击败 25 个敌人', 'feat.centurion': '百夫长', 'feat.centurion.what': '击败 100 个敌人',
     'feat.first_spell': '学徒', 'feat.first_spell.what': '施放第一个法术', 'feat.wizard': '法师', 'feat.wizard.what': '施放 50 个法术', 'feat.first_chest': '寻宝者', 'feat.first_chest.what': '打开第一个宝箱',
-    'feat.level5': '新星', 'feat.level5.what': '达到 5 级', 'feat.level10': '璀璨之星', 'feat.level10.what': '达到 10 级', 'feat.miner_ach': '深掘者', 'feat.miner_ach.what': '挖掉 100 个方块',
+    'feat.level5': '新星', 'feat.level5.what': '达到 5 级', 'feat.level10': '闪耀之星', 'feat.level10.what': '达到 10 级', 'feat.miner_ach': '深掘者', 'feat.miner_ach.what': '挖掉 100 个方块',
     'feat.builder_ach': '建筑大师', 'feat.builder_ach.what': '放置 200 个方块',
   },
 };

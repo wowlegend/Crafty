@@ -119,7 +119,10 @@ async function main() {
     names = legs.map((l) => l.name);
     for (const leg of legs) {
       const guard = new Promise((_, no) => { setTimeout(() => no(new Error(`the page stopped answering during "${leg.name}"`)), (leg.limit + 60) * 1000).unref(); });
+      const since = Date.now();
+      const pulse = setInterval(() => page.evaluate(() => window.__robot.pulse()).then((s) => console.log(`  ... ${leg.name}, ${((Date.now() - since) / 1000).toFixed(0)} s: ${s}`), () => {}), 45000);
       const r = await Promise.race([leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
+      clearInterval(pulse);
       results.push(r);
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
