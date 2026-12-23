@@ -46,7 +46,7 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showFriends',
+      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends',
     ]);
   });
 });
