@@ -55,6 +55,7 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
     chargeAt: e.chargeAt || 0,
     chargeReadyAt: e.chargeReadyAt || 0,
     prey: e.prey ?? 0,
+    standoff: e.missionStandoff || 0, // how far off a mission's big creature stops (game/mobMovement.js); 0 for the usual
     damage: e.damage,
     type: e.type,
     speed,
