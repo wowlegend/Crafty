@@ -6,8 +6,10 @@
 // placed (spawnMob tags it `natural`) that stands inside the calm turns on nobody and walks out along its own bearing;
 // it is let go once it is past the edge, or when the calm ends at dusk. The siege, the kindle, a shrine's waves and a
 // room's guardians are never natural, so the night's own still come.
+import type { Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { KINDLE_CALM_M, homeCalm } from '../systems/spawnMob.js';
+import { KINDLE_CALM_M, homeCalm } from '../systems/spawnMob.ts';
 
 /** Where a turned-away hostile walks to, metres from the brazier. */
 export const CALM_OUT_M = KINDLE_CALM_M + 8;
@@ -15,7 +17,7 @@ export const CALM_OUT_M = KINDLE_CALM_M + 8;
 export const CALM_RELEASE_M = KINDLE_CALM_M + 4;
 
 /** PURE. The point CALM_OUT_M from the brazier along (x, z)'s bearing from it. */
-export function calmExit(x, z) {
+export function calmExit(x: number, z: number): Flat {
   const dx = x - HEARTH_BRAZIER.x;
   const dz = z - HEARTH_BRAZIER.z;
   const d = Math.hypot(dx, dz);
@@ -24,7 +26,7 @@ export function calmExit(x, z) {
   return { x: HEARTH_BRAZIER.x + ux * CALM_OUT_M, z: HEARTH_BRAZIER.z + uz * CALM_OUT_M };
 }
 
-const letGo = (e) => {
+const letGo = (e: Mob) => {
   delete e.calmed;
   delete e.routed;
   delete e.marchX;
@@ -35,7 +37,7 @@ const letGo = (e) => {
  * One pass over the world's mobs against the store's state ({ hearthLit, hearthFlame, isDay }). Returns how many it turns
  * away this pass.
  */
-export function turnAwayFromCalm(mobs, state) {
+export function turnAwayFromCalm(mobs: Iterable<Mob>, state: Parameters<typeof homeCalm>[0]): number {
   const holds = homeCalm(state);
   let turned = 0;
   for (const e of mobs) {

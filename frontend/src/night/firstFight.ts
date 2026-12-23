@@ -4,9 +4,12 @@
 //
 // Stepped four times a second on the world clock by night/night.js, and only by the browser that leads the world. It runs
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { GameState, NoticeKind } from '../store/gameState.ts';
+import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { MOB_TYPES } from '../game/mobTypes.js';
-import { CRATE } from '../game/crates.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { CRATE } from '../game/crates.ts';
 import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
 
 /** What comes over the ridge once the fire is lit, in this order, one each PACK_GAP_MS. */
@@ -27,24 +30,35 @@ const QUIET_M = 14;
 /** The turns tried from straight ahead when the ground there takes nobody, radians. */
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, Math.PI];
 
-/**
- * @param deps.getState the store's; `playing()` whether the game runs under the player's hand; `now()` the world clock, ms
- * @param deps.player () -> { x, y, z, dx, dz }: where the player stands and the way they look, on the ground
- * @param deps.mobs () -> the mobs alive; `kindle()` lights the Hearth; `drop(item, at)` leaves a pickup in the world
- */
-export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop }) {
-  let stage = getState().hearthLit === false ? 'husk' : 'done';
-  let at = null; // when this stage began, set at its first step
-  let spark = null; // { x, y, z, since }: the husk's fire on its way to the brazier
-  let bodies = [];
+type Stage = 'husk' | 'pack' | 'brute' | 'crate' | 'after' | 'done';
+export interface FirstFightDeps {
+  getState: () => GameState;
+  /** Whether the game runs under the player's hand. */
+  playing: () => boolean;
+  /** The world clock, ms. */
+  now: () => number;
+  /** Where the player stands and the way they look, on the ground. */
+  player: () => Point & { dx: number; dz: number };
+  mobs: () => readonly Mob[];
+  /** Lights the Hearth. */
+  kindle: () => void;
+  /** Leaves a pickup in the world. */
+  drop: (item: string, at: Triple) => void;
+}
+
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop }: FirstFightDeps) {
+  let stage: Stage = getState().hearthLit === false ? 'husk' : 'done';
+  let at: number | null = null; // when this stage began, set at its first step
+  let spark: (Point & { to: number; since: number }) | null = null; // the husk's fire on its way to the brazier
+  let bodies: EntityId[] = [];
   let next = 0;
 
-  const go = (to) => { stage = to; at = null; bodies = []; };
+  const go = (to: Stage) => { stage = to; at = null; bodies = []; };
   const alive = () => { const ids = new Set(bodies); return mobs().filter((e) => ids.has(e.id) && e.health > 0); };
-  const say = (line, kind) => getState().addNotification?.(line, kind);
+  const say = (line: string, kind: NoticeKind) => getState().addNotification?.(line, kind);
 
   /** One of `type`, `far` metres off and `turn` from the way the player looks, already after them. Its id, or null. */
-  const send = (type, far, turn, tag) => {
+  const send = (type: string, far: number, turn: number, tag?: Partial<Mob>) => {
     const p = player();
     for (const more of TURNS) {
       const a = Math.atan2(p.dz, p.dx) + turn + more;
@@ -54,7 +68,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     return null;
   };
 
-  const steps = {
+  const steps: Record<Exclude<Stage, 'done'>, (t: number) => void> = {
     husk(t) {
       if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.js)
       if (spark) {
@@ -93,7 +107,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     crate() {
       const s = getState();
-      if (!(s.inventory?.blocks?.[CRATE] > 0)) { if (s.crates?.opened > 0) go('after'); return; }
+      if (!(s.inventory?.blocks?.[CRATE] > 0)) { if (s.crates.opened > 0) go('after'); return; }
       const p = player();
       if (mobs().some((e) => !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < QUIET_M)) return;
       go('after');
@@ -120,10 +134,10 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     tick() {
       if (stage === 'done' || !playing()) return;
       at ??= now();
-      steps[stage]?.(now() - at);
+      steps[stage](now() - at);
     },
     /** A monster fell at `pos` ([x, y, z]); `entity` is it. */
-    fell(entity, pos) {
+    fell(entity: Pick<Mob, 'id' | 'passive'>, pos: Triple) {
       if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
         spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
