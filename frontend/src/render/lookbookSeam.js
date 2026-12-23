@@ -38,7 +38,7 @@ import {
   parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookDragonHold, lookbookHandPose,
   lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
-import { WINDUP_MS } from '../game/attackTelegraph.js';
+import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import { simSeed } from '../game/simRandom.js';
 
 /** The moments stage() can hold: a mob at rest, partway through its windup, or at the instant of a hit. */

@@ -7,6 +7,7 @@ import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles';
 import { computeSpellMotion } from '../game/spellMotion';
 import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry';
 import { isCaptureMode } from '../devtest/captureMode';
+import { worldDelta } from '../game/worldClock.js';
 // Every projectile and every impact mounted its own pointLight: from the fixed light pool now (render/lightPool.jsx),
 // so a cast changes no light count and re-links no shader. The impact's fade still drives its light through the ref.
 import { PooledLight } from './lightPool.jsx';
@@ -154,7 +155,7 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
   const profile = ENERGY_PROFILE[projectile.type] || _defaultEnergy;
   const size = projectile.size || 1;
 
-  useFrame((state) => {
+  useFrame((state, frameDelta) => {
     const capture = isCaptureMode();
     // The motion phase: frozen at the flattering capturePhase in capture, else live.
     const phase = capture ? profile.capturePhase : state.clock.elapsedTime * profile.flickerSpeed;
@@ -167,9 +168,10 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
       meshRef.current.scale.set(m.shapeScale[0], m.shapeScale[1], m.shapeScale[2]);
       if (!capture && m.shapeSpin) {
         // Per-element drift/spin in gameplay; frozen in capture (and null for static/strobe = no tumble).
-        meshRef.current.rotation.x += m.shapeSpin[0];
-        meshRef.current.rotation.y += m.shapeSpin[1];
-        meshRef.current.rotation.z += m.shapeSpin[2];
+        const delta = worldDelta(frameDelta);
+        meshRef.current.rotation.x += m.shapeSpin[0] * delta;
+        meshRef.current.rotation.y += m.shapeSpin[1] * delta;
+        meshRef.current.rotation.z += m.shapeSpin[2] * delta;
       }
     }
     if (outerRef.current) {
