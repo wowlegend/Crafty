@@ -9,7 +9,7 @@ import { StandIns } from './standins.ts';
 
 /** The vista: a meadow drawn by its own small WebGPU renderer, leaf by leaf and hair by hair. */
 type V3 = [number, number, number];
-type ArrayInfo = { shape: number[]; k?: number; lo?: V3; ext?: number };
+type ArrayInfo = { shape: number[]; k?: number; lo?: V3; ext?: number; tiers?: number[] };
 type AssetInfo = { lo: V3; ext: number; clusters: number[]; wood: string | null };
 export type Plants = {
   arrays: Record<string, ArrayInfo>; shapes: { v: number[][]; tone: number[]; tri: V3[] }[]; assets: Record<string, AssetInfo>; assetNames: string[];
@@ -51,7 +51,7 @@ export function invert(m: M4): M4 {
 }
 
 /** What is kept of each point until the light comes. */
-const KEPT: GPUTextureFormat[] = ['rgba8unorm', 'rgba16float', 'rgba8unorm'];
+const KEPT: GPUTextureFormat[] = ['rgba8unorm', 'rgba16float', 'rgba8unorm', 'rg16float'];
 const SIZE = [11, 32, 110, 760];      // metres across each slice of the sun's view
 const AHEAD = [3.2, 9, 30, 220];      // and how far ahead of the eye it lies
 /** A slice of the sun's view, as it was last drawn. */
@@ -63,10 +63,12 @@ export class Vista {
   private shadow: GPUTexture; private depthViews: GPUBuffer; private cull!: Cull; private main!: Seen; private freshSeen!: Seen; standIns: StandIns; private slices: Slice[] = []; private plantGroups = new Map<Seen, Record<string, GPUBindGroup>>();
   private topo: { points: number; tris: number; elements: number; blade: boolean; index: GPUBuffer; pipes: Record<string, GPURenderPipeline> }[] = [];
   private meshPipes: Record<string, GPURenderPipeline> = {}; private lightPipe!: GPURenderPipeline; private kept: GPUTexture[] = []; private keptGroup!: GPUBindGroup; private keptDepth?: GPUTextureView;
-  private strands: { name: string; k: number; n: number; r: number; centre: V3; pipe: GPURenderPipeline; depth: GPURenderPipeline; index: GPUBuffer; group: GPUBindGroup; uni: GPUBuffer; data: Float32Array }[] = [];
+  private strands: { name: string; k: number; n: number; tiers: number[]; r: number; centre: V3; pipe: GPURenderPipeline; depth: GPURenderPipeline; index: GPUBuffer; group: GPUBindGroup; uni: GPUBuffer; data: Float32Array }[] = [];
   private things: { part: Part; first: number; n: number; centre: V3; radius: number; metres: number[] }[] = [];
   /** Plain settings a page may change. */
-  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, airSteps: 1, standIns: true };
+  set = { minPx: 1.6, bladePx: 0.9, shadowPx: 2.2, meshPx: 0.8, airSteps: 1, standIns: true, wind: 1 };
+  /** The time of the frame before. */
+  private before = 0;
   /** Parts to leave out, for timing what is left. */
   redraw: number[] = [];
   skip = new Set<'plants' | 'things' | 'strands' | 'light' | 'shadows'>();
@@ -150,7 +152,7 @@ export class Vista {
     for (const part of pack.parts) {
       const at = part.mesh.startsWith('wood_') ? places.get(part.mesh.slice(5)) : places.get(part.mesh); if (!at) continue;
       const c: V3 = [(part.lo[0] + part.hi[0]) / 2, (part.lo[1] + part.hi[1]) / 2, (part.lo[2] + part.hi[2]) / 2];
-      this.things.push({ part, first: all.length / 16, n: at.length, centre: c, radius: Math.hypot(...sub(part.hi, c)), metres: at.flat() }); for (const m of at) all.push(...m, ...part.lo, part.ext);
+      this.things.push({ part, first: all.length / 16, n: at.length, centre: c, radius: Math.hypot(...sub(part.hi, c)), metres: at.flat() }); for (const m of at) all.push(...m, ...part.lo, part.mesh.startsWith('wood_') ? -part.ext : part.ext);   // what is negative sways as a tree
       const key = `${part.mesh}:${part.kind}`, points = device.createBuffer({ size: part.points.byteLength, usage: V }), idx = device.createBuffer({ size: part.index.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(points, 0, part.points as Uint8Array<ArrayBuffer>); device.queue.writeBuffer(idx, 0, part.index as Uint32Array<ArrayBuffer>); this.bufs[key] = points; this.bufs[`${key}:idx`] = idx;
     }
@@ -167,7 +169,7 @@ export class Vista {
       const tri = (k - 1) * 6, ix = new Uint32Array(n * tri); let o = 0; for (let s = 0; s < n; s++) for (let j = 0; j < k - 1; j++) { const v = s * k * 2 + j * 2; ix[o++] = v; ix[o++] = v + 1; ix[o++] = v + 3; ix[o++] = v; ix[o++] = v + 3; ix[o++] = v + 2; }
       const index = device.createBuffer({ size: ix.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(index, 0, ix); const data = new Float32Array(20); data.set(find(mesh)); data.set([...a.lo!, a.ext!, 1, kind, 1, 0], 12);
       const uni = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); const module = device.createShaderModule({ code: strandShader(k) });
-      const m = find(mesh), c = [0, 1, 2].map((i) => a.lo![i] + a.ext! / 2), centre: V3 = [0, 4, 8].map((r) => m[r] * c[0] + m[r + 1] * c[1] + m[r + 2] * c[2] + m[r + 3]) as V3; this.strands.push({ name, k, n, r: kind === 0 ? 0.0011 : 0.0014, centre, index, uni, data, group: device.createBindGroup({ layout: this.layouts.strands, entries: [{ binding: 0, resource: { buffer: buf } }, { binding: 1, resource: { buffer: uni } }] }), pipe: this.pipe(module, ['frame', 'strands'], true), depth: this.pipe(module, ['frame', 'strands', 'view'], false) });
+      const m = find(mesh), c = [0, 1, 2].map((i) => a.lo![i] + a.ext! / 2), centre: V3 = [0, 4, 8].map((r) => m[r] * c[0] + m[r + 1] * c[1] + m[r + 2] * c[2] + m[r + 3]) as V3; this.strands.push({ name, k, n, tiers: a.tiers!, r: kind === 0 ? 0.0011 : 0.0014, centre, index, uni, data, group: device.createBindGroup({ layout: this.layouts.strands, entries: [{ binding: 0, resource: { buffer: buf } }, { binding: 1, resource: { buffer: uni } }] }), pipe: this.pipe(module, ['frame', 'strands'], true), depth: this.pipe(module, ['frame', 'strands', 'view'], false) });
     }
   }
 
@@ -191,7 +193,7 @@ export class Vista {
     if (which === 'kept') this.stats.meshTris = tris;
   }
   /** Far off, a share of the hairs stands for all of them, each as much wider. */
-  private hairs(look: Look, s: Vista['strands'][number]): number { const d = look.ortho ? 1 : Math.max(Math.hypot(...sub(s.centre, look.eye as V3)) - 0.8, 0.3); return Math.max(0.04, Math.min(1, 2 * s.r * look.pxPerMetre / d / (look.ortho ? 2 : 1.1))); }
+  private hairs(look: Look, s: Vista['strands'][number]): number { const d = look.ortho ? 1 : Math.max(Math.hypot(...sub(s.centre, look.eye as V3)) - 0.8, 0.3); const want = 2 * s.r * look.pxPerMetre / d / (look.ortho ? 2 : 1.1) * s.n; return (s.tiers.find((n) => n >= want) ?? s.n) / s.n; }
   private drawStrands(pass: GPURenderPassEncoder, look: Look, which: 'pipe' | 'depth') { let tris = 0; for (const s of this.strands) { const n = Math.round(s.n * this.hairs(look, s)); pass.setPipeline(s[which]); pass.setBindGroup(1, s.group); pass.setIndexBuffer(s.index, 'uint32'); pass.drawIndexed(n * (s.k - 1) * 6); tris += n * (s.k - 1) * 2; } if (which === 'pipe') this.stats.hairTris = tris; }
 
   /** How many triangles of leaf and grass the last frame drew, by their number of points: slow, for the workshop. */
@@ -199,6 +201,9 @@ export class Vista {
     const { args } = fresh ? this.freshSeen : this.main, b = this.device.createBuffer({ size: args.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = this.device.createCommandEncoder(); e.copyBufferToBuffer(args, 0, b, 0, args.size); this.device.queue.submit([e.finish()]); await b.mapAsync(GPUMapMode.READ);
     const a = new Uint32Array(b.getMappedRange()), out: Record<string, number> = {}; this.topo.forEach((t, i) => { let n = 0; for (let p = 0; p < PARTS.length; p++) { const o = (i * PARTS.length + p) * 5; n += a[o] * a[o + 1] / 3; } out[`${t.blade ? 'blade' : 'leaf'}${t.points}`] = Math.round(n); }); b.destroy(); return out;
   }
+
+  /** How far each point has come across the picture since the frame before. */
+  get went(): GPUTexture { return this.kept[3]; }
 
   /** Draws one view's light into colour, and how far it is into depth. */
   render(enc: GPUCommandEncoder, view: View, colour: GPUTextureView, depth: GPUTextureView, width: number, height: number, stamp: Stamp = () => undefined) {
@@ -217,7 +222,7 @@ export class Vista {
       const step = s / SHADOW, lx = Math.round((sv[0] * c[0] + sv[4] * c[1] + sv[8] * c[2]) / step) * step, ly = Math.round((sv[1] * c[0] + sv[5] * c[1] + sv[9] * c[2]) / step) * step, lz = sv[2] * c[0] + sv[6] * c[1] + sv[10] * c[2]; q.deep = Math.max(s * 1.6, 60); const top = lz + q.deep * 0.6;
       q.matrix = mul(new Float32Array([2 / s, 0, 0, 0, 0, 2 / s, 0, 0, 0, 0, -1 / q.deep, 0, -2 * lx / s, -2 * ly / s, top / q.deep, 1]), sv); q.look = { planes: planes(q.matrix), eye, pxPerMetre: SHADOW / s, ortho: true, minPx: this.set.shadowPx, bladePx: 1, far: 1e9 }; device.queue.writeBuffer(this.depthViews, i * 256, q.matrix as Float32Array<ArrayBuffer>);
     });
-    this.slices.forEach((q, i) => { d.set(q.matrix, 120 + i * 16); d[184 + i] = SIZE[i]; d[188 + i] = q.deep; }); d.set([this.frameNo % 64, 2 * Math.tan(view.fov / 2) / height, 0, 0], 196); device.queue.writeBuffer(this.frame, 0, d);
+    this.slices.forEach((q, i) => { d.set(q.matrix, 120 + i * 16); d[184 + i] = SIZE[i]; d[188 + i] = q.deep; }); d.set([0.84, 0.54, this.set.wind, this.before], 192); this.before = this.time; d.set([this.frameNo % 64, 2 * Math.tan(view.fov / 2) / height, 0, 0], 196); device.queue.writeBuffer(this.frame, 0, d);
     const look: Look = { planes: planes(VP), eye, pxPerMetre: height / (2 * Math.tan(view.fov / 2)), ortho: false, minPx: this.set.minPx, bladePx: this.set.bladePx, far: 1e9 }; for (const s of this.strands) { s.data[16] = 1 / this.hairs(look, s); device.queue.writeBuffer(s.uni, 0, s.data as Float32Array<ArrayBuffer>); }
     if (this.air.done < 64) for (let k = 0; k < this.set.airSteps; k++) this.air.step(enc, stamp);
     for (const i of skip.has('shadows') ? [] : stale) {
@@ -227,7 +232,7 @@ export class Vista {
     }
     if (this.kept[0]?.width !== width || this.kept[0].height !== height || this.keptDepth !== depth) {
       if (this.kept[0]?.width !== width || this.kept[0].height !== height) { for (const t of this.kept) t.destroy(); this.kept = KEPT.map((format) => device.createTexture({ size: [width, height], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })); } this.keptDepth = depth;
-      this.keptGroup = device.createBindGroup({ layout: this.layouts.kept, entries: [...this.kept.map((t) => t.createView()), depth].map((resource, binding) => ({ binding, resource })) });
+      this.keptGroup = device.createBindGroup({ layout: this.layouts.kept, entries: [...this.kept.slice(0, 3).map((t) => t.createView()), depth].map((resource, binding) => ({ binding, resource })) });
     }
     const si = this.standIns; if (!this.set.standIns) si.clear();
     else if (!skip.has('plants') && si.plan(look)) {

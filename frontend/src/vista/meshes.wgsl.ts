@@ -1,23 +1,23 @@
-import { FRAME, KEEP, MATHS, PHOTOS } from './common.wgsl.ts';
+import { FRAME, KEEP, MATHS, PHOTOS, WIND } from './common.wgsl.ts';
 
 /** Every solid thing. `kind` is the kind of surface; its own colour and roughness are on its points, a photograph gives it grain. */
 export const MESH_KINDS = ['plain', 'stone', 'cliff', 'bark', 'birchbark', 'wood', 'glow', 'leaf', 'range', 'gloss', 'eye', 'soil', 'water'] as const;
 
-export const meshShader = FRAME + MATHS + KEEP + PHOTOS + /* wgsl */ `
+export const meshShader = FRAME + MATHS + KEEP + WIND + PHOTOS + /* wgsl */ `
 struct Instance { r0: vec4f, r1: vec4f, r2: vec4f, info: vec4f };
 @group(1) @binding(0) var<storage, read> things: array<Instance>;
 struct Depth { viewProj: mat4x4f };
 @group(2) @binding(0) var<uniform> depthView: Depth;
 override KIND: u32 = 0u;
 struct In { @location(0) p: vec4f, @location(1) n: vec4f, @location(2) c: vec4f, @location(3) a: vec4f };
-struct V { @builtin(position) pos: vec4f, @location(0) P: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) a: vec4f, @location(4) o: vec3f, @location(5) on: vec3f, @location(6) ao: f32 };
+struct V { @builtin(position) pos: vec4f, @location(0) P: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) a: vec4f, @location(4) o: vec3f, @location(5) on: vec3f, @location(6) ao: f32, @location(7) now: vec3f, @location(8) was: vec3f };
 fn place(i: Instance, p: vec3f) -> vec3f { let q = vec4f(p, 1.); return vec3f(dot(i.r0, q), dot(i.r1, q), dot(i.r2, q)); }
 @vertex fn vs(v: In, @builtin(instance_index) ii: u32) -> V {
-  let i = things[ii]; let o = i.info.xyz + i.info.w * v.p.xyz; let P = place(i, o); let on = octDecode(v.n.xy); let n = normalize(vec3f(dot(i.r0.xyz, on), dot(i.r1.xyz, on), dot(i.r2.xyz, on)));
-  return V(F.viewProj * vec4f(P, 1.), P, n, v.c, v.a, o, on, v.n.z);
+  let i = things[ii]; let o = i.info.xyz + abs(i.info.w) * v.p.xyz; let P0 = place(i, o); var P = P0; var Q = P0; if (i.info.w < 0.) { let up = P0.y - i.r1.w; P += swayTree(P0, up, F.eye.w); Q += swayTree(P0, up, F.wind.w); } let now = F.stillViewProj * vec4f(P, 1.); let was = F.prevViewProj * vec4f(Q, 1.); let on = octDecode(v.n.xy); let n = normalize(vec3f(dot(i.r0.xyz, on), dot(i.r1.xyz, on), dot(i.r2.xyz, on)));
+  return V(F.viewProj * vec4f(P, 1.), P, n, v.c, v.a, o, on, v.n.z, now.xyw, was.xyw);
 }
 struct D { @builtin(position) pos: vec4f };
-@vertex fn depth(@location(0) p: vec4f, @builtin(instance_index) ii: u32) -> D { let i = things[ii]; return D(depthView.viewProj * vec4f(place(i, i.info.xyz + i.info.w * p.xyz), 1.)); }
+@vertex fn depth(@location(0) p: vec4f, @builtin(instance_index) ii: u32) -> D { let i = things[ii]; return D(depthView.viewProj * vec4f(place(i, i.info.xyz + abs(i.info.w) * p.xyz), 1.)); }
 fn photo(p: vec3f, n: vec3f, layer: i32, metres: f32) -> vec4f {
   let w0 = pow(abs(n), vec3f(6.)); let w = w0 / (w0.x + w0.y + w0.z); let q = p / metres;
   let a = textureSample(surfTex, smp, q.zy, layer); let b = textureSample(surfTex, smp, q.xz, layer); let c = textureSample(surfTex, smp, q.xy, layer);
@@ -41,6 +41,6 @@ fn pressed(P: vec3f, n: vec3f, h: f32) -> vec3f {
     let nn = textureSample(soilNormal, smpClamp, uv).xyz * 2. - 1.; let bent = normalize(vec3f(nn.x, nn.z, -nn.y));
     s.base = mix(away, mix(near, away, far), inside) * mix(vec3f(1.), dirt.rgb, .95 * path); if (inside > .5) { n = normalize(mix(bent, n, far)); } n = pressed(i.P, n, dirt.a * path * .032); s.rough = .7; s.off = 0.;
   }
-  s.n = n; return keep(s, select(1u, 3u, s.glow.r + s.glow.g + s.glow.b > 0.));
+  s.n = n; return keep(s, select(1u, 3u, s.glow.r + s.glow.g + s.glow.b > 0.), went(i.now, i.was));
 }
 `;

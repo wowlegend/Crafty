@@ -17,7 +17,7 @@ struct Frame {
   cascade: array<mat4x4f, 4>,
   cascadeSize: vec4f,        // metres across
   cascadeDepth: vec4f,       // metres deep
-  wind: vec4f,
+  wind: vec4f,       // which way, how strong, the time a frame ago
   options: vec4f,
   stillViewProj: mat4x4f,    // this frame's, without the hair it looks to the side
 };
@@ -31,3 +31,12 @@ export const SKY = /* wgsl */ `
 fn skyAt(d: vec3f, lod: f32) -> vec3f { let u = atan2(d.x, -d.z) / (2. * PI) + .5; let v = .5 - asin(clamp(d.y, -1., 1.)) / PI; return textureSampleLevel(skyTex, smp, vec2f(u, v), lod).rgb; }
 `;
 
+/** The wind: gusts that roll over the land, the same for everything that stands in them. Its answer is how far a thing one metre tall, and easy to bend, is pushed over. */
+export const WIND = /* wgsl */ `
+fn gust(P: vec3f, t: f32) -> vec3f {
+  let d = F.wind.xy; let along = dot(P.xz, d); let side = dot(P.xz, vec2f(-d.y, d.x)); let swell = sin(along * .42 - t * 1.55 + 1.7 * sin(side * .23 + t * .21)); let ripple = sin(along * 1.35 - t * 3.3 + side * .7 + 1.3 * swell); let cross = sin(along * .8 + side * 1.1 - t * 2.35);
+  let push = .05 + .06 * swell + .025 * ripple; return vec3f(d.x * push - d.y * cross * .03, 0., d.y * push + d.x * cross * .03) * F.wind.z;
+}
+/** A tree gives by its height, slowly at the foot: what each part of it, wood or leaf, is moved by. */
+fn swayTree(P: vec3f, up: f32, t: f32) -> vec3f { let h = max(up, 0.); let g = gust(vec3f(P.x, 0., P.z) * .35, t * .8); return vec3f(g.x, -.15 * length(g.xz), g.z) * h * h / (h + 9.) * .10; }
+`;

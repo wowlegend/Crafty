@@ -7,26 +7,36 @@ type Kit = { device: GPUDevice; adapter: GPUAdapter; stage: Stage; clock: Clock 
 const middle = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return Math.round((s[s.length >> 1] ?? 0) * 100) / 100; };
 const viewOf = (i: number, swing = 0): View => { const p = PLACES[i], c = Math.cos(swing), s = Math.sin(swing), d = [p.to[0] - p.from[0], p.to[1] - p.from[1], p.to[2] - p.from[2]]; return { eye: [...p.from], at: [p.from[0] + d[0] * c - d[2] * s, p.from[1] + d[1], p.from[2] + d[0] * s + d[2] * c], fov: 2 * Math.atan(18 * 0.5625 / p.lens) }; };
 
-/** Times the vista pass by pass, at every place and three sizes, while the eye turns. scripts/vista/bench.mjs reads the answer. */
-export async function bench({ device, adapter, stage, clock, surface, canvas, wrong }: Kit) {
-  const out: Record<string, unknown> = { card: [adapter.info?.vendor, adapter.info?.architecture, adapter.info?.description].join(' '), stamps: !!clock, rows: [] }, rows = out.rows as unknown[]; Object.assign(window, { __bench: out });
-  const run = async (what: string, i: number, w: number, h: number, n: number) => {
-    canvas.width = w; canvas.height = h; if (clock) clock.frames = []; const cpu: number[] = [], wall: number[] = [];
-    for (let k = 0; k < n; k++) {
-      const t = performance.now(); clock?.start(); const enc = device.createCommandEncoder(); stage.draw(enc, viewOf(i, Math.sin(k * 0.05) * 0.06), w, h, surface.getCurrentTexture().createView(), false, clock?.stamp); const back = clock?.finish(enc); device.queue.submit([enc.finish()]); cpu.push(performance.now() - t); back?.(); await device.queue.onSubmittedWorkDone(); wall.push(performance.now() - t); await new Promise((f) => setTimeout(f, 0));
-    }
-    if (clock) await new Promise((f) => setTimeout(f, 60)); const names = [...new Set(clock?.frames.flatMap(Object.keys) ?? [])]; const row = { what, place: PLACES[i].name, w, h, js: middle(cpu.slice(4)), wall: middle(wall.slice(4)), ...Object.fromEntries(names.map((m) => [m, middle(clock!.frames.slice(4).map((f) => f[m] ?? 0))])), ...stage.vista.stats }; if (!what) return; rows.push(row); console.log('ROW', JSON.stringify(row));
-  };
-  const { vista } = stage, { skip } = vista; await run('while the light spreads', 0, 1920, 1080, 14); vista.set.airSteps = 12; while (vista.air.done < 64) { const e = device.createCommandEncoder(); for (let k = 0; k < 6; k++) vista.air.step(e); device.queue.submit([e.finish()]); await device.queue.onSubmittedWorkDone(); }
-  vista.set.standIns = false; for (const [w, h, scale] of [[1280, 720, 1], [2560, 1440, 1], [2560, 1440, 0.6]]) { stage.scale = scale; await run(`no stand-ins, frames ${scale} of the picture`, 0, w, h, 14); } vista.set.standIns = true; stage.scale = 0.6; await run('stand-ins being made', 0, 2560, 1440, 40);
-  for (const [w, h, scale] of [[1280, 720, 1], [1280, 720, 0.6], [1920, 1080, 0.6], [2560, 1440, 1], [2560, 1440, 0.75], [2560, 1440, 0.6], [2560, 1440, 0.5]]) { stage.scale = scale; await run('', 0, w, h, 14); await run(`all, frames ${scale} of the picture`, 0, w, h, 24); } stage.scale = 0.6; await run('', 0, 2560, 1440, 24);
-  // with no clock on the card, each part's cost is what a frame saves without it
-  const parts = ['light', 'plants', 'things', 'strands'] as const, W = 2560, H = 1440; for (const part of parts) { skip.add(part); await run(`without ${part}`, 0, W, H, 14); skip.delete(part); } for (const p of parts) skip.add(p); await run('finish alone', 0, W, H, 14); skip.clear();
-  for (let i = 0; i < 4; i++) { vista.redraw = [i]; await run(`with slice ${i} of the shadow drawn anew`, 0, W, H, 12); } vista.redraw = [];
-  for (let i = 1; i < PLACES.length; i++) { await run('', i, W, H, 40); await run('all', i, W, H, 14); }
-  out.wrong = wrong; out.done = true; console.log('BENCH', JSON.stringify(out));
+/** What this card can add up, in thousand billion sums a second: an M1 is said to do 2.6, an M3 Max 14, so times here can be read as theirs. */
+async function sums(device: GPUDevice) {
+  const buffer = device.createBuffer({ size: 1 << 20, usage: GPUBufferUsage.STORAGE }), module = device.createShaderModule({ code: '@group(0) @binding(0) var<storage, read_write> o: array<vec4f>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u) { var a = vec4f(f32(g.x)) * 1e-6; let b = a * .999 + .1; for (var i = 0u; i < 256u; i++) { a = fma(a, b, a.yzwx); a = fma(a, b, a.zwxy); a = fma(a, b, a.wxyz); a = fma(a, b, a.yxwz); } o[g.x & 65535u] = a; }' });
+  const pipe = device.createComputePipeline({ layout: 'auto', compute: { module } }), group = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] }), took: number[] = [];
+  for (let k = 0; k < 12; k++) { const t = performance.now(), e = device.createCommandEncoder(), p = e.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, group); for (let i = 0; i < 6; i++) p.dispatchWorkgroups(32768); p.end(); device.queue.submit([e.finish()]); await device.queue.onSubmittedWorkDone(); took.push(performance.now() - t); }
+  buffer.destroy(); return Math.round(6 * 32768 * 64 * 256 * 4 * 8 / middle(took.slice(2)) / 1e7) / 100;
 }
 
+/** Times one group of things, each group in a page of its own: a driver that falls over takes only its own group along. scripts/vista/bench.mjs asks for them in turn. */
+export async function bench({ device, adapter, stage, clock, surface, canvas, wrong }: Kit, group: string) {
+  const out: Record<string, unknown> = { group, card: [adapter.info?.vendor, adapter.info?.architecture, adapter.info?.description].join(' '), rows: [] }, rows = out.rows as unknown[], W = 2560, H = 1440, { vista } = stage, { skip } = vista;
+  const run = async (what: string, i = 0, w = W, h = H, n = 20) => {
+    canvas.width = w; canvas.height = h; if (clock) clock.frames = []; const cpu: number[] = [], wall: number[] = [];
+    for (let k = 0; k < n; k++) {
+      const t = performance.now(); vista.time += 1 / 60; clock?.start(); const enc = device.createCommandEncoder(); stage.draw(enc, viewOf(i, Math.sin(k * 0.05) * 0.06), w, h, surface.getCurrentTexture().createView(), false, clock?.stamp); const back = clock?.finish(enc); device.queue.submit([enc.finish()]); cpu.push(performance.now() - t); back?.(); await device.queue.onSubmittedWorkDone(); wall.push(performance.now() - t); await new Promise((f) => setTimeout(f, 0));
+    }
+    if (clock) await new Promise((f) => setTimeout(f, 60)); const names = [...new Set(clock?.frames.flatMap(Object.keys) ?? [])], row = { what, place: PLACES[i].name, w, h, scale: stage.scale, js: middle(cpu.slice(4)), wall: middle(wall.slice(4)), worst: Math.round(Math.max(...wall.slice(4))), ...Object.fromEntries(names.map((m) => [m, middle(clock!.frames.slice(4).map((f) => f[m] ?? 0))])), ...vista.stats }; if (!what) return; rows.push(row); console.log('ROW', JSON.stringify(row));
+  };
+  if (group === 'card') console.log('ROW', JSON.stringify({ what: 'sums, thousand billion a second', tera: await sums(device), card: out.card }));
+  await run(group === 'card' ? 'while the light spreads' : '', 0, 1920, 1080, 14); vista.set.airSteps = 12; while (vista.air.done < 64) { const e = device.createCommandEncoder(); for (let k = 0; k < 6; k++) vista.air.step(e); device.queue.submit([e.finish()]); await device.queue.onSubmittedWorkDone(); } stage.scale = 0.6;
+  const groups: Record<string, () => Promise<void>> = {
+    card: async () => { await run('', 0, W, H, 90); await run('all'); },
+    sizes: async () => { for (const [w, h, scale] of [[1280, 720, 1], [1280, 720, 0.6], [1920, 1080, 0.6], [2560, 1440, 1], [2560, 1440, 0.75], [2560, 1440, 0.6], [2560, 1440, 0.5], [2560, 1440, 0.4]]) { stage.scale = scale; await run('', 0, w, h, 90); await run('all', 0, w, h, 24); } },
+    // with no clock on the card, each part's cost is what a frame saves without it
+    parts: async () => { await run('', 0, W, H, 90); const parts = ['light', 'plants', 'things', 'strands'] as const; for (const part of parts) { skip.add(part); await run(`without ${part}`, 0, W, H, 14); skip.delete(part); } for (const p of parts) skip.add(p); await run('steady and finish alone', 0, W, H, 14); skip.clear(); for (let i = 0; i < 4; i++) { vista.redraw = [i]; await run(`with slice ${i} of the shadow drawn anew`, 0, W, H, 12); } vista.redraw = []; },
+    choices: async () => { const { set } = vista, was = { ...set }, si = vista.standIns.set, sw = { ...si }; await run('', 0, W, H, 90); await run('all'); for (const [what, change] of [['meshes twice as coarse', { meshPx: 1.6 }], ['grass 1.3 times as wide and fewer', { bladePx: 1.17 }], ['leaves 1.3 times as wide and fewer', { minPx: 2.1 }]] as const) { Object.assign(set, change); await run(what); Object.assign(set, was); } for (const near of [6, 4]) { si.near = near; await run('', 0, W, H, 90); await run(`stand-ins from ${near} m`); } Object.assign(si, sw); set.standIns = false; await run('no stand-ins'); set.standIns = true; },
+    places: async () => { for (let i = 1; i < PLACES.length; i++) { await run('', i, W, H, 90); await run('all', i, W, H, 14); } },
+  };
+  await groups[group](); out.wrong = wrong; out.done = true; Object.assign(window, { __bench: out });
+}
 /** A walk through the meadow, frame by frame whatever the card's speed, as a VP9 film in an IVF file: smears show only when things move. */
 export async function film({ device, stage, surface, canvas }: Kit, w = 1280, h = 720, seconds = 6) {
   canvas.width = w; canvas.height = h; const chunks: Uint8Array[] = []; let failed: unknown;

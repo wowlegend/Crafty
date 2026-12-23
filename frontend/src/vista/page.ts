@@ -14,7 +14,7 @@ async function picture(file: ArrayBuffer) {
   const b = await createImageBitmap(new Blob([file]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true })!; c.drawImage(b, 0, 0);
   const d = c.getImageData(0, 0, b.width, b.height); return { w: b.width, h: b.height, rgba: new Uint8Array(d.data.buffer) };
 }
-const SIZE = 54e6; let brought = 0;
+const SIZE = 57e6; let brought = 0;
 async function get(name: string): Promise<ArrayBuffer> {
   const r = await fetch(at + name); if (!r.ok || !r.body) throw new Error(`${name}: ${r.status}`); const bits: Uint8Array<ArrayBuffer>[] = [];
   for (const reader = r.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); brought += value.length; bar.style.width = `${Math.min(100, brought / SIZE * 100)}%`; }
@@ -23,13 +23,13 @@ async function get(name: string): Promise<ArrayBuffer> {
 
 async function start() {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) { words.textContent = 'This needs a browser with WebGPU: a current Chrome, Edge or Safari on a computer.'; return; }
-  const device = await adapter.requestDevice(need(adapter)); void device.lost.then((l) => { if (l.reason !== 'destroyed') { words.textContent = 'The graphics card stopped. Reload the page to go back in.'; say.hidden = false; } });
+  const device = await adapter.requestDevice(need(adapter)); void device.lost.then((l) => { if (l.reason !== 'destroyed') { console.error(`the card stopped: ${l.reason} ${l.message}`); Object.assign(window, { __bench: { failed: l.message || l.reason } }); words.textContent = 'The graphics card stopped. Reload the page to go back in.'; say.hidden = false; } });
   const wrong: string[] = []; device.addEventListener('uncapturederror', (e) => { if (wrong.push(e.error.message) < 5) console.error(e.error.message); });
   const pack = await loadPack(get, picture); words.textContent = 'Planting it'; await new Promise((f) => setTimeout(f, 30));
   const format = navigator.gpu.getPreferredCanvasFormat(), surface = canvas.getContext('webgpu')!; surface.configure({ device, format, alphaMode: 'opaque' });
   const stage = new Stage(device, pack, format), clock = device.features.has('timestamp-query') ? new Clock(device) : null, walker = new Walker(canvas, pack.floor); stage.scale = Number(ask.get('fine') ?? 0.6);
   if (ask.has('film')) { stage.vista.set.airSteps = 8; await film({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
-  if (ask.has('bench')) { words.textContent = 'Timing it'; await bench({ device, adapter, stage, clock, surface, canvas, wrong }); return; }
+  if (ask.has('bench')) { words.textContent = 'Timing it'; await bench({ device, adapter, stage, clock, surface, canvas, wrong }, ask.get('bench') || 'card'); return; }
 
   const buttons = PLACES.map((p, i) => { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => { walker.go(i); show(false); }; foot.append(b); return b; });
   const other = document.createElement('button'); other.textContent = 'Blender\u2019s picture (C)'; other.onclick = () => show(blender.style.visibility !== 'visible'); foot.append(other);

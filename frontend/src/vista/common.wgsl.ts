@@ -1,6 +1,6 @@
 import { AIR, AIR_READ } from './air.ts';
-import { SKY } from './base.wgsl.ts';
-export { FRAME } from './base.wgsl.ts';
+import { SKY, WIND } from './base.wgsl.ts';
+export { FRAME, WIND } from './base.wgsl.ts';
 
 /** What the shaders of the vista's things share: the pack's tables, colour and light. */
 export const LIT = /* wgsl */ `
@@ -58,19 +58,21 @@ export const PHOTOS = /* wgsl */ `
 /** What is known of a surface, and how it is kept until the light comes: colour, lie and gloss, and what comes through it. */
 export const KEEP = /* wgsl */ `
 struct Surf { base: vec3f, rough: f32, n: vec3f, spec: f32, through: vec3f, trans: f32, ao: f32, glow: vec3f, off: f32 };   // off: how far from its own surface it asks for light, in cells
-struct Kept { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f };
+struct Kept { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @location(3) go: vec2f };   // go: how far across the picture it has come since the frame before
 fn octEncode(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
 /** class: 0 leaf, 1 solid, 2 hair, 3 gives light of its own */
-fn keep(s: Surf, class_: u32) -> Kept { let last = select(sqrt(s.through), sqrt(s.glow / 8.), class_ == 3u); return Kept(vec4f(sqrt(s.base), (f32(class_ * 64u) + round(clamp(s.spec, 0., 1.) * 63.)) / 255.), vec4f(octEncode(s.n), s.rough, s.ao), vec4f(last, s.trans)); }
+fn went(now: vec3f, was: vec3f) -> vec2f { return (was.xy / was.z - now.xy / now.z) * vec2f(.5, -.5); }
+fn keep(s: Surf, class_: u32, go: vec2f) -> Kept { let last = select(sqrt(s.through), sqrt(s.glow / 8.), class_ == 3u); return Kept(vec4f(sqrt(s.base), (f32(class_ * 64u) + round(clamp(s.spec, 0., 1.) * 63.)) / 255.), vec4f(octEncode(s.n), s.rough, s.ao), vec4f(last, s.trans), go); }
 fn kept(a: vec4f, b: vec4f, c: vec4f) -> Surf {
   let id = u32(a.a * 255. + .5); let class_ = id >> 6u; var s: Surf; s.base = a.rgb * a.rgb; s.spec = f32(id & 63u) / 63.; s.n = octDecode(b.xy); s.rough = b.z; s.ao = b.w; s.trans = c.a; s.off = select(0., 1.1, class_ == 1u || class_ == 3u); let q = c.rgb * c.rgb; s.through = select(q, vec3f(0.), class_ == 3u); s.glow = select(vec3f(0.), q * 8., class_ == 3u); return s;
 }
 `;
 
 /** Light on a surface. The numbers are Blender's: base colour over pi, a dielectric gloss, light through a leaf. */
-export const LIGHT = /* wgsl */ `
+export const LIGHT = WIND + /* wgsl */ `
 ${SKY}${AIR_READ}fn bright(c: vec3f) -> f32 { return dot(c, vec3f(.2126, .7152, .0722)); }
 fn shadowTap(c: i32, uv: vec2f, z: f32) -> f32 { return textureSampleCompareLevel(shadowMap, smpCmp, uv, c, z); }
+override LOOKS: i32 = 6; override TAPS: i32 = 8;
 /** How much of the sun's face is seen: the blockers' mean distance sets how soft the edge is, least metres at the least. */
 fn sunSeen(P: vec3f, n: vec3f, px: vec2f, least: f32, thin: f32) -> f32 {
   var c = -1; var q = vec3f(0.);
@@ -79,12 +81,13 @@ fn sunSeen(P: vec3f, n: vec3f, px: vec2f, least: f32, thin: f32) -> f32 {
   let uv = vec2f(q.x, -q.y) * .5 + .5; let size = F.cascadeSize[c]; let depth = F.cascadeDepth[c]; let bias = .0004 + .35 * size / 2048. / depth;
   let a0 = ign(px + F.options.x * 5.588) * 6.2831; let search = clamp(F.sunDir.w * 14. / size, 1.5 / 2048., .02);
   var hits = 0.; var sum = 0.;
-  for (var i = 0; i < 10; i++) { let r = sqrt((f32(i) + .5) / 10.) * search; let a = a0 + f32(i) * 2.39996; let d = textureLoad(shadowMap, vec2i((uv + vec2f(cos(a), sin(a)) * r) * vec2f(textureDimensions(shadowMap))), c, 0); if (d < q.z - bias) { hits += 1.; sum += d; } }
+  for (var i = 0; i < LOOKS; i++) { let r = sqrt((f32(i) + .5) / f32(LOOKS)) * search; let a = a0 + f32(i) * 2.39996; let d = textureLoad(shadowMap, vec2i((uv + vec2f(cos(a), sin(a)) * r) * vec2f(textureDimensions(shadowMap))), c, 0); if (d < q.z - bias) { hits += 1.; sum += d; } }
   if (hits < .5) { return 1.; }
-  let gap = (q.z - sum / hits) * depth; let soft = max(max(gap * F.sunDir.w, least) / size, .7 / 2048.);
+  // what casts it has swayed since the map was drawn, so the place to ask is that much the other way
+  let gap = (q.z - sum / hits) * depth; let B = P + F.sunDir.xyz * gap; let sway = select(gust(B, F.eye.w) * .5 * min(gap, .5), swayTree(B, gap * F.sunDir.y + 1., F.eye.w), gap > 1.6); let moved = (F.cascade[c] * vec4f(sway, 0.)).xy; let uw = uv - vec2f(moved.x, -moved.y) * .5; let soft = max(max(gap * F.sunDir.w, least) / size, .7 / 2048.);
   var s = 0.;
-  for (var i = 0; i < 16; i++) { let r = sqrt((f32(i) + .5) / 16.) * soft; let a = a0 + f32(i) * 2.39996; s += shadowTap(c, uv + vec2f(cos(a), sin(a)) * r, q.z - bias); }
-  return max(s / 16., .4 * exp(-gap / max(thin, 1e-4)));   // through a little hair or moss some light comes
+  for (var i = 0; i < TAPS; i++) { let r = sqrt((f32(i) + .5) / f32(TAPS)) * soft; let a = a0 + f32(i) * 2.39996; s += shadowTap(c, uw + vec2f(cos(a), sin(a)) * r, q.z - bias); }
+  return max(s / f32(TAPS), .4 * exp(-gap / max(thin, 1e-4)));   // through a little hair or moss some light comes
 }
 fn ggx(n: vec3f, v: vec3f, l: vec3f, rough: f32, f0: f32) -> f32 {
   let h = normalize(v + l); let a = max(rough * rough, .002); let nh = max(dot(n, h), 0.); let nl = max(dot(n, l), 1e-4); let nv = max(dot(n, v), 1e-3); let vh = max(dot(v, h), 0.);

@@ -1,4 +1,4 @@
-import { FRAME, KEEP, LIGHT, LIT, MATHS } from './common.wgsl.ts';
+import { FRAME, KEEP, LIGHT, LIT, MATHS, WIND } from './common.wgsl.ts';
 import type { Look } from './cull.ts';
 
 /**
@@ -7,7 +7,7 @@ import type { Look } from './cull.ts';
  * stands before and behind stays right. What is near is always drawn leaf by leaf, and so is anything whose picture is not ready.
  */
 type V3 = [number, number, number];
-type Clump = { centre: V3; half: V3; reach: number; members: number[]; spot?: Spot; from?: V3; fine?: number; seen: number; state: number };
+type Clump = { tree: boolean; centre: V3; half: V3; reach: number; members: number[]; spot?: Spot; from?: V3; fine?: number; seen: number; state: number };
 type Spot = { x: number; y: number; w: number; h: number };
 type Rect = { l: number; r: number; b: number; t: number; x: V3; y: V3; z: V3; d: number };
 
@@ -17,7 +17,7 @@ const MOST = 2048;
 export const TILE_BYTES = 176;
 /** A stand-in as the shaders know it: how to draw into it, where it lies, and how it was seen. */
 export const TILE = /* wgsl */ `
-struct Tile { vp: mat4x4f, rect: vec4f, eye: vec4f, x: vec4f, y: vec4f, z: vec4f, kept: vec4f, size: vec4f };   // clip | scale and place in the drawing | eye, depth of its middle | axis, left | axis, foot | forward, _ | place where it is kept | right, top, _, _
+struct Tile { vp: mat4x4f, rect: vec4f, eye: vec4f, x: vec4f, y: vec4f, z: vec4f, kept: vec4f, size: vec4f };   // clip | scale and place in the drawing | eye, depth of its middle | axis, left | axis, foot | forward, 1 for a tree | place where it is kept | right, top, height of its foot, _
 `;
 /** Keeps a list of free room in the big picture: shelves of a few heights, each cut into lengths. */
 class Shelves {
@@ -50,7 +50,7 @@ struct Out { @location(0) light: vec4f, @location(1) off: f32 };
 }
 `;
 /** Puts the stand-ins among everything else: each a flat piece through its own middle, every point set to its true depth. */
-const SHOW = FRAME + MATHS + KEEP + TILE + /* wgsl */ `
+const SHOW = FRAME + MATHS + KEEP + WIND + TILE + /* wgsl */ `
 @group(1) @binding(0) var<storage, read> tiles: array<Tile>;
 @group(1) @binding(1) var<storage, read> shown: array<u32>;
 @group(1) @binding(2) var light: texture_2d<f32>;
@@ -59,19 +59,22 @@ struct V { @builtin(position) pos: vec4f, @location(0) at: vec2f, @location(1) P
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> V {
   let id = shown[k]; let t = tiles[id]; let q = vec2f(f32(i & 1u), f32(i >> 1u)); let s = mix(vec2f(t.x.w, t.y.w), t.size.xy, q); let P = t.eye.xyz + (t.z.xyz + t.x.xyz * s.x + t.y.xyz * s.y) * t.eye.w; return V(F.viewProj * vec4f(P, 1.), mix(t.kept.xy, t.kept.zw, vec2f(q.x, 1. - q.y)), P, id);
 }
-struct Out { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @builtin(frag_depth) z: f32 };
+struct Out { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @location(3) go: vec2f, @builtin(frag_depth) z: f32 };
 @fragment fn fs(i: V) -> Out {
-  let t = tiles[i.id]; let at = vec2i(clamp(i.at, t.kept.xy, t.kept.zw - 1.)); let far = textureLoad(off, at, 0).r; if (far < -900.) { discard; } let P = t.eye.xyz + (i.P - t.eye.xyz) * (1. + far / t.eye.w); let c = F.viewProj * vec4f(P, 1.);
-  return Out(vec4f(0., 0., 0., 1.), vec4f(textureLoad(light, at, 0).rgb, 1.), vec4f(0.), c.z / c.w);
+  // the wind moves what is in the picture by asking for each point a little to the side, more the higher it stands
+  let t = tiles[i.id]; let up = max(i.P.y - t.size.z, 0.); let tree = t.z.w > .5; var push: vec3f; var had: vec3f; if (tree) { push = swayTree(i.P, up, F.eye.w); had = swayTree(i.P, up, F.wind.w); } else { let k = up * min(up, 1.2) * 1.5; push = gust(i.P, F.eye.w) * k; had = gust(i.P, F.wind.w) * k; }
+  let px = (t.kept.zw - t.kept.xy) / (t.size.xy - vec2f(t.x.w, t.y.w)) / t.eye.w; let at = i.at - vec2f(dot(push, t.x.xyz), -dot(push, t.y.xyz)) * px; if (any(at < t.kept.xy) || any(at >= t.kept.zw)) { discard; }
+  let q = vec2i(at); let far = textureLoad(off, q, 0).r; if (far < -900.) { discard; } let P = t.eye.xyz + (i.P - t.eye.xyz) * (1. + far / t.eye.w); let c = F.viewProj * vec4f(P, 1.); let now = F.stillViewProj * vec4f(P, 1.); let was = F.prevViewProj * vec4f(P - push + had, 1.);
+  return Out(vec4f(0., 0., 0., 1.), vec4f(textureLoad(light, q, 0).rgb, 1.), vec4f(0.), went(now.xyw, was.xyw), c.z / c.w);
 }
 `;
 
 export class StandIns {
   private device: GPUDevice; private clumps: Clump[]; private shelves: Shelves; private tileData = new Float32Array(MOST * TILE_BYTES / 4); private stateData: Uint32Array<ArrayBuffer>; private dirty = new Set<number>();
   tiles: GPUBuffer; state: GPUBuffer; private which: GPUBuffer; private shown: GPUBuffer; private kept: GPUTexture; private keptOff: GPUTexture; private lit: GPUTexture; private litOff: GPUTexture; depth: GPUTexture; gbuffer: GPUTexture[];
-  private lightPipe: GPURenderPipeline; private showPipe: GPURenderPipeline; private lightGroups: GPUBindGroup[]; private showGroup: GPUBindGroup; private frame = 0; private fresh: number[] = []; private seen = 0;
-  /** Nearest a stand-in may be, how many points it may be wrong by, how much finer than the frame it is drawn, how many new ones a frame. */
-  set = { near: 9, wrong: 0.9, fine: 1.25, most: 40 }; stats = { shown: 0, fresh: 0, leafy: 0 };
+  private lightPipe: GPURenderPipeline; private showPipe: GPURenderPipeline; private lightGroups: GPUBindGroup[]; private showGroup: GPUBindGroup; private frame = 0; private fresh: number[] = []; private from = new Map<number, [number, number]>(); private seen = 0;
+  /** Nearest a stand-in may be, how many points it may be wrong by, how much finer than the frame it is drawn, how many new ones a frame, and how many points those may have in all. */
+  set = { near: 9, wrong: 0.9, fine: 1.25, most: 24, room: 6e5 }; stats = { shown: 0, fresh: 0, leafy: 0 };
   constructor(device: GPUDevice, bounds: Float32Array, own: boolean[], keptFormats: GPUTextureFormat[], layouts: { lit: GPUBindGroupLayout; kept: GPUBindGroupLayout; frame: GPUBindGroupLayout }, room: [number, number] = [4096, 4096], cell = 3) {
     this.device = device; this.shelves = new Shelves(...room); const n = bounds.length / 6; this.stateData = new Uint32Array(n);
     // a tree is a clump of its own, and what grows on the ground goes by the square it stands in
@@ -79,15 +82,15 @@ export class StandIns {
     if (by.size > MOST) throw new Error(`${by.size} clumps`);
     this.clumps = [...by.values()].map((members) => {
       const lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9]; for (const i of members) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], bounds[i * 6 + k]); hi[k] = Math.max(hi[k], bounds[i * 6 + 3 + k]); }
-      const half = lo.map((v, k) => (hi[k] - v) / 2) as V3; return { centre: lo.map((v, k) => (v + hi[k]) / 2) as V3, half, reach: Math.hypot(...half), members, seen: 0, state: 0 };
+      const half = lo.map((v, k) => (hi[k] - v) / 2) as V3; return { tree: own[members[0]], centre: lo.map((v, k) => (v + hi[k]) / 2) as V3, half, reach: Math.hypot(...half), members, seen: 0, state: 0 };
     });
     const S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, buf = (size: number) => device.createBuffer({ size, usage: S }), U = GPUTextureUsage, warm: GPUTextureFormat = device.features.has('rg11b10ufloat-renderable') ? 'rg11b10ufloat' : 'rgba16float', tex = (size: number[], format: GPUTextureFormat, usage: number) => device.createTexture({ size, format, usage });
     this.tiles = buf(this.tileData.byteLength); this.state = buf(n * 4); this.which = buf(256); this.shown = buf(MOST * 4);
     this.kept = tex(room, warm, U.TEXTURE_BINDING | U.COPY_DST); this.keptOff = tex(room, 'r16float', U.TEXTURE_BINDING | U.COPY_DST); this.lit = tex(DRAW, warm, U.RENDER_ATTACHMENT | U.COPY_SRC); this.litOff = tex(DRAW, 'r16float', U.RENDER_ATTACHMENT | U.COPY_SRC); this.depth = tex(DRAW, 'depth32float', U.RENDER_ATTACHMENT | U.TEXTURE_BINDING); this.gbuffer = keptFormats.map((f) => tex(DRAW, f, U.RENDER_ATTACHMENT | U.TEXTURE_BINDING));
     const VX = GPUShaderStage.VERTEX, FR = GPUShaderStage.FRAGMENT, ro = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: VX | FR, buffer: { type: 'read-only-storage' } }), lists = device.createBindGroupLayout({ entries: [ro(0), ro(1)] }), show = device.createBindGroupLayout({ entries: [ro(0), ro(1), { binding: 2, visibility: FR, texture: { sampleType: 'unfilterable-float' } }, { binding: 3, visibility: FR, texture: { sampleType: 'unfilterable-float' } }] });
-    const pipe = (code: string, l: GPUBindGroupLayout[], targets: GPUTextureFormat[], depthStencil?: GPUDepthStencilState) => { const module = device.createShaderModule({ code }); return device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: l }), vertex: { module }, fragment: { module, targets: targets.map((format) => ({ format })) }, primitive: { topology: 'triangle-strip' }, depthStencil }); };
-    this.lightPipe = pipe(LIGHT_TILES, [layouts.lit, layouts.kept, lists], [warm, 'r16float']); this.showPipe = pipe(SHOW, [layouts.frame, show], keptFormats, { format: 'depth32float', depthCompare: 'greater', depthWriteEnabled: true });
-    this.lightGroups = [device.createBindGroup({ layout: layouts.kept, entries: [...this.gbuffer, this.depth].map((t, binding) => ({ binding, resource: t.createView() })) }), device.createBindGroup({ layout: lists, entries: [this.tiles, this.which].map((buffer, binding) => ({ binding, resource: { buffer } })) })];
+    const pipe = (code: string, l: GPUBindGroupLayout[], targets: GPUTextureFormat[], depthStencil?: GPUDepthStencilState, constants?: Record<string, number>) => { const module = device.createShaderModule({ code }); return device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: l }), vertex: { module }, fragment: { module, constants, targets: targets.map((format) => ({ format })) }, primitive: { topology: 'triangle-strip' }, depthStencil }); };
+    this.lightPipe = pipe(LIGHT_TILES, [layouts.lit, layouts.kept, lists], [warm, 'r16float'], undefined, { LOOKS: 10, TAPS: 16 }); this.showPipe = pipe(SHOW, [layouts.frame, show], keptFormats, { format: 'depth32float', depthCompare: 'greater', depthWriteEnabled: true });
+    this.lightGroups = [device.createBindGroup({ layout: layouts.kept, entries: [...this.gbuffer.slice(0, 3), this.depth].map((t, binding) => ({ binding, resource: t.createView() })) }), device.createBindGroup({ layout: lists, entries: [this.tiles, this.which].map((buffer, binding) => ({ binding, resource: { buffer } })) })];
     this.showGroup = device.createBindGroup({ layout: show, entries: [{ binding: 0, resource: { buffer: this.tiles } }, { binding: 1, resource: { buffer: this.shown } }, { binding: 2, resource: this.kept.createView() }, { binding: 3, resource: this.keptOff.createView() }] });
   }
   /** Everything leaf by leaf again. */
@@ -117,15 +120,15 @@ export class StandIns {
       if (!state && out < 0) leafy++; if (c.state !== state) { c.state = state; this.dirty.add(i); }
     });
     // new ones go side by side into the drawing, tallest first, as many as fit
-    wants.sort((a, b) => b.worth - a.worth); this.fresh = []; let x = 0, y = 0, row = 0; const jobs = wants.slice(0, most).map(({ i }) => { const c = this.clumps[i], q = this.fit(c, eye), k = look.pxPerMetre * fine; return { i, c, q, w: Math.min(DRAW[0], Math.ceil((q.r - q.l) * k) + 2), h: Math.min(DRAW[1], Math.ceil((q.t - q.b) * k) + 2) }; }).sort((a, b) => b.h - a.h);
+    wants.sort((a, b) => b.worth - a.worth); this.fresh = []; let x = 0, y = 0, row = 0, room = this.set.room; const jobs: { i: number; c: Clump; q: Rect; w: number; h: number }[] = [], k = look.pxPerMetre * fine; for (const { i } of wants.slice(0, most)) { const c = this.clumps[i], q = this.fit(c, eye), w = Math.min(DRAW[0], Math.ceil((q.r - q.l) * k) + 2), h = Math.min(DRAW[1], Math.ceil((q.t - q.b) * k) + 2); room -= w * h; if (room < 0 && jobs.length) break; jobs.push({ i, c, q, w, h }); } jobs.sort((a, b) => b.h - a.h);
     for (const { i, c, q, w, h } of jobs) {
       if (x + w > DRAW[0]) { x = 0; y += row; row = 0; } if (y + h > DRAW[1]) continue;
       if (!c.spot || c.spot.w < w || c.spot.h < h || c.spot.w > w * 2 + 32) { if (c.spot) { this.shelves.give(c.spot); c.spot = undefined; } c.spot = this.shelves.take(w, h) ?? this.makeRoom(w, h) ?? undefined; if (!c.spot) { c.from = undefined; if (c.state) { c.state = 0; this.dirty.add(i); } continue; } }
-      row = Math.max(row, h); c.from = [...eye]; c.fine = look.pxPerMetre; if (!c.state && !shown.includes(i)) shown.push(i); c.state = 1 | ((i + 1) << 1); this.dirty.add(i); this.fresh.push(i);
+      row = Math.max(row, h); c.from = [...eye]; c.fine = look.pxPerMetre; if (!c.state && !shown.includes(i)) shown.push(i); c.state = 1 | ((i + 1) << 1); this.dirty.add(i); this.fresh.push(i); this.from.set(i, [x, y]);
       // the picture's own view: forward to the middle, cut to the clump's edges, from one to nothing in depth
       const { l, r, b, t, x: X, y: Y, z: Z, d } = q, sx = 2 / (r - l), sy = 2 / (t - b), ox = -(r + l) / (r - l), oy = -(t + b) / (t - b), e = [X, Y, Z].map((a) => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2])), T = this.tileData, o = i * TILE_BYTES / 4;
       for (let k = 0; k < 3; k++) { T[o + k * 4] = sx * X[k] + ox * Z[k]; T[o + k * 4 + 1] = sy * Y[k] + oy * Z[k]; T[o + k * 4 + 2] = 0; T[o + k * 4 + 3] = Z[k]; } T[o + 12] = sx * e[0] + ox * e[2]; T[o + 13] = sy * e[1] + oy * e[2]; T[o + 14] = 0.05; T[o + 15] = e[2];
-      T.set([w / DRAW[0], h / DRAW[1], (2 * x + w) / DRAW[0] - 1, 1 - (2 * y + h) / DRAW[1], ...eye, d, ...X, l, ...Y, b, ...Z, 0, c.spot.x, c.spot.y, c.spot.x + w, c.spot.y + h, r, t, x, y], o + 16); this.device.queue.writeBuffer(this.tiles, i * TILE_BYTES, T, o, TILE_BYTES / 4); x += w;
+      T.set([w / DRAW[0], h / DRAW[1], (2 * x + w) / DRAW[0] - 1, 1 - (2 * y + h) / DRAW[1], ...eye, d, ...X, l, ...Y, b, ...Z, c.tree ? 1 : 0, c.spot.x, c.spot.y, c.spot.x + w, c.spot.y + h, r, t, c.centre[1] - c.half[1], 0], o + 16); this.device.queue.writeBuffer(this.tiles, i * TILE_BYTES, T, o, TILE_BYTES / 4); x += w;
     }
     for (const i of this.dirty) for (const m of this.clumps[i].members) this.stateData[m] = this.clumps[i].state; if (this.dirty.size) this.device.queue.writeBuffer(this.state, 0, this.stateData);
     this.seen = shown.length; if (this.seen) this.device.queue.writeBuffer(this.shown, 0, new Uint32Array(shown)); if (this.fresh.length) this.device.queue.writeBuffer(this.which, 0, new Uint32Array(this.fresh)); this.stats = { shown: this.seen, fresh: this.fresh.length, leafy }; return this.fresh.length > 0;
@@ -137,7 +140,7 @@ export class StandIns {
   /** Lights what was just drawn and files it. */
   light(enc: GPUCommandEncoder, lit: GPUBindGroup) {
     const p = enc.beginRenderPass({ colorAttachments: [this.lit, this.litOff].map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })) }); p.setPipeline(this.lightPipe); p.setBindGroup(0, lit); p.setBindGroup(1, this.lightGroups[0]); p.setBindGroup(2, this.lightGroups[1]); p.draw(4, this.fresh.length); p.end();
-    for (const i of this.fresh) { const o = i * TILE_BYTES / 4 + 16, T = this.tileData, s = this.clumps[i].spot!, w = T[o + 22] - T[o + 20], h = T[o + 23] - T[o + 21], from = [T[o + 26], T[o + 27]]; enc.copyTextureToTexture({ texture: this.lit, origin: from }, { texture: this.kept, origin: [s.x, s.y] }, [w, h]); enc.copyTextureToTexture({ texture: this.litOff, origin: from }, { texture: this.keptOff, origin: [s.x, s.y] }, [w, h]); }
+    for (const i of this.fresh) { const o = i * TILE_BYTES / 4 + 16, T = this.tileData, s = this.clumps[i].spot!, w = T[o + 22] - T[o + 20], h = T[o + 23] - T[o + 21], from = this.from.get(i)!; enc.copyTextureToTexture({ texture: this.lit, origin: from }, { texture: this.kept, origin: [s.x, s.y] }, [w, h]); enc.copyTextureToTexture({ texture: this.litOff, origin: from }, { texture: this.keptOff, origin: [s.x, s.y] }, [w, h]); }
   }
   show(pass: GPURenderPassEncoder) { if (!this.seen) return; pass.setPipeline(this.showPipe); pass.setBindGroup(1, this.showGroup); pass.draw(4, this.seen); }
   destroy() { for (const t of [this.kept, this.keptOff, this.lit, this.litOff, this.depth, ...this.gbuffer]) t.destroy(); for (const b of [this.tiles, this.state, this.which, this.shown]) b.destroy(); }
