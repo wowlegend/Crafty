@@ -31,6 +31,7 @@ const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full a
 const HOME_M = 24;
 const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
+const isHome = (p: Spot) => Math.hypot(p.x, p.z) < HOME_M;
 const MOTHER_MPS = 14;
 
 /** The way the wind blows over a leg: against whoever walks it, a little across. */
@@ -85,7 +86,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     if (won('done')) {
       kit.pay(REWARD.home);
       kit.card('mission.pup.card.done');
-      if (riding() === 'mother') dismount();
+      if (riding() === 'mother' && isHome(me())) dismount(); // a friend behind the first one home rides on in
       if (kit.here()) mother.leaving = now() + 14000;
       sound('stormHowl', me(), 0.7, 200);
     }
@@ -233,10 +234,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
       }
       const mine = me();
       if (r.pet && !r.done) {
-        if (toTrail(mine) < 90) homeward = true;
-        // A lone player who loaded on the way is still on it.
-        const going = homeward || players().length < 2;
-        if (going && mine.alive && Math.hypot(mine.x, mine.z) < HOME_M) { homeward = true; setState({ missionHere: id }); ask('home'); return; }
+        // A lone player is on the way home wherever they loaded; one of several only once they have been on the trail.
+        if (toTrail(mine) < 90 || players().length < 2) homeward = true;
+        if (homeward && mine.alive && isHome(mine)) { setState({ missionHere: id }); ask('home'); return; }
       }
       kit.hearOfIt();
       if (!leadsWorld() || r.done) return;
