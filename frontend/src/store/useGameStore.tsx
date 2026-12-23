@@ -150,8 +150,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
-    // What the world shows as it stands is built and on the card (render/nodePostFx.tsx): play can begin without a stop.
-    worldDrawn: false,
 
     // Dev-only visual-regression capture mode. When true, the scene is driven into a
     // byte-stable state: physics paused, follow-cam pinned to a fixed pose, mob spawns

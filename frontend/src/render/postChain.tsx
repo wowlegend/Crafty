@@ -1,7 +1,6 @@
 // postChain.jsx — the WebGL renderer's post chain, on pmndrs postprocessing. A chunk of its own, fetched only where WebGL draws
 // (ui/lazyScene.js, before the Canvas mounts): under WebGPU the frame goes through render/nodePostFx.jsx.
-import React, { useEffect } from 'react';
-import { useGameStore } from '../store/useGameStore.tsx';
+import React from 'react';
 import type { Mesh } from 'three';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
@@ -30,8 +29,6 @@ import { Bloom, GodRays, PostTierDriver, ComposerPixelRatioSync } from './postFx
 // about 31% at its high one, for contact shading the mesher's vertex AO already gives every block corner (DECISIONS
 // 2026-10-28 item 29).
 export const PostFX = React.memo(function PostFX({ sunMesh, withGodRays }: { sunMesh: Mesh | null; withGodRays: boolean }) {
-  // WebGL builds what it meets as it draws it: there is nothing to wait for (render/nodePostFx.tsx warm).
-  useEffect(() => { useGameStore.setState({ worldDrawn: true }); }, []);
   return (
     <EffectComposer multisampling={0}>
       {/* The first-person hands, drawn over the world before any effect, so they take the grade, SMAA, tone mapping
