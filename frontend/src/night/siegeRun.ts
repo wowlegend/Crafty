@@ -31,7 +31,7 @@ import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFla
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
-import { act, leadsWorld, net, onAct } from '../net/role.ts';
+import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
@@ -424,8 +424,9 @@ export function startSiegeDirector() {
     on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),
     // The siege is the leader's, and so is its word on where a light burns: a friend who fell is still seen where they lay.
     onAct('night.risen', (at) => {
-      if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) return;
-      if (litLights(store.getState()).some((l) => Math.hypot(l.x - at.x, l.z - at.z) < SHRINE_RISE_M + 2)) director.rout(at.x, at.z);
+      const { x, z } = at ?? {};
+      if (!isNumber(x) || !isNumber(z)) return;
+      if (litLights(store.getState()).some((l) => Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2)) director.rout(x, z);
     }),
   ];
   const timer = setInterval(() => {
