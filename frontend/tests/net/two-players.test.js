@@ -479,7 +479,7 @@ describe('the world is one', () => {
     ['and while the host looks at another tab (P8-11)', (title, fn) => known(title, /not lit/, fn), () => w.host.hide()],
   ]) test(title, async () => {
     const { host, friend } = w;
-    const { unlitShrineNear } = await friend.page.load('/src/input/talk.js');
+    const { unlitShrineNear } = await friend.page.load('/src/input/talk.ts');
     let shrine = null;
     for (let r = 60; r < 400 && !shrine; r += 4) for (let a = 0; a < 6.28 && !shrine; a += 4 / r) shrine = unlitShrineNear(Math.cos(a) * r, Math.sin(a) * r);
     friend.go({ x: shrine.x, z: shrine.z + 1 });
