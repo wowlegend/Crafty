@@ -20,7 +20,7 @@ export const SEA_NEAR = 900;
 export const SEA_FAR = 1100;
 export const LAIR_CLEAR = SEA_R + SHORE_WANDER + SHORE_EDGE + LAIR_CALM_INNER;
 /** The cove's beach in the sea's frame: +z is home. */
-const COVE_Z = 445;
+export const COVE_Z = 445;
 
 const RINGS = [SEA_NEAR, 940, 980, 1020, 1060, SEA_FAR];
 const BEARINGS = 48;
