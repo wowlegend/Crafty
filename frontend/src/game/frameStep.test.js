@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MAX_FRAME_STEP_SEC, frameStep, takeTick } from './frameStep.js';
 import { realDelta, worldDelta, tickWorldClock } from './worldClock.js';
-import { ENEMY_PROJECTILE_FRAME_CAP_SEC } from './enemyProjectiles.js';
+import { ENEMY_PROJECTILE_FRAME_CAP_SEC } from './enemyProjectiles.ts';
 import { makeHurl, stepHurlChunked } from './hurl.js';
 import { useGameStore } from '../store/useGameStore';
 

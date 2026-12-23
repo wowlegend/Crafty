@@ -7,6 +7,10 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 
 - **Source:** 1,703 fighting and walking recordings of Adobe's Mixamo, on one skeleton. Better than the generated motion and the free
   packs tried beside them: whole weapon sets, real weight, clean feet. NOTICE says where they come from.
+- **Beasts:** nobody shares recordings of a fighting dog that a public repo may hold, so ours are made by a controller that learned a real
+  dog (`scripts/art/motion/dog.py`: AI4AnimationPy, non-commercial, listed in `scripts/lab/NONCOMMERCIAL.md`), driven to walk, trot, gallop,
+  crouch, spring and rear. `beast.py` lays that on the Duskhound, the boar, the ox and the storm hounds. What a dog never did for it (a tusk
+  thrown up, a howl's muzzle, a death) is keyed over its motion. The two that are ridden gallop level: a free neck fills the rider's view.
 - **How a move is made:** `frontend/scripts/art/motion`. A move is a line in `moves/<body>.py`: which recording, and which of its
   frames falls at which millisecond. The recording's limbs are laid on our own skeleton by where the hands and soles go, so a short
   or a stooped body strikes the same place. `make.py` packs a body's whole set: about 2 KB a second, fetched with its model.

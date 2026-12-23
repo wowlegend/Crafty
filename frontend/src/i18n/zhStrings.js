@@ -34,7 +34,7 @@ export const ZH_STRINGS = {
   'notice.xp': '+{n} 经验',
   'notice.coins': '+{n} 金币',
   'notice.itemCount': '+{n} {item}',
-  'notice.mobDropped': '怪物掉落：{items}',
+  'notice.mobDropped': '掉落：{items}',
   'notice.chestDropped': '宝箱掉落：{items}',
   'notice.looted': '拾取：{items}',
   'notice.lootedMany': '拾取：{n} 件物品',
