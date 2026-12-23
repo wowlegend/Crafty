@@ -86,7 +86,7 @@ async function staleWhileRevalidate(request, waitUntil) {
 
 self.addEventListener('install', (event) => event.waitUntil(install()));
 self.addEventListener('activate', (event) => event.waitUntil(activate()));
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', (/** @type {any} */ event) => {
   const { request } = event;
   const waitUntil = (p) => event.waitUntil(p);
   if (request.method !== 'GET' || request.headers.has('range')) return;

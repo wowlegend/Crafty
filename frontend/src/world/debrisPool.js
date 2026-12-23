@@ -36,7 +36,8 @@ export function createDebrisPool(world, rapier, rand = Math.random) {
     after[o + 3] = r.x; after[o + 4] = r.y; after[o + 5] = r.z; after[o + 6] = r.w;
   };
   const drop = (i) => {
-    world.removeRigidBody(bodies[i]); // its collider goes with it
+    // Its collider goes with it. Where <Physics> unmounted first, the world and the body are gone already.
+    if (world.getRigidBody(bodies[i].handle)) world.removeRigidBody(bodies[i]);
     bodies[i] = null;
     live -= 1;
   };
