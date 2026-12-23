@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { getClimateSeed } from '../world/climate.js';
 import { landmarksInSight } from '../world/landmarkField.js';
-import { nearestLandmark } from '../world/shrines.js';
+import { nearestShrine } from '../world/shrines.js';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion } from '../world/landmarkDesigns.js';
 import { loadPlace } from './placeModels.js';
 import { modelCollider, inStone } from '../world/structureColliders.js';
@@ -128,7 +128,7 @@ export default function LandmarkModels() {
     let stars = 0;
     // The next shrine still dark is what the player is led to: it stands on the skyline however far, its light awake by day.
     const lit = litShrines || [];
-    const next = nearestLandmark(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
+    const next = nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;

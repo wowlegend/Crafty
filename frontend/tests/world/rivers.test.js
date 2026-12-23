@@ -4,7 +4,7 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farField.ts';
-import { oceanVisibleNear, waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
+import { waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
 import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.js';
 
 // RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 6.4 km
@@ -164,17 +164,21 @@ describe('a river is seen where its voxels are not read', () => {
     expect(drawnAtZero / total, 'CONTROL: the vertices drawn by the river\'s own width alone').toBeLessThan(0.6);
   });
 
-  it('the ocean plane shows near a river whose water its ring of samples steps over', () => {
+  it('the ocean plane shows from every side of a river it can reach', () => {
     const sample = (x, z) => surfaceBlockAt(x, z).surfaceY;
-    let missed = 0, shown = 0;
-    for (const [x, z] of centres(800)) {
-      const cx = x + 60, cz = z;
-      if (oceanVisibleNear(cx, cz, sample)) continue;
-      missed++;
-      if (waterVisibleNear(cx, cz, sample, riverWaterWithin, OCEAN_SAMPLE_RADIUS)) shown++;
+    let n = 0;
+    const dry = [];
+    for (const [x, z] of centres(200)) {
+      for (const d of [60, 75, 88]) {
+        for (const a of [0.3, 1.9, 4.4]) {
+          const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
+          n++;
+          if (!waterVisibleNear(cx, cz, sample, riverWaterWithin, OCEAN_SAMPLE_RADIUS)) dry.push([cx, cz]);
+        }
+      }
     }
-    expect(missed, 'SETUP: points 60 m from a river that the ring alone misses').toBeGreaterThan(15);
-    expect(shown / missed).toBeGreaterThan(0.95);
+    expect(n, 'SETUP: river centres found').toBeGreaterThan(900);
+    expect(dry, `of ${n} spots 60 to 88 m from a river`).toEqual([]);
   });
 
   it('a gully too weak to hold water is not drawn as water', () => {

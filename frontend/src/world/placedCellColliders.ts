@@ -32,7 +32,7 @@
 // object when it hits); a frame with no unindexed collider allocates nothing here.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.ts';
-import type { Point } from '../types/place.ts';
+import type { Point, Triple } from '../types/place.ts';
 
 /** The ground index (world/groundIndex.js), told of each cuboid as it is made and removed, so a mob's floor and the
  *  collider under it never part. */
@@ -103,6 +103,14 @@ export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RA
     dropChunk(cx: number, cz: number) {
       chunks.delete(`${cx}_${cz}`);
       for (let i = cells.length - 1; i >= 0; i--) if (cells[i].cx === cx && cells[i].cz === cz) drop(i);
+    },
+    /**
+     * A mission's shut door fills these cells ([x, y, z]) of the ground index until the call it answers with is made. Its own
+     * collider stops the player (missions/ShutDoor.tsx), so none is made here.
+     */
+    shut(filled: readonly Triple[]) {
+      for (const [x, y, z] of filled) ground?.addCell(x, y, z);
+      return () => { for (const [x, y, z] of filled) ground?.removeCell(x, y, z); };
     },
     /** The terrain was wiped (a world load) or unmounted. */
     clear() {

@@ -9,7 +9,7 @@ import { hasPower } from './powers.ts';
 import { travelPose } from './travel.ts';
 import { lookoutWord, reachesKite, takeKite } from './lookout.ts';
 
-const Lookout = lazy(() => import('./Lookout.tsx'));
+const Lookout = lazy(() => import('./LookoutView.tsx'));
 const EYE_M = 1.57; // the eye over the feet
 const GONE_MS = 1500;
 const LOOK_MS = 100;

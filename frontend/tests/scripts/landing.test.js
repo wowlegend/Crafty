@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { broke, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
+import { sameNames } from '../../scripts/dev/same-names.mjs';
+import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
 const row = (id, state, note) => JSON.stringify({ id, state, note });
 const file = (...rows) => `${rows.join('\n')}\n`;
@@ -113,5 +114,18 @@ describe('the guard', () => {
     const activity = [{ before: 'c', after: 'd' }, { before: 'b', after: 'c' }, { before: 'a', after: 'b' }];
     expect(landings(activity, 'b', 'd')).toEqual([{ before: 'b', after: 'c' }, { before: 'c', after: 'd' }]);
     expect(landings(activity, 'z', 'd')).toBe(null);
+  });
+});
+
+describe('a suite that cannot build', () => {
+  it('finds the first landing after which the game no longer builds', () => {
+    const line = [1, 2, 3, 4, 5].map((n) => ({ before: `c${n - 1}`, after: `c${n}`, pr: n }));
+    for (const bad of [1, 3, 5]) expect(firstBad(line, (sha) => Number(sha.slice(1)) < bad).pr).toBe(bad);
+  });
+
+  it('refuses two files that one name could mean on a disk that ignores capitals', () => {
+    expect(sameNames(['src/sea/FarIsles.tsx', 'src/sea/farIsles.ts', 'src/sea/ship.ts'])).toEqual([['src/sea/FarIsles.tsx', 'src/sea/farIsles.ts']]);
+    expect(sameNames(['src/a/voices.js', 'src/a/voices.ts'])).toHaveLength(1);
+    expect(sameNames(['src/a/ring.ts', 'src/a/ring.test.ts', 'src/b/Ring.tsx', 'src/theme/ring.css'])).toEqual([]);
   });
 });

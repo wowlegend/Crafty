@@ -6,7 +6,7 @@ import { net } from '../net/role.ts';
 
 // Flat ground at y 40, a player on it, and one monster (id 7) standing by.
 const mob = { id: 7, health: 100 } as Mob;
-const world: HazardWorld = { feet: { x: 0, y: 40, z: 0 }, now: 1000, wall: 1000, mob: (id) => (id === 7 ? mob : null), floorAt: () => 40, blocked: null };
+const world: HazardWorld = { feet: { x: 0, y: 40, z: 0 }, now: 1000, mob: (id) => (id === 7 ? mob : null), floorAt: () => 40, blocked: null };
 let hurts: [kind: string, damage: number, key: string][] = [], told: string[] = [];
 const sink: HazardSink = {
   hurt: (h) => hurts.push([h.kind, h.damage, hazardKey(h)]),

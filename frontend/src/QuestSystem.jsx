@@ -8,6 +8,7 @@ import { GameMethods } from './GameMethods';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { isCaptureMode } from './devtest/captureMode';
 import { isWorldFrozenNow } from './game/worldClock.js';
+import { useActiveInput } from './input/useActiveInput';
 import { tIn } from './i18n/i18n.js';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';
 import { rewardParts } from './game/rewardNotice.js';
@@ -15,8 +16,9 @@ import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
 import { FIRST_CHEST } from './world/hubLayout.js';
 import { outpostDistance } from './world/homeAnchor.js';
-import { nearestLandmark } from './world/shrines.js';
+import { nearestLandmark, nearestShrine } from './world/shrines.js';
 import { loreFor, themedDescription } from './game/questLore.js';
+import { leadsWorld } from './net/role.js';
 import { getItemRarity } from './data/items.js';
 import { tierLootChance } from './game/lootTier.js';
 import { questRewards } from './game/questRewards.js';
@@ -206,7 +208,7 @@ export const useQuestSystem = () => {
     });
 
     const [completedQuestIds, setCompletedQuestIds] = useState(() => new Set(_arrOr(useGameStore.getState().questState?.completedQuestIds, [])));
-    const [stats, setStats] = useState(() => _objOr(useGameStore.getState().questState?.stats, freshQuestState().stats));
+    const [stats, setStats] = useState(() => _statsOr(useGameStore.getState().questState?.stats ?? freshQuestState().stats));
     // The LIVE mirror of `stats`. applyStats reads and writes it, so a batch of kills accumulates
     // correctly without any state updater doing work a re-render would have to repeat.
     const statsRef = useRef(stats);
@@ -220,9 +222,17 @@ export const useQuestSystem = () => {
     const shown = useRef([]); // the same list, read by the next notice before React has drawn this one
     const leaving = useRef(new Map()); // id -> the timer that takes it down
     const notifId = useRef(0);
-    // R1: synchronous in-tick mirrors of the claim-relevant state (assigned in the render body below).
+    // The live quests and claims, as statsRef is the live stats: written before the state, and read by whatever changes them.
+    // Quests finish in pairs, and a kill can land between React's commit and the claim it makes; a change worked out from
+    // the last render would undo the other.
     const questsRef = useRef(quests);
     const completedRef = useRef(completedQuestIds);
+    const commitQuests = useCallback((next, claimed = completedRef.current) => {
+        questsRef.current = next;
+        completedRef.current = claimed;
+        setQuests(next);
+        setCompletedQuestIds(claimed);
+    }, []);
 
     // S2a — MIRROR (hook -> store, one-way): keep a JSON-safe snapshot of the
     // persistable state in the store so buildSaveData can serialize it. Sets are
@@ -249,8 +259,7 @@ export const useQuestSystem = () => {
     useEffect(() => {
         if (!didMountQuest.current) { didMountQuest.current = true; return; }
         const qs = useGameStore.getState().questState || freshQuestState();
-        if (Array.isArray(qs.quests)) setQuests(fillFeed(qs.quests.map(withCurrentAsk), qs.completedQuestIds));
-        setCompletedQuestIds(new Set(_arrOr(qs.completedQuestIds, [])));
+        commitQuests(Array.isArray(qs.quests) ? fillFeed(qs.quests.map(withCurrentAsk), qs.completedQuestIds) : questsRef.current, new Set(_arrOr(qs.completedQuestIds, [])));
         if (_objOr(qs.stats, null)) {
             const restoredStats = _statsOr(qs.stats);
             statsRef.current = restoredStats; // or a load would keep counting from the pre-load totals
@@ -260,17 +269,21 @@ export const useQuestSystem = () => {
         unlockedRef.current = restored; // the ref is the live read — a restore that skipped it would
         // re-fire every already-earned achievement's toast on the first kill after loading a save.
         setUnlockedAchievements(restored);
-    }, [worldLoadedAt]);
+    }, [worldLoadedAt, commitQuests]);
 
     // The one notification channel (ui/notifications.js): a dictionary key or a plain string; a key is dropped when the
     // same one showed inside one toast's life.
     const recentNotifications = useRef(new Map());
-    const waiting = useRef([]); // what a new player's first fight held back
+    // What waits its turn. The stack is drawn in play alone (HUD.jsx), so a notice raised before play's first moment, at the
+    // title or over the waking world, waits for it: it lived its four seconds unseen, and what a load owes is said once. So does
+    // what a new player's first fight holds back.
+    const waiting = useRef([]);
+    const begun = useRef(false);
     const addNotification = useCallback((message, type = 'info', opts = {}) => {
         const n = toNotification(message, type, opts);
-        const { coach } = useGameStore.getState();
+        const { coach, atTitle, gameStarted } = useGameStore.getState();
         if (hushed(n, coach)) return;
-        if (waits(n, coach)) { waiting.current.push([message, type, opts]); return; }
+        if (waits(n, coach) || (!begun.current && (atTitle || gameStarted))) { waiting.current.push([message, type, opts]); return; }
         const now = Date.now();
         if (!admits(recentNotifications.current, n.dedupe, now)) return;
         if (n.dedupe != null) recentNotifications.current.set(n.dedupe, now);
@@ -285,12 +298,18 @@ export const useQuestSystem = () => {
             show(shown.current.filter((x) => x.id !== id));
         }, lifeOf(n)));
     }, []);
+    const active = useActiveInput();
+    const inPlay = useGameStore((s) => s.isSpawnChunkLoaded) && active;
     const coached = useGameStore((s) => !!s.coach || s.showCrates);
     useEffect(() => {
-        if (coached) return undefined;
-        const id = setInterval(() => { const next = waiting.current.shift(); if (next) addNotification(...next); else clearInterval(id); }, WAIT_MS);
+        if (inPlay) begun.current = true;
+        if (!begun.current || coached) return undefined;
+        // One after another: together they would share the one four seconds.
+        const next = () => { const said = waiting.current.shift(); if (said) addNotification(...said); return !!said; };
+        if (!next()) return undefined;
+        const id = setInterval(() => { if (!next()) clearInterval(id); }, WAIT_MS);
         return () => clearInterval(id);
-    }, [coached, addNotification]);
+    }, [inPlay, coached, addNotification]);
 
     // Check and unlock achievements.
     //
@@ -319,7 +338,7 @@ export const useQuestSystem = () => {
 
     // Update quest progress
     const updateQuestProgress = useCallback((type, amount = 1, extra = {}) => {
-        setQuests(prev => prev.map(quest => {
+        commitQuests(questsRef.current.map(quest => {
             if (quest.completed || quest.claimed) return quest;
 
             // B6a/B6b: the ONE matcher lives in the pure, unit-tested game/questMatch.js. The inline version
@@ -338,13 +357,14 @@ export const useQuestSystem = () => {
 
             return { ...quest, progress: newProgress, completed: nowComplete };
         }));
-    }, [addNotification]);
+    }, [addNotification, commitQuests]);
 
-    // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of the nearest landmark, and the world records it
+    // S8c: the Pilgrimage quest. A shrine is reached within ~10 blocks of it, and the world records it
     // (the store's reachedShrines, saved with the world, keyed by chunk); the HUD ObjectiveTracker turns from "reach the
     // frontier shrine" to "shatter the Blight Heart" once one is. The quest is CREDITED FROM THAT RECORD, every poll,
     // whenever it is in the feed: a shrine reached before Pilgrimage is offered counts when it is, so a reach made while the
-    // quest was not active is never lost, and a saved record cannot make that loss permanent.
+    // quest was not active is never lost, and a saved record cannot make that loss permanent. In a friend's world the record
+    // is theirs, so a shrine counts there when this player stands at it.
     // Capture-suppressed; ~3s poll with transient store reads -> Game-Loop-Isolation. Gives the outward journey a
     // concrete GOAL (replaces the dead Travel-500 explorer quest, which had no driver).
     useEffect(() => {
@@ -355,24 +375,15 @@ export const useQuestSystem = () => {
             const store = useGameStore.getState();
             const playerPos = store.playerPosition;
             if (!playerPos) return;
-            const s = nearestLandmark(playerPos.x, playerPos.z);
-            if (s && Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) <= 10) store.reachShrine(`${s.cx}_${s.cz}`);
-            const reached = useGameStore.getState().reachedShrines.length;
+            const s = nearestShrine(playerPos.x, playerPos.z, 1);
+            const there = !!s && Math.hypot(playerPos.x - s.worldX, playerPos.z - s.worldZ) <= 10;
+            if (there) store.reachShrine(`${s.cx}_${s.cz}`);
+            const reached = leadsWorld() ? useGameStore.getState().reachedShrines.length : Number(there);
             const q = questsRef.current.find((x) => x.type === 'reach_shrine' && !x.completed && !x.claimed);
             if (q && Math.min(reached, q.target) > q.progress) updateQuestProgress('reach_shrine', Math.min(reached, q.target) - q.progress);
         }, 3000);
         return () => clearInterval(interval);
     }, [updateQuestProgress]);
-
-    // R1 — LIVE MIRRORS of the claim-relevant state ("latest ref" pattern).
-    // React state is asynchronous and batched. Quests claim themselves on completion (below), and they routinely
-    // complete in pairs (one zombie kill can finish both `hunter` and `zombie_slayer`), so two claims land in one
-    // tick. Reading `completedQuestIds` from a render closure, or capturing the claimed quest from inside a setState
-    // updater, would let the 2nd claim in a tick grant NO reward and ERASE the 1st quest from the save. These refs are
-    // the synchronous truth WITHIN a tick; state stays the render truth. Locked by quest-multiclaim-gates and
-    // quest-autoclaim-gates.
-    questsRef.current = quests;
-    completedRef.current = completedQuestIds;
 
     // Claim quest reward and add the next quest.
     const claimQuest = useCallback((questId) => {
@@ -386,22 +397,18 @@ export const useQuestSystem = () => {
         // dispatch of the same id provably unable to double-pay.
         if (!next.claimed) return;
 
-        // Commit to the refs IMMEDIATELY so a SECOND claim in this same tick sees this one.
-        questsRef.current = next.quests;
-        completedRef.current = next.completedQuestIds;
-        setQuests(next.quests);
-        setCompletedQuestIds(next.completedQuestIds);
+        commitQuests(next.quests, next.completedQuestIds);
 
         // B4: grant the FULL reward bundle (xp + coins + optional item). Paid from the PURE reduction's
         // `claimed`, so batching can never swallow it.
         const r = questRewards(next.claimed);
         const store = useGameStore.getState();
-        if (r.xp > 0 && GameMethods.grantXP) GameMethods.grantXP(r.xp, 'Quest Reward');
+        if (r.xp > 0) store.grantXP(r.xp, 'Quest Reward');
         if (r.coins > 0 && store.addCoins) store.addCoins(r.coins);
         if (r.item && store.addToInventory) store.addToInventory(r.item.item, r.item.count);
         const parts = rewardParts(r.xp, r.coins, r.item ? [r.item] : []);
         if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
-    }, [addNotification]);
+    }, [addNotification, commitQuests]);
 
     // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button
     // any more. claimQuest reduces from the live refs and reduceClaim is still the only payer, so two quests completing
@@ -648,7 +655,7 @@ export const useTreasureChests = () => {
         // which enforces its own 5-cap.
     }, []);
 
-    // S8c-bis: a guaranteed reward chest at each frontier shrine -- the deferred S8 destination payoff.
+    // S8c-bis: a guaranteed reward chest at each landmark, shrine or arch -- the deferred S8 destination payoff.
     // Lives HERE (the hook that owns setChests) so no cross-hook bridge is needed. Deterministic +
     // once-per-shrine + capture-guarded (shrines can sit near origin, so the guard keeps chests out of the deterministic
     // baselines). ONCE PER SHRINE, PER WORLD: opening its chest records the shrine as rewarded in the store (saved with the

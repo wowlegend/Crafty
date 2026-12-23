@@ -23,7 +23,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
 import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { tickWorldClock } from '../../src/game/worldClock.js';
-import { nearestLandmark } from '../../src/world/shrines.js';
+import { nearestShrine } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { BOSS_BASE_LEVEL, bossTierStats } from '../../src/game/bossTier.js';
 import { ecs, mobsQuery } from '../../src/ecs/world.js';
@@ -59,7 +59,7 @@ afterEach(() => {
 describe.each(HOLDS)('held by $name', ({ hold, release }) => {
   describe('the quest chests and the shrine quest', () => {
     // The nearest shrine to the origin, read from the live landmark hash rather than retyped.
-    const shrine = nearestLandmark(0, 0);
+    const shrine = nearestShrine(0, 0);
     beforeEach(() => useGameStore.setState({ getMobGroundLevel: () => 64, reachedShrines: [] }));
 
     it('the periodic chest spawner adds none while held, and adds again on release', async () => {
@@ -187,7 +187,7 @@ describe.each([
       for (const until = wall + ms; wall < until;) {
         wall += 100;
         tickWorldClock(wall);
-        loop({ clock: { getElapsedTime: () => wall / 1000 } }, 0.1);
+        loop({ clock: { elapsedTime: wall / 1000 } }, 0.1);
       }
     };
     requestZone({ kind: 'burning', pos: { x: 0, y: 64, z: 0 } });

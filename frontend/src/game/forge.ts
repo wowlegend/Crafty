@@ -1,6 +1,6 @@
 /**
  * forge.ts — Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63): what she can make for a player
- * state, each offer with its price in mined blocks and coins, and the purchase. Pure: no store, React or THREE.
+ * state, each offer with its price in mined blocks and coins, and the purchase. No store, React or THREE.
  *
  * An offer's id names the tier it sells, so a relic tier bought or outgrown, and a blade or a piece of armour the
  * player owns, worn, in a bag or in a chest, is no longer listed and cannot be bought again. A reforge takes its blade from
@@ -10,6 +10,7 @@
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, relicByName, relicTier } from './relics.ts';
+import { inSession } from '../net/role.ts';
 
 type Counts = Record<string, number>;
 type Bag = 'blocks' | 'tools' | 'magic';
@@ -110,10 +111,10 @@ const count = (v: unknown) => {
 const heldIn = (state: Buyer | null | undefined, bag: Bag, key: string) => count(state?.inventory?.[bag]?.[key]);
 const holds = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: string) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
 const holdsBlade = (state: Buyer | null | undefined, blade: string) => holds(state, 'weapon', blade);
-// A chest is the player's own store (single player: every chest in the world is theirs), so an item kept there is owned.
+// A chest is the player's own store, so an item kept there is owned; with friends in the world it may be anyone's.
 const stores = (state: Buyer | null | undefined, item: string) => {
   const chests = state?.chests;
-  if (!chests || typeof chests.values !== 'function') return false;
+  if (!chests || typeof chests.values !== 'function' || inSession()) return false;
   for (const c of chests.values()) if (count(c?.inventory?.[item]) > 0) return true;
   return false;
 };
@@ -180,10 +181,9 @@ export function canAfford(state: Buyer, offer: Offer | null | undefined) {
   return !!offer && shortfall(state, offer).length === 0;
 }
 
-// The equipItem rule for a displaced item: back into the bag that already keys it, else the blocks bag.
+// The equipItem rule for a displaced item: into the bag the Gear panel and a chest show.
 function stow(inventory: Partial<Record<Bag, Counts>>, item: string) {
-  const bag = BAGS.find((b) => inventory[b] && Object.hasOwn(inventory[b], item)) || 'blocks';
-  inventory[bag] = { ...inventory[bag], [item]: count(inventory[bag]?.[item]) + 1 };
+  inventory.blocks = { ...inventory.blocks, [item]: count(inventory.blocks?.[item]) + 1 };
 }
 
 /**

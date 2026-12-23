@@ -13,11 +13,12 @@ import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { FAR_WATER_SINK } from '../../src/world/farField.ts';
 import { buildNodeMesh } from './_nodeBuild.js';
 
-/** THE WATER'S SHADERS BUILD, on both of three's backends and for the temporal chain's four targets: a material three cannot
- *  build is drawn as nothing, with one console line. No GPU, so how it looks is for the eyes. */
-const target = () => {
-  const t = new W.RenderTarget(8, 8, { count: 4 });
-  ['output', 'diffuseColor', 'normal', 'velocity'].forEach((name, i) => { t.textures[i].name = name; });
+/** THE WATER'S SHADERS BUILD, on both of three's backends and for the temporal chain's targets, four with the ambient light and
+ *  two without it: a material three cannot build is drawn as nothing, with one console line. No GPU, so how it looks is for the eyes. */
+const TARGETS = [['output', 'diffuseColor', 'normal', 'velocity'], ['output', 'velocity']];
+const target = (names) => {
+  const t = new W.RenderTarget(8, 8, { count: names.length });
+  names.forEach((name, i) => { t.textures[i].name = name; });
   return t;
 };
 
@@ -32,15 +33,14 @@ describe('the water\'s materials build', () => {
     splashes: () => createSplash().mesh.material,
   };
   for (const [name, build] of Object.entries(make)) {
-    it.each([['GLSL', W.GLSLNodeBuilder], ['WGSL', W.WGSLNodeBuilder]])(`${name}: %s`, async (_, Builder) => {
+    it.each([['GLSL', W.GLSLNodeBuilder, null], ['WGSL, four targets', W.WGSLNodeBuilder, TARGETS[0]], ['WGSL, two', W.WGSLNodeBuilder, TARGETS[1]]])(`${name}: %s`, async (_, Builder, names) => {
       const mesh = new W.Mesh(new W.PlaneGeometry(2, 2), build());
       const scene = new W.Scene();
       scene.add(mesh);
-      const four = Builder === W.WGSLNodeBuilder;
-      const made = await buildNodeMesh(Builder, mesh, scene, undefined, four ? { target: target(), mrt: transparentTargets() } : {});
+      const made = await buildNodeMesh(Builder, mesh, scene, undefined, names ? { target: target(names), mrt: transparentTargets() } : {});
       expect(made.logged, made.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
       expect(made.fragment.length).toBeGreaterThan(200);
-      if (four) expect(made.fragment, 'the temporal chain\'s other targets are not written').toMatch(/@location\( 3 \)/);
+      if (names) expect(made.fragment, 'the temporal chain\'s other targets are not written').toContain(`@location( ${names.length - 1} )`);
     });
   }
 });

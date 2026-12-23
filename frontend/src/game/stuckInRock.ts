@@ -10,8 +10,8 @@
 // under 1483 of 6400 columns within 40 m of the spawn). The void line handles a fall out of the world; this handles a
 // body in the rock.
 //
-// The centre's cell (and, when it is clear, the cell over the lowest point) is read from the trimeshes (formFit.js
-// cellSolid: more faces looking up than down lie over the cell's middle inside the ground) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
+// The centre (and, when it is clear, the lowest point) is read from the trimeshes (formFit.ts pointSolid: more faces
+// looking up than down lie over a point inside the ground) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
 // STUCK_CONFIRM_SEC has been solid: a reading is of the colliders, which change between steps as chunks land and re-mesh,
 // and a body truly in the rock is still in it three readings on. The spot is the load fit's search (formFit.js
 // fitLoadedSpot, for the body's own shape): the nearest spot within a few decimetres whose cell is not solid and where the
@@ -24,7 +24,7 @@
 // runs only when the body is moved.
 import type * as Rapier from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
-import { cellSolid, fitLoadedSpot } from './formFit.ts';
+import { pointSolid, fitLoadedSpot } from './formFit.ts';
 
 /** Rapier's module, as useRapier() hands it over. */
 type RapierApi = typeof Rapier;
@@ -84,9 +84,8 @@ export function stuckInRock(watch: StuckWatch, world: Rapier.World, rapier: Rapi
   watch.sinceRead = 0;
   const at = body.translation();
   const c = body.collider(0);
-  const cx = Math.floor(at.x), cz = Math.floor(at.z);
   const lowest = at.y - c.halfHeight() - c.radius() + LOWEST_READ_UP;
-  if (!cellSolid(world, rapier, cx, Math.floor(at.y), cz) && !cellSolid(world, rapier, cx, Math.floor(lowest), cz)
+  if (!pointSolid(world, rapier, at.x, at.y, at.z) && !pointSolid(world, rapier, at.x, lowest, at.z)
     && !reachesIntoRock(world, rapier, body, c, at)) {
     watch.solidFor = -1;
     return null;
