@@ -374,4 +374,17 @@ describe('a lost WebGPU device comes back without a press', () => {
     expect(await onDeviceLost({ gl, raf, doc: doc(), now: () => 9e6, getState, reopen: async () => false })).toBe(false);
     expect(getState()).toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
   });
+
+  it('offers the panel when the new device goes before the world is drawn again', async () => {
+    const { gl } = drawing();
+    let opened;
+    const settling = new Promise((r) => { opened = r; });
+    // It opens and never draws: the first loss is still waiting for frames when the second comes.
+    void onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6, getState, reopen: async () => { opened(); return true; } });
+    await settling;
+    await Promise.resolve();
+    expect(getState().graphicsReturning).toBe(true);
+    expect(await onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6 + 900, getState, reopen: vi.fn() })).toBe(false);
+    expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ isWebGLContextLost: true, graphicsReturning: false });
+  });
 });
