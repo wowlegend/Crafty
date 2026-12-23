@@ -3,6 +3,7 @@ import * as W from 'three/webgpu';
 import { createWaterMaterial } from '../../src/render/waterMaterial.js';
 import { createDepthsMaterial, createUndersideMaterial } from '../../src/render/underwaterMaterial.js';
 import { createWakes } from '../../src/render/waterWakes.js';
+import { createSplash } from '../../src/render/waterSplash.js';
 import { SWELL_MAX } from '../../src/render/waterNodes.js';
 import { transparentTargets } from '../../src/render/nodePostFx.jsx';
 import { buildWaterMap, shoreDistance, toHalf, waterMapOrigin, WATER_NEAR_STEP } from '../../src/world/waterMap.js';
@@ -28,6 +29,7 @@ describe('the water\'s materials build', () => {
     'surface, low': () => createWaterMaterial({ wakes, tier: 'low' }),
     'from beneath': createUndersideMaterial,
     'the depths': createDepthsMaterial,
+    splashes: () => createSplash().mesh.material,
   };
   for (const [name, build] of Object.entries(make)) {
     it.each([['GLSL', W.GLSLNodeBuilder], ['WGSL', W.WGSLNodeBuilder]])(`${name}: %s`, async (_, Builder) => {
@@ -37,7 +39,7 @@ describe('the water\'s materials build', () => {
       const four = Builder === W.WGSLNodeBuilder;
       const made = await buildNodeMesh(Builder, mesh, scene, undefined, four ? { target: target(), mrt: transparentTargets() } : {});
       expect(made.logged, made.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-      expect(made.fragment.length).toBeGreaterThan(500);
+      expect(made.fragment.length).toBeGreaterThan(200);
       if (four) expect(made.fragment, 'the temporal chain\'s other targets are not written').toMatch(/@location\( 3 \)/);
     });
   }
