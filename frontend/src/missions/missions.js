@@ -20,7 +20,7 @@ import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, setMissionRuns } from './live.js';
 import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
-import { MissionCard, MissionObjective, SeaMapButton } from './hud.jsx';
+import { MissionCard, MissionObjective, MissionOffer, SeaMapButton } from './hud.jsx';
 import { MissionScene } from './scene.jsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
@@ -95,6 +95,8 @@ export function makeMissions(deps) {
     const was = getState().missionHere;
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
+    const offer = missionRuns()[id]?.offer?.() ?? null;
+    if (offer !== (getState().missionOffer ?? null)) setState({ missionOffer: offer });
   };
   return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
 }
@@ -120,7 +122,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Offer: MissionOffer, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

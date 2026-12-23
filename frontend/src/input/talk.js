@@ -142,7 +142,7 @@ export function talkIsTaken(store) {
   const p = playerPoint(store.gameCamera?.position);
   if (!p) return true;
   const cold = !store.hearthLit || !(store.hearthFlame > 0);
-  return !!store.shipState || (cold && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE)
+  return !!store.shipState || !!store.missionOffer || (cold && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE)
     || !!nearestVillager(p.x, p.z) || !!unlitShrineNear(p.x, p.z, store.litShrines);
 }
 

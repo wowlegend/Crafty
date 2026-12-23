@@ -155,6 +155,8 @@ interface Filled {
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
+  /** The line of what Talk would do for the mission here, or null. */
+  missionOffer: string | null;
   missionCard: { id: string; at: number } | null;
   missionViews: any;
 
