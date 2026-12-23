@@ -4,18 +4,24 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Outlines } from './Outlines.jsx';
-import { OUTLINE, getToonGradient } from './characterStyle.js';
-import { GAUNTLET, installValueFloor } from './viewmodel.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { realMaterial } from './realMaterial.js';
+import { foldFar } from './characterInstance.js';
+import { getToonGradient } from './characterStyle.js';
+import { installValueFloor } from './viewmodel.js';
 import { WAND } from './heldItems.js';
 
-const INK_T = OUTLINE.prop.thickness;
 // How fast the fingers take a new grip, a second.
 const GRIP_RATE = 14;
 const GESTURES = ['cast', 'punch', 'reach'];
 
-/** A painted toon material with the hands' value floor. */
-const painted = () => installValueFloor(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() }));
+// A lit map keeps more of its own shape than a flat paint, so it needs less light held up in the dark.
+const REAL_FLOOR = 0.26;
+
+/** What a carved thing is drawn with: its own baked maps, or paint where the file has none; both never go black at night. */
+const surface = (mesh) => (mesh?.material?.normalMap
+  ? installValueFloor(realMaterial(mesh.material), REAL_FLOOR)
+  : installValueFloor(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() })));
 
 /** One hand's own bones and clips. `grips` loop, `gestures` are scrubbed by the attack's own clock. */
 export function makeHand(gltf) {
@@ -97,7 +103,7 @@ export function aimForearm(hand, elbow, weight) {
 /** A hand from its glTF. `core` is the ember stone's material (render/viewmodel.js), `onHand` gets the hand to step. */
 export const Hand = React.memo(({ gltf, core, onHand }) => {
   const hand = useMemo(() => makeHand(gltf), [gltf]);
-  const mat = useMemo(painted, []);
+  const mat = useMemo(() => surface(hand.meshes.find((m) => !/-glow$/.test(m.name))), [hand]);
   useEffect(() => () => mat.dispose(), [mat]);
   useEffect(() => { onHand(hand); return () => onHand(null); }, [hand, onHand]);
   return (
@@ -114,28 +120,24 @@ export const Hand = React.memo(({ gltf, core, onHand }) => {
             material={glow ? core : mat}
             frustumCulled={false}
             onUpdate={(o) => o.bind(m.skeleton, m.bindMatrix)}
-          >
-            {!/-(glow|face)$/.test(m.name) && <Outlines angle={0} thickness={INK_T} color={GAUNTLET.ink} toneMapped={false} />}
-          </skinnedMesh>
+          />
         );
       })}
     </group>
   );
 });
 
-/** Whatever the hand holds, as it was carved: one painted mesh, and a `*-glow` part drawn unlit over the bloom. */
+/** Whatever the hand holds, as it was carved: one mesh, and a `*-glow` part drawn unlit over the bloom. */
 export const Held = React.memo(({ gltf }) => {
   const parts = useMemo(() => {
     const out = [];
-    gltf.scene.traverse((o) => { if (o.isMesh) out.push({ name: o.name, geometry: o.geometry, glow: /-glow$/.test(o.name) }); });
+    gltf.scene.traverse((o) => { if (o.isMesh) out.push({ name: o.name, geometry: o.geometry, mesh: o, glow: /-glow$/.test(o.name) }); });
     return out;
   }, [gltf]);
-  const mats = useMemo(() => ({ paint: painted(), glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }) }), []);
+  const mats = useMemo(() => ({ paint: surface(parts.find((p) => !p.glow)?.mesh), glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }) }), [parts]);
   useEffect(() => () => { mats.paint.dispose(); mats.glow.dispose(); }, [mats]);
   return parts.map((p) => (
-    <mesh key={p.name} name={p.name} geometry={p.geometry} material={p.glow ? mats.glow : mats.paint} frustumCulled={false}>
-      {!p.glow && <Outlines angle={0} thickness={INK_T} color={GAUNTLET.ink} toneMapped={false} />}
-    </mesh>
+    <mesh key={p.name} name={p.name} geometry={p.geometry} material={p.glow ? mats.glow : mats.paint} frustumCulled={false} />
   ));
 });
 
@@ -150,7 +152,7 @@ const loads = new Map();
 /** The glTF at `url`, loaded once for the session. A failed load is not kept, so the next hand tries again. */
 export function loadHeldModel(url) {
   if (!loads.has(url)) {
-    loads.set(url, new GLTFLoader().loadAsync(url).catch((err) => { loads.delete(url); throw err; }));
+    loads.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(foldFar).catch((err) => { loads.delete(url); throw err; }));
   }
   return loads.get(url);
 }

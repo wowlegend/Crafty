@@ -14,6 +14,9 @@ import boarUrl from './models/mob-boar.glb?url';
 import duskhoundUrl from './models/mob-duskhound.glb?url';
 import huskUrl from './models/mob-husk.glb?url';
 import mossbruteUrl from './models/mob-mossbrute.glb?url';
+import siltwardenUrl from './models/mob-siltwarden.glb?url';
+import skitterlingUrl from './models/mob-skitterling.glb?url';
+import spiderUrl from './models/mob-spider.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
 
@@ -25,8 +28,11 @@ export const HUB_NPC_MODEL_URLS = Object.freeze({
 /** The model of each mob type (game/mobTypes.js MOB_TYPES) that has one. */
 export const MOB_MODEL_URLS = Object.freeze({
   skeleton: bonepickerUrl, zombie: huskUrl, emberhusk: emberhuskUrl, moss_brute: mossbruteUrl, duskhound: duskhoundUrl,
-  cow: oxUrl, pig: boarUrl,
+  cow: oxUrl, pig: boarUrl, spider: spiderUrl, skitterling: skitterlingUrl,
 });
+
+/** The Sunken Bell's guardian (missions/bell/warden.js), a brute by its rules; the mission loads it as you near the island. */
+export const WARDEN_MODEL_URL = siltwardenUrl;
 
 /** The settlers met in the wild, each one or the other for life by its id. */
 export const SETTLER_MODEL_URLS = Object.freeze([settlerAUrl, settlerBUrl]);
@@ -39,6 +45,7 @@ export const SETTLER_MODEL_URLS = Object.freeze([settlerAUrl, settlerBUrl]);
 export function characterModelUrl(entity) {
   if (!entity) return null;
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role] || null;
+  if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.bodySize) return null;
   if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
   return MOB_MODEL_URLS[entity.type] || null;

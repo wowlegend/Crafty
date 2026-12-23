@@ -35,3 +35,8 @@ def make():
     g.add(wrap(cone((0.003, -0.070, 0), (0.007, 0.068, 0), 0.0250, 0.0252), 0.0180, 0.0036), LEATHER, 'root', 0)
     g.add(torus((0.008, 0.078, 0), 0.0256, 0.0060), GOLD, 'root', 0.001).add(torus((0.002, -0.080, 0), 0.0252, 0.0060), GOLD, 'root', 0.001)
     return weapon('wand', [s, g])
+
+
+MATTER = {WOOD: 'bark', WOOD2: 'bark', HEART: 'bark', GOLD: 'metal', LEATHER: 'leather', '*': 'bark'}
+APART = True
+FINE = {'*': .35}

@@ -77,3 +77,8 @@ def make():
         p.add(curve([d * 0.012 + V(0, -0.096, 0), d * 0.0205 + V(0, -0.116, 0), d * 0.009 + V(0, -0.138, 0)], [0.0070, 0.0050, 0.0030], 5), GOLD, 'root', 0.003)
     crystal(b, (0, -0.094, 0), (0, -0.150, 0), 0.0150, [srgb(c) for c in (ICE, SKY, WHITE, DEEP)], seed=20, flat=1.0, shoulder=0.55)
     return weapon('sword-diamond', [b, v, g, h, p])
+
+
+MATTER = {ICE: 'smooth', SKY: 'smooth', DEEP: 'smooth', WHITE: 'smooth', GOLD: 'metal', GOLD2: 'metal', GRIP: 'leather', '*': 'smooth'}
+APART = True
+FINE = {'*': .35}

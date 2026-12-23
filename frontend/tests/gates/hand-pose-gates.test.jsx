@@ -249,7 +249,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
         await vi.waitFor(async () => { await r.step(1); if (!r.three().scene.getObjectByName(model)) throw new Error(`${model} has not loaded`); }, { timeout: 10000 });
         const mesh = r.three().scene.getObjectByName(model);
         expect(mesh, `${weapon} is not drawn as ${model}`).toBeTruthy();
-        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without the value floor`).toBe(HAND_VALUE_FLOOR);
+        expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without the value floor`).toBeGreaterThan(0.2);
         await r.unmount();
         r = null;
       }

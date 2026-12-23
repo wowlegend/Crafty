@@ -1,7 +1,7 @@
 // scene.jsx — what stands in the Sunken Bell beside its stone: the water, the bells and the stripes that say how high each
 // calls it, the bars, the gate, the chests, the drowned lights and the wall that shows what sleeps under the island. All of
 // it is drawn from the run (missions/bell/run.js) and the plan's numbers; nothing here decides anything.
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
@@ -12,6 +12,7 @@ import { Cube, Emissive } from '../../render/mascots/voxelKit.jsx';
 import { MobToonMaterial } from '../../render/MobToonMaterial';
 import { Outlines } from '../../render/Outlines.jsx';
 import { OUTLINE } from '../../render/characterStyle';
+import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
 import { RoomWater } from '../water.jsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
 import { siteYaw } from '../sites.js';
@@ -220,27 +221,10 @@ function Rings({ run }) {
   return <>{ring(toll, 0.9, '#FFE2A0', 0.5)}{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
 }
 
-const SHELL = [[0, 2.25, -0.15, 0.62], [0.72, 1.85, 0, 0.5], [-0.72, 1.85, 0, 0.5], [0.45, 1.3, -0.62, 0.52], [-0.45, 1.35, -0.62, 0.5], [0, 1.6, 0.62, 0.4], [0.8, 1.0, 0.3, 0.34], [-0.8, 1.0, 0.3, 0.34], [0, 2.75, 0, 0.36]];
-
-/** The Warden's crust, worn over the brute while it holds. */
-function WardenCrust() {
-  const group = useRef(null);
-  useFrame(() => {
-    if (!group.current) return;
-    let e = null;
-    for (const m of mobsQuery.entities) if (m.warden && m.health > 0 && !m.dyingUntil) e = m;
-    const on = !!e?.crusted;
-    group.current.visible = on;
-    if (!on) return;
-    group.current.position.copy(e.position);
-    group.current.position.y -= 0.5;
-    group.current.rotation.y = e.rotation || 0;
-  });
-  return <group ref={group} visible={false}>{SHELL.map(([x, y, z, s], i) => <Clump key={i} at={[x, y, z]} size={s} />)}</group>;
-}
-
 export function BellScene({ run }) {
   const site = run.site();
+  // The guardian's body, fetched before it rises.
+  useEffect(() => { loadCharacterModel(WARDEN_MODEL_URL); }, []);
   // The record re-renders the few things that open; the water and the bells move on the frame.
   const raw = useGameStore((s) => s.missions?.bell);
   const r = useMemo(() => sanitize(raw), [raw]);
@@ -282,7 +266,6 @@ export function BellScene({ run }) {
         <GlowLamp at={[5.3, 0, HALL_Z - 13.8]} />
       </group>
       <Rings run={run} />
-      <WardenCrust />
     </>
   );
 }

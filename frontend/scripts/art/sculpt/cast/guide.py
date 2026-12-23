@@ -366,3 +366,7 @@ def make():
 
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'wave', 1.6, greet), bake(r, 'work', 3.0, work, True)]
     return Character('hub-guide', r, sh, clips, scale=SCALE, lift=-0.5, extras={'walkMps': WALK_MPS})
+
+
+# What each colour is made of (matter.py).
+MATTER = {SKIN: 'skin', SKIN2: 'skin', RUDDY: 'skin', WHITE: 'hair', WHITE2: 'hair', WHITE3: 'hair', CLOAK: 'cloth', CLOAK2: 'cloth', TRIM: 'cloth', SLEEVE: 'cloth', TUNIC: 'leather', TUNIC2: 'leather', BELT: 'leather', BRASS: 'metal', TROUSER: 'cloth', BOOT: 'leather', BOOT2: 'leather', WOOD: 'bark', WOOD2: 'bark', STEEL: 'metal', RED: 'cloth', '*': 'smooth'}
