@@ -5,6 +5,8 @@
 // FRIENDS (.claude/rules/coop.md): a blow on a bell, a Toll and an opened chest are requests the world's leader answers
 // (net/role.js act); only the leader places and removes guardians; every browser hears of a change from the record itself
 // (`changed`), shows it, and pays its own player.
+import { isPlayersBlow } from '../../combat/damageSource.ts';
+import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
@@ -343,8 +345,8 @@ export function makeBell(deps: MissionDeps<Game>) {
       return false;
     },
 
-    clang(mob: Mob, source?: string) {
-      if (mob.mission !== id || (source !== 'player' && source !== undefined)) return;
+    clang(mob: Mob, source?: DamageSource) {
+      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
       const t = now();
       // A friend's Toll cracks the crust when the leader answers it, a moment after their blow: it is no slip.
       if (t - (mob.clangAt || 0) < 350 || t - lastToll < 400) return;
