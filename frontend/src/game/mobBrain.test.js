@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { think } from './mobBrain.ts';
 import { KINDS } from './mobMoves.ts';
 import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
+import { DECOY } from './mobPrey.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { STANCE_CAPS, pursuers } from './combatStance.js';
@@ -244,4 +245,15 @@ describe('walls and heights', () => {
 it('the same tick gives the same answer: two browsers never disagree', () => {
   const run = () => { const mobs = [mob('zombie', 6, 1, { id: 1 }), mob('skeleton', -7, 2, { id: 2 }), mob('spider', 1, 8, { id: 3 })]; const b = fight(mobs, { seconds: 6 }); return JSON.stringify([b, mobs]); };
   expect(run()).toBe(run());
+});
+
+it('a decoy is struck where it stands, and when it is gone the monster turns on the player again', () => {
+  const lureAt = { x: 5, y: EYE, z: 5 }, until = 100_000 + 3000;
+  const m = mob('zombie', 5.5, 2, { id: 1, lureUntil: until, lureAt });
+  const blows = fight([m], { seconds: 9 });
+  const early = blows.filter((b) => b.t < 2.9), late = blows.filter((b) => b.t > 4);
+  expect(early.map((b) => b.prey)).toContain(DECOY);
+  expect(early.every((b) => b.prey === DECOY)).toBe(true);
+  expect(late.length).toBeGreaterThan(0);
+  expect(late.every((b) => b.prey === 0)).toBe(true);
 });

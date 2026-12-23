@@ -221,7 +221,7 @@ async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, 
   for (let k = 1; k < nights; k++) {
     await settle(3000, stepMs);
     useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, hearthLit: true, hearthFlame: 1 }));
-    S().setGameTime(HALF_CYCLE_UNITS - 6);
+    S().setGameTime((t) => (Math.floor(t / HALF_CYCLE_UNITS) + 1) * HALF_CYCLE_UNITS - 6); // the end of this same day: crossing a half turns it
     fell = false;
     const next = await run({ bot, seconds: 300, stepMs, until: () => { if (!S().isDay) fell = true; return fell && S().isDay; } });
     row.push(`${n + k}: ${next.lowest}${next.deaths ? ` died ${next.deaths}` : ''}`);

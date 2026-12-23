@@ -35,6 +35,8 @@ export interface Books {
   reaches?(e: Mob, from: Vec3): boolean;
   /** Once a swing, as its edge goes live: the dragon, a bell, a friend, the arts that reach past the blade. True where it struck the monsters too. */
   swung(move: Move): boolean;
+  /** And once it has gone through all it will. */
+  over(): void;
 }
 
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
@@ -73,6 +75,8 @@ export class PlayerFight {
   private want: { act: Act; at: number } | null = null;
   private charging = false;
   private swung = false;
+  /** The blow whose edge is live. */
+  private cut: Move | null = null;
   private readonly foes = new Map<number, Foe>();
   private readonly near: Fighter[] = [];
   private readonly out = { x: 0, z: 0, walk: 1, yaw: 0 };
@@ -195,7 +199,7 @@ export class PlayerFight {
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {
       through = 0;
-      GameMethods.powers?.parried(e);
+      GameMethods.powers?.parried(e, f);
       this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);
@@ -243,6 +247,8 @@ export class PlayerFight {
     // What reaches past the blade goes first, as the edge comes live: a hammer's quake has struck whom the hammer then meets.
     if (m && !this.swung && m.live.length && me.held < dt * 1000 && me.ms + dt * 1400 * slow >= m.live[0][0]) {
       this.swung = true;
+      this.books?.over();
+      this.cut = m;
       if (this.books?.swung(m)) for (const f of this.near) me.met.add(f.id);
     }
     stepFighter(me, dt, this.near, this.landed, slow);
@@ -253,6 +259,7 @@ export class PlayerFight {
       const far = Math.hypot(w.x - me.x, w.z - me.z) || 1;
       this.landed(me, w, { ms: me.ms, at: { x: w.x, y: w.y + w.shape[0].b[1], z: w.z }, dir: { x: ((w.x - me.x) / far) * 0.8, y: -0.6, z: ((w.z - me.z) / far) * 0.8 }, along: 0.7, part: 'body' });
     }
+    if (this.cut && (me.move !== this.cut || me.ms > this.cut.live[this.cut.live.length - 1][1])) { this.cut = null; this.books?.over(); }
     // Through the player's own eyes no blow turns the body by more than a shoulder's width.
     if (!this.behind) me.yaw = yaw + Math.max(-0.45, Math.min(0.45, wrap(me.yaw - yaw)));
     // The controller moves a dodge itself.

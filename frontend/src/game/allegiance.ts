@@ -18,6 +18,9 @@ export const isBindable = (type: string) => !UNBINDABLE.has(type);
 /** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
 export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
 
+/** The creatures the player has bound: what the rune Rise has raised for a few seconds takes no place in the squad and is fused with nothing. */
+export const bound = <A extends Ally>(allies: readonly A[]): A[] => allies.filter((a) => !a.riseFor);
+
 /** convertMobToAlly(world, entity) -> the same entity (now an ally) or null (refused). */
 export function convertMobToAlly(world: World<Entity>, entity: Mob | null | undefined): Mob | null {
   if (!entity || !entity.isMob || !canBind(entity)) return null;

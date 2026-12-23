@@ -10,7 +10,7 @@ import { senseFor, archetypeFor, marching } from './mobArchetypes.ts';
 import { clampMove, findLocalPath, CLIMBERS, gridOrigin, cellCentre } from './localPath.ts';
 import { armsLength, kindOf, poolOf } from './mobMoves.ts';
 import type { Kind, Move, Pool } from './mobMoves.ts';
-import { pickPrey } from './mobPrey.ts';
+import { DECOY, pickPrey } from './mobPrey.ts';
 import type { Prey } from './mobPrey.ts';
 import { dist3D, withinSense } from './mobSenses.ts';
 import { steerGoalCell } from './mobSteering.ts';
@@ -107,7 +107,7 @@ export function think({ playerPos, players, now, delta, mobs, wanderSeed = null,
   }
 
   const minds = mobs.map((m): Mind => {
-    const foe = pickPrey(m, everyone);
+    const foe: Prey = m.lure ? { id: DECOY, ...m.lure } : pickPrey(m, everyone);
     m.prey = foe.id;
     const dx = foe.x - m.x, dy = foe.y - m.y, dz = foe.z - m.z;
     const nature = archetypeFor(m.type);

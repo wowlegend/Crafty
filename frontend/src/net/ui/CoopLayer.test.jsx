@@ -19,7 +19,7 @@ const { CoopLayer } = await import('./CoopLayer.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root;
-const Game = ({ layer }) => { useInputManager({}, { isAlive: true }); return layer ? <CoopLayer /> : null; };
+const Game = ({ layer }) => { useInputManager({ isAlive: true }); return layer ? <CoopLayer /> : null; };
 async function mount() {
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => { root.render(<Game layer={false} />); }); // the layer is its own chunk, so it comes later

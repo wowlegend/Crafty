@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Icon, Key } from '../../ui/primitives/index.ts';
+import '../../theme/fightPad.css'; // the round button's look
 import { Standstill } from '../../ui/Standstill.tsx';
 import { useHudMode } from '../../ui/hudLayout.ts';
 import { getInput, takeDigits } from '../../input/inputState.ts';
@@ -162,7 +163,7 @@ export function CoopLayer() {
       )}
       {picking && <EmoteBar keys={keys} onPick={(k) => { pick(k); setPicking(false); }} />}
       {own && <div className="emote-own"><EmoteIcon kind={own} /></div>}
-      {!keys && <button type="button" data-touch-btn className="tb coop-say" aria-label={t('coop.emotes')} aria-expanded={picking} onClick={() => setPicking((v) => !v)}><Icon name="talk" size={24} /></button>}
+      {!keys && <button type="button" data-touch-btn className="fp coop-say" aria-label={t('coop.emotes')} aria-expanded={picking} onClick={() => setPicking((v) => !v)}><Icon name="talk" size={24} /></button>}
     </div>
   );
 }
