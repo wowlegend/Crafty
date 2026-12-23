@@ -52,7 +52,7 @@ and takes 1.0 s where ESLint took 8.5. The findings on the whole repo were ident
 
 **A type is only as true as what is behind it.** The bus hands every subscriber four arguments; the type says a kindling carries
 none. Moving `worldSync` on the type's word dropped the filter that took the empty ones out, and a guest would have heard no
-dragon fall. A second reader who stripped the types and compared the code found it, no test did; `net/play.test.js` holds it now.
+dragon fall. A second reader who stripped the types and compared the code found it, no test did; `tests/net/two-players.test.js` holds it now.
 
 **What a friend's browser sends is `unknown` until it is checked** (`net/messages.ts` `Heard`), and a save as it comes back
 from storage may lack any field (`game/saveSchema.ts` `Stored`). `buildSaveData` can read only the store's own keys that also

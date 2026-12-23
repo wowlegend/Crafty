@@ -12,7 +12,7 @@ import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.js';
 import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
-import { BOONS, boonNumber, held, isGold } from './boons.ts';
+import { BOONS, boonWords, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import { STONES, WALL_H, curtain, drift, island, markAt, stones, wall } from './rock.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
@@ -20,8 +20,8 @@ import { VENT, type Offer, type RiftRun } from './run.ts';
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
 const SEEN_M = 1100, NEAR_M = 160;
-const BLACK_ROCK = { color: '#4B4852', tile: 3.4, shaded: true, rough: 0.8 };
-const FIRE = '#FF7A2A';
+const STONE = { color: '#C6C1B6', tile: 3.4, shaded: true, rough: 0.85 };
+const GOLD = '#FFB23E';
 
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, THREE.Texture>();
@@ -33,6 +33,9 @@ function picture(name: string) {
 /** Light laid over what is there: no fog, no shade, and as bright as `color` says. */
 const light = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameters = {}) =>
   new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, ...more });
+
+/** Gold run into the stone: the picture's own dark edge takes the stone's place, and its light does not care for the sun. */
+const inlay = () => light(picture('cracks'), { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 
 const drawn = (w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) => {
   const canvas = document.createElement('canvas');
@@ -52,11 +55,11 @@ const streaks = () => {
       const x = (i * 97) % 256, y = (i * 61) % 256, h = 60 + ((i * 53) % 120), w = 1 + (i % 4), k = 0.1 + ((i * 29) % 10) / 28;
       for (const o of [0, -256]) {
         const g = c.createLinearGradient(0, y + o, 0, y + o + h);
-        g.addColorStop(0, 'rgba(255,190,110,0)'); g.addColorStop(0.5, `rgba(255,190,110,${k})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+        g.addColorStop(0, 'rgba(255,214,130,0)'); g.addColorStop(0.5, `rgba(255,214,130,${k})`); g.addColorStop(1, 'rgba(255,214,130,0)');
         c.fillStyle = g; c.fillRect(x, y + o, w, h);
       }
     }
-    c.fillStyle = 'rgba(255,150,70,0.13)'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = 'rgba(255,190,90,0.13)'; c.fillRect(0, 0, 256, 256);
   });
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   return map;
@@ -90,11 +93,11 @@ function make() {
   beam.repeat.set(2, 5);
   return {
     island: island(), stones: stones(), drift: [drift(0), drift(1)], beam, ring,
-    floor: light(picture('cracks')), belly: light(picture('cracks')), tear: light(picture('tear'), { side: THREE.DoubleSide }),
+    floor: inlay(), belly: inlay(), tear: light(picture('tear'), { side: THREE.DoubleSide }),
     // What is seen through the tear is darker than any sky.
     dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
-    shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: FIRE }), foot: light(ring, { color: '#FFB060' }),
-    runes: light(null, { color: '#FFFFFF' }), blast: light(beam, { vertexColors: true, side: THREE.DoubleSide, color: '#FFB060' }),
+    shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: GOLD }), foot: light(ring, { color: '#FFCB70' }),
+    runes: light(null, { color: '#FFFFFF' }), blast: light(beam, { vertexColors: true, side: THREE.DoubleSide, color: '#FFCB70' }),
   };
 }
 const kit = () => { kept ??= make(); return kept; };
@@ -104,10 +107,10 @@ const away = (run: RiftRun) => {
   return s && p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity;
 };
 const pulse = (now: number, ms: number, k = 0) => 0.5 + 0.5 * Math.sin((now / ms) * Math.PI * 2 + k);
-/** How high the island's fire burns: low until a run, higher with every wave, and a surge as each begins. */
+/** How bright the island's gold burns: low until a run, higher with every wave, and a surge as each begins. */
 const heatOf = (run: RiftRun, now: number) => {
   const r = run.record().run, since = now - run.wavedAt();
-  return (r ? 0.9 + Math.min(1, r.wave * 0.06) : 0.55) + (since >= 0 && since < 1400 ? 1.6 * (1 - since / 1400) ** 2 : 0) + 0.12 * pulse(now, 3100);
+  return (r ? 0.75 + Math.min(1.5, r.wave * 0.1) : 0.5) + (since >= 0 && since < 1400 ? 1.6 * (1 - since / 1400) ** 2 : 0) + 0.12 * pulse(now, 3100);
 };
 
 export function RiftFar({ run }: RunProps) {
@@ -131,20 +134,20 @@ export function RiftFar({ run }: RunProps) {
     k.floor.color.setScalar(1.7 * heat);
     k.belly.color.setScalar(1.5 * heat);
     k.beam.offset.y = -(now / 1500) % 1;
-    k.shaft.color.setRGB(1.5, 1.05, 0.62).multiplyScalar(0.55 + 0.1 * pulse(now, 1700));
-    k.foot.color.setRGB(1.6, 0.95, 0.45).multiplyScalar(0.7 + 0.4 * pulse(now, 1300));
+    k.shaft.color.setRGB(1.5, 1.15, 0.6).multiplyScalar(0.55 + 0.1 * pulse(now, 1700));
+    k.foot.color.setRGB(1.6, 1.15, 0.5).multiplyScalar(0.7 + 0.4 * pulse(now, 1300));
     if (tear.current) {
       tear.current.rotation.y = Math.atan2(camera.position.x - site.x, camera.position.z - site.z) - siteYaw(site);
       const s = 0.72 + 0.2 * Math.min(1.4, heat) + 0.02 * pulse(now, 900);
       tear.current.scale.set(s * (r ? 1 : 0.62) * (1 + 0.05 * pulse(now, 610, 1)), s, 1);
       k.tear.color.setScalar(1.5 + 0.8 * heat);
-      k.halo.color.set(FIRE).multiplyScalar(0.34 * heat);
+      k.halo.color.set(GOLD).multiplyScalar(0.34 * heat);
     }
     rocks.current.forEach((g, i) => { if (g) { g.rotation.y += dt * (i ? -0.021 : 0.03); g.position.y = Math.sin(now / 2600 + i * 2) * 0.6; } });
     if (runes.current) {
       // A stone lights for every wave that has fallen, ten to a round.
       const won = r ? (r.phase === 'rest' ? r.wave : r.wave - 1) : 0, lit = won && won % 10 === 0 && r?.phase === 'rest' ? 10 : won % 10;
-      STONES.forEach((_s, i) => { const on = !r || i < lit; runes.current!.setColorAt(i, _c.setRGB(1.9, 0.72, 0.22).multiplyScalar(on ? (r ? 1.2 : 0.5) + 0.35 * pulse(now, 1900, i * 0.7) : 0.07)); });
+      STONES.forEach((_s, i) => { const on = !r || i < lit; runes.current!.setColorAt(i, _c.setRGB(1.9, 1.2, 0.42).multiplyScalar(on ? (r ? 1.2 : 0.5) + 0.35 * pulse(now, 1900, i * 0.7) : 0.07)); });
       if (runes.current.instanceColor) runes.current.instanceColor.needsUpdate = true;
     }
     if (foot.current) foot.current.visible = d < 260;
@@ -156,7 +159,7 @@ export function RiftFar({ run }: RunProps) {
     m.instanceMatrix.needsUpdate = true;
   }, [here]);
   if (!here) return null;
-  const k = kit(), rock = surface('rock', BLACK_ROCK), low = ground ?? 50;
+  const k = kit(), rock = surface('rock', STONE), low = ground ?? 50;
   return (
     <group ref={root} position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
       <mesh geometry={k.island.top} material={rock} receiveShadow dispose={null} />
@@ -178,7 +181,7 @@ export function RiftFar({ run }: RunProps) {
           const a = (i / 5) * Math.PI * 2 + 0.63;
           return <mesh key={i} geometry={blade()} material={rock} castShadow position={[Math.sin(a) * 3.3, 0.55 + (i % 2) * 0.25, Math.cos(a) * 3.3]} rotation={[0.16, a, 0]} scale={[1, 1.9 + (i % 2) * 0.6, 1]} dispose={null} />;
         })}
-        <PooledLight position={[0, 2.4, 0]} intensity={9} distance={15} color="#FFA050" />
+        <PooledLight position={[0, 2.4, 0]} intensity={9} distance={15} color="#FFC766" />
       </group>
     </group>
   );
@@ -211,8 +214,8 @@ export function RiftScene({ run }: RunProps) {
         <Wall run={run} />
         <Heart run={run} />
         <Embers run={run} />
-        <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FF8A3A" />
-        <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFA050" />
+        <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FFC05A" />
+        <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFC766" />
       </group>
       <Offers run={run} />
       <Vents run={run} />
@@ -233,7 +236,7 @@ function Wall({ run }: RunProps) {
     const on = !!run.record().run;
     if (on !== up) setUp(on);
     shown.current += ((on ? 1 : 0) - shown.current) * Math.min(1, worldDelta(delta) * 3);
-    fire.color.setRGB(2.9, 0.95, 0.3).multiplyScalar(shown.current * (0.8 + 0.2 * pulse(worldNow(), 1500)));
+    fire.color.setRGB(2.6, 1.6, 0.5).multiplyScalar(shown.current * (0.8 + 0.2 * pulse(worldNow(), 1500)));
     fire.visible = shown.current > 0.01;
   });
   return (
@@ -258,7 +261,7 @@ function Heart({ run }: RunProps) {
     const beat = 1 + 0.09 * Math.max(0, Math.sin(now / 260)) ** 6 + 0.06 * Math.max(0, Math.sin(now / 260 + 0.9)) ** 6;
     root.current.scale.setScalar(size.current);
     core.current.scale.setScalar(0.62 * beat);
-    mat.color.setRGB(3.4, 1.3, 0.35).multiplyScalar(0.7 + (beat - 1) * 7);
+    mat.color.setRGB(3.4, 2.1, 0.7).multiplyScalar(0.7 + (beat - 1) * 7);
     shell.current.rotation.y = now / 2600;
     shell.current.rotation.z = Math.sin(now / 1900) * 0.2;
     if (lamp.current) lamp.current.intensity = 16 * size.current * beat;
@@ -269,11 +272,11 @@ function Heart({ run }: RunProps) {
       <group ref={shell}>
         {Array.from({ length: 7 }, (_, i) => {
           const a = i * 2.4, y = 0.9 - (i / 6) * 1.8, r = Math.sqrt(Math.max(0.1, 1 - y * y));
-          return <mesh key={i} geometry={blade()} material={surface('rock', BLACK_ROCK)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow dispose={null} />;
+          return <mesh key={i} geometry={blade()} material={surface('rock', STONE)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow dispose={null} />;
         })}
       </group>
       <mesh material={kit().halo} scale={3.6} position={[0, 0, 0]} dispose={null}><planeGeometry args={[1, 1]} /></mesh>
-      <PooledLight ref={lamp} position={[0, 0.2, 0]} intensity={16} distance={14} color={FIRE} />
+      <PooledLight ref={lamp} position={[0, 0.2, 0]} intensity={16} distance={14} color={GOLD} />
     </group>
   );
 }
@@ -286,7 +289,7 @@ function Embers({ run }: RunProps) {
     const g = new THREE.BufferGeometry(), at = new Float32Array(EMBERS * 3), s = Array.from({ length: EMBERS }, (_, i) => ({ a: i * 2.399, r: 21 * Math.sqrt((i + 0.5) / EMBERS), k: (i * 0.618) % 1, v: 0.6 + ((i * 0.37) % 1) }));
     g.setAttribute('position', new THREE.BufferAttribute(at, 3));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 8, 0), 34);
-    return [g, new THREE.PointsMaterial({ map: round(0), size: 0.17, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2.6, 1.0, 0.3), toneMapped: false, fog: false }), s] as const;
+    return [g, new THREE.PointsMaterial({ map: round(0), size: 0.17, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2.6, 1.6, 0.5), toneMapped: false, fog: false }), s] as const;
   }, []);
   useEffect(() => () => { geometry.dispose(); material.map?.dispose(); material.dispose(); }, [geometry, material]);
   useFrame(() => {
@@ -332,7 +335,7 @@ function writing(o: Offer, have: number) {
     c.fillText(name, 256, 462);
     c.font = '600 50px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif';
     c.fillStyle = '#FBEFDD';
-    lines(c, t(`rift.boon.${o.id}.text`, { n: boonNumber(o.id, have + 1) }), 452).slice(0, 4).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
+    lines(c, t(...boonWords(o.id, have + 1)), 452).slice(0, 4).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
 }
@@ -373,7 +376,7 @@ function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   return (
     <>
       <group ref={root}>
-        <mesh geometry={slab} material={surface('rock', { color: '#4B4852', rough: 0.8 })} castShadow dispose={null} />
+        <mesh geometry={slab} material={surface('rock', { color: '#C6C1B6', rough: 0.85 })} castShadow dispose={null} />
         <mesh material={face} position={[0, 0, 0.105]}><planeGeometry args={[STONE_W, STONE_H]} /></mesh>
       </group>
       <mesh ref={ring} material={edge} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
