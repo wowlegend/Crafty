@@ -48,7 +48,7 @@ function Body({ run }: RunProps) {
   }, []);
   const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), m: new THREE.Matrix4(), fresh: true, looks: '' }), []);
   const top = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     if (!giant) return;
     if (!run.attached()) run.step(worldDelta(delta));
     const s = run.site();
@@ -76,6 +76,9 @@ function Body({ run }: RunProps) {
     BARNACLES.forEach((_b, i) => giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut'));
     giant.tier(f?.tier ?? r.beaten);
     giant.sky(skyFrameRef.current);
+    // Asleep in peace it is mended whole; woken for a rematch, only as far as this fight has got.
+    giant.gold.run(f ? f.crystal : r.done ? ALL_CRYSTALS : broken, worldDelta(delta));
+    giant.gold.light(skyFrameRef.current, camera.position.distanceTo(root.position), t);
     if (top.current) { top.current.position.copy(root.position); top.current.quaternion.copy(root.quaternion); }
   });
   useEffect(() => () => { giant?.root.removeFromParent(); }, [giant]);

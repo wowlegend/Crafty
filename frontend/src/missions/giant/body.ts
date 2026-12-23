@@ -17,7 +17,9 @@ import landOrm from './model/land.orm.webp?url';
 import leafColor from './model/leaf.color.webp?url';
 import lightColor from './model/light.color.webp?url';
 import grainUrl from './model/grain.webp?url';
+import goldUrl from './model/gold.bin.gz?url';
 import { WEBGPU } from '../../render/rendererBackend.js';
+import { makeGold, type Gold } from './gold.ts';
 
 export type LimbName = `leg${0 | 1 | 2 | 3 | 4 | 5}_${'upper' | 'lower'}` | `arm${0 | 1}_${'upper' | 'fore' | 'claw' | 'thumb'}`;
 type SkyFrame = ReturnType<typeof makeSkyFrame>;
@@ -44,6 +46,8 @@ export interface GiantBody {
   /** What wet shell and crystal mirror. Give it the sky's frame (render/mood.js skyFrameRef.current) each frame: it repaints only
    *  when the sky has changed. Without it they are lit, but dry. */
   sky(frame: SkyFrame): void;
+  /** Gold in its cracks, a quarter of the net for each crystal broken (gold.ts). */
+  gold: Pick<Gold, 'run' | 'light'>;
   dispose(): void;
 }
 
@@ -109,10 +113,10 @@ function bearers(bone: string): Array<{ bone: string; mirror: boolean }> {
   return (m[1] === 'leg' ? LEGS : ARMS).map((l, i) => ({ bone: `${m[1]}${i}_${m[2]}`, mirror: l.side < 0 }));
 }
 
-/** The model file, unzipped by the browser; a server that has already unzipped it is no trouble. */
-async function model(url: string): Promise<ArrayBuffer> {
+/** A packed file, unzipped by the browser; a server that has already unzipped it is no trouble. */
+async function unzipped(url: string): Promise<ArrayBuffer> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`the giant's model did not load: ${res.status}`);
+  if (!res.ok) throw new Error(`the giant did not load: ${res.status}`);
   const raw = await res.arrayBuffer(), [a, b] = new Uint8Array(raw, 0, 2);
   if (a !== 0x1f || b !== 0x8b) return raw;
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -209,7 +213,7 @@ async function picture(url: string, colour: boolean): Promise<THREE.Texture> {
 }
 
 export async function loadGiantBody(): Promise<GiantBody> {
-  const [gltf, cc, cn, co, lc, ln, lo, fc, gc, grain, nodes] = await Promise.all([model(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
+  const [gltf, net, cc, cn, co, lc, ln, lo, fc, gc, grain, nodes] = await Promise.all([unzipped(modelUrl).then((b) => new GLTFLoader().parseAsync(b, '')), unzipped(goldUrl), picture(chitinColor, true), picture(chitinNormal, false), picture(chitinOrm, false),
     picture(landColor, true), picture(landNormal, false), picture(landOrm, false), picture(leafColor, true), picture(lightColor, true), picture(grainUrl, false),
     WEBGPU ? import('./bodyNode.ts') : null]);
   grain.wrapT = THREE.RepeatWrapping;
@@ -296,6 +300,8 @@ export async function loadGiantBody(): Promise<GiantBody> {
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 75); // past the longest arm: a skinned mesh is not measured again as it moves
     root.add(mesh);
   }
+  const gold = await makeGold(net, skeleton, (n) => at.get(n)!);
+  root.add(gold.mesh);
 
   const get = (name: string): THREE.Bone => bones[at.get(name)!]!;
   const wrote = (b: THREE.Bone): void => { b.matrixWorldNeedsUpdate = true; };
@@ -314,7 +320,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
   const now: CrystalState[] = ['crusted', 'crusted', 'crusted', 'crusted'];
   let crowned = 0, shining = 1, tier = 0, coats: THREE.Texture[] = [];
   const api: GiantBody = {
-    root, limbs,
+    root, limbs, gold,
     eyes(open, heat, yaw, pitch) {
       EYES.forEach((e, i) => {
         const p = eyeAt[i]!, face = e.a * 0.55;
@@ -379,6 +385,7 @@ export async function loadGiantBody(): Promise<GiantBody> {
     dispose() {
       root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
       for (const m of Object.values(materials)) m.dispose();
+      gold.dispose();
       for (const t of [cc, cn, co, lc, ln, lo, fc, gc, grain, mirror.texture, ...coats]) t.dispose();
       skeleton.dispose();
     },
