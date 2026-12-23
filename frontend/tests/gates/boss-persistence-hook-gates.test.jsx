@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -28,6 +29,7 @@ const MAX = BOSS_CONFIG.health;
 
 describe('B2g — the hook is seeded from the RESTORED store, not from the config', () => {
   beforeEach(() => {
+    resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
     useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, gameWon: false, addNotification: vi.fn() });
   });
   afterEach(() => {
@@ -57,10 +59,10 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(0);
-    act(() => result.current.damageBoss(MAX * 0.5));
+    act(() => result.current.damageBoss(MAX * 0.5 * BOSS_HIDE));
     rerender();
     expect(result.current.bossPhase).toBe(1);
-    expect(notices()).toEqual([expect.stringMatching(/PHASE 2/)]);
+    expect(notices()).toEqual([expect.stringMatching(/dragon is wounded/)]);
     // One of the dragon's calls: the encounter column shows it in the boss bar's line before any other notice.
     expect(useGameStore.getState().addNotification.mock.calls.map(([, type, o]) => [type, o?.boss])).toEqual([['danger', true]]);
   });
@@ -84,7 +86,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     // holds whatever was loaded and the save writes stale HP.
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
-    act(() => result.current.damageBoss(200));
+    act(() => result.current.damageBoss(200 * BOSS_HIDE));
     rerender();
     expect(useGameStore.getState().bossHealth).toBe(MAX - 200);
   });
@@ -100,6 +102,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
   const away = { x: lair.x + 400, y: 40, z: lair.z };
   const atLair = { x: lair.x, y: 40, z: lair.z };
   beforeEach(() => {
+    resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
     vi.useFakeTimers();
     useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, gameWon: false,
       isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn(),
@@ -111,7 +114,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 9 } });
     act(() => { vi.advanceTimersByTime(1600); });
     expect(hook.result.current.bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
-    act(() => hook.result.current.damageBoss(MAX - 300));
+    act(() => hook.result.current.damageBoss((MAX - 300) * BOSS_HIDE));
     hook.rerender({ l: 10 });
     expect(hook.result.current.bossHealth).toBe(300);
     expect(typeof useGameStore.getState().suspendBossEncounter, 'the give-up path is not published on the store').toBe('function');
@@ -157,6 +160,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     return render(<Fight />);
   };
   beforeEach(() => {
+    resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const s = useGameStore.getState();
@@ -173,7 +177,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     await tick(1600);
     expect(useGameStore.getState().bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
     expect(count('notice.bossAwakens'), 'SETUP: the instrument does not see the entrance').toBe(1);
-    await act(async () => { useGameStore.getState().damageBoss(MAX - 300); });
+    await act(async () => { useGameStore.getState().damageBoss((MAX - 300) * BOSS_HIDE); });
     for (let i = 0; i <= DRAGON_RETRIES && count('notice.dragonLoadGaveUp') === 0; i++) await tick(DRAGON_RETRY_MS + 100);
     expect(count('notice.dragonLoadGaveUp'), 'SETUP: the failing chunk never gave up').toBe(1);
     expect(importer, 'SETUP: the first load and its retries').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
@@ -218,7 +222,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     await tick(1600);
     expect(useGameStore.getState().bossActive, 'SETUP: the walk back in did not resume the fight').toBe(true);
     expect(count('notice.bossAwakens'), 'SETUP: the resume played an entrance').toBe(1);
-    await act(async () => { useGameStore.getState().damageBoss(300); });
+    await act(async () => { useGameStore.getState().damageBoss(300 * BOSS_HIDE); });
     await tick(5000);
     const s = useGameStore.getState();
     expect([s.bossDefeated, s.bossTier], 'SETUP: the kill did not land').toEqual([true, 1]);

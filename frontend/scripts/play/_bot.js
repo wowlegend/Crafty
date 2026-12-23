@@ -65,8 +65,9 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       if (d < mind.sight && Math.abs(e.position.y - p.y) < 4) out.push({ e, d, pos: e.position });
     }
     if (bossCombat.active && bossCombat.health > 0) {
-      const b = bossCombat.position;
-      out.push({ e: bossCombat, d: Math.hypot(b.x - p.x, b.z - p.z), pos: b, boss: true });
+      // Its nearest part, head to hips: what a player walks up to and strikes at.
+      const b = [bossCombat.position, ...bossCombat.hitPoints].sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
+      out.push({ e: bossCombat, d: Math.hypot(b.x - p.x, b.z - p.z), pos: b, boss: true, up: b.y - p.y });
     }
     return out;
   };
@@ -139,7 +140,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
     list.sort((a, b) => (a.d - (a.e.windupUntil > wnow ? 1.5 : 0)) - (b.d - (b.e.windupUntil > wnow ? 1.5 : 0)));
     const t = list[0];
     const gap = lookAt(t.pos.x, t.pos.z, t.pos.y + 0.6, dt);
-    const stand = t.boss ? 5.5 : k.stand;
+    const stand = t.boss ? (t.up > 5 ? 8 : 2.6) : k.stand;
     if (nowMs > nextStrafe) { strafe = rng() < 0.5 ? 'moveL' : 'moveR'; nextStrafe = nowMs + 700 + rng() * 900; if (rng() > k.roam) strafe = null; }
     if (t.d > stand) { if (gap < 0.6) setIntent('moveF', true); } else if (t.d < 1.3) setIntent('moveB', true);
     if (t.d < 6 && strafe) setIntent(strafe, true);
@@ -148,7 +149,7 @@ export function makeBot({ skill = 'steady', seed = 1, home = null, leash = 18, t
       return 'charge';
     }
     if (nowMs >= nextClick && gap < 0.7) {
-      if (t.d < 4.4) {
+      if (t.d < 4.4 && !(t.up > 4)) {
         s.pressPrimary?.(0, 'mouse'); m.swings += 1;
         nextClick = nowMs + k.clickMs * (0.85 + rng() * 0.3);
         if (rng() < k.heavy * 0.3 && !s.beastFormActive) { held = true; holdUntil = nowMs + 760; } else s.releasePrimary?.('mouse');

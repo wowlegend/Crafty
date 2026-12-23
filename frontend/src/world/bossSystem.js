@@ -17,7 +17,7 @@ import { isWorldFrozenNow, worldNow } from '../game/worldClock.js';
 import { act, leadsWorld, onAct } from '../net/role.js';
 import { anyPlayerWithin } from '../net/players.js';
 import { EVENTS, emit, on } from '../game/eventBus.js';
-import { bossCombat, bossDamage, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
+import { bossCombat, bossDamage, BOSS_HIDE, strainBoss, KNOCKDOWN_MS, RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
 import { preloadDragon, shouldPreloadAtMount } from '../render/dragonLoader.js';
 import { parseLookbookParam } from '../render/lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -268,13 +268,14 @@ export const useBossSystem = (playerLevel) => {
         // Its health is the leader's to count: the blow goes there, and the bar falls when the count comes back.
         if (!leadsWorld()) { act('dragon.hit', { d: amount, s: source === 'player' || source === 'player-dot' ? source : 'ally' }); return; }
         const max = bossTierStats(s.bossTier || 0).health;
-        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length);
-        const health = applyBossDamage(s.bossHealth, dealt).newHealth;
-        if (health < s.bossHealth) bossCombat.hitAt = worldNow();
-        writeEncounter({ health });
+        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length) / BOSS_HIDE;
         const was = phaseForHealth(s.bossHealth, max);
+        const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
+        if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, dealt / max, worldNow()); }
+        writeEncounter({ health });
         const phase = phaseForHealth(health, max);
         if (phase > was) {
+            bossCombat.enraged = true;
             if (phase === 1) bossNotice('notice.bossPhase2');
             else if (phase === 2) bossNotice('notice.bossPhase3');
         }
@@ -333,6 +334,7 @@ export const useBossSystem = (playerLevel) => {
                 bossSpawned.current = true;
                 bossKilledRef.current = false;
                 bossPositionRef.current = [pos[0], pos[1], pos[2]];
+                Object.assign(bossCombat, { stance: phase === 1 ? 'ground' : 'sky', stanceUntil: Infinity, step: 0, nextAt: 0 });
                 writeEncounter({ health: phase > 0 ? Math.floor(stats.health * stats.phases[phase].hpPercent) : stats.health, active: true });
             });
             registerTestHook('readImpulses', () => readImpulses());

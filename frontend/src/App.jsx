@@ -13,14 +13,13 @@ import { useBossSystem } from './world/bossSystem';
 import { useSurvivalMode } from './world/survivalSystem';
 import { useEmberAccrual } from './world/accrualHooks';
 
-import { HUD } from './HUD';
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
 import { openTalents } from './ui/touchTray';
 import { isTouchDevice } from './input/touchDevice';
-import { GameScene } from './ui/lazyScene.js';
+import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
 import { Waking } from './ui/title/Waking.jsx';
 import { MotionProvider } from './ui/MotionProvider.jsx';
@@ -326,7 +325,7 @@ function GameApp({ experienceSystem }) {
       {!isWorldBuilt && gameState.gameStarted && <Waking />}
 
       {!hudHidden && (
-        <HUD
+        <Suspense fallback={null}><HUD
           isPointerLocked={isPointerLocked}
           isWorldBuilt={isWorldBuilt}
           gameState={gameState}
@@ -335,7 +334,7 @@ function GameApp({ experienceSystem }) {
           questSystem={questSystem}
           treasureChests={treasureChests}
           bossSystem={bossSystem}
-        />
+        /></Suspense>
       )}
 
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
