@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { CanvasTextComponent as Text, type CanvasText } from './canvasText.tsx';
 import { mobsQuery, alliesQuery, companionsQuery } from '../ecs/world.ts';
@@ -14,27 +14,48 @@ import { skipWhileHidden } from './matrixWalk.ts';
 import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
 
-const INK = '#0B141C';
+const INK = '#0B141C', HEALTH = new THREE.Color('#E0503F'), JADE = new THREE.Color('#3DFFB0'), BACK = new THREE.Color(INK);
+
+/** Every tag's health bar, as one draw: each tag lays its own two boards in it, as it lays its name, every frame. */
+class Bars {
+  readonly mesh: THREE.InstancedMesh;
+  constructor(room = 128) {
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false }), room);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3);
+    this.mesh.name = 'nametag-bars';
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false; // it is wherever the tags are
+    this.mesh.matrixAutoUpdate = false;
+  }
+  /** A board `w` by `h` metres, `x` to the right of the tag at `at` and `z` before it. */
+  lay(at: THREE.Object3D, x: number, z: number, w: number, h: number, color: THREE.Color) {
+    const { mesh } = this;
+    if (mesh.count >= mesh.instanceColor!.count) return;
+    if (mesh.count === 0) { mesh.visible = true; mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true; }
+    _p.set(x, 0, z).applyQuaternion(at.quaternion).add(at.position);
+    mesh.setMatrixAt(mesh.count, _m.compose(_p, at.quaternion, _s.set(w, h, 1)));
+    mesh.setColorAt(mesh.count++, color);
+  }
+  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.dispose(); }
+}
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
 // render layer. Each tag takes the camera's own turn, so it faces it; <Text> is a canvas on a plane
 // (render/canvasText.jsx). LOD-culled by nametagFor's range gate (transient store read of the player pos in
 // useFrame, the Game-Loop-Isolation pattern — no reactive state bound to the hot loop). Capture-
-// SUPPRESSED so the 20 visual baselines stay byte-identical. Color + health-bar width are written
-// transiently per frame; the React tree re-renders only on entity membership change (spawn/despawn)
+// SUPPRESSED so the 20 visual baselines stay byte-identical. Text and bars are written
+// each frame; the React tree re-renders only on entity membership change (spawn/despawn)
 // via the same onEntityAdded/onEntityRemoved bridge the NPCSystem mob list uses.
 
 // Membership-reactive subscription (systems/_npcShared.ts useEntities, SimplifiedNPCSystem's too): re-render only when
 // the entity SET changes, never at render rate, so a freshly spawned mob gets a tag mounted and a removed one loses it.
 
 type Bearer = Mob | Ally;
-function Tag({ entity }: { entity: Bearer }) {
+function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
   const groupRef = useRef<THREE.Group>(null);
   const textRef = useRef<CanvasText>(null);
-  const bgRef = useRef<THREE.Mesh>(null);
-  const barRef = useRef<THREE.Mesh>(null);
-  const barMatRef = useRef<THREE.MeshBasicMaterial>(null);
   // [rank, body, height]: the tag's height over the mob (eliteLook.ts nametagY), worked out again only if one of them changes.
   const lift = useRef<[rank: Bearer['elite'], body: number | undefined, up: number]>(null);
   // [locale, rank, name]: worked out again only if one of them changes.
@@ -58,42 +79,37 @@ function Tag({ entity }: { entity: Bearer }) {
     g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
     if (textRef.current) { textRef.current.text = text; textRef.current.color = color; }
-    // name-only tags (passive mobs / NPCs / bound allies return showBar:false) must NOT render the
-    // dark bar BACKGROUND either — gate it with the same flag as the fill, else a stray empty
-    // rectangle floats under the name (the M-HUD.5 name-only vs name+bar distinction).
-    if (bgRef.current) bgRef.current.visible = showBar;
-    if (barRef.current) {
-      barRef.current.visible = showBar;
-      barRef.current.scale.x = Math.max(0.001, hpFrac);
-      barRef.current.position.x = (hpFrac - 1) * 0.5;
-    }
+    // name-only tags (passive mobs / NPCs / bound allies return showBar:false) have no bar and no board behind one.
+    if (!showBar) return;
+    bars.lay(g, 0, 0, 1.03, 0.1, BACK);
     // The health is red, as on every other bar, and turns the snare's jade with the label.
-    if (barMatRef.current) barMatRef.current.color.set(color === '#3DFFB0' ? color : '#E0503F');
+    bars.lay(g, (hpFrac - 1) * 0.5, 0.01, Math.max(0.001, hpFrac), 0.065, color === '#3DFFB0' ? JADE : HEALTH);
   });
   return (
     <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
       <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.028} outlineColor={INK} position={[0, 0.08, 0]}>
         {entity.type}
       </Text>
-      <mesh ref={bgRef} position={[0, 0, 0]} scale={[1.03, 0.1, 1]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color={INK} fog={false} toneMapped={false} />
-      </mesh>
-      <mesh ref={barRef} position={[0, 0, 0.01]} scale={[1, 0.065, 1]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial ref={barMatRef} color="#E0503F" fog={false} toneMapped={false} />
-      </mesh>
     </group>
   );
+}
+
+/** Clears the bars before the tags lay them: it stands before them all, so its frame comes first. */
+function Board({ bars }: { bars: Bars }) {
+  useFrame(() => { bars.mesh.count = 0; bars.mesh.visible = false; });
+  return <primitive object={bars.mesh} />;
 }
 
 export const Nametags = React.memo(function NametagsRender() {
   const mobs = useEntities(mobsQuery);
   const allies = [...useEntities(alliesQuery), ...useEntities(companionsQuery)];
+  const bars = useMemo(() => new Bars(), []);
+  useEffect(() => () => bars.dispose(), [bars]);
   return (
     <group>
-      {mobs.map((e) => (e && e.id != null ? <Tag key={'mob-' + e.id} entity={e} /> : null))}
-      {allies.map((e) => (e && e.id != null ? <Tag key={'ally-' + e.id} entity={e} /> : null))}
+      <Board bars={bars} />
+      {mobs.map((e) => (e && e.id != null ? <Tag key={'mob-' + e.id} entity={e} bars={bars} /> : null))}
+      {allies.map((e) => (e && e.id != null ? <Tag key={'ally-' + e.id} entity={e} bars={bars} /> : null))}
     </group>
   );
 });
