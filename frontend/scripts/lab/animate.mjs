@@ -4,7 +4,7 @@
 // Each result is a GLB of the rig with one clip at 30 fps, about two seconds long.
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 
@@ -13,18 +13,22 @@ const { animate: list } = JSON.parse(readFileSync(new URL('./order.json', import
 mkdirSync(join(pkg, 'www'), { recursive: true }); mkdirSync(out, { recursive: true });
 writeFileSync(join(pkg, 'entry.js'), readFileSync(new URL('./animatePage.js', import.meta.url)));
 execFileSync(join(pkg, 'node_modules/.bin/esbuild'), ['entry.js', 'node_modules/@kaminos/unimate-webgpu/unimate-rig-labels-worker.js', '--bundle', '--format=esm', '--splitting', '--outdir=www', '--entry-names=[name]', '--target=esnext'], { cwd: pkg, stdio: 'inherit' });
+// Only the files just built, by name, and only to this machine: an address never becomes a path.
+const built = new Map(readdirSync(join(pkg, 'www')).map((f) => [`/${f}`, readFileSync(join(pkg, 'www', f))]));
 const server = createServer((q, r) => {
   const p = q.url.split('?')[0];
   if (p === '/') { r.setHeader('content-type', 'text/html'); r.end('<!doctype html><script type="module" src="/entry.js"></script>'); return; }
-  try { r.setHeader('content-type', 'text/javascript'); r.end(readFileSync(join(pkg, 'www', p.replaceAll('..', '')))); } catch { r.statusCode = 404; r.end(); }
-}).listen(4299);
+  const file = built.get(p);
+  if (file) r.setHeader('content-type', 'text/javascript'); else r.statusCode = 404;
+  r.end(file);
+}).listen(4299, '127.0.0.1');
 const browser = await chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const made = [];
 try {
   const page = await browser.newPage();
   page.on('console', (m) => console.log('page:', m.text().slice(0, 300)));
   page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 500)));
-  await page.goto('http://localhost:4299/');
+  await page.goto('http://127.0.0.1:4299/');
   await page.waitForFunction(() => window.animate);
   for (const job of list) {
     const bytes = !job.rig ? null : /^https:/.test(job.rig) ? Buffer.from(await (await fetch(job.rig)).arrayBuffer()) : readFileSync(job.rig);
