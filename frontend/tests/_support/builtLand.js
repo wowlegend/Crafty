@@ -4,10 +4,11 @@ import { createGroundIndex } from '../../src/world/groundIndex.js';
 /** The floor's height. */
 export const G = 50;
 
-/** Level ground at G, or `heightOf(x, z)` over it, 25 columns each way from the middle, with `cells` ([x, y over G, z]) on it. */
-export function builtLand(cells = [], heightOf = () => 0) {
+/** Level ground at G, or `heightOf(x, z)` over it, 25 columns each way from the middle, with `cells` ([x, y over G, z]) on it
+ *  and nothing where `hollow(x, y over G, z)`. */
+export function builtLand(cells = [], heightOf = () => 0, hollow = () => false) {
   const ground = createGroundIndex();
-  for (let x = -25; x <= 25; x++) for (let z = -25; z <= 25; z++) for (let y = G - 4; y < G + heightOf(x, z); y++) ground.addCell(x, y, z);
+  for (let x = -25; x <= 25; x++) for (let z = -25; z <= 25; z++) for (let y = -4; y < heightOf(x, z); y++) if (!hollow(x, y, z)) ground.addCell(x, G + y, z);
   for (const [x, y, z] of cells) ground.addCell(x, G + y, z);
   return ground;
 }
