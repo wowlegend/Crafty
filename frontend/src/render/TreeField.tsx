@@ -12,7 +12,7 @@ import type { TreePart } from './trees/cutTree.ts';
 import { createFelling, type Around } from './trees/felling.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { worldDelta } from '../game/worldClock.ts';
-import { groundUnder } from '../motion/ground.ts';
+import { OFF_SEAM } from '../world/groundIndex.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { foliageLayers, foliageTextures, type FoliageLayers } from './trees/foliage.ts';
 import { TREE_KIND } from '../world/treeKinds.ts';
@@ -48,7 +48,7 @@ function dealCrown(d: Draw) {
 
 /** What a falling tree does to the game around it. */
 const around: Around = {
-  ground: (x, z) => groundUnder(x, z, (useGameStore.getState().playerRigidBodyRef?.current?.translation().y ?? 40) + 6),
+  ground: (x, z) => useGameStore.getState().getMobGroundLevel?.(x - OFF_SEAM, z - OFF_SEAM, true) ?? null,
   crack(at, big) {
     const s = useGameStore.getState();
     s.playSpatialSound?.('crustCrack', [at.x, at.y, at.z], 1.25 - big * 0.2, 40);

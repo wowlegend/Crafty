@@ -40,7 +40,7 @@ interface Fall {
   /** The hinge at the cut, and where the butt comes to rest. */
   hinge: THREE.Vector3; rests: THREE.Vector3;
   end: number; angle: number; speed: number; still: number;
-  mesh: Fading | null; logs: Log[] | null; done: number; shed: number;
+  mesh: Fading | null; logs: Log[] | null; waited: number; struck: number; done: number; shed: number;
 }
 
 /** What a grown tree sheds: the middle colour of its leaves, or of its bark when it has none. */
@@ -61,6 +61,9 @@ export function createFelling({ grownOf, one, add, remove, around }: {
 }) {
   const falls: Fall[] = [];
   const partOf = (tree: Tree, part: string) => tree.shape.replace(/^(\w+-\d+).*$/, `$1-${part}`);
+
+  /** The pieces a tree of this shape falls into, grown before they are wanted. */
+  const ready = (tree: Tree) => { for (const part of ['stump', 'top', 'log']) grownOf(partOf(tree, part)); };
 
   function drop(f: Fall) {
     for (const mesh of [f.mesh, ...(f.logs ?? []).map((l) => l.mesh)]) if (mesh) { remove(mesh); mesh.geometry.dispose(); }
@@ -101,8 +104,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
 
   return {
     get count() { return falls.length; },
-    /** The pieces a tree of this shape falls into, grown before they are wanted. */
-    ready(tree: Tree) { for (const part of ['stump', 'top', 'log']) grownOf(partOf(tree, part)); },
+    ready,
     /** A tree that stood is down, driven along (dx, dz). */
     fell({ x, y, z, kind, seed, source }: Pick<FelledTree, 'x' | 'y' | 'z' | 'kind' | 'seed' | 'source'>, dx: number, dz: number) {
       const tree = makeTree(x, y, z, kind, seed);
@@ -113,17 +115,20 @@ export function createFelling({ grownOf, one, add, remove, around }: {
       const rests = new THREE.Vector3(hinge.x + dir[0] * (girth + 0.25), 0, hinge.z + dir[1] * (girth + 0.25));
       rests.y = Math.min(hinge.y, (around.ground(rests.x, rests.z) ?? y) + girth * 0.9);
       const big = Math.min(2.5, tree.tall / 10);
-      falls.push({ tree, colour: '#5f8a3a', dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, done: 0, shed: 0 });
+      falls.push({ tree, colour: '#5f8a3a', dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, waited: 0, struck: 0, done: 0, shed: 0 });
       around.crack({ x, y: hinge.y, z }, big);
+      ready(tree); // a friend's fell, or one of a dug-out tree, had no blow before it
       if (falls.length > 6) drop(falls[0]);
     },
     /** One frame of `dt` seconds. True while something moves that throws a shadow. */
     step(dt: number) {
       const step = Math.min(dt, 0.05);
-      for (const f of [...falls]) {
+      let moved = false;
+      for (let i = falls.length - 1; i >= 0 && dt > 0; i--) {
+        const f = falls[i];
         if (!f.mesh && !f.logs) {
           const grown = grownOf(partOf(f.tree, 'top'))?.[0], mesh = grown ? one(grown, f.tree) : null;
-          if (!mesh) { if ((f.done += dt) > 3) drop(f); continue; } // its shape never came: its stump says it all
+          if (!mesh) { if ((f.waited += dt) > 3) drop(f); continue; } // its shape never came: its stump says it all
           mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.name = 'felled-tree';
           add(f.mesh = mesh);
           f.colour = leafColour(grown!);
@@ -131,17 +136,18 @@ export function createFelling({ grownOf, one, add, remove, around }: {
         if (f.mesh) {
           const was = f.angle;
           if (f.still === 0) {
+            moved = true;
             f.speed += Math.sin(Math.max(f.angle, START)) * (PULL * 14.7 / f.tree.tall) * step;
             f.angle += f.speed * step;
             if (f.angle >= f.end && f.speed > 0) {
               f.angle = f.end;
-              if (was < f.end && f.done === 0) {
+              if (was < f.end && f.struck === 0) {
                 const top = _p.set(f.dir[0] * Math.sin(f.end), Math.cos(f.end), f.dir[1] * Math.sin(f.end)).multiplyScalar(f.tree.tall * 0.75).add(f.rests);
                 around.land(f.rests, { x: top.x, y: top.y, z: top.z }, f.big, f.colour, f.mine);
               }
-              f.done += 1;
+              f.struck += 1;
               f.speed *= -0.16;
-              if (f.done > 3 || Math.abs(f.speed) < 0.05) f.still = 1e-6;
+              if (f.struck > 3 || Math.abs(f.speed) < 0.05) f.still = 1e-6;
             }
           } else f.still += dt;
           // It leaves its hinge for the ground over the second half of its way.
@@ -151,7 +157,8 @@ export function createFelling({ grownOf, one, add, remove, around }: {
           f.mesh.matrixWorldNeedsUpdate = true;
           if (f.still <= LIES) continue;
           // The crown goes to leaves from the tip down, and the trunk to logs under it.
-          if (!f.logs) { f.done = 0; toLogs(f); }
+          if (!f.logs) toLogs(f);
+          moved = true;
           const gone = (f.still - LIES) / GOES;
           while (f.shed <= gone * 4 && f.shed < 4) {
             const s = f.tree.tall * (0.86 - f.shed * 0.14);
@@ -166,8 +173,9 @@ export function createFelling({ grownOf, one, add, remove, around }: {
         let left = 0;
         for (const log of f.logs ?? []) {
           const t = (f.done - LOGS_LIE - log.at) / FLIES;
-          if (t >= 1) { if (log.mesh.visible) { log.mesh.visible = false; if (to) around.taken(to); } continue; }
+          if (t >= 1) { if (log.mesh.visible) { log.mesh.visible = false; moved = true; if (to) around.taken(to); } continue; }
           left += 1;
+          moved ||= t > 0 || f.done < 0.35;
           const k = Math.max(0, t), e = k * k * (3 - 2 * k), hop = Math.max(0, Math.sin(Math.min(1, f.done / 0.3) * Math.PI)) * 0.12;
           _p.copy(log.from); _p.y += hop;
           if (to) { _p.lerp(_s.set(to.x, to.y, to.z), e); _p.y += Math.sin(k * Math.PI) * 1.1; }
@@ -176,7 +184,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
         }
         if (left === 0) drop(f);
       }
-      return falls.length > 0;
+      return moved;
     },
     dispose() { for (const f of [...falls]) drop(f); },
   };

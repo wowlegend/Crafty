@@ -64,12 +64,28 @@ describe('trees on cube ground', () => {
 
   it("a feller's last blow takes the trunk over the stump and pays all of it; the next takes the stump", () => {
     const [, y] = spots[1], { cx, cz, x, z } = at(spots[1]);
-    const down = answer('fell', { cx, cz, x, z, source: 'player' }).find((m) => m.type === 'tree_felled').payload;
+    const down = answer('fell', { cx, cz, x, z, stump: false, source: 'player' }).find((m) => m.type === 'tree_felled').payload;
     expect(down).toMatchObject({ was: 'whole', left: 'stump', source: 'player' });
     expect(down.cells).toEqual([[cx * CHUNK_SIZE + x, y + 1, cz * CHUNK_SIZE + z]]);
-    const out = answer('fell', { cx, cz, x, z, source: 'player' }).find((m) => m.type === 'tree_felled').payload;
+    expect(answer('fell', { cx, cz, x, z, stump: false, source: 'player' }), 'a click that was still on the tree takes nothing of its stump').toEqual([]);
+    const out = answer('fell', { cx, cz, x, z, stump: true, source: 'player' }).find((m) => m.type === 'tree_felled').payload;
     expect(out).toMatchObject({ was: 'stump', left: 'gone', wood: 1, leaves: 0 });
-    expect(answer('fell', { cx, cz, x, z }), 'and then there is nothing to hit').toEqual([]);
+    expect(answer('fell', { cx, cz, x, z, stump: true }), 'and then there is nothing to hit').toEqual([]);
+  });
+
+  it('wood put over a stump is a block like any other, and one put on it takes its place', () => {
+    const [x, y, z] = spots[0], [cx, , cz] = [Math.floor(x), 0, Math.floor(z)];
+    const place = (up, blockType) => answer('edit_cells', { id: 1, blockType, cells: [{ x: cx, y: y + up, z: cz }] });
+    const bare = meshOf(answer('edit_cells', { id: 0, blockType: 0, cells: [] })) ?? before;
+    const wood = place(2, WOOD);
+    expect(wood.find((m) => m.type === 'cells_edited').payload.applied).toEqual([0]);
+    expect(meshOf(wood).positions.length, 'it is drawn').toBeGreaterThan(bare.positions.length);
+    const on = place(0, 3), gone = on.find((m) => m.type === 'tree_felled');
+    expect(on.find((m) => m.type === 'cells_edited').payload.applied).toEqual([0]);
+    expect(gone.payload).toMatchObject({ was: 'stump', left: 'gone' });
+    expect(gone.payload.source, 'nobody is paid for it').toBe(undefined);
+    expect(readVoxel(cx, y, cz)).toBe(3);
+    expect(readVoxel(cx, y + 2, cz), 'and the wood over it stays').toBe(WOOD);
   });
 
   it('a world saved with a tree cut through and its crown hanging, as they used to, loads with the crown down', () => {
@@ -78,5 +94,21 @@ describe('trees on cube ground', () => {
     const again = meshOf(answer('generate', { cx: CX, cz: CZ }));
     expect(spotsOf(again.trees).find((s) => s[0] === x && s[2] === z)[3]).toBe(kind + STUMP);
     expect(readVoxel(Math.floor(x), y + 3, Math.floor(z))).toBe(0);
+  });
+
+  it('a tree dug out from under stays gone when its hole is filled, and a new world owes nothing of the last', () => {
+    io.post({ type: 'load_modifications', payload: { modifications: [] } });
+    answer('generate', { cx: CX, cz: CZ });
+    const [x, y, z] = spots[1], c = at(spots[1]), foot = [Math.floor(x), y - 1, Math.floor(z)];
+    const dug = answer('update_block', { ...c, y: y - 1, blockType: 0, source: 'player' }).find((m) => m.type === 'tree_felled');
+    expect(dug.payload).toMatchObject({ was: 'whole', left: 'gone' });
+    expect(answer('edit_cells', { id: 2, blockType: 2, cells: [{ x: foot[0], y: foot[1], z: foot[2] }] }).some((m) => m.type === 'tree_felled')).toBe(false);
+    answer('unload', { cx: CX, cz: CZ });
+    expect(spotsOf(meshOf(answer('generate', { cx: CX, cz: CZ })).trees).some((s) => s[0] === x && s[2] === z), 'it grew again').toBe(false);
+    io.post({ type: 'load_modifications', payload: { modifications: [] } });
+    const far = answer('generate', { cx: CX, cz: CZ });
+    expect(spotsOf(meshOf(far).trees).length).toBe(spots.length);
+    const [px, py, pz] = [spots[2][0], spots[2][1] - 1, spots[2][2]].map(Math.floor);
+    expect(answer('edit_cells', { id: 3, blockType: 0, cells: [{ x: px + 2, y: py, z: pz }] }).some((m) => m.type === 'tree_felled'), 'a dig elsewhere fells nothing').toBe(false);
   });
 });

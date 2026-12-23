@@ -28,7 +28,7 @@ export function treeLeft(rec: TreeRecord, edits: ReadonlyMap<number, number> | n
   if (!edits?.size) return 'whole';
   const n = trunkOf(rec);
   if (n === 0) return 'gone';
-  return trunkLeft(n, (i) => layerOf(rec, i), (i) => edits.has(rec.cells[i]), edits.get(rootOf(rec)) === 0);
+  return trunkLeft(n, (i) => layerOf(rec, i), (i) => edits.has(rec.cells[i]), edits.has(rootOf(rec)));
 }
 
 /** Brings a tree up to its chunk's edits: what is left of it is told, and of a felled one every cell the fall takes leaves
@@ -47,6 +47,10 @@ export function settleTree(blocks: Uint8Array, rec: TreeRecord, edits: ReadonlyM
   return took;
 }
 
+/** Whether a cell is a stump's, and still the wood it grew: a block may be set there, in the stump's place. */
+export const stumpHolds = (rec: TreeRecord, cell: number, edits: ReadonlyMap<number, number> | null | undefined) =>
+  rec.left === 'stump' && !edits?.has(cell) && rec.cells.some((c, i) => c === cell && rec.vals[i] === WOOD && layerOf(rec, i) === 0);
+
 /** The cells a feller's last blow takes: the trunk over its stump, or what is left of a stump. */
 export function cutLayer(rec: TreeRecord) {
   const n = trunkOf(rec), out: number[] = [];
@@ -58,13 +62,13 @@ export function cutLayer(rec: TreeRecord) {
 
 /**
  * The blocks the mesher draws, the chunk's tree spots, and the trees' own cells. `footY(rec)` is the world y the model
- * stands on. A standing tree's cells that still hold what it wrote leave the drawn copy for `shape` (a cell the player
- * has since filled with something else is drawn), so the chunk's collider can still be built from them. A stump's leave it for
- * nothing: its solid is its own (withStumps). With no tree the chunk's own blocks are returned, uncopied, and `shape` is null. `scratch` ({ drawn, shape }, each as long as `blocks`) is written and returned
+ * stands on. A standing tree's cells leave the drawn copy for `shape`, so the chunk's collider can still be built from them; one
+ * that `edits` changed since is a player's own block and is drawn. A stump's cells leave it for nothing: its solid is its own
+ * (withStumps). With no tree the chunk's own blocks are returned, uncopied, and `shape` is null. `scratch` ({ drawn, shape }, each as long as `blocks`) is written and returned
  * in place of two new arrays, for a caller done with the last answer.
  */
-export function standingTrees(blocks: Uint8Array, records: readonly TreeRecord[] | null | undefined, { originX, originZ, footY, scratch }: {
-  originX: number; originZ: number; footY(rec: TreeRecord): number; scratch?: { drawn: Uint8Array; shape: Uint8Array };
+export function standingTrees(blocks: Uint8Array, records: readonly TreeRecord[] | null | undefined, { originX, originZ, footY, edits, scratch }: {
+  originX: number; originZ: number; footY(rec: TreeRecord): number; edits?: ReadonlyMap<number, number> | null; scratch?: { drawn: Uint8Array; shape: Uint8Array };
 }): { drawn: Uint8Array; spots: Float32Array; shape: Uint8Array | null } {
   const none = { drawn: blocks, spots: new Float32Array(0), shape: null };
   if (!records || records.length === 0) return none;
@@ -77,7 +81,7 @@ export function standingTrees(blocks: Uint8Array, records: readonly TreeRecord[]
   up.forEach((rec, t) => {
     for (let i = 0; i < rec.cells.length; i++) {
       const c = rec.cells[i];
-      if (drawn[c] !== rec.vals[i]) continue;
+      if (drawn[c] !== rec.vals[i] || edits?.has(c)) continue;
       drawn[c] = 0;
       if (rec.left === 'whole') shape[c] = rec.vals[i];
     }

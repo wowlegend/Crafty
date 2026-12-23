@@ -60,7 +60,7 @@ export function chop(tree: Standing, at: Point, { post, play }: { post: Post; pl
   if (n < need) return;
   blows.delete(key);
   const x = Math.floor(tree.x), z = Math.floor(tree.z), cx = chunkOf(x), cz = chunkOf(z);
-  post({ type: 'fell', payload: { cx, cz, x: x - cx * CHUNK_SIZE, z: z - cz * CHUNK_SIZE, source: 'player' } });
+  post({ type: 'fell', payload: { cx, cz, x: x - cx * CHUNK_SIZE, z: z - cz * CHUNK_SIZE, stump: tree.stump, source: 'player' } });
 }
 
 /** The most a tree gives, however many cells it grew. */
