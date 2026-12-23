@@ -31,10 +31,14 @@ describe('the building models', () => {
     expect([g.getAttribute('color').count, g.getAttribute('normal').count]).toEqual([n, n]);
     g.computeBoundingBox();
     const box = g.boundingBox;
-    expect(Math.abs(box.min.y), 'it does not stand on the ground').toBeLessThan(0.05);
+    expect(box.min.y, 'it does not stand on the ground').toBeLessThan(0.05);
+    expect(box.min.y, 'it is sunk into the ground').toBeGreaterThan(-0.6);
     expect(box.max.y, 'a building lower than a player').toBeGreaterThan(2.5);
-    // The terrace stampHub lays is HUB_PAD blocks either side of the anchor; a wall past it would hang over the slope.
-    const reach = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
+    // The terrace stampHub lays is HUB_PAD blocks either side of the anchor; a wall's foot past it would hang over the
+    // slope. What is bedded below the ground (the lookout's hay) may lie on that slope.
+    const p = g.getAttribute('position');
+    let reach = 0;
+    for (let i = 0; i < n; i++) if (Math.abs(p.getY(i)) < 0.05) reach = Math.max(reach, Math.abs(p.getX(i)), Math.abs(p.getZ(i)));
     expect(reach, 'it reaches past its terrace').toBeLessThanOrEqual(HUB_PAD + 0.5);
     const c = g.getAttribute('color');
     const tones = new Set();

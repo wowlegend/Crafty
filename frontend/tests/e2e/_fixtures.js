@@ -13,8 +13,10 @@ import { rendererFromEnv, withRenderer } from './_renderer.js';
 import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-// The page a test loaded is the game when it requested this: the module script index.html names.
-const GAME_ENTRY = gameEntryOf(readFileSync(resolve(ROOT, 'index.html'), 'utf8'));
+// The page a test loaded is the game when it requested this: the module script index.html names. In the build that is a
+// bundle, which holds the module that reports an isolated failure too.
+const BUILT = process.env.E2E_DEV !== '1';
+const gameEntry = () => gameEntryOf(readFileSync(resolve(ROOT, BUILT ? 'build-e2e/index.html' : 'index.html'), 'utf8'));
 
 // THE SUITE'S PIXEL-RATIO CAP (src/devtest/e2eDpr.js; numbers in the note atop playwright.config.js). Written on the page
 // before any of its scripts run, so both R3F canvases are created under it; a spec that needs the canvas at its own
@@ -156,7 +158,7 @@ export const test = base.extend({
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
     // (tests/e2e/_isolatedFailures.js says how that was found).
-    const isolated = isolatedFailureTracker(GAME_ENTRY);
+    const isolated = isolatedFailureTracker(gameEntry(), BUILT ? gameEntry() : undefined);
     page.on('console', (message) => isolated.onConsole(message.type(), message.text()));
     page.on('request', (request) => isolated.onRequest(request.url()));
 
