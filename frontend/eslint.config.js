@@ -1,31 +1,67 @@
-// eslint.config.js — TARGETED crash-class gate (NOT a general style linter).
+// eslint.config.js: rules that each stop a way this game has broken, and no style.
 //
-// Purpose: catch the "used-but-undefined identifier" bug-class that froze the game THREE times
-// (iters 159/160/161: `lookSensitivity`, `MagicWand`, `_trailDir` — every one a symbol orphaned by
-// a byte-exact god-file extraction). The rollup/vite build does NOT catch free-variable references
-// to module-locals, and the visual gate only caught them at runtime (after they shipped to main).
-// This gate catches the entire class STATICALLY, at commit/CI time.
-//
-// Crash-class rules (`error`):
-//   - no-undef              → plain-JS identifier refs   (the _trailDir / lookSensitivity sub-class)
-//   - react/jsx-no-undef    → undefined JSX components   (the <MagicWand/> sub-class)
-// Dead-code rule (`error` since 2026-07-27 — the holistic-review sweep cleared all ~80 flagged unused
-// imports/vars/args across 6 batches; the ONE surviving exception is InputManager's `setActive`, which
-// input-abstraction-gates.test.js REQUIRES to be imported, carried on a justified
-// `eslint-disable-next-line` that names the gate):
-//   - no-unused-vars        → dead imports / vars / args (varsIgnorePattern '^_' for intentional scratch)
-//   - react/jsx-uses-vars + jsx-uses-react keep JSX-referenced components + the React import from
-//     false-flagging under no-unused-vars.
-//
-// Globals are deliberately PERMISSIVE (browser + worker + node merged). The orphaned app symbols are
-// always app-specific names (PascalCase components, _camelCase scratch vars) that appear in NO
-// globals list — so a generous allowlist eliminates false positives WITHOUT weakening detection of
-// the actual bug-class. This is a crash-class tripwire, not a lint-style opinion.
+// A rule about how code must be written lives here, not in prose and not in a test that reads source text: it answers at
+// the line, in the commit hook. Add one when a mistake has happened twice and a selector can see it; put the fix in its
+// message. Delete one that has only ever flagged good code.
 import globals from 'globals';
 import reactPlugin from 'eslint-plugin-react';
 
-// Raw git in a test (the block that uses it says why). Four call shapes: bare or member callee, string or
-// template-literal first argument.
+// Mistakes that throw or silently do nothing. An undefined name shipped four crashes (a symbol left behind by a file
+// split), and the build does not catch it.
+const BUGS = Object.fromEntries([
+  'no-undef', 'no-const-assign', 'no-class-assign', 'no-func-assign', 'no-import-assign', 'no-ex-assign', 'no-this-before-super',
+  'constructor-super', 'no-new-native-nonconstructor', 'no-obj-calls', 'no-setter-return', 'no-unsafe-finally',
+  'no-unsafe-optional-chaining', 'no-unsafe-negation', 'no-dupe-args', 'no-dupe-class-members', 'no-dupe-else-if',
+  'no-dupe-keys', 'no-duplicate-case', 'no-redeclare', 'no-self-assign', 'no-self-compare', 'no-compare-neg-zero',
+  'no-loss-of-precision', 'no-cond-assign', 'no-constant-condition', 'no-unreachable', 'no-unreachable-loop',
+  'no-fallthrough', 'no-sparse-arrays', 'no-async-promise-executor', 'no-invalid-regexp', 'no-empty-pattern',
+  'no-unused-labels', 'no-unused-private-class-members', 'for-direction', 'getter-return', 'array-callback-return',
+  'use-isnan', 'valid-typeof',
+].map((r) => [r, 'error']));
+
+const language = (extra = {}) => ({
+  ecmaVersion: 2025,
+  sourceType: 'module',
+  parserOptions: { ecmaFeatures: { jsx: true } },
+  globals: { ...globals.browser, ...globals.worker, ...globals.node, ...extra },
+});
+
+// How the game's own code must be written. One array, because a later block's options replace an earlier one's.
+const GAME = [
+  // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
+  {
+    selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
+    message: 'release the pointer with releasePointerLock() from src/input/pointerLock.js: iOS has no exitPointerLock',
+  },
+  {
+    selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
+    message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
+  },
+  // Raw, a frame's delta runs through pauses and hitstops, and a long frame lets one mover outrun the rest.
+  {
+    selector: "CallExpression[callee.name='useFrame'] > :function[params.1.type='Identifier']:not([params.1.name='frameDelta']), Identifier[name='frameDelta']:not(CallExpression[callee.name=/^(worldDelta|realDelta)$/] > Identifier):not(:function > Identifier.params)",
+    message: 'name it frameDelta and pass it only to worldDelta() or realDelta() (src/game/worldClock.js)',
+  },
+  // Above 60 Hz a bare write loses the moves of frames that took no physics step; Rapier's own flag counts a wall as ground.
+  {
+    selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
+    message: 'use moveKinematic() (src/game/kinematicMove.js) or supportedGround() (src/game/grounding.js)',
+  },
+  // Capture turns on after boot, so a module-scope read is always false.
+  {
+    selector: "CallExpression[callee.name='isCaptureMode']:not(:function *)",
+    message: 'read isCaptureMode() inside the callback: capture turns on after boot',
+  },
+  // Under WebGPU the world draws into several targets at once and three fills them only from colorNode: a fragmentNode
+  // material is skipped with a console warning. The sky dome went missing this way.
+  {
+    selector: "AssignmentExpression[left.property.name='fragmentNode'], Property[key.name='fragmentNode']",
+    message: 'set colorNode (and opacityNode): a material with a fragmentNode is not drawn under WebGPU',
+  },
+];
+
+// Git exports GIT_DIR to every hook, and the commit hook runs tests: a test that shells out to git with it works on the
+// CALLER's repository. One re-initialised the main checkout as bare.
 const RAW_GIT = (() => {
   const exec = '/^(execFileSync|execSync|spawnSync|spawn|execFile|exec)$/';
   const git = '/^git(\\s|$)/';
@@ -41,10 +77,9 @@ const RAW_GIT = (() => {
   ];
 })();
 
-// A function that does nothing put in place of a member, in a harness that drives a real browser (the block that uses
-// it says why): an empty body, or one that only yields null, undefined (`undefined`, `void`, a bare `return`) or
-// `Promise.resolve()`, given by assignment or as a property descriptor's value or getter. A function that returns a
-// real value is a replacement, not a no-op, and is left alone: `Math.random = () => 0.999` seeds a spec's rolls.
+// A no-op put in place of a browser API makes a spec run a path no player runs: three probes stubbed exitPointerLock to
+// look like iOS, and the death crash they hid shipped. Seen: an empty body, or one that only yields null, undefined or
+// Promise.resolve(), assigned to a member or given to defineProperty. A function that returns a real value is left alone.
 const NO_OP_STUB = (() => {
   const message =
     'a no-op stub hides the path the platform takes: delete an API the target lacks (tests/_support/iosDocument.js ' +
@@ -72,106 +107,34 @@ const NO_OP_STUB = (() => {
 })();
 
 export default [
-  // The app source. Full crash-class + dead-code rules.
   {
     files: ['src/**/*.{js,jsx}'],
     plugins: { react: reactPlugin },
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: { ...globals.browser, ...globals.worker, ...globals.node },
-    },
+    languageOptions: language(),
     settings: { react: { version: '19.0' } },
     rules: {
-      'no-undef': 'error',
+      ...BUGS,
       'react/jsx-no-undef': 'error',
       'react/jsx-uses-vars': 'error',
       'react/jsx-uses-react': 'error',
       'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
-  // THE POINTER LOCK API, ONLY THROUGH src/input/pointerLock.js. iOS and iPadOS WebKit define no Pointer Lock API (MDN
-  // browser-compat-data: safari_ios version_added false), so a bare `document.exitPointerLock()` throws there, and
-  // thrown from a React effect it takes the app to the crash page. A lock goes on the game canvas through GameScene's
-  // requester, never on document.body (.claude/rules/input-and-pointer-lock.md). Both are crash or stranding classes,
-  // so they are errors. The behaviour is gated by tests/gates/pointer-lock-guard-gates.test.jsx and
-  // tests/gates/touch-entry-gate.test.js; this rule stops a new bare call before it reaches them.
-  {
-    files: ['src/**/*.{js,jsx}'],
-    ignores: ['src/**/*.test.{js,jsx}'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
-          message: 'release the pointer with releasePointerLock() from src/input/pointerLock.js: iOS has no exitPointerLock',
-        },
-        {
-          selector: "MemberExpression[property.name='requestPointerLock'][object.type='MemberExpression'][object.object.name='document'][object.property.name='body']",
-          message: 'lock the game canvas with requestGameLock() from src/input/pointerLock.js, never document.body',
-        },
-      ],
-    },
-  },
-  // The HARNESS — scripts/ (visual probes, perf runner, CI scripts) and tests/. Added 2026-07-27.
-  //
-  // WHY: this gate exists because four ReferenceError crashes shipped to main from byte-exact god-file
-  // extractions — and for two weeks it did not cover the 28 script files that PRODUCE every visual, perf
-  // and CI verdict, nor the 330 test files that are the verdict. A crash in a probe or a CI script is
-  // exactly as capable of shipping a false GREEN as a crash in src/, and it is less likely to be noticed
-  // because nobody looks at a harness that "passed".
-  //
-  // Scoped to the crash class only (`no-undef`). Deliberately NOT `no-unused-vars`: an unused local in a
-  // throwaway probe is not a crash risk, and turning it on here would manufacture a cleanup backlog whose
-  // only effect is noise. This landed with ZERO findings across all 265 files — verified, and
-  // mutation-proven by injecting an undefined symbol into a probe and watching it go RED.
+  { files: ['src/**/*.{js,jsx}'], ignores: ['src/**/*.test.{js,jsx}'], rules: { 'no-restricted-syntax': ['error', ...GAME] } },
+  // A crash in a probe or a CI script gives a false green as readily as one in the game.
   {
     files: ['scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-        ...globals.worker,
-        // vitest/playwright inject these; they are real at runtime, so they are not "undefined".
-        describe: 'readonly', it: 'readonly', test: 'readonly', expect: 'readonly', vi: 'readonly',
-        beforeEach: 'readonly', afterEach: 'readonly', beforeAll: 'readonly', afterAll: 'readonly',
-      },
-    },
-    rules: {
-      'no-undef': 'error',
-    },
+    languageOptions: language(Object.fromEntries(
+      ['describe', 'it', 'test', 'expect', 'vi', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll'].map((g) => [g, 'readonly']),
+    )),
+    rules: BUGS,
   },
-  // RAW GIT IN A TEST — forbidden. Added 2026-10-27 (harness plan U8).
-  //
-  // WHY: git exports GIT_DIR and friends to every hook, and the hooks run this suite. A test that shells out to git
-  // with the inherited environment talks to the CALLER's repository; in a linked worktree GIT_DIR is absolute, and on
-  // 2026-10-27 a fixture suite run that way re-initialised the main checkout `core.bare = true`. Tests use
-  // `fixtureGit` / `isolatedGitEnv` from tests/scripts/_isolatedGit.js, the one sanctioned site. Four call shapes:
-  // bare or member callee, string or template-literal first argument. Proven by tests/scripts/git-env-scrub.test.js.
   {
     files: ['tests/**/*.{js,jsx,mjs}', 'src/**/*.test.{js,jsx}'],
     ignores: ['tests/scripts/_isolatedGit.js'],
-    rules: {
-      'no-restricted-syntax': ['error', ...RAW_GIT],
-    },
+    rules: { 'no-restricted-syntax': ['error', ...RAW_GIT] },
   },
-  // NO NO-OP STUBS IN A HARNESS THAT DRIVES A REAL BROWSER (deep audit 2026-10-30, lane L10). Three visual probes
-  // stubbed `document.exitPointerLock = () => {}` to make Chromium look like iOS; iOS defines no such function, so the
-  // probes ran a path no iPhone runs, and the death crash it hid (AUDIT:input:ios-death-crash) shipped. An API the
-  // target lacks is deleted, a real one stays real, and an observed one is wrapped so it calls through. jsdom gates are
-  // outside this block: jsdom lacks Web Audio and media playback altogether, and tests/_support/iosDocument.js models
-  // them there. A later block's rule options replace an earlier one's, so the e2e block carries RAW_GIT too.
-  // Proven by tests/scripts/no-op-stub-ban.test.js.
-  {
-    files: ['scripts/visual/**/*.{js,mjs}'],
-    rules: { 'no-restricted-syntax': ['error', ...NO_OP_STUB] },
-  },
-  {
-    files: ['tests/e2e/**/*.{js,mjs}'],
-    rules: { 'no-restricted-syntax': ['error', ...RAW_GIT, ...NO_OP_STUB] },
-  },
+  // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
+  { files: ['scripts/visual/**/*.{js,mjs}'], rules: { 'no-restricted-syntax': ['error', ...NO_OP_STUB] } },
+  { files: ['tests/e2e/**/*.{js,mjs}'], rules: { 'no-restricted-syntax': ['error', ...RAW_GIT, ...NO_OP_STUB] } },
 ];

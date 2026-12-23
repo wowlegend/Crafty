@@ -62,8 +62,8 @@ resolves collisions. Terrain is generated and greedy-meshed with vertex ambient 
 Mobs, loot and many effects are entities in a small miniplex ECS (`frontend/src/ecs/world.js`), and most of the game
 rules are plain modules under `frontend/src/game/` that run, and are unit-tested, without a browser.
 
-CI runs on every push to main and on every pull request to main: the linter, the unit suite, a production build and a
-bundle-size budget, and, when code has changed, real-input Playwright tests and a boot check of the production bundle.
+Every change passes the linter, the build, a boot of the production bundle, the unit suite and a set of real-input
+Playwright tests before it reaches main, which deploys. The whole browser suite then runs on main, on a real GPU.
 
 ## Run it locally
 
