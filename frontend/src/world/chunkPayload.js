@@ -1,6 +1,8 @@
 // chunkPayload.js — a chunk's mesh as the terrain worker posts it: the mesher's arrays in the smallest types that hold them
 // exactly, and what the main thread would otherwise work out from them. Pure, so node tests drive it. Every array is
 // posted with its buffer in the transfer list, so it must be this message's alone and no view of a longer one.
+import { CHUNK_HEIGHT } from './chunkLayout.js';
+import { ALL_JOINED, SECTION_HEIGHT } from './caveCull.js';
 
 /** The most vertices 16-bit indices reach: 0xFFFF itself restarts a primitive in WebGL2. */
 const MAX_VERTICES_16 = 0xffff;
@@ -41,7 +43,14 @@ export function boundingSphere(positions) {
   return [cx, cy, cz, Math.sqrt(far)];
 }
 
-/** The mesher's arrays as the payload carries them. */
-export function packMesh({ positions, normals, colors, uvs, indices, ao }) {
-  return { positions, normals, colors, uvs: packUvs(uvs), indices: packIndices(indices, positions.length / 3), ao, sphere: boundingSphere(positions) };
+/**
+ * The mesher's arrays as the payload carries them. With smooth ground, `surfaceIndexCount` is where the cave triangles
+ * start in `indices` and `sections` the section masks (world/caveCull.js); cube ground is not split, so all of it is
+ * surface and every section open.
+ */
+export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, sections = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT).fill(ALL_JOINED) }) {
+  return {
+    positions, normals, colors, uvs: packUvs(uvs), indices: packIndices(indices, positions.length / 3), ao,
+    surfaceIndexCount, sections, sphere: boundingSphere(positions),
+  };
 }

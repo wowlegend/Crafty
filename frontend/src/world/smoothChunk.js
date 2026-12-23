@@ -6,7 +6,8 @@
 // (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
 // stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.js';
-import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale } from './smoothMesher.js';
+import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
+import { sectionMasks } from './caveCull.js';
 import { columnSurface } from './columnSurface.js';
 import { BIOME_ID } from './biomeTable.js';
 
@@ -186,14 +187,19 @@ export function cubeBlocks(blocks, ground, out) {
  *  bytes run low to high in a word on every machine that runs a browser). */
 const GROUND4 = Uint32Array.from({ length: 16 }, (_, n) => (n & 1 ? 0xff : 0) | (n & 2 ? 0xff00 : 0) | (n & 4 ? 0xff0000 : 0) | (n & 8 ? 0xff000000 : 0));
 
-/** Two meshes as one geometry: `b`'s indices move past `a`'s vertices. */
+/**
+ * Two meshes as one geometry: `b`'s indices move past `a`'s vertices. Each lists its cave triangles last, from its
+ * `surfaceIndexCount` (none where it has no count), and so does the whole.
+ */
 export function mergeMeshes(a, b) {
   if (a.positions.length === 0) return b;
   const count = a.positions.length / 3;
   const cat = (x, y) => { const out = new x.constructor(x.length + y.length); out.set(x); out.set(y, x.length); return out; };
   const indices = new Uint32Array(a.indices.length + b.indices.length);
-  indices.set(a.indices);
-  for (let i = 0; i < b.indices.length; i++) indices[a.indices.length + i] = b.indices[i] + count;
+  const aSurface = a.surfaceIndexCount ?? a.indices.length, bSurface = b.surfaceIndexCount ?? b.indices.length;
+  indices.set(a.indices.subarray(0, aSurface));
+  indices.set(a.indices.subarray(aSurface), aSurface + bSurface);
+  for (let i = 0; i < b.indices.length; i++) indices[i + (i < bSurface ? aSurface : a.indices.length)] = b.indices[i] + count;
   return {
     positions: cat(a.positions, b.positions),
     normals: cat(a.normals, b.normals),
@@ -201,14 +207,49 @@ export function mergeMeshes(a, b) {
     uvs: cat(a.uvs, b.uvs),
     ao: cat(a.ao, b.ao),
     indices,
+    surfaceIndexCount: aSurface + bSurface,
   };
+}
+
+/**
+ * The cube mesh with its cave faces listed last: a merged face with cave air before it and no air joined to the sky, by
+ * the field just meshed (smoothMesher.js sampleAir). A cube's foot, which stands in the ground and shows where the
+ * surface dips, has ground before it and is no cave's.
+ */
+function cavesLast(cubes) {
+  const { positions: p, normals: nrm, indices } = cubes;
+  const surface = [], caves = [];
+  for (let q = 0; q < indices.length; q += 6) {
+    // The mesher's quad: four corners from vertex 4 * (q / 6), all in the face's plane.
+    const v = (q / 6) * 12, nx = nrm[v], ny = nrm[v + 1], nz = nrm[v + 2];
+    const lo = [0, 1, 2].map((c) => Math.min(p[v + c], p[v + 6 + c])), hi = [0, 1, 2].map((c) => Math.max(p[v + c], p[v + 6 + c]));
+    // The cells before the face: along the normal, the one the plane bounds on the open side.
+    const n = [nx, ny, nz];
+    for (let c = 0; c < 3; c++) if (n[c] !== 0) { lo[c] = n[c] > 0 ? lo[c] : lo[c] - 1; hi[c] = lo[c] + 1; }
+    let cave = false, sky = false;
+    for (let y = lo[1]; y < hi[1] && !sky; y++) {
+      for (let z = lo[2]; z < hi[2] && !sky; z++) {
+        for (let x = lo[0]; x < hi[0] && !sky; x++) {
+          const air = sampleAir(x, y, z);
+          sky = air === SKY;
+          cave ||= air === CAVE;
+        }
+      }
+    }
+    (cave && !sky ? caves : surface).push(q);
+  }
+  if (caves.length === 0) return cubes;
+  const out = new Uint32Array(indices.length);
+  let at = 0;
+  for (const q of [...surface, ...caves]) { out.set(indices.subarray(q, q + 6), at); at += 6; }
+  return { ...cubes, indices: out, surfaceIndexCount: surface.length * 6 };
 }
 
 let cubeBuf = null;
 
 /**
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
- * geometry. `synthetic` says which neighbours were read as unbuilt (fieldInputs).
+ * geometry, its cave triangles last and its section masks with it (caveCull.js). `synthetic` says which neighbours were read as unbuilt (fieldInputs).
  */
 export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, generateMesh }) {
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
@@ -216,7 +257,7 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   const surfaceMesh = smoothMesh(s, type, columns.biome, height);
-  return { mesh: mergeMeshes(cubes, surfaceMesh), synthetic };
+  return { mesh: { ...mergeMeshes(cavesLast(cubes), surfaceMesh), sections: sectionMasks(blocks) }, synthetic };
 }
 
 /** Whether in-chunk column (x, z) still holds its natural top cell as ground: not dug, not stamped over with stone. */
