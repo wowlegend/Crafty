@@ -123,7 +123,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const sunRef = useRef();
   const hemiRef = useRef();
   // Before the first frame compiles the lights: under WebGPU the hemisphere light is the sky itself (render/skyLightNode.ts).
-  useLayoutEffect(() => { asSkyLight(hemiRef.current); }, []);
+  const skyLit = useRef(false);
+  useLayoutEffect(() => { skyLit.current = asSkyLight(hemiRef.current); }, []);
   // A TIER CHANGE RE-BUILDS THE SHADOW (render/shadowReset.js): three keeps a light's first shadow target for life.
   const cam = shadowConfig?.camera || {};
   const [mapW, mapH] = shadowConfig?.mapSize || [0, 0];
@@ -371,6 +372,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // blue, which never cleared the night grade (game/lightning.js hemiWithFlash). The whole world lights from above
       // for a beat, shadows unchanged. 0 outside a flash and under capture, where this writes exactly the mood.
       hemiWithFlash(hemiRef.current, m.hemiSky, m.hemiGround, m.hemiIntensity, lightningFlashRef.current, _flashColor);
+      // The WebGL renderer has neither the sky's own light nor the tone curve that keeps dark colours: its shade fell to
+      // black, most of all by night.
+      if (!skyLit.current) hemiRef.current.intensity *= 2.3 - Math.min(1, skyFrameRef.current.daylight * 2);
     }
   });
 
