@@ -42,15 +42,19 @@ export function relicByName(name: unknown): AnyRelic | null {
   return (typeof name === 'string' && Object.prototype.hasOwnProperty.call(ALL_RELICS, name)) ? ALL_RELICS[name] : null;
 }
 
-type Wearer = { equipment?: { relic?: string | null } | null; relicTiers?: unknown };
-/** How strong the battle power `power` is on the player of store state `s`: its number at the relic's tier, or 0. */
+type Wearer = { equipment?: { relic?: string | null } | null; relicTiers?: unknown; riftPowers?: RiftPowers | null };
+/** What the Ember Rift's boons add for as long as a run lasts (missions/rift/run.ts): to a battle power, to every blow dealt,
+ *  and off every blow taken, in percent. */
+export type RiftPowers = Partial<Record<BattlePower | 'might' | 'hide' | 'blizzard' | 'bladestorm' | 'bloodthorn', number>>;
+/** How strong the battle power `power` is on the player of store state `s`: its number at the relic's tier and the Rift's, or 0. */
 export function wornPower(s: Wearer, power: BattlePower) {
   const relic = relicByName(s?.equipment?.relic);
-  return relic?.power === power ? relic.n[relicTier(s.relicTiers, s.equipment?.relic) - 1] ?? 0 : 0;
+  const worn = relic?.power === power ? relic.n[relicTier(s.relicTiers, s.equipment?.relic) - 1] ?? 0 : 0;
+  return worn + (s?.riftPowers?.[power] ?? 0);
 }
-/** What a blow is multiplied by for the Glass Fang, and what one taken is. */
-export const glassDealt = (s: Wearer) => 1 + wornPower(s, 'glass') / 100;
-export const glassTaken = (s: Wearer) => (wornPower(s, 'glass') ? 1.5 : 1);
+/** What a blow is multiplied by for the Glass Fang and the Rift's might, and what one taken is. */
+export const glassDealt = (s: Wearer) => (1 + wornPower(s, 'glass') / 100) * (1 + (s?.riftPowers?.might ?? 0) / 100);
+export const glassTaken = (s: Wearer) => (wornPower(s, 'glass') ? 1.5 : 1) * (1 - (s?.riftPowers?.hide ?? 0) / 100);
 
 // Mara's Forge tempers a relic (game/forge.js): at tier N its modifier counts N times. The tier belongs to the relic, not
 // the slot, so a relic swapped out keeps it.

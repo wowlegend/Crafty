@@ -3,10 +3,11 @@
 import { hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { landBeforeMissions } from './heightAt.js';
 import { missionTreeless } from '../missions/sites.js';
+import { riftTreeless } from '../missions/rift/site.ts';
 import { onPupTrail } from '../missions/pup/where.ts';
 import { seaTreeless } from '../sea/seaColumn.js';
 
 export function treelessAt(noise2D, x, z) {
   const landAt = landBeforeMissions(noise2D);
-  return hearthDistance(x, z) <= HEARTH_CLEAR || missionTreeless(noise2D, x, z, landAt) || seaTreeless(noise2D, x, z, landAt) || onPupTrail(noise2D, x, z);
+  return hearthDistance(x, z) <= HEARTH_CLEAR || missionTreeless(noise2D, x, z, landAt) || riftTreeless(noise2D, x, z, landAt) || seaTreeless(noise2D, x, z, landAt) || onPupTrail(noise2D, x, z);
 }
