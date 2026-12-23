@@ -10,7 +10,7 @@ import { idols, shade } from '../fields.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
 import { aimed } from '../spells.ts';
-import { flights, later, middle, show } from '../stage.ts';
+import { clearOwn, flights, later, middle, show, stand } from '../stage.ts';
 import { heightOf } from '../bodies.ts';
 import { flat, me, onFloor, wave, type Blow, type Deed } from './kit.ts';
 import { bites, goesOff, pounds, slash, sound } from '../weight.ts';
@@ -90,13 +90,12 @@ export const many: Record<Place, Deed> = {
       const p = me();
       if (!p) return;
       const at = onFloor(on ? { x: (p.x + on.position.x) / 2, y: p.y, z: (p.z + on.position.z) / 2 } : { x: p.x + eye.dir.x * 4, y: p.y, z: p.z + eye.dir.z * 4 });
-      if (idols.length) idols.shift();
-      idols.push({ ...at, el, from: worldNow(), until: worldNow() + 9000 + 3000 * n, next: worldNow() + 500, n });
+      stand(idols, 1, { ...at, el, from: worldNow(), until: worldNow() + 9000 + 3000 * n, next: worldNow() + 500, n });
       show('ring', el, at, 620, 3);
       show('burst', 'dust', at, 420, 2);
       pounds(at, 3);
     },
-    clear() { idols.length = 0; },
+    clear() { clearOwn(idols); },
   },
   /** Decoy: a shade stays where you were; they strike it, and it bursts. */
   dodge: {

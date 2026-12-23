@@ -7,18 +7,17 @@ import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
 import { lightUp, nearest, world } from './deeds.ts';
 import type { Cast, Element, Tint } from './elements.ts';
-import { later, middle, show } from './stage.ts';
+import { clearOwn, later, middle, show, stage, stand, type Mirrored } from './stage.ts';
 import { heightOf } from './bodies.ts';
 import { QUICK, playerBody } from './spells.ts';
 import { goesOff, sound } from './weight.ts';
 
 /** `n`: how great the rune that made it is. */
-export interface Pillar extends Point { el: Tint; from: number; until: number; next: number; n: number; seed: number }
+export interface Pillar extends Point, Mirrored { el: Tint; from: number; until: number; next: number; n: number; seed: number }
 export const pillars: Pillar[] = [];
 export function raise(el: Tint, at: Point, ms: number, n: number) {
   const now = worldNow();
-  if (pillars.length >= 6) pillars.shift();
-  pillars.push({ x: at.x, y: at.y, z: at.z, el, from: now, until: now + ms, next: now + 350, n, seed: Math.random() });
+  stand(pillars, 6, { x: at.x, y: at.y, z: at.z, el, from: now, until: now + ms, next: now + 350, n, seed: Math.random() });
   show('ring', el, at, 480, 2.6);
   show('burst', el === 'steel' ? 'dust' : el, { ...at, y: at.y + 0.5 }, 380, 1.8);
   sound(el === 'steel' ? 'slam' : 'rune', at, 0.8, 35);
@@ -26,32 +25,35 @@ export function raise(el: Tint, at: Point, ms: number, n: number) {
 const PILLAR_M = 3.4;
 const isElement = (t: Tint): t is Element => t !== 'steel' && t !== 'dust';
 
-export interface Hole extends Point { r: number; from: number; until: number; power: number; end: number; seed: number }
+export interface Hole extends Point, Mirrored { r: number; from: number; until: number; power: number; end: number; seed: number }
 export const holes: Hole[] = [];
 /** A hole in the air at `at` that draws in everyone within `r` for `ms`; when it closes it hurts them for `end` of a light blow. */
 export function open(at: Point, r: number, ms: number, power = 1, end = 0) {
   const now = worldNow();
-  if (holes.length >= 4) holes.shift();
-  holes.push({ x: at.x, y: at.y, z: at.z, r, from: now, until: now + ms, power, end, seed: Math.random() });
+  stand(holes, 4, { x: at.x, y: at.y, z: at.z, r, from: now, until: now + ms, power, end, seed: Math.random() });
   show('ring', 'void', { x: at.x, y: at.y - 0.9, z: at.z }, 700, r);
   sound('rune', at, 0.55, 40);
 }
 
 export interface Orb { el: Cast; rock?: boolean; since: number; touched: Map<Mob, number>; x: number; y: number; z: number }
 export const orbs: Orb[] = [];
-export const ORB_M = 2.3;
+const ORB_M = 2.3;
+/** Where the `i`th of `n` that circle a body is. */
+export function orbit(body: Point, i: number, n: number, since: number, now: number): Point {
+  const a = now * 0.0032 + (i / n) * Math.PI * 2, out = ORB_M * Math.min(1, (now - since) / 260);
+  return { x: body.x + Math.cos(a) * out, y: body.y + 0.35 + Math.sin(now * 0.004 + i * 2) * 0.18, z: body.z + Math.sin(a) * out };
+}
 
 export const mantle: { el: Cast | null; until: number; next: number; n: number } = { el: null, until: 0, next: 0, n: 1 };
 
 /** A likeness of the player: it stands, strikes or casts, and is gone. `act` is what it does with its body (fx/shades.tsx). */
-export interface Shade extends Point { id: number; act: 'stand' | 'strike' | 'cast' | 'leap'; yaw: number; from: number; until: number; el: Tint; to?: Point; end?: () => void; bait?: boolean }
+export interface Shade extends Point, Mirrored { id: number; act: 'stand' | 'strike' | 'cast' | 'leap'; yaw: number; from: number; until: number; el: Tint; to?: Point; end?: () => void; bait?: boolean }
 export const shades: Shade[] = [];
 let shadeId = 0;
 export function shade(s: Omit<Shade, 'id' | 'from' | 'until'> & { ms: number }) {
   const now = worldNow(), { ms, ...rest } = s;
-  if (shades.length >= 4) shades.shift();
   const it: Shade = { ...rest, id: ++shadeId, from: now, until: now + ms };
-  shades.push(it);
+  stand(shades, 4, it);
   show('motes', it.el, { x: it.x, y: it.y + 0.4, z: it.z }, 420, 1.2);
   return it;
 }
@@ -62,7 +64,7 @@ export function fooled(at: readonly [number, number, number]) {
   if (s) s.until = Math.min(s.until, worldNow());
 }
 
-export interface Idol extends Point { el: Cast; from: number; until: number; next: number; n: number }
+export interface Idol extends Point, Mirrored { el: Cast; from: number; until: number; next: number; n: number }
 export const idols: Idol[] = [];
 
 /** Everyone within `r` of a place comes nearer, faster the nearer, `dt` world seconds. */
@@ -77,11 +79,15 @@ export function gather(at: Point, r: number, power: number, dt: number) {
   }
 }
 
+/** The end of what a field was, which each page shows for itself. */
+function ends(f: () => void) { const was = stage.hush; stage.hush = true; f(); stage.hush = was; }
+
 export function stepFields(dt: number) {
   const now = worldNow(), me = playerBody()?.translation();
   for (let i = pillars.length - 1; i >= 0; i--) {
     const p = pillars[i];
-    if (now > p.until) { pillars.splice(i, 1); show('burst', p.el === 'steel' ? 'dust' : p.el, { ...p, y: p.y + 0.6 }, 320, 1.4); continue; }
+    if (now > p.until) { pillars.splice(i, 1); ends(() => show('burst', p.el === 'steel' ? 'dust' : p.el, { ...p, y: p.y + 0.6 }, 320, 1.4)); continue; }
+    if (p.theirs !== undefined) continue;
     if (p.el === 'void') gather({ ...p, y: p.y + 1 }, PILLAR_M + 2, 0.8, dt);
     if (now < p.next || !isElement(p.el)) continue;
     p.next = now + 620;
@@ -97,19 +103,17 @@ export function stepFields(dt: number) {
     const h = holes[i];
     if (now > h.until) {
       holes.splice(i, 1);
-      show('implode', 'void', h, 380, 2.6);
-      if (h.end) {
-        goesOff('void', 2, h);
+      ends(() => { show('implode', 'void', h, 380, 2.6); if (h.end) { stage.theirs = h.theirs !== undefined; goesOff('void', 2, h); stage.theirs = false; } });
+      if (h.end && h.theirs === undefined) {
         for (const e of nearest(h, 3.2, undefined, 5)) { world.hurt(e, world.blow('player') * h.end, { el: 'void', by: 'player', force: 3, stagger: 600 }); lightUp(e, 'void'); }
       }
       continue;
     }
-    gather(h, h.r, h.power, dt);
+    if (h.theirs === undefined) gather(h, h.r, h.power, dt);
   }
   if (me) {
     orbs.forEach((o, i) => {
-      const a = now * 0.0032 + (i / orbs.length) * Math.PI * 2, out = ORB_M * Math.min(1, (now - o.since) / 260);
-      o.x = me.x + Math.cos(a) * out; o.y = me.y + 0.35 + Math.sin(now * 0.004 + i * 2) * 0.18; o.z = me.z + Math.sin(a) * out;
+      Object.assign(o, orbit(me, i, orbs.length, o.since, now));
       for (const e of nearest(o, 0.9, undefined, 2)) {
         if (now - (o.touched.get(e) ?? -Infinity) < 700) continue;
         o.touched.set(e, now);
@@ -127,8 +131,8 @@ export function stepFields(dt: number) {
   for (let i = shades.length - 1; i >= 0; i--) if (now > shades[i].until) { const [s] = shades.splice(i, 1); s.end?.(); }
   for (let i = idols.length - 1; i >= 0; i--) {
     const d = idols[i];
-    if (now > d.until) { idols.splice(i, 1); show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8); continue; }
-    if (now < d.next) continue;
+    if (now > d.until) { idols.splice(i, 1); ends(() => show('burst', d.el, { ...d, y: d.y + 1 }, 420, 1.8)); continue; }
+    if (now < d.next || d.theirs !== undefined) continue;
     const e = nearest(d, 15, undefined, 7)[0];
     if (!e) { d.next = now + 300; continue; }
     d.next = now + 1500 - 250 * d.n;
@@ -136,4 +140,4 @@ export function stepFields(dt: number) {
   }
 }
 export { hang, later };
-export function clearFields() { pillars.length = holes.length = orbs.length = shades.length = idols.length = 0; mantle.el = null; }
+export function clearFields() { for (const list of [pillars, holes, shades, idols]) clearOwn(list); orbs.length = 0; mantle.el = null; }

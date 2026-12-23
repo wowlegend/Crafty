@@ -19,7 +19,7 @@ export interface Card { name: NamePair; colour: number }
 export type CellEntry = [key: string, block: number | null];
 /** A mob as another browser needs it, to draw it or to run it (net/mobSync.ts packMob). */
 export interface PackedMob { id: number; y: string; f: Record<string, unknown> }
-export type PackMember = [type: string, at: Triple, yaw: number, struck?: number];
+export type PackMember = [type: string, at: Triple, yaw: number, struck?: number, /** How much larger than its kind, when a Heart has made it so. */ size?: number];
 export type SharedState = Pick<GameState, typeof SHARED_STATE[number]>;
 
 export interface Messages {
@@ -39,7 +39,8 @@ export interface Messages {
   emote: { i?: PlayerId; k: string };
   ping: { i?: PlayerId; p: Triple };
   pack: { i: PlayerId; a: PackMember[] };
-  cast: { i: PlayerId; s: string; p: Triple; d: Triple };
+  /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */
+  fx: { i: PlayerId; o: Triple; a: (readonly number[])[] };
 
   // The world
   /** Do `n` to it, on the leader (net/role.ts act). */
