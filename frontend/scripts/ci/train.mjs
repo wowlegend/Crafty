@@ -14,7 +14,8 @@
  * comment that says it. The line stands in git (`land/car-<n>` branches), so a new run of this script carries it on.
  *
  * Run by .github/workflows/land.yml; `node scripts/dev/land.mjs go` puts the label on. The token GitHub gives a workflow
- * may not push a commit that edits .github/workflows, so such a PR lands from its own session, once the line is empty.
+ * may not push a commit that edits .github/workflows, so such a PR lands from its own session: the train lets the line
+ * empty, starts its check and waits for it.
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
@@ -33,8 +34,11 @@ const names = (l) => l.map((p) => `#${p.number}`).join(' ');
 
 /** PURE. A run's word from its jobs: 'green', 'red', 'slow' (only time limits were hit), or null while it can be either. */
 export function word(run, jobs = []) {
+  // Every job but the last, which only adds them up and can wait minutes for a machine.
+  const real = jobs.filter((j) => !/ ok$/.test(j.name));
+  if (run?.status !== 'completed' && real.length > 6 && real.every((j) => j.conclusion === 'success')) return 'green';
   if (run?.status === 'completed' && run.conclusion === 'success') return 'green';
-  if (jobs.some((j) => j.conclusion === 'failure' && j.name !== 'ci ok')) return 'red';
+  if (real.some((j) => j.conclusion === 'failure')) return 'red';
   return run?.status === 'completed' ? 'slow' : null;
 }
 
@@ -61,26 +65,33 @@ function stop(pr, why) {
   api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go\`. Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
+const CAR = 'workflow_dispatch';
 let runs = []; // ci.yml's newest runs, read once a round
-const runOf = (sha) => runs.find((r) => r.head_sha === sha);
+// A PR's push starts a run without the play specs, and the train starts one with them on each of its cars.
+const runOf = (sha, event = 'pull_request') => runs.find((r) => r.head_sha === sha && r.event === event);
 const seen = new Map(); // a run's jobs as last read
-/** The jobs of a run: once it is over, and now and then before that, since one failed job already decides it. */
+/** The jobs of a run once it is over. A car's are read before that too, since one failed job decides it, and at every
+ *  look near its end. */
 function jobsOf(run) {
   if (!run || run.conclusion === 'success') return [];
   const key = `${run.id}.${run.run_attempt}.${run.status}`;
   const old = seen.get(key);
-  if (old && (run.status === 'completed' || Date.now() - old.at < 2 * TICK)) return old.jobs;
-  if (run.status !== 'completed' && Date.now() - Date.parse(run.run_started_at) < 3 * TICK) return [];
+  if (run.status !== 'completed') {
+    const age = Date.now() - Date.parse(run.run_started_at);
+    if (run.event !== CAR || age < 3 * TICK) return [];
+    if (old && age < 7 * TICK && Date.now() - old.at < 2.5 * TICK) return old.jobs;
+  } else if (old) return old.jobs;
   const { jobs } = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=50`);
   seen.set(key, { at: Date.now(), jobs });
   return jobs;
 }
-const wordOf = (sha) => word(runOf(sha), jobsOf(runOf(sha)));
-const HARD = /lint|logic/; // a red here is the change's own; a play spec can also draw a bad machine
-const redJobs = (sha) => jobsOf(runOf(sha)).filter((j) => j.conclusion === 'failure' && j.name !== 'ci ok').map((j) => j.name).join(', ');
+const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
+const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
+const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => j.conclusion === 'failure' && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 const seats = new Map(); // PR number: how many may share its car, after a red one
+const asked = new Set(); // heads whose whole check this run started
 const byHand = new Map(); // sha: since when it is waited for
 let departed = 0;
 let refused = 0;
@@ -107,8 +118,7 @@ function carryOn() {
 function drop(i, why) {
   for (const car of line.splice(i)) {
     log(`car ${car.n} (${names(car.riders)}) is off the line: ${why}`);
-    if (!car.branch) continue;
-    const run = runOf(car.sha);
+    const run = runOf(car.sha, CAR);
     if (run && run.status !== 'completed') { try { api(`repos/${REPO}/actions/runs/${run.id}/cancel`, '-X', 'POST'); } catch { /* it just ended */ } }
     tryGit('push', '--quiet', 'origin', '--delete', car.branch);
   }
@@ -142,13 +152,6 @@ function board(pr) {
 function depart(ready) {
   const n = Math.max(0, ...line.map((c) => c.n), Number(process.env.GITHUB_RUN_NUMBER || 0) * 1000) + 1;
   const tail = line.at(-1)?.sha || 'origin/main';
-  const lone = ready.length === 1 && !line.length && ready[0];
-  // A lone PR that already holds main is its own car: its own run is the check.
-  if (lone && tryGit('merge-base', '--is-ancestor', 'origin/main', lone.sha) !== null && [null, 'green'].includes(wordOf(lone.sha)) && runOf(lone.sha)
-    && !git('diff', '--name-only', `origin/main...${lone.sha}`, '--', '.github/workflows')) {
-    line.push({ n, branch: null, sha: lone.sha, riders: [lone], at: Date.now() });
-    return log(`car ${n}: #${lone.number}, on its own run`);
-  }
   git('checkout', '--quiet', '--force', '--detach', tail);
   const riders = [];
   let room = SEATS;
@@ -163,7 +166,7 @@ function depart(ready) {
       waits.set(pr.sha, no.wait);
     }
   }
-  if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return null;
+  if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
   const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, at: Date.now() };
   git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${car.branch}`);
   dispatch('ci.yml', car.branch);
@@ -171,13 +174,14 @@ function depart(ready) {
   departed = Date.now();
   log(`car ${n}: ${names(riders)} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead`);
   for (const p of riders) status(p.sha, 'pending', `in car ${n} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead of it`);
-  return null;
+  return true;
 }
 const waits = new Map(); // sha: what it was last said to wait for
 
 /** Move main to car `i`, and with it every car ahead. */
 function arrive(i, labelled) {
   const { sha } = line[i];
+  setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
@@ -195,24 +199,22 @@ function arrive(i, labelled) {
       status(p.sha, 'success', `landed: main is ${sha.slice(0, 10)}`);
     }
     log(`landed car ${car.n} (${names(car.riders)}): main is ${sha.slice(0, 10)}`);
-    if (car.branch) tryGit('push', '--quiet', 'origin', '--delete', car.branch);
+    tryGit('push', '--quiet', 'origin', '--delete', car.branch);
   }
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand.
-  for (const wf of ['full.yml', 'look.yml']) {
-    try { dispatch(wf, 'main'); } catch (e) { log(`${wf} did not start: ${e.message.split('\n')[0]}`); }
-  }
+  try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
 }
 
 /** Read the line's checks and act on them. True when something moved, so the round starts over. */
 function judge(labelled) {
-  const words = line.map((c) => wordOf(c.sha));
+  const words = line.map((c) => wordOf(c.sha, CAR));
   const i = reach(words);
   const same = (p) => labelled.get(p.number)?.sha === p.sha; // not pushed to since it boarded
   if (i >= 0) { arrive(i, labelled); return true; }
   for (const [k, car] of line.entries()) {
-    const run = runOf(car.sha);
-    if (!run && car.branch && Date.now() - car.at > 9 * TICK) { dispatch('ci.yml', car.branch); car.at = Date.now(); }
-    const reds = car.riders.filter((p) => wordOf(p.sha) === 'red' && (words[k] === 'red' || HARD.test(redJobs(p.sha))));
+    const run = runOf(car.sha, CAR);
+    if (!run && Date.now() - car.at > 9 * TICK) { dispatch('ci.yml', car.branch); car.at = Date.now(); }
+    const reds = car.riders.filter((p) => wordOf(p.sha) === 'red');
     if (reds.length) {
       drop(k, `${names(reds)} red`);
       for (const p of reds.filter(same)) stop(p, `red: ${redJobs(p.sha)}`);
@@ -220,15 +222,20 @@ function judge(labelled) {
     }
     if (words[k] !== 'red' && words[k] !== 'slow') continue;
     if (k) continue; // the one ahead may be the cause
-    const hard = HARD.test(redJobs(car.sha));
-    if (!hard && run.status !== 'completed') continue;
-    if (!hard && run.run_attempt === 1) {
-      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha) || 'time limit'}): its failed jobs run once more`);
+    const hard = HARD.test(redJobs(car.sha, CAR));
+    // Several PRs and a red play spec: they ride again apart, which answers sooner than the same machine lottery twice.
+    // A lone PR's gets a second try, unless a car behind it, which holds it, is red in the same job on another machine.
+    const failed = redJobs(car.sha, CAR);
+    const twice = failed && line.slice(1).some((c, j) => words[j + 1] === 'red' && redJobs(c.sha, CAR).split(', ').some((n) => failed.includes(n)));
+    const once = !hard && !twice && (words[k] === 'slow' || car.riders.length === 1);
+    if (once && run.status !== 'completed') continue;
+    if (once && run.run_attempt === 1) {
+      log(`car ${car.n} is ${words[k]} (${redJobs(car.sha, CAR) || 'time limit'}): its failed jobs run once more`);
       rerun(run);
       run.status = 'queued';
       continue;
     }
-    const why = redJobs(car.sha) || 'time limit, twice';
+    const why = redJobs(car.sha, CAR) || 'time limit, twice';
     const { stop: out, seats: most } = afterRed(car.riders.map((p) => p.number), []);
     drop(k, `red: ${why}`);
     for (const p of car.riders) {
@@ -239,21 +246,14 @@ function judge(labelled) {
   return false;
 }
 
-/** The PRs that may board now. One red on its own is stopped, after its play specs had a second machine. */
+/** The PRs that may board now. One red on its own is stopped. */
 function ready(labelled) {
   const riding = new Set(line.flatMap((c) => c.riders.map((p) => p.sha)));
   const out = [];
   for (const pr of labelled.values()) {
     if (riding.has(pr.sha)) continue;
-    const run = runOf(pr.sha);
-    if (wordOf(pr.sha) === 'red') {
-      const why = redJobs(pr.sha);
-      if (HARD.test(why) || run.run_attempt > 1) stop(pr, `red: ${why}`);
-      else if (run.status === 'completed') { log(`#${pr.number} is red (${why}): its failed jobs run once more`); rerun(run); run.status = 'queued'; }
-      continue;
-    }
-    if (run?.run_attempt > 1 && run.status !== 'completed') continue;
-    out.push(pr);
+    if (wordOf(pr.sha) === 'red') stop(pr, `red: ${redJobs(pr.sha)}`);
+    else out.push({ ...pr, sound: wordOf(pr.sha) === 'green' });
   }
   return out;
 }
@@ -266,7 +266,11 @@ async function round() {
   const open = api(`repos/${REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=100`).filter((p) => p.head.repo?.full_name === p.base.repo.full_name);
   const has = (p, name) => p.labels.some((l) => l.name === name);
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
-  if (!labelled.size && !line.length) return false;
+  const hand = open.filter((p) => has(p, BY_HAND)).find((p) => {
+    if (!byHand.has(p.head.sha)) byHand.set(p.head.sha, Date.now());
+    return Date.now() - byHand.get(p.head.sha) < HOLD;
+  });
+  if (!labelled.size && !line.length && !hand) return false;
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
   // Main moved by another hand: a car it holds has landed, and one that lacks it checks something that will never be main.
   while (line.length && tryGit('merge-base', '--is-ancestor', line[0].sha, 'origin/main') !== null) drop(0, 'main has it');
@@ -275,18 +279,28 @@ async function round() {
   const left = line.findIndex((c) => c.riders.some((p) => !labelled.has(p.number)));
   if (left >= 0) drop(left, 'a PR got off');
   if (judge(labelled)) return true;
-  const hand = open.filter((p) => has(p, BY_HAND)).find((p) => {
-    if (!byHand.has(p.head.sha)) byHand.set(p.head.sha, Date.now());
-    return Date.now() - byHand.get(p.head.sha) < HOLD;
-  });
-  if (hand) return true;
+  if (hand) {
+    // The line is empty and it holds main: its whole check, which only this token may start. Its session reads the answer.
+    if (!line.length && !runOf(hand.head.sha, CAR) && !asked.has(hand.head.sha)) {
+      git('fetch', '--quiet', 'origin', hand.head.sha);
+      if (tryGit('merge-base', '--is-ancestor', 'origin/main', hand.head.sha) !== null) {
+        log(`#${hand.number} lands from its session: its check is started`);
+        dispatch('ci.yml', hand.head.ref);
+        asked.add(hand.head.sha);
+      }
+    }
+    return true;
+  }
   const go = ready(labelled);
   if (!go.length || line.length >= CARS || (line.length && Date.now() - departed < GAP && !go.some((p) => seats.has(p.number)))) return true;
   git('fetch', '--quiet', 'origin', ...go.map((p) => p.sha));
   // GitHub can still list a PR that landed seconds ago.
   const fresh = go.filter((p) => tryGit('merge-base', '--is-ancestor', p.sha, 'origin/main') === null);
   fresh.sort((a, b) => seats.has(a.number) - seats.has(b.number));
-  if (fresh.length) depart(fresh);
+  // One whose own checks still run rides apart from those that passed: a red one takes its whole car off the line.
+  // The sound ones may all wait for a car ahead, and then hold no one.
+  const sound = fresh.filter((p) => p.sound);
+  if (!sound.length || !depart(sound)) depart(fresh.filter((p) => !p.sound));
   return true;
 }
 

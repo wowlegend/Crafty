@@ -5,6 +5,10 @@ name: CI
 # input, fights, builds, saves and loads. It is meant to finish in about five minutes. Everything slower or less certain
 # (the whole browser suite, the look frames, the played First Night) runs on main after the landing, in full.yml and
 # look.yml. `ci ok` is main's one required check: keep its name.
+#
+# A push to a PR runs lint, the build and the logic tests, which name most mistakes in two minutes (`quick ok`). The play
+# specs run once, on the commit that will be main: the landing train starts this file on each of its cars (train.mjs).
+# With every PR playing on every push the account's forty machines were all taken, and the landings waited for one.
 on:
   pull_request:
     branches: [main]
@@ -54,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2] # the account runs 20 Linux jobs at once, and the play groups take longer anyway
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -67,6 +71,7 @@ jobs:
   # full.yml alone.
   play:
     name: play · ${{ matrix.group.name }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
     timeout-minutes: 6
@@ -74,11 +79,13 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - { name: 'boot, save, input', specs: 'smoke save-load input-live' }
-          - { name: 'gameplay flow', specs: 'gameplay-flow' }
-          - { name: 'melee, forge', specs: 'melee-string forge' }
-          - { name: 'panels, gear', specs: 'panels equip-roundtrip' }
-          - { name: 'build, death', specs: 'build-placement soft-death-protections' }
+          # Dealt by time, so they end together: the longest is what a landing waits for.
+          - { name: 'input', specs: 'input-live' }
+          - { name: 'panels', specs: 'panels' }
+          - { name: 'gameplay flow, death', specs: 'gameplay-flow soft-death-protections' }
+          - { name: 'forge, save', specs: 'forge save-load' }
+          - { name: 'boot, melee', specs: 'smoke melee-string' }
+          - { name: 'build, gear', specs: 'build-placement equip-roundtrip' }
     env:
       COVERAGE: '0'
     steps:
@@ -99,7 +106,7 @@ jobs:
 
   # always(), never !cancelled(): a skipped job reads as success to branch protection.
   ci-ok:
-    name: ci ok
+    name: ${{ github.event_name == 'workflow_dispatch' && 'ci ok' || 'quick ok' }}
     needs: [build, unit, play]
     if: always()
     runs-on: ubuntu-24.04
@@ -113,9 +120,10 @@ jobs:
       - name: Every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          WHOLE: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           echo "$RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          for r in $RESULTS; do [ "$r" = success ] || [ "$WHOLE $r" = "false skipped" ] || exit 1; done
       # Branch protection does not count the checks of a run that was started by hand, which is how the train and the
       # guard start theirs: main refused two green trains. A status by the same name, from the same app, it counts.
       - name: Say so where main looks
