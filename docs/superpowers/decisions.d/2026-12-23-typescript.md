@@ -22,7 +22,6 @@ And while files moved, from writing down what a thing can be:
 - a weapon's heavy is one of six kinds, each with its own measures (`game/weapons.ts` `Heavy`). A spear's and a hammer's were
   read as a cone with an arc of 0, so neither could land on a friend in a friendly battle, and a thrown axe left before a
   mission's power was asked, so the bell's Toll and the shrine's flash never came with an axe in hand.
-- a crate or forged blade in a friend's hand was drawn as a wand: its name has a space, which the check on their word refused.
 
 **Types that arrive with a name are what make this worth having.** `useGameStore` was `any` to the checker; the store, the event
 bus and `GameMethods` come first for that reason.
@@ -34,6 +33,10 @@ and takes 1.0 s where ESLint took 8.5. The findings on the whole repo were ident
 **A file that moves is missed in two places**, and `tests/scripts/source-addresses.test.ts` names both: a spec that loads
 `/src/x.js` by address gets a second copy of the module, and a tool that plain Node runs does not find `x.ts` behind
 `./x.js`. The specs' own build serves `/src/x.ts` as JavaScript (`vite.config.js` specModules).
+
+**A type is only as true as what is behind it.** The bus hands every subscriber four arguments; the type says a kindling carries
+none. Moving `worldSync` on the type's word dropped the filter that took the empty ones out, and a guest would have heard no
+dragon fall. A second reader who stripped the types and compared the code found it, no test did; `net/play.test.js` holds it now.
 
 **What a friend's browser sends is `unknown` until it is checked** (`net/messages.ts` `Heard`), and a save as it comes back
 from storage may lack any field (`game/saveSchema.ts` `Stored`). `buildSaveData` can read only the store's own keys that also
