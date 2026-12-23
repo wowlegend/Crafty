@@ -29,7 +29,7 @@ const PICTURES = {
   low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
   wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
   night: { holds: { sky: 0.02, land: 0.03, grass: 0.004 }, night: true },
-  shore: { holds: { sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
+  shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
   bell: { holds: { mission: 0.03 } },
   mirror: { holds: { mission: 0.04 } },
   tower: { holds: { sky: 0.02, mission: 0.006 } },

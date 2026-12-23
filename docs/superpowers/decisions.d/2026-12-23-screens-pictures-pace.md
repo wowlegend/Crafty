@@ -8,9 +8,10 @@ looked at any of them.
 - **Pictures.** `npm run draw` draws the game with no browser, so the land, the missions' places, the models and the cast are
   drawn on every change in two minutes, and each part is taken away in turn: if the picture does not change, the part was not
   in it. No stored picture to compare with: the look changes daily, and a comparison would be red daily. Of 14 faults put in
-  on purpose (a shader that fails, a black ground, trees that never pass their cut-out, a misnamed model, a sea of no size) it
-  notices 13. It does not notice a sun that is too weak.
+  on purpose (a shader that fails, a black ground, trees that never pass their cut-out, a misnamed model, a sea of no size, no
+  sunlight) it notices all 14.
 - **Pace.** The same minute of play in the build before and the build now, turn about on one machine: the page's own time a
   step, the draw calls, the triangles. Red over 1.3 times. Stored numbers were tried before and meant nothing on another
   machine.
-- **By hand.** Someone who is told only a goal plays from the pictures alone. It is not a check; it says what is unclear.
+- **By hand.** Someone who is told only a goal plays from the pictures alone. It is not a check; it says what is unclear. The
+  first one held the first night in 135 looks and named 18 things that puzzled them.
