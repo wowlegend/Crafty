@@ -1,0 +1,49 @@
+name: safari
+
+# The build players get, in real Safari: on the Mac, and in Mobile Safari on an iPhone 16 Pro Max and an iPad Pro
+# simulator. frontend/scripts/visual/safari.mjs plays it (title, Start, a thumb that walks and looks) and says which renderer drew,
+# what went wrong, and what a simulator cannot say about a phone: its speed, and that it has WebGPU.
+#
+# The answer is the job's log, since a cloud session can read a log and not an artifact: a `SAFARI {...}` line and a few
+# plain words a browser, and the pictures as text, which come out again with
+#   gh api repos/{owner}/{repo}/actions/jobs/<id>/logs > log.txt && node scripts/visual/safari.mjs --read log.txt --out <dir>
+# Not a required check. The Macs are few, so it runs when it is asked for: by hand, or by `[safari]` in the last commit.
+on:
+  push:
+    branches: ['claude/project-thread-agtodd']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  play:
+    name: play in Safari
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[safari]')
+    concurrency: { group: mac-measure, queue: max } # perf.yml's Mac, in turn
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+        env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
+      # Presses that are the browser's own. Without it the page makes them itself, and the report says so.
+      - run: sudo safaridriver --enable || true
+      - name: Play
+        run: node scripts/visual/safari.mjs --minutes 4 --out safari-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: safari
+          path: frontend/safari-out
+          if-no-files-found: ignore
