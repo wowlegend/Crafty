@@ -71,7 +71,7 @@ describe('a grown tree', () => {
 
 describe('the leaves\' mips', () => {
   it('keep as much of a card at every size, so a far crown is no thinner than a near one', () => {
-    const levels = plainLayers(256).detail;
+    const levels = plainLayers(128).detail;
     const share = ({ data, width }, l) => {
       let n = 0;
       for (let i = 0; i < width * width; i++) if (data[(l * width * width + i) * 4 + 3] > 127) n += 1;

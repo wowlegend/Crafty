@@ -14,9 +14,9 @@ function waters(seed: number) {
   const noise = makeWorldNoise(seed).noise2D;
   const sea = pirateSea(noise, landBeforeMissions(noise)) as unknown as Sea;
   // The ground on a metre grid, asked once each: five minutes of sailing asks for a few thousand columns.
-  const known = new Map<string, number>();
+  const known = new Map<number, number>();
   const depth = (x: number, z: number) => {
-    const X = Math.round(x), Z = Math.round(z), k = `${X}_${Z}`;
+    const X = Math.round(x), Z = Math.round(z), k = X * 1e6 + Z;
     let d = known.get(k);
     if (d === undefined) known.set(k, d = SEA_LEVEL - (columnSurface(noise, X, Z).groundY as number));
     return d;
