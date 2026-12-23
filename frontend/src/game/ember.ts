@@ -98,4 +98,4 @@ export function emberFromSave(progression: unknown) {
 }
 
 /** The dusk warning (ui/DuskWarning.jsx): a full fire wakes the Heart, on its key where there is a keyboard. */
-export const duskNotice = (touch = false) => ({ key: 'notice.dusk.heart', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: 'R' } } } });
+export const duskNotice = (touch = false) => ({ key: 'notice.dusk', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: 'R' } } } });

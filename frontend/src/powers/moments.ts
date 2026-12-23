@@ -10,7 +10,7 @@ import { dropCarry } from './carry.ts';
 import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
-import { PLACES, type Family, type Place } from './runes.ts';
+import { PLACES, familyOf, placeOf, type Family, type Place } from './runes.ts';
 import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
 import { many } from './runes/many.ts';
 import { pull } from './runes/pull.ts';
@@ -30,6 +30,9 @@ const worn = (p: Place): [Deed, number] | null => { const f = build.worn[p]; ret
 /** Every rune that answers `k`, whatever its place. */
 function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: number) => void) {
   for (const p of PLACES) { const w = worn(p), f = w?.[0][k]; if (w && f) call(f as NonNullable<Deed[K]>, w[1]); }
+  // The relic's rune answers too; over the same rune worn, it makes that one greater (build.ts wears).
+  const r = build.relic;
+  if (r && build.worn[placeOf(r[0])] !== familyOf(r[0])) { const f = DEEDS[familyOf(r[0])][placeOf(r[0])][k]; if (f) call(f as NonNullable<Deed[K]>, r[1]); }
   const h = woken() ? HEARTS_DO[awake.heart!]?.[k] : undefined;
   if (h) call(h as NonNullable<Deed[K]>, 3);
 }

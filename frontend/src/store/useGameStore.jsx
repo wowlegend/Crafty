@@ -1405,11 +1405,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
-            // A save from before the powers turns its talents into choices, once; the beast's root and the snare's stay as they were.
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
             const _book = liveRunes(prog?.runeBook);
             const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
             if (!_book && prog) {
-                _talentRefund.unlockedTalents = Object.fromEntries(['wildheart_roar', 'soulbind_snare'].filter((id) => _talentRefund.unlockedTalents[id] > 0).map((id) => [id, 1]));
+                _talentRefund.unlockedTalents = _talentRefund.unlockedTalents.soulbind_snare > 0 ? { soulbind_snare: 1 } : {};
                 _talentRefund.talentPoints = 0;
             }
             const coins = prog?.coins ?? state.coins;

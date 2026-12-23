@@ -91,12 +91,12 @@ const theCut = ({ bag, quests, progression, ...rest }) => ({
   },
 });
 const dragonOf = (was, bossState) => ({ ...was, game: { ...was.game, bossState } });
-/** The powers: what it had learned and the points it had to spend are runes, most of them to choose; the beast and the binding stay. */
+/** The powers: what it had learned and the points it had to spend are runes, most of them to choose; the binding stays, and the beast is everyone's. */
 const thePowers = ({ progression, ...rest }) => ({
   ...rest,
   progression: {
     ...progression, talentPoints: 0, runeBook: fromOld(progression.level, progression.unlockedTalents, progression.talentPoints),
-    unlockedTalents: Object.fromEntries(Object.keys(progression.unlockedTalents).filter((id) => ['wildheart_roar', 'soulbind_snare'].includes(id)).map((id) => [id, 1])),
+    unlockedTalents: progression.unlockedTalents.soulbind_snare ? { soulbind_snare: 1 } : {},
   },
 });
 /** What a save comes back as, where that is not what it says. */

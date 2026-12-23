@@ -514,10 +514,9 @@ export const Player = ({ isWorldBuilt }) => {
         if (isInputLive(useGameStore.getState(), getInput().active)) setIntent('dodge', true);
       }
 
-      // R wakes the Heart, V is the void's key as 4 is, and X binds a monster (powers/, game/soulbind.js).
+      // R wakes the Heart, and X binds a monster (powers/, game/soulbind.js).
       if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) {
         if (e.code === 'KeyR') GameMethods.powers?.awaken();
-        else if (e.code === 'KeyV') GameMethods.powers?.press(3);
         else if (e.code === 'KeyX' && !(useGameStore.getState().unlockedTalents?.soulbind_snare > 0)) notifyDenied('bind-shut', VERB_LEVELS[0][0]);
       }
       if (e.code === 'KeyX') setIntent('snare', true);
@@ -545,7 +544,6 @@ export const Player = ({ isWorldBuilt }) => {
     };
     const handleKeyUp = (e) => {
       if (e.code === 'KeyF') GameMethods.powers?.release();
-      else if (e.code === 'KeyV') GameMethods.powers?.release(3);
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -738,8 +736,8 @@ export const Player = ({ isWorldBuilt }) => {
     // authority; the store's beastFormActive is the single active-truth, the SM owns only the charge +
     // duration/cooldown timers. `active` is the frame's inputLive above, so no transform starts under a
     // panel or any other surface, whichever way it opened. (No setIntent('roar',false) on
-    // exit: the roarEdge + cooldown already block instant re-trigger.) `canEnter` is the wildheart_roar talent and
-    // `canPay` a full ember bar. set() fires only on transitions.
+    // exit: the roarEdge + cooldown already block instant re-trigger.) `canPay` is a
+    // full ember bar. set() fires only on transitions.
     //
     // NOT ENOUGH EMBER is said here, once a frame at most, from the Aspect reducers below: each returns 'short' for a
     // press only the price refused and 'unpaid' for a started verb whose price another verb spent before it landed (the
@@ -762,7 +760,7 @@ export const Player = ({ isWorldBuilt }) => {
         now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
-        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0 && !riding() && !GameMethods.ship?.aboard(),
+        canEnter: !riding() && !GameMethods.ship?.aboard(),
         canPay: barPays(ROAR_COST),
         // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
         formDurationSec: st.getVerbMods().roarSec,
@@ -1301,7 +1299,7 @@ export const Player = ({ isWorldBuilt }) => {
         owned: {
           grab: (t['voidhand_grasp'] ?? 0) > 0,
           snare: (t['soulbind_snare'] ?? 0) > 0,
-          roar: (t['wildheart_roar'] ?? 0) > 0,
+          roar: true,
           imbue: (t['elemancer_imbue'] ?? 0) > 0,
         },
       }));

@@ -6,21 +6,16 @@ describe('deniedReason — denial toast copy', () => {
   it('no-mana names the resource', () => {
     expect(deniedReason('no-mana')).toBe('Not enough mana');
   });
-  it('aspect-locked teaches WHERE to unlock + names the Aspect', () => {
-    const t = deniedReason('aspect-locked', 'WILDHEART');
-    expect(t).toContain('WILDHEART');
-    expect(t).toContain('Talents');
-    expect(t, 'the key that opens Talents (Character)').toContain('(Tab)');
+  it('what comes later says at which level', () => {
+    expect(deniedReason('element-shut', 5)).toBe('This element comes at level 5');
+    expect(deniedReason('bind-shut', 4)).toBe('Binding monsters comes at level 4');
   });
-  it('aspect-locked without context still teaches the unlock path', () => {
-    expect(deniedReason('aspect-locked')).toContain('Talents');
-  });
-  it('no-ember says the ember bar is short, in the player\'s language', () => {
+  it('no-ember says the fire is not full, in the player\'s language', () => {
     try {
       useGameStore.setState({ locale: 'en' });
-      expect(deniedReason('no-ember')).toBe('Not enough ember');
+      expect(deniedReason('no-ember')).toBe('Your fire is not full yet');
       useGameStore.setState({ locale: 'zh-CN' });
-      expect(deniedReason('no-ember')).toBe('余烬不足');
+      expect(deniedReason('no-ember')).toBe('火焰还没有满');
     } finally {
       useGameStore.setState({ locale: 'en' });
     }

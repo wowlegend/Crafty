@@ -51,7 +51,7 @@ test.describe('desktop', () => {
     await press(page, 'Tab');
     await expect(shown(page, 'inventory-modal'), 'Tab did not open Character on its gear tab').toBeVisible({ timeout: 15000 });
     await expect(shown(page, 'panel-tab-gear')).toHaveAttribute('aria-selected', 'true');
-    await shown(page, 'panel-tab-talents').click();
+    await shown(page, 'panel-tab-powers').click();
     await expect(shown(page, 'powers-heart'), 'the powers tab did not open the powers').toBeVisible();
     await expect(shown(page, 'inventory-modal')).toHaveCount(0);
     await page.keyboard.press('Tab');

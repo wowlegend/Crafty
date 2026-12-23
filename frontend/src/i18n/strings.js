@@ -33,9 +33,8 @@ export const STRINGS = {
     // The dragon's own chunk (render/dragonLoader.js): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
     'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
-    'notice.dusk': 'Dusk approaches. Make ready.',
     // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
-    'notice.dusk.heart': 'Dusk approaches. Make ready. A full fire wakes your Heart{how}.',
+    'notice.dusk': 'Dusk approaches. Make ready. A full fire wakes your Heart{how}.',
     'notice.keyHint': ' ({key})',
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
     // dragon's calls (world/bossSystem.js) and what a level brings (powers/lessons.ts): every one is a toast in the
@@ -183,13 +182,11 @@ export const STRINGS = {
     'forge.bought': 'Forged: {give}',
     // A relic's change at its tier (ui/relicText.js) and what an item that is not gear is for (the inventory inspector).
     'relic.tier': 'Tier {tier}',
-    'relic.roar': 'Your roar lasts {n} s longer.',
-    'relic.grab': 'A grab holds {n} more blocks to hurl.',
-    'relic.grab.one': 'A grab holds one more block to hurl.',
+    'relic.roar': 'Your beast lasts {n} s longer.',
+    'relic.debris': 'What you kill leaves a stone circling you, up to {n}. A heavy blow sends them.',
+    'relic.passing': 'What a dying monster held jumps to the {n} nearest.',
     'relic.snare': 'Your snare\'s aim is {n} times as wide.',
     'relic.snare.two': 'Your snare\'s aim is twice as wide.',
-    'relic.imbue': 'An imbued zone leaps to {n} more hostiles.',
-    'relic.imbue.one': 'An imbued zone leaps to one more hostile.',
     'inspect.block': 'A block to build with.',
     'inspect.blockForge': 'A block to build with, and a price Mara\'s Forge takes.',
     'inspect.lantern': 'A light: place it, and nothing wild spawns within {m} m of it at night.',

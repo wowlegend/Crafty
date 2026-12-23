@@ -14,7 +14,7 @@ import { playerBlow as blow } from '../utils/combat.js';
 import { freezeMob } from '../game/frost.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
+import { ALL_RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.js';
 import { t } from '../i18n/i18n.js';
@@ -96,14 +96,13 @@ function thorns(from: string, amount: number, times: number) {
   if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
 
-/** The relics a player can have a use for: every battle relic, and a verb's own once the verb is learned. */
-const VERB_TALENT: Record<string, string> = Object.freeze({ roar: 'wildheart_roar', grab: 'voidhand_grasp', snare: 'soulbind_snare', imbue: 'elemancer_imbue' });
 const owns = (s: GameState, name: string) => s.equipment?.relic === name || s.inventory?.blocks?.[name] > 0
   || [...(s.chests?.values?.() ?? [])].some((c) => c?.inventory?.[name] > 0);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): string {
-  const pool = [...Object.keys(BATTLE_RELICS), ...Object.entries(RELICS).filter(([, r]) => s.unlockedTalents?.[VERB_TALENT[r.verb]] > 0).map(([name]) => name)];
+  // The snare's own only once there is a snare.
+  const pool = Object.keys(ALL_RELICS).filter((name) => name !== 'Snare Knot' || s.unlockedTalents?.soulbind_snare > 0);
   const fresh = pool.filter((r) => !owns(s, r));
   const from = fresh.length ? fresh : pool.filter((r) => relicTier(s.relicTiers, r) < RELIC_MAX_TIER);
   const all = from.length ? from : pool;

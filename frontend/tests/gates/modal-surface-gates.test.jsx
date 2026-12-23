@@ -44,7 +44,7 @@ function Harness() {
 }
 beforeEach(() => {
   useGameStore.setState({
-    showInventory: false, showForge: false, showMagic: false, showBuildingTools: false, showSettings: false,
+    showInventory: false, showForge: false, showBuildingTools: false, showSettings: false,
     showChestInterface: false, showTradingInterface: false, showWorldManager: false, showCredits: false,
     showQuestLog: false, showControls: false, showPowers: false, showAchievements: false,
     gameStarted: true, isAlive: true, victoryPending: false, isWebGLContextLost: false, requestPointerLock: null,

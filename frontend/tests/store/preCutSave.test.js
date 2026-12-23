@@ -250,7 +250,6 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
       useGameStore.getState().loadWorldData(rolledBack(blob, 10));
       const s = useGameStore.getState();
       expect(s.runeBook.was, 'a post-Cut save was paid the refund after a rollback wrote attributes').toEqual({ talents: { wildheart_roar: 1, wildheart_endurance: 2 }, points: 1 });
-      expect(s.unlockedTalents, 'the beast it had is gone').toEqual({ wildheart_roar: 1 });
     }
     // The control: the same rolled-back blob with no record is taken for a pre-Cut save and refunded.
     useGameStore.setState(useGameStore.getInitialState(), true);
