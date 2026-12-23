@@ -45,13 +45,13 @@ function Fighter({ equipment }) {
   const level = useGameStore((s) => s.level);
   const temper = useGameStore((s) => s.weaponTemper);
   const a = useGameStore.getState().getEffectiveAttributes?.() ?? { strength: 10, agility: 10, intellect: 10, armor: 0 };
-  const rows = [
+  const rows = /** @type {[import('../primitives/Icon.tsx').IconName, string, string, string | number][]} */ ([
     ['sword', 'text-stat-atk', 'stat.physicalHit', Math.round(getWeaponBaseDamage(equipment.weapon, temper) + a.strength * 1.5)],
     ['magic', 'text-spell-arcane', 'stat.spellPower', Math.round(20 * (1 + a.intellect * 0.02))],
     ['force', 'text-stat-crit', 'stat.critStrike', `${Math.min(75, Math.round((0.05 + a.agility * 0.005) * 100))}%`],
     ['shield', 'text-stat-def', 'stat.mitigation', `${Math.round((a.armor / (a.armor + 100)) * 100)}%`],
     ['run', 'text-stat-spd', 'stat.moveVelocity', `+${Math.round(a.agility * 2)}%`],
-  ];
+  ]);
   return (
     <div className="fighter menu-col">
       <Heading note={t('ui.level', { n: level ?? 1 })}>{t('gear.fight')}</Heading>

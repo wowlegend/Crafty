@@ -1,0 +1,105 @@
+// farTextures.js: the far land's three small repeating textures, computed once by its worker. No image is loaded: a
+// painter's cloth of soft noise (blotches, ridges, grain), its slopes for shading rock, and a roof of tree crowns seen
+// from above. Each tiles, and each is read at sizes that never line up with one another. Pure.
+
+/** Texels a side of each. */
+export const TILE_N = 256;
+/** Metres the crown roof spans before it repeats, and crowns a side of it. */
+export const ROOF_SPAN = 56;
+const ROOF_CROWNS = 9;
+
+const hash = (x, y, s) => {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+/** Gradient noise repeating every `p` cells, about -1 to 1. */
+function gradient(x, y, p, seed) {
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const corner = (i, j) => {
+    const a = hash((((x0 + i) % p) + p) % p, (((y0 + j) % p) + p) % p, seed) * Math.PI * 2;
+    return Math.cos(a) * (fx - i) + Math.sin(a) * (fy - j);
+  };
+  const u = fade(fx), v = fade(fy);
+  const a = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * u, b = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * u;
+  return (a + (b - a) * v) * 1.5;
+}
+
+/** Octaves of it over the unit square; `ridge` folds each octave into crests. */
+function octaves(u, v, base, count, seed, ridge = false) {
+  let sum = 0, amp = 1, total = 0, p = base;
+  for (let o = 0; o < count; o++) {
+    const n = gradient(u * p, v * p, p, seed + o * 17);
+    sum += (ridge ? 1 - 2 * Math.abs(n) : n) * amp;
+    total += amp;
+    amp *= 0.5; p *= 2;
+  }
+  return sum / total;
+}
+
+const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+
+/** `cloth`: r soft blotches, g ridges, b grain, a another set of blotches; `slope`: r and b's slopes in x and y. */
+export function clothTextures() {
+  const n = TILE_N, r = new Float32Array(n * n), g = new Float32Array(n * n);
+  const cloth = new Uint8Array(n * n * 4), slope = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const o = j * n + i, u = i / n, v = j / n;
+      r[o] = octaves(u, v, 4, 5, 3);
+      g[o] = octaves(u, v, 5, 5, 71, true);
+      cloth[o * 4] = byte(r[o] * 0.75 + 0.5);
+      cloth[o * 4 + 1] = byte(g[o] * 0.5 + 0.5);
+      cloth[o * 4 + 2] = byte(octaves(u, v, 24, 3, 131) * 0.75 + 0.5);
+      cloth[o * 4 + 3] = byte(octaves(u, v, 3, 4, 211) * 0.8 + 0.5);
+    }
+  }
+  const at = (f, i, j) => f[((j + n) % n) * n + ((i + n) % n)];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const o = (j * n + i) * 4;
+      [r, g].forEach((f, k) => {
+        slope[o + k * 2] = byte((at(f, i - 1, j) - at(f, i + 1, j)) * 2.2 + 0.5);
+        slope[o + k * 2 + 1] = byte((at(f, i, j - 1) - at(f, i, j + 1)) * 2.2 + 0.5);
+      });
+    }
+  }
+  return { cloth, slope };
+}
+
+/** The roof of crowns: r and g the crown's normal in x and y, b its height (0 between crowns), a the crown's rank, so a
+ *  sparse wood shows only the crowns ranked under its density. */
+export function roofTexture() {
+  const n = TILE_N, out = new Uint8Array(n * n * 4), crowns = [];
+  for (let j = 0; j < ROOF_CROWNS; j++) {
+    for (let i = 0; i < ROOF_CROWNS; i++) {
+      crowns.push({
+        x: (i + 0.15 + 0.7 * hash(i, j, 5)) / ROOF_CROWNS, y: (j + 0.15 + 0.7 * hash(i, j, 6)) / ROOF_CROWNS,
+        r: (0.5 + 0.28 * hash(i, j, 7)) / ROOF_CROWNS, top: 0.72 + 0.28 * hash(i, j, 8), rank: hash(i, j, 9),
+      });
+    }
+  }
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, v = (j + 0.5) / n;
+      let best = 0, nx = 0, ny = 0, rank = 1;
+      for (const c of crowns) {
+        let dx = u - c.x, dy = v - c.y;
+        dx -= Math.round(dx); dy -= Math.round(dy);
+        // Lobed, not round: a crown is a heap of leaf masses.
+        const a = Math.atan2(dy, dx), r = c.r * (1 + 0.13 * Math.sin(a * 5 + c.rank * 40) + 0.07 * Math.sin(a * 9 + c.top * 50));
+        const d = Math.hypot(dx, dy) / r;
+        if (d >= 1) continue;
+        const h = c.top * Math.sqrt(1 - d * d);
+        if (h <= best) continue;
+        best = h; rank = c.rank;
+        nx = (dx / r) * 0.95; ny = (dy / r) * 0.95;
+      }
+      const o = (j * n + i) * 4;
+      out[o] = byte(nx * 0.5 + 0.5); out[o + 1] = byte(ny * 0.5 + 0.5); out[o + 2] = byte(best); out[o + 3] = byte(rank);
+    }
+  }
+  return out;
+}

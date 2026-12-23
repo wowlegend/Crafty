@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { holdWeatherCycle } from './_weatherHold.js';
+import { holdFairWeather } from './_weatherHold.js';
 
 // Reads the store and the DOM's boxes, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
@@ -15,8 +15,8 @@ const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
   await page.addInitScript(() => { try { localStorage.setItem('crafty_onboarded', '1'); localStorage.setItem('crafty_controls_seen', '1'); } catch { /* a tip would show as a third notice */ } });
-  await page.addInitScript(holdWeatherCycle);
   await bootDev(page);
+  await holdFairWeather(page);
   await startPlayActive(page);
   await page.waitForFunction(() => !!document.querySelector('[data-testid="stat-stack"]'), null, { timeout: 30000 })
     .catch(() => { throw new Error('SETUP: the in-game HUD never mounted'); });

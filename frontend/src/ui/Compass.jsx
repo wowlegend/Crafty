@@ -91,7 +91,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
       for (const m of markers) {
         const s = slotRefs.current[m.id];
         const w = written[m.id] || (written[m.id] = {});
-        if (s?.label && w.text !== m.text) { w.text = m.text; s.text.textContent = m.text; w.width = null; }
+        if (s?.text && w.text !== m.text) { w.text = m.text; s.text.textContent = m.text; w.width = null; }
         if (s?.label && w.followed !== !!m.followed) { w.followed = !!m.followed; s.label.dataset.followed = w.followed; w.width = null; }
         if (s?.label && w.width == null) { w.width = s.label.offsetWidth; measured = true; }
         m.labelWidth = w.width || 0;
