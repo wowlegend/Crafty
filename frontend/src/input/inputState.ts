@@ -40,6 +40,22 @@ export function setIntent(key: Intent, val: unknown) {
 /** Whether `key` was pressed since the last call for it. */
 export const takePress = (key: Intent) => _pressed.delete(key);
 
+/** The verbs a tap is enough for. The kite and the hook take their own presses (travel/playerTravel). */
+const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'grab', 'snare', 'imbue'];
+const _frame = { ..._state };
+
+/**
+ * The intents as the player's frame reads them: each as it is held now, and a tap that began and ended since the last
+ * frame as held for this one. A hitch longer than a tap lost it otherwise, and a fight is where the hitches are. Called
+ * once a frame, live or not, so that a tap made in a panel is spent there. The same object every time.
+ */
+export function frameIntents(): Readonly<Input> {
+  _frame.active = _state.active;
+  for (const k of INTENT_KEYS) _frame[k] = _state[k];
+  for (const k of TAPPED) if (_pressed.delete(k)) _frame[k] = true;
+  return _frame;
+}
+
 /** Open or close input. Those who listen hear only a change. */
 export function setActive(v: unknown) {
   const next = !!v;
@@ -60,7 +76,6 @@ export const getActiveSnapshot = () => _state.active;
 /** Everything dropped and input closed. */
 export function resetInput() {
   clearHeldIntents();
-  _pressed.clear();
   setActive(false);
 }
 
@@ -70,6 +85,7 @@ export function resetInput() {
  */
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
+  _pressed.clear();
 }
 
 /** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.jsx), so that a digit chooses there and picks no spell. */

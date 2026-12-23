@@ -24,7 +24,10 @@ for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table)
 const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|F3|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
-  'ui.resume_hint': 'the browser let go of a mouse',
+  'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
+  'gear.hint': 'the bag shows a finger its own line, gear.hintTouch (ui/menu/GearPage.jsx)',
+  ...Object.fromEntries(['voidhand', 'wildheart', 'soulbind', 'elemancer'].map((a) => [`aspect.${a}.how`, `Talents shows a finger aspect.${a}.touch`])),
+  'chest.move': 'its press is any press',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',
   'notice.keyHint': 'the key of a line that a touch device gets without one (game/ember.ts)',
